@@ -17,6 +17,7 @@ using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autorizacion;
+using SaludSa.Compartido.Infraestructura.Persistencia;
 
 namespace SaludSa.Autenticacion.Infraestructura;
 
@@ -59,14 +60,13 @@ public static class InyeccionDependencias
                 sqlOptions.CommandTimeout(30);
             });
 
-            // Agregar interceptor de auditoría automática para cambios críticos
-            var auditoria = sp.GetService<IAuditoriaPort>();
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
-            
+            options.AddInterceptors(new RellenarAuditoriaEntidadInterceptor(httpContextAccessor));
+
+            var auditoria = sp.GetService<IAuditoriaPort>();
             if (auditoria != null)
             {
-                options.AddInterceptors(
-                    new AuditoriaInterceptor(auditoria, httpContextAccessor, servicioOrigen));
+                options.AddInterceptors(new AuditoriaInterceptor(auditoria, httpContextAccessor, servicioOrigen));
             }
         });
 

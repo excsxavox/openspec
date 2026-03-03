@@ -21,15 +21,20 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// <param name="FechaVentaDesde">Fecha de venta desde (opcional)</param>
 /// <param name="FechaVentaHasta">Fecha de venta hasta (opcional)</param>
 /// <param name="IdsClientes">Lista de IDs de clientes (opcional)</param>
-/// <param name="IdsVendedores">Lista de IDs de vendedores (WHERE IdVendedor IN; ej. desde gRPC usuarios por lugares) (opcional)</param>
+/// <param name="IdsLugares">Lista de IDs de lugares (WHERE IdLugar IN; lugares enviados + hijos desde gRPC) (opcional)</param>
+/// <param name="IdsVendedores">Lista de IDs de vendedores (WHERE IdVendedor IN; ej. filtro asesor) (opcional)</param>
 /// <param name="IdVendedor">ID de vendedor/asesor único (WHERE IdVendedor =; ej. desde filtro asesor) (opcional)</param>
 /// <param name="EstadosAffinity">Lista de códigos EstadoAffinity para WHERE IN (opcional)</param>
 /// <param name="SoloVentasConDocumentoConNumeroCertificado">true = solo ventas con documento con NumeroCertificado (opcional)</param>
+/// <param name="SoloVentasPendientesDigitalizacion">true = tienen certificado y ningún documento con CodigoDigitalizacion (opcional)</param>
+/// <param name="SoloVentasDigitalizadas">true = al menos un documento con CodigoDigitalizacion (opcional)</param>
 public record ParametrosConsultaDigitalizacion(
     string? IdCatEstado = null,
     IEnumerable<string>? IdsCatEstado = null,
     IEnumerable<string>? EstadosAffinity = null,
     bool? SoloVentasConDocumentoConNumeroCertificado = null,
+    bool? SoloVentasPendientesDigitalizacion = null,
+    bool? SoloVentasDigitalizadas = null,
     int? IdGrupoProducto = null,
     int? IdProducto = null,
     int? IdPlan = null,
@@ -38,6 +43,7 @@ public record ParametrosConsultaDigitalizacion(
     IEnumerable<int>? IdsPlan = null,
     Guid? IdJerarquiaZona = null,
     Guid? IdLugar = null,
+    List<Guid>? IdsLugares = null,
     DateTime? FechaVentaDesde = null,
     DateTime? FechaVentaHasta = null,
     List<Guid>? IdsClientes = null,
@@ -64,6 +70,8 @@ public static class ConsultarVentasRequestMapper
             IdsCatEstado: parametros.IdsCatEstado,
             EstadosAffinity: parametros.EstadosAffinity,
             SoloVentasConDocumentoConNumeroCertificado: parametros.SoloVentasConDocumentoConNumeroCertificado,
+            SoloVentasPendientesDigitalizacion: parametros.SoloVentasPendientesDigitalizacion,
+            SoloVentasDigitalizadas: parametros.SoloVentasDigitalizadas,
             NoForzarEstadoCompletadoPorDefecto: true, // Digitalización: no forzar COMPLETADO cuando no se envía "estados"
             IdGrupoProducto: parametros.IdGrupoProducto,
             IdProducto: parametros.IdProducto,
@@ -73,6 +81,7 @@ public static class ConsultarVentasRequestMapper
             IdsPlan: parametros.IdsPlan,
             IdJerarquiaZona: parametros.IdJerarquiaZona,
             IdLugar: parametros.IdLugar,
+            IdsLugares: parametros.IdsLugares,
             FechaVentaDesde: parametros.FechaVentaDesde,
             FechaVentaHasta: parametros.FechaVentaHasta,
             IdsClientes: parametros.IdsClientes,

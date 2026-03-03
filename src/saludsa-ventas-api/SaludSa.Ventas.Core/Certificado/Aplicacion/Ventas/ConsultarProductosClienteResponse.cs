@@ -51,7 +51,13 @@ public record ProductoClienteDto
     public string Tarifa { get; init; } = string.Empty;
 
     /// <summary>
-    /// Fecha de cobertura hasta (formateada como "dd-MM-yyyy")
+    /// Fecha de inicio de cobertura (formateada como "dd-MM-yyyy"), normalmente coincide con fecha de venta.
+    /// </summary>
+    public string FechaCoberturaDesde { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de fin de cobertura / vencimiento (formateada como "dd-MM-yyyy").
+    /// En UI corresponde al campo "VENCE". Proviene de Ventas.CoberturaHasta o se calcula por periodicidad.
     /// </summary>
     public string FechaCoberturaHasta { get; init; } = string.Empty;
 
@@ -59,11 +65,6 @@ public record ProductoClienteDto
     /// Fecha de venta (formateada como "dd-MM-yyyy")
     /// </summary>
     public string FechaVenta { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Fecha de creación (formateada como "dd-MM-yyyy")
-    /// </summary>
-    public string? FechaCreacion { get; init; } = string.Empty;
 
     /// <summary>
     /// Indica si el producto está activo
@@ -76,17 +77,7 @@ public record ProductoClienteDto
     public string Rol { get; init; } = string.Empty;
 
     /// <summary>
-    /// Nombre de la provincia del cliente (desde catálogo)
-    /// </summary>
-    public string Provincia { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Nombre de la ciudad del cliente (desde catálogo)
-    /// </summary>
-    public string Ciudad { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Lista de dependientes asociados al producto
+    /// Lista de dependientes asociados al producto (certificado).
     /// </summary>
     public List<DependienteDto> Dependientes { get; init; } = new();
 

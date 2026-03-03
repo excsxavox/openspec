@@ -36,4 +36,14 @@ public interface IDependenciasFichaClienteCasosDeUso
     /// Caso de uso para consultar pagos e instalmentos.
     /// </summary>
     IConsultarPagosInstalmentosCasoDeUso ConsultarPagosInstalmentos { get; }
+
+    /// <summary>
+    /// Caso de uso para consultar los sponsors de un cliente por su ID.
+    /// </summary>
+    IConsultarSponsorsPorClienteCasoDeUso ConsultarSponsorsPorCliente { get; }
+
+    /// <summary>
+    /// Caso de uso para obtener ficha de una venta (producto, contratante, facturación).
+    /// </summary>
+    IObtenerFichaVentaClienteCasoDeUso ObtenerFichaVentaCliente { get; }
 }

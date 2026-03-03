@@ -23,10 +23,9 @@ public static class ServiceCollectionExtensions
     private const string EventGridTopicEndpoint = "EventGrid:TopicEndpoint";
     private const string LoggingEventGridBatchSize = "Logging:EventGrid:BatchSize";
     private const string LoggingEventGridFlushIntervalMs = "Logging:EventGrid:FlushIntervalMs";
-    private const string ServiceBusAuditoriaConnectionString = "ServiceBus:Auditoria:ConnectionString";
 
     /// <summary>
-    /// Registra el sistema de logging. Si Event Grid está configurado, encola a Event Grid/Service Bus de forma no bloqueante (sin resolver cola ni Key Vault en el arranque).
+    /// Registra el sistema de logging. Si Event Grid está configurado, encola a Event Grid de forma no bloqueante (sin resolver cola ni Key Vault en el arranque).
     /// Si no, registra ILoggerPort no-op para que los micros arranquen.
     /// </summary>
     public static IServiceCollection AddEventGridLogging(
@@ -55,23 +54,12 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Siempre registra cola en memoria + worker a Event Grid (directo). Si además está configurado Service Bus, IEventGridEventQueue intenta bus primero y si falla va directo a Event Grid.
+    /// Registra la cola en memoria y el worker a Event Grid. IEventGridEventQueue apunta a EventGridEventQueue.
     /// </summary>
     private static void RegistrarColaOWorkerSegunConfig(IServiceCollection services, IConfiguration configuration)
     {
         RegistrarColaYWorkerEventGrid(services, configuration);
-
-        if (!string.IsNullOrWhiteSpace(configuration[ServiceBusAuditoriaConnectionString]))
-        {
-            services.AddSingleton<ServiceBusEventGridEventQueue>(sp => new ServiceBusEventGridEventQueue(sp.GetRequiredService<IConfiguration>(), loggerEventGrid: null));
-            services.AddSingleton<IEventGridEventQueue>(sp => new ServiceBusConFallbackEventGridQueue(
-                sp.GetRequiredService<ServiceBusEventGridEventQueue>(),
-                sp.GetRequiredService<EventGridEventQueue>()));
-        }
-        else
-        {
-            services.AddSingleton<IEventGridEventQueue>(sp => sp.GetRequiredService<EventGridEventQueue>());
-        }
+        services.AddSingleton<IEventGridEventQueue>(sp => sp.GetRequiredService<EventGridEventQueue>());
     }
 
     /// <summary>

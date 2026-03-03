@@ -1,10 +1,13 @@
+using System.Text.Json;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -65,19 +68,19 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     {
         try
         {
+            var filtros = CrearFiltrosConfig(request);
+
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var filtros = CrearFiltrosConfig(request);
             var query = AplicarFiltrosSiniestros(context, filtros);
 
-            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
-
-            var resultados = await query
+            var queryOrdenada = query
                 .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue)
                 .Skip((pagina - 1) * tamanoPagina)
-                .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+                .Take(tamanoPagina);
 
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+            var resultados = await queryOrdenada.ToListAsync(cancellationToken);
             var datos = _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
 
             return (datos, totalRegistros);
@@ -85,7 +88,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         catch (Exception ex)
         {
             LogErrorYRelanzar(MensajeErrorConsultarSiniestros, ex);
-            throw;
+            throw new ErrorOperacionException(MensajeErrorConsultarSiniestros, ex);
         }
     }
 
@@ -98,21 +101,23 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     {
         try
         {
+            var filtros = CrearFiltrosConfig(request);
+
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var filtros = CrearFiltrosConfig(request);
             var query = AplicarFiltrosSiniestros(context, filtros);
+            var queryOrdenada = query
+                .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue);
 
-            var resultados = await query
-                .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue)
-                .ToListAsync(cancellationToken);
+            var resultados = await queryOrdenada.ToListAsync(cancellationToken);
+            var datos = _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
 
-            return _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
+            return datos;
         }
         catch (Exception ex)
         {
             LogErrorYRelanzar(MensajeErrorConsultarSiniestrosExportar, ex);
-            throw;
+            throw new ErrorOperacionException(MensajeErrorConsultarSiniestrosExportar, ex);
         }
     }
 
@@ -131,7 +136,8 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             Planes = request.Planes,
             IdentificacionTitular = request.IdentificacionTitular,
             NombreTitular = request.NombreTitular,
-            EstadoSiniestro = request.EstadoSiniestro
+            EstadoSiniestro = request.EstadoSiniestro,
+            FiltrosDinamicos = request.FiltrosDinamicos
         };
     }
 
@@ -150,7 +156,8 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             Planes = request.Planes,
             IdentificacionTitular = request.IdentificacionTitular,
             NombreTitular = request.NombreTitular,
-            EstadoSiniestro = request.EstadoSiniestro
+            EstadoSiniestro = request.EstadoSiniestro,
+            FiltrosDinamicos = request.FiltrosDinamicos
         };
     }
 
@@ -182,6 +189,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         public string? IdentificacionTitular { get; set; }
         public string? NombreTitular { get; set; }
         public List<string>? EstadoSiniestro { get; set; }
+        public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
     }
 
     /// <summary>
@@ -217,8 +225,19 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         query = AplicarFiltroIdentificacionTitularSiniestros(query, filtros.IdentificacionTitular);
         query = AplicarFiltroNombreTitularSiniestros(query, filtros.NombreTitular);
         query = AplicarFiltroEstadoSiniestros(query, filtros.EstadoSiniestro);
+        query = AplicarFiltrosDinamicosSiniestros(query, filtros.FiltrosDinamicos);
 
         return query;
+    }
+
+    /// <summary>
+    /// Aplica filtros dinámicos (zonificación u otros) sobre ID_JSON, igual que en Cancelaciones, Alertas y Movimiento de Agencias.
+    /// </summary>
+    private static IQueryable<DetalleSiniestro> AplicarFiltrosDinamicosSiniestros(
+        IQueryable<DetalleSiniestro> query,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, ds => ds.IdJson, null);
     }
 
     private static IQueryable<DetalleSiniestro> AplicarFiltroFechaSiniestros(
@@ -336,13 +355,33 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         if (estadosSiniestro == null || estadosSiniestro.Count == 0)
             return query;
 
-        var estadosValidos = estadosSiniestro.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).ToList();
-        if (estadosValidos.Count == 0)
+        var valoresTrim = estadosSiniestro.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).ToList();
+        if (valoresTrim.Count == 0)
             return query;
 
-        // Filtro directo por ESTADO_SINIESTRO (búsqueda LIKE para permitir coincidencias parciales)
-        // Se buscan siniestros cuyo estado contenga alguna de las opciones válidas enviadas
-        return query.Where(ds => ds.EstadoSiniestro != null && estadosValidos.Any(estado => ds.EstadoSiniestro.Contains(estado)));
+        // Si todos los valores son numéricos, filtrar por ID_ESTADO_SINIESTRO.
+        // En la BD la columna es varchar y puede ser "3,2" (varios IDs); se busca coincidencia con delimitador de coma.
+        var idsEstado = ParsearIdsInt(valoresTrim);
+        if (idsEstado.Count == valoresTrim.Count)
+        {
+            var idsComoString = idsEstado.Select(i => i.ToString()).ToList();
+            return query.Where(ds => ds.IdEstadoSiniestro != null && idsComoString.Any(id =>
+                ("," + ds.IdEstadoSiniestro + ",").Contains("," + id + ",")));
+        }
+
+        // Si no son numéricos, filtrar por ESTADO_SINIESTRO (texto/descripción)
+        return query.Where(ds => ds.EstadoSiniestro != null && valoresTrim.Any(estado => ds.EstadoSiniestro.Contains(estado)));
+    }
+
+    private static List<int> ParsearIdsInt(List<string> valores)
+    {
+        var lista = new List<int>();
+        foreach (var v in valores)
+        {
+            if (int.TryParse(v, out var id))
+                lista.Add(id);
+        }
+        return lista;
     }
 
     private static List<short> ParsearIdsShort(List<string>? valores)
