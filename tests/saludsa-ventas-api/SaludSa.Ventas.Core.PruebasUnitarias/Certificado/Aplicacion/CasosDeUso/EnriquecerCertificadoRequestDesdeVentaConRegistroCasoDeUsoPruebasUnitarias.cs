@@ -252,7 +252,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
         // It will be called internally and will use the mocked repositories
 
         _mockRegistroAffinity
-            .Setup(s => s.RegistrarEnAffinitySegunTipoAsync(It.IsAny<bool>(), It.IsAny<Venta>(), It.IsAny<DatosRegistroAffinity>(), It.IsAny<CancellationToken>()))
+            .Setup(s => s.RegistrarEnAffinitySegunTipoAsync(It.IsAny<bool>(), It.IsAny<Venta>(), It.IsAny<DatosRegistroAffinity>(), It.IsAny<bool?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(("CERT001", 123L));
 
         var mockObtencionAgenciaAsesor = new Mock<IObtencionDatosAgenciaAsesorServicio>();

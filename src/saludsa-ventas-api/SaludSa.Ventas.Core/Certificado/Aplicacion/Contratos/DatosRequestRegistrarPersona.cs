@@ -23,4 +23,8 @@ public sealed record DatosRequestRegistrarPersona(
     DatosUbicacionAffinity? DatosUbicacionContratante = null,
     DatosContactoAffinity? DatosContactoContratante = null,
     string? CodigoIdentificacionTitular = null,
-    string? CodigoIdentificacionContratante = null);
+    string? CodigoIdentificacionContratante = null,
+    /// <summary>
+    /// true para venta digital (has_digital_acceptance en Affinity), false para venta en oficina.
+    /// </summary>
+    bool AceptacionDigital = false);
