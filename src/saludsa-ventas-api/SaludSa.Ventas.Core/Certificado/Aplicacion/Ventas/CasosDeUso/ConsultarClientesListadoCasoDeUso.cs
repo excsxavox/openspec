@@ -85,8 +85,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 ventasPorCliente,
                 nombresSponsorsDict,
                 mapaCiudades,
-                request,
-                cancellationToken);
+                request);
             
             return new ConsultarClientesListadoResponse
             {
@@ -169,14 +168,13 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     /// usando el último IdSponsor y NombreSponsor encontrados en el grupo.
     /// </summary>
     /// <param name="mapaCiudades">Mapa código/GUID ciudad -> nombre, cargado una vez para evitar N+1 al resolver ubicaciones.</param>
-    private async Task<List<ClienteListadoDto>> ConstruirClientesListadoAsync(
+    private static async Task<List<ClienteListadoDto>> ConstruirClientesListadoAsync(
         List<Cliente.Dominio.Entidades.Cliente> clientes,
         Dictionary<Guid, Interviniente> intervinientesDict,
         Dictionary<Guid, List<Venta>> ventasPorCliente,
         Dictionary<Guid, string> nombresSponsorsDict,
         IReadOnlyDictionary<string, string> mapaCiudades,
-        ConsultarClientesListadoRequest request,
-        CancellationToken cancellationToken)
+        ConsultarClientesListadoRequest request)
     {
         // Los clientes ya vienen filtrados y paginados; construir DTOs en paralelo (solo trabajo en memoria)
         var clientesActivos = clientes.Where(c => c.Activo).ToList();
@@ -187,8 +185,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 ventasPorCliente,
                 nombresSponsorsDict,
                 mapaCiudades,
-                request,
-                cancellationToken));
+                request));
         var resultadosDto = await Task.WhenAll(tareasDto);
         var clientesListado = resultadosDto.Where(dto => dto != null).Cast<ClienteListadoDto>().ToList();
 
@@ -209,8 +206,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         Dictionary<Guid, List<Venta>> ventasPorCliente,
         Dictionary<Guid, string> nombresSponsorsDict,
         IReadOnlyDictionary<string, string> mapaCiudades,
-        ConsultarClientesListadoRequest request,
-        CancellationToken cancellationToken)
+        ConsultarClientesListadoRequest request)
     {
         var interviniente = intervinientesDict.GetValueOrDefault(cliente.IdIntervinientes);
         if (interviniente == null)
