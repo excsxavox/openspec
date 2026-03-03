@@ -2,6 +2,7 @@ using Grpc.Core;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -92,5 +93,70 @@ public class ServicioCompania : IServicioCompania
                 });
             return Resultado<string?>.Fallo(ex.Message);
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<Resultado<ContextoSponsorDto>> ObtenerContextoSponsorAsync(
+        int? idAffinity,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        if (idAffinity.HasValue && idAffinity.Value > 0)
+        {
+            try
+            {
+                var (encontrado, nombreCompania, logoUrl) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(
+                    idAffinity.Value, cancellationToken);
+                var dto = new ContextoSponsorDto
+                {
+                    LogoUrl = logoUrl ?? string.Empty,
+                    NombreSponsor = nombreCompania ?? string.Empty
+                };
+                return Resultado<ContextoSponsorDto>.Exito(dto);
+            }
+            catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+            {
+                _loggerEventGrid.Warning(
+                    "Contexto sponsor no encontrado por IdAffinity",
+                    new Dictionary<string, string> { { "IdAffinity", idAffinity.Value.ToString() }, { ClaveLogMensaje, ex.Message } });
+                return Resultado<ContextoSponsorDto>.Exito(new ContextoSponsorDto { LogoUrl = string.Empty, NombreSponsor = string.Empty });
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error("Error al obtener contexto sponsor por IdAffinity", ex,
+                    new Dictionary<string, string> { { "IdAffinity", idAffinity.Value.ToString() }, { ClaveLogMensaje, ex.Message } });
+                return Resultado<ContextoSponsorDto>.Fallo(ex.Message);
+            }
+        }
+
+        if (idCompania.HasValue && idCompania.Value != Guid.Empty)
+        {
+            try
+            {
+                var (_, _, nombreCompania, logoUrl) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
+                    idCompania.Value, cancellationToken);
+                var dto = new ContextoSponsorDto
+                {
+                    LogoUrl = logoUrl ?? string.Empty,
+                    NombreSponsor = nombreCompania ?? string.Empty
+                };
+                return Resultado<ContextoSponsorDto>.Exito(dto);
+            }
+            catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+            {
+                _loggerEventGrid.Warning(
+                    "Contexto sponsor no encontrado por IdCompania",
+                    new Dictionary<string, string> { { ClaveLogIdTenant, idCompania.Value.ToString() }, { ClaveLogMensaje, ex.Message } });
+                return Resultado<ContextoSponsorDto>.Exito(new ContextoSponsorDto { LogoUrl = string.Empty, NombreSponsor = string.Empty });
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error("Error al obtener contexto sponsor por IdCompania", ex,
+                    new Dictionary<string, string> { { ClaveLogIdTenant, idCompania.Value.ToString() }, { ClaveLogMensaje, ex.Message } });
+                return Resultado<ContextoSponsorDto>.Fallo(ex.Message);
+            }
+        }
+
+        return Resultado<ContextoSponsorDto>.Fallo("Se requiere idAffinity o idCompania.");
     }
 }
