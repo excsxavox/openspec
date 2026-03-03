@@ -1551,12 +1551,23 @@ public record ReporteMovimientoAgenciasConsultaRequest(
 /// </summary>
 public class ReporteMovimientoAgenciasItemDto
 {
+    [ExcelColumn(Name = "PERFIL", Order = 1)]
     public string? Perfil { get; set; }
+
+    [ExcelColumn(Name = "IDENTIFICACION VENDEDOR", Order = 2)]
     public string? IdentificacionVendedor { get; set; }
+
+    [ExcelColumn(Name = "NOMBRE EJECUTIVO", Order = 3)]
     public string? NombreVendedor { get; set; }
+
+    [ExcelColumn(Name = "SUCURSAL", Order = 4)]
     public string? Sucursal { get; set; }
+
+    [ExcelColumn(Name = "DIAS EN SUCURSAL", Order = 5)]
     public string? DiasEnSucursal { get; set; }  // Formato: "20 DÍAS"
-    public string? FechasEnSucursal { get; set; } // Formato: "Del: 01/12/2025 al: 20/12/2025"
+
+    [ExcelColumn(Name = "FECHAS DE SUCURSAL", Order = 6)] // Formato: "Del: 01/12/2025 al: 20/12/2025"
+    public string? FechasEnSucursal { get; set; }
 
     /// <summary>
     /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
