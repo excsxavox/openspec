@@ -43,7 +43,7 @@ public class CambiarEstadoVentaCasoDeUsoPruebasUnitarias
             .Setup(s => s.ActualizarEstadoAsync(
                 ventaId, "ACEPTADA", It.IsAny<int>(),
                 It.IsAny<string?>(), It.IsAny<long?>(),
-                It.IsAny<CancellationToken>()))
+                It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -124,7 +124,7 @@ public class CambiarEstadoVentaCasoDeUsoPruebasUnitarias
                 .Setup(s => s.ActualizarEstadoAsync(
                     ventaId, nuevoEstado, It.IsAny<int>(),
                     It.IsAny<string?>(), It.IsAny<long?>(),
-                    It.IsAny<CancellationToken>()))
+                    It.IsAny<string?>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(true);
         }
 
@@ -152,7 +152,7 @@ public class CambiarEstadoVentaCasoDeUsoPruebasUnitarias
             .Setup(s => s.ActualizarEstadoAsync(
                 ventaId, "ACEPTADA", It.IsAny<int>(),
                 It.IsAny<string?>(), It.IsAny<long?>(),
-                It.IsAny<CancellationToken>()))
+                It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);

@@ -81,6 +81,7 @@ public class CambiarPlanCasoDeUso : ICambiarPlanCasoDeUso
                 usuarioIdInt,
                 ObservacionCambioPlan,
                 idContratoAffinity: null,
+                idCatTipoVenta: null,
                 cancellationToken);
 
             if (!actualizado)

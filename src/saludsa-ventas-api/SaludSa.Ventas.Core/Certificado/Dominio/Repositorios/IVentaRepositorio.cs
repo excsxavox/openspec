@@ -18,7 +18,7 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Actualiza el estado de una venta
+    /// Actualiza el estado de una venta y opcionalmente la columna IdCatTipoVenta (GUID del catálogo CLASIFICACION_TIPO_VENTA).
     /// </summary>
     Task<bool> ActualizarEstadoAsync(
         Guid ventaId,
@@ -26,6 +26,7 @@ public interface IVentaRepositorio
         int usuarioId,
         string? observacion,
         long? idContratoAffinity = null,
+        string? idCatTipoVenta = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -80,7 +81,20 @@ public interface IVentaRepositorio
         DateTime fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Consulta ventas con filtros y carga en la misma consulta el documento principal (activo, más reciente por FechaCreacion).
+    /// Un solo round-trip a BD; útil para listados de productos del cliente.
+    /// </summary>
+    Task<List<VentaConDocumentoPrincipal>> ConsultarVentasConDocumentoPrincipalAsync(
+        ConsultarVentasFiltros filtros,
+        CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Resultado de venta con su documento principal (el más reciente activo).
+/// </summary>
+public record VentaConDocumentoPrincipal(Venta Venta, Documento? DocumentoPrincipal);
 
 /// <summary>
 /// Filtros para consultar ventas
@@ -96,6 +110,8 @@ public record ConsultarVentasFiltros(
     IEnumerable<string>? IdsCatEstado = null, // Para filtrar por múltiples estados (ej. Activo, Anulado, Cancelado)
     IEnumerable<string>? EstadosAffinity = null, // Filtro directo por campo EstadoAffinity de la tabla Ventas (WHERE IN)
     bool? SoloVentasConDocumentoConNumeroCertificado = null, // true = solo ventas que tienen al menos un documento con NumeroCertificado
+    bool? SoloVentasPendientesDigitalizacion = null, // true = tienen certificado y ningún documento con CodigoDigitalizacion
+    bool? SoloVentasDigitalizadas = null, // true = al menos un documento con CodigoDigitalizacion
     string? IdCatTipoVenta = null,
     Guid? IdVendedor = null,
     IEnumerable<Guid>? IdsVendedores = null, // Filtro por múltiples vendedores (WHERE IdVendedor IN)

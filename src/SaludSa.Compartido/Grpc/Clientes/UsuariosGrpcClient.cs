@@ -178,7 +178,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<UsuarioJerarquiaRespuestaDto>> FiltrarUsuariosPorCompaniaYZonificacionAsync(
+    public async Task<IReadOnlyList<Guid>> FiltrarUsuariosPorCompaniaYZonificacionAsync(
         Guid idTenant,
         IReadOnlyList<Guid> idLugares,
         CancellationToken cancellationToken = default)
@@ -193,13 +193,9 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         }
 
         var respuesta = await _cliente.FiltrarUsuariosPorCompaniaYZonificacionAsync(solicitud, cancellationToken: cancellationToken);
-        return respuesta.Usuarios
-            .Select(u => new UsuarioJerarquiaRespuestaDto(
-                IdUsuario: Guid.TryParse(u.IdUsuario, out var idU) ? idU : Guid.Empty,
-                IdAffinity: u.IdAffinity == 0 ? null : u.IdAffinity,
-                Nombres: u.Nombres ?? string.Empty,
-                Apellidos: u.Apellidos ?? string.Empty))
-            .Where(u => u.IdUsuario != Guid.Empty)
+        return respuesta.IdsLugares
+            .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty)
+            .Where(g => g != Guid.Empty)
             .ToList();
     }
 

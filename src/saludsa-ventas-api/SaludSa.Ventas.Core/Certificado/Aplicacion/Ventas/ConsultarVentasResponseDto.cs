@@ -22,10 +22,11 @@ public class ConsultarVentasResponseDto
     /// Contexto de zona del usuario: indica si las ventas son solo de su zona o también de zonas dependientes.
     /// </summary>
     public ContextoZonaVentasDto ContextoZona { get; set; } = new ContextoZonaVentasDto(
-        true,
-        "Solo sus ventas",
-        Guid.Empty,
-        Array.Empty<Guid>(),
+        EsSoloMiZona: true,
+        EsUltimoNivel: true,
+        Descripcion: "Solo sus ventas",
+        IdZona: Guid.Empty,
+        IdsZonasVisibles: Array.Empty<Guid>(),
         IdsLugaresVisibles: null);
 
     /// <summary>

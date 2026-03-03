@@ -360,9 +360,8 @@ public class ServicioUsuarios : IServicioUsuarios
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Unimplemented || ex.StatusCode == StatusCode.Unavailable)
         {
-            // API Usuarios sin implementar el método o no disponible: fallback a "solo sus ventas" (último nivel)
             _loggerEventGrid.Warning(
-                "ObtenerContextoZonaUsuario no disponible en API Usuarios; se aplica filtro por IdVendedor (solo ventas del usuario)",
+                "ObtenerContextoZonaUsuario no disponible en API Usuarios; se usa fallback sin zonas visibles",
                 new Dictionary<string, string>
                 {
                     { ClaveLogIdUsuario, idUsuario.ToString() },
@@ -395,7 +394,7 @@ public class ServicioUsuarios : IServicioUsuarios
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Guid>> FiltrarUsuariosPorCompaniaYLugaresAsync(
+    public async Task<IReadOnlyList<Guid>> ObtenerIdsLugaresExpandidosConHijosAsync(
         Guid idTenant,
         IReadOnlyList<Guid> idLugares,
         CancellationToken cancellationToken = default)
@@ -405,12 +404,10 @@ public class ServicioUsuarios : IServicioUsuarios
             return Array.Empty<Guid>();
         }
 
-        var usuarios = await _usuariosGrpcClient.FiltrarUsuariosPorCompaniaYZonificacionAsync(
+        return await _usuariosGrpcClient.FiltrarUsuariosPorCompaniaYZonificacionAsync(
             idTenant,
             idLugares,
             cancellationToken);
-
-        return usuarios.Select(u => u.IdUsuario).ToList();
     }
 
     private void LogResumenUsuariosObtenidos(

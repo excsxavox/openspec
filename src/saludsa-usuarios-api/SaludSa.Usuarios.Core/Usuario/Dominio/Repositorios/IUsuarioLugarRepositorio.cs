@@ -13,6 +13,12 @@ public interface IUsuarioLugarRepositorio
     Task<List<UsuarioLugar>> ObtenerPorUsuarioAsync(Guid idUsuario, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene solo las relaciones usuario-lugar activas (Activo = 1) por usuario.
+    /// Usar para contexto de zona y filtros que deben considerar únicamente el lugar activo del usuario.
+    /// </summary>
+    Task<List<UsuarioLugar>> ObtenerPorUsuarioSoloActivosAsync(Guid idUsuario, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene la relación usuario-lugar por usuario y lugar
     /// </summary>
     Task<UsuarioLugar?> ObtenerPorUsuarioYLugarAsync(Guid idUsuario, Guid idLugar, CancellationToken cancellationToken = default);
