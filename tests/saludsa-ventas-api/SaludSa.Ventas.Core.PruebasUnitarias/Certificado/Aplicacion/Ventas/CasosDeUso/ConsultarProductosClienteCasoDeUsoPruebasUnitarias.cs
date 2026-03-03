@@ -378,7 +378,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             IdPlan = 100,
             Monto = 50.50m,
             IdCatPeriodicidadPago = "MENSUAL",
-            IdCatEstado = "VIGENTE",
+            IdCatEstado = "COMPLETADO", // El caso de uso filtra por EsEstadoCompletado; solo incluye COMPLETADO (o GUID equivalente)
             FechaVenta = null,
             EstadoAffinity = "Activo"
         };

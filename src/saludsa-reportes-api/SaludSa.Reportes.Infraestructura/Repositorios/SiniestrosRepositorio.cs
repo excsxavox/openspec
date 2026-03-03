@@ -1,7 +1,6 @@
 using System.Text.Json;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
@@ -29,18 +28,15 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ILogger<SiniestrosRepositorio> _loggerConsola;
     private readonly IMapper _mapper;
 
     public SiniestrosRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILoggerPort loggerEventGrid,
-        ILogger<SiniestrosRepositorio> loggerConsola,
         IMapper mapper)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _loggerConsola = loggerConsola ?? throw new ArgumentNullException(nameof(loggerConsola));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
@@ -76,18 +72,12 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Diagnóstico: contar total en tabla sin filtros para detectar si el problema es conexión/permisos o filtros
-            var totalSinFiltros = await context.DetalleSiniestros.AsNoTracking().CountAsync(cancellationToken);
-            _loggerConsola.LogInformation("[Siniestros] Diagnóstico: TotalFilasEnTablaSinFiltros={TotalSinFiltros} (si es 0, la API no ve datos en Fabric; si es >0, el problema son los filtros)", totalSinFiltros);
-
             var query = AplicarFiltrosSiniestros(context, filtros);
 
             var queryOrdenada = query
                 .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina);
-
-            LogSqlSiniestros(queryOrdenada);
 
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
             var resultados = await queryOrdenada.ToListAsync(cancellationToken);
@@ -121,8 +111,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             var query = AplicarFiltrosSiniestros(context, filtros);
             var queryOrdenada = query
                 .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue);
-
-            LogSqlSiniestros(queryOrdenada);
 
             var resultados = await queryOrdenada.ToListAsync(cancellationToken);
             var datos = _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
@@ -217,10 +205,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             { "EstadoSiniestroCount", filtros?.EstadoSiniestro?.Count.ToString() ?? "0" }
         };
         _loggerEventGrid.Info("Consulta siniestros (paginada): inicio", props);
-        _loggerConsola.LogInformation(
-            "[Siniestros] Consulta paginada inicio | FechaDesde={FechaDesde} FechaHasta={FechaHasta} Pagina={Pagina} TamanoPagina={TamanoPagina} Sponsors={SponsorsCount} GruposProducto={GruposProductoCount} Productos={ProductosCount} Planes={PlanesCount} EstadoSiniestro={EstadoSiniestroCount}",
-            request?.FechaDesde ?? "(null)", request?.FechaHasta ?? "(null)", pagina, tamanoPagina,
-            filtros?.Sponsors?.Count ?? 0, filtros?.GruposProducto?.Count ?? 0, filtros?.Productos?.Count ?? 0, filtros?.Planes?.Count ?? 0, filtros?.EstadoSiniestro?.Count ?? 0);
     }
 
     /// <summary>
@@ -238,9 +222,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
                 { "Pagina", pagina.ToString() },
                 { "TamanoPagina", tamanoPagina.ToString() }
             });
-        _loggerConsola.LogInformation(
-            "[Siniestros] Consulta paginada resultado | TotalRegistros={TotalRegistros} RegistrosEnPagina={RegistrosEnPagina} Pagina={Pagina} TamanoPagina={TamanoPagina}",
-            totalRegistros, registrosEnPagina, pagina, tamanoPagina);
     }
 
     /// <summary>
@@ -261,10 +242,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
                 { "PlanesCount", filtros?.Planes?.Count.ToString() ?? "0" },
                 { "EstadoSiniestroCount", filtros?.EstadoSiniestro?.Count.ToString() ?? "0" }
             });
-        _loggerConsola.LogInformation(
-            "[Siniestros] Exportar inicio | FechaDesde={FechaDesde} FechaHasta={FechaHasta} Sponsors={SponsorsCount} GruposProducto={GruposProductoCount} Productos={ProductosCount} Planes={PlanesCount}",
-            request?.FechaDesde ?? "(null)", request?.FechaHasta ?? "(null)",
-            filtros?.Sponsors?.Count ?? 0, filtros?.GruposProducto?.Count ?? 0, filtros?.Productos?.Count ?? 0, filtros?.Planes?.Count ?? 0);
     }
 
     /// <summary>
@@ -279,37 +256,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
                 { "Reporte", "Siniestros" },
                 { "RegistrosObtenidos", registrosObtenidos.ToString() }
             });
-        _loggerConsola.LogInformation("[Siniestros] Exportar resultado | RegistrosObtenidos={RegistrosObtenidos}", registrosObtenidos);
-    }
-
-    /// <summary>
-    /// Registra el SQL generado por EF Core para la consulta de siniestros (para depuración).
-    /// </summary>
-    private void LogSqlSiniestros<T>(IQueryable<T> query) where T : class
-    {
-        try
-        {
-            var sql = query.ToQueryString();
-            _loggerEventGrid.Info(
-                "Consulta siniestros: SQL generado",
-                new Dictionary<string, string>
-                {
-                    { "Reporte", "Siniestros" },
-                    { "Sql", sql }
-                });
-            _loggerConsola.LogInformation("[Siniestros] SQL: {Sql}", sql);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Info(
-                "Consulta siniestros: no se pudo obtener SQL (ToQueryString no disponible)",
-                new Dictionary<string, string>
-                {
-                    { "Reporte", "Siniestros" },
-                    { ClaveMensaje, ex.Message }
-                });
-            _loggerConsola.LogWarning(ex, "[Siniestros] No se pudo obtener SQL: {Mensaje}", ex.Message);
-        }
     }
 
     /// <summary>
