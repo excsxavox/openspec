@@ -1,6 +1,7 @@
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Aplicacion.CasosDeUso;
@@ -44,16 +45,8 @@ public class ConsultarTotalesDetallePagosCasoDeUso
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar totales de detalle de pagos",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "FechaDesde", request.FechaDesde ?? string.Empty },
-                    { "FechaHasta", request.FechaHasta ?? string.Empty },
-                    { "Mensaje", ex.Message }
-                });
-            throw;
+            _loggerEventGrid.Error("Error al consultar totales de detalle de pagos", ex);
+            throw new ErrorOperacionException("Error al consultar totales de detalle de pagos", ex);
         }
     }
 }

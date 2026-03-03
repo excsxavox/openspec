@@ -4,6 +4,7 @@ using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -15,8 +16,6 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public class DetallePagosRepositorio : IDetallePagosRepositorio
 {
-    private const string ClaveLogMensaje = "Mensaje";
-
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -60,11 +59,8 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar detalle de pagos",
-                ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            throw;
+            _loggerEventGrid.Error("Error al consultar detalle de pagos", ex);
+            throw new ErrorOperacionException("Error al consultar detalle de pagos", ex);
         }
     }
 
@@ -90,11 +86,8 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al exportar detalle de pagos",
-                ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            throw;
+            _loggerEventGrid.Error("Error al exportar detalle de pagos", ex);
+            throw new ErrorOperacionException("Error al exportar detalle de pagos", ex);
         }
     }
 
@@ -156,11 +149,8 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al obtener totales de detalle de pagos",
-                ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            throw;
+            _loggerEventGrid.Error("Error al obtener totales de detalle de pagos", ex);
+            throw new ErrorOperacionException("Error al obtener totales de detalle de pagos", ex);
         }
     }
 

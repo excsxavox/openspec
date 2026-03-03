@@ -2,6 +2,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Aplicacion.CasosDeUso;
@@ -55,16 +56,8 @@ public class ConsultarDetallePagosCasoDeUso
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar Detalle de Pagos",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "FechaDesde", request.FechaDesde ?? string.Empty },
-                    { "FechaHasta", request.FechaHasta ?? string.Empty },
-                    { "Mensaje", ex.Message }
-                });
-            throw;
+            _loggerEventGrid.Error("Error al consultar Detalle de Pagos", ex);
+            throw new ErrorOperacionException("Error al consultar Detalle de Pagos", ex);
         }
     }
 
