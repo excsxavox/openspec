@@ -162,7 +162,7 @@ public static class FiltrosDinamicosHelper
         }
     }
 
-    private static IEnumerable<string> ConstruirPatronesLike(string keyMapeado, string value, ILogger? logger, string originalKey)
+    private static List<string> ConstruirPatronesLike(string keyMapeado, string value, ILogger? logger, string originalKey)
     {
         var valorLimpio = value.Trim().Trim('"').Trim();
         var valorEscapado = EscaparParaLike(valorLimpio);
