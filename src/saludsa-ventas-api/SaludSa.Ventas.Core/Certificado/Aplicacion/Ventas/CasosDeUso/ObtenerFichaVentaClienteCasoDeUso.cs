@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -28,6 +29,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     private readonly IObtencionMetodosPagoServicio _obtencionMetodosPagoServicio;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IServicioUsuarios _servicioUsuarios;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ObtenerFichaVentaClienteCasoDeUso"/>.
@@ -39,7 +41,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         IDocumentoRepositorio documentoRepositorio,
         IObtencionMetodosPagoServicio obtencionMetodosPagoServicio,
         IServicioCatalogos servicioCatalogos,
-        IServicioUsuarios servicioUsuarios)
+        IServicioUsuarios servicioUsuarios,
+        ILoggerPort loggerEventGrid)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
@@ -48,6 +51,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         _obtencionMetodosPagoServicio = obtencionMetodosPagoServicio ?? throw new ArgumentNullException(nameof(obtencionMetodosPagoServicio));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -323,7 +327,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         return i.RazonSocial ?? string.Empty;
     }
 
-    private static (string? NombreBanco, string? TipoCuenta) ExtraerBancoYTipoCuenta(MetodoPagoCliente? metodoPago)
+    private (string? NombreBanco, string? TipoCuenta) ExtraerBancoYTipoCuenta(MetodoPagoCliente? metodoPago)
     {
         if (metodoPago == null || string.IsNullOrWhiteSpace(metodoPago.InformacionMetodoPago))
         {
@@ -339,9 +343,9 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             var tipoCuenta = elementToRead.TryGetProperty("TipoCuenta", out var tc) ? tc.GetString() : null;
             return (nombreBanco, tipoCuenta);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            // JSON inválido en InformacionMetodoPago; se retorna null para que la UI muestre valores por defecto.
+            _loggerEventGrid.Error("JSON inválido en InformacionMetodoPago al extraer banco y tipo de cuenta; se retorna null para valores por defecto en UI.", ex);
             return (null, null);
         }
     }

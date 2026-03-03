@@ -7,6 +7,7 @@ using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -68,7 +69,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         try
         {
             var filtros = CrearFiltrosConfig(request);
-            LogInicioConsultaSiniestrosPaginada(request, pagina, tamanoPagina, filtros);
 
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -83,14 +83,12 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             var resultados = await queryOrdenada.ToListAsync(cancellationToken);
             var datos = _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
 
-            LogResultadoConsultaSiniestrosPaginada(totalRegistros, datos.Count, pagina, tamanoPagina);
-
             return (datos, totalRegistros);
         }
         catch (Exception ex)
         {
             LogErrorYRelanzar(MensajeErrorConsultarSiniestros, ex);
-            throw;
+            throw new ErrorOperacionException(MensajeErrorConsultarSiniestros, ex);
         }
     }
 
@@ -104,7 +102,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         try
         {
             var filtros = CrearFiltrosConfig(request);
-            LogInicioConsultaSiniestrosExportar(request, filtros);
 
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -115,14 +112,12 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             var resultados = await queryOrdenada.ToListAsync(cancellationToken);
             var datos = _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
 
-            LogResultadoConsultaSiniestrosExportar(datos.Count);
-
             return datos;
         }
         catch (Exception ex)
         {
             LogErrorYRelanzar(MensajeErrorConsultarSiniestrosExportar, ex);
-            throw;
+            throw new ErrorOperacionException(MensajeErrorConsultarSiniestrosExportar, ex);
         }
     }
 
@@ -177,84 +172,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             new Dictionary<string, string>
             {
                 { ClaveMensaje, ex.Message }
-            });
-    }
-
-    /// <summary>
-    /// Registra el inicio de la consulta paginada de siniestros con los filtros recibidos.
-    /// </summary>
-    private void LogInicioConsultaSiniestrosPaginada(
-        ReporteSiniestrosConsultaRequest request,
-        int pagina,
-        int tamanoPagina,
-        FiltrosSiniestrosConfig filtros)
-    {
-        var props = new Dictionary<string, string>
-        {
-            { "Reporte", "Siniestros" },
-            { "FechaDesde", request?.FechaDesde ?? "(null)" },
-            { "FechaHasta", request?.FechaHasta ?? "(null)" },
-            { "Pagina", pagina.ToString() },
-            { "TamanoPagina", tamanoPagina.ToString() },
-            { "SponsorsCount", filtros?.Sponsors?.Count.ToString() ?? "0" },
-            { "GruposProductoCount", filtros?.GruposProducto?.Count.ToString() ?? "0" },
-            { "ProductosCount", filtros?.Productos?.Count.ToString() ?? "0" },
-            { "PlanesCount", filtros?.Planes?.Count.ToString() ?? "0" },
-            { "IdentificacionTitular", string.IsNullOrEmpty(filtros?.IdentificacionTitular) ? "(null)" : "***" },
-            { "NombreTitular", string.IsNullOrEmpty(filtros?.NombreTitular) ? "(null)" : "***" },
-            { "EstadoSiniestroCount", filtros?.EstadoSiniestro?.Count.ToString() ?? "0" }
-        };
-        _loggerEventGrid.Info("Consulta siniestros (paginada): inicio", props);
-    }
-
-    /// <summary>
-    /// Registra el resultado de la consulta paginada de siniestros.
-    /// </summary>
-    private void LogResultadoConsultaSiniestrosPaginada(int totalRegistros, int registrosEnPagina, int pagina, int tamanoPagina)
-    {
-        _loggerEventGrid.Info(
-            "Consulta siniestros (paginada): resultado",
-            new Dictionary<string, string>
-            {
-                { "Reporte", "Siniestros" },
-                { "TotalRegistros", totalRegistros.ToString() },
-                { "RegistrosEnPagina", registrosEnPagina.ToString() },
-                { "Pagina", pagina.ToString() },
-                { "TamanoPagina", tamanoPagina.ToString() }
-            });
-    }
-
-    /// <summary>
-    /// Registra el inicio de la consulta de siniestros para exportar.
-    /// </summary>
-    private void LogInicioConsultaSiniestrosExportar(ReporteSiniestrosExportarRequest request, FiltrosSiniestrosConfig filtros)
-    {
-        _loggerEventGrid.Info(
-            "Consulta siniestros (exportar): inicio",
-            new Dictionary<string, string>
-            {
-                { "Reporte", "Siniestros" },
-                { "FechaDesde", request?.FechaDesde ?? "(null)" },
-                { "FechaHasta", request?.FechaHasta ?? "(null)" },
-                { "SponsorsCount", filtros?.Sponsors?.Count.ToString() ?? "0" },
-                { "GruposProductoCount", filtros?.GruposProducto?.Count.ToString() ?? "0" },
-                { "ProductosCount", filtros?.Productos?.Count.ToString() ?? "0" },
-                { "PlanesCount", filtros?.Planes?.Count.ToString() ?? "0" },
-                { "EstadoSiniestroCount", filtros?.EstadoSiniestro?.Count.ToString() ?? "0" }
-            });
-    }
-
-    /// <summary>
-    /// Registra el resultado de la consulta de siniestros para exportar.
-    /// </summary>
-    private void LogResultadoConsultaSiniestrosExportar(int registrosObtenidos)
-    {
-        _loggerEventGrid.Info(
-            "Consulta siniestros (exportar): resultado",
-            new Dictionary<string, string>
-            {
-                { "Reporte", "Siniestros" },
-                { "RegistrosObtenidos", registrosObtenidos.ToString() }
             });
     }
 
