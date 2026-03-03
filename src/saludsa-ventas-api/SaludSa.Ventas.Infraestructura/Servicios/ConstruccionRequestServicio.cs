@@ -249,7 +249,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             ciudadId = datos.DatosUbicacion.CiudadId,
             direccion = direccion,
             // Affinity requiere telefono no vacío; si no hay celular/casa/oficina se envía "0"
-            telefono = NormalizarTelefonoParaAffinity(datos.DatosContacto.Telefono, "RegistrarPersona"),
+            telefono = NormalizarTelefonoParaAffinity(datos.DatosContacto.Telefono),
             tipoTelefonoAcronimo = datos.DatosContacto.TipoTelefonoAcronimo ?? "CEL",
             email = datos.DatosContacto.Email ?? string.Empty,
             detallePlanId = datos.DetailPlanIdAffinity,
