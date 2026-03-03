@@ -12,7 +12,11 @@ namespace SaludSa.LoggingFunction.Application.Strategies;
 /// </summary>
 public class AuditoriaCambioCriticoStrategy : IProcesarEventoLogStrategy
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true
+    };
     private readonly ILogger<AuditoriaCambioCriticoStrategy> _logger;
 
     /// <summary>
