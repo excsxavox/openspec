@@ -17,6 +17,7 @@ public class ServicioCatalogos : IServicioCatalogos
     private const string ClaveCodigo = "Codigo";
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogSponsorId = "SponsorId";
+    private const string CodigoCatalogoEstadosContrato = "ESTADOS_CONTRATO";
     
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
@@ -139,6 +140,56 @@ public class ServicioCatalogos : IServicioCatalogos
         }
 
         return resultado.ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task<List<string>> ObtenerIdsEstadoContratoPorIdsResumidoAsync(
+        IEnumerable<Guid> idsEstadosResumido,
+        CancellationToken cancellationToken = default)
+    {
+        var listaPadres = idsEstadosResumido?.Where(id => id != Guid.Empty).Distinct().ToList() ?? new List<Guid>();
+        if (listaPadres.Count == 0)
+        {
+            return new List<string>();
+        }
+
+        try
+        {
+            var respuesta = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
+                CodigoCatalogoEstadosContrato,
+                idEmpresa: null,
+                cancellationToken);
+
+            if (!respuesta.Exito || string.IsNullOrEmpty(respuesta.DatosJson))
+            {
+                return new List<string>();
+            }
+
+            var datos = DeserializarCatalogoCompleto(CodigoCatalogoEstadosContrato, respuesta.DatosJson);
+            if (datos?.Detalles == null || datos.Detalles.Count == 0)
+            {
+                return new List<string>();
+            }
+
+            var setPadres = new HashSet<Guid>(listaPadres);
+            var idsHijos = datos.Detalles
+                .Where(d => d != null && d.Activo && d.IdCatalogoDetallePadre.HasValue && setPadres.Contains(d.IdCatalogoDetallePadre.Value))
+                .Select(d => d!.IdCatalogoDetalles.ToString())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            return idsHijos;
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error("Error gRPC al obtener catálogo ESTADOS_CONTRATO para expandir estados resumidos", ex);
+            return new List<string>();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error inesperado al obtener IDs de estado contrato por IDs resumidos", ex);
+            return new List<string>();
+        }
     }
 
     /// <summary>

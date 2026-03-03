@@ -31,7 +31,7 @@ service UsuariosGrpc {
   rpc ObtenerContextoZonaUsuario (ObtenerContextoZonaUsuarioSolicitud) returns (ObtenerContextoZonaUsuarioRespuesta);
   // Obtiene el ID del lugar y todos los IDs de sus hijos (descendientes) para filtrar ventas por lugar y sucursales hijas
   rpc ObtenerIdsLugaresIncluyendoHijos (ObtenerIdsLugaresIncluyendoHijosSolicitud) returns (ObtenerIdsLugaresIncluyendoHijosRespuesta);
-  // Filtra usuarios por compañía (idTenant) y zonificación: retorna usuarios que tengan los lugares enviados o lugares bajo su jerarquía
+  // Expande lugares con sus hijos: recibe ids_lugares y retorna esos IDs más todos los descendientes en la jerarquía (para filtrar ventas por lugar)
   rpc FiltrarUsuariosPorCompaniaYZonificacion (FiltrarUsuariosPorCompaniaYZonificacionSolicitud) returns (FiltrarUsuariosPorCompaniaYZonificacionRespuesta);
 }
 
@@ -172,5 +172,5 @@ message UsuarioJerarquiaRespuestaGrpc {
 
 // Respuesta con usuarios filtrados por compañía y zonificación
 message FiltrarUsuariosPorCompaniaYZonificacionRespuesta {
-  repeated UsuarioJerarquiaRespuestaGrpc usuarios = 1;
+  repeated string ids_lugares = 1;
 }

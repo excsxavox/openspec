@@ -1,7 +1,10 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Logging.EventGrid;
+using SaludSa.Compartido.Infraestructura.Persistencia;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Compartido.Infraestructura.Servicios;
@@ -51,7 +54,8 @@ builder.Services.AddControllers()
     });
 
 // Configuración Base de Datos
-builder.Services.AddDbContext<SeguridadDbContext>(options =>
+builder.Services.AddDbContext<SeguridadDbContext>((sp, options) =>
+{
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("SeguridadDb"),
         sqlOptions =>
@@ -60,7 +64,17 @@ builder.Services.AddDbContext<SeguridadDbContext>(options =>
                 maxRetryCount: 5,
                 maxRetryDelay: TimeSpan.FromSeconds(30),
                 errorNumbersToAdd: null);
-        }));
+        });
+
+    var servicioOrigenSeguridad = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Seguridad.Api";
+    var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+    options.AddInterceptors(new RellenarAuditoriaEntidadInterceptor(httpContextAccessor));
+    var auditoria = sp.GetService<IAuditoriaPort>();
+    if (auditoria != null)
+    {
+        options.AddInterceptors(new AuditoriaInterceptor(auditoria, httpContextAccessor, servicioOrigenSeguridad));
+    }
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
