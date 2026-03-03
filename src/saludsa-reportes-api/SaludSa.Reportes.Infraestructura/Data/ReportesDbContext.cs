@@ -55,6 +55,9 @@ public class ReportesDbContext : DbContext
     // Entidades para Reporte de Requerimientos
     public DbSet<DetalleRequerimiento> DetalleRequerimientos { get; set; }
 
+    // Entidades para detalle de pagos (sl_rp_detalle_pagos)
+    public DbSet<DetallePago> DetallePagos { get; set; }
+
     private const string ColumnaIdJson = "ID_JSON";
     private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
     private const string ColumnaCuotasCobradas = "CUOTAS_COBRADAS";
@@ -206,6 +209,13 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<MetricaDevolucion>(entity =>
         {
             entity.ToTable("sl_rp_metricas_devolucion");
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad DetallePago (tabla sl_rp_detalle_pagos)
+        modelBuilder.Entity<DetallePago>(entity =>
+        {
+            entity.ToTable("sl_rp_detalle_pagos");
             entity.HasNoKey();
         });
 

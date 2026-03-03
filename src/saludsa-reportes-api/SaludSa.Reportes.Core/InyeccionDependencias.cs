@@ -19,6 +19,8 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarVentasDesempenoCasoDeUso>();
         services.AddScoped<ObtenerFiltrosCuotasCobradasCasoDeUso>();
         services.AddScoped<ConsultarCuotasCobradasCasoDeUso>();
+        services.AddScoped<ConsultarDetallePagosCasoDeUso>();
+        services.AddScoped<ConsultarTotalesDetallePagosCasoDeUso>();
         services.AddScoped<ObtenerFiltrosAlertasCasoDeUso>();
         services.AddScoped<ConsultarAlertasReventasCasoDeUso>();
         services.AddScoped<ConsultarAlertasCancelacionesCuota01CasoDeUso>();
@@ -58,6 +60,7 @@ public static class InyeccionDependencias
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCancelacionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteCancelacionesItemDto>, ReporteCancelacionesDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasDesempenoExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasDesempenoItemDto>, VentasDesempenoDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCuotasCobradasExportarRequest, Reportes.Aplicacion.DTOs.ReporteCuotasCobradasItemDto>, CuotasCobradasDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDetallePagosExportarRequest, Reportes.Aplicacion.DTOs.ReporteDetallePagosItemDto>, DetallePagosDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasReventasExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasReventasItemDto>, AlertasReventasDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ItemDto>, AlertasCancelacionesCuota01DataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorItemDto>, AlertasCancelacionesVendedorDataProvider>();
