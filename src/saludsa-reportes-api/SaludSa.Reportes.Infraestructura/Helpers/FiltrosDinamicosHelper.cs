@@ -94,8 +94,7 @@ public static class FiltrosDinamicosHelper
         }
 
         var patrones = valores
-            .Select(valor => ConstruirPatronLike(keyMapeado, valor, logger, key))
-            .OfType<string>()
+            .SelectMany(valor => ConstruirPatronesLike(keyMapeado, valor, logger, key))
             .ToList();
 
         return patrones.Count > 0 ? patrones : null;
@@ -163,20 +162,27 @@ public static class FiltrosDinamicosHelper
         }
     }
 
-    private static string? ConstruirPatronLike(string keyMapeado, string value, ILogger? logger, string originalKey)
+    private static IEnumerable<string> ConstruirPatronesLike(string keyMapeado, string value, ILogger? logger, string originalKey)
     {
         var valorLimpio = value.Trim().Trim('"').Trim();
         var valorEscapado = EscaparParaLike(valorLimpio);
-        // Usar % entre los dos puntos y el valor para manejar espacios: "agencia": "204" o "agencia":"204"
-        var pattern = $"%\"{keyMapeado}\":%\"{valorEscapado}\"%";
+
+        var list = new List<string>
+        {
+            $"%\"{keyMapeado}\":%\"{valorEscapado}\"%",
+            $"%\"{keyMapeado}\": {valorEscapado},%",
+            $"%\"{keyMapeado}\":{valorEscapado},%",
+            $"%\"{keyMapeado}\": {valorEscapado}}}%",
+            $"%\"{keyMapeado}\":{valorEscapado}}}%"
+        };
 
         if (logger != null && logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Aplicando filtro dinámico: Key='{OriginalKey}' (Mapeado='{MapeadoKey}'), Value='{Value}', Pattern='{Pattern}'",
-                originalKey, keyMapeado, valorLimpio, pattern);
+            logger.LogInformation("Aplicando filtro dinámico: Key='{OriginalKey}' (Mapeado='{MapeadoKey}'), Value='{Value}'",
+                originalKey, keyMapeado, valorLimpio);
         }
 
-        return pattern;
+        return list;
     }
 
     /// <summary>
