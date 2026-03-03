@@ -117,15 +117,17 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     }
 
     /// <summary>
-    /// Obtiene los datos básicos de la venta: venta, idEmpresa, datosTitular, intervinienteFacturacion e idTipoCliente
+    /// Obtiene los datos básicos de la venta: venta, idEmpresa, datosTitular, intervinienteFacturacion e idTipoCliente.
+    /// idEmpresa se obtiene desde CompaniaNegocio (IdAffinity); si no está configurado se lanza con mensaje accionable.
     /// </summary>
-    private async Task<(Venta Venta, int? IdEmpresa, DatosCliente DatosTitular, Interviniente? IntervinienteFacturacion, long IdTipoCliente)> ObtenerDatosBasicosVentaAsync(
+    private async Task<(Venta Venta, int IdEmpresa, DatosCliente DatosTitular, Interviniente? IntervinienteFacturacion, long IdTipoCliente)> ObtenerDatosBasicosVentaAsync(
         GenerarCertificadoDesdeVentaRequest request,
         CancellationToken cancellationToken)
     {
         var venta = await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
 
-        var idEmpresaTask = _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(venta.IdCompania, cancellationToken);
+        var idEmpresaTask = _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaConFallbackAsync(
+            venta.IdCompania, venta.IdVentas, cancellationToken);
 
         var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
         var intervinienteFacturacion = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
@@ -168,30 +170,25 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     /// </summary>
     private async Task<(bool EsPersona, string? NombrePlan, bool? IsContentCovered, bool? IsStructureCovered, string? HtmlCoberturas)> ObtenerInformacionPlanAsync(
         Venta venta,
-        int? idEmpresa,
+        int idEmpresa,
         CancellationToken cancellationToken)
     {
-        if (!idEmpresa.HasValue)
-        {
-            throw new InvalidOperationException($"No se puede determinar el tipo de plan: idEmpresa es requerido para la venta {venta.IdVentas}");
-        }
-        
         var (esPersona, nombrePlan) = await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerTipoPlanYNombreDesdeCatalogoAsync(
-            (long)idEmpresa.Value, 
-            venta.IdGrupoProducto, 
+            (long)idEmpresa,
+            venta.IdGrupoProducto,
             venta.IdPlan,
             venta.IdVentas,
             cancellationToken);
-        
+
         bool? isContentCovered = null;
         bool? isStructureCovered = null;
         string? htmlCoberturas = null;
-        
+
         try
         {
             var planDetalle = await _dependenciasAdicionales.ServicioCatalogos.ObtenerPlanPorIdAsync(
                 (long)venta.IdPlan,
-                (long)idEmpresa.Value,
+                (long)idEmpresa,
                 venta.IdProducto,
                 venta.IdGrupoProducto,
                 cancellationToken);

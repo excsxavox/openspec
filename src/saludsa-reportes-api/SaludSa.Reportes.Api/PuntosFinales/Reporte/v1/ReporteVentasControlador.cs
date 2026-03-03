@@ -28,6 +28,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     private const string ReporteCancelaciones = "Cancelaciones";
     private const string ReporteVentasDesempeno = "VentasDesempeno";
     private const string ReporteCuotasCobradas = "CuotasCobradas";
+    private const string ReporteDetallePagos = "DetallePagos";
 
     /// <summary>
     /// Opciones de serialización JSON para deserialización case-insensitive
@@ -149,6 +150,79 @@ public class ReporteVentasControlador : ReporteBaseControlador
             TipoReporte.Totales,
             ReporteTotales,
             ReporteTotales,
+            cancellationToken);
+    }
+
+    #endregion
+
+    #region Endpoints - Reporte de Detalle de Pagos
+
+    /// <summary>
+    /// Obtiene los totales agregados del Reporte de Detalle de Pagos (cantidades y valores por tipo de cobro, impuestos, etc.).
+    /// </summary>
+    [HttpPost("detalle-pagos/totales")]
+    [Tags("Reporte Detalle de Pagos")]
+    [ProducesResponseType(typeof(RespuestaApi<ReporteDetallePagosTotalesDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarTotalesReporteDetallePagos(
+        [FromBody] ReporteDetallePagosConsultaRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var totales = await CasosDeUso.Ventas.ConsultarTotalesDetallePagos.EjecutarAsync(request, cancellationToken);
+            return this.Ok(totales, "Totales obtenidos exitosamente");
+        }
+        catch (ArgumentException ex)
+        {
+            return this.BadRequest(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Consulta el Reporte de Detalle de Pagos (datos/detalle) con filtros por fecha.
+    /// Si se proporcionan pagina y tamanoPagina, la respuesta es paginada; si no, se retornan todos los datos.
+    /// </summary>
+    [HttpPost("detalle-pagos/consultar")]
+    [Tags("Reporte Detalle de Pagos")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteDetallePagosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteDetallePagosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteDetallePagos(
+        [FromBody] ReporteDetallePagosConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorConsulta.EjecutarAsync(
+            request,
+            (req, pag, tamPag, ct) => CasosDeUso.Ventas.ConsultarDetallePagos.EjecutarAsync(req, pag, tamPag, ct),
+            "detalle pagos",
+            ReporteDetallePagos,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Detalle de Pagos a Excel
+    /// </summary>
+    [HttpPost("detalle-pagos/exportar")]
+    [Tags("Reporte Detalle de Pagos")]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteDetallePagos(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorExportacion.EjecutarAsync<ReporteDetallePagosExportarRequest, ReporteDetallePagosItemDto>(
+            request,
+            TipoReporte.DetallePagos,
+            ReporteDetallePagos,
+            ReporteDetallePagos,
             cancellationToken);
     }
 

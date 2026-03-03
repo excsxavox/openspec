@@ -1414,6 +1414,212 @@
 			"description": "Endpoints relacionados con el Reporte de Cuotas Cobradas.\n\n**Propósito:**\nVisualizar y exportar información detallada de las cuotas cobradas por sponsor, incluyendo datos del titular, vendedor, contratante y estado de los pagos.\n\n**Fuentes de datos:**\n- `sl_rp_hechos_contratos`: Tabla principal de contratos\n- `sl_rp_dim_clientes`: Información del titular\n- `sl_rp_dim_titulares`: Información del contratante/pagador\n- `sl_rp_dim_ejecutivos`: Información del vendedor\n- `sl_rp_dim_productos`: Información de producto, plan y grupo\n- `sl_rp_metricas_pagos`: Métricas de pagos y cuotas cobradas\n\n**Características:**\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ **Filtros dinámicos por zonificación** (zona, sucursal, agencia)\n- ✅ Control de acceso por perfil de usuario\n- ✅ 13 campos de información detallada\n- ✅ Performance optimizado (<30s para 25K registros)\n\n**Filtros disponibles:**\n1. **Filtros estáticos** (del endpoint /filtros):\n   - Sponsors\n   - Grupos de Producto\n   - Productos\n   - Planes\n\n2. **Filtros dinámicos** (en el request):\n   - `zona`: Filtra por zona\n   - `sucursal`: Filtra por sucursal\n   - `agencia`: Filtra por agencia\n   - Cualquier otro campo que coincida con la estructura del ID_JSON\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor (bloqueado)\n3. **Sponsor Gerencias/Jefaturas/Asesores:** Según jerarquía\n4. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/filtros`)\n2. Consultar con paginación para vista previa (`/consultar?pagina=1&tamanoPagina=25`)\n3. Exportar a Excel con los filtros deseados (`/exportar`)"
 		},
 		{
+			"name": "Reporte de Detalle de Pagos",
+			"item": [
+				{
+					"name": "Totales - Obtener totales agregados",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/detalle-pagos/totales",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"detalle-pagos",
+								"totales"
+							]
+						},
+						"description": "Obtiene los **totales agregados** del Reporte de Detalle de Pagos (bloque de resumen).\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/totales`\n\n**Body:**\n- `fechaHasta` (obligatorio): Fecha fin del período (formato: dd/MM/yyyy)\n- `fechaDesde` (opcional): Fecha inicio del período. Si no se envía, no se aplica filtro desde.\n\n**Respuesta (ReporteDetallePagosTotalesDto):**\n- totalRegistros\n- totalCobrosPeriodoCantidad / totalCobrosPeriodoValor\n- totalCobrosCuentasCantidad / totalCobrosCuentasValor\n- totalCobrosTarjetasCantidad / totalCobrosTarjetasValor\n- totalImpuestosCantidad / totalImpuestosValor\n- primaTotalTarjetasValor\n- totalDevolucionesCantidad / totalDevolucionesValor\n\n**Fuente:** Tabla `sl_rp_detalle_pagos` en Microsoft Fabric. Filtro por FECHA_EFECTIVA_PAGO."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar (datos) - Con paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/detalle-pagos/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"detalle-pagos",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25",
+									"description": "Cantidad de registros por página"
+								}
+							]
+						},
+						"description": "Consulta el **detalle de datos** del Reporte de Detalle de Pagos CON paginación.\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/consultar`\n\n**Body:**\n- `fechaHasta` (obligatorio): Fecha fin (formato: dd/MM/yyyy)\n- `fechaDesde` (opcional): Fecha inicio\n\n**Query (opcionales):**\n- `pagina`: Número de página (base 1)\n- `tamanoPagina`: Registros por página\n\nSi se envían ambos, la respuesta incluye objeto paginado (datos, totalRegistros, paginaActual, totalPaginas).\n\n**Campos del ítem:** idPagoCuota, numeroCertificado, numeroIdentificacion, nombresTitular, producto, plan, primaTotal, primaNeta, fechaEfectivaPago, fechaAPagar, sponsor, periodo, anioPago, mesPago, etc."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar (datos) - Sin paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/detalle-pagos/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"detalle-pagos",
+								"consultar"
+							]
+						},
+						"description": "Consulta el **detalle de datos** del Reporte de Detalle de Pagos SIN paginación (retorna todos los registros del período).\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/consultar`\n\nNo enviar query `pagina` ni `tamanoPagina`. La respuesta es la lista directa de ítems."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Detalle de Pagos - Excel",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DETALLE DE PAGOS\",\n  \"nombreArchivo\": \"RptDetallePagos_20260209.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/02/2026\",\n    \"fechaHasta\": \"09/02/2026\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/detalle-pagos/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"detalle-pagos",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Detalle de Pagos a Excel (.xlsx).\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/exportar`\n\n**Body (ExportarReporteRequest):**\n- `tipoExportacion`: \"Excel\"\n- `nombreArchivo`: Nombre del archivo (debe terminar en .xlsx)\n- `filtros`: Objeto con `fechaHasta` (obligatorio) y `fechaDesde` (opcional)\n- `sponsorId` (opcional): Para logo del sponsor\n- `columnMappings` (opcional): Mapeo de columnas\n\n**Fuente:** Tabla `sl_rp_detalle_pagos`. Filtro por FECHA_EFECTIVA_PAGO."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints del Reporte de Detalle de Pagos.\n\n**Dos consultas separadas:**\n1. **Totales:** `POST detalle-pagos/totales` — Devuelve solo los totales agregados (cantidades y valores por tipo de cobro, impuestos, etc.).\n2. **Datos:** `POST detalle-pagos/consultar` — Devuelve el detalle (tabla de registros), con paginación opcional.\n\n**Fuente:** Tabla `sl_rp_detalle_pagos` en Microsoft Fabric. Filtro por FECHA_EFECTIVA_PAGO.\n\n**Flujo típico en el front:** Llamar primero a `/totales` para el bloque de resumen y luego a `/consultar` (con o sin paginación) para la grilla."
+		},
+		{
 			"name": "Reporte de Alertas",
 			"item": [
 				{

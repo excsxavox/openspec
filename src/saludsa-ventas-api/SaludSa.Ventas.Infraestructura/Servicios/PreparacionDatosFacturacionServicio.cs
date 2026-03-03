@@ -57,22 +57,11 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
             return null; // Si no se puede convertir, no incluir facturación
         }
 
-        // Obtener datos de teléfono para facturación (puede no tener teléfono)
-        string telefonoFacturacion = string.Empty;
-        int tipoTelefonoIdFacturacion = 0;
-        try
-        {
-            var datosTelefono = IntervinienteHelper.ObtenerDatosTelefono(intervinienteFacturacion);
-            telefonoFacturacion = datosTelefono.Telefono;
-            tipoTelefonoIdFacturacion = datosTelefono.TipoTelefonoId;
-        }
-        catch (InvalidOperationException)
-        {
-            // Si no tiene teléfono, continuar sin él
-            telefonoFacturacion = string.Empty;
-            tipoTelefonoIdFacturacion = 0;
-        }
-        
+        // Obtener datos de teléfono para facturación (opcional: sin teléfono retorna vacío)
+        var datosTelefono = IntervinienteHelper.ObtenerDatosTelefono(intervinienteFacturacion);
+        var telefonoFacturacion = datosTelefono.Telefono;
+        var tipoTelefonoIdFacturacion = datosTelefono.TipoTelefonoId;
+
         // Convertir provincia del teléfono si existe
         int? provinciaTelefonoIdAffinity = null;
         if (!string.IsNullOrWhiteSpace(telefonoFacturacion) && tipoTelefonoIdFacturacion > 0)
