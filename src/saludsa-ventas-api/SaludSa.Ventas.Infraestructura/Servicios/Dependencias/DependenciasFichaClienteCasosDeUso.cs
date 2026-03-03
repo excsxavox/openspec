@@ -26,16 +26,25 @@ public class DependenciasFichaClienteCasosDeUso : IDependenciasFichaClienteCasos
     /// <inheritdoc />
     public IConsultarPagosInstalmentosCasoDeUso ConsultarPagosInstalmentos { get; }
 
+    /// <inheritdoc />
+    public IConsultarSponsorsPorClienteCasoDeUso ConsultarSponsorsPorCliente { get; }
+
+    /// <inheritdoc />
+    public IObtenerFichaVentaClienteCasoDeUso ObtenerFichaVentaCliente { get; }
+
     /// <summary>
     /// Inicializa una nueva instancia con los casos de uso de ficha de cliente.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Contenedor de casos de uso del controlador ficha cliente; agrupar en subcontenedores requeriría refactor de la interfaz y consumidores.")]
     public DependenciasFichaClienteCasosDeUso(
         IConsultarActividadRecienteCasoDeUso consultarActividadReciente,
         IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsor,
         IConsultarProductosClienteCasoDeUso consultarProductosCliente,
         IConsultarInfoClienteCasoDeUso consultarInfoCliente,
         IConsultarClientesListadoCasoDeUso consultarClientesListado,
-        IConsultarPagosInstalmentosCasoDeUso consultarPagosInstalmentos)
+        IConsultarPagosInstalmentosCasoDeUso consultarPagosInstalmentos,
+        IConsultarSponsorsPorClienteCasoDeUso consultarSponsorsPorCliente,
+        IObtenerFichaVentaClienteCasoDeUso obtenerFichaVentaCliente)
     {
         ConsultarActividadReciente = consultarActividadReciente ?? throw new ArgumentNullException(nameof(consultarActividadReciente));
         ConsultarDatosClientePorSponsor = consultarDatosClientePorSponsor ?? throw new ArgumentNullException(nameof(consultarDatosClientePorSponsor));
@@ -43,5 +52,7 @@ public class DependenciasFichaClienteCasosDeUso : IDependenciasFichaClienteCasos
         ConsultarInfoCliente = consultarInfoCliente ?? throw new ArgumentNullException(nameof(consultarInfoCliente));
         ConsultarClientesListado = consultarClientesListado ?? throw new ArgumentNullException(nameof(consultarClientesListado));
         ConsultarPagosInstalmentos = consultarPagosInstalmentos ?? throw new ArgumentNullException(nameof(consultarPagosInstalmentos));
+        ConsultarSponsorsPorCliente = consultarSponsorsPorCliente ?? throw new ArgumentNullException(nameof(consultarSponsorsPorCliente));
+        ObtenerFichaVentaCliente = obtenerFichaVentaCliente ?? throw new ArgumentNullException(nameof(obtenerFichaVentaCliente));
     }
 }

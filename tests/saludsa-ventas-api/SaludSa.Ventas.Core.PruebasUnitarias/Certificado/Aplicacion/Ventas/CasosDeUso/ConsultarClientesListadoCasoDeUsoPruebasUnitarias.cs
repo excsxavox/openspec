@@ -1,5 +1,6 @@
 using System.Reflection;
 using Moq;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -366,14 +367,13 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error de prueba"));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _casoDeUso.EjecutarAsync(request));
 
         _mockLogger.Verify(
             l => l.Error(
                 It.IsAny<string>(),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 

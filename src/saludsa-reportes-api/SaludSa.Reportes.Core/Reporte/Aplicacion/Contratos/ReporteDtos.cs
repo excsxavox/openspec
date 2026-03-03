@@ -1603,7 +1603,14 @@ public record ReporteSiniestrosConsultaRequest(
     string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres) - búsqueda exacta
     string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)
     List<string>? EstadoSiniestro = null // Filtro opcional: estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa
-);
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación u otros)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
 
 /// <summary>
 /// Item individual de resultado de Reporte de Siniestros
@@ -1638,7 +1645,9 @@ public record ReporteSiniestrosItemDto(
     string? FechaUltimoPago,          // 25. FECHA ÚLTIMO PAGO (Formato: dd/MM/yyyy)
     int? NumDiasAseguradora,          // 26. NUM. DÍAS ASEGURADORA
     string? IdentificacionContratante, // 27. IDENTIFICACIÓN CONTRATANTE
-    string? NombreContratante         // 28. NOMBRE CONTRATANTE
+    string? NombreContratante,        // 28. NOMBRE CONTRATANTE
+    string? IdEstadoSiniestro,        // 29. ID ESTADO SINIESTRO (en BD puede ser "3,2" o un solo valor)
+    string? FechaIngresoReclamo       // 30. FECHA INGRESO RECLAMO (Formato: dd/MM/yyyy)
 );
 
 /// <summary>
@@ -1654,7 +1663,14 @@ public record ReporteSiniestrosExportarRequest(
     string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres) - búsqueda exacta
     string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)
     List<string>? EstadoSiniestro = null // Filtro opcional: estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa
-);
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación u otros)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
 
 #endregion
 

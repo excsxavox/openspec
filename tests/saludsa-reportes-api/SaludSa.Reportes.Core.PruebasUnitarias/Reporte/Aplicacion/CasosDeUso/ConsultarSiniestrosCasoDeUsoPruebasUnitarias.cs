@@ -241,7 +241,9 @@ public class ConsultarSiniestrosCasoDeUsoPruebasUnitarias
                 FechaUltimoPago: "01/02/2024",
                 NumDiasAseguradora: 10,
                 IdentificacionContratante: "0987654321",
-                NombreContratante: "Contratante Test")
+                NombreContratante: "Contratante Test",
+                IdEstadoSiniestro: "1",
+                FechaIngresoReclamo: "01/02/2024")
         ];
     }
 }
