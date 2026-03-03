@@ -360,16 +360,15 @@ public class ServicioUsuarios : IServicioUsuarios
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Unimplemented || ex.StatusCode == StatusCode.Unavailable)
         {
-            // API Usuarios no disponible: fallback para no filtrar por zona/vendedor (IdsZonasVisibles vacío + EsUltimoNivel false → filtros (null,null) → se muestran ventas por compañía/estado)
             _loggerEventGrid.Warning(
-                "ObtenerContextoZonaUsuario no disponible en API Usuarios; se omite filtro por zona/vendedor para permitir consulta de ventas",
+                "ObtenerContextoZonaUsuario no disponible en API Usuarios; se usa fallback sin zonas visibles",
                 new Dictionary<string, string>
                 {
                     { ClaveLogIdUsuario, idUsuario.ToString() },
                     { "StatusCode", ex.StatusCode.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
-            return new ContextoZonaUsuarioDto(Guid.Empty, EsUltimoNivel: false, IdsZonasVisibles: Array.Empty<Guid>(), IgnorarZonificacion: false, IdsLugaresVisibles: null);
+            return new ContextoZonaUsuarioDto(Guid.Empty, EsUltimoNivel: true, IdsZonasVisibles: Array.Empty<Guid>(), IgnorarZonificacion: false, IdsLugaresVisibles: null);
         }
         catch (Exception ex)
         {
