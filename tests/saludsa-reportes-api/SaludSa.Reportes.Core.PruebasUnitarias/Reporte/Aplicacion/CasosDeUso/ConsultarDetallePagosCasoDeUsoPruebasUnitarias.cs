@@ -3,6 +3,7 @@ using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
@@ -129,20 +130,19 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _casoDeUso.EjecutarAsync(request, 1, 25));
 
-        Assert.Equal("Error de base de datos", ex.Message);
+        Assert.Equal("Error al consultar Detalle de Pagos", ex.Message);
+        Assert.IsType<InvalidOperationException>(ex.InnerException);
+        Assert.Equal("Error de base de datos", ex.InnerException!.Message);
         _mockLogger.Verify(
-            l => l.Error(
-                "Error al consultar Detalle de Pagos",
-                excepcion,
-                It.IsAny<Dictionary<string, string>>()),
+            l => l.Error("Error al consultar Detalle de Pagos", excepcion),
             Times.Once);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConCancellationTokenCancelado_DeberiaLanzarOperationCanceledException()
+    public async Task EjecutarAsync_ConCancellationTokenCancelado_DeberiaLanzarErrorOperacionExceptionConInnerOperationCanceledException()
     {
         var request = CrearRequestValido();
         var cancellationToken = new CancellationToken(true);
@@ -157,8 +157,11 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new OperationCanceledException());
 
-        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _casoDeUso.EjecutarAsync(request, 1, 25, cancellationToken));
+
+        Assert.Contains("Error al consultar Detalle de Pagos", ex.Message);
+        Assert.IsType<OperationCanceledException>(ex.InnerException);
     }
 
     private static ReporteDetallePagosConsultaRequest CrearRequestValido()

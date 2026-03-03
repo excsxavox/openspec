@@ -2,6 +2,7 @@ using Moq;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
@@ -97,15 +98,14 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _casoDeUso.EjecutarAsync(request));
 
-        Assert.Equal("Error de base de datos", ex.Message);
+        Assert.Equal("Error al consultar totales de detalle de pagos", ex.Message);
+        Assert.IsType<InvalidOperationException>(ex.InnerException);
+        Assert.Equal("Error de base de datos", ex.InnerException!.Message);
         _mockLogger.Verify(
-            l => l.Error(
-                "Error al consultar totales de detalle de pagos",
-                excepcion,
-                It.IsAny<Dictionary<string, string>>()),
+            l => l.Error("Error al consultar totales de detalle de pagos", excepcion),
             Times.Once);
     }
 }
