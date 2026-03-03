@@ -219,7 +219,9 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         ValidarDatosTitular(datos.DatosTitular);
         ValidarDatosMetodoPago(datos.DatosMetodoPago);
 
-        var direccion = datos.IntervinienteTitular.Direccion ?? string.Empty;
+        var direccion = string.IsNullOrWhiteSpace(datos.IntervinienteTitular.Direccion)
+            ? ValoresAdicionales.DireccionSinEspecificar
+            : datos.IntervinienteTitular.Direccion!;
 
         // Construir objeto holder si idTipoCliente = 2 (titular diferente del contratante)
         var titular = ConstruirTitularSiEsNecesario(datos);
@@ -262,10 +264,13 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
     {
         var numeracionInmueble = ObtenerNumeracionONumeroCasa(datos.Inmueble);
 
+        var direccionPropiedad = string.IsNullOrWhiteSpace(datos.Direccion)
+            ? ValoresAdicionales.DireccionSinEspecificar
+            : datos.Direccion;
         var sucursal = new
         {
             ciudadId = datos.CiudadIdAffinity,
-            direccion = datos.Direccion,
+            direccion = direccionPropiedad,
             porcentajeContenido = datos.TieneCoberturaContenido ? (decimal?)100 : null,
             porcentajeEstructura = datos.TieneCoberturaEstructura ? (decimal?)100 : null,
             callePrincipal = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
@@ -297,7 +302,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             tieneCoberturaEstructura = datos.TieneCoberturaEstructura,
             estructuraId = datos.EstructuraIdValor,
             nombreNegocio = datos.NombreNegocioValor ?? string.Empty, // Asegurar que business_name siempre esté presente
-            direccion = datos.Direccion, // Dirección completa construida desde inmueble
+            direccion = direccionPropiedad, // Dirección completa construida desde inmueble; "N/A" si no hay
             email = datos.Email,
             cuentaOnlineId = (int?)1, // account_online_id: Siempre usar 1 por ahora
             anoConstruccion = datos.Inmueble.AnioConstruccion?.ToString(),
@@ -314,7 +319,9 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
                 nombre = datos.DatosFacturacion.Nombre,
                 apellido = datos.DatosFacturacion.Apellido,
                 ciudadId = datos.DatosFacturacion.CiudadIdAffinity,
-                direccion = datos.DatosFacturacion.Direccion,
+                direccion = string.IsNullOrWhiteSpace(datos.DatosFacturacion.Direccion)
+                    ? ValoresAdicionales.DireccionSinEspecificar
+                    : datos.DatosFacturacion.Direccion,
                 email = datos.DatosFacturacion.Email,
                 provinciaTelefonoId = datos.DatosFacturacion.ProvinciaTelefonoIdAffinity,
                 telefono = NormalizarTelefonoParaAffinity(datos.DatosFacturacion.Telefono)
@@ -522,7 +529,9 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             : datos.DatosContratante!.TipoIdentificacion ?? "CED";
 
         var numeroIdentificacionLimpio = LimpiarNumeroIdentificacion(datos.DatosContratante!.NumeroIdentificacion);
-        var direccionContratante = datos.IntervinienteContratante!.Direccion ?? string.Empty;
+        var direccionContratante = string.IsNullOrWhiteSpace(datos.IntervinienteContratante!.Direccion)
+            ? ValoresAdicionales.DireccionSinEspecificar
+            : datos.IntervinienteContratante.Direccion;
 
         return new
         {
