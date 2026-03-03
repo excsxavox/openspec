@@ -422,7 +422,7 @@ public class TotalRepositorio : ITotalRepositorio
         {
             var fechaDesdeTemp = Formato.StringToDateTime(fechaDesdeStr)
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
-            // Si solo viene fecha (dd/MM/yyyy), usar inicio del día (00:00:00) para incluir todo el día en el rango.
+            // Si solo viene fecha (dd/MM/yyyy), usar inicio del día (00:00:00) para incluir el día en el rango.
             // Igual que en Reporte Ventas (VentaRepositorio).
             fechaDesde = fechaDesdeStr.Trim().Length == 10 ? fechaDesdeTemp.Date : fechaDesdeTemp;
         }
