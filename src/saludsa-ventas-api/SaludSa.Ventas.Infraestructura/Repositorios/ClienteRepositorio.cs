@@ -400,6 +400,7 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         ConsultarClientesFiltros filtros)
     {
+        query = AplicarFiltroRestriccionVentasCompletadasSponsor(query, filtros);
         query = AplicarFiltroIdsClientes(query, filtros);
         query = AplicarFiltroCompania(query, filtros);
         query = AplicarFiltroIdInterviniente(query, filtros);
@@ -422,12 +423,53 @@ public class ClienteRepositorio : IClienteRepositorio
     }
 
     /// <summary>
+    /// Restringe a clientes que aparecen como contratante o titular en ventas completadas del sponsor.
+    /// Evita materializar una lista enorme de IDs; la restricción se resuelve en BD con EXISTS.
+    /// </summary>
+    private IQueryable<Entidades.Cliente> AplicarFiltroRestriccionVentasCompletadasSponsor(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
+        if (!filtros.IdSponsorRestriccionVentasCompletadas.HasValue ||
+            filtros.IdsCatEstadoCompletadoRestriccion == null ||
+            !filtros.IdsCatEstadoCompletadoRestriccion.Any())
+        {
+            return query;
+        }
+
+        var idSponsor = filtros.IdSponsorRestriccionVentasCompletadas.Value;
+        var estadosLista = filtros.IdsCatEstadoCompletadoRestriccion
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e!.Trim())
+            .Distinct()
+            .ToList();
+        if (estadosLista.Count == 0)
+        {
+            return query;
+        }
+
+        return query.Where(c =>
+            _contexto.Ventas.Any(v =>
+                v.Activo
+                && v.IdCompania == idSponsor
+                && v.IdCatEstado != null
+                && estadosLista.Contains(v.IdCatEstado)
+                && (v.IdClienteTipoContratante == c.IdClientes || v.IdClienteTipoTitular == c.IdClientes)));
+    }
+
+    /// <summary>
     /// Restringe la consulta a clientes cuyo IdClientes está en la lista (ej. IDs obtenidos de ventas completadas).
+    /// No se aplica si ya está activa la restricción por IdSponsorRestriccionVentasCompletadas (evita IN con miles de IDs).
     /// </summary>
     private static IQueryable<Entidades.Cliente> AplicarFiltroIdsClientes(
         IQueryable<Entidades.Cliente> query,
         ConsultarClientesFiltros filtros)
     {
+        if (filtros.IdSponsorRestriccionVentasCompletadas.HasValue)
+        {
+            return query;
+        }
+
         if (filtros.IdsClientes == null || !filtros.IdsClientes.Any())
         {
             return query;
@@ -481,12 +523,12 @@ public class ClienteRepositorio : IClienteRepositorio
             return query;
         }
 
-        var textoBusqueda = filtros.NombresApellidos!.Trim();
+        var textoBusqueda = filtros.NombresApellidos!.Trim().ToLower();
         return query.Where(c =>
-            (c.Interviniente.Nombres != null && c.Interviniente.Nombres.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-            (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
+            (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToLower().Contains(textoBusqueda)) ||
+            (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.ToLower().Contains(textoBusqueda)) ||
             (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
-             (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)));
+             (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).ToLower().Contains(textoBusqueda)));
     }
 
     /// <summary>
@@ -501,10 +543,10 @@ public class ClienteRepositorio : IClienteRepositorio
             return query;
         }
 
-        var numeroBusqueda = filtros.NumeroIdentificacion!.Trim();
+        var numeroBusqueda = filtros.NumeroIdentificacion!.Trim().ToLower();
         return query.Where(c => c.Interviniente != null &&
                                c.Interviniente.NumeroIdentificacion != null &&
-                               c.Interviniente.NumeroIdentificacion.Contains(numeroBusqueda, StringComparison.OrdinalIgnoreCase));
+                               c.Interviniente.NumeroIdentificacion.ToLower().Contains(numeroBusqueda));
     }
 
     /// <summary>
@@ -522,12 +564,12 @@ public class ClienteRepositorio : IClienteRepositorio
         }
 
         var busquedaTrim = filtros.Busqueda!.Trim();
-        var textoBusqueda = busquedaTrim.ToUpper();
+        var textoBusquedaLower = busquedaTrim.ToLower();
         var esSoloNumerico = busquedaTrim.Length > 0 && busquedaTrim.All(char.IsDigit);
 
         return esSoloNumerico
-            ? AplicarFiltroBusquedaNumericaIncluyendoCertificado(query, textoBusqueda)
-            : AplicarFiltroBusquedaPorInterviniente(query, textoBusqueda);
+            ? AplicarFiltroBusquedaNumericaIncluyendoCertificado(query, textoBusquedaLower)
+            : AplicarFiltroBusquedaPorInterviniente(query, textoBusquedaLower);
     }
 
     /// <summary>
@@ -536,19 +578,19 @@ public class ClienteRepositorio : IClienteRepositorio
     /// </summary>
     private IQueryable<Entidades.Cliente> AplicarFiltroBusquedaNumericaIncluyendoCertificado(
         IQueryable<Entidades.Cliente> query,
-        string textoBusqueda)
+        string textoBusquedaLower)
     {
         return query.Where(c =>
             (c.Interviniente != null &&
              c.Interviniente.NumeroIdentificacion != null &&
-             c.Interviniente.NumeroIdentificacion.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase))
+             c.Interviniente.NumeroIdentificacion.ToLower().Contains(textoBusquedaLower))
             ||
             _contexto.Ventas.Any(v =>
                 (v.IdClienteTipoTitular == c.IdClientes || v.IdClienteTipoContratante == c.IdClientes)
                 && _contexto.Documentos.Any(d =>
                     d.IdVentas == v.IdVentas
                     && d.NumeroCertificado != null
-                    && d.NumeroCertificado.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase))));
+                    && d.NumeroCertificado.ToLower().Contains(textoBusquedaLower))));
     }
 
     /// <summary>
@@ -556,17 +598,17 @@ public class ClienteRepositorio : IClienteRepositorio
     /// </summary>
     private static IQueryable<Entidades.Cliente> AplicarFiltroBusquedaPorInterviniente(
         IQueryable<Entidades.Cliente> query,
-        string textoBusqueda)
+        string textoBusquedaLower)
     {
         return query.Where(c => c.Interviniente != null &&
             (
-                (c.Interviniente.Nombres != null && c.Interviniente.Nombres.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
+                (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToLower().Contains(textoBusquedaLower)) ||
+                (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.ToLower().Contains(textoBusquedaLower)) ||
                 (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
-                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.RazonSocial != null && c.Interviniente.RazonSocial.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.NumeroIdentificacion != null && c.Interviniente.NumeroIdentificacion.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.IdCatCiudad != null && c.Interviniente.IdCatCiudad.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase))
+                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).ToLower().Contains(textoBusquedaLower)) ||
+                (c.Interviniente.RazonSocial != null && c.Interviniente.RazonSocial.ToLower().Contains(textoBusquedaLower)) ||
+                (c.Interviniente.NumeroIdentificacion != null && c.Interviniente.NumeroIdentificacion.ToLower().Contains(textoBusquedaLower)) ||
+                (c.Interviniente.IdCatCiudad != null && c.Interviniente.IdCatCiudad.ToLower().Contains(textoBusquedaLower))
             ));
     }
 
@@ -607,22 +649,22 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         string textoBusqueda)
     {
-        var texto = textoBusqueda.Trim();
+        var texto = textoBusqueda.Trim().ToLower();
         return query.Where(c =>
             c.Interviniente != null && (
                 (c.Interviniente.NumeroIdentificacion != null &&
-                 (c.Interviniente.NumeroIdentificacion == texto ||
-                  c.Interviniente.NumeroIdentificacion.Contains(texto, StringComparison.OrdinalIgnoreCase))) ||
+                 (c.Interviniente.NumeroIdentificacion.ToLower() == texto ||
+                  c.Interviniente.NumeroIdentificacion.ToLower().Contains(texto))) ||
                 (c.Interviniente.Nombres != null &&
-                 c.Interviniente.Nombres.Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
+                 c.Interviniente.Nombres.ToLower().Contains(texto)) ||
                 (c.Interviniente.Apellidos != null &&
-                 c.Interviniente.Apellidos.Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
+                 c.Interviniente.Apellidos.ToLower().Contains(texto)) ||
                 (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
-                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
+                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).ToLower().Contains(texto)) ||
                 (c.Interviniente.RazonSocial != null &&
-                 c.Interviniente.RazonSocial.Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
+                 c.Interviniente.RazonSocial.ToLower().Contains(texto)) ||
                 (c.Interviniente.NombreComercial != null &&
-                 c.Interviniente.NombreComercial.Contains(texto, StringComparison.OrdinalIgnoreCase))));
+                 c.Interviniente.NombreComercial.ToLower().Contains(texto))));
     }
 
     /// <summary>
