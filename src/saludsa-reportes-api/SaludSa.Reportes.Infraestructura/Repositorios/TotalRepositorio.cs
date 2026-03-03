@@ -427,8 +427,10 @@ public class TotalRepositorio : ITotalRepositorio
             fechaDesde = fechaDesdeStr.Trim().Length == 10 ? fechaDesdeTemp.Date : fechaDesdeTemp;
         }
 
-        var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
+        var fechaHastaTemp = Formato.StringToDateTime(fechaHastaStr)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
+        // Si solo viene fecha (dd/MM/yyyy), usar inicio del día para que CalcularFechaHastaExclusiva incluya todo el día. Aplica a FechaVenta y FechaCobro.
+        var fechaHasta = fechaHastaStr.Trim().Length == 10 ? fechaHastaTemp.Date : fechaHastaTemp;
         var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusiva(fechaHasta);
         return (fechaDesde, fechaHastaExclusiva);
     }
