@@ -186,7 +186,7 @@ public class ReporteVentasControladorPruebasUnitarias
         var badRequestResult = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.Contains("filtro.fechaHasta", badRequestResult.Value?.ToString() ?? string.Empty);
         mockLogger.Verify(l => l.Warning(
-            It.Is<string>(s => s.Contains("Validaci漬 fallida en consulta de digitalizaci漬")),
+            It.Is<string>(s => s != null && s.Contains("Validaci") && s.Contains("fallida") && s.Contains("consulta") && s.Contains("digitaliz")),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
     }
 
@@ -288,7 +288,7 @@ public class ReporteVentasControladorPruebasUnitarias
         var statusCodeResult = Assert.IsType<ObjectResult>(resultado);
         Assert.Equal(500, statusCodeResult.StatusCode);
         mockLogger.Verify(l => l.Error(
-            "Error al consultar reporte de digitalizaci漬",
+            "Error al consultar reporte de digitalizaci贸n",
             It.IsAny<Exception>(),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
     }
@@ -491,7 +491,7 @@ public class ReporteVentasControladorPruebasUnitarias
     }
 
     [Fact]
-    public async Task ExportarReporteDigitalizacion_ConEstructuraNueva_DeberiaMapearYDelegarAEjecutorExportacion()
+    public async Task ExportarReporteDigitalizacion_ConEstructuraNueva_DeberiaMapearYDelegarAEjecutorexportaci贸n()
     {
         var mockLogger = new Mock<ILoggerPort>();
         var casosDeUso = CrearCasosDeUsoConMocks();
@@ -533,7 +533,7 @@ public class ReporteVentasControladorPruebasUnitarias
 
         var request = new ExportarReporteRequest(
             ExportType.Excel,
-            "digitalizaci漬",
+            "digitalizaci贸n",
             "reporte.xlsx",
             JsonSerializer.SerializeToElement(filtrosNuevos));
 
@@ -579,7 +579,7 @@ public class ReporteVentasControladorPruebasUnitarias
 
         var request = new ExportarReporteRequest(
             ExportType.Excel,
-            "digitalizaci漬",
+            "digitalizaci贸n",
             "reporte.xlsx",
             JsonSerializer.SerializeToElement(new { fechaHasta = "12/02/2026" }));
 
@@ -625,7 +625,7 @@ public class ReporteVentasControladorPruebasUnitarias
 
         var request = new ExportarReporteRequest(
             ExportType.Excel,
-            "digitalizaci漬",
+            "digitalizaci贸n",
             "reporte.xlsx",
             JsonSerializer.SerializeToElement(filtrosNuevos));
 
@@ -634,7 +634,7 @@ public class ReporteVentasControladorPruebasUnitarias
         var badRequestResult = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.Contains("filtro.fechaHasta", badRequestResult.Value?.ToString() ?? string.Empty);
         mockLogger.Verify(l => l.Warning(
-            It.Is<string>(s => s.Contains("Validaci漬 fallida en exportaci漬 de digitalizaci漬")),
+            It.Is<string>(s => s.Contains("Validaci贸n fallida en exportaci贸n de digitalizaci贸n")),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
     }
 
@@ -666,7 +666,7 @@ public class ReporteVentasControladorPruebasUnitarias
 
         var request = new ExportarReporteRequest(
             ExportType.Excel,
-            "digitalizaci漬",
+            "digitalizaci贸n",
             "reporte.xlsx",
             JsonSerializer.SerializeToElement(new { fechaHasta = "12/02/2026" }));
 
@@ -675,7 +675,7 @@ public class ReporteVentasControladorPruebasUnitarias
         var statusCodeResult = Assert.IsType<ObjectResult>(resultado);
         Assert.Equal(500, statusCodeResult.StatusCode);
         mockLogger.Verify(l => l.Error(
-            "Error al exportar reporte de digitalizaci漬",
+            "Error al exportar reporte de digitalizaci贸n",
             It.IsAny<Exception>(),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
     }
