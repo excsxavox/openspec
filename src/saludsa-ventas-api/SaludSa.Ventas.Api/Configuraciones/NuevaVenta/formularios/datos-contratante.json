@@ -305,8 +305,7 @@
           "readonly": false,
           "validators": {},
           "allowedChars": "0-9",
-          "className": "bg-[var(--color-white)]",
-          "disabledWhen": { "field": "tipoTelefonoTrabajo", "operator": "empty" }
+          "className": "bg-[var(--color-white)]"
         }
       }
     }
