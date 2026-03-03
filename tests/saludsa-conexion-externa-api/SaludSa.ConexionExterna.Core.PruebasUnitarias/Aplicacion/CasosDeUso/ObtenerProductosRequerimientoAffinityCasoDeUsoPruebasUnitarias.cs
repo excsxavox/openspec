@@ -216,35 +216,16 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         ConfigurarOpcionesCustomerSupport();
         ConfigurarTokenAffinity(token);
 
-        var productosEsperados = new List<ProductoRequerimientoAffinityDto>
+        const string planBasico = "Plan Basico";
+        const string planPremium = "Plan Premium";
+        var datos = new List<ProductoRequerimientoAffinityDto>
         {
-            new()
-            {
-                ProductName = "Plan Básico",
-                ClientId = 123,
-                StartDate = "2024-01-01",
-                EndDate = "2024-12-31",
-                ContractId = 456,
-                CertificateNumber = "CERT-123"
-            },
-            new()
-            {
-                ProductName = "Plan Premium",
-                ClientId = 123,
-                StartDate = "2024-06-01",
-                EndDate = "2025-05-31",
-                ContractId = 789,
-                CertificateNumber = "CERT-456"
-            }
+            new() { ProductName = planBasico, PlanName = planBasico, ClientId = 123, StartDate = "2024-01-01", EndDate = "2024-12-31", ContractId = 456, CertificateNumber = "CERT-123" },
+            new() { ProductName = planPremium, PlanName = planPremium, ClientId = 123, StartDate = "2024-06-01", EndDate = "2025-05-31", ContractId = 789, CertificateNumber = "CERT-456" }
         };
-
-        var respuestaWrapper = new ProductosRequerimientoAffinityRespuesta
-        {
-            Status = true,
-            Data = productosEsperados
-        };
-
-        var respuestaJson = JsonSerializer.Serialize(respuestaWrapper);
+        var wrapper = new ProductosRequerimientoAffinityRespuesta { Status = true, Data = datos };
+        var opcionesSnakeCase = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+        var respuestaJson = JsonSerializer.Serialize(wrapper, opcionesSnakeCase);
         var respuestaBytes = Encoding.UTF8.GetBytes(respuestaJson);
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -272,9 +253,9 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.True(resultado.Exito);
         Assert.Equal(2, resultado.Productos.Count);
-        Assert.Equal(productosEsperados[0].ProductName, resultado.Productos[0].Plan);
-        Assert.Equal(productosEsperados[0].ClientId, resultado.Productos[0].ClientId);
-        Assert.Equal(productosEsperados[1].ProductName, resultado.Productos[1].Plan);
+        Assert.Equal(planBasico, resultado.Productos[0].Plan);
+        Assert.Equal(123, resultado.Productos[0].ClientId);
+        Assert.Equal(planPremium, resultado.Productos[1].Plan);
         Assert.Equal("Productos obtenidos exitosamente", resultado.Mensaje);
     }
 
