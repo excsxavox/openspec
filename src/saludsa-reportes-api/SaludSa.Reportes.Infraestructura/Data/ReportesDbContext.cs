@@ -628,6 +628,13 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.FechaUltimoPago)
                 .HasColumnName("FECHA_ULTIMO_PAGO")
                 .HasColumnType(TipoDate);
+
+            entity.Property(e => e.IdEstadoSiniestro)
+                .HasColumnName("ID_ESTADO_SINIESTRO");
+
+            entity.Property(e => e.FechaIngresoReclamo)
+                .HasColumnName("FECHA_INGRESO_RECLAMO")
+                .HasColumnType(TipoDatetime2);
         });
 
         // Configurar la entidad DetalleDigitalizacion (Reporte de Digitalización)

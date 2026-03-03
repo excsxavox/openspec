@@ -496,7 +496,7 @@ public class ClienteRepositorio : IClienteRepositorio
 
     /// <summary>
     /// Aplica el filtro de búsqueda general:
-    /// - Si la búsqueda es solo numérica: filtra únicamente por cédula/RUC/pasaporte (NumeroIdentificacion).
+    /// - Si la búsqueda es solo numérica: filtra por cédula/RUC/pasaporte (NumeroIdentificacion) o por número de certificado en documentos.
     /// - Si incluye letras: busca en nombres, apellidos, razón social, número de identificación y ciudad.
     /// </summary>
     private IQueryable<Entidades.Cliente> AplicarFiltroBusquedaGeneral(
@@ -513,8 +513,29 @@ public class ClienteRepositorio : IClienteRepositorio
         var esSoloNumerico = busquedaTrim.Length > 0 && busquedaTrim.All(char.IsDigit);
 
         return esSoloNumerico
-            ? AplicarFiltroBusquedaSoloPorIdentificacion(query, textoBusqueda)
+            ? AplicarFiltroBusquedaNumericaIncluyendoCertificado(query, textoBusqueda)
             : AplicarFiltroBusquedaPorInterviniente(query, textoBusqueda);
+    }
+
+    /// <summary>
+    /// Búsqueda solo numérica: por identificación (cédula/RUC) o por número de certificado en documentos de ventas.
+    /// Incluye clientes que son titular o contratante de una venta con documento cuyo NumeroCertificado contiene el texto.
+    /// </summary>
+    private IQueryable<Entidades.Cliente> AplicarFiltroBusquedaNumericaIncluyendoCertificado(
+        IQueryable<Entidades.Cliente> query,
+        string textoBusqueda)
+    {
+        return query.Where(c =>
+            (c.Interviniente != null &&
+             c.Interviniente.NumeroIdentificacion != null &&
+             c.Interviniente.NumeroIdentificacion.ToUpper().Contains(textoBusqueda))
+            ||
+            _contexto.Ventas.Any(v =>
+                (v.IdClienteTipoTitular == c.IdClientes || v.IdClienteTipoContratante == c.IdClientes)
+                && _contexto.Documentos.Any(d =>
+                    d.IdVentas == v.IdVentas
+                    && d.NumeroCertificado != null
+                    && d.NumeroCertificado.ToUpper().Contains(textoBusqueda))));
     }
 
     /// <summary>

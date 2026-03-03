@@ -37,7 +37,7 @@ public record ConsultarInfoClienteResponse
 }
 
 /// <summary>
-/// Información del producto/venta para la ficha (póliza, estado, certificado, vigencia, tarifa).
+/// Información del producto/venta para la ficha (póliza, estado, certificado, vigencia, tarifa, vendedor y zona).
 /// </summary>
 public record InformacionProductoDto
 {
@@ -47,12 +47,21 @@ public record InformacionProductoDto
     public string Certificado { get; init; } = string.Empty;
     public string FechaCreacion { get; init; } = string.Empty;
     public string FechaVenta { get; init; } = string.Empty;
+    /// <summary>Fecha de vencimiento de cobertura (Ventas.CoberturaHasta). Se envía al front como "Vence".</summary>
     public string FechaVence { get; init; } = string.Empty;
+    /// <summary>Vencimiento de cobertura (mismo valor que FechaVence). Nombre expuesto al front para el campo "Vence".</summary>
+    public string Vence { get; init; } = string.Empty;
     public string Periodo { get; init; } = string.Empty;
     public string GraciaDias { get; init; } = string.Empty;
     public string Tarifa { get; init; } = string.Empty;
     public string Moneda { get; init; } = "USD";
     public bool SinDocumentacion { get; init; } = true;
+
+    /// <summary>Nombre del vendedor de la venta (desde servicio de usuarios).</summary>
+    public string NombreVendedor { get; init; } = string.Empty;
+
+    /// <summary>Nombre de la zona del vendedor (jerarquía de zona, desde servicio de usuarios).</summary>
+    public string ZonaVendedor { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -65,7 +74,12 @@ public record InformacionContratanteDto
     public string NombresApellidos { get; init; } = string.Empty;
     public string Banco { get; init; } = string.Empty;
     public string Direccion { get; init; } = string.Empty;
+    /// <summary>Descripción del tipo de cuenta (ej. "CUENTA AHORROS", "TARJETA VISA").</summary>
     public string TipoCuenta { get; init; } = string.Empty;
+    /// <summary>Indica si el medio de pago es tarjeta (crédito/débito).</summary>
+    public bool EsTarjeta { get; init; }
+    /// <summary>Indica si el medio de pago es número de cuenta bancaria (ahorros, corriente, digital).</summary>
+    public bool EsNumeroCuenta { get; init; }
 }
 
 /// <summary>

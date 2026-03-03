@@ -218,12 +218,8 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             return Task.FromResult<ClienteListadoDto?>(null);
         }
         var ventasCliente = ventasPorCliente.GetValueOrDefault(cliente.IdClientes, new List<Venta>());
-        // Solo incluir contratantes y titulares; excluir clientes que solo aparecen como facturación u otro rol
-        if (ventasCliente.Count == 0)
-        {
-            return Task.FromResult<ClienteListadoDto?>(null);
-        }
-        var rol = DeterminarRol(ventasCliente, cliente.IdClientes);
+        // Incluir también clientes sin ventas (se muestran con rol "Sin rol")
+        var rol = ventasCliente.Count == 0 ? "Sin rol" : DeterminarRol(ventasCliente, cliente.IdClientes);
         var idSponsor = interviniente.IdCompania;
         var nombreSponsor = nombresSponsorsDict.GetValueOrDefault(idSponsor) ?? $"Sponsor {idSponsor.ToString().Substring(0, 8)}";
         if (request.IdSponsor.HasValue && idSponsor != request.IdSponsor.Value)

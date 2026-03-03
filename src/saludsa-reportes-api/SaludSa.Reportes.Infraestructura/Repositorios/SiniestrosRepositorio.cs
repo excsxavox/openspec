@@ -1,9 +1,12 @@
+using System.Text.Json;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -26,15 +29,18 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly ILogger<SiniestrosRepositorio> _loggerConsola;
     private readonly IMapper _mapper;
 
     public SiniestrosRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILoggerPort loggerEventGrid,
+        ILogger<SiniestrosRepositorio> loggerConsola,
         IMapper mapper)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _loggerConsola = loggerConsola ?? throw new ArgumentNullException(nameof(loggerConsola));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
@@ -65,20 +71,29 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     {
         try
         {
+            var filtros = CrearFiltrosConfig(request);
+            LogInicioConsultaSiniestrosPaginada(request, pagina, tamanoPagina, filtros);
+
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var filtros = CrearFiltrosConfig(request);
+            // Diagnóstico: contar total en tabla sin filtros para detectar si el problema es conexión/permisos o filtros
+            var totalSinFiltros = await context.DetalleSiniestros.AsNoTracking().CountAsync(cancellationToken);
+            _loggerConsola.LogInformation("[Siniestros] Diagnóstico: TotalFilasEnTablaSinFiltros={TotalSinFiltros} (si es 0, la API no ve datos en Fabric; si es >0, el problema son los filtros)", totalSinFiltros);
+
             var query = AplicarFiltrosSiniestros(context, filtros);
 
-            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
-
-            var resultados = await query
+            var queryOrdenada = query
                 .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue)
                 .Skip((pagina - 1) * tamanoPagina)
-                .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+                .Take(tamanoPagina);
 
+            LogSqlSiniestros(queryOrdenada);
+
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+            var resultados = await queryOrdenada.ToListAsync(cancellationToken);
             var datos = _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
+
+            LogResultadoConsultaSiniestrosPaginada(totalRegistros, datos.Count, pagina, tamanoPagina);
 
             return (datos, totalRegistros);
         }
@@ -98,16 +113,23 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     {
         try
         {
+            var filtros = CrearFiltrosConfig(request);
+            LogInicioConsultaSiniestrosExportar(request, filtros);
+
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var filtros = CrearFiltrosConfig(request);
             var query = AplicarFiltrosSiniestros(context, filtros);
+            var queryOrdenada = query
+                .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue);
 
-            var resultados = await query
-                .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue)
-                .ToListAsync(cancellationToken);
+            LogSqlSiniestros(queryOrdenada);
 
-            return _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
+            var resultados = await queryOrdenada.ToListAsync(cancellationToken);
+            var datos = _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
+
+            LogResultadoConsultaSiniestrosExportar(datos.Count);
+
+            return datos;
         }
         catch (Exception ex)
         {
@@ -131,7 +153,8 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             Planes = request.Planes,
             IdentificacionTitular = request.IdentificacionTitular,
             NombreTitular = request.NombreTitular,
-            EstadoSiniestro = request.EstadoSiniestro
+            EstadoSiniestro = request.EstadoSiniestro,
+            FiltrosDinamicos = request.FiltrosDinamicos
         };
     }
 
@@ -150,7 +173,8 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             Planes = request.Planes,
             IdentificacionTitular = request.IdentificacionTitular,
             NombreTitular = request.NombreTitular,
-            EstadoSiniestro = request.EstadoSiniestro
+            EstadoSiniestro = request.EstadoSiniestro,
+            FiltrosDinamicos = request.FiltrosDinamicos
         };
     }
 
@@ -169,6 +193,126 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     }
 
     /// <summary>
+    /// Registra el inicio de la consulta paginada de siniestros con los filtros recibidos.
+    /// </summary>
+    private void LogInicioConsultaSiniestrosPaginada(
+        ReporteSiniestrosConsultaRequest request,
+        int pagina,
+        int tamanoPagina,
+        FiltrosSiniestrosConfig filtros)
+    {
+        var props = new Dictionary<string, string>
+        {
+            { "Reporte", "Siniestros" },
+            { "FechaDesde", request?.FechaDesde ?? "(null)" },
+            { "FechaHasta", request?.FechaHasta ?? "(null)" },
+            { "Pagina", pagina.ToString() },
+            { "TamanoPagina", tamanoPagina.ToString() },
+            { "SponsorsCount", filtros?.Sponsors?.Count.ToString() ?? "0" },
+            { "GruposProductoCount", filtros?.GruposProducto?.Count.ToString() ?? "0" },
+            { "ProductosCount", filtros?.Productos?.Count.ToString() ?? "0" },
+            { "PlanesCount", filtros?.Planes?.Count.ToString() ?? "0" },
+            { "IdentificacionTitular", string.IsNullOrEmpty(filtros?.IdentificacionTitular) ? "(null)" : "***" },
+            { "NombreTitular", string.IsNullOrEmpty(filtros?.NombreTitular) ? "(null)" : "***" },
+            { "EstadoSiniestroCount", filtros?.EstadoSiniestro?.Count.ToString() ?? "0" }
+        };
+        _loggerEventGrid.Info("Consulta siniestros (paginada): inicio", props);
+        _loggerConsola.LogInformation(
+            "[Siniestros] Consulta paginada inicio | FechaDesde={FechaDesde} FechaHasta={FechaHasta} Pagina={Pagina} TamanoPagina={TamanoPagina} Sponsors={SponsorsCount} GruposProducto={GruposProductoCount} Productos={ProductosCount} Planes={PlanesCount} EstadoSiniestro={EstadoSiniestroCount}",
+            request?.FechaDesde ?? "(null)", request?.FechaHasta ?? "(null)", pagina, tamanoPagina,
+            filtros?.Sponsors?.Count ?? 0, filtros?.GruposProducto?.Count ?? 0, filtros?.Productos?.Count ?? 0, filtros?.Planes?.Count ?? 0, filtros?.EstadoSiniestro?.Count ?? 0);
+    }
+
+    /// <summary>
+    /// Registra el resultado de la consulta paginada de siniestros.
+    /// </summary>
+    private void LogResultadoConsultaSiniestrosPaginada(int totalRegistros, int registrosEnPagina, int pagina, int tamanoPagina)
+    {
+        _loggerEventGrid.Info(
+            "Consulta siniestros (paginada): resultado",
+            new Dictionary<string, string>
+            {
+                { "Reporte", "Siniestros" },
+                { "TotalRegistros", totalRegistros.ToString() },
+                { "RegistrosEnPagina", registrosEnPagina.ToString() },
+                { "Pagina", pagina.ToString() },
+                { "TamanoPagina", tamanoPagina.ToString() }
+            });
+        _loggerConsola.LogInformation(
+            "[Siniestros] Consulta paginada resultado | TotalRegistros={TotalRegistros} RegistrosEnPagina={RegistrosEnPagina} Pagina={Pagina} TamanoPagina={TamanoPagina}",
+            totalRegistros, registrosEnPagina, pagina, tamanoPagina);
+    }
+
+    /// <summary>
+    /// Registra el inicio de la consulta de siniestros para exportar.
+    /// </summary>
+    private void LogInicioConsultaSiniestrosExportar(ReporteSiniestrosExportarRequest request, FiltrosSiniestrosConfig filtros)
+    {
+        _loggerEventGrid.Info(
+            "Consulta siniestros (exportar): inicio",
+            new Dictionary<string, string>
+            {
+                { "Reporte", "Siniestros" },
+                { "FechaDesde", request?.FechaDesde ?? "(null)" },
+                { "FechaHasta", request?.FechaHasta ?? "(null)" },
+                { "SponsorsCount", filtros?.Sponsors?.Count.ToString() ?? "0" },
+                { "GruposProductoCount", filtros?.GruposProducto?.Count.ToString() ?? "0" },
+                { "ProductosCount", filtros?.Productos?.Count.ToString() ?? "0" },
+                { "PlanesCount", filtros?.Planes?.Count.ToString() ?? "0" },
+                { "EstadoSiniestroCount", filtros?.EstadoSiniestro?.Count.ToString() ?? "0" }
+            });
+        _loggerConsola.LogInformation(
+            "[Siniestros] Exportar inicio | FechaDesde={FechaDesde} FechaHasta={FechaHasta} Sponsors={SponsorsCount} GruposProducto={GruposProductoCount} Productos={ProductosCount} Planes={PlanesCount}",
+            request?.FechaDesde ?? "(null)", request?.FechaHasta ?? "(null)",
+            filtros?.Sponsors?.Count ?? 0, filtros?.GruposProducto?.Count ?? 0, filtros?.Productos?.Count ?? 0, filtros?.Planes?.Count ?? 0);
+    }
+
+    /// <summary>
+    /// Registra el resultado de la consulta de siniestros para exportar.
+    /// </summary>
+    private void LogResultadoConsultaSiniestrosExportar(int registrosObtenidos)
+    {
+        _loggerEventGrid.Info(
+            "Consulta siniestros (exportar): resultado",
+            new Dictionary<string, string>
+            {
+                { "Reporte", "Siniestros" },
+                { "RegistrosObtenidos", registrosObtenidos.ToString() }
+            });
+        _loggerConsola.LogInformation("[Siniestros] Exportar resultado | RegistrosObtenidos={RegistrosObtenidos}", registrosObtenidos);
+    }
+
+    /// <summary>
+    /// Registra el SQL generado por EF Core para la consulta de siniestros (para depuración).
+    /// </summary>
+    private void LogSqlSiniestros<T>(IQueryable<T> query) where T : class
+    {
+        try
+        {
+            var sql = query.ToQueryString();
+            _loggerEventGrid.Info(
+                "Consulta siniestros: SQL generado",
+                new Dictionary<string, string>
+                {
+                    { "Reporte", "Siniestros" },
+                    { "Sql", sql }
+                });
+            _loggerConsola.LogInformation("[Siniestros] SQL: {Sql}", sql);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Info(
+                "Consulta siniestros: no se pudo obtener SQL (ToQueryString no disponible)",
+                new Dictionary<string, string>
+                {
+                    { "Reporte", "Siniestros" },
+                    { ClaveMensaje, ex.Message }
+                });
+            _loggerConsola.LogWarning(ex, "[Siniestros] No se pudo obtener SQL: {Mensaje}", ex.Message);
+        }
+    }
+
+    /// <summary>
     /// Configuración de filtros para el reporte de siniestros
     /// </summary>
     private sealed class FiltrosSiniestrosConfig
@@ -182,6 +326,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         public string? IdentificacionTitular { get; set; }
         public string? NombreTitular { get; set; }
         public List<string>? EstadoSiniestro { get; set; }
+        public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
     }
 
     /// <summary>
@@ -217,8 +362,19 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         query = AplicarFiltroIdentificacionTitularSiniestros(query, filtros.IdentificacionTitular);
         query = AplicarFiltroNombreTitularSiniestros(query, filtros.NombreTitular);
         query = AplicarFiltroEstadoSiniestros(query, filtros.EstadoSiniestro);
+        query = AplicarFiltrosDinamicosSiniestros(query, filtros.FiltrosDinamicos);
 
         return query;
+    }
+
+    /// <summary>
+    /// Aplica filtros dinámicos (zonificación u otros) sobre ID_JSON, igual que en Cancelaciones, Alertas y Movimiento de Agencias.
+    /// </summary>
+    private static IQueryable<DetalleSiniestro> AplicarFiltrosDinamicosSiniestros(
+        IQueryable<DetalleSiniestro> query,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, ds => ds.IdJson, null);
     }
 
     private static IQueryable<DetalleSiniestro> AplicarFiltroFechaSiniestros(
@@ -336,13 +492,33 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         if (estadosSiniestro == null || estadosSiniestro.Count == 0)
             return query;
 
-        var estadosValidos = estadosSiniestro.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).ToList();
-        if (estadosValidos.Count == 0)
+        var valoresTrim = estadosSiniestro.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).ToList();
+        if (valoresTrim.Count == 0)
             return query;
 
-        // Filtro directo por ESTADO_SINIESTRO (búsqueda LIKE para permitir coincidencias parciales)
-        // Se buscan siniestros cuyo estado contenga alguna de las opciones válidas enviadas
-        return query.Where(ds => ds.EstadoSiniestro != null && estadosValidos.Any(estado => ds.EstadoSiniestro.Contains(estado)));
+        // Si todos los valores son numéricos, filtrar por ID_ESTADO_SINIESTRO.
+        // En la BD la columna es varchar y puede ser "3,2" (varios IDs); se busca coincidencia con delimitador de coma.
+        var idsEstado = ParsearIdsInt(valoresTrim);
+        if (idsEstado.Count == valoresTrim.Count)
+        {
+            var idsComoString = idsEstado.Select(i => i.ToString()).ToList();
+            return query.Where(ds => ds.IdEstadoSiniestro != null && idsComoString.Any(id =>
+                ("," + ds.IdEstadoSiniestro + ",").Contains("," + id + ",")));
+        }
+
+        // Si no son numéricos, filtrar por ESTADO_SINIESTRO (texto/descripción)
+        return query.Where(ds => ds.EstadoSiniestro != null && valoresTrim.Any(estado => ds.EstadoSiniestro.Contains(estado)));
+    }
+
+    private static List<int> ParsearIdsInt(List<string> valores)
+    {
+        var lista = new List<int>();
+        foreach (var v in valores)
+        {
+            if (int.TryParse(v, out var id))
+                lista.Add(id);
+        }
+        return lista;
     }
 
     private static List<short> ParsearIdsShort(List<string>? valores)

@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -24,6 +26,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IDocumentoRepositorio _documentoRepositorio;
     private readonly IObtencionMetodosPagoServicio _obtencionMetodosPagoServicio;
+    private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IServicioUsuarios _servicioUsuarios;
 
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ObtenerFichaVentaClienteCasoDeUso"/>.
@@ -33,13 +37,17 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IDocumentoRepositorio documentoRepositorio,
-        IObtencionMetodosPagoServicio obtencionMetodosPagoServicio)
+        IObtencionMetodosPagoServicio obtencionMetodosPagoServicio,
+        IServicioCatalogos servicioCatalogos,
+        IServicioUsuarios servicioUsuarios)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
         _obtencionMetodosPagoServicio = obtencionMetodosPagoServicio ?? throw new ArgumentNullException(nameof(obtencionMetodosPagoServicio));
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
     }
 
     /// <inheritdoc />
@@ -86,6 +94,9 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         var fechaCreacion = venta.FechaCreacion;
         var fechaVenta = venta.FechaVenta ?? fechaCreacion;
         var fechaVence = venta.CoberturaHasta;
+        var venceFormateado = fechaVence.HasValue ? FormatearFecha(fechaVence.Value) : string.Empty;
+
+        var (nombreVendedor, zonaVendedor) = await ObtenerNombreVendedorYZonaAsync(venta, cancellationToken);
 
         return new InformacionProductoDto
         {
@@ -95,13 +106,64 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             Certificado = doc?.NumeroCertificado ?? string.Empty,
             FechaCreacion = FormatearFecha(fechaCreacion),
             FechaVenta = FormatearFecha(fechaVenta),
-            FechaVence = fechaVence.HasValue ? FormatearFecha(fechaVence.Value) : string.Empty,
+            FechaVence = venceFormateado,
+            Vence = venceFormateado,
             Periodo = string.IsNullOrWhiteSpace(venta.IdCatPeriodo) ? string.Empty : venta.IdCatPeriodo,
             GraciaDias = venta.CoberturaMesGracia.HasValue ? $"{venta.CoberturaMesGracia} días" : string.Empty,
             Tarifa = venta.Monto.ToString("F2", CultureInfo.InvariantCulture),
             Moneda = MonedaDefault,
-            SinDocumentacion = documentos.Count == 0
+            SinDocumentacion = documentos.Count == 0,
+            NombreVendedor = nombreVendedor,
+            ZonaVendedor = zonaVendedor
         };
+    }
+
+    /// <summary>
+    /// Obtiene el nombre del vendedor y el nombre de la zona desde el servicio de usuarios (gRPC).
+    /// Ante fallo del servicio retorna cadenas vacías para no afectar el resto de la ficha.
+    /// </summary>
+    private async Task<(string NombreVendedor, string ZonaVendedor)> ObtenerNombreVendedorYZonaAsync(Venta venta, CancellationToken cancellationToken)
+    {
+        var nombreVendedor = string.Empty;
+        var zonaVendedor = string.Empty;
+        var idCompania = (Guid?)venta.IdCompania;
+
+        if (venta.IdVendedor != Guid.Empty)
+        {
+            try
+            {
+                var usuariosDict = await _servicioUsuarios.ObtenerInformacionUsuariosAsync(
+                    new[] { venta.IdVendedor },
+                    idCompania,
+                    cancellationToken).ConfigureAwait(false);
+                if (usuariosDict.TryGetValue(venta.IdVendedor, out var info))
+                {
+                    nombreVendedor = info.NombreCompleto ?? string.Empty;
+                }
+            }
+            catch
+            {
+                // No fallar la ficha si el servicio de usuarios no responde
+            }
+        }
+
+        if (venta.IdJerarquiaZona != Guid.Empty)
+        {
+            try
+            {
+                var nombreZona = await _servicioUsuarios.ObtenerNombreZonaAsync(
+                    venta.IdJerarquiaZona,
+                    idCompania,
+                    cancellationToken).ConfigureAwait(false);
+                zonaVendedor = nombreZona ?? string.Empty;
+            }
+            catch
+            {
+                // No fallar la ficha si el servicio de usuarios no responde
+            }
+        }
+
+        return (nombreVendedor, zonaVendedor);
     }
 
     private async Task<InformacionContratanteDto?> ConstruirInformacionContratanteAsync(Venta venta, CancellationToken cancellationToken)
@@ -135,7 +197,14 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         }
 
         var (nombreBanco, tipoCuentaDesc) = ExtraerBancoYTipoCuenta(primerMetodo);
+        var tipoCuentaTexto = tipoCuentaDesc ?? tipoCuenta ?? string.Empty;
         var numeroEnmascarado = EnmascararNumeroCuenta(numeroCuenta);
+
+        // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
+        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken);
+
+        var esTarjeta = ConstructorDiccionarioVariables.EsTipoTarjeta(tipoCuentaTexto);
+        var esNumeroCuenta = ConstructorDiccionarioVariables.EsTipoCuenta(tipoCuentaTexto);
 
         return new InformacionContratanteDto
         {
@@ -143,8 +212,10 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             NumeroCuentaEnmascarado = numeroEnmascarado,
             NombresApellidos = ConstruirNombresCompletos(interviniente),
             Banco = nombreBanco ?? string.Empty,
-            Direccion = interviniente.Direccion ?? string.Empty,
-            TipoCuenta = tipoCuentaDesc ?? tipoCuenta ?? string.Empty
+            Direccion = direccionCompleta,
+            TipoCuenta = tipoCuentaTexto,
+            EsTarjeta = esTarjeta,
+            EsNumeroCuenta = esNumeroCuenta
         };
     }
 
@@ -165,14 +236,64 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             ? interviniente.Telefono
             : interviniente.Celular ?? string.Empty;
 
+        // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
+        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken);
+
         return new DatosFacturacionDto
         {
             Identificacion = interviniente.NumeroIdentificacion ?? string.Empty,
             Telefono = telefono,
             NombresApellidos = ConstruirNombresCompletos(interviniente),
             Email = interviniente.CorreoElectronico ?? string.Empty,
-            Direccion = interviniente.Direccion ?? string.Empty
+            Direccion = direccionCompleta
         };
+    }
+
+    /// <summary>
+    /// Construye la dirección completa de un interviniente usando provincia, ciudad y dirección de la tabla Intervinientes (contratante o facturador).
+    /// </summary>
+    private async Task<string> ConstruirDireccionCompletaDesdeIntervinienteAsync(Interviniente interviniente, CancellationToken cancellationToken)
+    {
+        var direccionTexto = (interviniente.Direccion ?? string.Empty).Trim();
+        var tieneProvincia = !string.IsNullOrWhiteSpace(interviniente.IdCatProvincia);
+        var tieneCiudad = !string.IsNullOrWhiteSpace(interviniente.IdCatCiudad);
+
+        if (!tieneProvincia && !tieneCiudad)
+        {
+            return direccionTexto;
+        }
+
+        string? nombreProvincia = null;
+        string? nombreCiudad = null;
+        if (tieneProvincia || tieneCiudad)
+        {
+            var tProvincias = tieneProvincia ? _servicioCatalogos.ObtenerCatalogoCompletoAsync("provincias", cancellationToken) : Task.FromResult<CatalogoCompleto?>(null);
+            var tCiudades = tieneCiudad ? _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken) : Task.FromResult<CatalogoCompleto?>(null);
+            await Task.WhenAll(tProvincias, tCiudades).ConfigureAwait(false);
+
+            var catProvincias = await tProvincias.ConfigureAwait(false);
+            var catCiudades = await tCiudades.ConfigureAwait(false);
+            nombreProvincia = tieneProvincia ? InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catProvincias, interviniente.IdCatProvincia) : null;
+            nombreCiudad = tieneCiudad ? InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catCiudades, interviniente.IdCatCiudad) : null;
+        }
+
+        var partes = new List<string>(3);
+        if (!string.IsNullOrWhiteSpace(nombreProvincia))
+        {
+            partes.Add(nombreProvincia);
+        }
+
+        if (!string.IsNullOrWhiteSpace(nombreCiudad))
+        {
+            partes.Add(nombreCiudad);
+        }
+
+        if (!string.IsNullOrWhiteSpace(direccionTexto))
+        {
+            partes.Add(direccionTexto);
+        }
+
+        return partes.Count > 0 ? string.Join(", ", partes) : direccionTexto;
     }
 
     private static string GenerarIdPoliza(Guid idVenta)
