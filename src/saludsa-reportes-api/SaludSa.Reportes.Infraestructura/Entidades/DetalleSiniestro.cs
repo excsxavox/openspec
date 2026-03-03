@@ -114,6 +114,15 @@ public class DetalleSiniestro
     public DateTime? FechaCarga { get; set; }
 
     /// <summary>
+    /// ID(s) de estado del siniestro. En la base puede ser un valor o varios separados por coma (ej. "3,2").
+    /// </summary>
+    [Column("ID_ESTADO_SINIESTRO")]
+    public string? IdEstadoSiniestro { get; set; }
+
+    [Column("FECHA_INGRESO_RECLAMO")]
+    public DateTime? FechaIngresoReclamo { get; set; }
+
+    /// <summary>
     /// Propiedad mapeada del JSON para uso en lógica de negocio (no mapeada directamente por EF como columna)
     /// </summary>
     [NotMapped]

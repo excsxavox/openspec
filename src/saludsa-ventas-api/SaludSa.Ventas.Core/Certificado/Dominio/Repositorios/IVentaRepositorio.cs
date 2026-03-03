@@ -81,7 +81,20 @@ public interface IVentaRepositorio
         DateTime fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Consulta ventas con filtros y carga en la misma consulta el documento principal (activo, más reciente por FechaCreacion).
+    /// Un solo round-trip a BD; útil para listados de productos del cliente.
+    /// </summary>
+    Task<List<VentaConDocumentoPrincipal>> ConsultarVentasConDocumentoPrincipalAsync(
+        ConsultarVentasFiltros filtros,
+        CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Resultado de venta con su documento principal (el más reciente activo).
+/// </summary>
+public record VentaConDocumentoPrincipal(Venta Venta, Documento? DocumentoPrincipal);
 
 /// <summary>
 /// Filtros para consultar ventas

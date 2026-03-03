@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Caching.Memory;
 using Moq;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
@@ -23,7 +24,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<IServicioDependientes> _mockServicioDependientes;
-    private readonly Mock<IConsultarInfoClienteCasoDeUso> _mockConsultarInfoCliente;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly IMemoryCache _cache;
 
@@ -37,7 +37,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
         _mockServicioDependientes = new Mock<IServicioDependientes>();
-        _mockConsultarInfoCliente = new Mock<IConsultarInfoClienteCasoDeUso>();
         _mockLogger = new Mock<ILoggerPort>();
         _cache = new MemoryCache(new MemoryCacheOptions());
     }
@@ -51,7 +50,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
     }
@@ -67,7 +65,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
-                _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("repositorios", ex.ParamName);
@@ -82,7 +79,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 null!,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
-                _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("servicioCatalogos", ex.ParamName);
@@ -97,25 +93,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 null!,
-                _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("servicioDependientes", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConConsultarInfoClienteNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarProductosClienteCasoDeUso(
-                _mockRepositorios.Object,
-                _mockServicioCatalogos.Object,
-                _mockServicioUsuarios.Object,
-                _mockServicioDependientes.Object,
-                null!,
-                _mockLogger.Object,
-                _cache));
-        Assert.Equal("consultarInfoClienteCasoDeUso", ex.ParamName);
     }
 
     [Fact]
@@ -127,7 +107,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
-                _mockConsultarInfoCliente.Object,
                 null!,
                 _cache));
         Assert.Equal("loggerEventGrid", ex.ParamName);
@@ -142,7 +121,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
-                _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 null!));
         Assert.Equal("cache", ex.ParamName);
@@ -318,21 +296,8 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
-
-        var mockConsultarInfoCliente = new Mock<IConsultarInfoClienteCasoDeUso>();
-        _mockConsultarInfoCliente
-            .Setup(s => s.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ConsultarInfoClienteResponse
-            {
-                DatosGenerales = new DatosGeneralesDto
-                {
-                    IdProvincia = "PICH",
-                    IdCiudad = "UIO"
-                }
-            });
 
         // ObtenerNombreProvinciaAsync and ObtenerNombreCiudadAsync are private methods in the use case
         // They use ObtenerCatalogoCompletoAsync internally, so we mock that instead
@@ -354,24 +319,39 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConErrorEnServicio_DeberiaLanzarExcepcion()
     {
-        var casoDeUso = CrearCasoDeUso();
-        var request = new ConsultarProductosClienteRequest
-        {
-            NumeroIdentificacion = "1234567890"
-        };
-
-        _mockConsultarInfoCliente
-            .Setup(s => s.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
+        var idCliente = Guid.NewGuid();
+        var mockVentaRepositorio = new Mock<IVentaRepositorio>();
+        mockVentaRepositorio
+            .Setup(r => r.ConsultarVentasConDocumentoPrincipalAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error en servicio"));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var repositorios = new RepositoriosProductosCliente(
+            mockVentaRepositorio.Object,
+            new Mock<IDocumentoRepositorio>().Object,
+            new Mock<IIntervinienteRepositorio>().Object,
+            new Mock<IClienteRepositorio>().Object);
+
+        var casoDeUso = new ConsultarProductosClienteCasoDeUso(
+            repositorios,
+            _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
+            _mockServicioDependientes.Object,
+            _mockLogger.Object,
+            _cache);
+
+        var request = new ConsultarProductosClienteRequest
+        {
+            IdCliente = idCliente,
+            SoloActivos = false
+        };
+
+        await Assert.ThrowsAsync<ErrorOperacionException>(async () =>
             await casoDeUso.EjecutarAsync(request));
 
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al consultar productos")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -398,7 +378,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             IdPlan = 100,
             Monto = 50.50m,
             IdCatPeriodicidadPago = "MENSUAL",
-            IdCatEstado = "VIGENTE",
+            IdCatEstado = "COMPLETADO", // El caso de uso filtra por EsEstadoCompletado; solo incluye COMPLETADO (o GUID equivalente)
             FechaVenta = null,
             EstadoAffinity = "Activo"
         };
@@ -406,17 +386,12 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
         var mockVentaRepositorio = new Mock<IVentaRepositorio>();
         mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { venta });
-
-        var mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
-        mockDocumentoRepositorio
-            .Setup(r => r.ObtenerPorIdVentasAsync(idVenta, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Documento>());
+            .Setup(r => r.ConsultarVentasConDocumentoPrincipalAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaConDocumentoPrincipal> { new VentaConDocumentoPrincipal(venta, null) });
 
         var repositorios = new RepositoriosProductosCliente(
             mockVentaRepositorio.Object,
-            mockDocumentoRepositorio.Object,
+            new Mock<IDocumentoRepositorio>().Object,
             new Mock<IIntervinienteRepositorio>().Object,
             new Mock<IClienteRepositorio>().Object);
 
@@ -425,16 +400,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
 
-        _mockConsultarInfoCliente
-            .Setup(s => s.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ConsultarInfoClienteResponse
-            {
-                DatosGenerales = new DatosGeneralesDto { IdProvincia = "PICH", IdCiudad = "UIO" }
-            });
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((CatalogoCompleto?)null);
@@ -500,17 +468,12 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
         var mockVentaRepositorio = new Mock<IVentaRepositorio>();
         mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { venta });
-
-        var mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
-        mockDocumentoRepositorio
-            .Setup(r => r.ObtenerPorIdVentasAsync(idVenta, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Documento> { docSinCertificado });
+            .Setup(r => r.ConsultarVentasConDocumentoPrincipalAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaConDocumentoPrincipal> { new VentaConDocumentoPrincipal(venta, docSinCertificado) });
 
         var repositorios = new RepositoriosProductosCliente(
             mockVentaRepositorio.Object,
-            mockDocumentoRepositorio.Object,
+            new Mock<IDocumentoRepositorio>().Object,
             new Mock<IIntervinienteRepositorio>().Object,
             new Mock<IClienteRepositorio>().Object);
 
@@ -519,16 +482,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
 
-        _mockConsultarInfoCliente
-            .Setup(s => s.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ConsultarInfoClienteResponse
-            {
-                DatosGenerales = new DatosGeneralesDto { IdProvincia = "PICH", IdCiudad = "UIO" }
-            });
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((CatalogoCompleto?)null);
@@ -569,8 +525,8 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
         var mockVentaRepositorio = new Mock<IVentaRepositorio>();
         mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .Setup(r => r.ConsultarVentasConDocumentoPrincipalAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaConDocumentoPrincipal>());
 
         var mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
         var mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
@@ -588,20 +544,8 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
-
-        _mockConsultarInfoCliente
-            .Setup(s => s.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ConsultarInfoClienteResponse
-            {
-                DatosGenerales = new DatosGeneralesDto
-                {
-                    IdProvincia = "PICH",
-                    IdCiudad = "UIO"
-                }
-            });
 
         // ObtenerNombreProvinciaAsync and ObtenerNombreCiudadAsync are private methods in the use case
         // They use ObtenerCatalogoCompletoAsync internally, so we mock that instead
@@ -631,8 +575,8 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
         var mockVentaRepositorio = new Mock<IVentaRepositorio>();
         mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .Setup(r => r.ConsultarVentasConDocumentoPrincipalAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaConDocumentoPrincipal>());
 
         var repositorios = new RepositoriosProductosCliente(
             mockVentaRepositorio.Object,
@@ -645,16 +589,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
 
-        _mockConsultarInfoCliente
-            .Setup(s => s.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ConsultarInfoClienteResponse
-            {
-                DatosGenerales = new DatosGeneralesDto { IdProvincia = "PICH", IdCiudad = "UIO" }
-            });
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((CatalogoCompleto?)null);
@@ -662,7 +599,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         await casoDeUso.EjecutarAsync(request);
 
         mockVentaRepositorio.Verify(
-            r => r.ConsultarTodosAsync(
+            r => r.ConsultarVentasConDocumentoPrincipalAsync(
                 It.Is<ConsultarVentasFiltros>(f => f.IdCliente == idCliente && f.SoloVentasActivas),
                 It.IsAny<CancellationToken>()),
             Times.Once);
@@ -683,8 +620,8 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
         var mockVentaRepositorio = new Mock<IVentaRepositorio>();
         mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .Setup(r => r.ConsultarVentasConDocumentoPrincipalAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaConDocumentoPrincipal>());
 
         var repositorios = new RepositoriosProductosCliente(
             mockVentaRepositorio.Object,
@@ -697,16 +634,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
 
-        _mockConsultarInfoCliente
-            .Setup(s => s.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ConsultarInfoClienteResponse
-            {
-                DatosGenerales = new DatosGeneralesDto { IdProvincia = "PICH", IdCiudad = "UIO" }
-            });
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((CatalogoCompleto?)null);
@@ -714,7 +644,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         await casoDeUso.EjecutarAsync(request);
 
         mockVentaRepositorio.Verify(
-            r => r.ConsultarTodosAsync(
+            r => r.ConsultarVentasConDocumentoPrincipalAsync(
                 It.Is<ConsultarVentasFiltros>(f => f.IdCliente == idCliente && !f.SoloVentasActivas),
                 It.IsAny<CancellationToken>()),
             Times.Once);

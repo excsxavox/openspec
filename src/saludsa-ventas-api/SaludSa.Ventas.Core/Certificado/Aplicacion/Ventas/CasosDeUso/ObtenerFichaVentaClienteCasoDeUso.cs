@@ -1,0 +1,378 @@
+using System.Globalization;
+using System.Text.Json;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using Interviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente;
+
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+
+/// <summary>
+/// Obtiene la ficha de una venta (información producto, contratante y facturación) para el endpoint /info.
+/// </summary>
+public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDeUso
+{
+    private const string EstadoActivo = "Activo";
+    private const string EstadoInactivo = "Inactivo";
+    private const string MonedaDefault = "USD";
+
+    private readonly IVentaRepositorio _ventaRepositorio;
+    private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
+    private readonly IDocumentoRepositorio _documentoRepositorio;
+    private readonly IObtencionMetodosPagoServicio _obtencionMetodosPagoServicio;
+    private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IServicioUsuarios _servicioUsuarios;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    /// <summary>
+    /// Inicializa una nueva instancia de <see cref="ObtenerFichaVentaClienteCasoDeUso"/>.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Caso de uso con dependencias de repositorios y servicios; ILoggerPort añadido para registro de excepciones en ExtraerBancoYTipoCuenta.")]
+    public ObtenerFichaVentaClienteCasoDeUso(
+        IVentaRepositorio ventaRepositorio,
+        IClienteRepositorio clienteRepositorio,
+        IIntervinienteRepositorio intervinienteRepositorio,
+        IDocumentoRepositorio documentoRepositorio,
+        IObtencionMetodosPagoServicio obtencionMetodosPagoServicio,
+        IServicioCatalogos servicioCatalogos,
+        IServicioUsuarios servicioUsuarios,
+        ILoggerPort loggerEventGrid)
+    {
+        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
+        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+        _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
+        _obtencionMetodosPagoServicio = obtencionMetodosPagoServicio ?? throw new ArgumentNullException(nameof(obtencionMetodosPagoServicio));
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    /// <inheritdoc />
+    public async Task<(InformacionProductoDto? Producto, InformacionContratanteDto? Contratante, DatosFacturacionDto? Facturacion)> EjecutarAsync(
+        Guid idCliente,
+        Guid? idVenta,
+        CancellationToken cancellationToken = default)
+    {
+        var venta = await ResolverVentaAsync(idCliente, idVenta, cancellationToken);
+        if (venta == null)
+        {
+            return (null, null, null);
+        }
+
+        var producto = await ConstruirInformacionProductoAsync(venta, cancellationToken);
+        var contratante = await ConstruirInformacionContratanteAsync(venta, cancellationToken);
+        var facturacion = await ConstruirDatosFacturacionAsync(venta, cancellationToken);
+
+        return (producto, contratante, facturacion);
+    }
+
+    private async Task<Venta?> ResolverVentaAsync(Guid idCliente, Guid? idVenta, CancellationToken cancellationToken)
+    {
+        if (idVenta.HasValue && idVenta.Value != Guid.Empty)
+        {
+            var v = await _ventaRepositorio.ObtenerPorIdAsync(idVenta.Value, cancellationToken);
+            if (v != null && (v.IdClienteTipoContratante == idCliente || v.IdClienteTipoTitular == idCliente))
+            {
+                return v;
+            }
+        }
+
+        var filtros = new ConsultarVentasFiltros(IdCliente: idCliente, IdCatEstado: "COMPLETADO", SoloVentasActivas: false);
+        var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
+        return ventas.OrderByDescending(v => v.FechaVenta ?? v.FechaCreacion).FirstOrDefault();
+    }
+
+    private async Task<InformacionProductoDto?> ConstruirInformacionProductoAsync(Venta venta, CancellationToken cancellationToken)
+    {
+        var documentos = await _documentoRepositorio.ObtenerPorIdVentasAsync(venta.IdVentas, cancellationToken);
+        var docConCertificado = documentos.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d.NumeroCertificado));
+        var doc = docConCertificado ?? documentos.FirstOrDefault();
+
+        var fechaCreacion = venta.FechaCreacion;
+        var fechaVenta = venta.FechaVenta ?? fechaCreacion;
+        var fechaVence = venta.CoberturaHasta;
+        var venceFormateado = fechaVence.HasValue ? FormatearFecha(fechaVence.Value) : string.Empty;
+
+        var (nombreVendedor, zonaVendedor) = await ObtenerNombreVendedorYZonaAsync(venta, cancellationToken);
+
+        return new InformacionProductoDto
+        {
+            IdVenta = venta.IdVentas,
+            Poliza = GenerarIdPoliza(venta.IdVentas),
+            Estado = venta.Activo ? EstadoActivo : EstadoInactivo,
+            Certificado = doc?.NumeroCertificado ?? string.Empty,
+            FechaCreacion = FormatearFecha(fechaCreacion),
+            FechaVenta = FormatearFecha(fechaVenta),
+            FechaVence = venceFormateado,
+            Vence = venceFormateado,
+            Periodo = string.IsNullOrWhiteSpace(venta.IdCatPeriodo) ? string.Empty : venta.IdCatPeriodo,
+            GraciaDias = venta.CoberturaMesGracia.HasValue ? $"{venta.CoberturaMesGracia} días" : string.Empty,
+            Tarifa = venta.Monto.ToString("F2", CultureInfo.InvariantCulture),
+            Moneda = MonedaDefault,
+            SinDocumentacion = documentos.Count == 0,
+            NombreVendedor = nombreVendedor,
+            ZonaVendedor = zonaVendedor
+        };
+    }
+
+    /// <summary>
+    /// Obtiene el nombre del vendedor y el nombre de la zona desde el servicio de usuarios (gRPC).
+    /// Ante fallo del servicio retorna cadenas vacías para no afectar el resto de la ficha.
+    /// </summary>
+    private async Task<(string NombreVendedor, string ZonaVendedor)> ObtenerNombreVendedorYZonaAsync(Venta venta, CancellationToken cancellationToken)
+    {
+        var nombreVendedor = string.Empty;
+        var zonaVendedor = string.Empty;
+        var idCompania = (Guid?)venta.IdCompania;
+
+        if (venta.IdVendedor != Guid.Empty)
+        {
+            try
+            {
+                var usuariosDict = await _servicioUsuarios.ObtenerInformacionUsuariosAsync(
+                    new[] { venta.IdVendedor },
+                    idCompania,
+                    cancellationToken).ConfigureAwait(false);
+                if (usuariosDict.TryGetValue(venta.IdVendedor, out var info))
+                {
+                    nombreVendedor = info.NombreCompleto ?? string.Empty;
+                }
+            }
+            catch
+            {
+                // No fallar la ficha si el servicio de usuarios no responde
+            }
+        }
+
+        if (venta.IdJerarquiaZona != Guid.Empty)
+        {
+            try
+            {
+                var nombreZona = await _servicioUsuarios.ObtenerNombreZonaAsync(
+                    venta.IdJerarquiaZona,
+                    idCompania,
+                    cancellationToken).ConfigureAwait(false);
+                zonaVendedor = nombreZona ?? string.Empty;
+            }
+            catch
+            {
+                // No fallar la ficha si el servicio de usuarios no responde
+            }
+        }
+
+        return (nombreVendedor, zonaVendedor);
+    }
+
+    private async Task<InformacionContratanteDto?> ConstruirInformacionContratanteAsync(Venta venta, CancellationToken cancellationToken)
+    {
+        if (venta.IdClienteTipoContratante == Guid.Empty)
+        {
+            return null;
+        }
+
+        var cliente = await _clienteRepositorio.ObtenerPorIdAsync(venta.IdClienteTipoContratante, cancellationToken);
+        if (cliente == null)
+        {
+            return null;
+        }
+
+        var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(cliente.IdIntervinientes, cancellationToken);
+        if (interviniente == null)
+        {
+            return null;
+        }
+
+        string? tipoCuenta = null;
+        string? numeroCuenta = null;
+        var metodosPago = await _obtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
+        var primerMetodo = metodosPago.FirstOrDefault();
+        if (primerMetodo != null)
+        {
+            var extraccion = await _obtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(primerMetodo, cancellationToken);
+            tipoCuenta = extraccion.tipoCuenta;
+            numeroCuenta = extraccion.numeroCuenta;
+        }
+
+        var (nombreBanco, tipoCuentaDesc) = ExtraerBancoYTipoCuenta(primerMetodo);
+        var tipoCuentaTexto = tipoCuentaDesc ?? tipoCuenta ?? string.Empty;
+        var numeroEnmascarado = EnmascararNumeroCuenta(numeroCuenta);
+
+        // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
+        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken);
+
+        var esTarjeta = ConstructorDiccionarioVariables.EsTipoTarjeta(tipoCuentaTexto);
+        var esNumeroCuenta = ConstructorDiccionarioVariables.EsTipoCuenta(tipoCuentaTexto);
+
+        return new InformacionContratanteDto
+        {
+            Identificacion = interviniente.NumeroIdentificacion ?? string.Empty,
+            NumeroCuentaEnmascarado = numeroEnmascarado,
+            NombresApellidos = ConstruirNombresCompletos(interviniente),
+            Banco = nombreBanco ?? string.Empty,
+            Direccion = direccionCompleta,
+            TipoCuenta = tipoCuentaTexto,
+            EsTarjeta = esTarjeta,
+            EsNumeroCuenta = esNumeroCuenta
+        };
+    }
+
+    private async Task<DatosFacturacionDto?> ConstruirDatosFacturacionAsync(Venta venta, CancellationToken cancellationToken)
+    {
+        if (venta.IdIntervinienteTipoFacturacion == Guid.Empty)
+        {
+            return null;
+        }
+
+        var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(venta.IdIntervinienteTipoFacturacion, cancellationToken);
+        if (interviniente == null)
+        {
+            return null;
+        }
+
+        var telefono = !string.IsNullOrWhiteSpace(interviniente.Telefono)
+            ? interviniente.Telefono
+            : interviniente.Celular ?? string.Empty;
+
+        // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
+        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken);
+
+        return new DatosFacturacionDto
+        {
+            Identificacion = interviniente.NumeroIdentificacion ?? string.Empty,
+            Telefono = telefono,
+            NombresApellidos = ConstruirNombresCompletos(interviniente),
+            Email = interviniente.CorreoElectronico ?? string.Empty,
+            Direccion = direccionCompleta
+        };
+    }
+
+    /// <summary>
+    /// Construye la dirección completa de un interviniente usando provincia, ciudad y dirección de la tabla Intervinientes (contratante o facturador).
+    /// </summary>
+    private async Task<string> ConstruirDireccionCompletaDesdeIntervinienteAsync(Interviniente interviniente, CancellationToken cancellationToken)
+    {
+        var direccionTexto = (interviniente.Direccion ?? string.Empty).Trim();
+        var tieneProvincia = !string.IsNullOrWhiteSpace(interviniente.IdCatProvincia);
+        var tieneCiudad = !string.IsNullOrWhiteSpace(interviniente.IdCatCiudad);
+
+        if (!tieneProvincia && !tieneCiudad)
+        {
+            return direccionTexto;
+        }
+
+        var (nombreProvincia, nombreCiudad) = await ResolverNombresProvinciaYCiudadAsync(interviniente, tieneProvincia, tieneCiudad, cancellationToken).ConfigureAwait(false);
+        var partes = ConstruirPartesDireccion(nombreProvincia, nombreCiudad, direccionTexto);
+
+        return partes.Count > 0 ? string.Join(", ", partes) : direccionTexto;
+    }
+
+    /// <summary>
+    /// Resuelve los nombres de provincia y ciudad desde el catálogo según los IDs del interviniente.
+    /// </summary>
+    private async Task<(string? NombreProvincia, string? NombreCiudad)> ResolverNombresProvinciaYCiudadAsync(
+        Interviniente interviniente,
+        bool tieneProvincia,
+        bool tieneCiudad,
+        CancellationToken cancellationToken)
+    {
+        var tProvincias = tieneProvincia ? _servicioCatalogos.ObtenerCatalogoCompletoAsync("provincias", cancellationToken) : Task.FromResult<CatalogoCompleto?>(null);
+        var tCiudades = tieneCiudad ? _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken) : Task.FromResult<CatalogoCompleto?>(null);
+        await Task.WhenAll(tProvincias, tCiudades).ConfigureAwait(false);
+
+        var catProvincias = await tProvincias.ConfigureAwait(false);
+        var catCiudades = await tCiudades.ConfigureAwait(false);
+        var nombreProvincia = tieneProvincia ? InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catProvincias, interviniente.IdCatProvincia) : null;
+        var nombreCiudad = tieneCiudad ? InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catCiudades, interviniente.IdCatCiudad) : null;
+        return (nombreProvincia, nombreCiudad);
+    }
+
+    /// <summary>
+    /// Arma la lista de partes de la dirección (provincia, ciudad, texto) omitiendo valores vacíos.
+    /// </summary>
+    private static List<string> ConstruirPartesDireccion(string? nombreProvincia, string? nombreCiudad, string direccionTexto)
+    {
+        var partes = new List<string>(3);
+        if (!string.IsNullOrWhiteSpace(nombreProvincia))
+            partes.Add(nombreProvincia!);
+        if (!string.IsNullOrWhiteSpace(nombreCiudad))
+            partes.Add(nombreCiudad!);
+        if (!string.IsNullOrWhiteSpace(direccionTexto))
+            partes.Add(direccionTexto);
+        return partes;
+    }
+
+    private static string GenerarIdPoliza(Guid idVenta)
+    {
+        var año = DateTime.UtcNow.Year;
+        var guidString = idVenta.ToString("N", CultureInfo.InvariantCulture).Substring(0, 6).ToUpperInvariant();
+        return $"POL-{año}-{guidString}";
+    }
+
+    private static string FormatearFecha(DateTime? fecha)
+    {
+        if (!fecha.HasValue || fecha.Value == default)
+        {
+            return string.Empty;
+        }
+
+        return fecha.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+    }
+
+    private static string ConstruirNombresCompletos(Interviniente i)
+    {
+        if (!string.IsNullOrWhiteSpace(i.Nombres) || !string.IsNullOrWhiteSpace(i.Apellidos))
+        {
+            return $"{i.Nombres} {i.Apellidos}".Trim();
+        }
+
+        return i.RazonSocial ?? string.Empty;
+    }
+
+    private (string? NombreBanco, string? TipoCuenta) ExtraerBancoYTipoCuenta(MetodoPagoCliente? metodoPago)
+    {
+        if (metodoPago == null || string.IsNullOrWhiteSpace(metodoPago.InformacionMetodoPago))
+        {
+            return (null, null);
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(metodoPago.InformacionMetodoPago);
+            var root = doc.RootElement;
+            var elementToRead = root.TryGetProperty("payload", out var payload) ? payload : root;
+            var nombreBanco = elementToRead.TryGetProperty("NombreBanco", out var nb) ? nb.GetString() : null;
+            var tipoCuenta = elementToRead.TryGetProperty("TipoCuenta", out var tc) ? tc.GetString() : null;
+            return (nombreBanco, tipoCuenta);
+        }
+        catch (JsonException ex)
+        {
+            _loggerEventGrid.Error("JSON inválido en InformacionMetodoPago al extraer banco y tipo de cuenta; se retorna null para valores por defecto en UI.", ex);
+            return (null, null);
+        }
+    }
+
+    private static string EnmascararNumeroCuenta(string? numeroCuenta)
+    {
+        if (string.IsNullOrWhiteSpace(numeroCuenta))
+        {
+            return "XXXX XXXX XXXX";
+        }
+
+        var limpio = new string(numeroCuenta.Where(char.IsDigit).ToArray());
+        if (limpio.Length < 4)
+        {
+            return "XXXX XXXX XXXX";
+        }
+
+        var ultimos4 = limpio.Substring(limpio.Length - 4);
+        return $"XXXX XXXX XX{ultimos4}";
+    }
+}

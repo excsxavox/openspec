@@ -334,11 +334,6 @@ public class VentaRepositorio : IVentaRepositorio
                 .OrderByDescending(v => v.FechaCreacion)
                 .ToListAsync(cancellationToken);
 
-            _loggerEventGrid.Info("ConsultarTodosAsync - Resultados finales", new Dictionary<string, string>
-            {
-                { "TotalResultados", resultados.Count.ToString() }
-            });
-
             return resultados;
         }
         catch (Exception ex)
@@ -351,6 +346,57 @@ public class VentaRepositorio : IVentaRepositorio
                     { ClaveLogMensaje, ex.Message }
                 });
             throw new ErrorOperacionException("Error al consultar todas las ventas", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<List<VentaConDocumentoPrincipal>> ConsultarVentasConDocumentoPrincipalAsync(
+        ConsultarVentasFiltros filtros,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var query = _context.Ventas.AsNoTracking();
+
+            if (filtros.SoloVentasActivas)
+            {
+                query = query.Where(v => v.Activo);
+            }
+
+            query = AplicarFiltros(query, filtros);
+
+            if (filtros.SoloVentasConDocumentoConNumeroCertificado == true)
+            {
+                query = query.Where(v => _context.Documentos
+                    .Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != ""));
+            }
+
+            // Incluir documentos activos que tengan CodigoDigitalizacion o NumeroCertificado (para mostrar certificado en ficha cliente).
+            // Documento principal: preferir el que tenga NumeroCertificado; si ninguno, el más reciente por FechaCreacion.
+            var ventas = await query
+                .Include(v => v.Documentos.Where(d => d.Activo
+                    && ((d.CodigoDigitalizacion != null && d.CodigoDigitalizacion != "")
+                        || (d.NumeroCertificado != null && d.NumeroCertificado != ""))))
+                .OrderByDescending(v => v.FechaCreacion)
+                .ToListAsync(cancellationToken);
+
+            return ventas
+                .Select(v =>
+                {
+                    var docsOrdenados = v.Documentos.OrderByDescending(d => d.FechaCreacion).ToList();
+                    var docConCertificado = docsOrdenados.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d.NumeroCertificado));
+                    var documentoPrincipal = docConCertificado ?? docsOrdenados.FirstOrDefault();
+                    return new VentaConDocumentoPrincipal(v, documentoPrincipal);
+                })
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar ventas con documento principal",
+                ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            throw new ErrorOperacionException("Error al consultar ventas con documento principal", ex);
         }
     }
 
