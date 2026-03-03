@@ -4,6 +4,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -58,7 +59,7 @@ public class SiniestrosRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarSiniestrosAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarInvalidOperationException()
+    public async Task ConsultarSiniestrosAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarErrorOperacionException()
     {
         var request = new ReporteSiniestrosConsultaRequest(
             FechaHasta: "13/02/2024",
@@ -70,11 +71,11 @@ public class SiniestrosRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarSiniestrosAsync(request, 1, 25, CancellationToken.None));
 
-        // El repositorio hace throw; directamente, así que la excepción original se propaga
-        Assert.Equal(excepcion, ex);
+        Assert.Equal("Error al consultar siniestros", ex.Message);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -85,7 +86,7 @@ public class SiniestrosRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarSiniestrosParaExportarAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarInvalidOperationException()
+    public async Task ConsultarSiniestrosParaExportarAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarErrorOperacionException()
     {
         var request = new ReporteSiniestrosExportarRequest(
             FechaHasta: "13/02/2024",
@@ -97,15 +98,15 @@ public class SiniestrosRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarSiniestrosParaExportarAsync(request, CancellationToken.None));
 
-        // El repositorio hace throw; directamente, así que la excepción original se propaga
-        Assert.Equal(excepcion, ex);
+        Assert.Equal("Error al consultar siniestros para exportar", ex.Message);
+        Assert.Equal(excepcion, ex.InnerException);
     }
 
     [Fact]
-    public async Task ConsultarSiniestrosAsync_ConCancellationTokenCancelado_DeberiaLanzarOperationCanceledException()
+    public async Task ConsultarSiniestrosAsync_ConCancellationTokenCancelado_DeberiaLanzarErrorOperacionExceptionConOperationCanceledComoInner()
     {
         var request = new ReporteSiniestrosConsultaRequest(
             FechaHasta: "13/02/2024",
@@ -117,7 +118,10 @@ public class SiniestrosRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new OperationCanceledException());
 
-        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarSiniestrosAsync(request, 1, 25, cancellationToken));
+
+        Assert.Equal("Error al consultar siniestros", ex.Message);
+        Assert.IsType<OperationCanceledException>(ex.InnerException);
     }
 }
