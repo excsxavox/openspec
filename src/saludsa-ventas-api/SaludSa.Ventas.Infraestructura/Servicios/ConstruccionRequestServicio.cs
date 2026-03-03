@@ -16,11 +16,22 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ConstruccionRequestServicio : IConstruccionRequestServicio
 {
     /// <summary>
+    /// Valor enviado a Affinity cuando no hay teléfono (celular, casa ni oficina). Affinity rechaza cadena vacía con error Internal.
+    /// </summary>
+    private const string TelefonoVacioAffinity = "0";
+
+    /// <summary>
     /// Inicializa una nueva instancia del servicio de construcción de request.
     /// </summary>
     public ConstruccionRequestServicio()
     {
     }
+
+    /// <summary>
+    /// Devuelve el teléfono a enviar a Affinity: el valor real o "0" si está vacío (Affinity no acepta cadena vacía).
+    /// </summary>
+    private static string NormalizarTelefonoParaAffinity(string? telefono) =>
+        string.IsNullOrWhiteSpace(telefono) ? TelefonoVacioAffinity : telefono.Trim();
 
     public GenerarCertificadoRequest ConstruirRequestDesdeVenta(DatosRequestEnriquecidoDesdeVenta datos)
     {
@@ -235,7 +246,8 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             zonificacionId = datos.DatosVendedorZona.ZonificacionId,
             ciudadId = datos.DatosUbicacion.CiudadId,
             direccion = direccion,
-            telefono = datos.DatosContacto.Telefono ?? string.Empty,
+            // Affinity requiere telefono no vacío; si no hay celular/casa/oficina se envía "0"
+            telefono = NormalizarTelefonoParaAffinity(datos.DatosContacto.Telefono),
             tipoTelefonoAcronimo = datos.DatosContacto.TipoTelefonoAcronimo ?? "CEL",
             email = datos.DatosContacto.Email ?? string.Empty,
             detallePlanId = datos.DetailPlanIdAffinity,
@@ -290,7 +302,8 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             cuentaOnlineId = (int?)1, // account_online_id: Siempre usar 1 por ahora
             anoConstruccion = datos.Inmueble.AnioConstruccion?.ToString(),
             numeroPisos = datos.Inmueble.NumeroPisos,
-            telefono = datos.Telefono,
+            // Affinity requiere telefono no vacío; si no hay celular/casa/oficina se envía "0"
+            telefono = NormalizarTelefonoParaAffinity(datos.Telefono),
             tipoTelefonoId = datos.TipoTelefonoId,
             callesPrincipales = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
             numeracion = numeracionInmueble,
@@ -304,7 +317,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
                 direccion = datos.DatosFacturacion.Direccion,
                 email = datos.DatosFacturacion.Email,
                 provinciaTelefonoId = datos.DatosFacturacion.ProvinciaTelefonoIdAffinity,
-                telefono = datos.DatosFacturacion.Telefono
+                telefono = NormalizarTelefonoParaAffinity(datos.DatosFacturacion.Telefono)
             } : (object?)null,
             sucursales = new[] { sucursal }
         };
@@ -522,7 +535,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             provinciaId = datos.DatosUbicacionContratante!.ProvinciaId,
             ciudadId = datos.DatosUbicacionContratante.CiudadId,
             direccion = direccionContratante,
-            telefono = datos.DatosContactoContratante!.Telefono ?? string.Empty,
+            telefono = NormalizarTelefonoParaAffinity(datos.DatosContactoContratante!.Telefono),
             tipoTelefonoAcronimo = datos.DatosContactoContratante.TipoTelefonoAcronimo ?? "CEL",
             email = datos.DatosContactoContratante.Email ?? string.Empty
         };

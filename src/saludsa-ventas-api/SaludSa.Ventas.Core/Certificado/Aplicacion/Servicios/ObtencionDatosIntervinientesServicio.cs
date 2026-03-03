@@ -70,14 +70,14 @@ public class ObtencionDatosIntervinientesServicio : IObtencionDatosInterviniente
     {
         try
         {
-            var idInterviniente = await ObtenerIdIntervinienteDeClienteAsync(idCliente, cancellationToken);
-            if (!idInterviniente.HasValue)
+            var cliente = await _clienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
+            if (cliente == null || cliente.IdIntervinientes == Guid.Empty)
             {
                 return (null, null, null);
             }
 
             var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(
-                idInterviniente.Value,
+                cliente.IdIntervinientes,
                 cancellationToken);
 
             if (interviniente == null)
@@ -85,10 +85,14 @@ public class ObtencionDatosIntervinientesServicio : IObtencionDatosInterviniente
                 return (null, null, null);
             }
 
-            string? telefonoRaw = !string.IsNullOrWhiteSpace(interviniente.Celular)
+            // Celular → casa → oficina (TelefonoTrabajo) para certificado/Affinity
+            var telefonoRaw = !string.IsNullOrWhiteSpace(interviniente.Celular)
                 ? interviniente.Celular
-                : interviniente.Telefono;
-            string? telefono = TelefonosJsonHelper.ObtenerPrimerTelefono(telefonoRaw);
+                : !string.IsNullOrWhiteSpace(interviniente.Telefono)
+                    ? interviniente.Telefono
+                    : cliente.TelefonoTrabajo;
+            string? telefono = TelefonosJsonHelper.ObtenerPrimerTelefono(telefonoRaw)
+                ?? (string.IsNullOrWhiteSpace(telefonoRaw) ? null : telefonoRaw.Trim());
 
             return (interviniente.CorreoElectronico, telefono, null);
         }

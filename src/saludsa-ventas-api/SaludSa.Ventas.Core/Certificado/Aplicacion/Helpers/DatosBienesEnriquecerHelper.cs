@@ -118,10 +118,12 @@ public static class DatosBienesEnriquecerHelper
             return (null, null, null, null);
         }
 
-        // Priorizar celular; si está vacío, usar teléfono de casa para Affinity
+        // Celular → casa → oficina (TelefonoTrabajo) para certificado/Affinity
         var telefonoRaw = !string.IsNullOrWhiteSpace(intervinienteContratante.Celular)
             ? intervinienteContratante.Celular
-            : intervinienteContratante.Telefono;
+            : !string.IsNullOrWhiteSpace(intervinienteContratante.Telefono)
+                ? intervinienteContratante.Telefono
+                : clienteContratante.TelefonoTrabajo;
         var telefono = TelefonosJsonHelper.ObtenerPrimerTelefono(telefonoRaw)
             ?? (string.IsNullOrWhiteSpace(telefonoRaw) ? null : telefonoRaw.Trim());
 

@@ -162,7 +162,14 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var intervinienteTitular = await ObtenerIntervinienteTitularAsync(
                 clienteTitular, cancellationToken);
             var inmueble = await ObtenerInmuebleDeVentaAsync(venta.IdVentas, cancellationToken);
-            
+
+            ClienteEntity? clienteFacturador = null;
+            if (intervinienteFacturacion != null && venta.IdIntervinienteTipoFacturacion != Guid.Empty)
+            {
+                clienteFacturador = await _dependencias.ClienteRepositorio.ObtenerPorIdIntervinienteAsync(
+                    venta.IdIntervinienteTipoFacturacion, cancellationToken);
+            }
+
             // Obtener IDs de Affinity directamente desde los GUIDs del inmueble usando CodigoAffinity
             var (idProvincia, idCiudad) = ExtraerGuidsProvinciaYCiudad(
                 inmueble.IdCatProvincia, inmueble.IdCatCiudad);
@@ -174,7 +181,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 {
                     IntervinienteTitular = intervinienteTitular,
                     IntervinienteFacturacion = intervinienteFacturacion,
-                    IdClienteTipoTitular = venta.IdClienteTipoTitular
+                    IdClienteTipoTitular = venta.IdClienteTipoTitular,
+                    ClienteTitular = clienteTitular,
+                    ClienteFacturador = clienteFacturador
                 },
                 datosTitular.TipoIdentificacion,
                 metodoPagoActivo,
@@ -308,7 +317,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                     esGeneroGuidContratante, guidGeneroContratante, codigoGeneroContratante, cancellationToken);
             
             (string? telefonoContratante, string? tipoTelefonoAcronimoContratante, string? emailContratante) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosContactoServicio.PrepararDatosContactoAsync(
-                intervinienteContratante, intervinienteFacturacion, idClienteContratante, cancellationToken);
+                intervinienteContratante, intervinienteFacturacion, idClienteContratante, clienteContratante.TelefonoTrabajo, cancellationToken);
             
             return (
                 datosContratante,
@@ -356,7 +365,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         try
         {
             var jsonBody = JsonSerializer.Serialize(request);
-            
+            Console.WriteLine($"[Affinity] Enviando registro tipo={tipoRegistro}. JSON enviado a Affinity: {jsonBody}");
+
             var respuestaGrpc = await llamadaGrpc(jsonBody, cancellationToken);
 
             if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
@@ -396,6 +406,10 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         public required Interviniente IntervinienteTitular { get; init; }
         public Interviniente? IntervinienteFacturacion { get; init; }
         public required Guid IdClienteTipoTitular { get; init; }
+        /// <summary>Opcional. Para usar TelefonoTrabajo como fallback si no hay celular ni casa (titular).</summary>
+        public ClienteEntity? ClienteTitular { get; init; }
+        /// <summary>Opcional. Cliente facturador para usar TelefonoTrabajo en facturación (celular → casa → oficina).</summary>
+        public ClienteEntity? ClienteFacturador { get; init; }
     }
 
     private async Task<(int ProvinciaIdAffinity, int CiudadIdAffinity, int VendedorIdAffinity, int TipoCuentaIdAffinity, string NumeroCuenta, string CodigoIdentificacion, string Email, DatosFacturacionAffinity? DatosFacturacion, string Telefono, int TipoTelefonoId, string Direccion, bool TieneCoberturaContenido, bool TieneCoberturaEstructura, int? EstructuraId, string? NombreNegocio)> PrepararDatosComunesParaBienesAsync(
@@ -432,10 +446,14 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
 
         email ??= string.Empty;
         var datosFacturacion = datosIntervinientes.IntervinienteFacturacion != null
-            ? await _dependencias.ServiciosPreparacionDatos.PreparacionDatosFacturacionServicio.PrepararDatosFacturacionAsync(datosIntervinientes.IntervinienteFacturacion, cancellationToken)
+            ? await _dependencias.ServiciosPreparacionDatos.PreparacionDatosFacturacionServicio.PrepararDatosFacturacionAsync(
+                datosIntervinientes.IntervinienteFacturacion,
+                datosIntervinientes.ClienteFacturador?.TelefonoTrabajo,
+                cancellationToken)
             : null;
         
-        var (telefono, tipoTelefonoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(datosIntervinientes.IntervinienteTitular);
+        var telefonoTrabajo = datosIntervinientes.ClienteTitular?.TelefonoTrabajo;
+        var (telefono, tipoTelefonoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(datosIntervinientes.IntervinienteTitular, telefonoTrabajo);
         var direccion = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
         var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DatosBienesAffinityHelper.DeterminarCoberturasYBienes(inmueble, datosIntervinientes.IntervinienteTitular);
         var tieneCoberturaContenido = true;
@@ -475,8 +493,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             parametros.IdProvincia!.Value, parametros.IdCiudad!.Value, esGeneroGuid, guidGenero, codigoGenero, cancellationToken);
         
         var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync();
+        var telefonoTrabajo = parametros.ClienteTitular?.TelefonoTrabajo;
         var (telefono, tipoTelefonoAcronimo, email) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosContactoServicio.PrepararDatosContactoAsync(
-            parametros.IntervinienteTitular, parametros.IntervinienteFacturacion, parametros.IdClienteTipoTitular, cancellationToken);
+            parametros.IntervinienteTitular, parametros.IntervinienteFacturacion, parametros.IdClienteTipoTitular, telefonoTrabajo, cancellationToken);
         var (_, numeroCuentaFinal, tipoCuentaIdAffinity) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoAsync(
             parametros.MetodoPagoActivo, cancellationToken);
         

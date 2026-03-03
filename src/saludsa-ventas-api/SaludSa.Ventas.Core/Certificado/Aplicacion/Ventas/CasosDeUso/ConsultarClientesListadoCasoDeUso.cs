@@ -12,11 +12,11 @@ using Venta = SaludSa.Ventas.Core.Certificado.Entidades.Venta;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para consultar listado de clientes con información resumida.
+/// Caso de uso para consultar listado de clientes con información resumida (Ficha de Cliente).
 /// Cuando se proporciona IdSponsor: primero se obtienen las ventas completadas de ese sponsor,
-/// se extraen los Id de cliente contratante y titular, y solo entre esos clientes se aplican los filtros (Busqueda).
-/// La búsqueda (Busqueda) aplica sobre nombre, identificación, ubicación del interviniente
-/// y también por número de certificado (Ventas.Documentos.NumeroCertificado).
+/// se extraen solo los Id de cliente Contratante (IdClienteTipoContratante) y Titular (IdClienteTipoTitular);
+/// no se incluyen facturadores (IdIntervinienteTipoFacturacion). Solo entre esos clientes se aplican los filtros (Busqueda).
+/// La búsqueda aplica sobre nombre, identificación, ubicación del interviniente y número de certificado.
 /// </summary>
 public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDeUso
 {
@@ -169,7 +169,8 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     }
 
     /// <summary>
-    /// Obtiene los Id de cliente (contratante y titular) a partir de las ventas completadas del sponsor.
+    /// Obtiene los Id de cliente solo como Contratante y Titular de las ventas completadas del sponsor.
+    /// No se incluyen facturadores: IdIntervinienteTipoFacturacion es un interviniente, no un IdClientes, y no se usa para el listado de ficha cliente.
     /// </summary>
     private async Task<List<Guid>> ObtenerIdsClientesDesdeVentasCompletadasAsync(Guid idSponsor, CancellationToken cancellationToken)
     {
@@ -181,6 +182,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         {
             return new List<Guid>();
         }
+        // Solo IdClienteTipoContratante e IdClienteTipoTitular; no facturadores
         var idsContratantes = ventas.Select(v => v.IdClienteTipoContratante).Where(id => id != Guid.Empty).Distinct();
         var idsTitulares = ventas.Select(v => v.IdClienteTipoTitular).Where(id => id != Guid.Empty).Distinct();
         return idsContratantes.Union(idsTitulares).ToList();
