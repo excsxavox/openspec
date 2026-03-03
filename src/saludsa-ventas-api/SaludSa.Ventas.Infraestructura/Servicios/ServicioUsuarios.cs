@@ -360,9 +360,8 @@ public class ServicioUsuarios : IServicioUsuarios
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Unimplemented || ex.StatusCode == StatusCode.Unavailable)
         {
-            // API Usuarios sin implementar el método o no disponible: fallback a "solo sus ventas" (último nivel)
             _loggerEventGrid.Warning(
-                "ObtenerContextoZonaUsuario no disponible en API Usuarios; se aplica filtro por IdVendedor (solo ventas del usuario)",
+                "ObtenerContextoZonaUsuario no disponible en API Usuarios; se usa fallback sin zonas visibles",
                 new Dictionary<string, string>
                 {
                     { ClaveLogIdUsuario, idUsuario.ToString() },

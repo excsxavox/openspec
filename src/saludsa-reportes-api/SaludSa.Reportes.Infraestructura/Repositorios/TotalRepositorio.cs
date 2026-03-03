@@ -73,6 +73,10 @@ public class TotalRepositorio : ITotalRepositorio
         public DateTime? FechaActivacionPlan { get; set; }
         public short? IdGrupoProducto { get; set; }
         public string? GrupoProducto { get; set; }
+        /// <summary>Desde sl_rp_hechos_contratos_pagos (solo flujo FechaCobro).</summary>
+        public string? TipoCuenta { get; set; }
+        /// <summary>Desde sl_rp_hechos_contratos_pagos; orden por este campo en FechaCobro.</summary>
+        public DateTime? FechaPagada { get; set; }
     }
 
     /// <summary>
@@ -104,16 +108,23 @@ public class TotalRepositorio : ITotalRepositorio
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
             var (fechaDesde, fechaHastaExclusiva) = ConvertirFechas(request.FechaDesde, request.FechaHasta);
 
-            // Construir consulta de conteo directamente desde HechosContratos para evitar problemas de traducción
+            if (request.TipoFecha == TipoFecha.FechaCobro)
+            {
+                var queryFechaCobro = ConstruirQueryFechaCobroConJoins(context);
+                queryFechaCobro = AplicarFiltroFechaCobro(queryFechaCobro, fechaDesde, fechaHastaExclusiva);
+                queryFechaCobro = AplicarTodosLosFiltros(queryFechaCobro, request);
+                var totalCobro = await queryFechaCobro.CountAsync(cancellationToken);
+                var datosCobro = await ObtenerDatosPaginadosFechaCobro(queryFechaCobro, pagina, tamanoPagina, cancellationToken);
+                return (datosCobro ?? new List<ReporteTotalItemDto>(), totalCobro);
+            }
+
             var queryHechosParaContar = context.HechosContratos.AsNoTracking();
             queryHechosParaContar = AplicarFiltroFechaHechos(queryHechosParaContar, request.TipoFecha, fechaDesde, fechaHastaExclusiva, context);
             queryHechosParaContar = AplicarTodosLosFiltrosHechos(queryHechosParaContar, request);
             var totalRegistros = await ContarRegistrosHechos(queryHechosParaContar, cancellationToken);
 
-            // Construir consulta completa con JOINs para los datos
             var queryBase = ConstruirQueryBaseConJoins(context);
             queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
             queryBase = AplicarTodosLosFiltros(queryBase, request);
@@ -143,8 +154,18 @@ public class TotalRepositorio : ITotalRepositorio
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
             var (fechaDesde, fechaHastaExclusiva) = ConvertirFechas(request.FechaDesde, request.FechaHasta);
+
+            if (request.TipoFecha == TipoFecha.FechaCobro)
+            {
+                var queryFechaCobro = ConstruirQueryFechaCobroConJoins(context);
+                queryFechaCobro = AplicarFiltroFechaCobro(queryFechaCobro, fechaDesde, fechaHastaExclusiva);
+                queryFechaCobro = AplicarTodosLosFiltros(queryFechaCobro, request);
+                var ordenadaCobro = queryFechaCobro
+                    .OrderByDescending(x => x.hechos.FechaPagada ?? DateTime.MinValue);
+                var datosCobro = await ProyectarYMaterializarDatosAsync(ordenadaCobro, cancellationToken);
+                return datosCobro ?? new List<ReporteTotalItemDto>();
+            }
 
             var queryBase = ConstruirQueryBaseConJoins(context);
             queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
@@ -295,12 +316,96 @@ public class TotalRepositorio : ITotalRepositorio
                        Plan = hechos.Plan,
                        FechaActivacionPlan = hechos.FechaActivacionPlan,
                        IdGrupoProducto = hechos.IdGrupoProducto,
-                       GrupoProducto = hechos.GrupoProducto
+                       GrupoProducto = hechos.GrupoProducto,
+                       TipoCuenta = hechos.TipoCuenta,
+                       FechaPagada = (DateTime?)null
                    },
                    pag = pag,
                    serv = serv,
                    dev = dev
                };
+    }
+
+    /// <summary>
+    /// Construye la consulta para tipo FechaCobro: FROM sl_rp_hechos_contratos_pagos + LEFT JOIN métricas.
+    /// Orden: FECHA_PAGADA desc.
+    /// </summary>
+    private static IQueryable<JoinResult> ConstruirQueryFechaCobroConJoins(ReportesDbContext context)
+    {
+        return from hechos in context.HechosContratosPagos.AsNoTracking()
+               join pagos in context.MetricasPagos
+                   on hechos.IdClientePlanProducto equals pagos.IdClientePlanProducto into pagosGroup
+               from pag in pagosGroup.DefaultIfEmpty()
+               join servicio in context.MetricasServicio
+                   on hechos.IdClientePlanProducto equals servicio.IdClientePlanProducto into servicioGroup
+               from serv in servicioGroup.DefaultIfEmpty()
+               join devolucion in context.MetricasDevolucion
+                   on hechos.IdClientePlanProducto equals devolucion.IdClientePlanProducto into devolucionGroup
+               from dev in devolucionGroup.DefaultIfEmpty()
+               select new JoinResult
+               {
+                   hechos = new HechoContratoProyectado
+                   {
+                       IdClientePlanProducto = hechos.IdClientePlanProducto,
+                       IdCliente = hechos.IdCliente,
+                       IdVendedor = hechos.IdVendedor,
+                       IdProducto = hechos.IdProducto,
+                       IdPlan = hechos.IdPlan,
+                       IdSponsor = hechos.IdSponsor,
+                       NumeroCertificado = hechos.NumeroCertificado,
+                       CmpFechaVenta = hechos.CmpFechaVenta,
+                       FechaCoberturaDesde = hechos.FechaCoberturaDesde,
+                       FechaCoberturaHasta = hechos.FechaCoberturaHasta,
+                       FechaCancelacion = hechos.FechaCancelacion,
+                       Estado = hechos.Estado,
+                       MotivoCancelacion = hechos.MotivoCancelacion,
+                       TipoVenta = hechos.TipoVenta,
+                       FechaDigitalizacion = hechos.FechaDigitalizacion,
+                       IdJson = hechos.IdJson,
+                       FormaPago = hechos.FormaPago,
+                       DescripcionJson = hechos.DescripcionJson,
+                       IdSucursal = hechos.IdSucursal,
+                       Sucursal = hechos.Sucursal,
+                       Sponsor = hechos.Sponsor,
+                       TipoIdentificacion = hechos.TipoIdentificacion,
+                       IdentificacionTitular = hechos.IdentificacionTitular,
+                       NombreTitular = hechos.NombreTitular,
+                       NacionalidadTitular = hechos.NacionalidadTitular,
+                       IdentificacionVendedor = hechos.IdentificacionVendedor,
+                       NombreVendedor = hechos.NombreVendedor,
+                       CargoVendedor = hechos.CargoVendedor,
+                       IdentificacionContratante = hechos.IdentificacionContratante,
+                       NombreContratante = hechos.NombreContratante,
+                       Producto = hechos.Producto,
+                       Plan = hechos.Plan,
+                       FechaActivacionPlan = hechos.FechaActivacionPlan,
+                       IdGrupoProducto = hechos.IdGrupoProducto,
+                       GrupoProducto = hechos.GrupoProducto,
+                       TipoCuenta = hechos.TipoCuenta,
+                       FechaPagada = hechos.FechaPagada
+                   },
+                   pag = pag,
+                   serv = serv,
+                   dev = dev
+               };
+    }
+
+    /// <summary>
+    /// Aplica filtro por FECHA_PAGADA (rango fechaDesde–fechaHastaExclusiva) para flujo FechaCobro.
+    /// </summary>
+    private static IQueryable<JoinResult> AplicarFiltroFechaCobro(
+        IQueryable<JoinResult> queryBase,
+        DateTime? fechaDesde,
+        DateTime fechaHastaExclusiva)
+    {
+        if (fechaDesde.HasValue)
+        {
+            return queryBase.Where(x => x.hechos.FechaPagada != null &&
+                x.hechos.FechaPagada.Value >= fechaDesde.Value &&
+                x.hechos.FechaPagada.Value < fechaHastaExclusiva);
+        }
+        return queryBase.Where(x => x.hechos.FechaPagada != null &&
+            x.hechos.FechaPagada.Value < fechaHastaExclusiva);
     }
 
     /// <summary>
@@ -315,12 +420,17 @@ public class TotalRepositorio : ITotalRepositorio
         DateTime? fechaDesde = null;
         if (!string.IsNullOrWhiteSpace(fechaDesdeStr))
         {
-            fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
+            var fechaDesdeTemp = Formato.StringToDateTime(fechaDesdeStr)
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+            // Si solo viene fecha (dd/MM/yyyy), usar inicio del día (00:00:00) para incluir el día en el rango.
+            // Igual que en Reporte Ventas (VentaRepositorio).
+            fechaDesde = fechaDesdeStr.Trim().Length == 10 ? fechaDesdeTemp.Date : fechaDesdeTemp;
         }
 
-        var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
+        var fechaHastaTemp = Formato.StringToDateTime(fechaHastaStr)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
+        // Si solo viene fecha (dd/MM/yyyy), usar inicio del día para que CalcularFechaHastaExclusiva incluya el día. Aplica a FechaVenta y FechaCobro.
+        var fechaHasta = fechaHastaStr.Trim().Length == 10 ? fechaHastaTemp.Date : fechaHastaTemp;
         var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusiva(fechaHasta);
         return (fechaDesde, fechaHastaExclusiva);
     }
@@ -696,6 +806,24 @@ public class TotalRepositorio : ITotalRepositorio
         var queryPaginada = queryOrdenada
             .Skip(skip)
             .Take(tamanoPagina);
+
+        return await ProyectarYMaterializarDatosAsync(queryPaginada, cancellationToken);
+    }
+
+    /// <summary>
+    /// Obtiene datos paginados para flujo FechaCobro; orden por FECHA_PAGADA desc.
+    /// </summary>
+    private static async Task<List<ReporteTotalItemDto>> ObtenerDatosPaginadosFechaCobro(
+        IQueryable<JoinResult> queryBase,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken)
+    {
+        var queryOrdenada = queryBase
+            .OrderByDescending(x => x.hechos.FechaPagada ?? DateTime.MinValue);
+
+        var skip = (pagina - 1) * tamanoPagina;
+        var queryPaginada = queryOrdenada.Skip(skip).Take(tamanoPagina);
 
         return await ProyectarYMaterializarDatosAsync(queryPaginada, cancellationToken);
     }

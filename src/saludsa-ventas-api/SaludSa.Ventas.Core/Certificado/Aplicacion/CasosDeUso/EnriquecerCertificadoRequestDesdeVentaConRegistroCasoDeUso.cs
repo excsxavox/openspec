@@ -72,7 +72,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var datosRegistro = await ObtenerDatosParaRegistroAsync(venta, datosTitular, cancellationToken);
 
         // Fase 3: registro en Affinity + datos agencia/asesor/inmueble (secuencial: ambos pueden usar DbContext scoped compartido)
-        var resultadoRegistro = await RegistrarEnAffinityAsync(plan.EsPersona, venta, datosRegistro, cancellationToken);
+        var resultadoRegistro = await RegistrarEnAffinityAsync(plan.EsPersona, venta, datosRegistro, request.HasDigitalAcceptance, cancellationToken);
         var datosAgenciaAsesor = await _serviciosEnriquecimiento.ObtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, cancellationToken);
 
         var direccionPartes = !plan.EsPersona
@@ -356,15 +356,17 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Ejecuta el registro en Affinity (persona o bienes) y retorna los identificadores generados
+    /// Ejecuta el registro en Affinity (persona o bienes) y retorna los identificadores generados.
     /// </summary>
+    /// <param name="hasDigitalAcceptance">true = venta digital (has_digital_acceptance en Affinity), false = venta en oficina.</param>
     private async Task<(string? NumeroCertificado, long? IdContratoAffinity)> RegistrarEnAffinityAsync(
         bool esPersona,
         Venta venta,
         DatosRegistroAffinity datosRegistro,
+        bool? hasDigitalAcceptance,
         CancellationToken cancellationToken)
     {
-        return await _registroAffinityServicio.RegistrarEnAffinitySegunTipoAsync(esPersona, venta, datosRegistro, cancellationToken);
+        return await _registroAffinityServicio.RegistrarEnAffinitySegunTipoAsync(esPersona, venta, datosRegistro, hasDigitalAcceptance, cancellationToken);
     }
 
     /// <summary>

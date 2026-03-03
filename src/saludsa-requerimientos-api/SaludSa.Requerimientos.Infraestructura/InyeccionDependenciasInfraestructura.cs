@@ -1,7 +1,11 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.EventGrid;
+using SaludSa.Compartido.Infraestructura.Persistencia;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Requerimientos.Core.Puertos;
 using SaludSa.Requerimientos.Infraestructura.Persistencia;
@@ -40,6 +44,15 @@ public static class InyeccionDependenciasInfraestructura
                 sqlOptions.EnableRetryOnFailure(maxRetryCount: 3);
                 sqlOptions.MigrationsAssembly(typeof(RequerimientosContextoDb).Assembly.FullName);
             });
+
+            var servicioOrigen = configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Requerimientos.Api";
+            var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+            options.AddInterceptors(new RellenarAuditoriaEntidadInterceptor(httpContextAccessor));
+            var auditoria = sp.GetService<IAuditoriaPort>();
+            if (auditoria != null)
+            {
+                options.AddInterceptors(new AuditoriaInterceptor(auditoria, httpContextAccessor, servicioOrigen));
+            }
         });
 
         services.AddScoped<IRepositorioSolicitud, RepositorioSolicitud>();

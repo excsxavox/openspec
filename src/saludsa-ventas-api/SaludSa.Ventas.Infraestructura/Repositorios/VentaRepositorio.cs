@@ -105,6 +105,12 @@ public class VentaRepositorio : IVentaRepositorio
                 venta.IdCatEstado = nuevoEstado;
             }
 
+            // Al marcar como COMPLETADO, registrar FechaVenta con la fecha/hora actual si aún no tiene valor
+            if (string.Equals(nuevoEstado, "COMPLETADO", StringComparison.OrdinalIgnoreCase) && !venta.FechaVenta.HasValue)
+            {
+                venta.FechaVenta = DateTime.UtcNow;
+            }
+
             // Actualizar IdContratoAffinity si se proporciona
             if (idContratoAffinity.HasValue)
             {
@@ -164,9 +170,8 @@ public class VentaRepositorio : IVentaRepositorio
 
             if (filtros.SoloVentasPendientesDigitalizacion == true)
             {
-                query = query.Where(v =>
-                    _context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != "") &&
-                    !_context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.CodigoDigitalizacion != null && d.CodigoDigitalizacion != ""));
+                query = query.Where(v => _context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != "")
+                    && !_context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.CodigoDigitalizacion != null && d.CodigoDigitalizacion != ""));
             }
 
             if (filtros.SoloVentasDigitalizadas == true)
@@ -185,7 +190,7 @@ public class VentaRepositorio : IVentaRepositorio
                 { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
 
-            await EjecutarDiagnosticoVentasSiAplicaAsync(filtros, cancellationToken);
+            await RegistrarDiagnosticoFiltrosAsync(filtros, cancellationToken);
 
             // Contar total (optimizado)
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -224,9 +229,11 @@ public class VentaRepositorio : IVentaRepositorio
     }
 
     /// <summary>
-    /// Ejecuta la consulta de diagnóstico de ventas cuando aplican IdCompania e IdCatEstado.
+    /// Registra en log información de diagnóstico sobre valores de IdCatEstado en BD cuando hay filtro por compañía y estado (solo para depuración).
     /// </summary>
-    private async Task EjecutarDiagnosticoVentasSiAplicaAsync(
+    /// <param name="filtros">Filtros de la consulta (IdCompania e IdCatEstado).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    private async Task RegistrarDiagnosticoFiltrosAsync(
         ConsultarVentasFiltros filtros,
         CancellationToken cancellationToken)
     {
@@ -244,7 +251,6 @@ public class VentaRepositorio : IVentaRepositorio
                 .Distinct()
                 .Take(10)
                 .ToListAsync(cancellationToken);
-
             _ = idCompaniasEnBD.Contains(filtros.IdCompania.Value);
 
             var valoresReales = await _context.Ventas
@@ -253,7 +259,6 @@ public class VentaRepositorio : IVentaRepositorio
                 .Select(v => new { v.IdCatEstado })
                 .Distinct()
                 .ToListAsync(cancellationToken);
-
             var valoresEncontrados = string.Join(", ", valoresReales.Select(v => $"'{v.IdCatEstado}'"));
             _loggerEventGrid.Info("DIAGNÓSTICO: Valores de IdCatEstado que existen en la BD", new Dictionary<string, string>
             {
@@ -267,7 +272,6 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value && v.IdCatEstado == filtros.IdCatEstado)
                 .CountAsync(cancellationToken);
-
             _loggerEventGrid.Info("DIAGNÓSTICO: Conteo directo con filtros", new Dictionary<string, string>
             {
                 { "CountConEstado", countConEstado.ToString() },
@@ -305,9 +309,8 @@ public class VentaRepositorio : IVentaRepositorio
 
             if (filtros.SoloVentasPendientesDigitalizacion == true)
             {
-                query = query.Where(v =>
-                    _context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != "") &&
-                    !_context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.CodigoDigitalizacion != null && d.CodigoDigitalizacion != ""));
+                query = query.Where(v => _context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != "")
+                    && !_context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.CodigoDigitalizacion != null && d.CodigoDigitalizacion != ""));
             }
 
             if (filtros.SoloVentasDigitalizadas == true)
@@ -654,7 +657,7 @@ public class VentaRepositorio : IVentaRepositorio
                 (v.FechaVenta.HasValue && v.FechaVenta.Value <= fechaHastaInclusive) ||
                 (!v.FechaVenta.HasValue && v.FechaCreacion <= fechaHastaInclusive));
         }
-        query = query.Where(v => v.FechaVenta != null);
+
         return query;
     }
 

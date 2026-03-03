@@ -450,6 +450,12 @@ public class ReporteTotalItemDto
     [property: ExcelColumn(Name = "FORMA DE PAGO", Order = 0)]
     public string? FormaPago { get; set; }                 // No existe en BD - null
 
+    /// <summary>
+    /// Tipo de cuenta (desde sl_rp_hechos_contratos_pagos / sl_rp_hechos_contratos).
+    /// </summary>
+    [property: ExcelColumn(Name = "TIPO CUENTA", Order = 0)]
+    public string? TipoCuenta { get; set; }
+
     // Datos Comerciales - Order 1+ para que aparezcan después de columnas dinámicas (CAMPOS ZONIFICACIÓN DE SPONSOR)
     /// <summary>
     /// Identificación del vendedor que realizó la venta

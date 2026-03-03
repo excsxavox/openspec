@@ -215,7 +215,7 @@
         "tipoEstructura": {
           "tipo": "select",
           "show": true,
-          "label": "Tipos de construccion",
+          "label": "Tipo de estructura",
           "labelColor": "primary",
           "required": true,
           "validators": {},
