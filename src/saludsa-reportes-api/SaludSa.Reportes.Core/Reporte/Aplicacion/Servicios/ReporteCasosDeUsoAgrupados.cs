@@ -84,15 +84,21 @@ public class ReporteCasosDeUsoVentas
     public ConsultarVentasCasoDeUso ConsultarVentas { get; }
     public ConsultarTotalesCasoDeUso ConsultarTotales { get; }
     public ConsultarCancelacionesCasoDeUso ConsultarCancelaciones { get; }
+    public ConsultarDetallePagosCasoDeUso ConsultarDetallePagos { get; }
+    public ConsultarTotalesDetallePagosCasoDeUso ConsultarTotalesDetallePagos { get; }
 
     public ReporteCasosDeUsoVentas(
         ConsultarVentasCasoDeUso consultarVentas,
         ConsultarTotalesCasoDeUso consultarTotales,
-        ConsultarCancelacionesCasoDeUso consultarCancelaciones)
+        ConsultarCancelacionesCasoDeUso consultarCancelaciones,
+        ConsultarDetallePagosCasoDeUso consultarDetallePagos,
+        ConsultarTotalesDetallePagosCasoDeUso consultarTotalesDetallePagos)
     {
         ConsultarVentas = consultarVentas ?? throw new ArgumentNullException(nameof(consultarVentas));
         ConsultarTotales = consultarTotales ?? throw new ArgumentNullException(nameof(consultarTotales));
         ConsultarCancelaciones = consultarCancelaciones ?? throw new ArgumentNullException(nameof(consultarCancelaciones));
+        ConsultarDetallePagos = consultarDetallePagos ?? throw new ArgumentNullException(nameof(consultarDetallePagos));
+        ConsultarTotalesDetallePagos = consultarTotalesDetallePagos ?? throw new ArgumentNullException(nameof(consultarTotalesDetallePagos));
     }
 }
 

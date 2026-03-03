@@ -72,7 +72,12 @@ public enum TipoReporte
     /// <summary>
     /// Reporte de Requerimientos
     /// </summary>
-    Requerimientos
+    Requerimientos,
+
+    /// <summary>
+    /// Reporte de Detalle de Pagos
+    /// </summary>
+    DetallePagos
 }
 
 /// <summary>
