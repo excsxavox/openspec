@@ -13,7 +13,7 @@ public interface IServicioVenta
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Actualiza el estado de una venta
+    /// Actualiza el estado de una venta y opcionalmente la columna IdCatTipoVenta (GUID del catálogo tipo venta).
     /// </summary>
     Task<bool> ActualizarEstadoAsync(
         Guid ventaId,
@@ -21,6 +21,7 @@ public interface IServicioVenta
         int usuarioId,
         string? observacion,
         long? idContratoAffinity = null,
+        string? idCatTipoVenta = null,
         CancellationToken cancellationToken = default);
 }
 

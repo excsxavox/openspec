@@ -1,8 +1,10 @@
-namespace SaludSa.Catalogos.Api.Servicios;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+
+namespace SaludSa.Catalogos.Infraestructura.Servicios;
 
 /// <summary>
-/// Implementación del servicio de estado de precarga
-/// Registrado como Singleton para compartir estado entre requests
+/// Implementación en memoria del estado de precarga.
+/// Registrado como Singleton para compartir estado entre requests (modo legacy o pruebas).
 /// </summary>
 public class ServicioEstadoPrecarga : IServicioEstadoPrecarga
 {
@@ -10,6 +12,7 @@ public class ServicioEstadoPrecarga : IServicioEstadoPrecarga
     private DateTime? _fechaPrecarga;
     private readonly object _lock = new();
 
+    /// <inheritdoc />
     public bool PrecargaCompletada
     {
         get
@@ -21,6 +24,7 @@ public class ServicioEstadoPrecarga : IServicioEstadoPrecarga
         }
     }
 
+    /// <inheritdoc />
     public DateTime? FechaPrecarga
     {
         get
@@ -32,6 +36,7 @@ public class ServicioEstadoPrecarga : IServicioEstadoPrecarga
         }
     }
 
+    /// <inheritdoc />
     public void MarcarCompletada()
     {
         lock (_lock)
@@ -40,6 +45,13 @@ public class ServicioEstadoPrecarga : IServicioEstadoPrecarga
             _fechaPrecarga = DateTime.UtcNow;
         }
     }
+
+    /// <inheritdoc />
+    public Task<(bool listo, DateTime? fechaPrecarga)> ObtenerEstadoParaReadinessAsync(CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult((_precargaCompletada, _fechaPrecarga));
+        }
+    }
 }
-
-
