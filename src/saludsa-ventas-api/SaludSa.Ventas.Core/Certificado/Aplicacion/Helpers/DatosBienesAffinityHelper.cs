@@ -116,7 +116,7 @@ public static class DatosBienesAffinityHelper
 
         return (tieneCoberturaEstructura, estructuraId, nombreNegocio);
     }
-
+<
     /// <summary>
     /// Obtiene datos de teléfono para bienes. Orden: celular → casa → trabajo.
     /// </summary>
