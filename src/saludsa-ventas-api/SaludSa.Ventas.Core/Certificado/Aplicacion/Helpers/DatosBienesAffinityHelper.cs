@@ -118,12 +118,46 @@ public static class DatosBienesAffinityHelper
     }
 
     /// <summary>
-    /// Obtiene datos de teléfono para bienes. Usa IntervinienteHelper; si no hay teléfono retorna valores vacíos (teléfono opcional).
+    /// Obtiene datos de teléfono para bienes. Orden: celular → casa → trabajo.
     /// </summary>
-    public static (string telefono, int tipoTelefonoId) ObtenerDatosTelefonoParaBienes(Interviniente intervinienteTitular)
+    /// <param name="intervinienteTitular">Interviniente titular</param>
+    /// <param name="telefonoTrabajo">Opcional. Teléfono de trabajo (Cliente.TelefonoTrabajo) si no hay celular ni casa.</param>
+    public static (string telefono, int tipoTelefonoId) ObtenerDatosTelefonoParaBienes(
+        Interviniente intervinienteTitular,
+        string? telefonoTrabajo = null)
     {
-        var (telefono, _, tipoTelefonoId) = IntervinienteHelper.ObtenerDatosTelefono(intervinienteTitular);
+        var (telefono, _, tipoTelefonoId) = ObtenerDatosTelefono(intervinienteTitular, telefonoTrabajo);
         return (telefono, tipoTelefonoId);
+    }
+
+    /// <summary>
+    /// Obtiene datos de teléfono del interviniente. Orden: celular → casa → trabajo. Si no tiene ninguno, vacío y tipo por defecto.
+    /// </summary>
+    private static (string Telefono, string TipoTelefonoAcronimo, int TipoTelefonoId) ObtenerDatosTelefono(
+        Interviniente? interviniente,
+        string? telefonoTrabajo = null)
+    {
+        if (interviniente == null)
+        {
+            throw new InvalidOperationException("No se puede obtener teléfono: el interviniente es null");
+        }
+
+        if (!string.IsNullOrWhiteSpace(interviniente.Celular))
+        {
+            return (interviniente.Celular.Trim(), ValoresAdicionales.Cel, 1);
+        }
+
+        if (!string.IsNullOrWhiteSpace(interviniente.Telefono))
+        {
+            return (interviniente.Telefono.Trim(), ValoresAdicionales.Tel, 2);
+        }
+
+        if (!string.IsNullOrWhiteSpace(telefonoTrabajo))
+        {
+            return (telefonoTrabajo.Trim(), ValoresAdicionales.Tel, 2);
+        }
+
+        return (string.Empty, ValoresAdicionales.Cel, 1);
     }
 
     /// <summary>

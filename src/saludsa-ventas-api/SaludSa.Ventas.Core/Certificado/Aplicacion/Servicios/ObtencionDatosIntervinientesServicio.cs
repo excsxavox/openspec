@@ -1,4 +1,5 @@
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
@@ -70,14 +71,14 @@ public class ObtencionDatosIntervinientesServicio : IObtencionDatosInterviniente
     {
         try
         {
-            var idInterviniente = await ObtenerIdIntervinienteDeClienteAsync(idCliente, cancellationToken);
-            if (!idInterviniente.HasValue)
+            var cliente = await _clienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
+            if (cliente == null || cliente.IdIntervinientes == Guid.Empty)
             {
                 return (null, null, null);
             }
 
             var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(
-                idInterviniente.Value,
+                cliente.IdIntervinientes,
                 cancellationToken);
 
             if (interviniente == null)
@@ -85,10 +86,10 @@ public class ObtencionDatosIntervinientesServicio : IObtencionDatosInterviniente
                 return (null, null, null);
             }
 
-            string? telefonoRaw = !string.IsNullOrWhiteSpace(interviniente.Celular)
-                ? interviniente.Celular
-                : interviniente.Telefono;
-            string? telefono = TelefonosJsonHelper.ObtenerPrimerTelefono(telefonoRaw);
+            // Celular → casa → oficina (TelefonoTrabajo) para certificado/Affinity
+            var (telefonoValor, _, _) = IntervinienteHelper.ObtenerDatosTelefono(interviniente, cliente.TelefonoTrabajo);
+            string? telefono = TelefonosJsonHelper.ObtenerPrimerTelefono(telefonoValor)
+                ?? (string.IsNullOrWhiteSpace(telefonoValor) ? null : telefonoValor);
 
             return (interviniente.CorreoElectronico, telefono, null);
         }

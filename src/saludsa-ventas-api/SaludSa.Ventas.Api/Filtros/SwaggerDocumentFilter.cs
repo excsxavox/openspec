@@ -10,6 +10,17 @@ namespace SaludSa.Ventas.Api.Filtros;
 /// </summary>
 public class SwaggerDocumentFilter : IDocumentFilter
 {
+    private readonly ILogger<SwaggerDocumentFilter> _logger;
+
+    /// <summary>
+    /// Inicializa el filtro con el logger para registrar excepciones
+    /// </summary>
+    public SwaggerDocumentFilter(ILogger<SwaggerDocumentFilter> logger)
+    {
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    /// <inheritdoc />
     public void Apply(OpenApiDocument swaggerDoc, DocumentFilterContext context)
     {
         try
@@ -47,8 +58,7 @@ public class SwaggerDocumentFilter : IDocumentFilter
         }
         catch (Exception ex)
         {
-            // Log del error pero no fallar - esto permite que Swagger continúe
-            System.Diagnostics.Debug.WriteLine($"Error en SwaggerDocumentFilter: {ex.Message}");
+            _logger.LogWarning(ex, "Error en SwaggerDocumentFilter al procesar esquemas; Swagger continúa sin fallar");
         }
     }
 }

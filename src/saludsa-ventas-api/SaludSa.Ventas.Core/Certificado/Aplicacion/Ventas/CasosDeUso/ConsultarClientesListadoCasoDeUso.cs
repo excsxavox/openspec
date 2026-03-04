@@ -12,9 +12,11 @@ using Venta = SaludSa.Ventas.Core.Certificado.Entidades.Venta;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para consultar listado de clientes con información resumida.
-/// La búsqueda (Busqueda) aplica sobre nombre, identificación, ubicación del interviniente
-/// y también por número de certificado (Ventas.Documentos.NumeroCertificado).
+/// Caso de uso para consultar listado de clientes con información resumida (Ficha de Cliente).
+/// Cuando se proporciona IdSponsor: primero se obtienen las ventas completadas de ese sponsor,
+/// se extraen solo los Id de cliente Contratante (IdClienteTipoContratante) y Titular (IdClienteTipoTitular);
+/// no se incluyen facturadores (IdIntervinienteTipoFacturacion). Solo entre esos clientes se aplican los filtros (Busqueda).
+/// La búsqueda aplica sobre nombre, identificación, ubicación del interviniente y número de certificado.
 /// </summary>
 public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDeUso
 {
@@ -104,17 +106,29 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     }
 
     /// <summary>
-    /// Obtiene clientes con intervinientes incluidos en una sola consulta LINQ usando Include
-    /// Usa métodos del repositorio que siempre incluyen Interviniente para optimizar en un solo SELECT
+    /// Obtiene clientes con intervinientes incluidos en una sola consulta LINQ usando Include.
+    /// Si hay IdSponsor: primero se traen las ventas completadas de ese sponsor, se obtienen los Id de cliente
+    /// (contratante y titular) y solo entre esos IDs se consultan clientes aplicando filtros (Busqueda).
     /// </summary>
     private async Task<(List<Cliente.Dominio.Entidades.Cliente> Clientes, int TotalRegistros, Dictionary<Guid, Interviniente> IntervinientesDict, int? PaginaNormalizada, int? TamanoPaginaNormalizado)> ObtenerClientesConIntervinientesAsync(
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken)
     {
-        // Construir filtros incluyendo búsqueda (nombre, identificación, ubicación y número de certificado en Ventas.Documentos)
+        IEnumerable<Guid>? idsClientesDesdeVentas = null;
+        if (request.IdSponsor.HasValue)
+        {
+            idsClientesDesdeVentas = await ObtenerIdsClientesDesdeVentasCompletadasAsync(request.IdSponsor.Value, cancellationToken);
+            if (idsClientesDesdeVentas == null || !idsClientesDesdeVentas.Any())
+            {
+                var vacio = new List<Cliente.Dominio.Entidades.Cliente>();
+                return (vacio, 0, new Dictionary<Guid, Interviniente>(), request.Pagina ?? 1, request.TamanoPagina ?? 50);
+            }
+        }
+
         var filtrosCliente = new ConsultarClientesFiltros(
             IdCompania: request.IdSponsor,
-            Busqueda: request.Busqueda);
+            Busqueda: request.Busqueda,
+            IdsClientes: idsClientesDesdeVentas);
         
         List<Cliente.Dominio.Entidades.Cliente> clientes;
         int totalRegistros;
@@ -123,37 +137,28 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
 
         if (request.Pagina.HasValue && request.TamanoPagina.HasValue)
         {
-            // Validar valores de paginación para la consulta y respuesta
             paginaNormalizada = Math.Max(1, request.Pagina.Value);
-            tamanoPaginaNormalizado = Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000)); // Máximo 1000 por página
+            tamanoPaginaNormalizado = Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000));
             
-            // Usar método que siempre incluye Interviniente en un solo SELECT
             var (clientesPaginados, total) = await _clienteRepositorio.ConsultarConIntervinienteAsync(
                 filtrosCliente,
                 paginaNormalizada.Value,
                 tamanoPaginaNormalizado.Value,
                 cancellationToken);
             
-            // Los clientes ya vienen filtrados por Activo desde el repositorio
-            // Asegurar que nunca sea null usando null-coalescing
             clientes = clientesPaginados ?? new List<Cliente.Dominio.Entidades.Cliente>();
             totalRegistros = total;
         }
         else
         {
-            // Si no se proporciona paginación, obtener todos los registros
             var clientesTodos = await _clienteRepositorio.ConsultarTodosConIntervinienteAsync(
                 filtrosCliente,
                 cancellationToken);
             
-            // Asegurar que nunca sea null usando null-coalescing
             clientes = clientesTodos ?? new List<Cliente.Dominio.Entidades.Cliente>();
             totalRegistros = clientes.Count;
         }
 
-        // Extraer intervinientes de los clientes ya cargados usando LINQ Select en una sola operación en memoria
-        // Los intervinientes ya vienen cargados gracias al Include en el repositorio
-        // Asegurar que clientes nunca sea null antes de usar LINQ
         var clientesNoNull = clientes ?? new List<Cliente.Dominio.Entidades.Cliente>();
         var intervinientesDict = clientesNoNull
             .Where(c => c.Interviniente != null)
@@ -161,6 +166,26 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             .ToDictionary(x => x.IdIntervinientes, x => x.Interviniente!);
 
         return (clientesNoNull, totalRegistros, intervinientesDict, paginaNormalizada, tamanoPaginaNormalizado);
+    }
+
+    /// <summary>
+    /// Obtiene los Id de cliente solo como Contratante y Titular de las ventas completadas del sponsor.
+    /// No se incluyen facturadores: IdIntervinienteTipoFacturacion es un interviniente, no un IdClientes, y no se usa para el listado de ficha cliente.
+    /// </summary>
+    private async Task<List<Guid>> ObtenerIdsClientesDesdeVentasCompletadasAsync(Guid idSponsor, CancellationToken cancellationToken)
+    {
+        var filtrosVentas = new ConsultarVentasFiltros(
+            IdCompania: idSponsor,
+            IdsCatEstado: VentaConsultaHelper.IdsCatEstadoCompletado.ToList());
+        var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtrosVentas, cancellationToken);
+        if (ventas == null || ventas.Count == 0)
+        {
+            return new List<Guid>();
+        }
+        // Solo IdClienteTipoContratante e IdClienteTipoTitular; no facturadores
+        var idsContratantes = ventas.Select(v => v.IdClienteTipoContratante).Where(id => id != Guid.Empty).Distinct();
+        var idsTitulares = ventas.Select(v => v.IdClienteTipoTitular).Where(id => id != Guid.Empty).Distinct();
+        return idsContratantes.Union(idsTitulares).ToList();
     }
 
     /// <summary>
