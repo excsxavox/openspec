@@ -1,5 +1,6 @@
+using System.Data;
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
-using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
@@ -14,29 +15,17 @@ using SaludSa.Compartido.Utilities.Fecha;
 namespace Reportes.Infraestructura.Repositorios;
 
 /// <summary>
-/// Implementación del repositorio de ventas y desempeño usando Entity Framework Core con Microsoft Fabric
-/// Usa la tabla/vista pre-agregada sl_rp_metricas_ventas_ejecutivo que contiene todas las métricas pre-calculadas
+/// Implementación del repositorio de ventas y desempeño usando el SQL VEP
+/// (tablas sl_rp_vep_ventas_base, sl_rp_vep_primer_pago, sl_rp_vep_anuladas).
+/// Reutiliza FechaHelper / ObtenerFechasConsulta para inicio del día (desde) y fin del día / inicio del siguiente (hasta).
 /// </summary>
 public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
-    /// <summary>
-    /// Tipo intermedio para proyección de métricas agregadas
-    /// </summary>
-    private sealed class MetricaAgregadaProyeccion
-    {
-        public string? IdentificacionVendedor { get; set; }
-        public string? NombreVendedor { get; set; }
-        public string? CargoVendedor { get; set; }
-        public string? DescripcionJson { get; set; }
-        public long Vendidos { get; set; }
-        public long Cobrados { get; set; }
-        public long NoCobrados { get; set; }
-        public long Anulados { get; set; }
-        public long CobrosPeriodosAnteriores { get; set; }
-    }
+    /// <summary>Timeout en segundos para la consulta de exportación (consulta puede ser pesada).</summary>
+    private const int ExportacionCommandTimeoutSegundos = 180;
 
     public VentasDesempenoRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
@@ -46,6 +35,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
+    /// <inheritdoc />
     public async Task<ReporteVentasDesempenoFiltrosDto> ObtenerFiltrosAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -64,17 +54,12 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al obtener filtros",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message }
-                });
+            _loggerEventGrid.Error("Error al obtener filtros de ventas y desempeño", ex);
             throw new InvalidOperationException("Error al obtener filtros de ventas y desempeño. Ver excepción interna para más detalles.", ex);
         }
     }
 
+    /// <inheritdoc />
     public async Task<(List<ReporteVentasDesempenoItemDto> Datos, int TotalRegistros)> ConsultarVentasDesempenoAsync(
         ReporteVentasDesempenoConsultaRequest request,
         int pagina,
@@ -85,102 +70,34 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            return await ConsultarMetricasVentasEjecutivoAsync(
-                context,
-                request,
-                pagina,
-                tamanoPagina,
-                cancellationToken);
+            var (fechaDesde, fechaHastaExclusiva) = ObtenerFechasConsulta(request);
+            var filtros = new VentasDesempenoFiltrosConsulta(
+                fechaDesde, fechaHastaExclusiva,
+                ParsearIdsInt(request.Planes), ParsearIdsInt(request.Sponsors),
+                ParsearIdsInt(request.Vendedores), ParsearIdsInt(request.Productos),
+                VentasDesempenoSqlBuilder.ObtenerPatronesIdJson(request));
+
+            var (sqlConteo, parametrosConteo) = VentasDesempenoSqlBuilder.ConstruirConsultaConteo(filtros);
+
+            var totalRegistros = await EjecutarEscalarIntAsync(context, sqlConteo, parametrosConteo, null, cancellationToken);
+
+            var offset = (pagina - 1) * tamanoPagina;
+            var (sqlDatos, parametrosDatos) = VentasDesempenoSqlBuilder.ConstruirConsultaPaginada(
+                filtros, offset, tamanoPagina);
+
+            var filas = await EjecutarReaderVentasDesempenoAsync(context, sqlDatos, parametrosDatos, null, cancellationToken);
+
+            var datos = filas.Select(MapearFilaSqlADto).ToList();
+            return (datos, totalRegistros);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar ventas y desempeño",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message }
-                });
+            _loggerEventGrid.Error("Error al consultar ventas y desempeño", ex);
             throw new InvalidOperationException("Error al consultar ventas y desempeño. Ver excepción interna para más detalles.", ex);
         }
     }
 
-    /// <summary>
-    /// Consulta usando la tabla/vista pre-agregada sl_rp_metricas_ventas_ejecutivo
-    /// Esta tabla tiene todas las métricas pre-calculadas, incluyendo COBROS_PERIODOS_ANTERIORES
-    /// </summary>
-    private static async Task<(List<ReporteVentasDesempenoItemDto> Datos, int TotalRegistros)> ConsultarMetricasVentasEjecutivoAsync(
-        ReportesDbContext context,
-        ReporteVentasDesempenoConsultaRequest request,
-        int pagina,
-        int tamanoPagina,
-        CancellationToken cancellationToken)
-    {
-        var (fechaDesde, fechaHastaExclusiva) = ValidarYConvertirFechas(request);
-        var query = ConstruirQueryConFiltros(context, request, fechaDesde, fechaHastaExclusiva);
-        var totalRegistros = await ObtenerTotalRegistrosAsync(query, cancellationToken);
-        var resultadosAgregados = await ObtenerResultadosPaginadosAsync(query, pagina, tamanoPagina, cancellationToken);
-        var resultados = MapearResultadosADtos(resultadosAgregados);
-
-        return (resultados, totalRegistros);
-    }
-
-    private static (DateTime? FechaDesde, DateTime FechaHastaExclusiva) ValidarYConvertirFechas(ReporteVentasDesempenoConsultaRequest request)
-    {
-        return ObtenerFechasConsulta(request);
-    }
-
-    private static IQueryable<MetricaVentaEjecutivo> ConstruirQueryConFiltros(
-        ReportesDbContext context,
-        ReporteVentasDesempenoConsultaRequest request,
-        DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva)
-    {
-        var query = ConstruirQueryBaseMetricas(context, fechaDesde, fechaHastaExclusiva);
-        return AplicarTodosLosFiltrosMetricas(query, request);
-    }
-
-    private static async Task<int> ObtenerTotalRegistrosAsync(
-        IQueryable<MetricaVentaEjecutivo> query,
-        CancellationToken cancellationToken)
-    {
-        var queryParaContar = query
-            .GroupBy(mv => new
-            {
-                mv.IdentificacionVendedor,
-                mv.NombreVendedor,
-                mv.CargoVendedor,
-                IdJson = mv.IdJson ?? string.Empty
-            });
-
-        return await queryParaContar.CountOptimizadoAsync(cancellationToken);
-    }
-
-    private static async Task<List<MetricaAgregadaProyeccion>> ObtenerResultadosPaginadosAsync(
-        IQueryable<MetricaVentaEjecutivo> query,
-        int pagina,
-        int tamanoPagina,
-        CancellationToken cancellationToken)
-    {
-        var queryAgrupada = AgruparMetricas(query);
-        var queryFinal = queryAgrupada
-            .OrderBy(r => r.NombreVendedor ?? string.Empty)
-            .Skip((pagina - 1) * tamanoPagina)
-            .Take(tamanoPagina);
-
-        return await queryFinal.ToListAsync(cancellationToken);
-    }
-
-    private static List<ReporteVentasDesempenoItemDto> MapearResultadosADtos(List<MetricaAgregadaProyeccion> resultadosAgregados)
-    {
-        return resultadosAgregados
-            .Select(r => CrearDtoVentasDesempeno(r))
-            .ToList();
-    }
-
-    /// <summary>Timeout en segundos para la consulta de exportación (consulta puede ser pesada).</summary>
-    private const int ExportacionCommandTimeoutSegundos = 180;
-
+    /// <inheritdoc />
     public async Task<List<ReporteVentasDesempenoItemDto>> ConsultarVentasDesempenoParaExportarAsync(
         ReporteVentasDesempenoExportarRequest request,
         CancellationToken cancellationToken = default)
@@ -188,11 +105,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
-            // La exportación trae todos los resultados; la consulta puede tardar más que el default (30 s)
             context.Database.SetCommandTimeout(TimeSpan.FromSeconds(ExportacionCommandTimeoutSegundos));
 
-            // Convertir a request de consulta para reutilizar la lógica
             var consultaRequest = new ReporteVentasDesempenoConsultaRequest(
                 FechaDesde: request.FechaDesde,
                 FechaHasta: request.FechaHasta,
@@ -205,46 +119,29 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
 
-            // OPTIMIZACIÓN: Método específico optimizado para obtener todos los resultados sin paginación
-            return await ConsultarTodosLosResultadosOptimizadoAsync(
-                context,
-                consultaRequest,
-                cancellationToken);
+            var (fechaDesde, fechaHastaExclusiva) = ObtenerFechasConsulta(consultaRequest);
+            var filtros = new VentasDesempenoFiltrosConsulta(
+                fechaDesde, fechaHastaExclusiva,
+                ParsearIdsInt(consultaRequest.Planes), ParsearIdsInt(consultaRequest.Sponsors),
+                ParsearIdsInt(consultaRequest.Vendedores), ParsearIdsInt(consultaRequest.Productos),
+                VentasDesempenoSqlBuilder.ObtenerPatronesIdJson(consultaRequest));
+
+            var (sql, parametros) = VentasDesempenoSqlBuilder.ConstruirConsultaExportacion(filtros);
+
+            var filas = await EjecutarReaderVentasDesempenoAsync(
+                context, sql, parametros, ExportacionCommandTimeoutSegundos, cancellationToken);
+
+            return filas.Select(MapearFilaSqlADto).ToList();
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar ventas y desempeño para exportar",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message }
-                });
+            _loggerEventGrid.Error("Error al consultar ventas y desempeño para exportar", ex);
             throw new InvalidOperationException("Error al consultar ventas y desempeño para exportar. Ver excepción interna para más detalles.", ex);
         }
     }
 
     /// <summary>
-    /// Consulta optimizada para obtener TODOS los resultados sin paginación.
-    /// Optimizado para exportación o visualización completa.
-    /// </summary>
-    private static async Task<List<ReporteVentasDesempenoItemDto>> ConsultarTodosLosResultadosOptimizadoAsync(
-        ReportesDbContext context,
-        ReporteVentasDesempenoConsultaRequest request,
-        CancellationToken cancellationToken)
-    {
-        var (fechaDesde, fechaHastaExclusiva) = ObtenerFechasConsulta(request);
-        var query = ConstruirQueryBaseMetricas(context, fechaDesde, fechaHastaExclusiva);
-        query = AplicarTodosLosFiltrosMetricas(query, request);
-        
-        var resultadosAgregados = await AgruparYOrdenarMetricas(query, cancellationToken);
-        return ProcesarResultadosMetricas(resultadosAgregados);
-    }
-
-    /// <summary>
-    /// Obtiene las fechas parseadas desde el request, aplicando la lógica de inicio/fin de día si es necesario.
-    /// FechaDesde: si viene sin hora, se establece al inicio del día (00:00:00).
-    /// FechaHasta: si viene sin hora, se establece al final del día (23:59:59) para incluir el día.
+    /// Obtiene las fechas parseadas desde el request: desde = inicio del día, hasta = fin del día o inicio del siguiente (reutiliza lógica existente).
     /// </summary>
     private static (DateTime? fechaDesde, DateTime fechaHastaExclusiva) ObtenerFechasConsulta(
         ReporteVentasDesempenoConsultaRequest request)
@@ -252,175 +149,37 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         DateTime? fechaDesde = null;
         if (!string.IsNullOrWhiteSpace(request.FechaDesde))
         {
-            var fechaDesdeTemp = Formato.StringToDateTime(request.FechaDesde) 
+            var fechaDesdeTemp = Formato.StringToDateTime(request.FechaDesde)
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
-            
-            // Si la fecha no tiene hora (solo fecha), establecer a inicio del día (00:00:00)
-            // Si tiene hora, mantenerla tal cual
-            fechaDesde = request.FechaDesde.Trim().Length == 10 
-                ? fechaDesdeTemp.Date 
-                : fechaDesdeTemp;
+            fechaDesde = request.FechaDesde!.Trim().Length == 10 ? fechaDesdeTemp.Date : fechaDesdeTemp;
         }
 
-        var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
+        var fechaHasta = Formato.StringToDateTime(request.FechaHasta)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
-        
-        // Si la fecha hasta viene sin hora (solo fecha), establecer al final del día (23:59:59)
-        // para incluir el día. Si tiene hora, mantenerla tal cual.
-        DateTime fechaHastaAjustada = request.FechaHasta.Trim().Length == 10
-            ? fechaHasta.Date.AddDays(1).AddSeconds(-1) // Final del día (23:59:59)
+        var fechaHastaAjustada = request.FechaHasta.Trim().Length == 10
+            ? fechaHasta.Date.AddDays(1).AddSeconds(-1)
             : fechaHasta;
-        
         var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusiva(fechaHastaAjustada);
-        
+
         return (fechaDesde, fechaHastaExclusiva);
     }
 
-    private static IQueryable<MetricaVentaEjecutivo> ConstruirQueryBaseMetricas(
-        ReportesDbContext context,
-        DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva)
+    private static ReporteVentasDesempenoItemDto MapearFilaSqlADto(VentasDesempenoFilaSql fila)
     {
-        // Si FechaDesde viene, aplicar filtro completo. Si no, solo filtrar por FechaHasta
-        if (fechaDesde.HasValue)
-        {
-            return context.MetricasVentasEjecutivo.AsNoTracking()
-                .Where(mv => mv.FechaVigencia >= fechaDesde.Value && mv.FechaVigencia < fechaHastaExclusiva);
-        }
-        
-        return context.MetricasVentasEjecutivo.AsNoTracking()
-            .Where(mv => mv.FechaVigencia < fechaHastaExclusiva);
-    }
-
-    private static IQueryable<MetricaVentaEjecutivo> AplicarTodosLosFiltrosMetricas(
-        IQueryable<MetricaVentaEjecutivo> query,
-        ReporteVentasDesempenoConsultaRequest request)
-    {
-        query = AplicarFiltroProductosMetricas(query, request.Productos);
-        query = AplicarFiltroPlanesMetricas(query, request.Planes);
-        query = AplicarFiltroSponsorsMetricas(query, request.Sponsors);
-        query = AplicarFiltroVendedoresMetricas(query, request.Vendedores);
-        query = AplicarFiltrosDinamicosMetricas(query, request.FiltrosDinamicos);
-        return query;
-    }
-
-    /// <summary>
-    /// Agrupa las métricas por vendedor y calcula los totales agregados
-    /// </summary>
-    private static IQueryable<MetricaAgregadaProyeccion> AgruparMetricas(
-        IQueryable<MetricaVentaEjecutivo> query)
-    {
-        return query
-            .GroupBy(mv => new
-            {
-                mv.IdentificacionVendedor,
-                mv.NombreVendedor,
-                mv.CargoVendedor,
-                IdJson = mv.IdJson ?? string.Empty,
-                DescripcionJson = mv.DescripcionJson ?? string.Empty
-            })
-            .Select(g => new MetricaAgregadaProyeccion
-            {
-                IdentificacionVendedor = g.Key.IdentificacionVendedor,
-                NombreVendedor = g.Key.NombreVendedor,
-                CargoVendedor = g.Key.CargoVendedor,
-                DescripcionJson = g.Key.DescripcionJson,
-                Vendidos = g.Sum(mv => mv.Vendidos ?? 0L),
-                Cobrados = g.Sum(mv => mv.Cobrados ?? 0L),
-                NoCobrados = g.Sum(mv => mv.NoCobrados ?? 0L),
-                Anulados = g.Sum(mv => mv.Anulados ?? 0L),
-                CobrosPeriodosAnteriores = g.Sum(mv => mv.CobrosPeriodosAnteriores ?? 0L)
-            });
-    }
-
-    /// <summary>
-    /// Agrupa y ordena las métricas sin paginación (para exportación)
-    /// </summary>
-    private static async Task<List<MetricaAgregadaProyeccion>> AgruparYOrdenarMetricas(
-        IQueryable<MetricaVentaEjecutivo> query,
-        CancellationToken cancellationToken)
-    {
-        var queryFinal = AgruparMetricas(query)
-            .OrderBy(r => r.NombreVendedor ?? string.Empty);
-        
-        return await queryFinal.ToListAsync(cancellationToken);
-    }
-
-    private static List<ReporteVentasDesempenoItemDto> ProcesarResultadosMetricas(List<MetricaAgregadaProyeccion> resultadosAgregados)
-    {
-        // Ya está ordenado por SQL, no es necesario ordenar nuevamente
-        return resultadosAgregados
-            .Select(r => CrearDtoVentasDesempeno(r))
-            .ToList();
-    }
-
-    private static ReporteVentasDesempenoItemDto CrearDtoVentasDesempeno(MetricaAgregadaProyeccion r)
-    {
-        // Parsear campos dinámicos del JSON para incluirlos en la respuesta
-        var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson);
-        
+        var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(fila.DescripcionJson);
         return new ReporteVentasDesempenoItemDto
         {
-            DescripcionJson = r.DescripcionJson, // Necesario para procesamiento de columnas dinámicas en Excel
-            CamposDinamicos = camposDinamicos, // Campos dinámicos parseados para la respuesta JSON
-            IdentificacionVendedor = r.IdentificacionVendedor ?? string.Empty,
-            NombreVendedor = r.NombreVendedor ?? string.Empty,
-            CargoVendedor = r.CargoVendedor ?? string.Empty,
-            Vendidos = (int)r.Vendidos,
-            Cobrados = (int)r.Cobrados,
-            NoCobrados = (int)r.NoCobrados,
-            Anulados = (int)r.Anulados,
-            CobrosPeriodosAnteriores = (int)r.CobrosPeriodosAnteriores
+            DescripcionJson = fila.DescripcionJson,
+            CamposDinamicos = camposDinamicos,
+            IdentificacionVendedor = fila.IdentificacionVendedor ?? string.Empty,
+            NombreVendedor = fila.NombreVendedor ?? string.Empty,
+            CargoVendedor = fila.CargoVendedor ?? string.Empty,
+            Vendidos = fila.TotalVendidas,
+            Cobrados = fila.TotalCobradas,
+            NoCobrados = fila.TotalNoCobradas,
+            Anulados = fila.TotalAnuladas,
+            CobrosPeriodosAnteriores = fila.TotalMesAnt
         };
-    }
-
-    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroProductosMetricas(
-        IQueryable<MetricaVentaEjecutivo> query,
-        List<string>? productos)
-    {
-        var idsValidos = ParsearIdsInt(productos);
-        if (idsValidos.Count == 0)
-            return query;
-
-        return query.Where(mv => mv.IdProducto != null && idsValidos.Contains(mv.IdProducto.Value));
-    }
-
-    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroPlanesMetricas(
-        IQueryable<MetricaVentaEjecutivo> query,
-        List<string>? planes)
-    {
-        var idsValidos = ParsearIdsInt(planes);
-        if (idsValidos.Count == 0)
-            return query;
-
-        return query.Where(mv => mv.IdPlanProducto != null && idsValidos.Contains(mv.IdPlanProducto.Value));
-    }
-
-    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroSponsorsMetricas(
-        IQueryable<MetricaVentaEjecutivo> query,
-        List<string>? sponsors)
-    {
-        var sponsorIds = ParsearIdsInt(sponsors);
-        if (sponsorIds.Count == 0)
-        {
-            return query;
-        }
-
-        return query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
-    }
-
-    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroVendedoresMetricas(
-        IQueryable<MetricaVentaEjecutivo> query,
-        List<string>? vendedores)
-    {
-        if (vendedores == null || vendedores.Count == 0)
-            return query;
-
-        var itemsValidos = vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-        if (itemsValidos.Count == 0)
-            return query;
-
-        return query.Where(mv => mv.IdentificacionVendedor != null && itemsValidos.Contains(mv.IdentificacionVendedor));
     }
 
     private static List<int> ParsearIdsInt(List<string>? valores)
@@ -434,16 +193,116 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     }
 
     /// <summary>
-    /// Aplica filtros dinámicos de zonificación sobre ID_JSON (patrón LIKE por cada clave del diccionario).
-    /// Usa la misma lógica que VentaRepositorio.AplicarFiltrosDinamicosVentas para mantener consistencia.
-    /// Los filtros de zonificación (region, zona, sucursal, agencia, etc.) se procesan mediante FiltrosDinamicosHelper
-    /// y se aplican sobre el campo ID_JSON usando patrones LIKE de SQL Server.
+    /// Ejecuta SQL que devuelve un escalar (ej. COUNT) usando la conexión del contexto, sin composición EF.
     /// </summary>
-    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltrosDinamicosMetricas(
-        IQueryable<MetricaVentaEjecutivo> query,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
+    private static async Task<int> EjecutarEscalarIntAsync(
+        ReportesDbContext context,
+        string sql,
+        object[] parametros,
+        int? commandTimeoutSegundos,
+        CancellationToken cancellationToken)
     {
-        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, mv => mv.IdJson, null);
+        var conn = context.Database.GetDbConnection();
+        if (conn.State != ConnectionState.Open)
+            await conn.OpenAsync(cancellationToken);
+
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = sql;
+        if (commandTimeoutSegundos.HasValue)
+            cmd.CommandTimeout = commandTimeoutSegundos.Value;
+        AgregarParametros(cmd, parametros);
+
+        var result = await cmd.ExecuteScalarAsync(cancellationToken);
+        return result == null || result == DBNull.Value ? 0 : Convert.ToInt32(result);
+    }
+
+    /// <summary>
+    /// Ejecuta SQL que devuelve filas del reporte ventas/desempeño y las mapea a VentasDesempenoFilaSql.
+    /// </summary>
+    private static async Task<List<VentasDesempenoFilaSql>> EjecutarReaderVentasDesempenoAsync(
+        ReportesDbContext context,
+        string sql,
+        object[] parametros,
+        int? commandTimeoutSegundos,
+        CancellationToken cancellationToken)
+    {
+        var conn = context.Database.GetDbConnection();
+        if (conn.State != ConnectionState.Open)
+            await conn.OpenAsync(cancellationToken);
+
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = sql;
+        if (commandTimeoutSegundos.HasValue)
+            cmd.CommandTimeout = commandTimeoutSegundos.Value;
+        AgregarParametros(cmd, parametros);
+
+        var lista = new List<VentasDesempenoFilaSql>();
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        var ordSucursal = reader.GetOrdinal("SUCURSAL");
+        var ordIdentificacionVendedor = reader.GetOrdinal("IDENTIFICACION_VENDEDOR");
+        var ordNombreVendedor = reader.GetOrdinal("NOMBRE_VENDEDOR");
+        var ordCargoVendedor = reader.GetOrdinal("CARGO_VENDEDOR");
+        var ordTotalVendidas = reader.GetOrdinal("TOTAL_VENDIDAS");
+        var ordTotalCobradas = reader.GetOrdinal("TOTAL_COBRADAS");
+        var ordTotalNoCobradas = reader.GetOrdinal("TOTAL_NO_COBRADAS");
+        var ordTotalAnuladas = reader.GetOrdinal("TOTAL_ANULADAS");
+        var ordTotalMesAnt = reader.GetOrdinal("TOTAL_MES_ANT");
+        var ordIdVendedor = reader.GetOrdinal("ID_VENDEDOR");
+        var ordIdSucursal = reader.GetOrdinal("ID_SUCURSAL");
+        var ordIdJson = reader.GetOrdinal("ID_JSON");
+        var ordDescripcionJson = reader.GetOrdinal("DESCRIPCION_JSON");
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            lista.Add(new VentasDesempenoFilaSql
+            {
+                Sucursal = await reader.IsDBNullAsync(ordSucursal, cancellationToken) ? null : reader.GetString(ordSucursal),
+                IdentificacionVendedor = await reader.IsDBNullAsync(ordIdentificacionVendedor, cancellationToken) ? null : reader.GetString(ordIdentificacionVendedor),
+                NombreVendedor = await reader.IsDBNullAsync(ordNombreVendedor, cancellationToken) ? null : reader.GetString(ordNombreVendedor),
+                CargoVendedor = await reader.IsDBNullAsync(ordCargoVendedor, cancellationToken) ? null : reader.GetString(ordCargoVendedor),
+                TotalVendidas = LeerInt32(reader, ordTotalVendidas),
+                TotalCobradas = LeerInt32(reader, ordTotalCobradas),
+                TotalNoCobradas = LeerInt32(reader, ordTotalNoCobradas),
+                TotalAnuladas = LeerInt32(reader, ordTotalAnuladas),
+                TotalMesAnt = LeerInt32(reader, ordTotalMesAnt),
+                IdVendedor = LeerInt32Nullable(reader, ordIdVendedor),
+                IdSucursal = LeerInt32Nullable(reader, ordIdSucursal),
+                IdJson = await reader.IsDBNullAsync(ordIdJson, cancellationToken) ? null : reader.GetString(ordIdJson),
+                DescripcionJson = await reader.IsDBNullAsync(ordDescripcionJson, cancellationToken) ? null : reader.GetString(ordDescripcionJson)
+            });
+        }
+
+        return lista;
+    }
+
+    /// <summary>
+    /// Lee un entero de la columna admitiendo Int16 o Int32 (Fabric puede devolver smallint).
+    /// </summary>
+    private static int LeerInt32(DbDataReader reader, int ordinal)
+    {
+        if (reader.IsDBNull(ordinal)) return 0;
+        var value = reader.GetValue(ordinal);
+        return Convert.ToInt32(value);
+    }
+
+    /// <summary>
+    /// Lee un entero nullable de la columna admitiendo Int16 o Int32.
+    /// </summary>
+    private static int? LeerInt32Nullable(DbDataReader reader, int ordinal)
+    {
+        if (reader.IsDBNull(ordinal)) return null;
+        var value = reader.GetValue(ordinal);
+        return Convert.ToInt32(value);
+    }
+
+    private static void AgregarParametros(DbCommand cmd, object[] parametros)
+    {
+        if (parametros == null) return;
+        for (var i = 0; i < parametros.Length; i++)
+        {
+            var p = cmd.CreateParameter();
+            p.ParameterName = "@p" + i;
+            p.Value = parametros[i] ?? DBNull.Value;
+            cmd.Parameters.Add(p);
+        }
     }
 }
-

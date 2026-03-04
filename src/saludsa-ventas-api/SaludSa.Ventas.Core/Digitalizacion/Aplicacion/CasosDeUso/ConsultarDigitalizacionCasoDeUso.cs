@@ -126,15 +126,11 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         var ventasEnriquecidas = await EnriquecerVentasConNumeroCertificadoAsync(
             resultado.Datos ?? new List<VentaConClienteDto>(),
             cancellationToken);
-        // Agrupar por IdVentas para evitar duplicados en la respuesta
+        // Agrupar por IdVentas para evitar duplicados en la respuesta (no modificar TotalRegistros: es el total de la consulta, no el count de la página)
         resultado.Datos = ventasEnriquecidas
             .GroupBy(v => v.IdVentas)
             .Select(g => g.First())
             .ToList();
-        if (resultado.TotalRegistros.HasValue && resultado.Datos.Count != resultado.TotalRegistros.Value)
-        {
-            resultado.TotalRegistros = resultado.Datos.Count;
-        }
 
         return resultado;
     }
