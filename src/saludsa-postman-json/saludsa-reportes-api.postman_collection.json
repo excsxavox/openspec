@@ -3107,6 +3107,388 @@
 				}
 			],
 			"description": "Endpoints relacionados con el Reporte de Requerimientos.\n\n**Propósito:**\nProveer un listado consolidado de requerimientos que permita consultar el estado de los requerimientos notificados, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 17 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_NOTIFICACION_REQUERIMIENTO (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `estados`: Lista de IDs de estados (filtra por ID_ESTADO)\n- `tiposSolicitud`: Lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n\n**Filtros dinámicos de zonificación:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON):\n- `zona`: Filtro por zona\n- `sucursal`: Filtro por sucursal\n- `agencia`: Filtro por agencia\n- `region`: Filtro por región\n- `provincia`: Filtro por provincia\n- `ciudad`: Filtro por ciudad\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
+		},
+		{
+			"name": "Reporte de Liquidación Resumen",
+			"item": [
+				{
+					"name": "Consultar Liquidación Resumen - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-10\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-resumen/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-resumen",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Liquidación Resumen para un período año-mes con paginación.\n\n**Filtro obligatorio:**\n- `fechaAnioMes`: Período en formato yyyy-MM (ej: \"2025-10\" para octubre 2025). Filtra por FECHA_ANIO_MES.\n\n**Query opcionales:**\n- `pagina`: Número de página (ej: 1).\n- `tamanoPagina`: Tamaño de página (ej: 25).\n\n**Campos del reporte:**\nFECHA_ANIO_MES, SPONSOR, PRODUCTO, PLANES_VENDIDO, COBROS_REALIZADOS, PRIMEROS_PAGOS, PAGOS_RECURRENTES, NO_COBRADOS, TOTAL_SD, DEVOLUCIONES, TOTAL_VENTAS, CMP_VALOR_NOTAS, ID_JSON, DESCRIPCION_JSON."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Liquidación Resumen - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-10\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-resumen/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-resumen",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Liquidación Resumen sin paginación (retorna todos los registros del período). No enviar query params pagina ni tamanoPagina."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints del Reporte de Liquidación Resumen (Fabric).\n\n**Propósito:** Consulta y exportación del resumen de liquidación por período año-mes (FECHA_ANIO_MES).\n\n**Filtro:** `fechaAnioMes` (yyyy-MM). Paginación opcional en consultar. Exportación a Excel con formato corporativo."
+		},
+		{
+			"name": "Reporte de Liquidación Mensual Producto",
+			"item": [
+				{
+					"name": "Consultar Liquidación Mensual Producto - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-10\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-mensual-producto/consultar?pagina=1&tamanoPagina=100",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-mensual-producto",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "100"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Liquidación Mensual por Producto (sl_rp_liquidacion_mensual_producto) para un período año-mes con paginación. Filtro: fechaAnioMes (yyyy-MM)."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Liquidación Mensual Producto - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-10\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-mensual-producto/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-mensual-producto",
+								"consultar"
+							]
+						},
+						"description": "Consulta sin paginación (todos los registros del período)."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints del Reporte de Liquidación Mensual por Producto (sl_rp_liquidacion_mensual_producto). Filtro: fechaAnioMes (yyyy-MM). Consultar con/sin paginación."
+		},
+		{
+			"name": "Reporte de Liquidación Distribución Primas",
+			"item": [
+				{
+					"name": "Consultar Liquidación Distribución Primas - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-11\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-distribucion-primas/consultar?pagina=1&tamanoPagina=100",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-distribucion-primas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "100"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas con GROUP BY) para un período año-mes con paginación. Filtro: fechaAnioMes (yyyy-MM)."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Liquidación Distribución Primas - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-11\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-distribucion-primas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-distribucion-primas",
+								"consultar"
+							]
+						},
+						"description": "Consulta sin paginación (todos los registros del período)."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints del Reporte de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas con GROUP BY). Filtro: fechaAnioMes (yyyy-MM). Consultar con/sin paginación."
+		},
+		{
+			"name": "Reporte de Liquidación - Exportar (unificado)",
+			"item": [
+				{
+					"name": "Exportar Reporte Liquidación (Resumen + Mensual Producto + Distribución Primas)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE LIQUIDACIÓN\",\n  \"nombreArchivo\": \"\",\n  \"filtros\": {\n    \"fechaAnioMes\": \"2025-11\"\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/reporte-liquidacion-exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"reporte-liquidacion-exportar"
+							]
+						},
+						"description": "Exporta en un único documento Excel los tres reportes de liquidación (Resumen, Mensual Producto y Distribución de Primas) para el período indicado. Body: filtros.fechaAnioMes (yyyy-MM). El nombreArchivo puede ir vacío (se genera automáticamente). Respuesta: JSON con fileName y content (base64)."
+					},
+					"response": []
+				}
+			],
+			"description": "Exportación unificada de los tres reportes de liquidación en un solo Excel (tres hojas)."
 		}
 	],
 	"event": [

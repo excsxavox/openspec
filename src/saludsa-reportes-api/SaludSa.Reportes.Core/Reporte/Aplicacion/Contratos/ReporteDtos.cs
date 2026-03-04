@@ -2099,6 +2099,148 @@ public record ReporteRequerimientosExportarRequest(
 
 #endregion
 
+#region Reporte Liquidación Resumen
+
+/// <summary>
+/// Request para consultar el Reporte de Liquidación Resumen.
+/// Filtro por período año-mes (formato: yyyy-MM, ej. 2025-10).
+/// </summary>
+/// <param name="FechaAnioMes">Período obligatorio en formato año-mes (yyyy-MM).</param>
+public record ReporteLiquidacionResumenConsultaRequest(string FechaAnioMes);
+
+/// <summary>
+/// Request para exportar el Reporte de Liquidación Resumen.
+/// </summary>
+public record ReporteLiquidacionResumenExportarRequest(string FechaAnioMes);
+
+/// <summary>
+/// Item del Reporte de Liquidación Resumen (resultado del query sobre sl_rp_liquidacion_cabecera_resumen y tablas relacionadas).
+/// </summary>
+public class ReporteLiquidacionResumenItemDto
+{
+    [property: ExcelColumn(Name = "FECHA_ANIO_MES", Order = 1)]
+    public string? FechaAnioMes { get; set; }
+
+    [property: ExcelColumn(Name = "SPONSOR", Order = 2)]
+    public string? Sponsor { get; set; }
+
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 3)]
+    public string? Producto { get; set; }
+
+    [property: ExcelColumn(Name = "PLANES_VENDIDO", Order = 4)]
+    public decimal? PlanesVendido { get; set; }
+
+    [property: ExcelColumn(Name = "COBROS_REALIZADOS", Order = 5)]
+    public decimal? CobrosRealizados { get; set; }
+
+    [property: ExcelColumn(Name = "PRIMEROS_PAGOS", Order = 6)]
+    public decimal? PrimerosPagos { get; set; }
+
+    [property: ExcelColumn(Name = "PAGOS_RECURRENTES", Order = 7)]
+    public decimal? PagosRecurrentes { get; set; }
+
+    [property: ExcelColumn(Name = "NO_COBRADOS", Order = 8)]
+    public decimal? NoCobrados { get; set; }
+
+    [property: ExcelColumn(Name = "TOTAL_SD", Order = 9)]
+    public decimal? TotalSd { get; set; }
+
+    [property: ExcelColumn(Name = "DEVOLUCIONES", Order = 10)]
+    public decimal? Devoluciones { get; set; }
+
+    [property: ExcelColumn(Name = "TOTAL_VENTAS", Order = 11)]
+    public decimal? TotalVentas { get; set; }
+
+    [property: ExcelColumn(Name = "CMP_VALOR_NOTAS", Order = 12)]
+    public decimal? CmpValorNotas { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
+    public string? IdJson { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
+    public string? DescripcionJson { get; set; }
+}
+
+/// <summary>
+/// Request para consultar el Reporte de Liquidación Mensual por Producto.
+/// Filtro por período año-mes (formato: yyyy-MM).
+/// </summary>
+/// <param name="FechaAnioMes">Período obligatorio en formato año-mes (yyyy-MM).</param>
+public record ReporteLiquidacionMensualProductoConsultaRequest(string FechaAnioMes);
+
+/// <summary>
+/// Request para exportar el Reporte de Liquidación Mensual por Producto.
+/// </summary>
+public record ReporteLiquidacionMensualProductoExportarRequest(string FechaAnioMes);
+
+/// <summary>
+/// Item del Reporte de Liquidación Mensual por Producto (sl_rp_liquidacion_mensual_producto).
+/// </summary>
+public class ReporteLiquidacionMensualProductoItemDto
+{
+    [property: ExcelColumn(Name = "FECHA_ANIO_MES", Order = 1)]
+    public string? FechaAnioMes { get; set; }
+
+    [property: ExcelColumn(Name = "SPONSOR", Order = 2)]
+    public string? Sponsor { get; set; }
+
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 3)]
+    public string? Producto { get; set; }
+
+    [property: ExcelColumn(Name = "MONTO_TOTAL", Order = 4)]
+    public decimal? MontoTotal { get; set; }
+
+    [property: ExcelColumn(Name = "NUMERO_PAGOS", Order = 5)]
+    public decimal? NumeroPagos { get; set; }
+
+    [property: ExcelColumn(Name = "TARIFA_VIGENTE", Order = 6)]
+    public string? TarifaVigente { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
+    public string? IdJson { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
+    public string? DescripcionJson { get; set; }
+}
+
+/// <summary>
+/// Request para consultar el Reporte de Liquidación Distribución de Primas.
+/// Filtro por período año-mes (formato: yyyy-MM).
+/// </summary>
+/// <param name="FechaAnioMes">Período obligatorio en formato año-mes (yyyy-MM).</param>
+public record ReporteLiquidacionDistribucionPrimasConsultaRequest(string FechaAnioMes);
+
+/// <summary>
+/// Request para exportar el Reporte de Liquidación Distribución de Primas.
+/// </summary>
+public record ReporteLiquidacionDistribucionPrimasExportarRequest(string FechaAnioMes);
+
+/// <summary>
+/// Item del Reporte de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas, agrupado por FECHA_ANIO_MES, ID_PLAN_PRODUCTO, SPONSOR, ID_JSON, DESCRIPCION_JSON).
+/// </summary>
+public class ReporteLiquidacionDistribucionPrimasItemDto
+{
+    [property: ExcelColumn(Name = "FECHA_ANIO_MES", Order = 1)]
+    public string? FechaAnioMes { get; set; }
+
+    [property: ExcelColumn(Name = "ID_PLAN_PRODUCTO", Order = 2)]
+    public int? IdPlanProducto { get; set; }
+
+    [property: ExcelColumn(Name = "SPONSOR", Order = 3)]
+    public string? Sponsor { get; set; }
+
+    [property: ExcelColumn(Name = "MONTO_TOTAL", Order = 4)]
+    public decimal? MontoTotal { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
+    public string? IdJson { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
+    public string? DescripcionJson { get; set; }
+}
+
+#endregion
+
 #endregion
 
 #region DTOs de Respuesta Común
