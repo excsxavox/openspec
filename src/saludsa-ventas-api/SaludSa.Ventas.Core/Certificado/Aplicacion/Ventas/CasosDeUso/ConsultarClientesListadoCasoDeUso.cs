@@ -23,6 +23,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
 {
     private const string ClaveCacheMapaCiudades = "FichaCliente:MapaCiudades";
     private static readonly TimeSpan TtlMapaCiudades = TimeSpan.FromMinutes(10);
+    private const string RolSinRol = "Sin rol";
 
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IVentaRepositorio _ventaRepositorio;
@@ -219,18 +220,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     }
 
     /// <summary>
-    /// Obtiene los Id de cliente solo como Contratante y Titular de las ventas completadas del sponsor.
-    /// No se incluyen facturadores. Usa consulta optimizada que solo proyecta IDs en BD (sin cargar todas las ventas).
-    /// </summary>
-    private async Task<List<Guid>> ObtenerIdsClientesDesdeVentasCompletadasAsync(Guid idSponsor, CancellationToken cancellationToken)
-    {
-        return await _ventaRepositorio.ObtenerIdsClientesUnicosVentasCompletadasAsync(
-            idSponsor,
-            VentaConsultaHelper.IdsCatEstadoCompletado,
-            cancellationToken);
-    }
-
-    /// <summary>
     /// Construye la lista de clientes listado aplicando filtros.
     /// Agrupa por identificador (misma persona en varios sponsors) y devuelve un solo registro por cliente,
     /// usando el último IdSponsor y NombreSponsor encontrados en el grupo.
@@ -284,7 +273,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         {
             return Task.FromResult<ClienteListadoDto?>(null);
         }
-        var rol = rolPorCliente.GetValueOrDefault(cliente.IdClientes, "Sin rol");
+        var rol = rolPorCliente.GetValueOrDefault(cliente.IdClientes, RolSinRol);
         var idSponsor = interviniente.IdCompania;
         var nombreSponsor = nombresSponsorsDict.GetValueOrDefault(idSponsor) ?? $"Sponsor {idSponsor.ToString().Substring(0, 8)}";
         if (request.IdSponsor.HasValue && idSponsor != request.IdSponsor.Value)
@@ -335,7 +324,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         {
             foreach (var id in idsClientes)
             {
-                rolPorCliente[id] = "Sin rol";
+                rolPorCliente[id] = RolSinRol;
             }
             return (rolPorCliente, idsCompaniasUnicos);
         }
@@ -346,13 +335,25 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         {
             var esTitular = g.Any(m => m.EsTitular);
             var esContratante = g.Any(m => m.EsContratante);
-            var rol = esTitular ? "Titular" : (esContratante ? "Contratante" : "Sin rol");
+            string rol;
+            if (esTitular)
+            {
+                rol = "Titular";
+            }
+            else if (esContratante)
+            {
+                rol = "Contratante";
+            }
+            else
+            {
+                rol = RolSinRol;
+            }
             rolPorCliente[g.Key] = rol;
         }
 
         foreach (var id in idsClientes.Where(id => !rolPorCliente.ContainsKey(id)))
         {
-            rolPorCliente[id] = "Sin rol";
+            rolPorCliente[id] = RolSinRol;
         }
 
         return (rolPorCliente, idsCompaniasUnicos);
@@ -389,45 +390,53 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         var result = await _cache.GetOrCreateAsync(ClaveCacheMapaCiudades, async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = TtlMapaCiudades;
-            try
-            {
-                var t0 = Stopwatch.StartNew();
-                var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken);
-                Console.WriteLine($"[FichaCliente/Clientes]   -> ObtenerCatalogoCompletoAsync(ciudades): {t0.ElapsedMilliseconds} ms (cache miss)");
-                if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
-                {
-                    return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                }
-                var mapa = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var v in catalogo.Variables.Where(x => x.EstaActiva))
-                {
-                    if (v.IdCatalogoDetalles.HasValue)
-                    {
-                        mapa[v.IdCatalogoDetalles.Value.ToString()] = v.Descripcion;
-                    }
-                    if (!string.IsNullOrWhiteSpace(v.CodigoVariable))
-                    {
-                        var codigoNorm = v.CodigoVariable.Trim().ToUpperInvariant();
-                        mapa[codigoNorm] = v.Descripcion;
-                        var codigoSinPrefijos = v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", "").Trim().ToUpperInvariant();
-                        if (!string.IsNullOrEmpty(codigoSinPrefijos))
-                        {
-                            mapa[codigoSinPrefijos] = v.Descripcion;
-                        }
-                    }
-                }
-                return mapa;
-            }
-            catch (Exception ex)
-            {
-                _loggerEventGrid.Warning(
-                    "Error al cargar mapa de ciudades para listado; ubicaciones pueden quedar vacías",
-                    new Dictionary<string, string> { { "Mensaje", ex.Message } });
-                return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            }
+            return await ConstruirMapaCiudadesDesdeCatalogoAsync(cancellationToken);
         }) ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         Console.WriteLine($"[FichaCliente/Clientes]   -> ObtenerMapaCiudadesAsync (total, puede ser cache): {sw.ElapsedMilliseconds} ms");
         return result;
+    }
+
+    /// <summary>
+    /// Construye el mapa código/GUID -> nombre de ciudades desde el catálogo (para uso en cache).
+    /// </summary>
+    private async Task<Dictionary<string, string>> ConstruirMapaCiudadesDesdeCatalogoAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var t0 = Stopwatch.StartNew();
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken);
+            Console.WriteLine($"[FichaCliente/Clientes]   -> ObtenerCatalogoCompletoAsync(ciudades): {t0.ElapsedMilliseconds} ms (cache miss)");
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+            {
+                return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            }
+            var mapa = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var v in catalogo.Variables.Where(x => x.EstaActiva))
+            {
+                if (v.IdCatalogoDetalles.HasValue)
+                {
+                    mapa[v.IdCatalogoDetalles.Value.ToString()] = v.Descripcion;
+                }
+                if (!string.IsNullOrWhiteSpace(v.CodigoVariable))
+                {
+                    var codigoNorm = v.CodigoVariable.Trim().ToUpperInvariant();
+                    mapa[codigoNorm] = v.Descripcion;
+                    var codigoSinPrefijos = v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", "").Trim().ToUpperInvariant();
+                    if (!string.IsNullOrEmpty(codigoSinPrefijos))
+                    {
+                        mapa[codigoSinPrefijos] = v.Descripcion;
+                    }
+                }
+            }
+            return mapa;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al cargar mapa de ciudades para listado; ubicaciones pueden quedar vacías",
+                new Dictionary<string, string> { { "Mensaje", ex.Message } });
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
     }
 
     /// <summary>

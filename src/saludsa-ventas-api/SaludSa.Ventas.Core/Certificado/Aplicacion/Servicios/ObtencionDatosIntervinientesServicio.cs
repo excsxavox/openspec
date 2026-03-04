@@ -86,11 +86,19 @@ public class ObtencionDatosIntervinientesServicio : IObtencionDatosInterviniente
             }
 
             // Celular → casa → oficina (TelefonoTrabajo) para certificado/Affinity
-            var telefonoRaw = !string.IsNullOrWhiteSpace(interviniente.Celular)
-                ? interviniente.Celular
-                : !string.IsNullOrWhiteSpace(interviniente.Telefono)
-                    ? interviniente.Telefono
-                    : cliente.TelefonoTrabajo;
+            string? telefonoRaw;
+            if (!string.IsNullOrWhiteSpace(interviniente.Celular))
+            {
+                telefonoRaw = interviniente.Celular;
+            }
+            else if (!string.IsNullOrWhiteSpace(interviniente.Telefono))
+            {
+                telefonoRaw = interviniente.Telefono;
+            }
+            else
+            {
+                telefonoRaw = cliente.TelefonoTrabajo;
+            }
             string? telefono = TelefonosJsonHelper.ObtenerPrimerTelefono(telefonoRaw)
                 ?? (string.IsNullOrWhiteSpace(telefonoRaw) ? null : telefonoRaw.Trim());
 

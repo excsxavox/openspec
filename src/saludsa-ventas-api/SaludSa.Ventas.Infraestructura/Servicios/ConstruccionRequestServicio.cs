@@ -327,15 +327,21 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
                 nombre = datos.DatosFacturacion.Nombre,
                 apellido = datos.DatosFacturacion.Apellido,
                 ciudadId = datos.DatosFacturacion.CiudadIdAffinity,
-                direccion = string.IsNullOrWhiteSpace(datos.DatosFacturacion.Direccion)
-                    ? ValoresAdicionales.DireccionSinEspecificar
-                    : datos.DatosFacturacion.Direccion,
+                direccion = ObtenerDireccionFacturacion(datos.DatosFacturacion.Direccion),
                 email = datos.DatosFacturacion.Email,
                 provinciaTelefonoId = datos.DatosFacturacion.ProvinciaTelefonoIdAffinity,
                 telefono = NormalizarTelefonoParaAffinity(datos.DatosFacturacion.Telefono, "RegistrarPropiedad.facturacion")
             } : (object?)null,
             sucursales = new[] { sucursal }
         };
+    }
+
+    /// <summary>
+    /// Devuelve la dirección de facturación o el valor por defecto si está vacía.
+    /// </summary>
+    private static string ObtenerDireccionFacturacion(string? direccion)
+    {
+        return string.IsNullOrWhiteSpace(direccion) ? ValoresAdicionales.DireccionSinEspecificar : direccion;
     }
 
     /// <summary>

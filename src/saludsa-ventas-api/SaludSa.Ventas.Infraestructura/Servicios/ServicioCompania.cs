@@ -109,7 +109,7 @@ public class ServicioCompania : IServicioCompania
         {
             try
             {
-                var (encontrado, nombreCompania, logoUrl) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(
+                var (_, nombreCompania, logoUrl) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(
                     idAffinity.Value, cancellationToken);
                 var logoBase64 = await ObtenerLogoComoBase64Async(logoUrl, cancellationToken);
                 var dto = new ContextoSponsorDto

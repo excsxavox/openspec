@@ -121,11 +121,19 @@ public class ObtenerDatosAdicionalesPersonaContratanteIgualCasoDeUso : IObtenerD
             }
 
             // Celular → casa → oficina para certificado/Affinity
-            string? telefono = !string.IsNullOrWhiteSpace(interviniente.Celular)
-                ? interviniente.Celular
-                : !string.IsNullOrWhiteSpace(interviniente.Telefono)
-                    ? interviniente.Telefono
-                    : cliente.TelefonoTrabajo;
+            string? telefono;
+            if (!string.IsNullOrWhiteSpace(interviniente.Celular))
+            {
+                telefono = interviniente.Celular;
+            }
+            else if (!string.IsNullOrWhiteSpace(interviniente.Telefono))
+            {
+                telefono = interviniente.Telefono;
+            }
+            else
+            {
+                telefono = cliente.TelefonoTrabajo;
+            }
 
             return (interviniente.CorreoElectronico, telefono, null);
         }
