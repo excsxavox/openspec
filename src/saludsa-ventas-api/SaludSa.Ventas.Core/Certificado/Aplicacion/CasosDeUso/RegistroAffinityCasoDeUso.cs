@@ -365,7 +365,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         try
         {
             var jsonBody = JsonSerializer.Serialize(request);
-            Console.WriteLine($"[Affinity Request {tipoRegistro}] JSON enviado a Affinity: {jsonBody}");
 
             var respuestaGrpc = await llamadaGrpc(jsonBody, cancellationToken);
 

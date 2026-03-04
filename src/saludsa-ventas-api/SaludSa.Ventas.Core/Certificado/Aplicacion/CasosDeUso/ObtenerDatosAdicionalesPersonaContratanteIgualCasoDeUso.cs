@@ -1,5 +1,6 @@
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
@@ -121,19 +122,8 @@ public class ObtenerDatosAdicionalesPersonaContratanteIgualCasoDeUso : IObtenerD
             }
 
             // Celular → casa → oficina para certificado/Affinity
-            string? telefono;
-            if (!string.IsNullOrWhiteSpace(interviniente.Celular))
-            {
-                telefono = interviniente.Celular;
-            }
-            else if (!string.IsNullOrWhiteSpace(interviniente.Telefono))
-            {
-                telefono = interviniente.Telefono;
-            }
-            else
-            {
-                telefono = cliente.TelefonoTrabajo;
-            }
+            var (telefonoValor, _, _) = IntervinienteHelper.ObtenerDatosTelefono(interviniente, cliente.TelefonoTrabajo);
+            string? telefono = string.IsNullOrWhiteSpace(telefonoValor) ? null : telefonoValor;
 
             return (interviniente.CorreoElectronico, telefono, null);
         }

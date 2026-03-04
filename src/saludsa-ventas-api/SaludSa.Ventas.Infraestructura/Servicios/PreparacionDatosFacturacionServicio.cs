@@ -69,7 +69,9 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
         }
         catch (InvalidOperationException ex)
         {
-            _loggerEventGrid.Error("Error al obtener datos de teléfono para facturación; se usan valores por defecto", ex);
+            _loggerEventGrid.Error(
+                "Error al obtener datos de teléfono para facturación; se usan valores por defecto",
+                ex);
             telefonoFacturacion = string.Empty;
             tipoTelefonoIdFacturacion = 0;
         }
