@@ -71,21 +71,19 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var (fechaDesde, fechaHastaExclusiva) = ObtenerFechasConsulta(request);
-            var idsPlan = ParsearIdsInt(request.Planes);
-            var idsSponsor = ParsearIdsInt(request.Sponsors);
-            var idsVendedor = ParsearIdsInt(request.Vendedores);
-            var idsProducto = ParsearIdsInt(request.Productos);
-            var patronesIdJson = VentasDesempenoSqlBuilder.ObtenerPatronesIdJson(request);
+            var filtros = new VentasDesempenoFiltrosConsulta(
+                fechaDesde, fechaHastaExclusiva,
+                ParsearIdsInt(request.Planes), ParsearIdsInt(request.Sponsors),
+                ParsearIdsInt(request.Vendedores), ParsearIdsInt(request.Productos),
+                VentasDesempenoSqlBuilder.ObtenerPatronesIdJson(request));
 
-            var (sqlConteo, parametrosConteo) = VentasDesempenoSqlBuilder.ConstruirConsultaConteo(
-                fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson);
+            var (sqlConteo, parametrosConteo) = VentasDesempenoSqlBuilder.ConstruirConsultaConteo(filtros);
 
             var totalRegistros = await EjecutarEscalarIntAsync(context, sqlConteo, parametrosConteo, null, cancellationToken);
 
             var offset = (pagina - 1) * tamanoPagina;
             var (sqlDatos, parametrosDatos) = VentasDesempenoSqlBuilder.ConstruirConsultaPaginada(
-                fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson,
-                offset, tamanoPagina);
+                filtros, offset, tamanoPagina);
 
             var filas = await EjecutarReaderVentasDesempenoAsync(context, sqlDatos, parametrosDatos, null, cancellationToken);
 
@@ -122,14 +120,13 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             };
 
             var (fechaDesde, fechaHastaExclusiva) = ObtenerFechasConsulta(consultaRequest);
-            var idsPlan = ParsearIdsInt(consultaRequest.Planes);
-            var idsSponsor = ParsearIdsInt(consultaRequest.Sponsors);
-            var idsVendedor = ParsearIdsInt(consultaRequest.Vendedores);
-            var idsProducto = ParsearIdsInt(consultaRequest.Productos);
-            var patronesIdJson = VentasDesempenoSqlBuilder.ObtenerPatronesIdJson(consultaRequest);
+            var filtros = new VentasDesempenoFiltrosConsulta(
+                fechaDesde, fechaHastaExclusiva,
+                ParsearIdsInt(consultaRequest.Planes), ParsearIdsInt(consultaRequest.Sponsors),
+                ParsearIdsInt(consultaRequest.Vendedores), ParsearIdsInt(consultaRequest.Productos),
+                VentasDesempenoSqlBuilder.ObtenerPatronesIdJson(consultaRequest));
 
-            var (sql, parametros) = VentasDesempenoSqlBuilder.ConstruirConsultaExportacion(
-                fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson);
+            var (sql, parametros) = VentasDesempenoSqlBuilder.ConstruirConsultaExportacion(filtros);
 
             var filas = await EjecutarReaderVentasDesempenoAsync(
                 context, sql, parametros, ExportacionCommandTimeoutSegundos, cancellationToken);
@@ -258,10 +255,10 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         {
             lista.Add(new VentasDesempenoFilaSql
             {
-                Sucursal = reader.IsDBNull(ordSucursal) ? null : reader.GetString(ordSucursal),
-                IdentificacionVendedor = reader.IsDBNull(ordIdentificacionVendedor) ? null : reader.GetString(ordIdentificacionVendedor),
-                NombreVendedor = reader.IsDBNull(ordNombreVendedor) ? null : reader.GetString(ordNombreVendedor),
-                CargoVendedor = reader.IsDBNull(ordCargoVendedor) ? null : reader.GetString(ordCargoVendedor),
+                Sucursal = await reader.IsDBNullAsync(ordSucursal, cancellationToken) ? null : reader.GetString(ordSucursal),
+                IdentificacionVendedor = await reader.IsDBNullAsync(ordIdentificacionVendedor, cancellationToken) ? null : reader.GetString(ordIdentificacionVendedor),
+                NombreVendedor = await reader.IsDBNullAsync(ordNombreVendedor, cancellationToken) ? null : reader.GetString(ordNombreVendedor),
+                CargoVendedor = await reader.IsDBNullAsync(ordCargoVendedor, cancellationToken) ? null : reader.GetString(ordCargoVendedor),
                 TotalVendidas = LeerInt32(reader, ordTotalVendidas),
                 TotalCobradas = LeerInt32(reader, ordTotalCobradas),
                 TotalNoCobradas = LeerInt32(reader, ordTotalNoCobradas),
@@ -269,8 +266,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 TotalMesAnt = LeerInt32(reader, ordTotalMesAnt),
                 IdVendedor = LeerInt32Nullable(reader, ordIdVendedor),
                 IdSucursal = LeerInt32Nullable(reader, ordIdSucursal),
-                IdJson = reader.IsDBNull(ordIdJson) ? null : reader.GetString(ordIdJson),
-                DescripcionJson = reader.IsDBNull(ordDescripcionJson) ? null : reader.GetString(ordDescripcionJson)
+                IdJson = await reader.IsDBNullAsync(ordIdJson, cancellationToken) ? null : reader.GetString(ordIdJson),
+                DescripcionJson = await reader.IsDBNullAsync(ordDescripcionJson, cancellationToken) ? null : reader.GetString(ordDescripcionJson)
             });
         }
 

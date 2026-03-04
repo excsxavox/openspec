@@ -5,6 +5,18 @@ using Reportes.Infraestructura.Helpers;
 namespace Reportes.Infraestructura.Repositorios;
 
 /// <summary>
+/// Parámetros de filtro para las consultas del reporte ventas y desempeño (evita S107).
+/// </summary>
+internal readonly record struct VentasDesempenoFiltrosConsulta(
+    DateTime? FechaDesde,
+    DateTime FechaHastaExclusiva,
+    IReadOnlyList<int> IdsPlan,
+    IReadOnlyList<int> IdsSponsor,
+    IReadOnlyList<int> IdsVendedor,
+    IReadOnlyList<int> IdsProducto,
+    IReadOnlyList<string> PatronesIdJson);
+
+/// <summary>
 /// Construye el SQL parametrizado del reporte de ventas y desempeño VEP
 /// (sl_rp_vep_ventas_base, sl_rp_vep_primer_pago, sl_rp_vep_anuladas).
 /// Reutiliza fechas: desde = inicio del día, hasta = fin del día / inicio del siguiente (vía FechaHelper).
@@ -14,23 +26,11 @@ internal static class VentasDesempenoSqlBuilder
     /// <summary>
     /// Construye el SQL y la lista de parámetros para la consulta paginada.
     /// </summary>
-    /// <param name="fechaDesde">Inicio del día (null = sin filtro desde).</param>
-    /// <param name="fechaHastaExclusiva">Inicio del día siguiente al hasta (límite exclusivo).</param>
-    /// <param name="idsPlan">IDs de plan para filtro IN (vacío = no filtrar).</param>
-    /// <param name="idsSponsor">IDs de sponsor para filtro IN (vacío = no filtrar).</param>
-    /// <param name="idsVendedor">IDs de vendedor para filtro IN (vacío = no filtrar).</param>
-    /// <param name="idsProducto">IDs de producto para filtro IN (vacío = no filtrar).</param>
-    /// <param name="patronesIdJson">Patrones LIKE para ID_JSON (vacío = no filtrar).</param>
+    /// <param name="filtros">Filtros de fecha, plan, sponsor, vendedor, producto e ID_JSON.</param>
     /// <param name="offset">Filas a saltar para paginación.</param>
     /// <param name="fetch">Filas a devolver.</param>
     public static (string Sql, object[] Parametros) ConstruirConsultaPaginada(
-        DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva,
-        IReadOnlyList<int> idsPlan,
-        IReadOnlyList<int> idsSponsor,
-        IReadOnlyList<int> idsVendedor,
-        IReadOnlyList<int> idsProducto,
-        IReadOnlyList<string> patronesIdJson,
+        VentasDesempenoFiltrosConsulta filtros,
         int offset,
         int fetch)
     {
@@ -38,9 +38,7 @@ internal static class VentasDesempenoSqlBuilder
         var idx = 0;
 
         var (withClause, selectFromDatos, idxNext) = ConstruirCtesYSelectBase(
-            fechaDesde, fechaHastaExclusiva,
-            idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson,
-            parametros, idx);
+            filtros, parametros, idx);
 
         parametros.Add(offset);
         parametros.Add(fetch);
@@ -54,22 +52,14 @@ OFFSET @p" + idxNext + " ROWS FETCH NEXT @p" + (idxNext + 1) + " ROWS ONLY";
     /// <summary>
     /// Construye el SQL y parámetros para contar el total de filas (sin ORDER BY ni OFFSET/FETCH).
     /// </summary>
-    public static (string Sql, object[] Parametros) ConstruirConsultaConteo(
-        DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva,
-        IReadOnlyList<int> idsPlan,
-        IReadOnlyList<int> idsSponsor,
-        IReadOnlyList<int> idsVendedor,
-        IReadOnlyList<int> idsProducto,
-        IReadOnlyList<string> patronesIdJson)
+    /// <param name="filtros">Filtros de fecha, plan, sponsor, vendedor, producto e ID_JSON.</param>
+    public static (string Sql, object[] Parametros) ConstruirConsultaConteo(VentasDesempenoFiltrosConsulta filtros)
     {
         var parametros = new List<object>();
         var idx = 0;
 
         var (withClause, selectFromDatos, _) = ConstruirCtesYSelectBase(
-            fechaDesde, fechaHastaExclusiva,
-            idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson,
-            parametros, idx);
+            filtros, parametros, idx);
 
         return (";" + withClause + " SELECT COUNT(*) FROM (" + selectFromDatos + ") AS T", parametros.ToArray());
     }
@@ -77,22 +67,14 @@ OFFSET @p" + idxNext + " ROWS FETCH NEXT @p" + (idxNext + 1) + " ROWS ONLY";
     /// <summary>
     /// Construye el SQL y parámetros para traer todos los resultados (exportación), con ORDER BY sin paginación.
     /// </summary>
-    public static (string Sql, object[] Parametros) ConstruirConsultaExportacion(
-        DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva,
-        IReadOnlyList<int> idsPlan,
-        IReadOnlyList<int> idsSponsor,
-        IReadOnlyList<int> idsVendedor,
-        IReadOnlyList<int> idsProducto,
-        IReadOnlyList<string> patronesIdJson)
+    /// <param name="filtros">Filtros de fecha, plan, sponsor, vendedor, producto e ID_JSON.</param>
+    public static (string Sql, object[] Parametros) ConstruirConsultaExportacion(VentasDesempenoFiltrosConsulta filtros)
     {
         var parametros = new List<object>();
         var idx = 0;
 
         var (withClause, selectFromDatos, _) = ConstruirCtesYSelectBase(
-            fechaDesde, fechaHastaExclusiva,
-            idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson,
-            parametros, idx);
+            filtros, parametros, idx);
 
         var sql = ";" + withClause + selectFromDatos + @"
 ORDER BY SUCURSAL, IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, ID_VENDEDOR, ID_SUCURSAL, ID_JSON";
@@ -100,29 +82,23 @@ ORDER BY SUCURSAL, IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, ID_VENDEDOR, ID_SUC
     }
 
     private static (string WithClause, string SelectFromDatos, int IndiceSiguiente) ConstruirCtesYSelectBase(
-        DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva,
-        IReadOnlyList<int> idsPlan,
-        IReadOnlyList<int> idsSponsor,
-        IReadOnlyList<int> idsVendedor,
-        IReadOnlyList<int> idsProducto,
-        IReadOnlyList<string> patronesIdJson,
+        VentasDesempenoFiltrosConsulta filtros,
         List<object> parametros,
         int indiceInicial)
     {
-        parametros.Add(fechaDesde.HasValue ? (object)fechaDesde.Value : DBNull.Value);
-        parametros.Add(fechaHastaExclusiva);
+        parametros.Add(filtros.FechaDesde.HasValue ? (object)filtros.FechaDesde.Value : DBNull.Value);
+        parametros.Add(filtros.FechaHastaExclusiva);
         var idx = indiceInicial + 2;
 
         var filtroFechasVigencia = "((FECHA_VIGENCIA >= @p" + indiceInicial + " OR @p" + indiceInicial + " IS NULL) AND FECHA_VIGENCIA < @p" + (indiceInicial + 1) + ")";
         var filtroFechasPrimerPago = "((FECHA_PRIMER_PAGO >= @p" + indiceInicial + " OR @p" + indiceInicial + " IS NULL) AND FECHA_PRIMER_PAGO < @p" + (indiceInicial + 1) + ")";
         var filtroFechasAnulacion = "((FECHA_ANULACION >= @p" + indiceInicial + " OR @p" + indiceInicial + " IS NULL) AND FECHA_ANULACION < @p" + (indiceInicial + 1) + ")";
 
-        var filtroPlan = ConstruirFiltroIn("ID_PLAN", idsPlan, parametros, ref idx);
-        var filtroSponsor = ConstruirFiltroIn("ID_SPONSOR", idsSponsor, parametros, ref idx);
-        var filtroVendedor = ConstruirFiltroIn("ID_VENDEDOR", idsVendedor, parametros, ref idx);
-        var filtroProducto = ConstruirFiltroIn("ID_PRODUCTO", idsProducto, parametros, ref idx);
-        var filtroIdJson = ConstruirFiltroIdJson(patronesIdJson, parametros, ref idx);
+        var filtroPlan = ConstruirFiltroIn("ID_PLAN", filtros.IdsPlan, parametros, ref idx);
+        var filtroSponsor = ConstruirFiltroIn("ID_SPONSOR", filtros.IdsSponsor, parametros, ref idx);
+        var filtroVendedor = ConstruirFiltroIn("ID_VENDEDOR", filtros.IdsVendedor, parametros, ref idx);
+        var filtroProducto = ConstruirFiltroIn("ID_PRODUCTO", filtros.IdsProducto, parametros, ref idx);
+        var filtroIdJson = ConstruirFiltroIdJson(filtros.PatronesIdJson, parametros, ref idx);
 
         // Según temp.sql: en los CTEs solo se filtra por fechas; el resto (sponsor, plan, vendedor, producto, id_json) solo en el WHERE final.
         const string PlanCol = "[PLAN]";
