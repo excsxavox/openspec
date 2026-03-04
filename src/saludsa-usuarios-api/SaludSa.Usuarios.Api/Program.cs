@@ -106,6 +106,10 @@ builder.Services.AddSwaggerGen(c =>
 // gRPC
 builder.Services.AddGrpc();
 builder.Services.AddGrpcReflection();
+builder.Services.AddScoped<DependenciasUsuarioGrpc>(sp => new DependenciasUsuarioGrpc(
+    sp.GetRequiredService<IObtenerPorCorreoCasoDeUso>(),
+    sp.GetRequiredService<IObtenerUsuarioCasoDeUso>(),
+    sp.GetRequiredService<IObtenerUsuarioPorIdAffinityCasoDeUso>()));
 builder.Services.AddScoped<DependenciasLugarYZonaGrpc>(sp => new DependenciasLugarYZonaGrpc(
     sp.GetRequiredService<IObtenerLugarPorIdCasoDeUso>(),
     sp.GetRequiredService<IObtenerLugarPorIdAffinityCasoDeUso>(),

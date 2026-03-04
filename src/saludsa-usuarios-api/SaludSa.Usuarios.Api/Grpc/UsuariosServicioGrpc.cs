@@ -10,6 +10,15 @@ using UsuariosGrpc = SaludSa.Compartido.Grpc.Usuarios;
 namespace SaludSa.Usuarios.Api.Grpc;
 
 /// <summary>
+/// Agrupa los casos de uso de Usuario (por correo, por ID, por IdAffinity) para el servicio gRPC.
+/// Reduce parámetros del constructor para cumplir regla SonarQube (máximo 7).
+/// </summary>
+public record DependenciasUsuarioGrpc(
+    IObtenerPorCorreoCasoDeUso ObtenerPorCorreo,
+    IObtenerUsuarioCasoDeUso ObtenerUsuario,
+    IObtenerUsuarioPorIdAffinityCasoDeUso ObtenerUsuarioPorIdAffinity);
+
+/// <summary>
 /// Agrupa los casos de uso de Lugar y Zona para el servicio gRPC.
 /// Reduce parámetros del constructor para cumplir regla SonarQube (máximo 7).
 /// </summary>
@@ -51,18 +60,16 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     /// Inicializa el servicio gRPC con los casos de uso requeridos.
     /// </summary>
     public UsuariosServicioGrpc(
-        IObtenerPorCorreoCasoDeUso obtenerPorCorreoCasoDeUso,
-        IObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
-        IObtenerUsuarioPorIdAffinityCasoDeUso obtenerUsuarioPorIdAffinityCasoDeUso,
+        DependenciasUsuarioGrpc dependenciasUsuario,
         IObtenerIdAffinityPorCompaniaCasoDeUso obtenerIdAffinityPorCompaniaCasoDeUso,
         IObtenerLogoUrlPorIdAffinityCasoDeUso obtenerLogoUrlPorIdAffinityCasoDeUso,
         DependenciasLugarYZonaGrpc dependenciasLugarYZona,
         IFiltrarUsuariosPorCompaniaYZonificacionCasoDeUso filtrarUsuariosPorCompaniaYZonificacionCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
-        _obtenerPorCorreoCasoDeUso = obtenerPorCorreoCasoDeUso;
-        _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
-        _obtenerUsuarioPorIdAffinityCasoDeUso = obtenerUsuarioPorIdAffinityCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerUsuarioPorIdAffinityCasoDeUso));
+        _obtenerPorCorreoCasoDeUso = dependenciasUsuario.ObtenerPorCorreo;
+        _obtenerUsuarioCasoDeUso = dependenciasUsuario.ObtenerUsuario;
+        _obtenerUsuarioPorIdAffinityCasoDeUso = dependenciasUsuario.ObtenerUsuarioPorIdAffinity ?? throw new ArgumentNullException(nameof(dependenciasUsuario.ObtenerUsuarioPorIdAffinity));
         _obtenerIdAffinityPorCompaniaCasoDeUso = obtenerIdAffinityPorCompaniaCasoDeUso;
         _obtenerLogoUrlPorIdAffinityCasoDeUso = obtenerLogoUrlPorIdAffinityCasoDeUso;
         _obtenerLugarPorIdCasoDeUso = dependenciasLugarYZona.ObtenerLugarPorId;

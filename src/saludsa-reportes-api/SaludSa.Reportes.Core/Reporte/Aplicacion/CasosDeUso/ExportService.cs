@@ -38,6 +38,12 @@ public class ExportService : IExportService
     /// </summary>
     private static class ClavesFiltros
     {
+        /// <summary>Clave del objeto con nombres legibles de filtros (grupo/productos/plan, vendedores, perfiles).</summary>
+        public const string FILTROS_NOMBRES = "filtrosNombres";
+
+        /// <summary>Clave del filtro de vendedores (IDs o nombres).</summary>
+        public const string VENDEDORES = "vendedores";
+
         public const string GRUPO_PRODUCTO = "grupoProducto";
         public const string GRUPO_PRODUCTO_PASCAL = "GrupoProducto";
         public const string GRUPOS_PRODUCTO = "gruposProducto";
@@ -329,7 +335,7 @@ public class ExportService : IExportService
         string? grupoProductos;
         string? productos;
         string? plan;
-        if (filtros.TryGetProperty("filtrosNombres", out var fn) && fn.ValueKind == System.Text.Json.JsonValueKind.Object)
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) && fn.ValueKind == System.Text.Json.JsonValueKind.Object)
         {
             (grupoProductos, productos, plan) = ExtraerGrupoProductosProductosPlanDesdeFiltrosNombres(fn);
         }
@@ -444,7 +450,7 @@ public class ExportService : IExportService
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion)
     {
         string? perfiles = null;
-        if (filtros.TryGetProperty("filtrosNombres", out var fnPerfiles) &&
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fnPerfiles) &&
             fnPerfiles.ValueKind == System.Text.Json.JsonValueKind.Object &&
             fnPerfiles.TryGetProperty("perfiles", out var pfn) &&
             pfn.ValueKind != System.Text.Json.JsonValueKind.Null)
@@ -477,21 +483,21 @@ public class ExportService : IExportService
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
         CancellationToken cancellationToken)
     {
-        if (EstaEnSeleccionadoTodos(seleccionadoTodos, "vendedores"))
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES))
         {
             listaFiltrosZonificacion.Insert(0, ("Vendedores", ValorFiltroTodos));
             return;
         }
 
         string? vendedores = null;
-        if (filtros.TryGetProperty("filtrosNombres", out var fnVendedores) &&
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fnVendedores) &&
             fnVendedores.ValueKind == System.Text.Json.JsonValueKind.Object &&
-            fnVendedores.TryGetProperty("vendedores", out var vfn) &&
+            fnVendedores.TryGetProperty(ClavesFiltros.VENDEDORES, out var vfn) &&
             vfn.ValueKind != System.Text.Json.JsonValueKind.Null)
         {
-            vendedores = NormalizarValorFiltro(fnVendedores.GetProperty("vendedores"));
+            vendedores = NormalizarValorFiltro(fnVendedores.GetProperty(ClavesFiltros.VENDEDORES));
         }
-        else if (filtros.TryGetProperty("vendedores", out var vel) && vel.ValueKind != System.Text.Json.JsonValueKind.Null)
+        else if (filtros.TryGetProperty(ClavesFiltros.VENDEDORES, out var vel) && vel.ValueKind != System.Text.Json.JsonValueKind.Null)
         {
             var rawVendedores = NormalizarValorFiltro(vel);
             if (!string.IsNullOrWhiteSpace(rawVendedores))
@@ -713,8 +719,8 @@ public class ExportService : IExportService
         var filtrosExcluidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "fechaDesde", "fechaHasta", "tipoFecha", ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS,
-            ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", "vendedores", "tipoReporte", "tipoCancelacion",
-            "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres",
+            ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", ClavesFiltros.VENDEDORES, "tipoReporte", "tipoCancelacion",
+            "zonificacion", "zonificaciones", "filtrosDinamicos", ClavesFiltros.FILTROS_NOMBRES,
             "estado"  // No mostrar en Excel al descargar: el usuario no quiere ver el filtro Estado en el reporte exportado
         };
 
