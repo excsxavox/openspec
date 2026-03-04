@@ -13,7 +13,6 @@ internal static class ReporteLiquidacionCompletoExcelBuilder
 {
     private const int FilaTitulo = 1;
     private const int FilaEncabezados = 2;
-    private const string FuenteCalibri = "Calibri";
     private const string FormatoDecimal = "#,##0.00";
     private const string FormatoFecha = "dd/MM/yyyy";
     private static readonly XLColor ColorAzulOscuro = XLColor.FromHtml("#0073cf");
