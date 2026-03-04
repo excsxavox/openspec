@@ -53,8 +53,8 @@ public class GenerarRequerimientoCasoDeUso
             CompanyId = idAffinity.ToString(),
             Identificacion = solicitud.Identificacion ?? string.Empty,
             ClientId = solicitud.ClientId?.ToString() ?? string.Empty,
-            TypeRequirementId = solicitud.IdCatTipoSolicitud,
-            RequesterTypeId = solicitud.IdCatTipoSolicitante,
+            TypeRequirementId = solicitud.IdCatTipoSolicitud.ToString(),
+            RequesterTypeId = solicitud.IdCatTipoSolicitante.ToString(),
             ContractId = solicitud.ContractId?.ToString() ?? string.Empty,
             RelationshipRequester = solicitud.RelacionConTitular ?? string.Empty,
             RequesterName = solicitud.NombreSolicitante ?? string.Empty,
@@ -110,16 +110,12 @@ public class GenerarRequerimientoCasoDeUso
             throw new ValidacionDominioException("El ContractId es requerido y debe ser mayor que cero");
     }
 
-    private static void ValidarTiposCatalogo(string idCatTipoSolicitud, string idCatTipoSolicitante)
+    private static void ValidarTiposCatalogo(int idCatTipoSolicitud, int idCatTipoSolicitante)
     {
-        if (string.IsNullOrWhiteSpace(idCatTipoSolicitud))
-            throw new ValidacionDominioException("El IdCatTipoSolicitud es requerido");
-        if (!int.TryParse(idCatTipoSolicitud, out var typeRequirementId) || typeRequirementId <= 0)
-            throw new ValidacionDominioException("El IdCatTipoSolicitud debe ser un número entero válido mayor que cero");
-        if (string.IsNullOrWhiteSpace(idCatTipoSolicitante))
-            throw new ValidacionDominioException("El IdCatTipoSolicitante es requerido");
-        if (!int.TryParse(idCatTipoSolicitante, out var requesterTypeId) || requesterTypeId <= 0)
-            throw new ValidacionDominioException("El IdCatTipoSolicitante debe ser un número entero válido mayor que cero");
+        if (idCatTipoSolicitud <= 0)
+            throw new ValidacionDominioException("El IdCatTipoSolicitud debe ser mayor que cero");
+        if (idCatTipoSolicitante <= 0)
+            throw new ValidacionDominioException("El IdCatTipoSolicitante debe ser mayor que cero");
     }
 
     private static void ValidarSolicitanteYTelefonos(string? nombreSolicitante, string? relacionConTitular, List<TelefonoContactoDto>? telefonosContacto)

@@ -26,6 +26,7 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
 
     public async Task<DatosFacturacionAffinity?> PrepararDatosFacturacionAsync(
         Interviniente intervinienteFacturacion,
+        string? telefonoTrabajo = null,
         CancellationToken cancellationToken = default)
     {
         // Convertir código de tipo de identificación
@@ -57,18 +58,20 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
             return null; // Si no se puede convertir, no incluir facturación
         }
 
-        // Obtener datos de teléfono para facturación (puede no tener teléfono)
-        string telefonoFacturacion = string.Empty;
-        int tipoTelefonoIdFacturacion = 0;
+        // Teléfono para facturación: celular → casa → oficina (telefonoTrabajo)
+        string telefonoFacturacion;
+        int tipoTelefonoIdFacturacion;
         try
         {
-            var datosTelefono = IntervinienteHelper.ObtenerDatosTelefono(intervinienteFacturacion);
+            var datosTelefono = IntervinienteHelper.ObtenerDatosTelefono(intervinienteFacturacion, telefonoTrabajo);
             telefonoFacturacion = datosTelefono.Telefono;
             tipoTelefonoIdFacturacion = datosTelefono.TipoTelefonoId;
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
-            // Si no tiene teléfono, continuar sin él
+            _loggerEventGrid.Error(
+                "Error al obtener datos de teléfono para facturación; se usan valores por defecto",
+                ex);
             telefonoFacturacion = string.Empty;
             tipoTelefonoIdFacturacion = 0;
         }

@@ -171,12 +171,13 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
     {
         if (fechaDesde.HasValue)
         {
-            return query.Where(ma => ma.FechaDesde != null && ma.FechaHasta != null &&
-                ma.FechaDesde <= fechaHasta && ma.FechaHasta >= fechaDesde.Value);
+            return query.Where(ma => ma.FechaDesde != null &&
+                ma.FechaDesde <= fechaHasta &&
+                (ma.FechaHasta == null || ma.FechaHasta >= fechaDesde.Value));
         }
         else
         {
-            return query.Where(ma => ma.FechaDesde != null && ma.FechaHasta <= fechaHasta);
+            return query.Where(ma => ma.FechaDesde != null && ma.FechaDesde <= fechaHasta);
         }
     }
 
@@ -194,10 +195,14 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         IQueryable<MovimientoAgencia> query,
         List<string>? perfiles)
     {
-        var idsValidos = ParsearIdsShort(perfiles);
-        if (idsValidos.Count == 0)
+        if (perfiles == null || perfiles.Count == 0)
             return query;
-        return query.Where(ma => ma.IdPerfil != null && idsValidos.Contains(ma.IdPerfil.Value));
+
+        var perfilesLimpios = perfiles.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToList();
+        if (perfilesLimpios.Count == 0)
+            return query;
+
+        return query.Where(ma => ma.Perfil != null && perfilesLimpios.Contains(ma.Perfil));
     }
 
     private static IQueryable<MovimientoAgencia> AplicarFiltroNombreUsuarioMovimientoAgencias(
@@ -215,9 +220,54 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         if (nombresBusqueda.Count == 0)
             return query;
 
-        return query.Where(ma =>
-            (ma.NombreVendedor != null && nombresBusqueda.Any(n => ma.NombreVendedor.Contains(n))) ||
-            (ma.IdentificacionVendedor != null && nombresBusqueda.Any(n => ma.IdentificacionVendedor.Contains(n))));
+        var parameter = System.Linq.Expressions.Expression.Parameter(typeof(MovimientoAgencia), "ma");
+        var likeMethod = typeof(Microsoft.EntityFrameworkCore.DbFunctionsExtensions).GetMethod("Like", new[] { typeof(Microsoft.EntityFrameworkCore.DbFunctions), typeof(string), typeof(string) })!;
+        var efFunctions = System.Linq.Expressions.Expression.Property(null, typeof(Microsoft.EntityFrameworkCore.EF), "Functions");
+
+        var propNombre = System.Linq.Expressions.Expression.Property(parameter, nameof(MovimientoAgencia.NombreVendedor));
+        var propId = System.Linq.Expressions.Expression.Property(parameter, nameof(MovimientoAgencia.IdentificacionVendedor));
+
+        var expresionesLike = new List<System.Linq.Expressions.Expression>(nombresBusqueda.Count * 2);
+
+        foreach (var nombre in nombresBusqueda)
+        {
+            var patronBusqueda = $"%{Reportes.Infraestructura.Helpers.FiltrosDinamicosHelper.EscaparParaLike(nombre)}%";
+            var val = System.Linq.Expressions.Expression.Constant(patronBusqueda);
+
+            var likeNombre = System.Linq.Expressions.Expression.Call(likeMethod, efFunctions, propNombre, val);
+            var likeId = System.Linq.Expressions.Expression.Call(likeMethod, efFunctions, propId, val);
+
+            expresionesLike.Add(System.Linq.Expressions.Expression.OrElse(likeNombre, likeId));
+        }
+
+        var combined = BalancearArbolOr(expresionesLike, 0, expresionesLike.Count - 1);
+
+        if (combined != null)
+        {
+            var lambda = System.Linq.Expressions.Expression.Lambda<Func<MovimientoAgencia, bool>>(combined, parameter);
+            return query.Where(lambda);
+        }
+
+        return query;
+    }
+
+    /// <summary>
+    /// Construye un árbol balanceado de expresiones OR para evitar anidamiento profundo
+    /// que causa StackOverflowException en EF Core al compilar el árbol.
+    /// </summary>
+    private static System.Linq.Expressions.Expression BalancearArbolOr(List<System.Linq.Expressions.Expression> expresiones, int inicio, int fin)
+    {
+        if (inicio == fin)
+            return expresiones[inicio];
+
+        if (inicio + 1 == fin)
+            return System.Linq.Expressions.Expression.OrElse(expresiones[inicio], expresiones[fin]);
+
+        int mitad = inicio + (fin - inicio) / 2;
+        var izq = BalancearArbolOr(expresiones, inicio, mitad);
+        var der = BalancearArbolOr(expresiones, mitad + 1, fin);
+
+        return System.Linq.Expressions.Expression.OrElse(izq, der);
     }
 
     private static IQueryable<MovimientoAgencia> AplicarFiltrosDinamicosMovimientoAgencias(

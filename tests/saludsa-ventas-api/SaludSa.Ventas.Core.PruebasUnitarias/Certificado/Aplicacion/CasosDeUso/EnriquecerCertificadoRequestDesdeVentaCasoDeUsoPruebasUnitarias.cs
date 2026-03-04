@@ -261,8 +261,8 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
 
         var mockObtencionEmpresa = new Mock<IObtencionDatosEmpresaServicio>();
         mockObtencionEmpresa
-            .Setup(s => s.ObtenerIdEmpresaDesdeCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((int?)null);
+            .Setup(s => s.ObtenerIdEmpresaConFallbackAsync(idCompania, idVentas, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("No se pudo obtener el idSponsor (IdAffinity) para la compañía."));
 
         var mockObtencionCliente = new Mock<IObtencionDatosClienteServicio>();
         mockObtencionCliente
@@ -435,7 +435,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
 
         var mockObtencionEmpresa = new Mock<IObtencionDatosEmpresaServicio>();
         mockObtencionEmpresa
-            .Setup(s => s.ObtenerIdEmpresaDesdeCompaniaAsync(venta.IdCompania, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ObtenerIdEmpresaConFallbackAsync(venta.IdCompania, venta.IdVentas, It.IsAny<CancellationToken>()))
             .ReturnsAsync(42);
 
         var mockObtencionCliente = new Mock<IObtencionDatosClienteServicio>();

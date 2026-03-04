@@ -116,7 +116,7 @@ message ObtenerProductosRequerimientoResponse {
   repeated ProductoRequerimientoDto productos = 3 [json_name = "productos"];
 }
 
-// DTO que representa un producto de requerimiento
+// DTO que representa un producto de requerimiento (todos los campos de Affinity)
 message ProductoRequerimientoDto {
   string plan = 1 [json_name = "plan"];
   int32 client_id = 2 [json_name = "clientId"];
@@ -124,6 +124,13 @@ message ProductoRequerimientoDto {
   string end_date = 4 [json_name = "endDate"];
   int32 contract_id = 5 [json_name = "contractId"];
   string certificate_number = 6 [json_name = "certificateNumber"];
+  int32 product_id = 7 [json_name = "productId"];
+  string product_name = 8 [json_name = "productName"];
+  int32 product_group_id = 9 [json_name = "productGroupId"];
+  string product_group_name = 10 [json_name = "productGroupName"];
+  int32 plan_id = 11 [json_name = "planId"];
+  string plan_name = 12 [json_name = "planName"];
+  string state_contract_name = 13 [json_name = "stateContractName"];
 }
 
 // Solicitud para generar un requerimiento

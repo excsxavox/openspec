@@ -5,6 +5,8 @@ using Entidades = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
+#pragma warning disable CA1862, CA1310 // Contains(string) sin StringComparison - se ignora por decisión del equipo; comparaciones usan ToLower() en búsqueda
+
 namespace SaludSa.Ventas.Infraestructura.Repositorios;
 
 /// <summary>
@@ -400,6 +402,7 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         ConsultarClientesFiltros filtros)
     {
+        query = AplicarFiltroIdsClientes(query, filtros);
         query = AplicarFiltroCompania(query, filtros);
         query = AplicarFiltroIdInterviniente(query, filtros);
         query = AplicarFiltroNombresApellidos(query, filtros);
@@ -418,6 +421,22 @@ public class ClienteRepositorio : IClienteRepositorio
         
         query = AplicarFiltrosCatalogo(query, filtros);
         return query;
+    }
+
+    /// <summary>
+    /// Restringe la consulta a clientes cuyo IdClientes está en la lista (ej. IDs obtenidos de ventas completadas).
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltroIdsClientes(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
+        if (filtros.IdsClientes == null || !filtros.IdsClientes.Any())
+        {
+            return query;
+        }
+
+        var idsLista = filtros.IdsClientes.ToList();
+        return query.Where(c => idsLista.Contains(c.IdClientes));
     }
 
     /// <summary>
@@ -464,12 +483,12 @@ public class ClienteRepositorio : IClienteRepositorio
             return query;
         }
 
-        var textoBusqueda = filtros.NombresApellidos!.Trim();
+        var textoBusqueda = filtros.NombresApellidos!.Trim().ToLowerInvariant();
         return query.Where(c =>
-            (c.Interviniente.Nombres != null && c.Interviniente.Nombres.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-            (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
+            (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToLower().Contains(textoBusqueda)) ||
+            (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.ToLower().Contains(textoBusqueda)) ||
             (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
-             (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)));
+             (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).ToLower().Contains(textoBusqueda)));
     }
 
     /// <summary>
@@ -484,10 +503,10 @@ public class ClienteRepositorio : IClienteRepositorio
             return query;
         }
 
-        var numeroBusqueda = filtros.NumeroIdentificacion!.Trim();
+        var numeroBusqueda = filtros.NumeroIdentificacion!.Trim().ToLowerInvariant();
         return query.Where(c => c.Interviniente != null &&
                                c.Interviniente.NumeroIdentificacion != null &&
-                               c.Interviniente.NumeroIdentificacion.Contains(numeroBusqueda, StringComparison.OrdinalIgnoreCase));
+                               c.Interviniente.NumeroIdentificacion.ToLower().Contains(numeroBusqueda));
     }
 
     /// <summary>
@@ -521,17 +540,18 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         string textoBusqueda)
     {
+        var textoLower = textoBusqueda.ToLowerInvariant();
         return query.Where(c =>
             (c.Interviniente != null &&
              c.Interviniente.NumeroIdentificacion != null &&
-             c.Interviniente.NumeroIdentificacion.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase))
+             c.Interviniente.NumeroIdentificacion.ToLower().Contains(textoLower))
             ||
             _contexto.Ventas.Any(v =>
                 (v.IdClienteTipoTitular == c.IdClientes || v.IdClienteTipoContratante == c.IdClientes)
                 && _contexto.Documentos.Any(d =>
                     d.IdVentas == v.IdVentas
                     && d.NumeroCertificado != null
-                    && d.NumeroCertificado.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase))));
+                    && d.NumeroCertificado.ToLower().Contains(textoLower))));
     }
 
     /// <summary>
@@ -541,15 +561,16 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         string textoBusqueda)
     {
+        var textoLower = textoBusqueda.ToLowerInvariant();
         return query.Where(c => c.Interviniente != null &&
             (
-                (c.Interviniente.Nombres != null && c.Interviniente.Nombres.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
+                (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToLower().Contains(textoLower)) ||
+                (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.ToLower().Contains(textoLower)) ||
                 (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
-                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.RazonSocial != null && c.Interviniente.RazonSocial.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.NumeroIdentificacion != null && c.Interviniente.NumeroIdentificacion.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.IdCatCiudad != null && c.Interviniente.IdCatCiudad.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase))
+                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).ToLower().Contains(textoLower)) ||
+                (c.Interviniente.RazonSocial != null && c.Interviniente.RazonSocial.ToLower().Contains(textoLower)) ||
+                (c.Interviniente.NumeroIdentificacion != null && c.Interviniente.NumeroIdentificacion.ToLower().Contains(textoLower)) ||
+                (c.Interviniente.IdCatCiudad != null && c.Interviniente.IdCatCiudad.ToLower().Contains(textoLower))
             ));
     }
 
@@ -591,21 +612,22 @@ public class ClienteRepositorio : IClienteRepositorio
         string textoBusqueda)
     {
         var texto = textoBusqueda.Trim();
+        var textoLower = texto.ToLowerInvariant();
         return query.Where(c =>
             c.Interviniente != null && (
                 (c.Interviniente.NumeroIdentificacion != null &&
                  (c.Interviniente.NumeroIdentificacion == texto ||
-                  c.Interviniente.NumeroIdentificacion.Contains(texto, StringComparison.OrdinalIgnoreCase))) ||
+                  c.Interviniente.NumeroIdentificacion.ToLower().Contains(textoLower))) ||
                 (c.Interviniente.Nombres != null &&
-                 c.Interviniente.Nombres.Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
+                 c.Interviniente.Nombres.ToLower().Contains(textoLower)) ||
                 (c.Interviniente.Apellidos != null &&
-                 c.Interviniente.Apellidos.Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
+                 c.Interviniente.Apellidos.ToLower().Contains(textoLower)) ||
                 (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
-                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
+                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).ToLower().Contains(textoLower)) ||
                 (c.Interviniente.RazonSocial != null &&
-                 c.Interviniente.RazonSocial.Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
+                 c.Interviniente.RazonSocial.ToLower().Contains(textoLower)) ||
                 (c.Interviniente.NombreComercial != null &&
-                 c.Interviniente.NombreComercial.Contains(texto, StringComparison.OrdinalIgnoreCase))));
+                 c.Interviniente.NombreComercial.ToLower().Contains(textoLower))));
     }
 
     /// <summary>
@@ -634,3 +656,5 @@ public class ClienteRepositorio : IClienteRepositorio
         return query.Where(c => idsClientesEnVentas.Contains(c.IdClientes));
     }
 }
+
+#pragma warning restore CA1862, CA1310

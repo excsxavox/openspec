@@ -233,34 +233,10 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConIdCatTipoSolicitudVacio_DeberiaLanzarValidacionDominioException()
-    {
-        var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitud = "" };
-
-        var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
-            _casoDeUso.EjecutarAsync(solicitud, idTenant));
-
-        Assert.Contains("IdCatTipoSolicitud", ex.Message);
-    }
-
-    [Fact]
-    public async Task EjecutarAsync_ConIdCatTipoSolicitudNoNumerico_DeberiaLanzarValidacionDominioException()
-    {
-        var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitud = "abc" };
-
-        var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
-            _casoDeUso.EjecutarAsync(solicitud, idTenant));
-
-        Assert.Contains("IdCatTipoSolicitud", ex.Message);
-    }
-
-    [Fact]
     public async Task EjecutarAsync_ConIdCatTipoSolicitudCero_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitud = "0" };
+        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitud = 0 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -269,10 +245,22 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConIdCatTipoSolicitanteVacio_DeberiaLanzarValidacionDominioException()
+    public async Task EjecutarAsync_ConIdCatTipoSolicitudNegativo_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitante = "" };
+        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitud = -1 };
+
+        var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
+            _casoDeUso.EjecutarAsync(solicitud, idTenant));
+
+        Assert.Contains("IdCatTipoSolicitud", ex.Message);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConIdCatTipoSolicitanteCero_DeberiaLanzarValidacionDominioException()
+    {
+        var idTenant = Guid.NewGuid();
+        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitante = 0 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -281,10 +269,10 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConIdCatTipoSolicitanteNoNumerico_DeberiaLanzarValidacionDominioException()
+    public async Task EjecutarAsync_ConIdCatTipoSolicitanteNegativo_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitante = "xyz" };
+        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitante = -1 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -357,8 +345,8 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     {
         return new CrearSolicitudSolicitud(
             IdClientes: Guid.NewGuid(),
-            IdCatTipoSolicitud: "1",
-            IdCatTipoSolicitante: "1",
+            IdCatTipoSolicitud: 1,
+            IdCatTipoSolicitante: 1,
             NombreSolicitante: "Juan Perez",
             RelacionConTitular: "Titular",
             Observacion: "Obs",
@@ -381,8 +369,8 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     {
         return new CrearSolicitudSolicitud(
             IdClientes: Guid.NewGuid(),
-            IdCatTipoSolicitud: "1",
-            IdCatTipoSolicitante: "1",
+            IdCatTipoSolicitud: 1,
+            IdCatTipoSolicitante: 1,
             NombreSolicitante: "Juan",
             RelacionConTitular: "Titular",
             Observacion: null,
@@ -406,8 +394,8 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     {
         return new CrearSolicitudSolicitud(
             IdClientes: Guid.NewGuid(),
-            IdCatTipoSolicitud: "1",
-            IdCatTipoSolicitante: "1",
+            IdCatTipoSolicitud: 1,
+            IdCatTipoSolicitante: 1,
             NombreSolicitante: "Juan",
             RelacionConTitular: "Titular",
             Observacion: null,

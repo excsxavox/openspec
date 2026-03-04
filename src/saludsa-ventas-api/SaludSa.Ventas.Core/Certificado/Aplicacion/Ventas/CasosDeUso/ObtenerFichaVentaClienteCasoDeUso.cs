@@ -56,7 +56,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     }
 
     /// <inheritdoc />
-    public async Task<(InformacionProductoDto? Producto, InformacionContratanteDto? Contratante, DatosFacturacionDto? Facturacion)> EjecutarAsync(
+    public async Task<(InformacionProductoDto? Producto, InformacionContratanteDto? Contratante, InformacionTitularDto? Titular, DatosFacturacionDto? Facturacion)> EjecutarAsync(
         Guid idCliente,
         Guid? idVenta,
         CancellationToken cancellationToken = default)
@@ -64,14 +64,15 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         var venta = await ResolverVentaAsync(idCliente, idVenta, cancellationToken);
         if (venta == null)
         {
-            return (null, null, null);
+            return (null, null, null, null);
         }
 
         var producto = await ConstruirInformacionProductoAsync(venta, cancellationToken);
         var contratante = await ConstruirInformacionContratanteAsync(venta, cancellationToken);
+        var titular = await ConstruirInformacionTitularAsync(venta, contratante, cancellationToken);
         var facturacion = await ConstruirDatosFacturacionAsync(venta, cancellationToken);
 
-        return (producto, contratante, facturacion);
+        return (producto, contratante, titular, facturacion);
     }
 
     private async Task<Venta?> ResolverVentaAsync(Guid idCliente, Guid? idVenta, CancellationToken cancellationToken)
@@ -224,6 +225,59 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         };
     }
 
+    /// <summary>
+    /// Construye la información del titular de la venta (identificación, nombres, dirección; datos de pago si es el mismo que el contratante).
+    /// </summary>
+    /// <param name="contratanteConstruido">Contratante ya construido; se reutiliza para datos de pago cuando titular y contratante son la misma persona.</param>
+    private async Task<InformacionTitularDto?> ConstruirInformacionTitularAsync(Venta venta, InformacionContratanteDto? contratanteConstruido, CancellationToken cancellationToken)
+    {
+        if (venta.IdClienteTipoTitular == Guid.Empty)
+        {
+            return null;
+        }
+
+        var cliente = await _clienteRepositorio.ObtenerPorIdAsync(venta.IdClienteTipoTitular, cancellationToken);
+        if (cliente == null)
+        {
+            return null;
+        }
+
+        var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(cliente.IdIntervinientes, cancellationToken);
+        if (interviniente == null)
+        {
+            return null;
+        }
+
+        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken);
+
+        // Si titular y contratante son la misma persona, reutilizar datos de método de pago del contratante
+        var numeroEnmascarado = "XXXX XXXX XXXX";
+        var nombreBanco = string.Empty;
+        var tipoCuentaTexto = string.Empty;
+        var esTarjeta = false;
+        var esNumeroCuenta = false;
+        if (venta.IdClienteTipoTitular == venta.IdClienteTipoContratante && contratanteConstruido != null)
+        {
+            numeroEnmascarado = contratanteConstruido.NumeroCuentaEnmascarado;
+            nombreBanco = contratanteConstruido.Banco;
+            tipoCuentaTexto = contratanteConstruido.TipoCuenta;
+            esTarjeta = contratanteConstruido.EsTarjeta;
+            esNumeroCuenta = contratanteConstruido.EsNumeroCuenta;
+        }
+
+        return new InformacionTitularDto
+        {
+            Identificacion = interviniente.NumeroIdentificacion ?? string.Empty,
+            NumeroCuentaEnmascarado = numeroEnmascarado,
+            NombresApellidos = ConstruirNombresCompletos(interviniente),
+            Banco = nombreBanco,
+            Direccion = direccionCompleta,
+            TipoCuenta = tipoCuentaTexto,
+            EsTarjeta = esTarjeta,
+            EsNumeroCuenta = esNumeroCuenta
+        };
+    }
+
     private async Task<DatosFacturacionDto?> ConstruirDatosFacturacionAsync(Venta venta, CancellationToken cancellationToken)
     {
         if (venta.IdIntervinienteTipoFacturacion == Guid.Empty)
@@ -237,9 +291,10 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             return null;
         }
 
-        var telefono = !string.IsNullOrWhiteSpace(interviniente.Telefono)
-            ? interviniente.Telefono
-            : interviniente.Celular ?? string.Empty;
+        // Priorizar celular; si está vacío, usar teléfono de casa para enviar a Affinity/ficha
+        var telefono = !string.IsNullOrWhiteSpace(interviniente.Celular)
+            ? interviniente.Celular
+            : interviniente.Telefono ?? string.Empty;
 
         // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
         var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken);

@@ -94,8 +94,7 @@ public static class FiltrosDinamicosHelper
         }
 
         var patrones = valores
-            .Select(valor => ConstruirPatronLike(keyMapeado, valor, logger, key))
-            .OfType<string>()
+            .SelectMany(valor => ConstruirPatronesLike(keyMapeado, valor, logger, key))
             .ToList();
 
         return patrones.Count > 0 ? patrones : null;
@@ -163,20 +162,27 @@ public static class FiltrosDinamicosHelper
         }
     }
 
-    private static string? ConstruirPatronLike(string keyMapeado, string value, ILogger? logger, string originalKey)
+    private static List<string> ConstruirPatronesLike(string keyMapeado, string value, ILogger? logger, string originalKey)
     {
         var valorLimpio = value.Trim().Trim('"').Trim();
         var valorEscapado = EscaparParaLike(valorLimpio);
-        // Usar % entre los dos puntos y el valor para manejar espacios: "agencia": "204" o "agencia":"204"
-        var pattern = $"%\"{keyMapeado}\":%\"{valorEscapado}\"%";
+
+        var list = new List<string>
+        {
+            $"%\"{keyMapeado}\":%\"{valorEscapado}\"%",
+            $"%\"{keyMapeado}\": {valorEscapado},%",
+            $"%\"{keyMapeado}\":{valorEscapado},%",
+            $"%\"{keyMapeado}\": {valorEscapado}}}%",
+            $"%\"{keyMapeado}\":{valorEscapado}}}%"
+        };
 
         if (logger != null && logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Aplicando filtro dinámico: Key='{OriginalKey}' (Mapeado='{MapeadoKey}'), Value='{Value}', Pattern='{Pattern}'",
-                originalKey, keyMapeado, valorLimpio, pattern);
+            logger.LogInformation("Aplicando filtro dinámico: Key='{OriginalKey}' (Mapeado='{MapeadoKey}'), Value='{Value}'",
+                originalKey, keyMapeado, valorLimpio);
         }
 
-        return pattern;
+        return list;
     }
 
     /// <summary>
@@ -234,23 +240,18 @@ public static class FiltrosDinamicosHelper
         }
         else
         {
-            // Múltiples patrones: aplicar condición OR
+            // Múltiples patrones: aplicar condición OR usando un árbol balanceado para evitar StackOverflow 
+            // en el compilador de queries de Entity Framework Core al tener docenas de expresiones (ej. 100 patrones).
             var likeMethod = typeof(DbFunctionsExtensions).GetMethod("Like", new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
             var efFunctions = Expression.Property(null, typeof(EF), "Functions");
 
-            Expression? orExpression = null;
+            var expresionesLike = new List<Expression>(patrones.Count);
             foreach (var patron in patrones)
             {
-                var likeCall = Expression.Call(likeMethod, efFunctions, body, Expression.Constant(patron));
-                if (orExpression == null)
-                {
-                    orExpression = likeCall;
-                }
-                else
-                {
-                    orExpression = Expression.OrElse(orExpression, likeCall);
-                }
+                expresionesLike.Add(Expression.Call(likeMethod, efFunctions, body, Expression.Constant(patron)));
             }
+
+            var orExpression = BalancearArbolOr(expresionesLike, 0, expresionesLike.Count - 1);
 
             if (orExpression != null)
             {
@@ -261,6 +262,25 @@ public static class FiltrosDinamicosHelper
         }
 
         return query;
+    }
+
+    /// <summary>
+    /// Construye un árbol balanceado de expresiones OR para evitar anidamiento profundo
+    /// que causa StackOverflowException en EF Core al compilar el árbol.
+    /// </summary>
+    private static Expression BalancearArbolOr(List<Expression> expresiones, int inicio, int fin)
+    {
+        if (inicio == fin)
+            return expresiones[inicio];
+
+        if (inicio + 1 == fin)
+            return Expression.OrElse(expresiones[inicio], expresiones[fin]);
+
+        int mitad = inicio + (fin - inicio) / 2;
+        var izq = BalancearArbolOr(expresiones, inicio, mitad);
+        var der = BalancearArbolOr(expresiones, mitad + 1, fin);
+
+        return Expression.OrElse(izq, der);
     }
 }
 

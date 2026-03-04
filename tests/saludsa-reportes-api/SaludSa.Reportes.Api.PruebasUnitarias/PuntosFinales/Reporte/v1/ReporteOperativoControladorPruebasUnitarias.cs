@@ -82,10 +82,13 @@ public class ReporteOperativoControladorPruebasUnitarias
             .ReturnsAsync((new List<ReporteSiniestrosItemDto>(), 0));
         var mockDigitalizacionRepo = new Mock<IDigitalizacionRepositorio>();
 
+        var mockDetallePagosRepo = new Mock<IDetallePagosRepositorio>();
         var ventas = new ReporteCasosDeUsoVentas(
             new ConsultarVentasCasoDeUso(mockVentaRepo.Object),
             new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
-            new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object));
+            new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object),
+            new ConsultarDetallePagosCasoDeUso(mockDetallePagosRepo.Object, mockLoggerPort.Object),
+            new ConsultarTotalesDetallePagosCasoDeUso(mockDetallePagosRepo.Object, mockLoggerPort.Object));
 
         var desempeno = new ReporteCasosDeUsoDesempeno(
             new ObtenerFiltrosVentasDesempenoCasoDeUso(mockDesempenoRepo.Object, mockLoggerPort.Object),
@@ -175,10 +178,13 @@ public class ReporteOperativoControladorPruebasUnitarias
         var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
         var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
 
+        var mockDetallePagosRepo = new Mock<IDetallePagosRepositorio>();
         var ventas = new ReporteCasosDeUsoVentas(
             new ConsultarVentasCasoDeUso(mockVentaRepo.Object),
             new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
-            new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object));
+            new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object),
+            new ConsultarDetallePagosCasoDeUso(mockDetallePagosRepo.Object, mockLoggerPort.Object),
+            new ConsultarTotalesDetallePagosCasoDeUso(mockDetallePagosRepo.Object, mockLoggerPort.Object));
         var desempeno = new ReporteCasosDeUsoDesempeno(
             new ObtenerFiltrosVentasDesempenoCasoDeUso(mockDesempenoRepo.Object, mockLoggerPort.Object),
             new ConsultarVentasDesempenoCasoDeUso(mockDesempenoRepo.Object, NullLogger<ConsultarVentasDesempenoCasoDeUso>.Instance));
