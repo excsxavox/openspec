@@ -52,6 +52,10 @@ public class VentasDesempenoFilaSql
     [Column("ID_SUCURSAL")]
     public int? IdSucursal { get; set; }
 
+    /// <summary>JSON con códigos de zonificación (para filtrado).</summary>
+    [Column("ID_JSON")]
+    public string? IdJson { get; set; }
+
     /// <summary>JSON de descripción para columnas dinámicas.</summary>
     [Column("DESCRIPCION_JSON")]
     public string? DescripcionJson { get; set; }

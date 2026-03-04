@@ -72,10 +72,13 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             var idsPlan = ParsearIdsInt(request.Planes);
             var idsSponsor = ParsearIdsInt(request.Sponsors);
             var idsVendedor = ParsearIdsInt(request.Vendedores);
+            var idsProducto = ParsearIdsInt(request.Productos);
             var patronesIdJson = VentasDesempenoSqlBuilder.ObtenerPatronesIdJson(request);
 
             var (sqlConteo, parametrosConteo) = VentasDesempenoSqlBuilder.ConstruirConsultaConteo(
-                fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, patronesIdJson);
+                fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson);
+
+            ImprimirEnviadoAFabric("VentasDesempeno [conteo]", sqlConteo, parametrosConteo);
 
             var totalRegistros = await context.Database
                 .SqlQueryRaw<int>(sqlConteo, parametrosConteo)
@@ -83,8 +86,10 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
             var offset = (pagina - 1) * tamanoPagina;
             var (sqlDatos, parametrosDatos) = VentasDesempenoSqlBuilder.ConstruirConsultaPaginada(
-                fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, patronesIdJson,
+                fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson,
                 offset, tamanoPagina);
+
+            ImprimirEnviadoAFabric("VentasDesempeno [datos paginados]", sqlDatos, parametrosDatos);
 
             var filas = await context.Database
                 .SqlQueryRaw<VentasDesempenoFilaSql>(sqlDatos, parametrosDatos)
@@ -126,10 +131,13 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             var idsPlan = ParsearIdsInt(consultaRequest.Planes);
             var idsSponsor = ParsearIdsInt(consultaRequest.Sponsors);
             var idsVendedor = ParsearIdsInt(consultaRequest.Vendedores);
+            var idsProducto = ParsearIdsInt(consultaRequest.Productos);
             var patronesIdJson = VentasDesempenoSqlBuilder.ObtenerPatronesIdJson(consultaRequest);
 
             var (sql, parametros) = VentasDesempenoSqlBuilder.ConstruirConsultaExportacion(
-                fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, patronesIdJson);
+                fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson);
+
+            ImprimirEnviadoAFabric("VentasDesempeno [exportación]", sql, parametros);
 
             var filas = await context.Database
                 .SqlQueryRaw<VentasDesempenoFilaSql>(sql, parametros)
@@ -194,5 +202,18 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
             .Select(int.Parse)
             .ToList();
+    }
+
+    /// <summary>
+    /// Escribe en consola lo que se envía a Fabric: etiqueta, SQL y parámetros (@p0, @p1, ...).
+    /// </summary>
+    private static void ImprimirEnviadoAFabric(string etiqueta, string sql, object[] parametros)
+    {
+        var paramStr = parametros == null || parametros.Length == 0
+            ? "(ninguno)"
+            : string.Join(", ", parametros.Select((p, i) => $"@p{i}={ (p == DBNull.Value ? "NULL" : p) }"));
+        Console.WriteLine($"[Fabric] {etiqueta}");
+        Console.WriteLine($"[Fabric] SQL: {sql}");
+        Console.WriteLine($"[Fabric] Parámetros: {paramStr}");
     }
 }
