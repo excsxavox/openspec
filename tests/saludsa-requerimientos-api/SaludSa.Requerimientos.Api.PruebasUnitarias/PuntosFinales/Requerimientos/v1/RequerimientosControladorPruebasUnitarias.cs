@@ -400,8 +400,8 @@ public class RequerimientosControladorPruebasUnitarias
     {
         return new CrearSolicitudSolicitud(
             IdClientes: Guid.NewGuid(),
-            IdCatTipoSolicitud: "1",
-            IdCatTipoSolicitante: "1",
+            IdCatTipoSolicitud: 1,
+            IdCatTipoSolicitante: 1,
             NombreSolicitante: "Juan Perez",
             RelacionConTitular: "Titular",
             Observacion: null,
