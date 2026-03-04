@@ -67,8 +67,9 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
             telefonoFacturacion = datosTelefono.Telefono;
             tipoTelefonoIdFacturacion = datosTelefono.TipoTelefonoId;
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
+            _loggerEventGrid.Error("Error al obtener datos de teléfono para facturación; se usan valores por defecto", ex);
             telefonoFacturacion = string.Empty;
             tipoTelefonoIdFacturacion = 0;
         }
