@@ -334,14 +334,6 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
     }
 
     /// <summary>
-    /// Devuelve la dirección de facturación o el valor por defecto si está vacía.
-    /// </summary>
-    private static string ObtenerDireccionFacturacion(string? direccion)
-    {
-        return string.IsNullOrWhiteSpace(direccion) ? ValoresAdicionales.DireccionSinEspecificar : direccion;
-    }
-
-    /// <summary>
     /// Obtiene la numeración del inmueble: prioriza Numeracion y, si está vacía, usa NumeroCasa; null si ambas están vacías.
     /// </summary>
     private static string? ObtenerNumeracionONumeroCasa(Inmueble inmueble)
