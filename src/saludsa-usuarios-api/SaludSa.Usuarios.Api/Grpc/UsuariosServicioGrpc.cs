@@ -67,9 +67,10 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         IFiltrarUsuariosPorCompaniaYZonificacionCasoDeUso filtrarUsuariosPorCompaniaYZonificacionCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
+        ArgumentNullException.ThrowIfNull(dependenciasUsuario);
         _obtenerPorCorreoCasoDeUso = dependenciasUsuario.ObtenerPorCorreo;
         _obtenerUsuarioCasoDeUso = dependenciasUsuario.ObtenerUsuario;
-        _obtenerUsuarioPorIdAffinityCasoDeUso = dependenciasUsuario.ObtenerUsuarioPorIdAffinity ?? throw new ArgumentNullException(nameof(dependenciasUsuario.ObtenerUsuarioPorIdAffinity));
+        _obtenerUsuarioPorIdAffinityCasoDeUso = dependenciasUsuario.ObtenerUsuarioPorIdAffinity;
         _obtenerIdAffinityPorCompaniaCasoDeUso = obtenerIdAffinityPorCompaniaCasoDeUso;
         _obtenerLogoUrlPorIdAffinityCasoDeUso = obtenerLogoUrlPorIdAffinityCasoDeUso;
         _obtenerLugarPorIdCasoDeUso = dependenciasLugarYZona.ObtenerLugarPorId;
