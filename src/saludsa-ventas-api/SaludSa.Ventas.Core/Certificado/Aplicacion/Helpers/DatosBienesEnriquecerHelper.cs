@@ -119,13 +119,9 @@ public static class DatosBienesEnriquecerHelper
         }
 
         // Celular → casa → oficina (TelefonoTrabajo) para certificado/Affinity
-        var telefonoRaw = !string.IsNullOrWhiteSpace(intervinienteContratante.Celular)
-            ? intervinienteContratante.Celular
-            : !string.IsNullOrWhiteSpace(intervinienteContratante.Telefono)
-                ? intervinienteContratante.Telefono
-                : clienteContratante.TelefonoTrabajo;
-        var telefono = TelefonosJsonHelper.ObtenerPrimerTelefono(telefonoRaw)
-            ?? (string.IsNullOrWhiteSpace(telefonoRaw) ? null : telefonoRaw.Trim());
+        var (telefonoValor, _, _) = IntervinienteHelper.ObtenerDatosTelefono(intervinienteContratante, clienteContratante.TelefonoTrabajo);
+        var telefono = TelefonosJsonHelper.ObtenerPrimerTelefono(telefonoValor)
+            ?? (string.IsNullOrWhiteSpace(telefonoValor) ? null : telefonoValor);
 
         // Obtener nombre de ciudad desde catálogo si está disponible
         string? nombreCiudad = null;

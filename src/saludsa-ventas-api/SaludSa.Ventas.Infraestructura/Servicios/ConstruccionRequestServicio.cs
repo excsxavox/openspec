@@ -285,6 +285,10 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         // Limpiar número de identificación
         var numeroIdentificacionLimpio = LimpiarNumeroIdentificacion(datos.DatosTitular.NumeroIdentificacion ?? string.Empty);
 
+        var direccionFacturacion = string.IsNullOrWhiteSpace(datos.DatosFacturacion?.Direccion)
+            ? ValoresAdicionales.DireccionSinEspecificar
+            : datos.DatosFacturacion!.Direccion;
+
         return new
         {
             codigoIdentificacion = datos.CodigoIdentificacion,
@@ -320,9 +324,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
                 nombre = datos.DatosFacturacion.Nombre,
                 apellido = datos.DatosFacturacion.Apellido,
                 ciudadId = datos.DatosFacturacion.CiudadIdAffinity,
-                direccion = string.IsNullOrWhiteSpace(datos.DatosFacturacion.Direccion)
-                    ? ValoresAdicionales.DireccionSinEspecificar
-                    : datos.DatosFacturacion.Direccion,
+                direccion = direccionFacturacion,
                 email = datos.DatosFacturacion.Email,
                 provinciaTelefonoId = datos.DatosFacturacion.ProvinciaTelefonoIdAffinity,
                 telefono = NormalizarTelefonoParaAffinity(datos.DatosFacturacion.Telefono)
