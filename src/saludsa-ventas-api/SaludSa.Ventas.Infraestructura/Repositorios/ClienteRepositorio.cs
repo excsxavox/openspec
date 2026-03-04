@@ -10,6 +10,7 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// <summary>
 /// Implementación del repositorio de Cliente
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("SonarAnalyzer.CSharp", "S6617:Use the string overload that takes a StringComparison parameter", Justification = "Se ignora por decisión del equipo; comparaciones usan ToLower() en el contexto de búsqueda.")]
 public class ClienteRepositorio : IClienteRepositorio
 {
     private const string ClaveLogIdInterviniente = "IdInterviniente";
