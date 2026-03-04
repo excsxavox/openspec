@@ -287,7 +287,7 @@ public class FichaClienteControladorPruebasUnitarias
         _mockConsultarDatosClientePorSponsor
             .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ConsultarDatosClientePorSponsorResponse());
-        var tuplaFichaVacia = (Producto: (InformacionProductoDto?)null, Contratante: (InformacionContratanteDto?)null, Facturacion: (DatosFacturacionDto?)null);
+        var tuplaFichaVacia = (Producto: (InformacionProductoDto?)null, Contratante: (InformacionContratanteDto?)null, Titular: (InformacionTitularDto?)null, Facturacion: (DatosFacturacionDto?)null);
         _mockObtenerFichaVentaCliente
             .Setup(x => x.EjecutarAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .Returns(Task.FromResult(tuplaFichaVacia));

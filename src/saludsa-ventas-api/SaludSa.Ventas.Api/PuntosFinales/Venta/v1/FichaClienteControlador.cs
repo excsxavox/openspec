@@ -385,10 +385,11 @@ public class FichaClienteControlador : ControllerBase
 
             InformacionProductoDto? infoProducto = null;
             InformacionContratanteDto? infoContratante = null;
+            InformacionTitularDto? infoTitular = null;
             DatosFacturacionDto? datosFacturacion = null;
             if (idCliente.HasValue && idCliente.Value != Guid.Empty)
             {
-                (infoProducto, infoContratante, datosFacturacion) = await _casosDeUso.ObtenerFichaVentaCliente.EjecutarAsync(
+                (infoProducto, infoContratante, infoTitular, datosFacturacion) = await _casosDeUso.ObtenerFichaVentaCliente.EjecutarAsync(
                     idCliente.Value, idVenta, cancellationToken);
             }
 
@@ -397,6 +398,7 @@ public class FichaClienteControlador : ControllerBase
                 Sponsors = sponsors,
                 InformacionProducto = infoProducto,
                 InformacionContratante = infoContratante,
+                InformacionTitular = infoTitular,
                 DatosFacturacion = datosFacturacion
             };
             return this.Ok(respuesta, "Información del cliente obtenida exitosamente");
