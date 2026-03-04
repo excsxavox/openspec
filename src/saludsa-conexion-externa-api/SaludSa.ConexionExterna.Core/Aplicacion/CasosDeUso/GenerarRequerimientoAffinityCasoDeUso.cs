@@ -117,13 +117,14 @@ public class GenerarRequerimientoAffinityCasoDeUso : IGenerarRequerimientoAffini
                     "Debe venir de Key Vault: Affinity--BaseUrl");
             }
 
-            var normalizedUrl = baseUrl.TrimEnd();
-            if (!normalizedUrl.EndsWith('/'))
+            var normalizedUrl = baseUrl.TrimEnd('/').TrimEnd();
+            if (!string.IsNullOrEmpty(normalizedUrl) && !normalizedUrl.EndsWith('/'))
             {
                 normalizedUrl += '/';
             }
 
-            var urlCompleta = $"{normalizedUrl}api/CustomerSupport/requirement";
+            // BaseUrl ya incluye /api (ej. ...7007/api), por tanto solo se añade el path del recurso
+            var urlCompleta = $"{normalizedUrl}CustomerSupport/requirement";
 
             // Serializar el cuerpo de la solicitud
             var cuerpoJson = JsonSerializer.Serialize(solicitud, JsonOptions);

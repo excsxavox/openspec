@@ -313,10 +313,8 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
             Data = requerimientoEsperado
         };
 
-        var respuestaJson = JsonSerializer.Serialize(respuestaWrapper, new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-        });
+        // Serializar sin naming policy para que [JsonPropertyName] (snake_case) coincida con la deserialización del caso de uso
+        var respuestaJson = JsonSerializer.Serialize(respuestaWrapper);
         var respuestaBytes = Encoding.UTF8.GetBytes(respuestaJson);
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -329,7 +327,7 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
         _mockClienteHttpExterno
             .Setup(c => c.EjecutarAsync(
                 It.Is<LlamadaExternaRequest>(r =>
-                    r.Url.Contains("api/CustomerSupport/requirement") &&
+                    r.Url.Contains("CustomerSupport/requirement") &&
                     r.Metodo == "POST" &&
                     r.Cuerpo != null &&
                     r.Cuerpo.Contains("\"company_id\":9") &&
@@ -370,9 +368,11 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
 
         await _casoDeUso.EjecutarAsync(solicitud);
 
+        // BaseUrl no incluye /api en el test; la implementación solo agrega barra final y el path CustomerSupport/requirement
+        var urlEsperada = $"{baseUrl.TrimEnd('/')}/CustomerSupport/requirement";
         _mockClienteHttpExterno.Verify(
             c => c.EjecutarAsync(
-                It.Is<LlamadaExternaRequest>(r => r.Url == $"{baseUrl}/api/CustomerSupport/requirement"),
+                It.Is<LlamadaExternaRequest>(r => r.Url == urlEsperada),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

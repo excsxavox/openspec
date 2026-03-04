@@ -118,36 +118,12 @@ public static class DatosBienesAffinityHelper
     }
 
     /// <summary>
-    /// Obtiene datos de teléfono para bienes
+    /// Obtiene datos de teléfono para bienes. Usa IntervinienteHelper; si no hay teléfono retorna valores vacíos (teléfono opcional).
     /// </summary>
     public static (string telefono, int tipoTelefonoId) ObtenerDatosTelefonoParaBienes(Interviniente intervinienteTitular)
     {
-        var (telefono, _, tipoTelefonoId) = ObtenerDatosTelefono(intervinienteTitular);
+        var (telefono, _, tipoTelefonoId) = IntervinienteHelper.ObtenerDatosTelefono(intervinienteTitular);
         return (telefono, tipoTelefonoId);
-    }
-
-    /// <summary>
-    /// Obtiene datos de teléfono del interviniente
-    /// </summary>
-    private static (string Telefono, string TipoTelefonoAcronimo, int TipoTelefonoId) ObtenerDatosTelefono(
-        Interviniente? interviniente)
-    {
-        if (interviniente == null)
-        {
-            throw new InvalidOperationException("No se puede obtener teléfono: el interviniente es null");
-        }
-
-        if (!string.IsNullOrWhiteSpace(interviniente.Celular))
-        {
-            return (interviniente.Celular.Trim(), ValoresAdicionales.Cel, 1);
-        }
-
-        if (!string.IsNullOrWhiteSpace(interviniente.Telefono))
-        {
-            return (interviniente.Telefono.Trim(), ValoresAdicionales.Tel, 2);
-        }
-
-        throw new InvalidOperationException("No se puede obtener teléfono: el interviniente no tiene celular ni teléfono");
     }
 
     /// <summary>
