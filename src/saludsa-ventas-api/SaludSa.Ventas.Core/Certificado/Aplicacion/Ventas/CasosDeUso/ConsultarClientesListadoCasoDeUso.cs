@@ -59,15 +59,12 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         var sw = Stopwatch.StartNew();
         try
         {
-            Console.WriteLine($"[FichaCliente/Clientes] Inicio request. IdSponsor={request.IdSponsor}, Pagina={request.Pagina}, TamanoPagina={request.TamanoPagina}");
 
             // Obtener clientes con intervinientes incluidos en una sola consulta
             var (clientes, totalRegistros, intervinientesDict, paginaNormalizada, tamanoPaginaNormalizado) = await ObtenerClientesConIntervinientesAsync(request, cancellationToken);
-            Console.WriteLine($"[FichaCliente/Clientes] ObtenerClientesConIntervinientesAsync: {sw.ElapsedMilliseconds} ms (clientes={clientes.Count}, total={totalRegistros})");
 
             if (clientes.Count == 0)
             {
-                Console.WriteLine($"[FichaCliente/Clientes] Fin (lista vacía): {sw.ElapsedMilliseconds} ms total");
                 return new ConsultarClientesListadoResponse
                 {
                     Clientes = new List<ClienteListadoDto>(),
@@ -79,7 +76,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
 
             var idsClientes = clientes.Select(c => c.IdClientes).ToList();
             var (rolPorCliente, idsCompaniasUnicos) = await ObtenerRolYCompaniasPorClientesAsync(idsClientes, request.IdSponsor, cancellationToken);
-            Console.WriteLine($"[FichaCliente/Clientes] ObtenerRolYCompaniasPorClientesAsync: {sw.ElapsedMilliseconds} ms (idsCompanias={idsCompaniasUnicos.Count})");
 
             var t0 = sw.ElapsedMilliseconds;
             var tareaNombresSponsors = ObtenerNombresSponsorsAsync(idsCompaniasUnicos, cancellationToken);
@@ -87,7 +83,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             await Task.WhenAll(tareaNombresSponsors, tareaMapaCiudades);
             var nombresSponsorsDict = await tareaNombresSponsors;
             var mapaCiudades = await tareaMapaCiudades;
-            Console.WriteLine($"[FichaCliente/Clientes] NombresSponsors + MapaCiudades (paralelo): {sw.ElapsedMilliseconds - t0} ms (total hasta aquí: {sw.ElapsedMilliseconds} ms)");
 
             var t1 = sw.ElapsedMilliseconds;
             var clientesListado = await ConstruirClientesListadoAsync(
@@ -108,7 +103,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[FichaCliente/Clientes] Error a los {sw.ElapsedMilliseconds} ms: {ex.Message}");
             _loggerEventGrid.Error("Error al consultar listado de clientes", ex);
             throw new ErrorOperacionException("Error al consultar listado de clientes", ex);
         }
@@ -140,7 +134,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 paginaNormalizada.Value,
                 tamanoPaginaNormalizado.Value,
                 cancellationToken);
-            Console.WriteLine($"[FichaCliente/Clientes]   -> ObtenerIdsClientesUnicosVentasCompletadasPaginadoAsync: {sw.ElapsedMilliseconds - t0} ms (ids={idsPagina?.Count ?? 0}, total={totalPagina})");
 
             if (idsPagina == null || idsPagina.Count == 0)
             {
@@ -150,7 +143,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
 
             var t1 = sw.ElapsedMilliseconds;
             var clientesPorIds = await _clienteRepositorio.ObtenerPorIdsConIntervinienteAsync(idsPagina, cancellationToken);
-            Console.WriteLine($"[FichaCliente/Clientes]   -> ObtenerPorIdsConIntervinienteAsync: {sw.ElapsedMilliseconds - t1} ms");
 
             // Mantener el orden de la página de IDs (la BD puede devolver en otro orden)
             var porId = (clientesPorIds ?? new List<Cliente.Dominio.Entidades.Cliente>())
@@ -192,7 +184,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 p,
                 t,
                 cancellationToken);
-            Console.WriteLine($"[FichaCliente/Clientes]   -> ConsultarConIntervinienteAsync: {sw.ElapsedMilliseconds - t0} ms");
             clientes = clientesPaginados ?? new List<Cliente.Dominio.Entidades.Cliente>();
             totalRegistros = total;
         }
@@ -202,7 +193,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             var clientesTodos = await _clienteRepositorio.ConsultarTodosConIntervinienteAsync(
                 filtrosCliente,
                 cancellationToken);
-            Console.WriteLine($"[FichaCliente/Clientes]   -> ConsultarTodosConIntervinienteAsync: {sw.ElapsedMilliseconds - t0} ms");
             clientes = clientesTodos ?? new List<Cliente.Dominio.Entidades.Cliente>();
             totalRegistros = clientes.Count;
         }
@@ -311,7 +301,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             idCompania,
             VentaConsultaHelper.IdsCatEstadoCompletado,
             cancellationToken);
-        Console.WriteLine($"[FichaCliente/Clientes]   -> ObtenerVentasRolMinimoParaClientesAsync: {sw.ElapsedMilliseconds} ms (registros={minimos?.Count ?? 0})");
 
         if (minimos == null || minimos.Count == 0)
         {
@@ -370,7 +359,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             return (idCompania, nombre);
         });
         var resultados = await Task.WhenAll(tareas);
-        Console.WriteLine($"[FichaCliente/Clientes]   -> ObtenerNombresSponsorsAsync ({idsCompanias.Count} compañías): {sw.ElapsedMilliseconds} ms");
         return resultados.ToDictionary(r => r.idCompania, r => r.nombre);
     }
 
@@ -385,7 +373,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             entry.AbsoluteExpirationRelativeToNow = TtlMapaCiudades;
             return await ConstruirMapaCiudadesDesdeCatalogoAsync(cancellationToken);
         }) ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        Console.WriteLine($"[FichaCliente/Clientes]   -> ObtenerMapaCiudadesAsync (total, puede ser cache): {sw.ElapsedMilliseconds} ms");
         return result;
     }
 
@@ -398,7 +385,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         {
             var t0 = Stopwatch.StartNew();
             var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken);
-            Console.WriteLine($"[FichaCliente/Clientes]   -> ObtenerCatalogoCompletoAsync(ciudades): {t0.ElapsedMilliseconds} ms (cache miss)");
             if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
             {
                 return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
