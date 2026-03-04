@@ -23,6 +23,8 @@ internal readonly record struct VentasDesempenoFiltrosConsulta(
 /// </summary>
 internal static class VentasDesempenoSqlBuilder
 {
+    private const string AndClause = " AND ";
+
     /// <summary>
     /// Construye el SQL y la lista de parámetros para la consulta paginada.
     /// </summary>
@@ -199,15 +201,15 @@ DESCRIPCION_JSON
 FROM datos
 WHERE 1=1");
         if (!string.IsNullOrEmpty(filtroSponsor))
-            sbSelect.Append(" AND ").Append(filtroSponsor);
+            sbSelect.Append(AndClause).Append(filtroSponsor);
         if (!string.IsNullOrEmpty(filtroPlan))
-            sbSelect.Append(" AND ").Append(filtroPlan);
+            sbSelect.Append(AndClause).Append(filtroPlan);
         if (!string.IsNullOrEmpty(filtroVendedor))
-            sbSelect.Append(" AND ").Append(filtroVendedor);
+            sbSelect.Append(AndClause).Append(filtroVendedor);
         if (!string.IsNullOrEmpty(filtroProducto))
-            sbSelect.Append(" AND ").Append(filtroProducto);
+            sbSelect.Append(AndClause).Append(filtroProducto);
         if (!string.IsNullOrEmpty(filtroIdJson))
-            sbSelect.Append(" AND (").Append(filtroIdJson).Append(")");
+            sbSelect.Append(AndClause).Append('(').Append(filtroIdJson).Append(')');
 
         sbSelect.Append(@"
 GROUP BY
