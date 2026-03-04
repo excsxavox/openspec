@@ -349,6 +349,11 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             LogWarningServicioNoDisponible(tipoIdentificacion, rpcEx);
             return null;
         }
+        catch (RpcException rpcEx)
+        {
+            LogErrorObtenerCodigo(tipoIdentificacion, rpcEx);
+            return null;
+        }
         catch (JsonException jsonEx)
         {
             LogErrorDeserializacion(tipoIdentificacion, jsonEx);

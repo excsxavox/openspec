@@ -11,33 +11,26 @@ public static class IntervinienteHelper
 {
     /// <summary>
     /// Obtiene los datos de teléfono desde un interviniente.
-    /// Prioriza celular, luego teléfono convencional. El teléfono es opcional para generación de certificado:
-    /// si no tiene ninguno, retorna valores vacíos (cadena vacía y TipoTelefonoId 0).
+    /// Orden: celular → teléfono de casa → teléfono de trabajo (si se proporciona).
     /// </summary>
     /// <param name="interviniente">El interviniente del cual obtener el teléfono</param>
-    /// <returns>Tupla con (Telefono, TipoTelefonoAcronimo, TipoTelefonoId). Valores vacíos si no hay teléfono.</returns>
-    /// <exception cref="InvalidOperationException">Si el interviniente es null</exception>
+    /// <param name="telefonoTrabajo">Opcional. Teléfono de trabajo (Cliente.TelefonoTrabajo) si no hay celular ni casa.</param>
     public static (string Telefono, string TipoTelefonoAcronimo, int TipoTelefonoId) ObtenerDatosTelefono(
-        Interviniente? interviniente)
+        Interviniente? interviniente,
+        string? telefonoTrabajo = null)
     {
         if (interviniente == null)
         {
             throw new InvalidOperationException("No se puede obtener teléfono: el interviniente es null");
         }
 
-        // Priorizar celular sobre teléfono convencional
         if (!string.IsNullOrWhiteSpace(interviniente.Celular))
-        {
             return (interviniente.Celular.Trim(), ValoresAdicionales.Cel, 1);
-        }
-
         if (!string.IsNullOrWhiteSpace(interviniente.Telefono))
-        {
             return (interviniente.Telefono.Trim(), ValoresAdicionales.Tel, 2);
-        }
-
-        // Teléfono opcional: permitir generación de certificado sin teléfono
-        return (string.Empty, string.Empty, 0);
+        if (!string.IsNullOrWhiteSpace(telefonoTrabajo))
+            return (telefonoTrabajo.Trim(), ValoresAdicionales.Tel, 2);
+        return (string.Empty, ValoresAdicionales.Cel, 1);
     }
 
     /// <summary>

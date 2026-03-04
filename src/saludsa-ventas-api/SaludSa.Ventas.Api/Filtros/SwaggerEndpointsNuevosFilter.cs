@@ -8,6 +8,16 @@ namespace SaludSa.Ventas.Api.Filtros;
 /// </summary>
 public class SwaggerEndpointsNuevosFilter : IDocumentFilter
 {
+    private readonly ILogger<SwaggerEndpointsNuevosFilter> _logger;
+
+    /// <summary>
+    /// Inicializa el filtro con el logger para registrar excepciones
+    /// </summary>
+    public SwaggerEndpointsNuevosFilter(ILogger<SwaggerEndpointsNuevosFilter> logger)
+    {
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
     /// <summary>
     /// Lista de patrones de rutas permitidas (solo endpoints nuevos marcados con 🆕 NUEVO)
     /// </summary>
@@ -41,7 +51,7 @@ public class SwaggerEndpointsNuevosFilter : IDocumentFilter
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Error en SwaggerEndpointsNuevosFilter: {ex.Message}");
+            _logger.LogWarning(ex, "Error en SwaggerEndpointsNuevosFilter al filtrar rutas; Swagger continúa sin fallar");
         }
     }
 

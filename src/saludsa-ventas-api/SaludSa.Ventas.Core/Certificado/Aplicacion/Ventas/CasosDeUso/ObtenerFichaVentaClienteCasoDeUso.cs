@@ -237,9 +237,10 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             return null;
         }
 
-        var telefono = !string.IsNullOrWhiteSpace(interviniente.Telefono)
-            ? interviniente.Telefono
-            : interviniente.Celular ?? string.Empty;
+        // Priorizar celular; si está vacío, usar teléfono de casa para enviar a Affinity/ficha
+        var telefono = !string.IsNullOrWhiteSpace(interviniente.Celular)
+            ? interviniente.Celular
+            : interviniente.Telefono ?? string.Empty;
 
         // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
         var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken);

@@ -181,12 +181,21 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     }
 
     [Fact]
-    public void ObtenerDatosTelefonoParaBienes_SinTelefonoNiCelular_DeberiaRetornarValoresVacios()
+    public void ObtenerDatosTelefonoParaBienes_SinTelefonoNiCelular_DeberiaRetornarVacioYTipoPorDefecto()
     {
         var interviniente = CrearIntervinienteConTelefonos(celular: null, telefono: null);
         var (telefono, tipoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(interviniente);
         Assert.Equal(string.Empty, telefono);
-        Assert.Equal(0, tipoId);
+        Assert.Equal(1, tipoId);
+    }
+
+    [Fact]
+    public void ObtenerDatosTelefonoParaBienes_SinCelularNiCasa_ConTelefonoTrabajo_DeberiaRetornarTelefonoTrabajo()
+    {
+        var interviniente = CrearIntervinienteConTelefonos(celular: null, telefono: null);
+        var (telefono, tipoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(interviniente, "0229876543");
+        Assert.Equal("0229876543", telefono);
+        Assert.Equal(2, tipoId);
     }
 
     #endregion
