@@ -89,7 +89,42 @@ public interface IVentaRepositorio
     Task<List<VentaConDocumentoPrincipal>> ConsultarVentasConDocumentoPrincipalAsync(
         ConsultarVentasFiltros filtros,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los IDs de clientes únicos que aparecen como contratante o titular en ventas completadas del sponsor.
+    /// Optimizado: solo proyecta IDs en BD (sin cargar entidades completas). Usar para listado ficha-cliente/clientes.
+    /// </summary>
+    Task<List<Guid>> ObtenerIdsClientesUnicosVentasCompletadasAsync(
+        Guid idSponsor,
+        IEnumerable<string> idsCatEstadoCompletado,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene una página de IDs de clientes únicos (contratante/titular) en ventas completadas del sponsor, con total de registros.
+    /// La paginación se aplica en BD sobre el conjunto de IDs únicos; evita cargar 100k+ IDs en memoria.
+    /// </summary>
+    Task<(List<Guid> Ids, int TotalRegistros)> ObtenerIdsClientesUnicosVentasCompletadasPaginadoAsync(
+        Guid idSponsor,
+        IEnumerable<string> idsCatEstadoCompletado,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene solo IdCliente, IdCompania y flags de rol (Titular/Contratante) para ventas completadas de los clientes indicados.
+    /// Evita cargar entidades Venta completas; usar para listado ficha-cliente/clientes.
+    /// </summary>
+    Task<List<VentaRolMinimo>> ObtenerVentasRolMinimoParaClientesAsync(
+        IEnumerable<Guid> idsClientes,
+        Guid? idCompania,
+        IEnumerable<string> idsCatEstadoCompletado,
+        CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Dato mínimo de venta para determinar rol del cliente (Titular/Contratante) e IdCompania.
+/// </summary>
+public record VentaRolMinimo(Guid IdCliente, Guid IdCompania, bool EsTitular, bool EsContratante);
 
 /// <summary>
 /// Resultado de venta con su documento principal (el más reciente activo).
