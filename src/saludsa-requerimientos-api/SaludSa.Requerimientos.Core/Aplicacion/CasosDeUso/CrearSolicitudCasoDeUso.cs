@@ -2,6 +2,7 @@ using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Requerimientos.Core.Aplicacion.Contratos;
 using SaludSa.Requerimientos.Core.Dominio.Entidades;
+using SaludSa.Requerimientos.Core.Dominio;
 using SaludSa.Requerimientos.Core.Puertos;
 
 namespace SaludSa.Requerimientos.Core.Aplicacion.CasosDeUso;
@@ -86,14 +87,14 @@ public class CrearSolicitudCasoDeUso
             throw new ValidacionDominioException("El IdClientes no puede ser vacío");
         }
 
-        if (string.IsNullOrWhiteSpace(solicitud.IdCatTipoSolicitud))
+        if (solicitud.IdCatTipoSolicitud <= 0)
         {
-            throw new ValidacionDominioException("El IdCatTipoSolicitud es requerido");
+            throw new ValidacionDominioException("El IdCatTipoSolicitud es requerido y debe ser mayor que cero");
         }
 
-        if (string.IsNullOrWhiteSpace(solicitud.IdCatTipoSolicitante))
+        if (solicitud.IdCatTipoSolicitante <= 0)
         {
-            throw new ValidacionDominioException("El IdCatTipoSolicitante es requerido");
+            throw new ValidacionDominioException("El IdCatTipoSolicitante es requerido y debe ser mayor que cero");
         }
 
         // IdCatEstadoSolicitud es opcional: si no se proporciona, se usará PROCESO por defecto
@@ -111,8 +112,7 @@ public class CrearSolicitudCasoDeUso
     /// <exception cref="ValidacionDominioException">Si falta nombre o relación cuando el tipo es "Otro"</exception>
     private static void ValidarSolicitanteTipoOtro(CrearSolicitudSolicitud solicitud)
     {
-        var esTipoOtro = solicitud.IdCatTipoSolicitante.Equals("T_STNTE_OTRO", StringComparison.OrdinalIgnoreCase) ||
-                         solicitud.IdCatTipoSolicitante.Equals("Otro", StringComparison.OrdinalIgnoreCase);
+        var esTipoOtro = solicitud.IdCatTipoSolicitante == (int)IdCatTipoSolicitanteCatalogo.Otro;
 
         if (!esTipoOtro)
         {
@@ -188,8 +188,8 @@ public class CrearSolicitudCasoDeUso
         var datosCreacion = new SolicitudDatosCreacion
         {
             IdClientes = solicitud.IdClientes,
-            IdCatTipoSolicitud = solicitud.IdCatTipoSolicitud,
-            IdCatTipoSolicitante = solicitud.IdCatTipoSolicitante,
+            IdCatTipoSolicitud = solicitud.IdCatTipoSolicitud.ToString(),
+            IdCatTipoSolicitante = solicitud.IdCatTipoSolicitante.ToString(),
             // Si no se proporciona estado, se usará PROCESO por defecto en el constructor
             IdCatEstadoSolicitud = solicitud.IdCatEstadoSolicitud,
             UsuarioAuditoria = usuarioAuditoria,

@@ -17,8 +17,8 @@ public record TelefonoContactoDto(
 /// </summary>
 public record CrearSolicitudSolicitud(
     Guid IdClientes,
-    string IdCatTipoSolicitud,
-    string IdCatTipoSolicitante,
+    int IdCatTipoSolicitud,
+    int IdCatTipoSolicitante,
     string? NombreSolicitante,
     string? RelacionConTitular,
     string? Observacion,
@@ -29,10 +29,10 @@ public record CrearSolicitudSolicitud(
     string? IdEjecutivoCallCenterAffinity,
     int? IdAffinity,
     List<TelefonoContactoDto> TelefonosContacto,
-    // New fields for Affinity API integration
-    string? Identificacion,       // Customer identification number
-    int? ClientId,                // Affinity client ID (from GET products)
-    int? ContractId               // Affinity contract ID (from GET products)
+    string? Identificacion,
+    [property: JsonPropertyName("idCliente")]
+    int? ClientId,
+    int? ContractId
 );
 
 /// <summary>
@@ -165,7 +165,7 @@ public record ObtenerProductosRequerimientoSolicitud(
 );
 
 /// <summary>
-/// DTO que representa un producto de requerimiento
+/// DTO que representa un producto de requerimiento (todos los campos de Affinity)
 /// </summary>
 public record ProductoRequerimientoItemDto(
     string Plan,
@@ -173,7 +173,14 @@ public record ProductoRequerimientoItemDto(
     string StartDate,
     string EndDate,
     int ContractId,
-    string CertificateNumber
+    string CertificateNumber,
+    int ProductId,
+    string ProductName,
+    int ProductGroupId,
+    string ProductGroupName,
+    int PlanId,
+    string PlanName,
+    string StateContractName
 );
 
 #endregion
