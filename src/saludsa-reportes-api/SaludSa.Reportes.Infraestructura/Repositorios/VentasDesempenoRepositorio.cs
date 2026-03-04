@@ -80,16 +80,12 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             var (sqlConteo, parametrosConteo) = VentasDesempenoSqlBuilder.ConstruirConsultaConteo(
                 fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson);
 
-            ImprimirEnviadoAFabric("VentasDesempeno [conteo]", sqlConteo, parametrosConteo);
-
             var totalRegistros = await EjecutarEscalarIntAsync(context, sqlConteo, parametrosConteo, null, cancellationToken);
 
             var offset = (pagina - 1) * tamanoPagina;
             var (sqlDatos, parametrosDatos) = VentasDesempenoSqlBuilder.ConstruirConsultaPaginada(
                 fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson,
                 offset, tamanoPagina);
-
-            ImprimirEnviadoAFabric("VentasDesempeno [datos paginados]", sqlDatos, parametrosDatos);
 
             var filas = await EjecutarReaderVentasDesempenoAsync(context, sqlDatos, parametrosDatos, null, cancellationToken);
 
@@ -134,8 +130,6 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
             var (sql, parametros) = VentasDesempenoSqlBuilder.ConstruirConsultaExportacion(
                 fechaDesde, fechaHastaExclusiva, idsPlan, idsSponsor, idsVendedor, idsProducto, patronesIdJson);
-
-            ImprimirEnviadoAFabric("VentasDesempeno [exportación]", sql, parametros);
 
             var filas = await EjecutarReaderVentasDesempenoAsync(
                 context, sql, parametros, ExportacionCommandTimeoutSegundos, cancellationToken);
@@ -268,19 +262,39 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 IdentificacionVendedor = reader.IsDBNull(ordIdentificacionVendedor) ? null : reader.GetString(ordIdentificacionVendedor),
                 NombreVendedor = reader.IsDBNull(ordNombreVendedor) ? null : reader.GetString(ordNombreVendedor),
                 CargoVendedor = reader.IsDBNull(ordCargoVendedor) ? null : reader.GetString(ordCargoVendedor),
-                TotalVendidas = reader.GetInt32(ordTotalVendidas),
-                TotalCobradas = reader.GetInt32(ordTotalCobradas),
-                TotalNoCobradas = reader.GetInt32(ordTotalNoCobradas),
-                TotalAnuladas = reader.GetInt32(ordTotalAnuladas),
-                TotalMesAnt = reader.GetInt32(ordTotalMesAnt),
-                IdVendedor = reader.IsDBNull(ordIdVendedor) ? null : reader.GetInt32(ordIdVendedor),
-                IdSucursal = reader.IsDBNull(ordIdSucursal) ? null : reader.GetInt32(ordIdSucursal),
+                TotalVendidas = LeerInt32(reader, ordTotalVendidas),
+                TotalCobradas = LeerInt32(reader, ordTotalCobradas),
+                TotalNoCobradas = LeerInt32(reader, ordTotalNoCobradas),
+                TotalAnuladas = LeerInt32(reader, ordTotalAnuladas),
+                TotalMesAnt = LeerInt32(reader, ordTotalMesAnt),
+                IdVendedor = LeerInt32Nullable(reader, ordIdVendedor),
+                IdSucursal = LeerInt32Nullable(reader, ordIdSucursal),
                 IdJson = reader.IsDBNull(ordIdJson) ? null : reader.GetString(ordIdJson),
                 DescripcionJson = reader.IsDBNull(ordDescripcionJson) ? null : reader.GetString(ordDescripcionJson)
             });
         }
 
         return lista;
+    }
+
+    /// <summary>
+    /// Lee un entero de la columna admitiendo Int16 o Int32 (Fabric puede devolver smallint).
+    /// </summary>
+    private static int LeerInt32(DbDataReader reader, int ordinal)
+    {
+        if (reader.IsDBNull(ordinal)) return 0;
+        var value = reader.GetValue(ordinal);
+        return Convert.ToInt32(value);
+    }
+
+    /// <summary>
+    /// Lee un entero nullable de la columna admitiendo Int16 o Int32.
+    /// </summary>
+    private static int? LeerInt32Nullable(DbDataReader reader, int ordinal)
+    {
+        if (reader.IsDBNull(ordinal)) return null;
+        var value = reader.GetValue(ordinal);
+        return Convert.ToInt32(value);
     }
 
     private static void AgregarParametros(DbCommand cmd, object[] parametros)
@@ -293,18 +307,5 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             p.Value = parametros[i] ?? DBNull.Value;
             cmd.Parameters.Add(p);
         }
-    }
-
-    /// <summary>
-    /// Escribe en consola lo que se envía a Fabric: etiqueta, SQL y parámetros (@p0, @p1, ...).
-    /// </summary>
-    private static void ImprimirEnviadoAFabric(string etiqueta, string sql, object[] parametros)
-    {
-        var paramStr = parametros == null || parametros.Length == 0
-            ? "(ninguno)"
-            : string.Join(", ", parametros.Select((p, i) => $"@p{i}={ (p == DBNull.Value ? "NULL" : p) }"));
-        Console.WriteLine($"[Fabric] {etiqueta}");
-        Console.WriteLine($"[Fabric] SQL: {sql}");
-        Console.WriteLine($"[Fabric] Parámetros: {paramStr}");
     }
 }

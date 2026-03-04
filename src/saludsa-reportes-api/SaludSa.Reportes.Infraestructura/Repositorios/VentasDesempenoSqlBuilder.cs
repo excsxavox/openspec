@@ -124,12 +124,7 @@ ORDER BY SUCURSAL, IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, ID_VENDEDOR, ID_SUC
         var filtroProducto = ConstruirFiltroIn("ID_PRODUCTO", idsProducto, parametros, ref idx);
         var filtroIdJson = ConstruirFiltroIdJson(patronesIdJson, parametros, ref idx);
 
-        var andPlan = string.IsNullOrEmpty(filtroPlan) ? "" : " AND " + filtroPlan;
-        var andSponsor = string.IsNullOrEmpty(filtroSponsor) ? "" : " AND " + filtroSponsor;
-        var andVendedor = string.IsNullOrEmpty(filtroVendedor) ? "" : " AND " + filtroVendedor;
-        var andProducto = string.IsNullOrEmpty(filtroProducto) ? "" : " AND " + filtroProducto;
-        var andIdJson = string.IsNullOrEmpty(filtroIdJson) ? "" : " AND " + filtroIdJson;
-
+        // Según temp.sql: en los CTEs solo se filtra por fechas; el resto (sponsor, plan, vendedor, producto, id_json) solo en el WHERE final.
         const string PlanCol = "[PLAN]";
         var sbWith = new StringBuilder();
         sbWith.Append(@"
@@ -137,18 +132,18 @@ WITH
 ejecutivos_agencia AS (
    SELECT DISTINCT ID_VENDEDOR, ID_SUCURSAL FROM sl_rp_vep_ventas_base 
    WHERE ");
-        sbWith.Append(filtroFechasVigencia).Append(andPlan).Append(andSponsor).Append(andVendedor).Append(andProducto).Append(andIdJson).Append(@"
+        sbWith.Append(filtroFechasVigencia).Append(@"
    UNION
    SELECT DISTINCT ID_VENDEDOR, ID_SUCURSAL FROM sl_rp_vep_primer_pago 
-   WHERE ").Append(filtroFechasPrimerPago).Append(andPlan).Append(andSponsor).Append(andVendedor).Append(andProducto).Append(andIdJson).Append(@"
+   WHERE ").Append(filtroFechasPrimerPago).Append(@"
    UNION
    SELECT DISTINCT ID_VENDEDOR, ID_SUCURSAL FROM sl_rp_vep_anuladas 
-   WHERE ").Append(filtroFechasAnulacion).Append(andPlan).Append(andSponsor).Append(andVendedor).Append(andProducto).Append(andIdJson).Append(@"
+   WHERE ").Append(filtroFechasAnulacion).Append(@"
 ),
 ventas AS (
    SELECT ID_VENDEDOR, ID_SUCURSAL, COUNT(*) AS TOTAL_VENDIDAS
    FROM sl_rp_vep_ventas_base
-   WHERE ").Append(filtroFechasVigencia).Append(andPlan).Append(andSponsor).Append(andVendedor).Append(andProducto).Append(andIdJson).Append(@"
+   WHERE ").Append(filtroFechasVigencia).Append(@"
    GROUP BY ID_VENDEDOR, ID_SUCURSAL
 ),
 cobros AS (
@@ -157,14 +152,13 @@ cobros AS (
    COUNT(CASE WHEN p.ANIO_PRIMER_PAGO != YEAR(v.FECHA_VIGENCIA) OR p.MES_PRIMER_PAGO != MONTH(v.FECHA_VIGENCIA) THEN 1 END) AS COBROS_MES_ANT
    FROM sl_rp_vep_primer_pago p
    INNER JOIN sl_rp_vep_ventas_base v ON p.ID_CLIENTE_PLAN_PRODUCTO=v.ID_CLIENTE_PLAN_PRODUCTO
-   AND ").Append("((v.FECHA_VIGENCIA >= @p" + indiceInicial + " OR @p" + indiceInicial + " IS NULL) AND v.FECHA_VIGENCIA < @p" + (indiceInicial + 1) + ")").Append(andPlan.Replace("ID_PLAN", "v.ID_PLAN")).Append(andSponsor.Replace("ID_SPONSOR", "v.ID_SPONSOR")).Append(andVendedor.Replace("ID_VENDEDOR", "v.ID_VENDEDOR")).Append(andProducto.Replace("ID_PRODUCTO", "v.ID_PRODUCTO")).Append(andIdJson.Replace("ID_JSON", "v.ID_JSON")).Append(@"
-   WHERE ").Append(filtroFechasPrimerPago.Replace("FECHA_PRIMER_PAGO", "p.FECHA_PRIMER_PAGO")).Append(andPlan.Replace("ID_PLAN", "p.ID_PLAN")).Append(andSponsor.Replace("ID_SPONSOR", "p.ID_SPONSOR")).Append(andVendedor.Replace("ID_VENDEDOR", "p.ID_VENDEDOR")).Append(andProducto.Replace("ID_PRODUCTO", "p.ID_PRODUCTO")).Append(andIdJson.Replace("ID_JSON", "p.ID_JSON")).Append(@"
+   WHERE ").Append(filtroFechasPrimerPago.Replace("FECHA_PRIMER_PAGO", "p.FECHA_PRIMER_PAGO")).Append(@"
    GROUP BY p.ID_VENDEDOR, p.ID_SUCURSAL
 ),
 anuladas AS (
    SELECT ID_VENDEDOR, ID_SUCURSAL, COUNT(*) AS ANULADAS
    FROM sl_rp_vep_anuladas
-   WHERE ").Append(filtroFechasAnulacion).Append(andPlan).Append(andSponsor).Append(andVendedor).Append(andProducto).Append(andIdJson).Append(@"
+   WHERE ").Append(filtroFechasAnulacion).Append(@"
    GROUP BY ID_VENDEDOR, ID_SUCURSAL
 ),
 base AS (
@@ -197,7 +191,6 @@ detalle AS (
    MAX(v_aux.DESCRIPCION_JSON) AS DESCRIPCION_JSON
    FROM base b
    LEFT JOIN sl_rp_vep_ventas_base v_aux ON b.ID_VENDEDOR=v_aux.ID_VENDEDOR AND b.ID_SUCURSAL=v_aux.ID_SUCURSAL
-   AND ").Append("((v_aux.FECHA_VIGENCIA >= @p" + indiceInicial + " OR @p" + indiceInicial + " IS NULL) AND v_aux.FECHA_VIGENCIA < @p" + (indiceInicial + 1) + ")").Append(andPlan.Replace("ID_PLAN", "v_aux.ID_PLAN")).Append(andSponsor.Replace("ID_SPONSOR", "v_aux.ID_SPONSOR")).Append(andVendedor.Replace("ID_VENDEDOR", "v_aux.ID_VENDEDOR")).Append(andProducto.Replace("ID_PRODUCTO", "v_aux.ID_PRODUCTO")).Append(andIdJson.Replace("ID_JSON", "v_aux.ID_JSON")).Append(@"
    GROUP BY b.ID_VENDEDOR, b.ID_SUCURSAL, b.TOTAL_VENDIDAS, b.COBROS_MISMO_MES, b.COBROS_MES_ANT, b.ANULADAS, b.NO_COBRADOS,
    v_aux.ID_PLAN, v_aux.").Append(PlanCol).Append(@", v_aux.ID_GRUPO_PRODUCTO, v_aux.GRUPO_PRODUCTO, v_aux.ID_PRODUCTO, v_aux.PRODUCTO
 ),
@@ -205,7 +198,7 @@ datos AS (
    SELECT 
    ID_VENDEDOR, ID_SUCURSAL, TOTAL_VENDIDAS, COBROS_MISMO_MES, NO_COBRADOS, ANULADAS, COBROS_MES_ANT,
    NOMBRE_VENDEDOR, SUCURSAL, IDENTIFICACION_VENDEDOR, CARGO_VENDEDOR,
-   ID_SPONSOR, ID_PLAN, ").Append(PlanCol).Append(@" AS PLAN, ID_GRUPO_PRODUCTO, GRUPO_PRODUCTO, ID_PRODUCTO, PRODUCTO, ID_JSON, DESCRIPCION_JSON
+   ID_SPONSOR, ID_PLAN, ").Append(PlanCol).Append(@" AS [PLAN], ID_GRUPO_PRODUCTO, GRUPO_PRODUCTO, ID_PRODUCTO, PRODUCTO, ID_JSON, DESCRIPCION_JSON
    FROM detalle
 )
 ");
@@ -231,8 +224,14 @@ FROM datos
 WHERE 1=1");
         if (!string.IsNullOrEmpty(filtroSponsor))
             sbSelect.Append(" AND ").Append(filtroSponsor);
+        if (!string.IsNullOrEmpty(filtroPlan))
+            sbSelect.Append(" AND ").Append(filtroPlan);
+        if (!string.IsNullOrEmpty(filtroVendedor))
+            sbSelect.Append(" AND ").Append(filtroVendedor);
         if (!string.IsNullOrEmpty(filtroProducto))
             sbSelect.Append(" AND ").Append(filtroProducto);
+        if (!string.IsNullOrEmpty(filtroIdJson))
+            sbSelect.Append(" AND (").Append(filtroIdJson).Append(")");
 
         sbSelect.Append(@"
 GROUP BY
