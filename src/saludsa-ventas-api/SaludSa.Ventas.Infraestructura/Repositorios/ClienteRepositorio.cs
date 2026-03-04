@@ -582,7 +582,6 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         string textoBusquedaLower)
     {
-        var textoLower = textoBusqueda.ToLowerInvariant();
         return query.Where(c =>
             (c.Interviniente != null &&
              c.Interviniente.NumeroIdentificacion != null &&
@@ -603,7 +602,6 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         string textoBusquedaLower)
     {
-        var textoLower = textoBusqueda.ToLowerInvariant();
         return query.Where(c => c.Interviniente != null &&
             (
                 (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToLower().Contains(textoBusquedaLower)) ||
