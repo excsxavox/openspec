@@ -362,6 +362,10 @@ public class ExportService : IExportService
         // Zonificación: SIEMPRE resolver desde IDs (filtros) vía Usuarios gRPC para mostrar Región, Zona, Agencia, etc. con nombres
         var filtrosConClaves = ExtraerFiltrosZonificacionConClaves(filtros);
         var filtrosZonificacion = await ResolverFiltrosZonificacionAsync(filtrosConClaves, seleccionadoTodos, cancellationToken);
+        var listaFiltrosZonificacion = filtrosZonificacion.ToList();
+
+        // Extraer "perfiles" y agregarlo justo antes de la zonificación
+        AgregarFiltroPerfilesAZonificacion(filtros, seleccionadoTodos, listaFiltrosZonificacion);
 
         // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres (solo si no es "Todos")
         if (!EsTodos(grupoProductos))
@@ -388,7 +392,7 @@ public class ExportService : IExportService
             plan = null;
         }
 
-        return (grupoProductos, productos, plan, filtrosZonificacion);
+        return (grupoProductos, productos, plan, listaFiltrosZonificacion.AsReadOnly());
     }
 
     /// <summary>
@@ -429,6 +433,38 @@ public class ExportService : IExportService
                 return (x.Etiqueta, valor);
             })
             .ToList();
+    }
+
+    /// <summary>
+    /// Extrae el filtro de perfiles y lo agrega a la lista de zonificación, para que se muestre en cabecera del Excel.
+    /// </summary>
+    private static void AgregarFiltroPerfilesAZonificacion(
+        System.Text.Json.JsonElement filtros,
+        HashSet<string> seleccionadoTodos,
+        List<(string Etiqueta, string Valor)> listaFiltrosZonificacion)
+    {
+        string? perfiles = null;
+        if (filtros.TryGetProperty("filtrosNombres", out var fnPerfiles) &&
+            fnPerfiles.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            fnPerfiles.TryGetProperty("perfiles", out var pfn) &&
+            pfn.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            perfiles = NormalizarValorFiltro(pfn);
+        }
+        else if (filtros.TryGetProperty("perfiles", out var pel) && pel.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            perfiles = NormalizarValorFiltro(pel);
+        }
+
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, "perfiles"))
+        {
+            perfiles = ValorFiltroTodos;
+        }
+
+        if (perfiles != null)
+        {
+            listaFiltrosZonificacion.Insert(0, ("Perfil", perfiles));
+        }
     }
 
     /// <summary>
