@@ -21,9 +21,10 @@ public class PreparacionDatosContactoServicio : IPreparacionDatosContactoServici
         Interviniente intervinienteTitular,
         Interviniente? intervinienteFacturacion,
         Guid idClienteTipoTitular,
+        string? telefonoTrabajo = null,
         CancellationToken cancellationToken = default)
     {
-        var (telefono, tipoTelefonoAcronimo, _) = IntervinienteHelper.ObtenerDatosTelefono(intervinienteTitular);
+        var (telefono, tipoTelefonoAcronimo, _) = IntervinienteHelper.ObtenerDatosTelefono(intervinienteTitular, telefonoTrabajo);
         
         var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
         if (string.IsNullOrWhiteSpace(email))

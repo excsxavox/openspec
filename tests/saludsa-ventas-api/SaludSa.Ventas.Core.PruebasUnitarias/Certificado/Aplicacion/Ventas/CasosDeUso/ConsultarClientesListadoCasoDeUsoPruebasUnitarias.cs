@@ -6,6 +6,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using ClienteEntidad = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
@@ -303,7 +304,9 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     }
 
     /// <summary>
-    /// Verifica que filtre por IdSponsor cuando se proporciona
+    /// Verifica que filtre por IdSponsor cuando se proporciona.
+    /// Con IdSponsor: primero se obtienen ventas completadas del sponsor, se extraen IDs de cliente (contratante/titular)
+    /// y solo entre esos clientes se aplica el listado.
     /// </summary>
     [Fact]
     public async Task EjecutarAsync_ConIdSponsor_DeberiaFiltrar()
@@ -315,9 +318,13 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idSponsorBuscado, "CEDULA", "1234567890", "Juan", "Pérez");
         var clienteConSponsor = CrearCliente(Guid.NewGuid(), intervinienteConSponsor.IdIntervinientes, intervinienteConSponsor);
 
-        var intervinienteSinSponsor = CrearInterviniente(
-            Guid.NewGuid(), idSponsorOtro, "CEDULA", "9876543210", "Ana", "Ruiz");
-        var clienteSinSponsor = CrearCliente(Guid.NewGuid(), intervinienteSinSponsor.IdIntervinientes, intervinienteSinSponsor);
+        var ventaCompletadaSponsor = new Venta
+        {
+            IdVentas = Guid.NewGuid(),
+            IdCompania = idSponsorBuscado,
+            IdClienteTipoContratante = clienteConSponsor.IdClientes,
+            IdClienteTipoTitular = Guid.NewGuid()
+        };
 
         var request = new ConsultarClientesListadoRequest
         {
@@ -326,19 +333,27 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             IdSponsor = idSponsorBuscado
         };
 
-        _mockClienteRepositorio
-            .Setup(r => r.ConsultarConIntervinienteAsync(
-                It.IsAny<ConsultarClientesFiltros>(),
-                It.IsAny<int>(),
-                It.IsAny<int>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync((new List<ClienteEntidad> { clienteConSponsor, clienteSinSponsor }, 2));
-
         _mockVentaRepositorio
             .Setup(r => r.ConsultarTodosAsync(
-                It.IsAny<ConsultarVentasFiltros>(),
+                It.Is<ConsultarVentasFiltros>(f => f.IdCompania == idSponsorBuscado && f.IdsCatEstado != null),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .ReturnsAsync(new List<Venta> { ventaCompletadaSponsor });
+
+        _mockClienteRepositorio
+            .Setup(r => r.ConsultarConIntervinienteAsync(
+                It.Is<ConsultarClientesFiltros>(f => f.IdsClientes != null && f.IdsClientes.Contains(clienteConSponsor.IdClientes)),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<ClienteEntidad> { clienteConSponsor }, 1));
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
+            .ReturnsAsync((CatalogoCompleto?)null);
+
+        _mockServicioCompania
+            .Setup(s => s.ObtenerNombreCompaniaAsync(idSponsorBuscado, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Resultado<string?>.Exito("Sponsor Test"));
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
