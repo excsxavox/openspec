@@ -176,7 +176,7 @@
           "show": true,
           "label": "Nombre del conjunto",
           "labelColor": "primary",
-          "required": true,
+          "required": false,
           "readonly": false,
           "validators": {}
         },
@@ -195,7 +195,7 @@
                 "show": true,
                 "label": "Número de manzana",
                 "labelColor": "primary",
-                "required": true,
+                "required": false,
                 "readonly": false,
                 "validators": { "maxLength": 10 }
               },
@@ -205,7 +205,7 @@
                 "show": true,
                 "label": "Número de casa",
                 "labelColor": "primary",
-                "required": true,
+                "required": false,
                 "readonly": false,
                 "validators": { "maxLength": 10 }
               }
