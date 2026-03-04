@@ -5,6 +5,8 @@ using Entidades = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
+#pragma warning disable CA1862, CA1310 // Contains(string) sin StringComparison - se ignora por decisión del equipo; comparaciones usan ToLower() en búsqueda
+
 namespace SaludSa.Ventas.Infraestructura.Repositorios;
 
 /// <summary>
@@ -637,3 +639,5 @@ public class ClienteRepositorio : IClienteRepositorio
         return query.Where(c => idsClientesEnVentas.Contains(c.IdClientes));
     }
 }
+
+#pragma warning restore CA1862, CA1310
