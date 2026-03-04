@@ -1118,6 +1118,149 @@ public record ReporteCuotasCobradasMetadataDto(
 
 #endregion
 
+#region DTOs para Reporte de Detalle de Pagos
+
+/// <summary>
+/// Request para consultar el Reporte de Detalle de Pagos.
+/// </summary>
+/// <param name="FechaHasta">Fecha hasta (obligatoria). Filtro por FECHA_EFECTIVA_PAGO.</param>
+/// <param name="FechaDesde">Fecha desde (opcional). Si no se envía, no se aplica filtro desde.</param>
+public record ReporteDetallePagosConsultaRequest(
+    string FechaHasta,
+    string? FechaDesde = null
+);
+
+/// <summary>
+/// Request para exportar el Reporte de Detalle de Pagos.
+/// </summary>
+public record ReporteDetallePagosExportarRequest(
+    string FechaHasta,
+    string? FechaDesde = null
+);
+
+/// <summary>
+/// Item individual del Reporte de Detalle de Pagos (tabla sl_rp_detalle_pagos).
+/// </summary>
+public class ReporteDetallePagosItemDto
+{
+    [property: ExcelColumn(Name = "ID_PAGO_CUOTA", Order = 1)]
+    public int? IdPagoCuota { get; set; }
+
+    [property: ExcelColumn(Name = "ID_CLIENTE_PLAN_PRODUCTO", Order = 2)]
+    public int? IdClientePlanProducto { get; set; }
+
+    [property: ExcelColumn(Name = "NUMERO_CERTIFICADO", Order = 3)]
+    public string? NumeroCertificado { get; set; }
+
+    [property: ExcelColumn(Name = "NUMERO_IDENTIFICACION", Order = 4)]
+    public string? NumeroIdentificacion { get; set; }
+
+    [property: ExcelColumn(Name = "NOMBRES_TITULAR", Order = 5)]
+    public string? NombresTitular { get; set; }
+
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 6)]
+    public string? Producto { get; set; }
+
+    [property: ExcelColumn(Name = "PLAN", Order = 7)]
+    public string? Plan { get; set; }
+
+    [property: ExcelColumn(Name = "PRIMA_TOTAL", Order = 8)]
+    public decimal? PrimaTotal { get; set; }
+
+    [property: ExcelColumn(Name = "PRIMA_NETA", Order = 9)]
+    public decimal? PrimaNeta { get; set; }
+
+    [property: ExcelColumn(Name = "FECHA_EFECTIVA_PAGO", Order = 10)]
+    public string? FechaEfectivaPago { get; set; }
+
+    [property: ExcelColumn(Name = "FECHA_A_PAGAR", Order = 11)]
+    public string? FechaAPagar { get; set; }
+
+    [property: ExcelColumn(Name = "SPONSOR", Order = 12)]
+    public string? Sponsor { get; set; }
+
+    [property: ExcelColumn(Name = "PERIODO", Order = 13)]
+    public int? Periodo { get; set; }
+
+    [property: ExcelColumn(Name = "ANIO_PAGO", Order = 14)]
+    public int? AnioPago { get; set; }
+
+    [property: ExcelColumn(Name = "MES_PAGO", Order = 15)]
+    public int? MesPago { get; set; }
+
+    public int? IdPlanProducto { get; set; }
+    public int? IdProducto { get; set; }
+    public short? IdSponsor { get; set; }
+    public string? NumeroPoliza { get; set; }
+    public string? TipoIdentificacion { get; set; }
+    public string? TipoCuenta { get; set; }
+    public decimal? CobroTarjeta { get; set; }
+    public string? IdJson { get; set; }
+    public string? FechaAnioMes { get; set; }
+    public string? FechaCarga { get; set; }
+    public string? Sponsor2 { get; set; }
+    public short? IdSucursal { get; set; }
+    public string? FechaCobertura { get; set; }
+    public string? FechaRealPrimerPago { get; set; }
+    public string? FechaProceso { get; set; }
+    public short? IdGrupoProducto { get; set; }
+    public string? GrupoProducto { get; set; }
+    public decimal? ImpuestoRetenido { get; set; }
+    public short? IdEstadoDePago { get; set; }
+}
+
+/// <summary>
+/// Totales agregados del Reporte de Detalle de Pagos (respuesta del endpoint de totales).
+/// </summary>
+public class ReporteDetallePagosTotalesDto
+{
+    /// <summary>Total de registros (filas del detalle).</summary>
+    public int TotalRegistros { get; set; }
+
+    /// <summary>Cantidad de cobros en el período.</summary>
+    public int TotalCobrosPeriodoCantidad { get; set; }
+
+    /// <summary>Valor total de cobros en el período.</summary>
+    public decimal TotalCobrosPeriodoValor { get; set; }
+
+    /// <summary>Cantidad de cobros por cuentas.</summary>
+    public int TotalCobrosCuentasCantidad { get; set; }
+
+    /// <summary>Valor total de cobros por cuentas.</summary>
+    public decimal TotalCobrosCuentasValor { get; set; }
+
+    /// <summary>Cantidad de cobros por tarjetas.</summary>
+    public int TotalCobrosTarjetasCantidad { get; set; }
+
+    /// <summary>Valor total de cobros por tarjetas.</summary>
+    public decimal TotalCobrosTarjetasValor { get; set; }
+
+    /// <summary>Cantidad de registros con impuesto (informativo).</summary>
+    public int TotalImpuestosCantidad { get; set; }
+
+    /// <summary>Valor total de impuestos retenidos.</summary>
+    public decimal TotalImpuestosValor { get; set; }
+
+    /// <summary>Prima total por tarjetas (suma de COBRO_TARJETA).</summary>
+    public decimal PrimaTotalTarjetasValor { get; set; }
+
+    /// <summary>Cantidad de devoluciones (reservado para uso futuro).</summary>
+    public int TotalDevolucionesCantidad { get; set; }
+
+    /// <summary>Valor total de devoluciones (reservado para uso futuro).</summary>
+    public decimal TotalDevolucionesValor { get; set; }
+}
+
+/// <summary>
+/// Respuesta paginada del Reporte de Detalle de Pagos.
+/// </summary>
+public record ReporteDetallePagosConsultaResponse(
+    List<ReporteDetallePagosItemDto> Datos,
+    PaginacionDto Paginado
+);
+
+#endregion
+
 #region DTOs para Reporte de Alertas
 
 /// <summary>
@@ -1551,12 +1694,23 @@ public record ReporteMovimientoAgenciasConsultaRequest(
 /// </summary>
 public class ReporteMovimientoAgenciasItemDto
 {
+    [ExcelColumn(Name = "PERFIL", Order = 1)]
     public string? Perfil { get; set; }
+
+    [ExcelColumn(Name = "IDENTIFICACION VENDEDOR", Order = 2)]
     public string? IdentificacionVendedor { get; set; }
+
+    [ExcelColumn(Name = "NOMBRE EJECUTIVO", Order = 3)]
     public string? NombreVendedor { get; set; }
+
+    [ExcelColumn(Name = "SUCURSAL", Order = 4)]
     public string? Sucursal { get; set; }
+
+    [ExcelColumn(Name = "DIAS EN SUCURSAL", Order = 5)]
     public string? DiasEnSucursal { get; set; }  // Formato: "20 DÍAS"
-    public string? FechasEnSucursal { get; set; } // Formato: "Del: 01/12/2025 al: 20/12/2025"
+
+    [ExcelColumn(Name = "FECHAS DE SUCURSAL", Order = 6)] // Formato: "Del: 01/12/2025 al: 20/12/2025"
+    public string? FechasEnSucursal { get; set; }
 
     /// <summary>
     /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON

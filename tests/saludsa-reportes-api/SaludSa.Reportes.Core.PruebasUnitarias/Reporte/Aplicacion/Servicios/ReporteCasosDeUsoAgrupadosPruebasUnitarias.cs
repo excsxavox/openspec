@@ -217,14 +217,37 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
     {
         var mockTotales = new Mock<ConsultarTotalesCasoDeUso>(new Mock<ITotalRepositorio>().Object, new Mock<ILoggerPort>().Object);
         var mockCancelaciones = new Mock<ConsultarCancelacionesCasoDeUso>(new Mock<ICancelacionRepositorio>().Object, new Mock<ILoggerPort>().Object);
+        var mockDetallePagos = new Mock<ConsultarDetallePagosCasoDeUso>(new Mock<IDetallePagosRepositorio>().Object, new Mock<ILoggerPort>().Object);
+        var mockTotalesDetallePagos = new Mock<ConsultarTotalesDetallePagosCasoDeUso>(new Mock<IDetallePagosRepositorio>().Object, new Mock<ILoggerPort>().Object);
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ReporteCasosDeUsoVentas(
                 null!,
                 mockTotales.Object,
-                mockCancelaciones.Object));
+                mockCancelaciones.Object,
+                mockDetallePagos.Object,
+                mockTotalesDetallePagos.Object));
 
         Assert.Equal("consultarVentas", ex.ParamName);
+    }
+
+    [Fact]
+    public void ReporteCasosDeUsoVentas_ConConsultarTotalesDetallePagosNull_DeberiaLanzarArgumentNullException()
+    {
+        var mockVentas = new Mock<ConsultarVentasCasoDeUso>(new Mock<IVentaRepositorio>().Object);
+        var mockTotales = new Mock<ConsultarTotalesCasoDeUso>(new Mock<ITotalRepositorio>().Object, new Mock<ILoggerPort>().Object);
+        var mockCancelaciones = new Mock<ConsultarCancelacionesCasoDeUso>(new Mock<ICancelacionRepositorio>().Object, new Mock<ILoggerPort>().Object);
+        var mockDetallePagos = new Mock<ConsultarDetallePagosCasoDeUso>(new Mock<IDetallePagosRepositorio>().Object, new Mock<ILoggerPort>().Object);
+
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ReporteCasosDeUsoVentas(
+                mockVentas.Object,
+                mockTotales.Object,
+                mockCancelaciones.Object,
+                mockDetallePagos.Object,
+                null!));
+
+        Assert.Equal("consultarTotalesDetallePagos", ex.ParamName);
     }
 
     [Fact]
@@ -268,7 +291,9 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
         var mockVentas = new Mock<ConsultarVentasCasoDeUso>(new Mock<IVentaRepositorio>().Object);
         var mockTotales = new Mock<ConsultarTotalesCasoDeUso>(new Mock<ITotalRepositorio>().Object, new Mock<ILoggerPort>().Object);
         var mockCancelaciones = new Mock<ConsultarCancelacionesCasoDeUso>(new Mock<ICancelacionRepositorio>().Object, new Mock<ILoggerPort>().Object);
-        return new ReporteCasosDeUsoVentas(mockVentas.Object, mockTotales.Object, mockCancelaciones.Object);
+        var mockDetallePagos = new Mock<ConsultarDetallePagosCasoDeUso>(new Mock<IDetallePagosRepositorio>().Object, new Mock<ILoggerPort>().Object);
+        var mockTotalesDetallePagos = new Mock<ConsultarTotalesDetallePagosCasoDeUso>(new Mock<IDetallePagosRepositorio>().Object, new Mock<ILoggerPort>().Object);
+        return new ReporteCasosDeUsoVentas(mockVentas.Object, mockTotales.Object, mockCancelaciones.Object, mockDetallePagos.Object, mockTotalesDetallePagos.Object);
     }
 
     private static ReporteCasosDeUsoDesempeno CrearMockDesempeno()
