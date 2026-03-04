@@ -1,6 +1,33 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
+
+/// <summary>
+/// Convierte valores JSON numéricos (int, long o double) a int para compatibilidad con APIs que devuelven contract_id como decimal.
+/// </summary>
+internal sealed class IntDesdeNumeroJsonConverter : JsonConverter<int>
+{
+    /// <inheritdoc />
+    public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Number)
+        {
+            if (reader.TryGetInt32(out var i))
+                return i;
+            if (reader.TryGetInt64(out var l))
+                return (int)l;
+            if (reader.TryGetDouble(out var d))
+                return (int)d;
+        }
+
+        throw new JsonException($"Se esperaba un número para contract_id, se obtuvo {reader.TokenType}.");
+    }
+
+    /// <inheritdoc />
+    public override void Write(Utf8JsonWriter writer, int value, JsonSerializerOptions options) =>
+        writer.WriteNumberValue(value);
+}
 
 /// <summary>
 /// Estructura de respuesta de CustomerSupport getAssistanceServicesByClientCompany.
@@ -44,8 +71,9 @@ public record ServiciosAsistenciaData
 /// </summary>
 public record AssistancesListItem
 {
-    /// <summary>ID del contrato</summary>
+    /// <summary>ID del contrato (la API externa puede devolverlo como número decimal, ej. 877595.0)</summary>
     [JsonPropertyName("contract_id")]
+    [JsonConverter(typeof(IntDesdeNumeroJsonConverter))]
     public int ContractId { get; init; }
 
     /// <summary>Nombre del sponsor</summary>
