@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
 using SaludSa.Compartido.Dominio.Excepciones;
@@ -56,10 +55,8 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken = default)
     {
-        var sw = Stopwatch.StartNew();
         try
         {
-
             // Obtener clientes con intervinientes incluidos en una sola consulta
             var (clientes, totalRegistros, intervinientesDict, paginaNormalizada, tamanoPaginaNormalizado) = await ObtenerClientesConIntervinientesAsync(request, cancellationToken);
 
@@ -77,14 +74,12 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             var idsClientes = clientes.Select(c => c.IdClientes).ToList();
             var (rolPorCliente, idsCompaniasUnicos) = await ObtenerRolYCompaniasPorClientesAsync(idsClientes, request.IdSponsor, cancellationToken);
 
-            var t0 = sw.ElapsedMilliseconds;
             var tareaNombresSponsors = ObtenerNombresSponsorsAsync(idsCompaniasUnicos, cancellationToken);
             var tareaMapaCiudades = ObtenerMapaCiudadesAsync(cancellationToken);
             await Task.WhenAll(tareaNombresSponsors, tareaMapaCiudades);
             var nombresSponsorsDict = await tareaNombresSponsors;
             var mapaCiudades = await tareaMapaCiudades;
 
-            var t1 = sw.ElapsedMilliseconds;
             var clientesListado = await ConstruirClientesListadoAsync(
                 clientes,
                 intervinientesDict,
@@ -117,7 +112,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken)
     {
-        var sw = Stopwatch.StartNew();
         int? paginaNormalizada = request.Pagina.HasValue ? Math.Max(1, request.Pagina.Value) : null;
         int? tamanoPaginaNormalizado = request.TamanoPagina.HasValue ? Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000)) : null;
 
@@ -127,7 +121,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             && paginaNormalizada.HasValue
             && tamanoPaginaNormalizado.HasValue)
         {
-            var t0 = sw.ElapsedMilliseconds;
             var (idsPagina, totalPagina) = await _ventaRepositorio.ObtenerIdsClientesUnicosVentasCompletadasPaginadoAsync(
                 request.IdSponsor.Value,
                 VentaConsultaHelper.IdsCatEstadoCompletado,
@@ -141,7 +134,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 return (vacio, totalPagina, new Dictionary<Guid, Interviniente>(), paginaNormalizada, tamanoPaginaNormalizado);
             }
 
-            var t1 = sw.ElapsedMilliseconds;
             var clientesPorIds = await _clienteRepositorio.ObtenerPorIdsConIntervinienteAsync(idsPagina, cancellationToken);
 
             // Mantener el orden de la página de IDs (la BD puede devolver en otro orden)
@@ -178,7 +170,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             var t = Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000));
             paginaNormalizada = p;
             tamanoPaginaNormalizado = t;
-            var t0 = sw.ElapsedMilliseconds;
             var (clientesPaginados, total) = await _clienteRepositorio.ConsultarConIntervinienteAsync(
                 filtrosCliente,
                 p,
@@ -189,7 +180,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         }
         else
         {
-            var t0 = sw.ElapsedMilliseconds;
             var clientesTodos = await _clienteRepositorio.ConsultarTodosConIntervinienteAsync(
                 filtrosCliente,
                 cancellationToken);
@@ -295,7 +285,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         var rolPorCliente = new Dictionary<Guid, string>();
         var idsCompaniasUnicos = new List<Guid>();
 
-        var sw = Stopwatch.StartNew();
         var minimos = await _ventaRepositorio.ObtenerVentasRolMinimoParaClientesAsync(
             idsClientes,
             idCompania,
@@ -352,7 +341,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         {
             return new Dictionary<Guid, string>();
         }
-        var sw = Stopwatch.StartNew();
         var tareas = idsCompanias.Select(async idCompania =>
         {
             var nombre = await ObtenerNombreSponsorPorCompaniaAsync(idCompania, cancellationToken);
@@ -367,7 +355,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     /// </summary>
     private async Task<IReadOnlyDictionary<string, string>> ObtenerMapaCiudadesAsync(CancellationToken cancellationToken)
     {
-        var sw = Stopwatch.StartNew();
         var result = await _cache.GetOrCreateAsync(ClaveCacheMapaCiudades, async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = TtlMapaCiudades;
@@ -383,7 +370,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     {
         try
         {
-            var t0 = Stopwatch.StartNew();
             var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken);
             if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
             {
