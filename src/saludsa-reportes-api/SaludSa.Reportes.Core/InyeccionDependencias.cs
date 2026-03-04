@@ -30,7 +30,10 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarSiniestrosCasoDeUso>();
         services.AddScoped<ConsultarDigitalizacionCasoDeUso>();
         services.AddScoped<ConsultarRequerimientosCasoDeUso>();
-        
+        services.AddScoped<ConsultarLiquidacionResumenCasoDeUso>();
+        services.AddScoped<ConsultarLiquidacionMensualProductoCasoDeUso>();
+        services.AddScoped<ConsultarLiquidacionDistribucionPrimasCasoDeUso>();
+
         // Registrar servicios de agrupación de casos de uso (reduce parámetros del constructor)
         services.AddScoped<ReporteCasosDeUsoVentas>();
         services.AddScoped<ReporteCasosDeUsoDesempeno>();
@@ -40,7 +43,10 @@ public static class InyeccionDependencias
         services.AddScoped<ReporteCasosDeUsoSiniestros>();
         services.AddScoped<ReporteCasosDeUsoDigitalizacion>();
         services.AddScoped<ReporteCasosDeUsoRequerimientos>();
-        
+        services.AddScoped<ReporteCasosDeUsoLiquidacionResumen>();
+        services.AddScoped<ReporteCasosDeUsoLiquidacionMensualProducto>();
+        services.AddScoped<ReporteCasosDeUsoLiquidacionDistribucionPrimas>();
+
         // Registrar grupos de casos de uso (reduce parámetros del constructor principal)
         services.AddScoped<ReporteCasosDeUsoOperativos>();
         services.AddScoped<ReporteCasosDeUsoAdministrativos>();
@@ -69,7 +75,10 @@ public static class InyeccionDependencias
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteSiniestrosExportarRequest, Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto>, ReporteSiniestrosDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDigitalizacionExportarRequest, Reportes.Aplicacion.DTOs.ReporteDigitalizacionItemDto>, ReporteDigitalizacionDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteRequerimientosExportarRequest, Reportes.Aplicacion.DTOs.ReporteRequerimientosItemDto>, ReporteRequerimientosDataProvider>();
-        
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteLiquidacionResumenExportarRequest, Reportes.Aplicacion.DTOs.ReporteLiquidacionResumenItemDto>, ReporteLiquidacionResumenDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteLiquidacionMensualProductoExportarRequest, Reportes.Aplicacion.DTOs.ReporteLiquidacionMensualProductoItemDto>, ReporteLiquidacionMensualProductoDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteLiquidacionDistribucionPrimasExportarRequest, Reportes.Aplicacion.DTOs.ReporteLiquidacionDistribucionPrimasItemDto>, ReporteLiquidacionDistribucionPrimasDataProvider>();
+
         return services;
     }
 }

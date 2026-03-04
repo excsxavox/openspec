@@ -160,26 +160,25 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
         DateTime? fechaHastaFiltro = null,
         CancellationToken cancellationToken = default)
     {
-        if (_asignadorSecuencial == null)
-        {
-            throw new InvalidOperationException(
-                "No se puede generar el nombre de archivo: el asignador de secuencial no está configurado. " +
-                "Configure la conexión ReportesDescargasDatabase en appsettings.");
-        }
-
         var sponsor = SanitizarParaNombreArchivo(string.IsNullOrWhiteSpace(nombreSponsor) ? NombreSponsorPorDefecto : nombreSponsor);
         var usuario = ObtenerUsuarioSanitizado();
         var fecha = DateTime.UtcNow.ToString("yyyyMMdd");
 
-        var secuencial = await _asignadorSecuencial.ObtenerSiguienteSecuencialAsync(
-            nombreTipoReporte,
-            usuario,
-            fechaDesdeFiltro,
-            fechaHastaFiltro,
-            cancellationToken);
+        if (_asignadorSecuencial != null)
+        {
+            var secuencial = await _asignadorSecuencial.ObtenerSiguienteSecuencialAsync(
+                nombreTipoReporte,
+                usuario,
+                fechaDesdeFiltro,
+                fechaHastaFiltro,
+                cancellationToken);
+            var formatoSecuencial = "D" + _secuencialDigitos;
+            return $"Rpt{nombreTipoReporte}_{sponsor}_{usuario}_{fecha}_{secuencial.ToString(formatoSecuencial)}{ExtensionXlsx}";
+        }
 
-        var formatoSecuencial = "D" + _secuencialDigitos;
-        return $"Rpt{nombreTipoReporte}_{sponsor}_{usuario}_{fecha}_{secuencial.ToString(formatoSecuencial)}{ExtensionXlsx}";
+        // Fallback cuando ReportesDescargasDatabase no está configurado: nombre con timestamp para que la exportación funcione igual
+        var timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
+        return $"Rpt{nombreTipoReporte}_{sponsor}_{usuario}_{fecha}_{timestamp}{ExtensionXlsx}";
     }
 
     /// <inheritdoc />
@@ -191,26 +190,24 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
         DateTime? fechaHastaFiltro = null,
         CancellationToken cancellationToken = default)
     {
-        if (_asignadorSecuencial == null)
-        {
-            throw new InvalidOperationException(
-                "No se puede generar el nombre de archivo: el asignador de secuencial no está configurado. " +
-                "Configure la conexión ReportesDescargasDatabase en appsettings.");
-        }
-
         var sponsor = SanitizarParaNombreArchivo(string.IsNullOrWhiteSpace(nombreSponsor) ? NombreSponsorPorDefecto : nombreSponsor);
         var usuarioSanitizado = SanitizarUsuarioParaNombreArchivo(usuario);
         var fecha = DateTime.UtcNow.ToString("yyyyMMdd");
 
-        var secuencial = await _asignadorSecuencial.ObtenerSiguienteSecuencialAsync(
-            nombreTipoReporte,
-            usuarioSanitizado,
-            fechaDesdeFiltro,
-            fechaHastaFiltro,
-            cancellationToken);
+        if (_asignadorSecuencial != null)
+        {
+            var secuencial = await _asignadorSecuencial.ObtenerSiguienteSecuencialAsync(
+                nombreTipoReporte,
+                usuarioSanitizado,
+                fechaDesdeFiltro,
+                fechaHastaFiltro,
+                cancellationToken);
+            var formatoSecuencial = "D" + _secuencialDigitos;
+            return $"Rpt{nombreTipoReporte}_{sponsor}_{usuarioSanitizado}_{fecha}_{secuencial.ToString(formatoSecuencial)}{ExtensionXlsx}";
+        }
 
-        var formatoSecuencial = "D" + _secuencialDigitos;
-        return $"Rpt{nombreTipoReporte}_{sponsor}_{usuarioSanitizado}_{fecha}_{secuencial.ToString(formatoSecuencial)}{ExtensionXlsx}";
+        var timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
+        return $"Rpt{nombreTipoReporte}_{sponsor}_{usuarioSanitizado}_{fecha}_{timestamp}{ExtensionXlsx}";
     }
 
     /// <summary>
