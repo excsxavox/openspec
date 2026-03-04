@@ -122,3 +122,54 @@ public record ServiciosAsistenciaError
     [JsonPropertyName("debugMessage")]
     public string? DebugMessage { get; init; }
 }
+
+/// <summary>
+/// Estructura de respuesta de CustomerSupport POST assistanceRequest.
+/// Coincide con el JSON: status, data (customer_service_id), error, message.
+/// </summary>
+public record CrearSolicitudAsistenciaResponse
+{
+    /// <summary>Indica si la operación fue exitosa</summary>
+    [JsonPropertyName("status")]
+    public bool Status { get; init; }
+
+    /// <summary>Datos de la respuesta (customer_service_id)</summary>
+    [JsonPropertyName("data")]
+    public CrearSolicitudAsistenciaData? Data { get; init; }
+
+    /// <summary>Información de error si status es false</summary>
+    [JsonPropertyName("error")]
+    public ServiciosAsistenciaError? Error { get; init; }
+
+    /// <summary>Mensaje general</summary>
+    [JsonPropertyName("message")]
+    public string? Message { get; init; }
+}
+
+/// <summary>
+/// Bloque data de la respuesta de assistanceRequest (customer_service_id)
+/// </summary>
+public record CrearSolicitudAsistenciaData
+{
+    /// <summary>ID del servicio al cliente creado</summary>
+    [JsonPropertyName("customer_service_id")]
+    public int CustomerServiceId { get; init; }
+}
+
+/// <summary>
+/// Cuerpo de la solicitud para crear solicitud de asistencia (POST api/CustomerSupport/assistanceRequest)
+/// </summary>
+public record CrearSolicitudAsistenciaRequest
+{
+    /// <summary>ID del contrato</summary>
+    [JsonPropertyName("contract_id")]
+    public int ContractId { get; init; }
+
+    /// <summary>ID del tipo de solicitud</summary>
+    [JsonPropertyName("request_type_id")]
+    public int RequestTypeId { get; init; }
+
+    /// <summary>ID del usuario</summary>
+    [JsonPropertyName("user_id")]
+    public int UserId { get; init; }
+}

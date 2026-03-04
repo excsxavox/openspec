@@ -7,3 +7,11 @@ public record ObtenerServiciosAsistenciaPorClienteCompaniaResultado(
     bool Exito,
     string Mensaje,
     string Contenido);
+
+/// <summary>
+/// Resultado de la creación de solicitud de asistencia (CustomerSupport API POST assistanceRequest)
+/// </summary>
+public record CrearSolicitudAsistenciaCustomerSupportResultado(
+    bool Exito,
+    string Mensaje,
+    string Contenido);

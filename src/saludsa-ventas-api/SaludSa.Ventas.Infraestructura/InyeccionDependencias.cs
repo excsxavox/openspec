@@ -177,6 +177,7 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioCitasCustomerSupport, ServicioCitasCustomerSupport>();
         services.AddScoped<IServicioCustomerServiceCustomerSupport, ServicioCustomerServiceCustomerSupport>();
         services.AddScoped<IServicioServiciosAsistenciaPorClienteCompania, ServicioServiciosAsistenciaPorClienteCompania>();
+        services.AddScoped<IServicioCrearSolicitudAsistenciaCustomerSupport, ServicioCrearSolicitudAsistenciaCustomerSupport>();
         services.AddScoped<IServicioWelcomeCampaignCustomerSupport, ServicioWelcomeCampaignCustomerSupport>();
         services.AddScoped<IDependenciasServiciosCustomerSupportFichaCliente, DependenciasServiciosCustomerSupportFichaCliente>(sp =>
             new DependenciasServiciosCustomerSupportFichaCliente(
