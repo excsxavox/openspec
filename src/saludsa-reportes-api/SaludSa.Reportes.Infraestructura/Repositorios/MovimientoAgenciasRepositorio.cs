@@ -195,10 +195,14 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         IQueryable<MovimientoAgencia> query,
         List<string>? perfiles)
     {
-        var idsValidos = ParsearIdsShort(perfiles);
-        if (idsValidos.Count == 0)
+        if (perfiles == null || perfiles.Count == 0)
             return query;
-        return query.Where(ma => ma.IdPerfil != null && idsValidos.Contains(ma.IdPerfil.Value));
+
+        var perfilesLimpios = perfiles.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToList();
+        if (perfilesLimpios.Count == 0)
+            return query;
+
+        return query.Where(ma => ma.Perfil != null && perfilesLimpios.Contains(ma.Perfil));
     }
 
     private static IQueryable<MovimientoAgencia> AplicarFiltroNombreUsuarioMovimientoAgencias(
@@ -216,9 +220,40 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         if (nombresBusqueda.Count == 0)
             return query;
 
-        return query.Where(ma =>
-            (ma.NombreVendedor != null && nombresBusqueda.Any(n => ma.NombreVendedor.Contains(n))) ||
-            (ma.IdentificacionVendedor != null && nombresBusqueda.Any(n => ma.IdentificacionVendedor.Contains(n))));
+        var parameter = System.Linq.Expressions.Expression.Parameter(typeof(MovimientoAgencia), "ma");
+        System.Linq.Expressions.Expression? combined = null;
+        var methodContains = typeof(string).GetMethod("Contains", new[] { typeof(string) });
+
+        var propNombre = System.Linq.Expressions.Expression.Property(parameter, nameof(MovimientoAgencia.NombreVendedor));
+        var propId = System.Linq.Expressions.Expression.Property(parameter, nameof(MovimientoAgencia.IdentificacionVendedor));
+
+        foreach (var nombre in nombresBusqueda)
+        {
+            var val = System.Linq.Expressions.Expression.Constant(nombre);
+
+            var notNullNombre = System.Linq.Expressions.Expression.NotEqual(propNombre, System.Linq.Expressions.Expression.Constant(null, typeof(string)));
+            var containsNombre = System.Linq.Expressions.Expression.Call(propNombre, methodContains!, val);
+            var andNombre = System.Linq.Expressions.Expression.AndAlso(notNullNombre, containsNombre);
+
+            var notNullId = System.Linq.Expressions.Expression.NotEqual(propId, System.Linq.Expressions.Expression.Constant(null, typeof(string)));
+            var containsId = System.Linq.Expressions.Expression.Call(propId, methodContains!, val);
+            var andId = System.Linq.Expressions.Expression.AndAlso(notNullId, containsId);
+
+            var orBoth = System.Linq.Expressions.Expression.OrElse(andNombre, andId);
+
+            if (combined == null)
+                combined = orBoth;
+            else
+                combined = System.Linq.Expressions.Expression.OrElse(combined, orBoth);
+        }
+
+        if (combined != null)
+        {
+            var lambda = System.Linq.Expressions.Expression.Lambda<Func<MovimientoAgencia, bool>>(combined, parameter);
+            return query.Where(lambda);
+        }
+
+        return query;
     }
 
     private static IQueryable<MovimientoAgencia> AplicarFiltrosDinamicosMovimientoAgencias(
