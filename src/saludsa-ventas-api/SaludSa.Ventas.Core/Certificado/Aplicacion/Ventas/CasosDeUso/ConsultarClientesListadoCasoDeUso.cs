@@ -87,8 +87,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 ventasPorCliente,
                 nombresSponsorsDict,
                 mapaCiudades,
-                request,
-                cancellationToken);
+                request);
             
             return new ConsultarClientesListadoResponse
             {
@@ -194,14 +193,13 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     /// usando el último IdSponsor y NombreSponsor encontrados en el grupo.
     /// </summary>
     /// <param name="mapaCiudades">Mapa código/GUID ciudad -> nombre, cargado una vez para evitar N+1 al resolver ubicaciones.</param>
-    private async Task<List<ClienteListadoDto>> ConstruirClientesListadoAsync(
+    private static async Task<List<ClienteListadoDto>> ConstruirClientesListadoAsync(
         List<Cliente.Dominio.Entidades.Cliente> clientes,
         Dictionary<Guid, Interviniente> intervinientesDict,
         Dictionary<Guid, List<Venta>> ventasPorCliente,
         Dictionary<Guid, string> nombresSponsorsDict,
         IReadOnlyDictionary<string, string> mapaCiudades,
-        ConsultarClientesListadoRequest request,
-        CancellationToken cancellationToken)
+        ConsultarClientesListadoRequest request)
     {
         // Los clientes ya vienen filtrados y paginados; construir DTOs en paralelo (solo trabajo en memoria)
         var clientesActivos = clientes.Where(c => c.Activo).ToList();
@@ -212,8 +210,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 ventasPorCliente,
                 nombresSponsorsDict,
                 mapaCiudades,
-                request,
-                cancellationToken));
+                request));
         var resultadosDto = await Task.WhenAll(tareasDto);
         var clientesListado = resultadosDto.Where(dto => dto != null).Cast<ClienteListadoDto>().ToList();
 
@@ -234,8 +231,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         Dictionary<Guid, List<Venta>> ventasPorCliente,
         Dictionary<Guid, string> nombresSponsorsDict,
         IReadOnlyDictionary<string, string> mapaCiudades,
-        ConsultarClientesListadoRequest request,
-        CancellationToken cancellationToken)
+        ConsultarClientesListadoRequest request)
     {
         var interviniente = intervinientesDict.GetValueOrDefault(cliente.IdIntervinientes);
         if (interviniente == null)
@@ -470,75 +466,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             partes.Add(interviniente.Apellidos);
         }
         return partes.Count > 0 ? string.Join(" ", partes) : "Sin nombre";
-    }
-
-    /// <summary>
-    /// Construye la ubicación desde provincia y ciudad usando nombres del catálogo
-    /// </summary>
-    private async Task<string> ConstruirUbicacionAsync(
-        string? idCatCiudad,
-        CancellationToken cancellationToken)
-    {
-        var nombreCiudad = await ObtenerNombreCiudadAsync(idCatCiudad, cancellationToken);
-        
-        // Retornar solo el nombre de la ciudad (o cadena vacía si no se encuentra)
-        return !string.IsNullOrWhiteSpace(nombreCiudad) ? nombreCiudad : string.Empty;
-    }
-
-    /// <summary>
-    /// Obtiene el nombre de la ciudad desde el catálogo usando el código o GUID
-    /// </summary>
-    private async Task<string?> ObtenerNombreCiudadAsync(
-        string? codigoCiudad,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(codigoCiudad))
-        {
-            return null;
-        }
-
-        try
-        {
-            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken);
-            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
-            {
-                return null;
-            }
-
-            // Intentar parsear como GUID primero
-            if (Guid.TryParse(codigoCiudad, out var guidCiudad))
-            {
-                var variablePorGuid = catalogo.Variables
-                    .FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guidCiudad);
-                
-                if (variablePorGuid != null)
-                {
-                    return variablePorGuid.Descripcion;
-                }
-            }
-
-            // Si no es GUID o no se encontró por GUID, buscar por código
-            var codigoNormalizado = codigoCiudad.Trim().ToUpperInvariant();
-            
-            var variable = catalogo.Variables
-                .FirstOrDefault(v => v.EstaActiva && 
-                    (v.CodigoVariable.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
-                     v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", "").Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
-                     codigoNormalizado.Equals(v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", ""), StringComparison.OrdinalIgnoreCase)));
-
-            return variable?.Descripcion;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Warning(
-                "Error al obtener nombre de ciudad desde catálogo",
-                new Dictionary<string, string>
-                {
-                    { "CodigoCiudad", codigoCiudad ?? "null" },
-                    { "Mensaje", ex.Message }
-                });
-            return null;
-        }
     }
 
     /// <summary>
