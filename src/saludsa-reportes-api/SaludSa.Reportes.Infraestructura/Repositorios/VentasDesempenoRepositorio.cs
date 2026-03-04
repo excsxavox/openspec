@@ -1,3 +1,5 @@
+using System.Data;
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
@@ -80,9 +82,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
             ImprimirEnviadoAFabric("VentasDesempeno [conteo]", sqlConteo, parametrosConteo);
 
-            var totalRegistros = await context.Database
-                .SqlQueryRaw<int>(sqlConteo, parametrosConteo)
-                .FirstOrDefaultAsync(cancellationToken);
+            var totalRegistros = await EjecutarEscalarIntAsync(context, sqlConteo, parametrosConteo, null, cancellationToken);
 
             var offset = (pagina - 1) * tamanoPagina;
             var (sqlDatos, parametrosDatos) = VentasDesempenoSqlBuilder.ConstruirConsultaPaginada(
@@ -91,9 +91,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
             ImprimirEnviadoAFabric("VentasDesempeno [datos paginados]", sqlDatos, parametrosDatos);
 
-            var filas = await context.Database
-                .SqlQueryRaw<VentasDesempenoFilaSql>(sqlDatos, parametrosDatos)
-                .ToListAsync(cancellationToken);
+            var filas = await EjecutarReaderVentasDesempenoAsync(context, sqlDatos, parametrosDatos, null, cancellationToken);
 
             var datos = filas.Select(MapearFilaSqlADto).ToList();
             return (datos, totalRegistros);
@@ -139,9 +137,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
             ImprimirEnviadoAFabric("VentasDesempeno [exportación]", sql, parametros);
 
-            var filas = await context.Database
-                .SqlQueryRaw<VentasDesempenoFilaSql>(sql, parametros)
-                .ToListAsync(cancellationToken);
+            var filas = await EjecutarReaderVentasDesempenoAsync(
+                context, sql, parametros, ExportacionCommandTimeoutSegundos, cancellationToken);
 
             return filas.Select(MapearFilaSqlADto).ToList();
         }
@@ -202,6 +199,100 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
             .Select(int.Parse)
             .ToList();
+    }
+
+    /// <summary>
+    /// Ejecuta SQL que devuelve un escalar (ej. COUNT) usando la conexión del contexto, sin composición EF.
+    /// </summary>
+    private static async Task<int> EjecutarEscalarIntAsync(
+        ReportesDbContext context,
+        string sql,
+        object[] parametros,
+        int? commandTimeoutSegundos,
+        CancellationToken cancellationToken)
+    {
+        var conn = context.Database.GetDbConnection();
+        if (conn.State != ConnectionState.Open)
+            await conn.OpenAsync(cancellationToken);
+
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = sql;
+        if (commandTimeoutSegundos.HasValue)
+            cmd.CommandTimeout = commandTimeoutSegundos.Value;
+        AgregarParametros(cmd, parametros);
+
+        var result = await cmd.ExecuteScalarAsync(cancellationToken);
+        return result == null || result == DBNull.Value ? 0 : Convert.ToInt32(result);
+    }
+
+    /// <summary>
+    /// Ejecuta SQL que devuelve filas del reporte ventas/desempeño y las mapea a VentasDesempenoFilaSql.
+    /// </summary>
+    private static async Task<List<VentasDesempenoFilaSql>> EjecutarReaderVentasDesempenoAsync(
+        ReportesDbContext context,
+        string sql,
+        object[] parametros,
+        int? commandTimeoutSegundos,
+        CancellationToken cancellationToken)
+    {
+        var conn = context.Database.GetDbConnection();
+        if (conn.State != ConnectionState.Open)
+            await conn.OpenAsync(cancellationToken);
+
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = sql;
+        if (commandTimeoutSegundos.HasValue)
+            cmd.CommandTimeout = commandTimeoutSegundos.Value;
+        AgregarParametros(cmd, parametros);
+
+        var lista = new List<VentasDesempenoFilaSql>();
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        var ordSucursal = reader.GetOrdinal("SUCURSAL");
+        var ordIdentificacionVendedor = reader.GetOrdinal("IDENTIFICACION_VENDEDOR");
+        var ordNombreVendedor = reader.GetOrdinal("NOMBRE_VENDEDOR");
+        var ordCargoVendedor = reader.GetOrdinal("CARGO_VENDEDOR");
+        var ordTotalVendidas = reader.GetOrdinal("TOTAL_VENDIDAS");
+        var ordTotalCobradas = reader.GetOrdinal("TOTAL_COBRADAS");
+        var ordTotalNoCobradas = reader.GetOrdinal("TOTAL_NO_COBRADAS");
+        var ordTotalAnuladas = reader.GetOrdinal("TOTAL_ANULADAS");
+        var ordTotalMesAnt = reader.GetOrdinal("TOTAL_MES_ANT");
+        var ordIdVendedor = reader.GetOrdinal("ID_VENDEDOR");
+        var ordIdSucursal = reader.GetOrdinal("ID_SUCURSAL");
+        var ordIdJson = reader.GetOrdinal("ID_JSON");
+        var ordDescripcionJson = reader.GetOrdinal("DESCRIPCION_JSON");
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            lista.Add(new VentasDesempenoFilaSql
+            {
+                Sucursal = reader.IsDBNull(ordSucursal) ? null : reader.GetString(ordSucursal),
+                IdentificacionVendedor = reader.IsDBNull(ordIdentificacionVendedor) ? null : reader.GetString(ordIdentificacionVendedor),
+                NombreVendedor = reader.IsDBNull(ordNombreVendedor) ? null : reader.GetString(ordNombreVendedor),
+                CargoVendedor = reader.IsDBNull(ordCargoVendedor) ? null : reader.GetString(ordCargoVendedor),
+                TotalVendidas = reader.GetInt32(ordTotalVendidas),
+                TotalCobradas = reader.GetInt32(ordTotalCobradas),
+                TotalNoCobradas = reader.GetInt32(ordTotalNoCobradas),
+                TotalAnuladas = reader.GetInt32(ordTotalAnuladas),
+                TotalMesAnt = reader.GetInt32(ordTotalMesAnt),
+                IdVendedor = reader.IsDBNull(ordIdVendedor) ? null : reader.GetInt32(ordIdVendedor),
+                IdSucursal = reader.IsDBNull(ordIdSucursal) ? null : reader.GetInt32(ordIdSucursal),
+                IdJson = reader.IsDBNull(ordIdJson) ? null : reader.GetString(ordIdJson),
+                DescripcionJson = reader.IsDBNull(ordDescripcionJson) ? null : reader.GetString(ordDescripcionJson)
+            });
+        }
+
+        return lista;
+    }
+
+    private static void AgregarParametros(DbCommand cmd, object[] parametros)
+    {
+        if (parametros == null) return;
+        for (var i = 0; i < parametros.Length; i++)
+        {
+            var p = cmd.CreateParameter();
+            p.ParameterName = "@p" + i;
+            p.Value = parametros[i] ?? DBNull.Value;
+            cmd.Parameters.Add(p);
+        }
     }
 
     /// <summary>
