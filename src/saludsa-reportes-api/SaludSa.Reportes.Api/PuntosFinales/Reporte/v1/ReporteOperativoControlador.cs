@@ -19,7 +19,7 @@ namespace Reportes.Api.PuntosFinales.Reporte.v1;
 /// <summary>
 /// Controlador para reportes operativos (Alertas, Movimiento de Agencias, Siniestros, Liquidación Resumen).
 /// </summary>
-[AllowAnonymous]
+[Authorize]
 [ApiController]
 [ValidarPaginacion]
 [Route("api/reportes/v1")]
