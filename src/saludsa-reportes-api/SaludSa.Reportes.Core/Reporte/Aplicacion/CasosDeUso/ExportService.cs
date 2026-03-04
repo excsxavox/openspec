@@ -99,7 +99,10 @@ public class ExportService : IExportService
             { TipoReporte.MovimientoAgencias, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasExportarRequest, Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto>) },
             { TipoReporte.Siniestros, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteSiniestrosExportarRequest, Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto>) },
             { TipoReporte.Digitalizacion, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDigitalizacionExportarRequest, Reportes.Aplicacion.DTOs.ReporteDigitalizacionItemDto>) },
-            { TipoReporte.Requerimientos, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteRequerimientosExportarRequest, Reportes.Aplicacion.DTOs.ReporteRequerimientosItemDto>) }
+            { TipoReporte.Requerimientos, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteRequerimientosExportarRequest, Reportes.Aplicacion.DTOs.ReporteRequerimientosItemDto>) },
+            { TipoReporte.LiquidacionResumen, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteLiquidacionResumenExportarRequest, Reportes.Aplicacion.DTOs.ReporteLiquidacionResumenItemDto>) },
+            { TipoReporte.LiquidacionMensualProducto, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteLiquidacionMensualProductoExportarRequest, Reportes.Aplicacion.DTOs.ReporteLiquidacionMensualProductoItemDto>) },
+            { TipoReporte.LiquidacionDistribucionPrimas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteLiquidacionDistribucionPrimasExportarRequest, Reportes.Aplicacion.DTOs.ReporteLiquidacionDistribucionPrimasItemDto>) }
         };
     }
 
@@ -778,6 +781,24 @@ public class ExportService : IExportService
             TipoReporte.Siniestros => new ReporteSiniestros(
                 titulo,
                 datos.Cast<Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.LiquidacionResumen => new ReporteLiquidacionResumen(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteLiquidacionResumenItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.LiquidacionMensualProducto => new ReporteLiquidacionMensualProducto(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteLiquidacionMensualProductoItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.LiquidacionDistribucionPrimas => new ReporteLiquidacionDistribucionPrimas(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteLiquidacionDistribucionPrimasItemDto>().ToList(),
                 logo,
                 fechaDesde,
                 fechaHasta),

@@ -213,7 +213,9 @@ public class AutenticacionJwtMiddleware
             "/api/autenticacion/v1/callback",
             "/api/autenticacion/v1/refrescar-token",
             "/api/autenticacion/v1/health",
-            "/api/autenticacion/v1/salud"
+            "/api/autenticacion/v1/salud",
+            // Reportes v1 (pruebas locales sin token; quitar en otros entornos si aplica)
+            "/api/reportes/v1"
         };
 
         return rutasPublicas.Any(ruta => path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase));
