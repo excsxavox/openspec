@@ -930,7 +930,14 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 StartDate = p.StartDate,
                 EndDate = p.EndDate,
                 ContractId = p.ContractId,
-                CertificateNumber = p.CertificateNumber
+                CertificateNumber = p.CertificateNumber,
+                ProductId = p.ProductId,
+                ProductName = p.ProductName,
+                ProductGroupId = p.ProductGroupId,
+                ProductGroupName = p.ProductGroupName,
+                PlanId = p.PlanId,
+                PlanName = p.PlanName,
+                StateContractName = p.StateContractName
             });
         }
         return response;

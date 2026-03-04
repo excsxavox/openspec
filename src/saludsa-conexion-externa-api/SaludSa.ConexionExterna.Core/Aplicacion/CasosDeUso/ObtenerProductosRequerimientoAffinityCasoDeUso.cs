@@ -236,12 +236,19 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
             var datos = respuestaWrapper.Data ?? new List<ProductoRequerimientoAffinityDto>();
             var productos = datos.Select(p => new ProductoRequerimientoItemDto
             {
-                Plan = p.ProductName ?? string.Empty,
-                ClientId = p.ClientId,
+                Plan = p.PlanName ?? p.ProductName ?? string.Empty,
+                ClientId = (int)p.ClientId,
                 StartDate = p.StartDate ?? string.Empty,
                 EndDate = p.EndDate ?? string.Empty,
-                ContractId = p.ContractId,
-                CertificateNumber = p.CertificateNumber ?? string.Empty
+                ContractId = (int)p.ContractId,
+                CertificateNumber = p.CertificateNumber ?? string.Empty,
+                ProductId = (int)p.ProductId,
+                ProductName = p.ProductName ?? string.Empty,
+                ProductGroupId = (int)p.ProductGroupId,
+                ProductGroupName = p.ProductGroupName ?? string.Empty,
+                PlanId = (int)p.PlanId,
+                PlanName = p.PlanName ?? string.Empty,
+                StateContractName = p.StateContractName ?? string.Empty
             }).ToList();
             return new ObtenerProductosRequerimientoResultado
             {
