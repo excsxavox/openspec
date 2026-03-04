@@ -16,6 +16,9 @@ public record ConsultarInfoClienteResponse
     /// <summary>Información del contratante de la venta: identificación, cuenta, banco, dirección, tipo cuenta.</summary>
     public InformacionContratanteDto? InformacionContratante { get; init; }
 
+    /// <summary>Información del titular de la venta: identificación, nombres, dirección (y datos de cuenta si aplica).</summary>
+    public InformacionTitularDto? InformacionTitular { get; init; }
+
     /// <summary>Datos de facturación: identificación, teléfono, nombres, email, dirección.</summary>
     public DatosFacturacionDto? DatosFacturacion { get; init; }
 
@@ -79,6 +82,21 @@ public record InformacionContratanteDto
     /// <summary>Indica si el medio de pago es tarjeta (crédito/débito).</summary>
     public bool EsTarjeta { get; init; }
     /// <summary>Indica si el medio de pago es número de cuenta bancaria (ahorros, corriente, digital).</summary>
+    public bool EsNumeroCuenta { get; init; }
+}
+
+/// <summary>
+/// Información del titular de la venta (identificación, nombres, dirección; datos de cuenta si es el mismo que el contratante).
+/// </summary>
+public record InformacionTitularDto
+{
+    public string Identificacion { get; init; } = string.Empty;
+    public string NumeroCuentaEnmascarado { get; init; } = string.Empty;
+    public string NombresApellidos { get; init; } = string.Empty;
+    public string Banco { get; init; } = string.Empty;
+    public string Direccion { get; init; } = string.Empty;
+    public string TipoCuenta { get; init; } = string.Empty;
+    public bool EsTarjeta { get; init; }
     public bool EsNumeroCuenta { get; init; }
 }
 
