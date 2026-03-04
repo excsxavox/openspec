@@ -65,6 +65,21 @@ public record InformacionProductoDto
 
     /// <summary>Nombre de la zona del vendedor (jerarquía de zona, desde servicio de usuarios).</summary>
     public string ZonaVendedor { get; init; } = string.Empty;
+
+    /// <summary>Nombre del grupo de producto (desde catálogo de planes).</summary>
+    public string GrupoProducto { get; init; } = string.Empty;
+
+    /// <summary>Nombre del producto (desde catálogo de planes).</summary>
+    public string Producto { get; init; } = string.Empty;
+
+    /// <summary>Nombre del plan (desde catálogo de planes).</summary>
+    public string Plan { get; init; } = string.Empty;
+
+    /// <summary>URL o ruta de coberturas del plan (ej: /servialamo/FA/coberturas.html).</summary>
+    public string? Coverages { get; init; }
+
+    /// <summary>URL o ruta de servicios de asistencia del plan (ej: /servialamo/FA/asistencias.htm).</summary>
+    public string? AssistanceServices { get; init; }
 }
 
 /// <summary>

@@ -89,6 +89,27 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
+    public async Task<string?> ObtenerNombreUsuarioPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
+    {
+        if (idAffinity <= 0)
+            return null;
+
+        try
+        {
+            var solicitud = new ObtenerUsuarioPorIdAffinitySolicitud { IdAffinity = idAffinity };
+            var respuesta = await _cliente.ObtenerUsuarioPorIdAffinityAsync(solicitud, cancellationToken: cancellationToken);
+            var nombre = (respuesta.Nombre ?? string.Empty).Trim();
+            var apellido = (respuesta.Apellido ?? string.Empty).Trim();
+            var completo = string.Join(" ", new[] { nombre, apellido }.Where(s => s.Length > 0));
+            return string.IsNullOrEmpty(completo) ? null : completo;
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<string?> ObtenerNombreLugarPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
     {
         if (idAffinity <= 0)

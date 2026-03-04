@@ -1772,36 +1772,66 @@ public record ReporteSiniestrosConsultaRequest(
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteSiniestrosItemDto(
-    string? NumeroSiniestro,           // 1. NÚMERO DE SINIESTRO
-    string? Sponsor,                   // 2. SPONSOR
-    string? Poliza,                    // 3. PÓLIZA
-    string? GrupoProducto,            // 4. GRUPO DE PRODUCTO
-    string? Producto,                 // 5. PRODUCTO
-    string? Plan,                      // 6. PLAN
-    string? ProvinciaSiniestro,        // 7. PROVINCIA SINIESTRO
-    string? CiudadSiniestro,           // 8. CIUDAD SINIESTRO
-    string? NumeroCertificado,         // 9. NUM. CERTIFICADO
-    string? IdentificacionTitular,     // 10. IDENTIFICACIÓN TITULAR
-    string? NombreTitular,             // 11. NOMBRE TITULAR
-    string? FechaNotificacionSiniestro, // 12. FECHA DE NOTIFICACIÓN SINIESTRO (Formato: dd/MM/yyyy)
-    string? FechaSiniestro,           // 13. FECHA SINIESTRO (Formato: dd/MM/yyyy)
-    string? TipoCobertura,            // 14. TIPO COBERTURA
-    string? Cobertura,                // 15. COBERTURA
-    string? Diagnostico,              // 16. DIAGNÓSTICO
-    string? NumeroLiquidacion,        // 17. NUM. LIQUIDACIÓN
-    string? FechaEntregaDocumentos,   // 18. FECHA ENTREGA DOCUMENTOS (Formato: dd/MM/yyyy)
-    decimal? ValorSiniestro,           // 19. VALOR SINIESTRO
-    decimal? ValorDeducible,           // 20. VALOR DEDUCIBLE
-    decimal? ValorAPagar,              // 21. VALOR A PAGAR
-    decimal? ValorPagado,              // 22. VALOR PAGADO
-    decimal? ValorPendientePago,       // 23. VALOR PENDIENTE DE PAGO
-    string? EstadoSiniestro,          // 24. ESTADO SINIESTRO
-    string? FechaUltimoPago,          // 25. FECHA ÚLTIMO PAGO (Formato: dd/MM/yyyy)
-    int? NumDiasAseguradora,          // 26. NUM. DÍAS ASEGURADORA
-    string? IdentificacionContratante, // 27. IDENTIFICACIÓN CONTRATANTE
-    string? NombreContratante,        // 28. NOMBRE CONTRATANTE
-    string? IdEstadoSiniestro,        // 29. ID ESTADO SINIESTRO (en BD puede ser "3,2" o un solo valor)
-    string? FechaIngresoReclamo       // 30. FECHA INGRESO RECLAMO (Formato: dd/MM/yyyy)
+    [property: ExcelColumn(Name = "NÚMERO DE SINIESTRO", Order = 1)]
+    string? NumeroSiniestro,
+    [property: ExcelColumn(Name = "SPONSOR", Order = 2)]
+    string? Sponsor,
+    [property: ExcelColumn(Name = "PÓLIZA", Order = 3)]
+    string? Poliza,
+    [property: ExcelColumn(Name = "GRUPO DE PRODUCTO", Order = 4)]
+    string? GrupoProducto,
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 5)]
+    string? Producto,
+    [property: ExcelColumn(Name = "PLAN", Order = 6)]
+    string? Plan,
+    [property: ExcelColumn(Name = "PROVINCIA SINIESTRO", Order = 7)]
+    string? ProvinciaSiniestro,
+    [property: ExcelColumn(Name = "CIUDAD SINIESTRO", Order = 8)]
+    string? CiudadSiniestro,
+    [property: ExcelColumn(Name = "NUM. CERTIFICADO", Order = 9)]
+    string? NumeroCertificado,
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN TITULAR", Order = 10)]
+    string? IdentificacionTitular,
+    [property: ExcelColumn(Name = "NOMBRE TITULAR", Order = 11)]
+    string? NombreTitular,
+    [property: ExcelColumn(Name = "FECHA DE NOTIFICACIÓN SINIESTRO", Order = 12)]
+    string? FechaNotificacionSiniestro,
+    [property: ExcelColumn(Name = "FECHA SINIESTRO", Order = 13)]
+    string? FechaSiniestro,
+    [property: ExcelColumn(Name = "TIPO COBERTURA", Order = 14)]
+    string? TipoCobertura,
+    [property: ExcelColumn(Name = "COBERTURA", Order = 15)]
+    string? Cobertura,
+    [property: ExcelColumn(Name = "DIAGNÓSTICO", Order = 16)]
+    string? Diagnostico,
+    [property: ExcelColumn(Name = "NUM. LIQUIDACIÓN", Order = 17)]
+    string? NumeroLiquidacion,
+    [property: ExcelColumn(Name = "FECHA ENTREGA DOCUMENTOS", Order = 18)]
+    string? FechaEntregaDocumentos,
+    [property: ExcelColumn(Name = "VALOR SINIESTRO", Order = 19)]
+    decimal? ValorSiniestro,
+    [property: ExcelColumn(Name = "VALOR DEDUCIBLE", Order = 20)]
+    decimal? ValorDeducible,
+    [property: ExcelColumn(Name = "VALOR A PAGAR", Order = 21)]
+    decimal? ValorAPagar,
+    [property: ExcelColumn(Name = "VALOR PAGADO", Order = 22)]
+    decimal? ValorPagado,
+    [property: ExcelColumn(Name = "VALOR PENDIENTE DE PAGO", Order = 23)]
+    decimal? ValorPendientePago,
+    [property: ExcelColumn(Name = "ESTADO SINIESTRO", Order = 24)]
+    string? EstadoSiniestro,
+    [property: ExcelColumn(Name = "FECHA ÚLTIMO PAGO", Order = 25)]
+    string? FechaUltimoPago,
+    [property: ExcelColumn(Name = "NUM. DÍAS ASEGURADORA", Order = 26)]
+    int? NumDiasAseguradora,
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN CONTRATANTE", Order = 27)]
+    string? IdentificacionContratante,
+    [property: ExcelColumn(Name = "NOMBRE CONTRATANTE", Order = 28)]
+    string? NombreContratante,
+    [property: ExcelColumn(Name = "ID ESTADO SINIESTRO", Order = 29)]
+    string? IdEstadoSiniestro,
+    [property: ExcelColumn(Name = "FECHA INGRESO RECLAMO", Order = 30)]
+    string? FechaIngresoReclamo
 );
 
 /// <summary>

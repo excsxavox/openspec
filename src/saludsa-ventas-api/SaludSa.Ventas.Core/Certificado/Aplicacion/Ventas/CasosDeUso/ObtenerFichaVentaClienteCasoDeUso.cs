@@ -21,6 +21,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     private const string EstadoActivo = "Activo";
     private const string EstadoInactivo = "Inactivo";
     private const string MonedaDefault = "USD";
+    /// <summary>Sponsor por defecto para consultar nombres de grupo/producto/plan en catálogo cuando no se recibe en el request.</summary>
+    private const long DefaultSponsorIdParaCatalogos = 9L;
 
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
@@ -103,6 +105,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         var venceFormateado = fechaVence.HasValue ? FormatearFecha(fechaVence.Value) : string.Empty;
 
         var (nombreVendedor, zonaVendedor) = await ObtenerNombreVendedorYZonaAsync(venta, cancellationToken);
+        var (grupoProducto, producto, plan, coverages, assistanceServices) = await ObtenerNombresYEnlacesPlanAsync(venta, cancellationToken);
 
         return new InformacionProductoDto
         {
@@ -120,8 +123,46 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             Moneda = MonedaDefault,
             SinDocumentacion = documentos.Count == 0,
             NombreVendedor = nombreVendedor,
-            ZonaVendedor = zonaVendedor
+            ZonaVendedor = zonaVendedor,
+            GrupoProducto = grupoProducto,
+            Producto = producto,
+            Plan = plan,
+            Coverages = coverages,
+            AssistanceServices = assistanceServices
         };
+    }
+
+    /// <summary>
+    /// Obtiene los nombres de grupo de producto, producto y plan, y las URLs de coberturas y asistencia desde el catálogo de planes (gRPC).
+    /// Ante fallo o plan no encontrado retorna cadenas vacías o null para no afectar el resto de la ficha.
+    /// </summary>
+    private async Task<(string GrupoProducto, string Producto, string Plan, string? Coverages, string? AssistanceServices)> ObtenerNombresYEnlacesPlanAsync(Venta venta, CancellationToken cancellationToken)
+    {
+        if (venta.IdPlan <= 0)
+        {
+            return (string.Empty, string.Empty, string.Empty, null, null);
+        }
+
+        try
+        {
+            var planes = await _servicioCatalogos.ObtenerPlanesCompletosAsync(DefaultSponsorIdParaCatalogos, cancellationToken);
+            if (planes != null && planes.TryGetValue(venta.IdPlan, out var info))
+            {
+                return (
+                    info.GrupoProductoNombre ?? string.Empty,
+                    info.ProductoNombre ?? string.Empty,
+                    info.PlanNombre ?? string.Empty,
+                    info.Coverages,
+                    info.AssistanceServices
+                );
+            }
+        }
+        catch
+        {
+            // No fallar la ficha si el catálogo no responde
+        }
+
+        return (string.Empty, string.Empty, string.Empty, null, null);
     }
 
     /// <summary>

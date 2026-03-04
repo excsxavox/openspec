@@ -3,6 +3,7 @@ using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using Contratos = SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using UsuariosGrpc = SaludSa.Compartido.Grpc.Usuarios;
 
@@ -34,6 +35,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     
     private readonly IObtenerPorCorreoCasoDeUso _obtenerPorCorreoCasoDeUso;
     private readonly IObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
+    private readonly IObtenerUsuarioPorIdAffinityCasoDeUso _obtenerUsuarioPorIdAffinityCasoDeUso;
     private readonly IObtenerIdAffinityPorCompaniaCasoDeUso _obtenerIdAffinityPorCompaniaCasoDeUso;
     private readonly IObtenerLogoUrlPorIdAffinityCasoDeUso _obtenerLogoUrlPorIdAffinityCasoDeUso;
     private readonly IObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
@@ -51,6 +53,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     public UsuariosServicioGrpc(
         IObtenerPorCorreoCasoDeUso obtenerPorCorreoCasoDeUso,
         IObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
+        IObtenerUsuarioPorIdAffinityCasoDeUso obtenerUsuarioPorIdAffinityCasoDeUso,
         IObtenerIdAffinityPorCompaniaCasoDeUso obtenerIdAffinityPorCompaniaCasoDeUso,
         IObtenerLogoUrlPorIdAffinityCasoDeUso obtenerLogoUrlPorIdAffinityCasoDeUso,
         DependenciasLugarYZonaGrpc dependenciasLugarYZona,
@@ -59,6 +62,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     {
         _obtenerPorCorreoCasoDeUso = obtenerPorCorreoCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
+        _obtenerUsuarioPorIdAffinityCasoDeUso = obtenerUsuarioPorIdAffinityCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerUsuarioPorIdAffinityCasoDeUso));
         _obtenerIdAffinityPorCompaniaCasoDeUso = obtenerIdAffinityPorCompaniaCasoDeUso;
         _obtenerLogoUrlPorIdAffinityCasoDeUso = obtenerLogoUrlPorIdAffinityCasoDeUso;
         _obtenerLugarPorIdCasoDeUso = dependenciasLugarYZona.ObtenerLugarPorId;
@@ -109,6 +113,21 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             _loggerEventGrid.Error("Error al obtener usuario por ID", ex);
             throw new RpcException(new Status(StatusCode.NotFound, ex.Message));
         }
+    }
+
+    /// <inheritdoc />
+    public override async Task<UsuariosGrpc.UsuarioRespuestaGrpc> ObtenerUsuarioPorIdAffinity(
+        UsuariosGrpc.ObtenerUsuarioPorIdAffinitySolicitud request,
+        ServerCallContext context)
+    {
+        var usuario = await _obtenerUsuarioPorIdAffinityCasoDeUso.EjecutarAsync(request.IdAffinity, context.CancellationToken);
+
+        if (usuario == null)
+        {
+            throw new RpcException(new Status(StatusCode.NotFound, $"No se encontró usuario con IdAffinity: {request.IdAffinity}"));
+        }
+
+        return MapearUsuarioEntidadAGrpc(usuario);
     }
 
     public override async Task<UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta> ObtenerIdAffinityPorCompania(
@@ -199,6 +218,27 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             FechaModificacion = usuario.FechaModificacion?.ToString("o") ?? string.Empty,
             IdAffinity = usuario.IdAffinity ?? 0, // Si es null, se envía 0 (gRPC no acepta null en int32)
             Documento = usuario.Identificacion ?? string.Empty // Número de identificación del usuario
+        };
+    }
+
+    /// <summary>
+    /// Mapea la entidad Usuario a UsuarioRespuestaGrpc (para ObtenerUsuarioPorIdAffinity).
+    /// </summary>
+    private static UsuariosGrpc.UsuarioRespuestaGrpc MapearUsuarioEntidadAGrpc(Usuario usuario)
+    {
+        return new UsuariosGrpc.UsuarioRespuestaGrpc
+        {
+            IdUsuario = usuario.IdUsuario.ToString(),
+            Correo = usuario.Correo ?? string.Empty,
+            Nombre = usuario.Nombre ?? string.Empty,
+            Apellido = usuario.Apellido ?? string.Empty,
+            Tipo = (int)usuario.Tipo,
+            IdCompania = usuario.IdCompania.ToString(),
+            EsActivo = usuario.Activo,
+            FechaCreacion = usuario.FechaCreacion.ToString("o"),
+            FechaModificacion = usuario.FechaModificacion.ToString("o"),
+            IdAffinity = usuario.IdAffinity ?? 0,
+            Documento = usuario.Documento ?? string.Empty
         };
     }
 

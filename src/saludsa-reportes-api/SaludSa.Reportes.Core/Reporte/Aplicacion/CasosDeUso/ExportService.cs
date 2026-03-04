@@ -364,6 +364,9 @@ public class ExportService : IExportService
         // Extraer "perfiles" y agregarlo justo antes de la zonificación
         AgregarFiltroPerfilesAZonificacion(filtros, seleccionadoTodos, listaFiltrosZonificacion);
 
+        // Extraer "vendedores": resolver por IdAffinity en Usuarios si vienen IDs; agregar a la lista para el Excel
+        await AgregarFiltroVendedoresAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+
         // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres (solo si no es "Todos")
         if (!EsTodos(grupoProductos))
         {
@@ -461,6 +464,48 @@ public class ExportService : IExportService
         if (perfiles != null)
         {
             listaFiltrosZonificacion.Insert(0, ("Perfil", perfiles));
+        }
+    }
+
+    /// <summary>
+    /// Extrae el filtro de vendedores, resuelve nombres por IdAffinity en Usuarios si vienen IDs,
+    /// y lo agrega a la lista de filtros para que se muestre en la cabecera del Excel.
+    /// </summary>
+    private async Task AgregarFiltroVendedoresAZonificacionAsync(
+        System.Text.Json.JsonElement filtros,
+        HashSet<string> seleccionadoTodos,
+        List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
+        CancellationToken cancellationToken)
+    {
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, "vendedores"))
+        {
+            listaFiltrosZonificacion.Insert(0, ("Vendedores", ValorFiltroTodos));
+            return;
+        }
+
+        string? vendedores = null;
+        if (filtros.TryGetProperty("filtrosNombres", out var fnVendedores) &&
+            fnVendedores.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            fnVendedores.TryGetProperty("vendedores", out var vfn) &&
+            vfn.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            vendedores = NormalizarValorFiltro(fnVendedores.GetProperty("vendedores"));
+        }
+        else if (filtros.TryGetProperty("vendedores", out var vel) && vel.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            var rawVendedores = NormalizarValorFiltro(vel);
+            if (!string.IsNullOrWhiteSpace(rawVendedores))
+            {
+                var resolver = _serviceProvider.GetService<IResolverNombresFiltrosServicio>();
+                vendedores = resolver != null
+                    ? await resolver.ResolverNombresVendedoresAsync(rawVendedores, cancellationToken).ConfigureAwait(false)
+                    : rawVendedores;
+            }
+        }
+
+        if (vendedores != null)
+        {
+            listaFiltrosZonificacion.Insert(0, ("Vendedores", vendedores));
         }
     }
 
