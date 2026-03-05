@@ -78,8 +78,7 @@ public class VentasDesempenoRepositorioPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 "Error al consultar ventas y desempeño",
-                excepcion,
-                It.Is<Dictionary<string, string>>(d => d.ContainsKey("Mensaje"))),
+                excepcion),
             Times.Once);
     }
 
@@ -105,8 +104,7 @@ public class VentasDesempenoRepositorioPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 "Error al consultar ventas y desempeño para exportar",
-                excepcion,
-                It.Is<Dictionary<string, string>>(d => d.ContainsKey("Mensaje"))),
+                excepcion),
             Times.Once);
     }
 

@@ -77,7 +77,22 @@ public enum TipoReporte
     /// <summary>
     /// Reporte de Detalle de Pagos
     /// </summary>
-    DetallePagos
+    DetallePagos,
+
+    /// <summary>
+    /// Reporte de Liquidación Resumen (cabecera + pagos mensuales + totales devoluciones)
+    /// </summary>
+    LiquidacionResumen,
+
+    /// <summary>
+    /// Reporte de Liquidación Mensual por Producto (sl_rp_liquidacion_mensual_producto)
+    /// </summary>
+    LiquidacionMensualProducto,
+
+    /// <summary>
+    /// Reporte de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas)
+    /// </summary>
+    LiquidacionDistribucionPrimas
 }
 
 /// <summary>

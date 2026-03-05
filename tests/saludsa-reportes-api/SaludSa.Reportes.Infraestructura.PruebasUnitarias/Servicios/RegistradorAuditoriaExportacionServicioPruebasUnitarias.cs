@@ -406,16 +406,23 @@ public class RegistradorAuditoriaExportacionServicioPruebasUnitarias
     }
 
     [Fact]
-    public async Task GenerarNombreArchivoAsync_SinAsignadorSecuencial_DeberiaLanzarInvalidOperationException()
+    public async Task GenerarNombreArchivoAsync_SinAsignadorSecuencial_DeberiaRetornarNombreConTimestamp()
     {
         var (mockAuditoria, mockLogger, mockObtenerContexto) = CrearMocksMinimos();
         var servicio = CrearServicio(mockAuditoria.Object, mockLogger.Object, mockObtenerContexto.Object);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            servicio.GenerarNombreArchivoAsync("Ventas"));
+        var nombre = await servicio.GenerarNombreArchivoAsync("Ventas");
 
-        Assert.Contains("asignador de secuencial", ex.Message);
-        Assert.Contains("no está configurado", ex.Message);
+        Assert.NotNull(nombre);
+        Assert.StartsWith("RptVentas_", nombre);
+        Assert.EndsWith(".xlsx", nombre);
+        // Sin asignador secuencial se usa timestamp (14 dígitos yyyyMMddHHmmss) en lugar de secuencial
+        var sinPrefijoNiExtension = nombre.AsSpan("RptVentas_".Length, nombre.Length - "RptVentas_".Length - ".xlsx".Length);
+        var ultimoGuion = sinPrefijoNiExtension.LastIndexOf('_');
+        Assert.True(ultimoGuion >= 0);
+        var sufijo = sinPrefijoNiExtension.Slice(ultimoGuion + 1);
+        Assert.Equal(14, sufijo.Length);
+        Assert.True(sufijo.IndexOfAnyExcept("0123456789") < 0, "El sufijo debe ser un timestamp numérico de 14 dígitos.");
     }
 
     [Fact]

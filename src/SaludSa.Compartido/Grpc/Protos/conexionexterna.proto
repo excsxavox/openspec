@@ -44,6 +44,9 @@ service ConexionExternaGrpc {
 
   // Obtiene complaint desde CustomerSupport API (api/CustomerSupport/complaint/{id})
   rpc ObtenerComplaintCustomerSupport (ObtenerComplaintCustomerSupportRequest) returns (ObtenerComplaintCustomerSupportResponse);
+
+  // Crea una solicitud de asistencia en CustomerSupport API (POST api/CustomerSupport/assistanceRequest)
+  rpc CrearSolicitudAsistenciaCustomerSupport (CrearSolicitudAsistenciaCustomerSupportRequest) returns (CrearSolicitudAsistenciaCustomerSupportResponse);
 }
 
 // Solicitud para obtener dependientes
@@ -396,6 +399,20 @@ message ObtenerComplaintCustomerSupportRequest {
 
 // Respuesta con el contenido devuelto por complaint (JSON u otro)
 message ObtenerComplaintCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string contenido = 3;
+}
+
+// Solicitud para crear solicitud de asistencia (CustomerSupport POST assistanceRequest)
+message CrearSolicitudAsistenciaCustomerSupportRequest {
+  int32 contract_id = 1;
+  int32 request_type_id = 2;
+  int32 user_id = 3;
+}
+
+// Respuesta con el contenido devuelto por assistanceRequest (JSON con status, data.customer_service_id, error, message)
+message CrearSolicitudAsistenciaCustomerSupportResponse {
   bool exito = 1;
   string mensaje = 2;
   string contenido = 3;

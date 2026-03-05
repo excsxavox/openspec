@@ -88,13 +88,14 @@
           "labelColor": "primary",
           "required": false,
           "readonly": false,
-          "placeholder": "02-3040234",
+          "placeholder": "023040234",
           "className": "bg-[var(--color-white)]",
           "validators": {
-            "minLength": 7,
-            "maxLength": 15,
-            "pattern": "^[0-9\\-\\s]+$"
-          }
+            "minLength": 9,
+            "maxLength": 9,
+            "pattern": "^[0-9]{9}$"
+          },
+          "allowedChars": "0-9"
         },
         "celular": {
           "tipo": "input",
@@ -104,13 +105,14 @@
           "labelColor": "primary",
           "required": true,
           "readonly": false,
-          "placeholder": "093 279 2992",
+          "placeholder": "0932792992",
           "className": "bg-[var(--color-white)]",
           "validators": {
             "minLength": 10,
-            "maxLength": 15,
-            "pattern": "^[0-9\\s]+$"
-          }
+            "maxLength": 10,
+            "pattern": "^[0-9]{10}$"
+          },
+          "allowedChars": "0-9"
         },
         "email": {
           "tipo": "input",

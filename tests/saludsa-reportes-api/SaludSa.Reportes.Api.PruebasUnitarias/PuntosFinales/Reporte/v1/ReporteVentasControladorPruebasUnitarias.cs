@@ -86,6 +86,9 @@ public class ReporteVentasControladorPruebasUnitarias
             .ReturnsAsync(new List<ReporteDigitalizacionItemDto>());
 
         var mockRequerimientosRepo = new Mock<IRequerimientosRepositorio>();
+        var mockLiquidacionResumenRepo = new Mock<ILiquidacionResumenRepositorio>();
+        var mockLiquidacionMensualProductoRepo = new Mock<ILiquidacionMensualProductoRepositorio>();
+        var mockLiquidacionDistribucionPrimasRepo = new Mock<ILiquidacionDistribucionPrimasRepositorio>();
 
         var repoDetallePagos = detallePagosRepositorio ?? new Mock<IDetallePagosRepositorio>().Object;
         var ventas = new ReporteCasosDeUsoVentas(
@@ -122,8 +125,17 @@ public class ReporteVentasControladorPruebasUnitarias
         var requerimientos = new ReporteCasosDeUsoRequerimientos(
             new ConsultarRequerimientosCasoDeUso(mockRequerimientosRepo.Object));
 
+        var liquidacionResumen = new ReporteCasosDeUsoLiquidacionResumen(
+            new ConsultarLiquidacionResumenCasoDeUso(mockLiquidacionResumenRepo.Object, mockLoggerPort.Object));
+        var liquidacionMensualProducto = new ReporteCasosDeUsoLiquidacionMensualProducto(
+            new ConsultarLiquidacionMensualProductoCasoDeUso(mockLiquidacionMensualProductoRepo.Object, mockLoggerPort.Object));
+        var liquidacionDistribucionPrimas = new ReporteCasosDeUsoLiquidacionDistribucionPrimas(
+            new ConsultarLiquidacionDistribucionPrimasCasoDeUso(mockLiquidacionDistribucionPrimasRepo.Object, mockLoggerPort.Object));
+
         var operativos = new ReporteCasosDeUsoOperativos(ventas, desempeno, cuotasCobradas, alertas);
-        var administrativos = new ReporteCasosDeUsoAdministrativos(movimientoAgencias, siniestros, digitalizacion, requerimientos);
+        var administrativos = new ReporteCasosDeUsoAdministrativos(
+            movimientoAgencias, siniestros, digitalizacion, requerimientos,
+            liquidacionResumen, liquidacionMensualProducto, liquidacionDistribucionPrimas);
 
         return new ReporteCasosDeUsoAgrupados(operativos, administrativos);
     }

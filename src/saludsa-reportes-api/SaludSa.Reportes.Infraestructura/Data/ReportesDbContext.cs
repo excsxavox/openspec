@@ -58,6 +58,15 @@ public class ReportesDbContext : DbContext
     // Entidades para detalle de pagos (sl_rp_detalle_pagos)
     public DbSet<DetallePago> DetallePagos { get; set; }
 
+    // Resultado del query de Liquidación Resumen (keyless, solo FromSqlRaw)
+    public DbSet<LiquidacionResumenRow> LiquidacionResumen { get; set; }
+
+    // Resultado del query de Liquidación Mensual por Producto (keyless, solo FromSqlRaw)
+    public DbSet<LiquidacionMensualProductoRow> LiquidacionMensualProducto { get; set; }
+
+    // Resultado del query de Liquidación Distribución de Primas (keyless, solo FromSqlRaw)
+    public DbSet<LiquidacionDistribucionPrimasRow> LiquidacionDistribucionPrimas { get; set; }
+
     private const string ColumnaIdJson = "ID_JSON";
     private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
     private const string ColumnaCuotasCobradas = "CUOTAS_COBRADAS";
@@ -708,6 +717,24 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.FechaCarga)
                 .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
+        });
+
+        // Configurar la entidad LiquidacionResumenRow (keyless, solo para FromSqlRaw)
+        modelBuilder.Entity<LiquidacionResumenRow>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionMensualProductoRow (keyless, solo para FromSqlRaw)
+        modelBuilder.Entity<LiquidacionMensualProductoRow>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionDistribucionPrimasRow (keyless, solo para FromSqlRaw)
+        modelBuilder.Entity<LiquidacionDistribucionPrimasRow>(entity =>
+        {
+            entity.HasNoKey();
         });
 
         // Configurar la entidad DetalleRequerimiento (Reporte de Requerimientos)

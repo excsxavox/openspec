@@ -81,7 +81,8 @@ public sealed class EjecutorConsultaReporteServicio : IEjecutorConsultaReporteSe
                 ex.Message,
                 cancellationToken);
             _logger.Error($"Error al consultar {nombreReporte}", ex);
-            return CrearInternalServerError(MensajeErrorServidor);
+            var detalle = ObtenerMensajesExcepcion(ex);
+            return CrearInternalServerError(MensajeErrorServidor, detalle);
         }
     }
 
@@ -101,9 +102,25 @@ public sealed class EjecutorConsultaReporteServicio : IEjecutorConsultaReporteSe
         return new BadRequestObjectResult(respuesta);
     }
 
-    private static ObjectResult CrearInternalServerError(string mensaje)
+    private static ObjectResult CrearInternalServerError(string mensaje, List<string>? detalle = null)
     {
-        var respuesta = RespuestaApi.Error(500, mensaje, (List<string>?)null);
+        var respuesta = RespuestaApi.Error(500, mensaje, detalle);
         return new ObjectResult(respuesta) { StatusCode = 500 };
+    }
+
+    /// <summary>
+    /// Recorre la cadena de InnerException y recoge todos los mensajes para ver el error real (p. ej. SQL).
+    /// </summary>
+    private static List<string> ObtenerMensajesExcepcion(Exception ex)
+    {
+        var lista = new List<string>();
+        var actual = ex;
+        while (actual != null)
+        {
+            if (!string.IsNullOrWhiteSpace(actual.Message))
+                lista.Add(actual.Message);
+            actual = actual.InnerException;
+        }
+        return lista;
     }
 }

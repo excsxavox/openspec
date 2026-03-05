@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.Contratos;
@@ -16,8 +17,9 @@ using SaludSa.Compartido.Aplicacion.Filtros;
 namespace Reportes.Api.PuntosFinales.Reporte.v1;
 
 /// <summary>
-/// Controlador para reportes operativos (Alertas, Movimiento de Agencias, Siniestros).
+/// Controlador para reportes operativos (Alertas, Movimiento de Agencias, Siniestros, Liquidación Resumen).
 /// </summary>
+[Authorize]
 [ApiController]
 [ValidarPaginacion]
 [Route("api/reportes/v1")]
@@ -38,6 +40,10 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     private const string ReporteMovimientoAgencias = "MovimientoAgencias";
     private const string ReporteSiniestros = "Siniestros";
     private const string ReporteRequerimientos = "Requerimientos";
+    private const string ReporteLiquidacionResumen = "LiquidacionResumen";
+    private const string ReporteLiquidacionMensualProducto = "LiquidacionMensualProducto";
+    private const string ReporteLiquidacionDistribucionPrimas = "LiquidacionDistribucionPrimas";
+    private const string ReporteLiquidacion = "ReporteLiquidacion";
 
     /// <summary>
     /// Nombre del tipo de reporte de alertas para el archivo exportado (incluye "y" en Cuotas 0 y 1).
@@ -52,6 +58,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     };
 
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
+    private readonly IExportarReporteLiquidacionCompletoServicio _exportarReporteLiquidacionCompleto;
 
     /// <summary>
     /// Inicializa el controlador con dependencias compartidas.
@@ -63,10 +70,12 @@ public class ReporteOperativoControlador : ReporteBaseControlador
         IEjecutorConsultaReporteServicio ejecutorConsulta,
         IRegistradorAuditoriaExportacion registradorAuditoria,
         ExportService exportService,
-        IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsor)
+        IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsor,
+        IExportarReporteLiquidacionCompletoServicio exportarReporteLiquidacionCompleto)
         : base(loggerEventGrid, casosDeUso, ejecutorExportacion, ejecutorConsulta, registradorAuditoria, exportService)
     {
         _obtenerDatosSponsor = obtenerDatosSponsor ?? throw new ArgumentNullException(nameof(obtenerDatosSponsor));
+        _exportarReporteLiquidacionCompleto = exportarReporteLiquidacionCompleto ?? throw new ArgumentNullException(nameof(exportarReporteLiquidacionCompleto));
     }
 
     #region Endpoints - Reporte de Alertas
@@ -420,6 +429,137 @@ public class ReporteOperativoControlador : ReporteBaseControlador
             "Reporte de Requerimientos",
             ReporteRequerimientos,
             cancellationToken);
+    }
+
+    #endregion
+
+    #region Endpoints - Reporte de Liquidación Resumen
+
+    /// <summary>
+    /// Consulta el Reporte de Liquidación Resumen para el período año-mes indicado. Soporta paginación opcional.
+    /// </summary>
+    [HttpPost("liquidacion-resumen/consultar")]
+    [Tags("Reporte Liquidación Resumen")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteLiquidacionResumenItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteLiquidacionResumenItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteLiquidacionResumen(
+        [FromBody] ReporteLiquidacionResumenConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorConsulta.EjecutarAsync(
+            request,
+            (req, pag, tamPag, ct) => CasosDeUso.LiquidacionResumen.Consultar.EjecutarAsync(req, pag, tamPag, ct),
+            "Reporte de Liquidación Resumen",
+            ReporteLiquidacionResumen,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Consulta el Reporte de Liquidación Mensual por Producto para el período año-mes indicado. Soporta paginación opcional.
+    /// </summary>
+    [HttpPost("liquidacion-mensual-producto/consultar")]
+    [Tags("Reporte Liquidación Mensual Producto")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteLiquidacionMensualProductoItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteLiquidacionMensualProductoItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteLiquidacionMensualProducto(
+        [FromBody] ReporteLiquidacionMensualProductoConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorConsulta.EjecutarAsync(
+            request,
+            (req, pag, tamPag, ct) => CasosDeUso.LiquidacionMensualProducto.Consultar.EjecutarAsync(req, pag, tamPag, ct),
+            "Reporte de Liquidación Mensual por Producto",
+            ReporteLiquidacionMensualProducto,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Consulta el Reporte de Liquidación Distribución de Primas para el período año-mes indicado. Soporta paginación opcional.
+    /// </summary>
+    [HttpPost("liquidacion-distribucion-primas/consultar")]
+    [Tags("Reporte Liquidación Distribución Primas")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteLiquidacionDistribucionPrimasItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteLiquidacionDistribucionPrimasItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteLiquidacionDistribucionPrimas(
+        [FromBody] ReporteLiquidacionDistribucionPrimasConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorConsulta.EjecutarAsync(
+            request,
+            (req, pag, tamPag, ct) => CasosDeUso.LiquidacionDistribucionPrimas.Consultar.EjecutarAsync(req, pag, tamPag, ct),
+            "Reporte de Liquidación Distribución de Primas",
+            ReporteLiquidacionDistribucionPrimas,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Exporta en un único documento Excel los tres reportes de liquidación (Resumen, Mensual Producto y Distribución de Primas) para el período año-mes indicado.
+    /// </summary>
+    [HttpPost("reporte-liquidacion-exportar")]
+    [Tags("Reporte Liquidación")]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteLiquidacion(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request.TipoExportacion != ExportType.Excel)
+            return BadRequest(RespuestaApi.Error(400, MensajeTipoExportacionNoSoportado, (List<string>?)null));
+        if (!string.IsNullOrWhiteSpace(request.NombreArchivo) &&
+            !request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
+            return BadRequest(RespuestaApi.Error(400, MensajeNombreArchivoDebeTenerExtension, (List<string>?)null));
+
+        var nombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync(ReporteLiquidacion, null, null, null, cancellationToken);
+        var requestConNombre = request with { NombreArchivo = nombreArchivo };
+
+        try
+        {
+            var (archivoBytes, totalRegistros) = await _exportarReporteLiquidacionCompleto.ExportarAsync(requestConNombre, cancellationToken);
+            var filtrosAuditoria = request.Filtros.ValueKind != JsonValueKind.Null && request.Filtros.ValueKind != JsonValueKind.Undefined
+                ? JsonSerializer.Deserialize<object>(request.Filtros.GetRawText())
+                : null;
+            await RegistradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(ReporteLiquidacion, null, filtrosAuditoria, nombreArchivo, archivoBytes.Length, totalRegistros, ResultadoExitoso),
+                cancellationToken);
+
+            var contenidoBase64 = Convert.ToBase64String(archivoBytes);
+            var data = new ExportarReporteRespuestaDto(nombreArchivo, contenidoBase64);
+            return Ok(RespuestaApi<ExportarReporteRespuestaDto>.Exito(data, "Exportación exitosa"));
+        }
+        catch (ArgumentException ex)
+        {
+            await RegistradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(ReporteLiquidacion, null, null, nombreArchivo, null, null, ResultadoValidacionFallida, ex.Message),
+                cancellationToken);
+            return BadRequest(RespuestaApi.Error(400, ex.Message, (List<string>?)null));
+        }
+        catch (Exception ex)
+        {
+            await RegistradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(ReporteLiquidacion, null, null, nombreArchivo, null, null, ResultadoError, ex.Message),
+                cancellationToken);
+            LoggerEventGrid.Error("Error al exportar reporte liquidación completo", ex);
+            return StatusCode(500, RespuestaApi.Error(500, MensajeErrorServidor, (List<string>?)null));
+        }
     }
 
     #endregion
