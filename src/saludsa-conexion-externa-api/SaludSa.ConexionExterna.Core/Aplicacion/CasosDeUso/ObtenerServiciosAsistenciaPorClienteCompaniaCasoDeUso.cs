@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.ConexionExterna.Core.Aplicacion;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
@@ -21,16 +22,19 @@ public class ObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso : IObtenerSer
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
+    private readonly IAffinityClientePort _affinityCliente;
 
     /// <summary>
     /// Inicializa el caso de uso con las dependencias necesarias
     /// </summary>
     public ObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso(
         IClienteHttpExterno clienteHttpExterno,
-        IOptions<CustomerSupportClienteOptions> opcionesCustomerSupport)
+        IOptions<CustomerSupportClienteOptions> opcionesCustomerSupport,
+        IAffinityClientePort affinityCliente)
     {
         _clienteHttpExterno = clienteHttpExterno ?? throw new ArgumentNullException(nameof(clienteHttpExterno));
         _opcionesCustomerSupport = opcionesCustomerSupport ?? throw new ArgumentNullException(nameof(opcionesCustomerSupport));
+        _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
     }
 
     /// <summary>
@@ -63,11 +67,13 @@ public class ObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso : IObtenerSer
 
         try
         {
+            var token = await _affinityCliente.AutenticarAsync(cancellationToken);
             var baseNormalizada = ConstruccionLlamadaExterna.NormalizarBaseUrl(baseUrl);
             var rutaYQuery = $"{RutaGetAssistanceServices}?clientIdentification={Uri.EscapeDataString(clientIdentification)}&assistanceCompanyId={Uri.EscapeDataString(assistanceCompanyId)}";
-            var request = ConstruccionLlamadaExterna.CrearRequestGetSinBearer(
+            var request = ConstruccionLlamadaExterna.CrearRequestGetConBearer(
                 baseNormalizada,
                 rutaYQuery,
+                token,
                 EncabezadoAcceptTextPlain);
 
             var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);

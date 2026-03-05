@@ -38,6 +38,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     private readonly IObtenerWelcomeCampaignCustomerSupportCasoDeUso _obtenerWelcomeCampaignCustomerSupportCasoDeUso;
     private readonly IObtenerNombreArchivoDigitalizacionCasoDeUso _obtenerNombreArchivoDigitalizacionCasoDeUso;
     private readonly IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso _obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso;
+    private readonly ICrearSolicitudAsistenciaCustomerSupportCasoDeUso _crearSolicitudAsistenciaCustomerSupportCasoDeUso;
     private readonly IObtenerComplaintCustomerSupportCasoDeUso _obtenerComplaintCustomerSupportCasoDeUso;
     private readonly ILoggerPort _logger;
 
@@ -63,6 +64,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         IObtenerWelcomeCampaignCustomerSupportCasoDeUso obtenerWelcomeCampaignCustomerSupportCasoDeUso,
         IObtenerNombreArchivoDigitalizacionCasoDeUso obtenerNombreArchivoDigitalizacionCasoDeUso,
         IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso,
+        ICrearSolicitudAsistenciaCustomerSupportCasoDeUso crearSolicitudAsistenciaCustomerSupportCasoDeUso,
         IObtenerComplaintCustomerSupportCasoDeUso obtenerComplaintCustomerSupportCasoDeUso,
         ILoggerPort logger)
     {
@@ -90,6 +92,8 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
             throw new ArgumentNullException(nameof(obtenerNombreArchivoDigitalizacionCasoDeUso));
         _obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso = obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso));
+        _crearSolicitudAsistenciaCustomerSupportCasoDeUso = crearSolicitudAsistenciaCustomerSupportCasoDeUso ??
+            throw new ArgumentNullException(nameof(crearSolicitudAsistenciaCustomerSupportCasoDeUso));
         _obtenerComplaintCustomerSupportCasoDeUso = obtenerComplaintCustomerSupportCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerComplaintCustomerSupportCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -441,6 +445,51 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                     { "AssistanceCompanyId", request.AssistanceCompanyId }
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener servicios de asistencia: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Crea una solicitud de asistencia en CustomerSupport API (POST api/CustomerSupport/assistanceRequest)
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.CrearSolicitudAsistenciaCustomerSupportResponse> CrearSolicitudAsistenciaCustomerSupport(
+        SaludSa.Compartido.Grpc.ConexionExterna.CrearSolicitudAsistenciaCustomerSupportRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (request.ContractId <= 0 || request.RequestTypeId <= 0 || request.UserId <= 0)
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.CrearSolicitudAsistenciaCustomerSupportResponse
+                {
+                    Exito = false,
+                    Mensaje = "contract_id, request_type_id y user_id son requeridos y deben ser mayores a 0",
+                    Contenido = string.Empty
+                };
+            }
+
+            var resultado = await _crearSolicitudAsistenciaCustomerSupportCasoDeUso.EjecutarAsync(
+                (request.ContractId, request.RequestTypeId, request.UserId),
+                context.CancellationToken);
+
+            return new SaludSa.Compartido.Grpc.ConexionExterna.CrearSolicitudAsistenciaCustomerSupportResponse
+            {
+                Exito = resultado.Exito,
+                Mensaje = resultado.Mensaje,
+                Contenido = resultado.Contenido ?? string.Empty
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC CrearSolicitudAsistenciaCustomerSupport",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "ContractId", request.ContractId.ToString() },
+                    { "RequestTypeId", request.RequestTypeId.ToString() },
+                    { "UserId", request.UserId.ToString() }
+                });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al crear solicitud de asistencia: {ex.Message}"));
         }
     }
 

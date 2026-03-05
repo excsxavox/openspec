@@ -31,7 +31,9 @@ public class SwaggerEndpointsNuevosFilter : IDocumentFilter
         // Personas Orquestadas - POST, GET /api/ventas/v1/personas
         "/api/ventas/v1/personas",
         // Personas Orquestadas - PUT /api/ventas/v1/personas/{idPersona}
-        "/api/ventas/v1/personas/{"
+        "/api/ventas/v1/personas/{",
+        // Contexto sponsor (logo/nombre compañía para header Ventas)
+        "/api/ventas/v1/contexto-sponsor"
     };
 
     public void Apply(OpenApiDocument swaggerDoc, DocumentFilterContext context)
