@@ -1452,7 +1452,6 @@ public record ExportarReporteAlertasUnificadoRequest(
 /// Filtros comunes para consulta y exportación del sub-reporte de Re-ventas.
 /// </summary>
 public record ReporteAlertasReventasFiltrosRequest(
-    [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1472,7 +1471,6 @@ public record ReporteAlertasReventasFiltrosRequest(
 /// Códigos válidos: "REVENTAS" o nombres descriptivos como "Re-ventas"
 /// </summary>
 public record ReporteAlertasReventasConsultaRequest(
-    [param: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1525,7 +1523,6 @@ public class ReporteAlertasReventasItemDto
 /// Códigos válidos: "REVENTAS" o nombres descriptivos como "Re-ventas"
 /// </summary>
 public record ReporteAlertasReventasExportarRequest(
-    [param: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1543,7 +1540,6 @@ public record ReporteAlertasReventasExportarRequest(
 /// Filtros comunes para consulta y exportación del sub-reporte de Cancelaciones Cuota 0 y 1.
 /// </summary>
 public record ReporteAlertasCancelacionesCuota01FiltrosRequest(
-    [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1561,7 +1557,6 @@ public record ReporteAlertasCancelacionesCuota01FiltrosRequest(
 /// Request para consultar el sub-reporte de Cancelaciones Cuota 0 y 1
 /// </summary>
 public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
-    [param: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1612,7 +1607,6 @@ public class ReporteAlertasCancelacionesCuota01ItemDto
 /// Request para exportar el sub-reporte de Cancelaciones Cuota 0 y 1
 /// </summary>
 public record ReporteAlertasCancelacionesCuota01ExportarRequest(
-    [param: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1630,7 +1624,6 @@ public record ReporteAlertasCancelacionesCuota01ExportarRequest(
 /// Filtros comunes para consulta y exportación del sub-reporte de Cancelaciones por Vendedor.
 /// </summary>
 public record ReporteAlertasCancelacionesVendedorFiltrosRequest(
-    [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1649,7 +1642,6 @@ public record ReporteAlertasCancelacionesVendedorFiltrosRequest(
 /// Request para consultar el sub-reporte de Cancelaciones por Vendedor
 /// </summary>
 public record ReporteAlertasCancelacionesVendedorConsultaRequest(
-    [param: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1717,7 +1709,6 @@ public class ReporteAlertasCancelacionesVendedorItemDto
 /// Request para exportar el sub-reporte de Cancelaciones por Vendedor
 /// </summary>
 public record ReporteAlertasCancelacionesVendedorExportarRequest(
-    [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesVendedor
     string FechaHasta,
     string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
@@ -1740,7 +1731,6 @@ public record ReporteAlertasCancelacionesVendedorExportarRequest(
 /// Filtros comunes para consulta y exportación del sub-reporte de Devoluciones.
 /// </summary>
 public record ReporteAlertasDevolucionesFiltrosRequest(
-    [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1758,7 +1748,6 @@ public record ReporteAlertasDevolucionesFiltrosRequest(
 /// Request para consultar el sub-reporte de Devoluciones
 /// </summary>
 public record ReporteAlertasDevolucionesConsultaRequest(
-    [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1802,7 +1791,6 @@ public class ReporteAlertasDevolucionesItemDto
 /// Request para exportar el sub-reporte de Devoluciones
 /// </summary>
 public record ReporteAlertasDevolucionesExportarRequest(
-    [param: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
