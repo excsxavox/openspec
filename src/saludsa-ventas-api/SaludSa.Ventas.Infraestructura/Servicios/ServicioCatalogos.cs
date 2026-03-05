@@ -18,6 +18,7 @@ public class ServicioCatalogos : IServicioCatalogos
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogSponsorId = "SponsorId";
     private const string CodigoCatalogoEstadosContrato = "ESTADOS_CONTRATO";
+    private const string CodigoCatalogoEstadosContratoResumido = "ESTADOS_CONTRATO_RESUMIDO";
     
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
@@ -190,6 +191,34 @@ public class ServicioCatalogos : IServicioCatalogos
             _loggerEventGrid.Error("Error inesperado al obtener IDs de estado contrato por IDs resumidos", ex);
             return new List<string>();
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<DetalleEstadoContratoConPadre>> ObtenerDetallesEstadosContratoConPadreAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var respuesta = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
+            CodigoCatalogoEstadosContrato,
+            idEmpresa: null,
+            cancellationToken);
+
+        if (!respuesta.Exito || string.IsNullOrEmpty(respuesta.DatosJson))
+            return Array.Empty<DetalleEstadoContratoConPadre>();
+
+        var datos = DeserializarCatalogoCompleto(CodigoCatalogoEstadosContrato, respuesta.DatosJson);
+        if (datos?.Detalles == null || datos.Detalles.Count == 0)
+            return Array.Empty<DetalleEstadoContratoConPadre>();
+
+        return datos.Detalles
+            .Where(d => d != null && d.Activo && d.IdCatalogoDetallePadre.HasValue)
+            .Select(d => new DetalleEstadoContratoConPadre
+            {
+                IdCatalogoDetalles = d!.IdCatalogoDetalles,
+                Codigo = string.IsNullOrWhiteSpace(d.Codigo) ? null : d.Codigo.Trim(),
+                Valor = string.IsNullOrWhiteSpace(d.Valor) ? null : d.Valor.Trim(),
+                IdCatalogoDetallePadre = d.IdCatalogoDetallePadre!.Value
+            })
+            .ToList();
     }
 
     /// <summary>

@@ -52,6 +52,14 @@ public interface IServicioCatalogos
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene los detalles del catálogo ESTADOS_CONTRATO que tienen IdCatalogoDetallePadre (para join con ESTADOS_CONTRATO_RESUMIDO).
+    /// </summary>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de detalles con IdCatalogoDetalles, Codigo, Valor e IdCatalogoDetallePadre.</returns>
+    Task<IReadOnlyList<DetalleEstadoContratoConPadre>> ObtenerDetallesEstadosContratoConPadreAsync(
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene un plan específico por su ID y el ID de la empresa desde el catálogo de planes.
     /// </summary>
     /// <param name="idProducto">Opcional. Si se indica junto con idGrupoProducto, se filtra por los 3 IDs.</param>
@@ -100,6 +108,21 @@ public record CatalogoCompleto
 {
     public string Codigo { get; init; } = string.Empty;
     public List<CatalogoVariable> Variables { get; init; } = new();
+}
+
+/// <summary>
+/// Detalle del catálogo ESTADOS_CONTRATO con padre (para resolver estado resumido).
+/// </summary>
+public record DetalleEstadoContratoConPadre
+{
+    /// <summary>Id del detalle en ESTADOS_CONTRATO.</summary>
+    public Guid IdCatalogoDetalles { get; init; }
+    /// <summary>Código del detalle.</summary>
+    public string? Codigo { get; init; }
+    /// <summary>Valor/descripción del detalle.</summary>
+    public string? Valor { get; init; }
+    /// <summary>Id del detalle padre en ESTADOS_CONTRATO_RESUMIDO.</summary>
+    public Guid IdCatalogoDetallePadre { get; init; }
 }
 
 /// <summary>
