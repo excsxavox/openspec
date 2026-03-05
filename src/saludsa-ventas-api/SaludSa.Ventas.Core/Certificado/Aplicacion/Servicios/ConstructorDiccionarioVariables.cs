@@ -79,7 +79,8 @@ internal static class ConstructorDiccionarioVariables
             ["@prmasegurado"] = () => ResolverAsegurado(request),
             // Nombre del asegurado para el saludo "Estimado (a) ..." (no usar @prmnombres ahí, que es el solicitante/contratante)
             ["@prmnombreparaestimado"] = () => ResolverAsegurado(request),
-            ["@prmemail"] = () => request.SolicitanteEmail ?? request.AseguradoEmail ?? string.Empty,
+            // Si el solicitante es la razón social (empresa), el correo debe ser el de la empresa; si no tiene, va vacío (no usar asegurado).
+            ["@prmemail"] = () => ResolverEmailSolicitante(request),
             ["@prmtelefono"] = () => request.AseguradoTelefono ?? string.Empty,
             ["@prmtelcontacto"] = () => request.AseguradoTelefono ?? string.Empty,
             ["@prmciudad"] = () => request.AseguradoCiudad ?? string.Empty,
@@ -211,6 +212,16 @@ internal static class ConstructorDiccionarioVariables
         if (!string.IsNullOrWhiteSpace(request.AseguradoNombresCompletos))
             return request.AseguradoNombresCompletos;
         return request.NombresCompletos ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Resuelve el email para el certificado: si el solicitante es la razón social (empresa), usa solo el correo de la empresa; si no tiene, vacío. Si es persona, permite fallback a asegurado.
+    /// </summary>
+    internal static string ResolverEmailSolicitante(GenerarCertificadoRequest request)
+    {
+        if (!string.IsNullOrWhiteSpace(request.RazonSocial))
+            return request.SolicitanteEmail ?? string.Empty;
+        return request.SolicitanteEmail ?? request.AseguradoEmail ?? string.Empty;
     }
 
     /// <summary>

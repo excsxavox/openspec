@@ -733,9 +733,10 @@ public class ReportesDbContext : DbContext
             entity.HasNoKey();
         });
 
-        // Configurar la entidad LiquidacionMensualProductoRow (keyless, solo para FromSqlRaw)
+        // Configurar la entidad LiquidacionMensualProductoRow (tabla sl_rp_liquidacion_mensual_producto; consulta vía LINQ/EF)
         modelBuilder.Entity<LiquidacionMensualProductoRow>(entity =>
         {
+            entity.ToTable("sl_rp_liquidacion_mensual_producto");
             entity.HasNoKey();
         });
 
