@@ -641,14 +641,36 @@ public class ReporteVentasControlador : ReporteBaseControlador
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutorConsulta.EjecutarAsync(
-            request,
-            (req, pag, tamPag, ct) => CasosDeUso.Digitalizacion.Consultar.EjecutarAsync(req, pag, tamPag, ct),
-            "digitalización",
-            "Digitalización",
-            pagina,
-            tamanoPagina,
-            cancellationToken);
+        if (request == null)
+            return new BadRequestObjectResult(MensajeRequestRequerido);
+
+        if (string.IsNullOrWhiteSpace(request.FechaHasta))
+        {
+            LoggerEventGrid.Warning(
+                "Validación fallida en consulta de digitalización",
+                new Dictionary<string, string> { { ClaveError, "fechaHasta es requerido" } });
+            return new BadRequestObjectResult(RespuestaApi.Error(400, "fechaHasta es requerido.", (List<string>?)null));
+        }
+
+        try
+        {
+            return await EjecutorConsulta.EjecutarAsync(
+                request,
+                (req, pag, tamPag, ct) => CasosDeUso.Digitalizacion.Consultar.EjecutarAsync(req, pag, tamPag, ct),
+                "digitalización",
+                "Digitalización",
+                pagina,
+                tamanoPagina,
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            LoggerEventGrid.Error(
+                "Error al consultar reporte de digitalización",
+                ex,
+                new Dictionary<string, string> { { ClaveError, ex.Message } });
+            return new ObjectResult(RespuestaApi.Error(500, MensajeErrorServidor, new List<string> { ex.Message })) { StatusCode = 500 };
+        }
     }
 
     /// <summary>
@@ -663,12 +685,56 @@ public class ReporteVentasControlador : ReporteBaseControlador
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutorExportacion.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
-            request,
-            TipoReporte.Digitalizacion,
-            "Digitalización",
-            "Digitalización",
-            cancellationToken);
+        if (request == null)
+            return new BadRequestObjectResult(MensajeRequestRequerido);
+
+        var errorValidacionNuevo = ValidarFechaHastaEnExportacionDigitalizacionNueva(request);
+        if (errorValidacionNuevo != null)
+            return errorValidacionNuevo;
+
+        try
+        {
+            return await EjecutorExportacion.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
+                request,
+                TipoReporte.Digitalizacion,
+                "Digitalización",
+                "Digitalización",
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            LoggerEventGrid.Error(
+                "Error al exportar reporte de digitalización",
+                ex,
+                new Dictionary<string, string> { { ClaveError, ex.Message } });
+            return new ObjectResult(RespuestaApi.Error(500, MensajeErrorServidor, new List<string> { ex.Message })) { StatusCode = 500 };
+        }
+    }
+
+    /// <summary>
+    /// Valida que en estructura nueva (Busqueda/Filtro) el filtro tenga fechaHasta.
+    /// </summary>
+    private BadRequestObjectResult? ValidarFechaHastaEnExportacionDigitalizacionNueva(ExportarReporteRequest request)
+    {
+        try
+        {
+            var nuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
+                request.Filtros.GetRawText(),
+                JsonSerializerOptionsCaseInsensitive);
+            if (nuevo?.Filtro != null && !nuevo.Filtro.FechaHasta.HasValue)
+            {
+                LoggerEventGrid.Warning(
+                    "Validación fallida en exportación de digitalización",
+                    new Dictionary<string, string> { { ClaveError, "filtro.fechaHasta es requerido" } });
+                return new BadRequestObjectResult(RespuestaApi.Error(400, "filtro.fechaHasta es requerido.", (List<string>?)null));
+            }
+        }
+        catch
+        {
+            // No es estructura nueva o no es JSON válido; se deja que el orquestador valide
+        }
+
+        return null;
     }
 
     #endregion

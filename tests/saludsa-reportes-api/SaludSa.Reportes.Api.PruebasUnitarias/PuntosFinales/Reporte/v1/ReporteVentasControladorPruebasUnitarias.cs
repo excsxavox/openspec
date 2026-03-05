@@ -189,7 +189,9 @@ public class ReporteVentasControladorPruebasUnitarias
         var resultado = await controlador.ConsultarReporteDigitalizacion(request, null, null, CancellationToken.None);
 
         var badRequestResult = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Contains("fechaHasta", badRequestResult.Value?.ToString() ?? string.Empty);
+        var respuesta = badRequestResult.Value as SaludSa.Compartido.Aplicacion.Contratos.RespuestaApi;
+        Assert.NotNull(respuesta);
+        Assert.Contains("fechaHasta", respuesta.Resultado.Mensaje);
         mockLogger.Verify(l => l.Warning(
             It.Is<string>(s => s != null && s.Contains("Validaci") && s.Contains("fallida") && s.Contains("consulta") && s.Contains("digitaliz")),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
@@ -624,7 +626,9 @@ public class ReporteVentasControladorPruebasUnitarias
         var resultado = await controlador.ExportarReporteDigitalizacion(request, CancellationToken.None);
 
         var badRequestResult = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Contains("filtro.fechaHasta", badRequestResult.Value?.ToString() ?? string.Empty);
+        var respuesta = badRequestResult.Value as SaludSa.Compartido.Aplicacion.Contratos.RespuestaApi;
+        Assert.NotNull(respuesta);
+        Assert.Contains("filtro.fechaHasta", respuesta.Resultado.Mensaje);
         mockLogger.Verify(l => l.Warning(
             It.Is<string>(s => s.Contains("Validación fallida en exportación de digitalización")),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
