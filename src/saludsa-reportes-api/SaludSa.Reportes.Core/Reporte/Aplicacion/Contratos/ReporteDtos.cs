@@ -1449,9 +1449,9 @@ public record ExportarReporteAlertasUnificadoRequest(
 #region Sub-reporte: Re-ventas
 
 /// <summary>
-/// Filtros comunes para consulta y exportación del sub-reporte de Re-ventas.
+/// Filtros base compartidos por sub-reportes de Alertas (Re-ventas, Cancelaciones Cuota 0 y 1, Devoluciones).
 /// </summary>
-public record ReporteAlertasReventasFiltrosRequest(
+public record ReporteAlertasFiltrosRequestBase(
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1464,6 +1464,19 @@ public record ReporteAlertasReventasFiltrosRequest(
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
 }
+
+/// <summary>
+/// Filtros comunes para consulta y exportación del sub-reporte de Re-ventas.
+/// </summary>
+public record ReporteAlertasReventasFiltrosRequest(
+    TipoReporteAlertas TipoReporte,
+    string FechaHasta,
+    string? FechaDesde = null,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+) : ReporteAlertasFiltrosRequestBase(TipoReporte, FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes);
 
 /// <summary>
 /// Request para consultar el sub-reporte de Re-ventas
@@ -1481,13 +1494,13 @@ public record ReporteAlertasReventasConsultaRequest(
 ) : ReporteAlertasReventasFiltrosRequest(TipoReporte, FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes);
 
 /// <summary>
-/// Item del sub-reporte de Re-ventas
-/// Los campos de zonificación (region, zona, agencia, sucursal, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
+/// Base común para ítems de sub-reportes de Alertas con zonificación (Re-ventas, Cancelaciones Cuota 0 y 1).
+/// Los campos de zonificación se agregan dinámicamente desde DESCRIPCION_JSON.
 /// </summary>
-public class ReporteAlertasReventasItemDto
+public abstract class ReporteAlertasItemDtoBaseZonificacion
 {
     [ExcelColumn(Hidden = true)]
-    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
+    public string? ZonificacionSponsor { get; set; }
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
     public string? Plan { get; set; }
@@ -1500,21 +1513,24 @@ public class ReporteAlertasReventasItemDto
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
 
-    /// <summary>
-    /// Sucursal (desde la tabla sl_rp_alertas_ventas_repetidas).
-    /// </summary>
     [ExcelColumn(Name = "Sucursal", Order = 0)]
     public string? Sucursal { get; set; }
 
     public string? Estado { get; set; }
 
     /// <summary>
-    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
-    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON.
     /// </summary>
     [JsonExtensionData]
     [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item del sub-reporte de Re-ventas.
+/// </summary>
+public class ReporteAlertasReventasItemDto : ReporteAlertasItemDtoBaseZonificacion
+{
 }
 
 /// <summary>
@@ -1547,11 +1563,7 @@ public record ReporteAlertasCancelacionesCuota01FiltrosRequest(
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null
-)
-{
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
-}
+) : ReporteAlertasFiltrosRequestBase(TipoReporte, FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes);
 
 /// <summary>
 /// Request para consultar el sub-reporte de Cancelaciones Cuota 0 y 1
@@ -1567,40 +1579,10 @@ public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
 ) : ReporteAlertasCancelacionesCuota01FiltrosRequest(TipoReporte, FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes);
 
 /// <summary>
-/// Item del sub-reporte de Cancelaciones Cuota 0 y 1
-/// Los campos de zonificación (region, zona, agencia, sucursal, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
+/// Item del sub-reporte de Cancelaciones Cuota 0 y 1.
 /// </summary>
-public class ReporteAlertasCancelacionesCuota01ItemDto
+public class ReporteAlertasCancelacionesCuota01ItemDto : ReporteAlertasItemDtoBaseZonificacion
 {
-    [ExcelColumn(Hidden = true)]
-    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
-    public string? GrupoProducto { get; set; }
-    public string? Producto { get; set; }
-    public string? Plan { get; set; }
-    public string? IdentificacionTitular { get; set; }
-    public string? NombreTitular { get; set; }
-    public string? DireccionInmueble { get; set; }
-    public string? FechaVenta { get; set; }
-    public string? FechaCancelacion { get; set; }
-    public int CuotasCobradas { get; set; }
-    public string? IdentificacionVendedor { get; set; }
-    public string? NombreVendedor { get; set; }
-
-    /// <summary>
-    /// Sucursal (desde la tabla sl_rp_alertas_cancelaciones_cuotas).
-    /// </summary>
-    [ExcelColumn(Name = "Sucursal", Order = 0)]
-    public string? Sucursal { get; set; }
-
-    public string? Estado { get; set; }
-
-    /// <summary>
-    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
-    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
-    /// </summary>
-    [JsonExtensionData]
-    [ExcelColumn(Hidden = true)]
-    public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
 /// <summary>
@@ -1738,11 +1720,7 @@ public record ReporteAlertasDevolucionesFiltrosRequest(
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null
-)
-{
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
-}
+) : ReporteAlertasFiltrosRequestBase(TipoReporte, FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes);
 
 /// <summary>
 /// Request para consultar el sub-reporte de Devoluciones
