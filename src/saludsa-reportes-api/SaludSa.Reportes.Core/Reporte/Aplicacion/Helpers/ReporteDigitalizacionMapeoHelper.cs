@@ -33,8 +33,37 @@ public static class ReporteDigitalizacionMapeoHelper
         ReporteDigitalizacionConsultaNuevoRequest requestNuevo)
     {
         ArgumentNullException.ThrowIfNull(requestNuevo);
-        var datosComunes = ExtraerDatosComunes(requestNuevo);
+        return CrearConsultaRequest(ExtraerDatosComunes(requestNuevo));
+    }
 
+    /// <summary>
+    /// Convierte un ReporteDigitalizacionConsultaNuevoRequest a ReporteDigitalizacionExportarRequest
+    /// </summary>
+    /// <param name="requestNuevo">Request con estructura de busqueda y filtro</param>
+    /// <returns>Request de exportación en formato estándar</returns>
+    /// <exception cref="ArgumentException">Si fechaHasta es requerida y no está presente</exception>
+    public static ReporteDigitalizacionExportarRequest MapearARequestExportacion(
+        ReporteDigitalizacionConsultaNuevoRequest requestNuevo)
+    {
+        ArgumentNullException.ThrowIfNull(requestNuevo);
+        return CrearExportarRequest(ExtraerDatosComunes(requestNuevo));
+    }
+
+    /// <summary>
+    /// Convierte un ReporteDigitalizacionExportarNuevoRequest a ReporteDigitalizacionExportarRequest
+    /// </summary>
+    /// <param name="requestNuevo">Request de exportación con estructura de busqueda y filtro</param>
+    /// <returns>Request de exportación en formato estándar</returns>
+    /// <exception cref="ArgumentException">Si fechaHasta es requerida y no está presente</exception>
+    public static ReporteDigitalizacionExportarRequest MapearARequestExportacion(
+        ReporteDigitalizacionExportarNuevoRequest requestNuevo)
+    {
+        ArgumentNullException.ThrowIfNull(requestNuevo);
+        return CrearExportarRequest(ExtraerDatosComunes(requestNuevo));
+    }
+
+    private static ReporteDigitalizacionConsultaRequest CrearConsultaRequest(DatosMapeoComunes datosComunes)
+    {
         return new ReporteDigitalizacionConsultaRequest(
             datosComunes.FechaHastaStr,
             datosComunes.FechaDesdeStr,
@@ -49,18 +78,8 @@ public static class ReporteDigitalizacionMapeoHelper
         };
     }
 
-    /// <summary>
-    /// Convierte un ReporteDigitalizacionConsultaNuevoRequest a ReporteDigitalizacionExportarRequest
-    /// </summary>
-    /// <param name="requestNuevo">Request con estructura de busqueda y filtro</param>
-    /// <returns>Request de exportación en formato estándar</returns>
-    /// <exception cref="ArgumentException">Si fechaHasta es requerida y no está presente</exception>
-    public static ReporteDigitalizacionExportarRequest MapearARequestExportacion(
-        ReporteDigitalizacionConsultaNuevoRequest requestNuevo)
+    private static ReporteDigitalizacionExportarRequest CrearExportarRequest(DatosMapeoComunes datosComunes)
     {
-        ArgumentNullException.ThrowIfNull(requestNuevo);
-        var datosComunes = ExtraerDatosComunes(requestNuevo);
-
         return new ReporteDigitalizacionExportarRequest(
             datosComunes.FechaHastaStr,
             datosComunes.FechaDesdeStr,
@@ -76,91 +95,10 @@ public static class ReporteDigitalizacionMapeoHelper
     }
 
     /// <summary>
-    /// Convierte un ReporteDigitalizacionExportarNuevoRequest a ReporteDigitalizacionExportarRequest
+    /// Extrae los datos comunes de un request nuevo (consulta o exportar).
+    /// Si viene en formato plano (fechaHasta en raíz), usa parámetros planos; si no, usa Busqueda/Filtro.
     /// </summary>
-    /// <param name="requestNuevo">Request de exportación con estructura de busqueda y filtro</param>
-    /// <returns>Request de exportación en formato estándar</returns>
-    /// <exception cref="ArgumentException">Si fechaHasta es requerida y no está presente</exception>
-    public static ReporteDigitalizacionExportarRequest MapearARequestExportacion(
-        ReporteDigitalizacionExportarNuevoRequest requestNuevo)
-    {
-        ArgumentNullException.ThrowIfNull(requestNuevo);
-        var datosComunes = ExtraerDatosComunes(requestNuevo);
-
-        return new ReporteDigitalizacionExportarRequest(
-            datosComunes.FechaHastaStr,
-            datosComunes.FechaDesdeStr,
-            datosComunes.Productos,
-            datosComunes.Planes,
-            datosComunes.Sponsors,
-            datosComunes.Estado,
-            datosComunes.IdentificacionTitular
-        )
-        {
-            FiltrosDinamicos = datosComunes.FiltrosDinamicos
-        };
-    }
-
-    /// <summary>
-    /// Extrae los datos comunes de un request nuevo (sobrecarga para ReporteDigitalizacionConsultaNuevoRequest).
-    /// Si viene en formato plano (fechaHasta/sponsors en raíz), usa esos parámetros y los filtros planos (zona, sucursal, agencia, perfiles, tipoReporte, etc.).
-    /// </summary>
-    private static DatosMapeoComunes ExtraerDatosComunes(ReporteDigitalizacionConsultaNuevoRequest requestNuevo)
-    {
-        var usaFormatoPlano = !string.IsNullOrWhiteSpace(requestNuevo.FechaHasta);
-
-        if (usaFormatoPlano)
-        {
-            var fechas = ExtraerFechasFormatoPlano(requestNuevo.FechaDesde, requestNuevo.FechaHasta);
-            var sponsors = requestNuevo.Sponsors?.Count > 0 ? requestNuevo.Sponsors : null;
-            var filtrosDinamicos = ConstruirFiltrosDinamicosFormatoPlano(
-                requestNuevo.Zona,
-                requestNuevo.Sucursal,
-                requestNuevo.Agencia,
-                requestNuevo.Perfiles,
-                requestNuevo.NombreUsuario,
-                requestNuevo.SeleccionadoTodos,
-                requestNuevo.TipoReporte);
-
-            return new DatosMapeoComunes
-            {
-                FechaDesdeStr = fechas.FechaDesdeStr,
-                FechaHastaStr = fechas.FechaHastaStr,
-                Productos = null,
-                Planes = null,
-                Sponsors = sponsors,
-                Estado = null,
-                IdentificacionTitular = null,
-                FiltrosDinamicos = filtrosDinamicos.Count > 0 ? filtrosDinamicos : null
-            };
-        }
-
-        var fechasStruct = ExtraerFechas(requestNuevo.Filtro);
-        var productos = ExtraerProductos(requestNuevo.Filtro);
-        var planes = ExtraerPlanes(requestNuevo.Filtro);
-        var sponsorsStruct = ExtraerSponsors(requestNuevo.Busqueda);
-        var estado = requestNuevo.Busqueda?.Estado;
-        var identificacionTitular = requestNuevo.Busqueda?.IdentificacionTitular;
-        var filtrosDinamicosStruct = ConstruirFiltrosDinamicos(requestNuevo.Busqueda, requestNuevo.Filtro);
-
-        return new DatosMapeoComunes
-        {
-            FechaDesdeStr = fechasStruct.FechaDesdeStr,
-            FechaHastaStr = fechasStruct.FechaHastaStr,
-            Productos = productos,
-            Planes = planes,
-            Sponsors = sponsorsStruct,
-            Estado = estado,
-            IdentificacionTitular = identificacionTitular,
-            FiltrosDinamicos = filtrosDinamicosStruct.Count > 0 ? filtrosDinamicosStruct : null
-        };
-    }
-
-    /// <summary>
-    /// Extrae los datos comunes de un request nuevo (sobrecarga para ReporteDigitalizacionExportarNuevoRequest).
-    /// Si viene en formato plano, usa los mismos criterios que para consulta.
-    /// </summary>
-    private static DatosMapeoComunes ExtraerDatosComunes(ReporteDigitalizacionExportarNuevoRequest requestNuevo)
+    private static DatosMapeoComunes ExtraerDatosComunes(IRequestDigitalizacionNuevo requestNuevo)
     {
         var usaFormatoPlano = !string.IsNullOrWhiteSpace(requestNuevo.FechaHasta);
 

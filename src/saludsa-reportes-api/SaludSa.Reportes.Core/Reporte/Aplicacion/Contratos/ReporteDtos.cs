@@ -1121,12 +1121,11 @@ public record ReporteCuotasCobradasMetadataDto(
 #region DTOs para Reporte de Detalle de Pagos
 
 /// <summary>
-/// Request para consultar el Reporte de Detalle de Pagos.
-/// Acepta filtros estándar (sponsors, zona, sucursal, agencia) y un solo tipo de reporte por consulta.
+/// Filtros comunes para consulta y exportación del Reporte de Detalle de Pagos.
 /// </summary>
 /// <param name="FechaHasta">Fecha hasta (obligatoria). Filtro por FECHA_EFECTIVA_PAGO.</param>
 /// <param name="FechaDesde">Fecha desde (opcional). Si no se envía, no se aplica filtro desde.</param>
-/// <param name="TipoReporte">Código del tipo de reporte (un valor por consulta): DETALLE_PAGOS_GRUPALES o DETALLE_PAGO_POR_PRODUCTO.</param>
+/// <param name="TipoReporte">Código del tipo de reporte: DETALLE_PAGOS_GRUPALES o DETALLE_PAGO_POR_PRODUCTO.</param>
 /// <param name="Sponsors">Lista de IDs de sponsor para filtrar.</param>
 /// <param name="Perfiles">Lista de IDs de perfil (opcional).</param>
 /// <param name="NombreUsuario">Lista de nombres/IDs de usuario (opcional).</param>
@@ -1135,7 +1134,7 @@ public record ReporteCuotasCobradasMetadataDto(
 /// <param name="Sucursal">Lista de IDs de sucursal para filtro por zonificación (ID_JSON).</param>
 /// <param name="Agencia">Lista de IDs de agencia para filtro por zonificación (ID_JSON).</param>
 /// <param name="GruposProducto">Lista de IDs de grupo de producto (opcional).</param>
-public record ReporteDetallePagosConsultaRequest(
+public record ReporteDetallePagosFiltrosRequest(
     string FechaHasta,
     string? FechaDesde = null,
     string? TipoReporte = null,
@@ -1155,6 +1154,24 @@ public record ReporteDetallePagosConsultaRequest(
 }
 
 /// <summary>
+/// Request para consultar el Reporte de Detalle de Pagos.
+/// Acepta filtros estándar (sponsors, zona, sucursal, agencia) y un solo tipo de reporte por consulta.
+/// </summary>
+public record ReporteDetallePagosConsultaRequest(
+    string FechaHasta,
+    string? FechaDesde = null,
+    string? TipoReporte = null,
+    List<string>? Sponsors = null,
+    List<string>? Perfiles = null,
+    List<string>? NombreUsuario = null,
+    List<string>? SeleccionadoTodos = null,
+    List<string>? Zona = null,
+    List<string>? Sucursal = null,
+    List<string>? Agencia = null,
+    List<string>? GruposProducto = null
+) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto);
+
+/// <summary>
 /// Request para exportar el Reporte de Detalle de Pagos.
 /// Mismos filtros estándar que la consulta.
 /// </summary>
@@ -1170,12 +1187,7 @@ public record ReporteDetallePagosExportarRequest(
     List<string>? Sucursal = null,
     List<string>? Agencia = null,
     List<string>? GruposProducto = null
-)
-{
-    /// <summary>Filtros adicionales dinámicos.</summary>
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
-}
+) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto);
 
 /// <summary>
 /// Item de opción "Tipo de Reporte" para el Reporte de Detalle de Pagos (origen: catálogo TIPO_REPORTE_DETALLE_PAGOS).
@@ -1887,25 +1899,56 @@ public record ReporteSiniestrosExportarRequest(
 #region Reporte de Digitalización - DTOs
 
 /// <summary>
-/// Request para consultar Reporte de Digitalización (solo filtros, sin paginación)
-/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// Filtros comunes para consulta y exportación del Reporte de Digitalización.
 /// </summary>
-public record ReporteDigitalizacionConsultaRequest(
-    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_DIGITALIZACION
-    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos (filtra por ID_PRODUCTO)
-    List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes (filtra por ID_PLAN)
-    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
-    string? Estado = null,               // Filtro opcional: estado de digitalización (filtra por ESTADO)
-    string? IdentificacionTitular = null // Filtro opcional: identificación del titular (búsqueda exacta en IDENTIFICACION_TITULAR)
+/// <param name="FechaHasta">Obligatorio. Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_DIGITALIZACION.</param>
+/// <param name="FechaDesde">Opcional. Si no se envía o es null, no se aplica filtro de fecha desde.</param>
+/// <param name="Productos">Filtro opcional: lista de IDs de productos (filtra por ID_PRODUCTO).</param>
+/// <param name="Planes">Filtro opcional: lista de IDs de planes (filtra por ID_PLAN).</param>
+/// <param name="Sponsors">Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR).</param>
+/// <param name="Estado">Filtro opcional: estado de digitalización (filtra por ESTADO).</param>
+/// <param name="IdentificacionTitular">Filtro opcional: identificación del titular (búsqueda exacta en IDENTIFICACION_TITULAR).</param>
+public record ReporteDigitalizacionFiltrosRequest(
+    string FechaHasta,
+    string? FechaDesde = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Sponsors = null,
+    string? Estado = null,
+    string? IdentificacionTitular = null
 )
 {
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
-    /// </summary>
+    /// <summary>Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos).</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
 }
+
+/// <summary>
+/// Request para consultar Reporte de Digitalización (solo filtros, sin paginación).
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteDigitalizacionConsultaRequest(
+    string FechaHasta,
+    string? FechaDesde = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Sponsors = null,
+    string? Estado = null,
+    string? IdentificacionTitular = null
+) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular);
+
+/// <summary>
+/// Request para exportar Reporte de Digitalización.
+/// </summary>
+public record ReporteDigitalizacionExportarRequest(
+    string FechaHasta,
+    string? FechaDesde = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Sponsors = null,
+    string? Estado = null,
+    string? IdentificacionTitular = null
+) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Digitalización
@@ -1926,30 +1969,53 @@ public record ReporteDigitalizacionItemDto(
 );
 
 /// <summary>
-/// Request para exportar Reporte de Digitalización
+/// Contrato común para requests de digitalización en formato nuevo (consulta y exportar).
+/// Permite reutilizar la lógica de extracción de datos en ReporteDigitalizacionMapeoHelper.
 /// </summary>
-public record ReporteDigitalizacionExportarRequest(
-    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_DIGITALIZACION
-    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos (filtra por ID_PRODUCTO)
-    List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes (filtra por ID_PLAN)
-    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
-    string? Estado = null,               // Filtro opcional: estado de digitalización (filtra por ESTADO)
-    string? IdentificacionTitular = null // Filtro opcional: identificación del titular (búsqueda exacta en IDENTIFICACION_TITULAR)
-)
+public interface IRequestDigitalizacionNuevo
 {
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
-    /// </summary>
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+    /// <summary>Sección de búsqueda (formato estructurado).</summary>
+    BusquedaDigitalizacionDto? Busqueda { get; }
+
+    /// <summary>Sección de filtros (formato estructurado).</summary>
+    FiltroDigitalizacionDto? Filtro { get; }
+
+    /// <summary>Fecha desde (formato plano).</summary>
+    string? FechaDesde { get; }
+
+    /// <summary>Fecha hasta (formato plano).</summary>
+    string? FechaHasta { get; }
+
+    /// <summary>Sponsors (formato plano).</summary>
+    List<string>? Sponsors { get; }
+
+    /// <summary>Perfiles (formato plano).</summary>
+    List<string>? Perfiles { get; }
+
+    /// <summary>Nombre de usuario (formato plano).</summary>
+    List<string>? NombreUsuario { get; }
+
+    /// <summary>Seleccionado todos (formato plano).</summary>
+    List<string>? SeleccionadoTodos { get; }
+
+    /// <summary>Zona (formato plano).</summary>
+    List<string>? Zona { get; }
+
+    /// <summary>Sucursal (formato plano).</summary>
+    List<string>? Sucursal { get; }
+
+    /// <summary>Agencia (formato plano).</summary>
+    List<string>? Agencia { get; }
+
+    /// <summary>Tipo de reporte (formato plano).</summary>
+    string? TipoReporte { get; }
 }
 
 /// <summary>
 /// Request para exportar Reporte de Digitalización.
 /// Admite formato con Busqueda/Filtro o formato plano (mismos parámetros que consultar) más TipoReporte.
 /// </summary>
-public record ReporteDigitalizacionExportarNuevoRequest
+public record ReporteDigitalizacionExportarNuevoRequest : IRequestDigitalizacionNuevo
 {
     /// <summary>
     /// Sección de búsqueda con filtros específicos (formato estructurado).
@@ -2017,7 +2083,7 @@ public record ReporteDigitalizacionExportarNuevoRequest
 /// Admite formato con Busqueda/Filtro o formato plano (mismos parámetros que Detalle de Pagos)
 /// más el tipo de reporte del catálogo (DETALLE_PAGOS_GRUPALES o DETALLE_PAGO_POR_PRODUCTO).
 /// </summary>
-public record ReporteDigitalizacionConsultaNuevoRequest
+public record ReporteDigitalizacionConsultaNuevoRequest : IRequestDigitalizacionNuevo
 {
     /// <summary>
     /// Sección de búsqueda con filtros específicos (formato estructurado).
