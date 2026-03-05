@@ -19,25 +19,6 @@ public abstract record ReporteFiltrosBase
 }
 
 /// <summary>
-/// Patrón genérico para reportes con estructura: Filtros -> Consulta -> Exportar
-/// Evita duplicar la declaración de parámetros 3 veces por reporte.
-/// </summary>
-/// <remarks>
-/// Uso:
-/// 1. Crear un record de filtros heredando de ReporteFiltrosBase
-/// 2. Crear Consulta y Exportar heredando del record de filtros
-/// 
-/// Ejemplo:
-/// public record MiReporteFiltros(string FechaHasta, ...) : ReporteFiltrosBase;
-/// public record MiReporteConsulta(string FechaHasta, ...) : MiReporteFiltros(FechaHasta, ...);
-/// public record MiReporteExportar(string FechaHasta, ...) : MiReporteFiltros(FechaHasta, ...);
-/// </remarks>
-public static class ReportePatterns
-{
-    // Marcador de utilidad: usar este patrón para nuevos reportes
-}
-
-/// <summary>
 /// Información de paginación (reutilizable en todos los reportes)
 /// </summary>
 /// <param name="TotalRegistros">Total de registros disponibles</param>
