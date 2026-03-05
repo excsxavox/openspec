@@ -15,6 +15,7 @@ public class MenuServicioGrpcPruebasUnitarias
     private readonly Mock<IObtenerComponentesServicio> _mockObtenerComponentesServicio;
     private readonly Mock<IPermisoServicio> _mockPermisoServicio;
     private readonly Mock<IComponenteUiPermisoServicio> _mockComponenteUiPermisoServicio;
+    private readonly Mock<IObtenerParametrizacionVentanaServicio> _mockObtenerParametrizacionVentanaServicio;
     private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
     private readonly MenuServicioGrpc _servicioGrpc;
 
@@ -23,12 +24,14 @@ public class MenuServicioGrpcPruebasUnitarias
         _mockObtenerComponentesServicio = new Mock<IObtenerComponentesServicio>();
         _mockPermisoServicio = new Mock<IPermisoServicio>();
         _mockComponenteUiPermisoServicio = new Mock<IComponenteUiPermisoServicio>();
+        _mockObtenerParametrizacionVentanaServicio = new Mock<IObtenerParametrizacionVentanaServicio>();
         _mockLoggerEventGrid = new Mock<ILoggerPort>();
 
         _servicioGrpc = new MenuServicioGrpc(
             _mockObtenerComponentesServicio.Object,
             _mockPermisoServicio.Object,
             _mockComponenteUiPermisoServicio.Object,
+            _mockObtenerParametrizacionVentanaServicio.Object,
             _mockLoggerEventGrid.Object);
     }
 
@@ -92,6 +95,7 @@ public class MenuServicioGrpcPruebasUnitarias
                 _mockObtenerComponentesServicio.Object,
                 _mockPermisoServicio.Object,
                 _mockComponenteUiPermisoServicio.Object,
+                _mockObtenerParametrizacionVentanaServicio.Object,
                 null!));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
