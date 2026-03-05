@@ -140,25 +140,36 @@ public record VendedorFiltroDto(
 #region Reporte de Ventas - DTOs
 
 /// <summary>
-/// Request para consultar Reporte de Ventas (solo filtros, sin paginación)
-/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// Filtros comunes para consulta y exportación del Reporte de Ventas.
 /// </summary>
-public record ReporteVentasConsultaRequest(
-    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Productos = null,      // Filtro opcional: lista de productos
-    List<string>? Planes = null,         // Filtro opcional: lista de planes
-    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
-    List<string>? GrupoProducto = null,  // Filtro opcional: lista de grupos de producto (acepta "grupoProducto" en JSON)
-    List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
+public record ReporteVentasFiltrosRequest(
+    string FechaHasta,
+    string? FechaDesde = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
+    List<string>? Vendedores = null
 )
 {
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
-    /// </summary>
+    /// <summary>Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos).</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
 }
+
+/// <summary>
+/// Request para consultar Reporte de Ventas (solo filtros, sin paginación).
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteVentasConsultaRequest(
+    string FechaHasta,
+    string? FechaDesde = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
+    List<string>? Vendedores = null
+) : ReporteVentasFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Ventas
@@ -254,21 +265,14 @@ public record ReporteVentasConsultaResponse(
 /// Request para exportar Reporte de Ventas
 /// </summary>
 public record ReporteVentasExportarRequest(
-    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Productos = null,      // Filtro opcional: lista de productos
-    List<string>? Planes = null,         // Filtro opcional: lista de planes
-    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
-    List<string>? GrupoProducto = null,  // Filtro opcional: lista de grupos de producto (acepta "grupoProducto" en JSON)
-    List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
-)
-{
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
-    /// </summary>
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
-}
+    string FechaHasta,
+    string? FechaDesde = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
+    List<string>? Vendedores = null
+) : ReporteVentasFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 #endregion
 
@@ -343,45 +347,49 @@ public record TipoFechaDto(
 );
 
 /// <summary>
-/// Request para consultar Reporte Total (solo filtros, sin paginación)
-/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// Filtros comunes para consulta y exportación del Reporte Total.
 /// </summary>
-public record ReporteTotalConsultaRequest(
-    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    TipoFecha TipoFecha,  // Obligatorio - Tipo de fecha para filtrar: FechaVenta (1) o FechaCobro (2)
-    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos
-    List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes
-    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors
-    List<string>? Vendedores = null     // Filtro opcional: lista de IDs de vendedores
+public record ReporteTotalFiltrosRequest(
+    string FechaHasta,
+    TipoFecha TipoFecha,
+    string? FechaDesde = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Sponsors = null,
+    List<string>? Vendedores = null
 )
 {
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
-    /// </summary>
+    /// <summary>Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación).</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
 }
 
 /// <summary>
+/// Request para consultar Reporte Total (solo filtros, sin paginación).
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteTotalConsultaRequest(
+    string FechaHasta,
+    TipoFecha TipoFecha,
+    string? FechaDesde = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Sponsors = null,
+    List<string>? Vendedores = null
+) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+
+/// <summary>
 /// Request para exportar Reporte Total
 /// </summary>
 public record ReporteTotalExportarRequest(
-    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    TipoFecha TipoFecha,  // Obligatorio - Tipo de fecha para filtrar: FechaVenta (1) o FechaCobro (2)
-    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos
-    List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes
-    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors
-    List<string>? Vendedores = null     // Filtro opcional: lista de IDs de vendedores
-)
-{
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
-    /// </summary>
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
-}
+    string FechaHasta,
+    TipoFecha TipoFecha,
+    string? FechaDesde = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Sponsors = null,
+    List<string>? Vendedores = null
+) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, Vendedores);
 
 /// <summary>
 /// Item individual de resultado de Reporte Total
@@ -1348,13 +1356,12 @@ public record ReporteAlertasFiltrosDto(
 );
 
 /// <summary>
-/// Request unificado para consultar cualquier tipo de reporte de alertas
-/// El tipo de reporte se especifica mediante el campo TipoReporte
+/// Filtros comunes para consulta y exportación unificada de reportes de alertas.
 /// </summary>
-public record ReporteAlertasConsultaUnificadoRequest(
+public record ReporteAlertasFiltrosUnificadoRequest(
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
-    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
+    string? FechaDesde = null,
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -1362,34 +1369,40 @@ public record ReporteAlertasConsultaUnificadoRequest(
     List<string>? Vendedores = null
 )
 {
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
-    /// </summary>
+    /// <summary>Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación).</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
 }
 
 /// <summary>
-/// Request unificado para exportar cualquier tipo de reporte de alertas
+/// Request unificado para consultar cualquier tipo de reporte de alertas.
 /// El tipo de reporte se especifica mediante el campo TipoReporte
 /// </summary>
-public record ReporteAlertasExportarUnificadoRequest(
+public record ReporteAlertasConsultaUnificadoRequest(
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
-    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
+    string? FechaDesde = null,
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Vendedores = null
-)
-{
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
-    /// </summary>
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
-}
+) : ReporteAlertasFiltrosUnificadoRequest(TipoReporte, FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Vendedores);
+
+/// <summary>
+/// Request unificado para exportar cualquier tipo de reporte de alertas.
+/// El tipo de reporte se especifica mediante el campo TipoReporte
+/// </summary>
+public record ReporteAlertasExportarUnificadoRequest(
+    TipoReporteAlertas TipoReporte,
+    string FechaHasta,
+    string? FechaDesde = null,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Vendedores = null
+) : ReporteAlertasFiltrosUnificadoRequest(TipoReporte, FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Vendedores);
 
 /// <summary>
 /// Request para exportar reporte de alertas con tipo de reporte incluido
@@ -1738,23 +1751,32 @@ public record ReporteAlertasDevolucionesExportarRequest(
 #region Reporte de Movimiento de Agencias - DTOs
 
 /// <summary>
-/// Request para consultar Reporte de Movimiento de Agencias (solo filtros, sin paginación)
-/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// Filtros comunes para consulta y exportación del Reporte de Movimiento de Agencias.
 /// </summary>
-public record ReporteMovimientoAgenciasConsultaRequest(
-    string FechaHasta,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    List<string>? Sponsors = null,  // Opcional (para poder recibir vacío cuando es "Todos")
-    string? FechaDesde = null,              // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Perfiles = null,  // Opcional (default "Todos")
-    List<string>? NombreUsuario = null    // Opcional (búsqueda de texto)
+public record ReporteMovimientoAgenciasFiltrosRequest(
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    string? FechaDesde = null,
+    List<string>? Perfiles = null,
+    List<string>? NombreUsuario = null
 )
 {
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
-    /// </summary>
+    /// <summary>Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación).</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
 }
+
+/// <summary>
+/// Request para consultar Reporte de Movimiento de Agencias (solo filtros, sin paginación).
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteMovimientoAgenciasConsultaRequest(
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    string? FechaDesde = null,
+    List<string>? Perfiles = null,
+    List<string>? NombreUsuario = null
+) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Movimiento de Agencias
@@ -1793,46 +1815,52 @@ public class ReporteMovimientoAgenciasItemDto
 /// Request para exportar Reporte de Movimiento de Agencias
 /// </summary>
 public record ReporteMovimientoAgenciasExportarRequest(
-    string FechaHasta,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    List<string>? Sponsors = null,  // Opcional (para poder recibir vacío cuando es "Todos")
-    string? FechaDesde = null,              // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Perfiles = null,  // Opcional (default "Todos")
-    List<string>? NombreUsuario = null    // Opcional (búsqueda de texto)
-)
-{
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
-    /// </summary>
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
-}
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    string? FechaDesde = null,
+    List<string>? Perfiles = null,
+    List<string>? NombreUsuario = null
+) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario);
 
 #endregion
 
 #region Reporte de Siniestros - DTOs
 
 /// <summary>
-/// Request para consultar Reporte de Siniestros (solo filtros, sin paginación)
-/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// Filtros comunes para consulta y exportación del Reporte de Siniestros.
 /// </summary>
-public record ReporteSiniestrosConsultaRequest(
-    string? FechaHasta = null,  // Opcional si se envía IdentificacionTitular o NombreTitular. Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_SINIESTRO
-    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde. Filtra por FECHA_SINIESTRO
-    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
-    List<string>? GruposProducto = null, // Filtro opcional: lista de IDs de grupos de producto (filtra por ID_GRUPO_PRODUCTO)
-    List<string>? Productos = null,      // Filtro opcional: lista de nombres de productos (filtra por PRODUCTO)
-    List<string>? Planes = null,         // Filtro opcional: lista de nombres de planes (filtra por PLAN)
-    string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres) - búsqueda exacta
-    string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)
-    List<string>? EstadoSiniestro = null // Filtro opcional: estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa
+public record ReporteSiniestrosFiltrosRequest(
+    string? FechaHasta = null,
+    string? FechaDesde = null,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    string? IdentificacionTitular = null,
+    string? NombreTitular = null,
+    List<string>? EstadoSiniestro = null
 )
 {
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación u otros)
-    /// </summary>
+    /// <summary>Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación u otros).</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
 }
+
+/// <summary>
+/// Request para consultar Reporte de Siniestros (solo filtros, sin paginación).
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteSiniestrosConsultaRequest(
+    string? FechaHasta = null,
+    string? FechaDesde = null,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    string? IdentificacionTitular = null,
+    string? NombreTitular = null,
+    List<string>? EstadoSiniestro = null
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Siniestros
@@ -1876,23 +1904,16 @@ public record ReporteSiniestrosItemDto(
 /// Request para exportar Reporte de Siniestros
 /// </summary>
 public record ReporteSiniestrosExportarRequest(
-    string? FechaHasta = null,  // Opcional si se envía IdentificacionTitular o NombreTitular. Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_SINIESTRO
-    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde. Filtra por FECHA_SINIESTRO
-    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
-    List<string>? GruposProducto = null, // Filtro opcional: lista de IDs de grupos de producto (filtra por ID_GRUPO_PRODUCTO)
-    List<string>? Productos = null,      // Filtro opcional: lista de nombres de productos (filtra por PRODUCTO)
-    List<string>? Planes = null,         // Filtro opcional: lista de nombres de planes (filtra por PLAN)
-    string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres) - búsqueda exacta
-    string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)
-    List<string>? EstadoSiniestro = null // Filtro opcional: estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa
-)
-{
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación u otros)
-    /// </summary>
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
-}
+    string? FechaHasta = null,
+    string? FechaDesde = null,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    string? IdentificacionTitular = null,
+    string? NombreTitular = null,
+    List<string>? EstadoSiniestro = null
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro);
 
 #endregion
 
@@ -2327,16 +2348,19 @@ public record ReporteRequerimientosExportarRequest(
 #region Reporte Liquidación Resumen
 
 /// <summary>
-/// Request para consultar el Reporte de Liquidación Resumen.
-/// Filtro por período año-mes (formato: yyyy-MM, ej. 2025-10).
+/// Filtro común para consulta y exportación del Reporte de Liquidación Resumen (período año-mes, formato yyyy-MM).
 /// </summary>
-/// <param name="FechaAnioMes">Período obligatorio en formato año-mes (yyyy-MM).</param>
-public record ReporteLiquidacionResumenConsultaRequest(string FechaAnioMes);
+public record ReporteLiquidacionResumenFiltrosRequest(string FechaAnioMes);
+
+/// <summary>
+/// Request para consultar el Reporte de Liquidación Resumen.
+/// </summary>
+public record ReporteLiquidacionResumenConsultaRequest(string FechaAnioMes) : ReporteLiquidacionResumenFiltrosRequest(FechaAnioMes);
 
 /// <summary>
 /// Request para exportar el Reporte de Liquidación Resumen.
 /// </summary>
-public record ReporteLiquidacionResumenExportarRequest(string FechaAnioMes);
+public record ReporteLiquidacionResumenExportarRequest(string FechaAnioMes) : ReporteLiquidacionResumenFiltrosRequest(FechaAnioMes);
 
 /// <summary>
 /// Item del Reporte de Liquidación Resumen (resultado del query sobre sl_rp_liquidacion_cabecera_resumen y tablas relacionadas).
@@ -2387,16 +2411,19 @@ public class ReporteLiquidacionResumenItemDto
 }
 
 /// <summary>
-/// Request para consultar el Reporte de Liquidación Mensual por Producto.
-/// Filtro por período año-mes (formato: yyyy-MM).
+/// Filtro común para consulta y exportación del Reporte de Liquidación Mensual por Producto (período año-mes, formato yyyy-MM).
 /// </summary>
-/// <param name="FechaAnioMes">Período obligatorio en formato año-mes (yyyy-MM).</param>
-public record ReporteLiquidacionMensualProductoConsultaRequest(string FechaAnioMes);
+public record ReporteLiquidacionMensualProductoFiltrosRequest(string FechaAnioMes);
+
+/// <summary>
+/// Request para consultar el Reporte de Liquidación Mensual por Producto.
+/// </summary>
+public record ReporteLiquidacionMensualProductoConsultaRequest(string FechaAnioMes) : ReporteLiquidacionMensualProductoFiltrosRequest(FechaAnioMes);
 
 /// <summary>
 /// Request para exportar el Reporte de Liquidación Mensual por Producto.
 /// </summary>
-public record ReporteLiquidacionMensualProductoExportarRequest(string FechaAnioMes);
+public record ReporteLiquidacionMensualProductoExportarRequest(string FechaAnioMes) : ReporteLiquidacionMensualProductoFiltrosRequest(FechaAnioMes);
 
 /// <summary>
 /// Item del Reporte de Liquidación Mensual por Producto (sl_rp_liquidacion_mensual_producto).
@@ -2429,16 +2456,19 @@ public class ReporteLiquidacionMensualProductoItemDto
 }
 
 /// <summary>
-/// Request para consultar el Reporte de Liquidación Distribución de Primas.
-/// Filtro por período año-mes (formato: yyyy-MM).
+/// Filtro común para consulta y exportación del Reporte de Liquidación Distribución de Primas (período año-mes, formato yyyy-MM).
 /// </summary>
-/// <param name="FechaAnioMes">Período obligatorio en formato año-mes (yyyy-MM).</param>
-public record ReporteLiquidacionDistribucionPrimasConsultaRequest(string FechaAnioMes);
+public record ReporteLiquidacionDistribucionPrimasFiltrosRequest(string FechaAnioMes);
+
+/// <summary>
+/// Request para consultar el Reporte de Liquidación Distribución de Primas.
+/// </summary>
+public record ReporteLiquidacionDistribucionPrimasConsultaRequest(string FechaAnioMes) : ReporteLiquidacionDistribucionPrimasFiltrosRequest(FechaAnioMes);
 
 /// <summary>
 /// Request para exportar el Reporte de Liquidación Distribución de Primas.
 /// </summary>
-public record ReporteLiquidacionDistribucionPrimasExportarRequest(string FechaAnioMes);
+public record ReporteLiquidacionDistribucionPrimasExportarRequest(string FechaAnioMes) : ReporteLiquidacionDistribucionPrimasFiltrosRequest(FechaAnioMes);
 
 /// <summary>
 /// Item del Reporte de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas, agrupado por FECHA_ANIO_MES, ID_PLAN_PRODUCTO, SPONSOR, ID_JSON, DESCRIPCION_JSON).
