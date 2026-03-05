@@ -60,7 +60,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
             var resultados = await query
-                .OrderByDescending(ma => ma.FechaDesde)
+                .OrderByDescending(ma => ma.FechaEntrada)
                 .ThenBy(ma => ma.NombreVendedor)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
@@ -101,7 +101,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
                 request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos);
 
             var resultados = await query
-                .OrderByDescending(ma => ma.FechaDesde)
+                .OrderByDescending(ma => ma.FechaEntrada)
                 .ThenBy(ma => ma.NombreVendedor)
                 .ToListAsync(cancellationToken);
 
@@ -185,13 +185,13 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
     {
         if (fechaDesde.HasValue)
         {
-            return query.Where(ma => ma.FechaDesde != null &&
-                ma.FechaDesde <= fechaHasta &&
-                (ma.FechaHasta == null || ma.FechaHasta >= fechaDesde.Value));
+            return query.Where(ma => ma.FechaEntrada != null &&
+                ma.FechaEntrada <= fechaHasta &&
+                (ma.FechaSalida == null || ma.FechaSalida >= fechaDesde.Value));
         }
         else
         {
-            return query.Where(ma => ma.FechaDesde != null && ma.FechaDesde <= fechaHasta);
+            return query.Where(ma => ma.FechaEntrada != null && ma.FechaEntrada <= fechaHasta);
         }
     }
 

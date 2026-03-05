@@ -22,16 +22,23 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
                 dest.Perfil = src.Perfil;
                 dest.IdentificacionVendedor = src.IdentificacionVendedor;
                 dest.NombreVendedor = src.NombreVendedor;
-                dest.Sucursal = src.Sucursal;
+                dest.Sucursal = src.NombreAgencia;
 
-                // Formatear DIAS_EN_SUCURSAL a "20 DÍAS"
-                if (src.DiasEnSucursal.HasValue)
+                // Formatear DIAS_EN_SUCURSAL y FECHAS_EN_SUCURSAL
+                if (src.FechaEntrada.HasValue)
                 {
-                    dest.DiasEnSucursal = $"{src.DiasEnSucursal.Value} DÍAS";
-                }
+                    var fechaFin = src.FechaSalida ?? DateTime.Now;
+                    var dias = (int)(fechaFin - src.FechaEntrada.Value).TotalDays;
+                    dest.DiasEnSucursal = $"{dias} DÍAS";
 
-                // FECHAS_EN_SUCURSAL ya viene formateado desde BD, usar tal cual
-                dest.FechasEnSucursal = src.FechasEnSucursal;
+                    var fechaSalidaStr = src.FechaSalida.HasValue ? src.FechaSalida.Value.ToString("dd/MM/yyyy") : "ACTUALIDAD";
+                    dest.FechasEnSucursal = $"Del: {src.FechaEntrada.Value:dd/MM/yyyy} al: {fechaSalidaStr}";
+                }
+                else
+                {
+                    dest.DiasEnSucursal = null;
+                    dest.FechasEnSucursal = null;
+                }
 
                 // Parsear DESCRIPCION_JSON y agregar campos dinámicos
                 if (!string.IsNullOrWhiteSpace(src.DescripcionJson))
