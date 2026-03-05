@@ -456,31 +456,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     }
 
     /// <summary>
-    /// Determina el rol del cliente basado en sus ventas
-    /// </summary>
-    private static string DeterminarRol(
-        List<Venta> ventas,
-        Guid idCliente)
-    {
-        if (ventas.Count == 0)
-        {
-            return RolSinRol;
-        }
-        // Prioridad: Titular > Contratante
-        var esTitular = ventas.Any(v => v.IdClienteTipoTitular == idCliente);
-        var esContratante = ventas.Any(v => v.IdClienteTipoContratante == idCliente);
-        if (esTitular)
-        {
-            return "Titular";
-        }
-        if (esContratante)
-        {
-            return "Contratante";
-        }
-        return RolSinRol;
-    }
-
-    /// <summary>
     /// Construye el nombre completo del interviniente
     /// </summary>
     private static string ConstruirNombreCompleto(Interviniente interviniente)

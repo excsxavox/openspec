@@ -13,7 +13,8 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 public class UsuariosGrpcClient : IUsuariosGrpcClient
 {
     private const string ValorNull = "(null)";
-    
+    private const string ClaveLogIdAffinity = "IdAffinity";
+
     private readonly UsuariosGrpc.UsuariosGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -108,7 +109,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             _loggerEventGrid.Error(
                 "Usuario no encontrado por IdAffinity (gRPC NotFound); se retorna null.",
                 ex,
-                new Dictionary<string, string> { { "IdAffinity", idAffinity.ToString() } });
+                new Dictionary<string, string> { { ClaveLogIdAffinity, idAffinity.ToString() } });
             return null;
         }
     }
@@ -130,7 +131,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             _loggerEventGrid.Error(
                 "Lugar no encontrado por IdAffinity (gRPC NotFound); se retorna null.",
                 ex,
-                new Dictionary<string, string> { { "IdAffinity", idAffinity.ToString() } });
+                new Dictionary<string, string> { { ClaveLogIdAffinity, idAffinity.ToString() } });
             return null;
         }
     }
@@ -152,7 +153,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             _loggerEventGrid.Error(
                 "Zona no encontrada por IdAffinity (gRPC NotFound); se retorna null.",
                 ex,
-                new Dictionary<string, string> { { "IdAffinity", idAffinity.ToString() } });
+                new Dictionary<string, string> { { ClaveLogIdAffinity, idAffinity.ToString() } });
             return null;
         }
     }
@@ -314,7 +315,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdAffinity", idAffinity.ToString() },
+                    { ClaveLogIdAffinity, idAffinity.ToString() },
                     { "StatusCode", ex.StatusCode.ToString() },
                     { "StatusDetail", ex.Status.Detail ?? string.Empty }
                 });
@@ -327,7 +328,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdAffinity", idAffinity.ToString() }
+                    { ClaveLogIdAffinity, idAffinity.ToString() }
                 });
             throw;
         }
