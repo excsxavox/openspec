@@ -477,19 +477,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     }
 
     /// <summary>
-    /// Construye la ubicación desde provincia y ciudad usando nombres del catálogo
-    /// </summary>
-    private async Task<string> ConstruirUbicacionAsync(
-        string? idCatCiudad,
-        CancellationToken cancellationToken)
-    {
-        var nombreCiudad = await ObtenerNombreCiudadAsync(idCatCiudad, cancellationToken);
-        
-        // Retornar solo el nombre de la ciudad (o cadena vacía si no se encuentra)
-        return !string.IsNullOrWhiteSpace(nombreCiudad) ? nombreCiudad : string.Empty;
-    }
-
-    /// <summary>
     /// Obtiene el nombre de la ciudad desde el catálogo usando el código o GUID
     /// </summary>
     private async Task<string?> ObtenerNombreCiudadAsync(
