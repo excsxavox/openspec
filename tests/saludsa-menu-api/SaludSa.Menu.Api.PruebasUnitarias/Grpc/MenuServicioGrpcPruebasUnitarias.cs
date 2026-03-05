@@ -334,4 +334,99 @@ public class MenuServicioGrpcPruebasUnitarias
             s => s.ObtenerPermisosPorComponenteAsync(idComponenteUI, It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    [Fact]
+    public async Task ObtenerParametrizacionVentana_Exitoso_DeberiaRetornarUrlJson()
+    {
+        var idComponenteUI = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        const string codigoConfig = "consultar-cliente-config";
+        const string urlEsperada = "https://storage.blob.core.windows.net/container/config.json";
+
+        var request = new ObtenerParametrizacionVentanaSolicitud
+        {
+            IdComponente = idComponenteUI.ToString(),
+            IdCompania = idCompania.ToString(),
+            CodigoConfiguracion = codigoConfig
+        };
+        var context = CrearServerCallContext();
+
+        _mockObtenerParametrizacionVentanaServicio
+            .Setup(s => s.ObtenerUrlJsonAsync(
+                idComponenteUI,
+                idCompania,
+                codigoConfig,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(urlEsperada);
+
+        var resultado = await _servicioGrpc.ObtenerParametrizacionVentana(request, context);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(urlEsperada, resultado.UrlJson);
+
+        _mockObtenerParametrizacionVentanaServicio.Verify(
+            s => s.ObtenerUrlJsonAsync(
+                idComponenteUI,
+                idCompania,
+                codigoConfig,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerParametrizacionVentana_ConExcepcion_DeberiaLanzarRpcException()
+    {
+        var request = new ObtenerParametrizacionVentanaSolicitud
+        {
+            IdComponente = Guid.NewGuid().ToString(),
+            IdCompania = Guid.NewGuid().ToString(),
+            CodigoConfiguracion = "codigo"
+        };
+        var context = CrearServerCallContext();
+
+        _mockObtenerParametrizacionVentanaServicio
+            .Setup(s => s.ObtenerUrlJsonAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de servicio"));
+
+        var ex = await Assert.ThrowsAsync<RpcException>(() =>
+            _servicioGrpc.ObtenerParametrizacionVentana(request, context));
+
+        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        Assert.Contains("parametrización de ventana", ex.Status.Detail);
+
+        _mockLoggerEventGrid.Verify(
+            l => l.Error("Error al obtener parametrización de ventana", It.IsAny<Exception>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerParametrizacionVentana_CuandoServicioDevuelveNull_DeberiaRetornarUrlJsonVacia()
+    {
+        var idComponenteUI = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        var request = new ObtenerParametrizacionVentanaSolicitud
+        {
+            IdComponente = idComponenteUI.ToString(),
+            IdCompania = idCompania.ToString(),
+            CodigoConfiguracion = "inexistente"
+        };
+        var context = CrearServerCallContext();
+
+        _mockObtenerParametrizacionVentanaServicio
+            .Setup(s => s.ObtenerUrlJsonAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string?)null);
+
+        var resultado = await _servicioGrpc.ObtenerParametrizacionVentana(request, context);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(string.Empty, resultado.UrlJson);
+    }
 }
