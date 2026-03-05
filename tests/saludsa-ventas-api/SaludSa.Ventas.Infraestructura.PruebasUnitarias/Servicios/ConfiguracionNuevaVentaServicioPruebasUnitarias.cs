@@ -1,4 +1,5 @@
 using Moq;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios;
@@ -71,12 +72,12 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
             .ThrowsAsync(excepcion);
         var sut = CrearSut();
 
-        var ex = await Assert.ThrowsAsync<FileNotFoundException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             sut.ObtenerConfigConsultarClienteAsync());
 
-        Assert.Same(excepcion, ex);
+        Assert.Same(excepcion, ex.InnerException);
         _mockLogger.Verify(
-            l => l.Error("Error al cargar configuración de consultar cliente", excepcion, It.IsAny<Dictionary<string, string>>()),
+            l => l.Error("Error al cargar configuración de consultar cliente", It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -107,11 +108,12 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
             .ThrowsAsync(excepcion);
         var sut = CrearSut();
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             sut.ObtenerConfigAgenciaCardAsync());
 
+        Assert.Same(excepcion, ex.InnerException);
         _mockLogger.Verify(
-            l => l.Error("Error al cargar configuración del card de agencia", excepcion, It.IsAny<Dictionary<string, string>>()),
+            l => l.Error("Error al cargar configuración del card de agencia", It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -145,14 +147,12 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
             .ThrowsAsync(excepcion);
         var sut = CrearSut();
 
-        await Assert.ThrowsAsync<Exception>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             sut.ObtenerGruposProductosAsync("individual"));
 
+        Assert.Same(excepcion, ex.InnerException);
         _mockLogger.Verify(
-            l => l.Error(
-                "Error al cargar grupos de productos para tipo cliente",
-                excepcion,
-                It.Is<Dictionary<string, string>>(d => d.ContainsKey("TipoCliente") && d["TipoCliente"] == "individual")),
+            l => l.Error("Error al cargar grupos de productos para tipo cliente", It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -188,27 +188,19 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerConfigFormularioAsync_CuandoLectorLanzaExcepcionNoArgumentException_DeberiaLoguearYRetornarRespuestaVacia()
+    public async Task ObtenerConfigFormularioAsync_CuandoLectorLanzaExcepcionNoArgumentException_DeberiaLoguearYRelanzar()
     {
         var excepcion = new FileNotFoundException("No encontrado");
         _mockLector.Setup(l => l.ObtenerContenidoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
         var sut = CrearSut();
 
-        var resultado = await sut.ObtenerConfigFormularioAsync("datosbien", "NATURAL", null);
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            sut.ObtenerConfigFormularioAsync("datosbien", "NATURAL", null));
 
-        Assert.NotNull(resultado);
-        Assert.Equal("datosbien", resultado.Tipo);
-        Assert.Equal(string.Empty, resultado.Titulo);
-        Assert.NotNull(resultado.Campos);
-        Assert.Empty(resultado.Campos);
+        Assert.Same(excepcion, ex.InnerException);
         _mockLogger.Verify(
-            l => l.Error(
-                "Error al cargar configuración de formulario",
-                excepcion,
-                It.Is<Dictionary<string, string>>(d =>
-                    d.ContainsKey("Tipo") && d["Tipo"] == "datosbien" &&
-                    d.ContainsKey("TipoCliente") && d.ContainsKey("TipoProducto"))),
+            l => l.Error("Error al cargar configuración de formulario", It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -240,14 +232,12 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
             .ThrowsAsync(excepcion);
         var sut = CrearSut();
 
-        await Assert.ThrowsAsync<Exception>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             sut.ObtenerPlanesDisponiblesAsync("individual"));
 
+        Assert.Same(excepcion, ex.InnerException);
         _mockLogger.Verify(
-            l => l.Error(
-                "Error al cargar planes disponibles para tipo cliente",
-                excepcion,
-                It.Is<Dictionary<string, string>>(d => d["TipoCliente"] == "individual")),
+            l => l.Error("Error al cargar planes disponibles para tipo cliente", It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -279,14 +269,12 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
             .ThrowsAsync(excepcion);
         var sut = CrearSut();
 
-        await Assert.ThrowsAsync<Exception>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             sut.ObtenerPlanesHogarAsync("empresas"));
 
+        Assert.Same(excepcion, ex.InnerException);
         _mockLogger.Verify(
-            l => l.Error(
-                "Error al cargar planes de hogar para tipo cliente",
-                excepcion,
-                It.Is<Dictionary<string, string>>(d => d["TipoCliente"] == "empresas")),
+            l => l.Error("Error al cargar planes de hogar para tipo cliente", It.IsAny<Exception>()),
             Times.Once);
     }
 
