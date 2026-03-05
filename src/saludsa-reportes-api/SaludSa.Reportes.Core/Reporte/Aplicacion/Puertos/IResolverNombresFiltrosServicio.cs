@@ -2,7 +2,7 @@ namespace Reportes.Aplicacion.Puertos;
 
 /// <summary>
 /// Servicio que resuelve IDs de filtros a nombres legibles.
-/// Usa la tabla Lugares (IdAffinity) vía gRPC de Usuarios.
+/// Usa la tabla Lugares (IdAffinity) y Usuarios (IdAffinity) vía gRPC de Usuarios.
 /// </summary>
 public interface IResolverNombresFiltrosServicio
 {
@@ -16,4 +16,12 @@ public interface IResolverNombresFiltrosServicio
     Task<IReadOnlyDictionary<string, string>> ResolverNombresZonificacionAsync(
         IReadOnlyDictionary<string, string> filtrosZonificacion,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Resuelve IDs de vendedores (IdAffinity) a nombres de usuario vía gRPC de Usuarios.
+    /// </summary>
+    /// <param name="idsAffinityComoString">IDs de vendedores como string (ej: "2128" o "2128, 2129").</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Nombres resueltos separados por coma, o null si la entrada es vacía/inválida.</returns>
+    Task<string?> ResolverNombresVendedoresAsync(string idsAffinityComoString, CancellationToken cancellationToken = default);
 }

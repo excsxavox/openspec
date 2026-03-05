@@ -13,7 +13,8 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 public class UsuariosGrpcClient : IUsuariosGrpcClient
 {
     private const string ValorNull = "(null)";
-    
+    private const string ClaveLogIdAffinity = "IdAffinity";
+
     private readonly UsuariosGrpc.UsuariosGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -89,6 +90,31 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
+    public async Task<string?> ObtenerNombreUsuarioPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
+    {
+        if (idAffinity <= 0)
+            return null;
+
+        try
+        {
+            var solicitud = new ObtenerUsuarioPorIdAffinitySolicitud { IdAffinity = idAffinity };
+            var respuesta = await _cliente.ObtenerUsuarioPorIdAffinityAsync(solicitud, cancellationToken: cancellationToken);
+            var nombre = (respuesta.Nombre ?? string.Empty).Trim();
+            var apellido = (respuesta.Apellido ?? string.Empty).Trim();
+            var completo = string.Join(" ", new[] { nombre, apellido }.Where(s => s.Length > 0));
+            return string.IsNullOrEmpty(completo) ? null : completo;
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            _loggerEventGrid.Error(
+                "Usuario no encontrado por IdAffinity (gRPC NotFound); se retorna null.",
+                ex,
+                new Dictionary<string, string> { { ClaveLogIdAffinity, idAffinity.ToString() } });
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<string?> ObtenerNombreLugarPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
     {
         if (idAffinity <= 0)
@@ -102,6 +128,10 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
+            _loggerEventGrid.Error(
+                "Lugar no encontrado por IdAffinity (gRPC NotFound); se retorna null.",
+                ex,
+                new Dictionary<string, string> { { ClaveLogIdAffinity, idAffinity.ToString() } });
             return null;
         }
     }
@@ -120,6 +150,10 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
+            _loggerEventGrid.Error(
+                "Zona no encontrada por IdAffinity (gRPC NotFound); se retorna null.",
+                ex,
+                new Dictionary<string, string> { { ClaveLogIdAffinity, idAffinity.ToString() } });
             return null;
         }
     }
@@ -281,7 +315,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdAffinity", idAffinity.ToString() },
+                    { ClaveLogIdAffinity, idAffinity.ToString() },
                     { "StatusCode", ex.StatusCode.ToString() },
                     { "StatusDetail", ex.Status.Detail ?? string.Empty }
                 });
@@ -294,7 +328,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdAffinity", idAffinity.ToString() }
+                    { ClaveLogIdAffinity, idAffinity.ToString() }
                 });
             throw;
         }

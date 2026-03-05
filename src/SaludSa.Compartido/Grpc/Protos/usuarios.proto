@@ -11,7 +11,9 @@ service UsuariosGrpc {
   
   // Obtiene un usuario por su ID
   rpc ObtenerPorId (ObtenerPorIdSolicitud) returns (UsuarioRespuestaGrpc);
-  
+  // Obtiene un usuario por su IdAffinity (vendedor/asesor; para mostrar nombre en reportes)
+  rpc ObtenerUsuarioPorIdAffinity (ObtenerUsuarioPorIdAffinitySolicitud) returns (UsuarioRespuestaGrpc);
+
   // Obtiene el IdAffinity de CompaniaNegocio por IdCompania
   rpc ObtenerIdAffinityPorCompania (ObtenerIdAffinityPorCompaniaSolicitud) returns (ObtenerIdAffinityPorCompaniaRespuesta);
   // Obtiene el LogoUrl de CompaniaNegocio por IdAffinity (búsqueda inversa)
@@ -42,6 +44,11 @@ message ObtenerPorCorreoSolicitud {
 // Solicitud para obtener usuario por ID
 message ObtenerPorIdSolicitud {
   string id_usuario = 1;
+}
+
+// Solicitud para obtener usuario por IdAffinity (vendedor/asesor)
+message ObtenerUsuarioPorIdAffinitySolicitud {
+  int32 id_affinity = 1;
 }
 
 // Respuesta con datos de usuario
