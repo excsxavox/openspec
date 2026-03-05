@@ -157,9 +157,9 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
                 );
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // No fallar la ficha si el catálogo no responde
+            _loggerEventGrid.Error("Error al obtener nombres y enlaces del plan desde catálogo; se retornan valores vacíos para no fallar la ficha.", ex, new Dictionary<string, string> { { "IdPlan", venta.IdPlan.ToString() } });
         }
 
         return (string.Empty, string.Empty, string.Empty, null, null);
@@ -188,9 +188,9 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
                     nombreVendedor = info.NombreCompleto ?? string.Empty;
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // No fallar la ficha si el servicio de usuarios no responde
+                _loggerEventGrid.Error("Error al obtener nombre del vendedor desde servicio de usuarios; se retorna vacío para no fallar la ficha.", ex, new Dictionary<string, string> { { "IdVendedor", venta.IdVendedor.ToString() } });
             }
         }
 
@@ -204,9 +204,9 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
                     cancellationToken).ConfigureAwait(false);
                 zonaVendedor = nombreZona ?? string.Empty;
             }
-            catch
+            catch (Exception ex)
             {
-                // No fallar la ficha si el servicio de usuarios no responde
+                _loggerEventGrid.Error("Error al obtener nombre de zona desde servicio de usuarios; se retorna vacío para no fallar la ficha.", ex, new Dictionary<string, string> { { "IdJerarquiaZona", venta.IdJerarquiaZona.ToString() } });
             }
         }
 
@@ -248,7 +248,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         var numeroEnmascarado = EnmascararNumeroCuenta(numeroCuenta);
 
         // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
-        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken);
+        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
+        var estadoCivil = await ResolverEstadoCivilAsync(cliente.IdCatEstadoCivil, cancellationToken).ConfigureAwait(false);
 
         var esTarjeta = ConstructorDiccionarioVariables.EsTipoTarjeta(tipoCuentaTexto);
         var esNumeroCuenta = ConstructorDiccionarioVariables.EsTipoCuenta(tipoCuentaTexto);
@@ -260,6 +261,11 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             NombresApellidos = ConstruirNombresCompletos(interviniente),
             Banco = nombreBanco ?? string.Empty,
             Direccion = direccionCompleta,
+            IdCiudad = interviniente.IdCatCiudad ?? string.Empty,
+            IdProvincia = interviniente.IdCatProvincia ?? string.Empty,
+            Parroquia = null,
+            IdEstadoCivil = cliente.IdCatEstadoCivil,
+            EstadoCivil = estadoCivil ?? string.Empty,
             TipoCuenta = tipoCuentaTexto,
             EsTarjeta = esTarjeta,
             EsNumeroCuenta = esNumeroCuenta
@@ -289,7 +295,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             return null;
         }
 
-        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken);
+        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
+        var estadoCivil = await ResolverEstadoCivilAsync(cliente.IdCatEstadoCivil, cancellationToken).ConfigureAwait(false);
 
         // Si titular y contratante son la misma persona, reutilizar datos de método de pago del contratante
         var numeroEnmascarado = "XXXX XXXX XXXX";
@@ -313,6 +320,11 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             NombresApellidos = ConstruirNombresCompletos(interviniente),
             Banco = nombreBanco,
             Direccion = direccionCompleta,
+            IdCiudad = interviniente.IdCatCiudad ?? string.Empty,
+            IdProvincia = interviniente.IdCatProvincia ?? string.Empty,
+            Parroquia = null,
+            IdEstadoCivil = cliente.IdCatEstadoCivil,
+            EstadoCivil = estadoCivil ?? string.Empty,
             TipoCuenta = tipoCuentaTexto,
             EsTarjeta = esTarjeta,
             EsNumeroCuenta = esNumeroCuenta
@@ -388,6 +400,20 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         var nombreProvincia = tieneProvincia ? InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catProvincias, interviniente.IdCatProvincia) : null;
         var nombreCiudad = tieneCiudad ? InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catCiudades, interviniente.IdCatCiudad) : null;
         return (nombreProvincia, nombreCiudad);
+    }
+
+    /// <summary>
+    /// Resuelve la descripción del estado civil desde el catálogo estadosCiviles.
+    /// </summary>
+    private async Task<string?> ResolverEstadoCivilAsync(string? idCatEstadoCivil, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(idCatEstadoCivil))
+        {
+            return null;
+        }
+
+        var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("estadosCiviles", cancellationToken).ConfigureAwait(false);
+        return InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, idCatEstadoCivil);
     }
 
     /// <summary>

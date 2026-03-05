@@ -1822,15 +1822,15 @@ public record ReporteSiniestrosItemDto(
     string? EstadoSiniestro,
     [property: ExcelColumn(Name = "FECHA ÚLTIMO PAGO", Order = 25)]
     string? FechaUltimoPago,
-    [property: ExcelColumn(Name = "NUM. DÍAS ASEGURADORA", Order = 26)]
+    [property: ExcelColumn(Name = "NUM. DIAS ASEGURADORA", Order = 26)]
     int? NumDiasAseguradora,
     [property: ExcelColumn(Name = "IDENTIFICACIÓN CONTRATANTE", Order = 27)]
     string? IdentificacionContratante,
     [property: ExcelColumn(Name = "NOMBRE CONTRATANTE", Order = 28)]
     string? NombreContratante,
-    [property: ExcelColumn(Name = "ID ESTADO SINIESTRO", Order = 29)]
+    [property: ExcelColumn(Name = "ID ESTADO SINIESTRO", Order = 29, Hidden = true)]
     string? IdEstadoSiniestro,
-    [property: ExcelColumn(Name = "FECHA INGRESO RECLAMO", Order = 30)]
+    [property: ExcelColumn(Name = "FECHA INGRESO RECLAMO", Order = 30, Hidden = true)]
     string? FechaIngresoReclamo
 );
 

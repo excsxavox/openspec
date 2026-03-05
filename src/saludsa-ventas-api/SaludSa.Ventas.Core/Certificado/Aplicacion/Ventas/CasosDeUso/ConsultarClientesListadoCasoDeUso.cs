@@ -243,8 +243,12 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             return Task.FromResult<ClienteListadoDto?>(null);
         }
         var ventasCliente = ventasPorCliente.GetValueOrDefault(cliente.IdClientes, new List<Venta>());
-        // Incluir también clientes sin ventas (se muestran con rol "Sin rol")
-        var rol = ventasCliente.Count == 0 ? "Sin rol" : DeterminarRol(ventasCliente, cliente.IdClientes);
+        var rol = ventasCliente.Count == 0 ? RolSinRol : DeterminarRol(ventasCliente, cliente.IdClientes);
+        // No incluir clientes sin rol en el listado de Ficha de Cliente
+        if (rol == RolSinRol)
+        {
+            return Task.FromResult<ClienteListadoDto?>(null);
+        }
         var idSponsor = interviniente.IdCompania;
         var nombreSponsor = nombresSponsorsDict.GetValueOrDefault(idSponsor) ?? $"Sponsor {idSponsor.ToString().Substring(0, 8)}";
         if (request.IdSponsor.HasValue && idSponsor != request.IdSponsor.Value)
@@ -435,7 +439,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     {
         if (ventas.Count == 0)
         {
-            return "Sin rol";
+            return RolSinRol;
         }
         // Prioridad: Titular > Contratante
         var esTitular = ventas.Any(v => v.IdClienteTipoTitular == idCliente);
@@ -448,7 +452,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         {
             return "Contratante";
         }
-        return "Sin rol";
+        return RolSinRol;
     }
 
     /// <summary>
@@ -544,6 +548,11 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     /// <summary>
     /// Obtiene el tipo de identificador legible
     /// </summary>
+    /// <summary>
+    /// Valor de rol cuando el cliente no tiene ventas o no es contratante/titular en ninguna.
+    /// </summary>
+    private const string RolSinRol = "Sin rol";
+
     /// <summary>
     /// GUID de tipo de identificador para el cual el rol debe mostrarse vacío en el listado.
     /// </summary>
