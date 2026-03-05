@@ -235,26 +235,29 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
             return query;
 
         var parameter = System.Linq.Expressions.Expression.Parameter(typeof(MovimientoAgencia), "ma");
-        var likeMethod = (typeof(Microsoft.EntityFrameworkCore.RelationalDbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3) ?? typeof(Microsoft.EntityFrameworkCore.DbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3))!;
-        var efFunctions = System.Linq.Expressions.Expression.Property(null, typeof(Microsoft.EntityFrameworkCore.EF), "Functions");
+        var containsMethod = typeof(string).GetMethod("Contains", new[] { typeof(string) })!;
 
         var propNombre = System.Linq.Expressions.Expression.Property(parameter, nameof(MovimientoAgencia.NombreVendedor));
         var propId = System.Linq.Expressions.Expression.Property(parameter, nameof(MovimientoAgencia.IdentificacionVendedor));
 
-        var expresionesLike = new List<System.Linq.Expressions.Expression>(nombresBusqueda.Count * 2);
+        var expresionesOr = new List<System.Linq.Expressions.Expression>(nombresBusqueda.Count * 2);
 
         foreach (var nombre in nombresBusqueda)
         {
-            var patronBusqueda = $"%{Reportes.Infraestructura.Helpers.FiltrosDinamicosHelper.EscaparParaLike(nombre)}%";
-            var val = System.Linq.Expressions.Expression.Constant(patronBusqueda);
+            var val = System.Linq.Expressions.Expression.Constant(nombre);
 
-            var likeNombre = System.Linq.Expressions.Expression.Call(likeMethod, efFunctions, propNombre, val);
-            var likeId = System.Linq.Expressions.Expression.Call(likeMethod, efFunctions, propId, val);
+            var notNullNombre = System.Linq.Expressions.Expression.NotEqual(propNombre, System.Linq.Expressions.Expression.Constant(null, typeof(string)));
+            var containsNombre = System.Linq.Expressions.Expression.Call(propNombre, containsMethod, val);
+            var safeContainsNombre = System.Linq.Expressions.Expression.AndAlso(notNullNombre, containsNombre);
 
-            expresionesLike.Add(System.Linq.Expressions.Expression.OrElse(likeNombre, likeId));
+            var notNullId = System.Linq.Expressions.Expression.NotEqual(propId, System.Linq.Expressions.Expression.Constant(null, typeof(string)));
+            var containsId = System.Linq.Expressions.Expression.Call(propId, containsMethod, val);
+            var safeContainsId = System.Linq.Expressions.Expression.AndAlso(notNullId, containsId);
+
+            expresionesOr.Add(System.Linq.Expressions.Expression.OrElse(safeContainsNombre, safeContainsId));
         }
 
-        var combined = BalancearArbolOr(expresionesLike, 0, expresionesLike.Count - 1);
+        var combined = BalancearArbolOr(expresionesOr, 0, expresionesOr.Count - 1);
 
         if (combined != null)
         {

@@ -94,7 +94,7 @@ public static class FiltrosDinamicosHelper
         }
 
         var patrones = valores
-            .SelectMany(valor => ConstruirPatronesLike(keyMapeado, valor, logger, key))
+            .SelectMany(valor => ConstruirPatronesContains(keyMapeado, valor, logger, key))
             .ToList();
 
         return patrones.Count > 0 ? patrones : null;
@@ -162,18 +162,17 @@ public static class FiltrosDinamicosHelper
         }
     }
 
-    private static List<string> ConstruirPatronesLike(string keyMapeado, string value, ILogger? logger, string originalKey)
+    private static List<string> ConstruirPatronesContains(string keyMapeado, string value, ILogger? logger, string originalKey)
     {
         var valorLimpio = value.Trim().Trim('"').Trim();
-        var valorEscapado = EscaparParaLike(valorLimpio);
 
         var list = new List<string>
         {
-            $"%\"{keyMapeado}\":%\"{valorEscapado}\"%",
-            $"%\"{keyMapeado}\": {valorEscapado},%",
-            $"%\"{keyMapeado}\":{valorEscapado},%",
-            $"%\"{keyMapeado}\": {valorEscapado}}}%",
-            $"%\"{keyMapeado}\":{valorEscapado}}}%"
+            $"\"{keyMapeado}\":\"{valorLimpio}\"",
+            $"\"{keyMapeado}\": {valorLimpio},",
+            $"\"{keyMapeado}\":{valorLimpio},",
+            $"\"{keyMapeado}\": {valorLimpio}}}",
+            $"\"{keyMapeado}\":{valorLimpio}}}"
         };
 
         if (logger != null && logger.IsEnabled(LogLevel.Information))
@@ -220,7 +219,8 @@ public static class FiltrosDinamicosHelper
     /// Aplica una lista de patrones LIKE a una query usando condiciones OR cuando hay múltiples patrones.
     /// </summary>
     /// <summary>
-    /// Aplica una lista de patrones LIKE a una query usando condiciones OR cuando hay múltiples patrones.
+    /// Aplica una lista de patrones de substring a una query usando condiciones OR.
+    /// Utiliza string.Contains en lugar de EF.Functions.Like para mayor compatibilidad y evitar null reference en method parameter.
     /// </summary>
     private static IQueryable<T> AplicarPatronesALaQuery<T>(
         IQueryable<T> query,
@@ -231,110 +231,23 @@ public static class FiltrosDinamicosHelper
         var body = idJsonSelector.Body;
         var notNullCheck = Expression.NotEqual(body, Expression.Constant(null, typeof(string)));
 
-        string? keyMapeado = null;
-        if (patrones.Count > 0)
-        {
-            var parts = patrones[0].Split('"', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length >= 2 && patrones[0].StartsWith("%\""))
-            {
-                keyMapeado = parts[1];
-            }
-        }
-
-        if (!string.IsNullOrEmpty(keyMapeado))
-        {
-            var cleanValues = ExtraerValoresLimpios(patrones);
-            if (cleanValues.Count > 0)
-            {
-                return AplicarFiltroJsonValue(query, keyMapeado, cleanValues, param, body, notNullCheck);
-            }
-        }
-
-        return FallbackAplicarPatronesLike(query, patrones, param, body, notNullCheck);
-    }
-
-    private static HashSet<string> ExtraerValoresLimpios(List<string> patrones)
-    {
-        var cleanValues = new HashSet<string>();
-        foreach (var p in patrones)
-        {
-            int colonIdx = p.IndexOf(':');
-            if (colonIdx > 0 && colonIdx < p.Length - 1)
-            {
-                string rightPart = p.Substring(colonIdx + 1).Trim('%', ' ', ',', '}');
-                if (rightPart.StartsWith('"') && rightPart.EndsWith('"'))
-                {
-                    rightPart = rightPart.Substring(1, rightPart.Length - 2);
-                }
-                else if (rightPart.StartsWith("%\""))
-                {
-                    rightPart = rightPart.Substring(2).TrimEnd('%', '"');
-                }
-                if (!string.IsNullOrEmpty(rightPart))
-                {
-                    cleanValues.Add(rightPart);
-                }
-            }
-        }
-        return cleanValues;
-    }
-
-    private static IQueryable<T> AplicarFiltroJsonValue<T>(
-        IQueryable<T> query,
-        string keyMapeado,
-        HashSet<string> cleanValues,
-        ParameterExpression param,
-        Expression body,
-        Expression notNullCheck) where T : class
-    {
-        var jsonValueMethod = typeof(RelationalDbFunctionsExtensions).GetMethod("JsonValue", new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
-        var efFunctions = Expression.Property(null, typeof(EF), "Functions");
-
-        var pathExpression = Expression.Constant($"$.{keyMapeado}");
-        var jsonValueCall = Expression.Call(jsonValueMethod, efFunctions, body, pathExpression);
-
-        var expresionesOr = new List<Expression>(cleanValues.Count);
-        foreach (var val in cleanValues)
-        {
-            expresionesOr.Add(Expression.Equal(jsonValueCall, Expression.Constant(val)));
-        }
-
-        var orExpression = BalancearArbolOr(expresionesOr, 0, expresionesOr.Count - 1);
-        if (orExpression != null)
-        {
-            var combined = Expression.AndAlso(notNullCheck, orExpression);
-            var lambda = Expression.Lambda<Func<T, bool>>(combined, param);
-            return query.Where(lambda);
-        }
-
-        return query;
-    }
-
-    private static IQueryable<T> FallbackAplicarPatronesLike<T>(
-        IQueryable<T> query,
-        List<string> patrones,
-        ParameterExpression param,
-        Expression body,
-        Expression notNullCheck) where T : class
-    {
-        var likeMethod = (typeof(RelationalDbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3) ?? typeof(DbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3))!;
-        var efFunctions = Expression.Property(null, typeof(EF), "Functions");
+        var containsMethod = typeof(string).GetMethod("Contains", new[] { typeof(string) })!;
 
         if (patrones.Count == 1)
         {
-            var likeCall = Expression.Call(likeMethod, efFunctions, body, Expression.Constant(patrones[0]));
-            var combined = Expression.AndAlso(notNullCheck, likeCall);
+            var containsCall = Expression.Call(body, containsMethod, Expression.Constant(patrones[0]));
+            var combined = Expression.AndAlso(notNullCheck, containsCall);
             var lambda = Expression.Lambda<Func<T, bool>>(combined, param);
             return query.Where(lambda);
         }
 
-        var expresionesLike = new List<Expression>(patrones.Count);
+        var expresionesContains = new List<Expression>(patrones.Count);
         foreach (var patron in patrones)
         {
-            expresionesLike.Add(Expression.Call(likeMethod, efFunctions, body, Expression.Constant(patron)));
+            expresionesContains.Add(Expression.Call(body, containsMethod, Expression.Constant(patron)));
         }
 
-        var orExpression = BalancearArbolOr(expresionesLike, 0, expresionesLike.Count - 1);
+        var orExpression = BalancearArbolOr(expresionesContains, 0, expresionesContains.Count - 1);
         if (orExpression != null)
         {
             var combined = Expression.AndAlso(notNullCheck, orExpression);
