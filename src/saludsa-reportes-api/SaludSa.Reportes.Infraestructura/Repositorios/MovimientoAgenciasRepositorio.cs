@@ -60,7 +60,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
             var resultados = await query
-                .OrderByDescending(ma => ma.FechaDesde)
+                .OrderByDescending(ma => ma.FechaEntrada)
                 .ThenBy(ma => ma.NombreVendedor)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
@@ -101,7 +101,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
                 request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos);
 
             var resultados = await query
-                .OrderByDescending(ma => ma.FechaDesde)
+                .OrderByDescending(ma => ma.FechaEntrada)
                 .ThenBy(ma => ma.NombreVendedor)
                 .ToListAsync(cancellationToken);
 
@@ -151,7 +151,21 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         var query = context.MovimientosAgencias.AsNoTracking().AsQueryable();
         query = AplicarFiltroFechaMovimientoAgencias(query, fechaDesde, fechaHasta);
         query = AplicarFiltroSponsorsMovimientoAgencias(query, sponsors);
-        query = AplicarFiltroPerfilesMovimientoAgencias(query, perfiles);
+
+        var perfilesFiltrar = perfiles;
+        if (filtrosDinamicos != null &&
+            filtrosDinamicos.TryGetValue("filtrosNombres", out var filtrosNombresVal) &&
+            filtrosNombresVal.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            filtrosNombresVal.TryGetProperty("perfiles", out var perfilesNombres))
+        {
+            var nombres = perfilesNombres.GetString()?.Split(',').Select(x => x.Trim()).ToList();
+            if (nombres != null && nombres.Count > 0)
+            {
+                perfilesFiltrar = nombres;
+            }
+        }
+
+        query = AplicarFiltroPerfilesMovimientoAgencias(query, perfilesFiltrar);
         query = AplicarFiltroNombreUsuarioMovimientoAgencias(query, nombreUsuario);
         query = AplicarFiltrosDinamicosMovimientoAgencias(query, filtrosDinamicos);
 
@@ -171,13 +185,13 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
     {
         if (fechaDesde.HasValue)
         {
-            return query.Where(ma => ma.FechaDesde != null &&
-                ma.FechaDesde <= fechaHasta &&
-                (ma.FechaHasta == null || ma.FechaHasta >= fechaDesde.Value));
+            return query.Where(ma => ma.FechaEntrada != null &&
+                ma.FechaEntrada <= fechaHasta &&
+                (ma.FechaSalida == null || ma.FechaSalida >= fechaDesde.Value));
         }
         else
         {
-            return query.Where(ma => ma.FechaDesde != null && ma.FechaDesde <= fechaHasta);
+            return query.Where(ma => ma.FechaEntrada != null && ma.FechaEntrada <= fechaHasta);
         }
     }
 
@@ -221,7 +235,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
             return query;
 
         var parameter = System.Linq.Expressions.Expression.Parameter(typeof(MovimientoAgencia), "ma");
-        var likeMethod = typeof(Microsoft.EntityFrameworkCore.DbFunctionsExtensions).GetMethod("Like", new[] { typeof(Microsoft.EntityFrameworkCore.DbFunctions), typeof(string), typeof(string) })!;
+        var likeMethod = (typeof(Microsoft.EntityFrameworkCore.RelationalDbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3) ?? typeof(Microsoft.EntityFrameworkCore.DbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3))!;
         var efFunctions = System.Linq.Expressions.Expression.Property(null, typeof(Microsoft.EntityFrameworkCore.EF), "Functions");
 
         var propNombre = System.Linq.Expressions.Expression.Property(parameter, nameof(MovimientoAgencia.NombreVendedor));

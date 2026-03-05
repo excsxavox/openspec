@@ -63,7 +63,7 @@ OFFSET @p" + idxNext + " ROWS FETCH NEXT @p" + (idxNext + 1) + " ROWS ONLY";
         var (withClause, selectFromDatos, _) = ConstruirCtesYSelectBase(
             filtros, parametros, idx);
 
-        return (";" + withClause + " SELECT COUNT(*) FROM (" + selectFromDatos + ") AS T", parametros.ToArray());
+        return (";" + withClause + " SELECT COUNT(1) FROM (" + selectFromDatos + ") AS T", parametros.ToArray());
     }
 
     /// <summary>
@@ -119,7 +119,7 @@ ejecutivos_agencia AS (
    WHERE ").Append(filtroFechasAnulacion).Append(@"
 ),
 ventas AS (
-   SELECT ID_VENDEDOR, ID_SUCURSAL, COUNT(*) AS TOTAL_VENDIDAS
+   SELECT ID_VENDEDOR, ID_SUCURSAL, COUNT(1) AS TOTAL_VENDIDAS
    FROM sl_rp_vep_ventas_base
    WHERE ").Append(filtroFechasVigencia).Append(@"
    GROUP BY ID_VENDEDOR, ID_SUCURSAL
@@ -134,7 +134,7 @@ cobros AS (
    GROUP BY p.ID_VENDEDOR, p.ID_SUCURSAL
 ),
 anuladas AS (
-   SELECT ID_VENDEDOR, ID_SUCURSAL, COUNT(*) AS ANULADAS
+   SELECT ID_VENDEDOR, ID_SUCURSAL, COUNT(1) AS ANULADAS
    FROM sl_rp_vep_anuladas
    WHERE ").Append(filtroFechasAnulacion).Append(@"
    GROUP BY ID_VENDEDOR, ID_SUCURSAL

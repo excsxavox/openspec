@@ -528,6 +528,52 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
     }
 
     /// <inheritdoc />
+    public async Task<CrearSolicitudAsistenciaCustomerSupportResponse> CrearSolicitudAsistenciaCustomerSupportAsync(
+        int contractId,
+        int requestTypeId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new CrearSolicitudAsistenciaCustomerSupportRequest
+            {
+                ContractId = contractId,
+                RequestTypeId = requestTypeId,
+                UserId = userId
+            };
+            return await _cliente.CrearSolicitudAsistenciaCustomerSupportAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al crear solicitud de asistencia",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CONTRACT_ID, contractId.ToString() },
+                    { "RequestTypeId", requestTypeId.ToString() },
+                    { "UserId", userId.ToString() },
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            throw new ErrorOperacionException("Error al crear solicitud de asistencia desde Conexion Externa (gRPC).", ex);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al crear solicitud de asistencia desde gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CONTRACT_ID, contractId.ToString() },
+                    { "RequestTypeId", requestTypeId.ToString() },
+                    { "UserId", userId.ToString() }
+                });
+            throw new ErrorOperacionException("Error inesperado al crear solicitud de asistencia desde Conexion Externa.", ex);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<ObtenerComplaintCustomerSupportResponse> ObtenerComplaintCustomerSupportAsync(
         string id,
         CancellationToken cancellationToken = default)
