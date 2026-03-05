@@ -40,27 +40,8 @@ public record ReporteVentasConsultaRequest(
 ) : ReporteVentasFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
-/// Item individual de resultado de Reporte de Ventas
-/// Contiene solo los campos necesarios para el reporte en el orden especificado
-/// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+/// Item de resultado del reporte de Ventas.
 /// </summary>
-/// <summary>
-/// Item individual de resultado de Reporte de Ventas
-/// </summary>
-/// <param name="Sucursal">Nombre de la sucursal o agencia donde se realizó la venta</param>
-/// <param name="IdentificacionVendedor">Identificación del vendedor que realizó la venta</param>
-/// <param name="NombreVendedor">Nombre completo del vendedor que realizó la venta</param>
-/// <param name="IdentificacionTitular">Identificación del titular del contrato</param>
-/// <param name="NombreTitular">Nombre completo del titular del contrato</param>
-/// <param name="NumeroCertificado">Número de certificado del contrato</param>
-/// <param name="FechaPrimerPago">Fecha del primer pago (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)</param>
-/// <param name="FormaPago">Forma de pago del contrato</param>
-/// <param name="TipoDeCuenta">Tipo de cuenta utilizada para el pago</param>
-/// <param name="FechaVenta">Fecha en que se realizó la venta (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)</param>
-/// <param name="TipoVenta">Tipo de venta realizada</param>
-/// <param name="Estado">Estado actual del contrato</param>
-/// <param name="MontoPago">Monto del pago del contrato</param>
-/// <param name="Plan">Nombre del plan de producto</param>
 public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "Sucursal / Agencia", Order = 1)]
     string? Sucursal,
@@ -260,10 +241,7 @@ public record ReporteTotalExportarRequest(
 ) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, Vendedores);
 
 /// <summary>
-/// Item individual de resultado de Reporte Total
-/// Campos basados en el SQL proporcionado, respetando los nombres de la BDD
-/// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-/// Los campos de zonificación (region, zona, agencia, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
+/// Item de resultado del reporte Total.
 /// </summary>
 public class ReporteTotalItemDto
 {
@@ -531,10 +509,7 @@ public record ReporteCancelacionesFiltrosRequest(
 }
 
 /// <summary>
-/// Item individual de resultado de Reporte de Cancelaciones
-/// Contiene los campos necesarios para el reporte según el requerimiento
-/// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-/// Los campos de zonificación (region, zona, agencia, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
+/// Item de resultado del reporte de Cancelaciones.
 /// </summary>
 public class ReporteCancelacionesItemDto
 {
@@ -685,9 +660,7 @@ public record ReporteVentasDesempenoConsultaRequest(
 ) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores);
 
 /// <summary>
-/// Item individual de resultado de Reporte de Ventas y Desempeño
-/// Contiene métricas agregadas por vendedor
-/// Los campos de zonificación (region, zona, agencia, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
+/// Item de resultado del reporte de Ventas y Desempeño.
 /// </summary>
 public class ReporteVentasDesempenoItemDto
 {
@@ -859,8 +832,7 @@ public record ReporteCuotasCobradasConsultaRequest(
 ) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones);
 
 /// <summary>
-/// Item individual de resultado de Reporte de Cuotas Cobradas
-/// Los campos de zonificación (region, zona, agencia, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
+/// Item de resultado del reporte de Cuotas Cobradas.
 /// </summary>
 public class ReporteCuotasCobradasItemDto
 {
