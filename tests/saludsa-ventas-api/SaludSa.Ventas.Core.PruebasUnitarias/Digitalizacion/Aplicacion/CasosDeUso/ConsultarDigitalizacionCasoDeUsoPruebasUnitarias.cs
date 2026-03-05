@@ -25,6 +25,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     private readonly Mock<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio> _mockConversionCodigosAffinityServicio;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
+    private readonly Mock<IServicioEstadoContratoResumido> _mockServicioEstadoContratoResumido;
     private readonly Mock<ILoggerPort> _mockLogger;
 
     public ConsultarDigitalizacionCasoDeUsoPruebasUnitarias()
@@ -36,6 +37,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
         _mockConversionCodigosAffinityServicio = new Mock<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
+        _mockServicioEstadoContratoResumido = new Mock<IServicioEstadoContratoResumido>();
         _mockLogger = new Mock<ILoggerPort>();
     }
 
@@ -49,6 +51,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
             _mockConversionCodigosAffinityServicio.Object,
             _mockServicioUsuarios.Object,
             _mockServicioCatalogos.Object,
+            _mockServicioEstadoContratoResumido.Object,
             _mockLogger.Object);
     }
 
