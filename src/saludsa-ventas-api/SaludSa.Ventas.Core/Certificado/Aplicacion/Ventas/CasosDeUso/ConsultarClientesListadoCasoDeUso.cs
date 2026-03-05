@@ -6,6 +6,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
@@ -246,8 +247,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         {
             return Task.FromResult<ClienteListadoDto?>(null);
         }
-        var ventasCliente = ventasPorCliente.GetValueOrDefault(cliente.IdClientes, new List<Venta>());
-        var rol = ventasCliente.Count == 0 ? RolSinRol : DeterminarRol(ventasCliente, cliente.IdClientes);
+        var rol = rolPorCliente.GetValueOrDefault(cliente.IdClientes, RolSinRol);
         // No incluir clientes sin rol en el listado de Ficha de Cliente
         if (rol == RolSinRol)
         {
@@ -573,11 +573,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     /// <summary>
     /// Obtiene el tipo de identificador legible
     /// </summary>
-    /// <summary>
-    /// Valor de rol cuando el cliente no tiene ventas o no es contratante/titular en ninguna.
-    /// </summary>
-    private const string RolSinRol = "Sin rol";
-
     /// <summary>
     /// GUID de tipo de identificador para el cual el rol debe mostrarse vacío en el listado.
     /// </summary>
