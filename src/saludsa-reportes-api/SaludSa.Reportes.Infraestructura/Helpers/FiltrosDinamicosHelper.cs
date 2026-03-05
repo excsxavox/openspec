@@ -233,7 +233,8 @@ public static class FiltrosDinamicosHelper
         var body = idJsonSelector.Body;
         var notNullCheck = Expression.NotEqual(body, Expression.Constant(null, typeof(string)));
 
-        if (patrones.Count == 1)
+        string? keyMapeado = null;
+        if (patrones.Count >= 1)
         {
             var parts = patrones[0].Split('"', StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length >= 2 && patrones[0].StartsWith("%\""))
@@ -340,11 +341,8 @@ public static class FiltrosDinamicosHelper
         }
         else
         {
-            // Múltiples patrones: aplicar condición OR usando un árbol balanceado para evitar StackOverflow 
+            // Múltiples patrones: aplicar condición OR usando un árbol balanceado para evitar StackOverflow
             // en el compilador de queries de Entity Framework Core al tener docenas de expresiones (ej. 100 patrones).
-            var likeMethod = typeof(DbFunctionsExtensions).GetMethod("Like", new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
-            var efFunctions = Expression.Property(null, typeof(EF), "Functions");
-
             var expresionesLike = new List<Expression>(patrones.Count);
             foreach (var patron in patrones)
             {
