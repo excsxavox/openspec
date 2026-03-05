@@ -41,7 +41,7 @@ public class LectorContenidoConfiguracionDesdeBase : ILectorContenidoConfiguraci
     }
 
     /// <inheritdoc />
-    public async Task<string> ObtenerContenidoAsync(string rutaRelativa, CancellationToken cancellationToken = default, string? codigoParametrizacion = null)
+    public async Task<string> ObtenerContenidoAsync(string rutaRelativa, string? codigoParametrizacion = null, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(rutaRelativa))
             throw new ArgumentException("La ruta relativa no puede ser nula o vacía.", nameof(rutaRelativa));

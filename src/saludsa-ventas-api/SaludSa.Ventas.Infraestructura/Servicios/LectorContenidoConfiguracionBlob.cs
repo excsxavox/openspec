@@ -73,7 +73,7 @@ public class LectorContenidoConfiguracionBlob : ILectorContenidoConfiguracion
     }
 
     /// <inheritdoc />
-    public async Task<string> ObtenerContenidoAsync(string rutaRelativa, CancellationToken cancellationToken = default, string? codigoParametrizacion = null)
+    public async Task<string> ObtenerContenidoAsync(string rutaRelativa, string? codigoParametrizacion = null, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(rutaRelativa))
         {

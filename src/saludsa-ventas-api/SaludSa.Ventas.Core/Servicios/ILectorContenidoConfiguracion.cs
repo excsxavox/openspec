@@ -10,9 +10,9 @@ public interface ILectorContenidoConfiguracion
     /// Obtiene el contenido de un archivo de configuración por ruta relativa.
     /// </summary>
     /// <param name="rutaRelativa">Ruta lógica del archivo, ej: "NuevaVenta/consultar-cliente-config.json", "NuevaVenta/formularios/datos-bien.json".</param>
-    /// <param name="cancellationToken">Token de cancelación.</param>
     /// <param name="codigoParametrizacion">Código de parametrización (ej: "AGENCIA CARD"). Si se indica, se usa para consultar ParametrizacionVentana en lugar de derivar desde la ruta. Opcional.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Contenido del archivo como texto.</returns>
     /// <exception cref="FileNotFoundException">Cuando el archivo no existe en el origen configurado.</exception>
-    Task<string> ObtenerContenidoAsync(string rutaRelativa, CancellationToken cancellationToken = default, string? codigoParametrizacion = null);
+    Task<string> ObtenerContenidoAsync(string rutaRelativa, string? codigoParametrizacion = null, CancellationToken cancellationToken = default);
 }

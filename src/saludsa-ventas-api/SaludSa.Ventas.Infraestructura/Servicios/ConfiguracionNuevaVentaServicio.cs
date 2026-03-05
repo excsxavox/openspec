@@ -71,7 +71,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
     /// </summary>
     private async Task<T> ObtenerYDeserializarAsync<T>(string rutaRelativa, string nombreArchivoParaError, string? codigo = null)
     {
-        var jsonContent = await _lector.ObtenerContenidoAsync(rutaRelativa, codigoParametrizacion: codigo).ConfigureAwait(false);
+        var jsonContent = await _lector.ObtenerContenidoAsync(rutaRelativa, codigo).ConfigureAwait(false);
         return JsonSerializer.Deserialize<T>(jsonContent, _jsonOptions)
             ?? throw new InvalidOperationException($"No se pudo deserializar el archivo {nombreArchivoParaError}");
     }
@@ -208,7 +208,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                 var nombreArchivo = ObtenerNombreArchivoFormulario(tipo, esJuridico, esProductoPersona);
                 var jsonContent = await _lector.ObtenerContenidoAsync(
                     RutaRelativa(nombreArchivo, "formularios"),
-                    codigoParametrizacion: codigo).ConfigureAwait(false);
+                    codigo).ConfigureAwait(false);
 
                 var titulo = ObtenerTituloFormulario(tipo, esJuridico, esProductoPersona);
                 var configAdicional = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonContent, _jsonOptions)
