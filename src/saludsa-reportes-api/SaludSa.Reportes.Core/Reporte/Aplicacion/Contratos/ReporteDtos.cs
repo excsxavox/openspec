@@ -640,7 +640,8 @@ public enum TipoReporteCancelaciones
 }
 
 /// <summary>
-/// Filtros comunes para consulta y exportación del Reporte de Cancelaciones.
+/// Filtros para consulta y exportación del Reporte de Cancelaciones.
+/// Se usa el mismo tipo en ambos flujos (consulta paginada y exportación) para evitar duplicación de parámetros.
 /// </summary>
 public record ReporteCancelacionesFiltrosRequest(
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
@@ -660,22 +661,6 @@ public record ReporteCancelacionesFiltrosRequest(
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
 }
-
-/// <summary>
-/// Request para consultar Reporte de Cancelaciones (solo filtros, sin paginación)
-/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
-/// </summary>
-public record ReporteCancelacionesConsultaRequest(
-    string FechaHasta,
-    string? FechaDesde = null,
-    List<string>? GruposProducto = null,
-    List<string>? Productos = null,
-    List<string>? Planes = null,
-    List<string>? Sponsors = null,
-    List<string>? Vendedores = null,
-    int? TipoCancelacion = null,
-    TipoReporteCancelaciones? TipoReporte = null
-) : ReporteCancelacionesFiltrosRequest(FechaHasta, FechaDesde, GruposProducto, Productos, Planes, Sponsors, Vendedores, TipoCancelacion, TipoReporte);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Cancelaciones
@@ -783,21 +768,6 @@ public class ReporteCancelacionesItemDto
     [ExcelColumn(Hidden = true)]
     public string? DescripcionJson { get; set; }
 }
-
-/// <summary>
-/// Request para exportar Reporte de Cancelaciones
-/// </summary>
-public record ReporteCancelacionesExportarRequest(
-    string FechaHasta,
-    string? FechaDesde = null,
-    List<string>? GruposProducto = null,
-    List<string>? Productos = null,
-    List<string>? Planes = null,
-    List<string>? Sponsors = null,
-    List<string>? Vendedores = null,
-    int? TipoCancelacion = null,
-    TipoReporteCancelaciones? TipoReporte = null
-) : ReporteCancelacionesFiltrosRequest(FechaHasta, FechaDesde, GruposProducto, Productos, Planes, Sponsors, Vendedores, TipoCancelacion, TipoReporte);
 
 #endregion
 

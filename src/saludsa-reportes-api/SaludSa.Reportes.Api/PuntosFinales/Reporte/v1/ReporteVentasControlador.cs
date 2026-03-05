@@ -239,7 +239,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarReporteCancelaciones(
-        [FromBody] ReporteCancelacionesConsultaRequest request,
+        [FromBody] ReporteCancelacionesFiltrosRequest request,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
@@ -266,7 +266,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutorExportacion.EjecutarAsync<ReporteCancelacionesExportarRequest, ReporteCancelacionesItemDto>(
+        return await EjecutorExportacion.EjecutarAsync<ReporteCancelacionesFiltrosRequest, ReporteCancelacionesItemDto>(
             request,
             TipoReporte.Cancelaciones,
             ReporteCancelaciones,
