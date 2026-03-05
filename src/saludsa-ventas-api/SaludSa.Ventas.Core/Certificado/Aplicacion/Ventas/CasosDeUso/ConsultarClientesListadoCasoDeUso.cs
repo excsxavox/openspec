@@ -6,6 +6,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
@@ -247,6 +248,11 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             return Task.FromResult<ClienteListadoDto?>(null);
         }
         var rol = rolPorCliente.GetValueOrDefault(cliente.IdClientes, RolSinRol);
+        // No incluir clientes sin rol en el listado de Ficha de Cliente
+        if (rol == RolSinRol)
+        {
+            return Task.FromResult<ClienteListadoDto?>(null);
+        }
         var idSponsor = interviniente.IdCompania;
         var nombreSponsor = nombresSponsorsDict.GetValueOrDefault(idSponsor) ?? $"Sponsor {idSponsor.ToString().Substring(0, 8)}";
         if (request.IdSponsor.HasValue && idSponsor != request.IdSponsor.Value)
