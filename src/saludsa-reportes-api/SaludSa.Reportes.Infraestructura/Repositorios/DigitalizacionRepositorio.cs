@@ -97,27 +97,9 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     }
 
     /// <summary>
-    /// Crea la configuración de filtros desde un request de consulta
+    /// Crea la configuración de filtros desde un request de consulta o exportación.
     /// </summary>
-    private static FiltrosDigitalizacionConfig CrearFiltrosConfig(ReporteDigitalizacionConsultaRequest request)
-    {
-        return new FiltrosDigitalizacionConfig
-        {
-            FechaDesdeStr = request.FechaDesde,
-            FechaHastaStr = request.FechaHasta,
-            Productos = request.Productos,
-            Planes = request.Planes,
-            Sponsors = request.Sponsors,
-            Estado = request.Estado,
-            IdentificacionTitular = request.IdentificacionTitular,
-            FiltrosDinamicos = request.FiltrosDinamicos
-        };
-    }
-
-    /// <summary>
-    /// Crea la configuración de filtros desde un request de exportación
-    /// </summary>
-    private static FiltrosDigitalizacionConfig CrearFiltrosConfig(ReporteDigitalizacionExportarRequest request)
+    private static FiltrosDigitalizacionConfig CrearFiltrosConfig(ReporteDigitalizacionFiltrosRequest request)
     {
         return new FiltrosDigitalizacionConfig
         {

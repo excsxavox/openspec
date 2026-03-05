@@ -84,7 +84,19 @@ public class ConsultarDetallePagosCasoDeUso
     {
         var exportRequest = new ReporteDetallePagosExportarRequest(
             request.FechaHasta,
-            request.FechaDesde);
+            request.FechaDesde,
+            request.TipoReporte,
+            request.Sponsors,
+            request.Perfiles,
+            request.NombreUsuario,
+            request.SeleccionadoTodos,
+            request.Zona,
+            request.Sucursal,
+            request.Agencia,
+            request.GruposProducto)
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
 
         var datos = await _repositorio.ConsultarDetallePagosParaExportarAsync(
             exportRequest, fechaDesde, fechaHasta, cancellationToken);

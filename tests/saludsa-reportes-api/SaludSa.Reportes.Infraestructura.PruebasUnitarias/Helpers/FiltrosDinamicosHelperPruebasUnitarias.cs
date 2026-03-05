@@ -111,6 +111,54 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         Assert.Null(resultado);
     }
 
+    [Fact]
+    public void MapearNombreFiltro_ConNull_DeberiaRetornarNull()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro(null);
+
+        Assert.Null(resultado);
+    }
+
+    [Fact]
+    public void MapearNombreFiltro_ConSoloEspacios_DeberiaRetornarNull()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("   ");
+
+        Assert.Null(resultado);
+    }
+
+    [Fact]
+    public void MapearNombreFiltro_ConZonaSucursalConSlash_DeberiaRetornarSucursal()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("zona/sucursal");
+
+        Assert.Equal("sucursal", resultado);
+    }
+
+    [Fact]
+    public void MapearNombreFiltro_ConZonaSucursalConGuionBajo_DeberiaRetornarSucursal()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("zona_sucursal");
+
+        Assert.Equal("sucursal", resultado);
+    }
+
+    [Fact]
+    public void MapearNombreFiltro_ConZonasucursalSinSeparador_DeberiaRetornarSucursal()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("zonasucursal");
+
+        Assert.Equal("sucursal", resultado);
+    }
+
+    [Fact]
+    public void MapearNombreFiltro_ConKeyConEspacios_DeberiaTrimearYRetornarMapeado()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("  zona  ");
+
+        Assert.Equal("zona", resultado);
+    }
+
     #endregion
 
     #region EscaparParaLike
@@ -152,6 +200,38 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.Equal("", resultado);
+    }
+
+    [Fact]
+    public void EscaparParaLike_ConPorcentaje_DeberiaEscaparConCorchetes()
+    {
+        var resultado = FiltrosDinamicosHelper.EscaparParaLike("a%b");
+
+        Assert.Equal("a[%]b", resultado);
+    }
+
+    [Fact]
+    public void EscaparParaLike_ConGuionBajo_DeberiaEscaparConCorchetes()
+    {
+        var resultado = FiltrosDinamicosHelper.EscaparParaLike("a_b");
+
+        Assert.Equal("a[_]b", resultado);
+    }
+
+    [Fact]
+    public void EscaparParaLike_ConCorcheteAbierto_DeberiaEscaparDobleCorchete()
+    {
+        var resultado = FiltrosDinamicosHelper.EscaparParaLike("a[b");
+
+        Assert.Equal("a[[]b", resultado);
+    }
+
+    [Fact]
+    public void EscaparParaLike_ConBarraInvertida_DeberiaEscaparConCorchetes()
+    {
+        var resultado = FiltrosDinamicosHelper.EscaparParaLike("a\\b");
+
+        Assert.Equal("a[\\]b", resultado);
     }
 
     #endregion
@@ -529,6 +609,48 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.Equal(2, resultado.Count());
+    }
+
+    [Fact]
+    public void AplicarFiltrosDinamicos_ConFiltrosCuyasClavesNoMapean_DeberiaRetornarQuerySinFiltrar()
+    {
+        // Arrange: claves desconocidas no generan patrones, por tanto no se aplica ningún Where
+        var datos = new List<EntidadTest>
+        {
+            new EntidadTest { IdJson = "{\"region\": \"144\"}" },
+            new EntidadTest { IdJson = "{\"region\": \"763\"}" }
+        };
+        var query = datos.AsQueryable();
+        var jsonElement = JsonSerializer.SerializeToElement("valor");
+        var filtrosDinamicos = new Dictionary<string, JsonElement>
+        {
+            { "claveDesconocida", jsonElement }
+        };
+
+        // Act
+        var resultado = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, e => e.IdJson, _mockLogger.Object);
+
+        // Assert: no se aplica filtro válido, la query mantiene todos los registros
+        Assert.Equal(2, resultado.Count());
+    }
+
+    [Fact]
+    public void AplicarFiltrosDinamicos_ConFiltroConValorNull_DeberiaIgnorarEseFiltroYRetornarQuerySinFiltrar()
+    {
+        var datos = new List<EntidadTest>
+        {
+            new EntidadTest { IdJson = "{\"region\": \"144\"}" }
+        };
+        var query = datos.AsQueryable();
+        var jsonElement = JsonSerializer.SerializeToElement((string?)null);
+        var filtrosDinamicos = new Dictionary<string, JsonElement>
+        {
+            { "region", jsonElement }
+        };
+
+        var resultado = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, e => e.IdJson, null);
+
+        Assert.Equal(1, resultado.Count());
     }
 
     [Fact(Skip = "JsonValue no soportado en InMemoryDatabase")]

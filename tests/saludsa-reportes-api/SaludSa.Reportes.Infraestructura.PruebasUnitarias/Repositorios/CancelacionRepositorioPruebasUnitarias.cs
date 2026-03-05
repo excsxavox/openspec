@@ -73,7 +73,7 @@ public class CancelacionRepositorioPruebasUnitarias
     [Fact]
     public async Task ConsultarCancelacionesAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarInvalidOperationException()
     {
-        var request = new ReporteCancelacionesConsultaRequest(
+        var request = new ReporteCancelacionesFiltrosRequest(
             FechaHasta: "13/02/2024",
             FechaDesde: "01/02/2024");
 
@@ -100,7 +100,7 @@ public class CancelacionRepositorioPruebasUnitarias
     [Fact]
     public async Task ConsultarCancelacionesParaExportarAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarInvalidOperationException()
     {
-        var request = new ReporteCancelacionesExportarRequest(
+        var request = new ReporteCancelacionesFiltrosRequest(
             FechaHasta: "13/02/2024",
             FechaDesde: "01/02/2024");
 
@@ -120,7 +120,7 @@ public class CancelacionRepositorioPruebasUnitarias
     [Fact]
     public async Task ConsultarCancelacionesAsync_ConCancellationTokenCancelado_DeberiaLanzarOperationCanceledException()
     {
-        var request = new ReporteCancelacionesConsultaRequest(
+        var request = new ReporteCancelacionesFiltrosRequest(
             FechaHasta: "13/02/2024",
             FechaDesde: "01/02/2024");
 

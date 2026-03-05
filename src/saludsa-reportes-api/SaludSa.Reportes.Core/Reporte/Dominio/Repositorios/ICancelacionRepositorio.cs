@@ -11,7 +11,7 @@ public interface ICancelacionRepositorio
     /// Consulta cancelaciones con los filtros especificados (paginado)
     /// </summary>
     Task<(List<ReporteCancelacionesItemDto> Datos, int TotalRegistros)> ConsultarCancelacionesAsync(
-        ReporteCancelacionesConsultaRequest request,
+        ReporteCancelacionesFiltrosRequest request,
         int pagina,
         int tamanoPagina,
         CancellationToken cancellationToken = default);
@@ -20,7 +20,7 @@ public interface ICancelacionRepositorio
     /// Consulta todas las cancelaciones para exportación (sin paginación)
     /// </summary>
     Task<List<ReporteCancelacionesItemDto>> ConsultarCancelacionesParaExportarAsync(
-        ReporteCancelacionesExportarRequest request,
+        ReporteCancelacionesFiltrosRequest request,
         CancellationToken cancellationToken = default);
 }
 

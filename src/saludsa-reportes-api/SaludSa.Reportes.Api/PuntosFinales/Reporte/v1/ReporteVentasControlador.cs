@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
-using Reportes.Aplicacion.Helpers;
 using Reportes.Aplicacion.Servicios;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Api.Servicios;
@@ -240,7 +239,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarReporteCancelaciones(
-        [FromBody] ReporteCancelacionesConsultaRequest request,
+        [FromBody] ReporteCancelacionesFiltrosRequest request,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
@@ -267,7 +266,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutorExportacion.EjecutarAsync<ReporteCancelacionesExportarRequest, ReporteCancelacionesItemDto>(
+        return await EjecutorExportacion.EjecutarAsync<ReporteCancelacionesFiltrosRequest, ReporteCancelacionesItemDto>(
             request,
             TipoReporte.Cancelaciones,
             ReporteCancelaciones,
@@ -637,23 +636,26 @@ public class ReporteVentasControlador : ReporteBaseControlador
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarReporteDigitalizacion(
-        [FromBody] ReporteDigitalizacionConsultaNuevoRequest request,
+        [FromBody] ReporteDigitalizacionConsultaRequest request,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
+        if (request == null)
+            return new BadRequestObjectResult(MensajeRequestRequerido);
+
+        if (string.IsNullOrWhiteSpace(request.FechaHasta))
+        {
+            LoggerEventGrid.Warning(
+                "Validación fallida en consulta de digitalización",
+                new Dictionary<string, string> { { ClaveError, "fechaHasta es requerido" } });
+            return new BadRequestObjectResult(RespuestaApi.Error(400, "fechaHasta es requerido.", (List<string>?)null));
+        }
+
         try
         {
-            if (request == null)
-            {
-                return this.BadRequest(MensajeRequestRequerido);
-            }
-
-            // Mapear el nuevo formato al formato estándar
-            var requestEstándar = ReporteDigitalizacionMapeoHelper.MapearARequestEstándar(request);
-
             return await EjecutorConsulta.EjecutarAsync(
-                requestEstándar,
+                request,
                 (req, pag, tamPag, ct) => CasosDeUso.Digitalizacion.Consultar.EjecutarAsync(req, pag, tamPag, ct),
                 "digitalización",
                 "Digitalización",
@@ -661,21 +663,13 @@ public class ReporteVentasControlador : ReporteBaseControlador
                 tamanoPagina,
                 cancellationToken);
         }
-        catch (ArgumentException ex)
-        {
-            LoggerEventGrid.Warning($"Validación fallida en consulta de digitalización: {ex.Message}", new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            return this.BadRequest(ex.Message);
-        }
         catch (Exception ex)
         {
-            LoggerEventGrid.Error("Error al consultar reporte de digitalización", ex, new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            return this.InternalServerError(MensajeErrorServidor);
+            LoggerEventGrid.Error(
+                "Error al consultar reporte de digitalización",
+                ex,
+                new Dictionary<string, string> { { ClaveError, ex.Message } });
+            return new ObjectResult(RespuestaApi.Error(500, MensajeErrorServidor, new List<string> { ex.Message })) { StatusCode = 500 };
         }
     }
 
@@ -691,40 +685,15 @@ public class ReporteVentasControlador : ReporteBaseControlador
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
+        if (request == null)
+            return new BadRequestObjectResult(MensajeRequestRequerido);
+
+        var errorValidacionNuevo = ValidarFechaHastaEnExportacionDigitalizacionNueva(request);
+        if (errorValidacionNuevo != null)
+            return errorValidacionNuevo;
+
         try
         {
-            if (request == null)
-            {
-                return this.BadRequest(MensajeRequestRequerido);
-            }
-
-            // Si el request tiene filtros con estructura nueva (busqueda/filtro), mapearlo
-            if (request.Filtros.ValueKind == JsonValueKind.Object)
-            {
-                // Buscar propiedades case-insensitive
-                var tieneBusqueda = request.Filtros.EnumerateObject()
-                    .Any(p => string.Equals(p.Name, "busqueda", StringComparison.OrdinalIgnoreCase));
-                var tieneFiltro = request.Filtros.EnumerateObject()
-                    .Any(p => string.Equals(p.Name, "filtro", StringComparison.OrdinalIgnoreCase));
-
-                if (tieneBusqueda || tieneFiltro)
-                {
-                    var requestNuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
-                        request.Filtros.GetRawText(),
-                        JsonSerializerOptionsCaseInsensitive);
-
-                    if (requestNuevo == null)
-                    {
-                        return this.BadRequest("No se pudo deserializar la estructura de filtros");
-                    }
-
-                    // El mapeo valida fechaHasta y lanza ArgumentException si falta
-                    var requestExportarMapeado = ReporteDigitalizacionMapeoHelper.MapearARequestExportacion(requestNuevo);
-                    var filtrosJson = JsonSerializer.SerializeToElement(requestExportarMapeado);
-                    request = request with { Filtros = filtrosJson };
-                }
-            }
-
             return await EjecutorExportacion.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
                 request,
                 TipoReporte.Digitalizacion,
@@ -732,22 +701,40 @@ public class ReporteVentasControlador : ReporteBaseControlador
                 "Digitalización",
                 cancellationToken);
         }
-        catch (ArgumentException ex)
-        {
-            LoggerEventGrid.Warning($"Validación fallida en exportación de digitalización: {ex.Message}", new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            return this.BadRequest(ex.Message);
-        }
         catch (Exception ex)
         {
-            LoggerEventGrid.Error("Error al exportar reporte de digitalización", ex, new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            return this.InternalServerError(MensajeErrorServidor);
+            LoggerEventGrid.Error(
+                "Error al exportar reporte de digitalización",
+                ex,
+                new Dictionary<string, string> { { ClaveError, ex.Message } });
+            return new ObjectResult(RespuestaApi.Error(500, MensajeErrorServidor, new List<string> { ex.Message })) { StatusCode = 500 };
         }
+    }
+
+    /// <summary>
+    /// Valida que en estructura nueva (Busqueda/Filtro) el filtro tenga fechaHasta.
+    /// </summary>
+    private BadRequestObjectResult? ValidarFechaHastaEnExportacionDigitalizacionNueva(ExportarReporteRequest request)
+    {
+        try
+        {
+            var nuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
+                request.Filtros.GetRawText(),
+                JsonSerializerOptionsCaseInsensitive);
+            if (nuevo?.Filtro != null && !nuevo.Filtro.FechaHasta.HasValue)
+            {
+                LoggerEventGrid.Warning(
+                    "Validación fallida en exportación de digitalización",
+                    new Dictionary<string, string> { { ClaveError, "filtro.fechaHasta es requerido" } });
+                return new BadRequestObjectResult(RespuestaApi.Error(400, "filtro.fechaHasta es requerido.", (List<string>?)null));
+            }
+        }
+        catch
+        {
+            // No es estructura nueva o no es JSON válido; se deja que el orquestador valide
+        }
+
+        return null;
     }
 
     #endregion
