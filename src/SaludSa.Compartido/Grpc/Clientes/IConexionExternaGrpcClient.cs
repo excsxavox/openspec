@@ -132,6 +132,20 @@ public interface IConexionExternaGrpcClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Crea una solicitud de asistencia en CustomerSupport API (POST api/CustomerSupport/assistanceRequest)
+    /// </summary>
+    /// <param name="contractId">ID del contrato</param>
+    /// <param name="requestTypeId">ID del tipo de solicitud</param>
+    /// <param name="userId">ID del usuario</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con exito, mensaje y contenido (cuerpo con status, data.customer_service_id, error, message)</returns>
+    Task<CrearSolicitudAsistenciaCustomerSupportResponse> CrearSolicitudAsistenciaCustomerSupportAsync(
+        int contractId,
+        int requestTypeId,
+        int userId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene complaint desde CustomerSupport API (api/CustomerSupport/complaint/{id})
     /// </summary>
     /// <param name="id">ID en la ruta (idAffinity, ej. 1045014)</param>

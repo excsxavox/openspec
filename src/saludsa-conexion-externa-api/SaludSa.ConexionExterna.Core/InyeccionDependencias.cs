@@ -30,6 +30,7 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerCustomerServiceCustomerSupportCasoDeUso, ObtenerCustomerServiceCustomerSupportCasoDeUso>();
         services.AddScoped<IObtenerWelcomeCampaignCustomerSupportCasoDeUso, ObtenerWelcomeCampaignCustomerSupportCasoDeUso>();
         services.AddScoped<IObtenerComplaintCustomerSupportCasoDeUso, ObtenerComplaintCustomerSupportCasoDeUso>();
+        services.AddScoped<ICrearSolicitudAsistenciaCustomerSupportCasoDeUso, CrearSolicitudAsistenciaCustomerSupportCasoDeUso>();
         return services;
     }
 }
