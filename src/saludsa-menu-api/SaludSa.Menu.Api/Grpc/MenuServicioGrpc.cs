@@ -13,6 +13,7 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
     private readonly IObtenerComponentesServicio _obtenerComponentesServicio;
     private readonly IPermisoServicio _permisoServicio;
     private readonly IComponenteUiPermisoServicio _componenteUiPermisoServicio;
+    private readonly IObtenerParametrizacionVentanaServicio _obtenerParametrizacionVentanaServicio;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -21,16 +22,19 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
     /// <param name="obtenerComponentesServicio">Servicio para obtener componentes</param>
     /// <param name="permisoServicio">Servicio para operaciones con permisos</param>
     /// <param name="componenteUiPermisoServicio">Servicio para operaciones con permisos de componentes</param>
+    /// <param name="obtenerParametrizacionVentanaServicio">Servicio para obtener URL de parametrización de ventana</param>
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public MenuServicioGrpc(
         IObtenerComponentesServicio obtenerComponentesServicio,
         IPermisoServicio permisoServicio,
         IComponenteUiPermisoServicio componenteUiPermisoServicio,
+        IObtenerParametrizacionVentanaServicio obtenerParametrizacionVentanaServicio,
         ILoggerPort loggerEventGrid)
     {
         _obtenerComponentesServicio = obtenerComponentesServicio;
         _permisoServicio = permisoServicio;
         _componenteUiPermisoServicio = componenteUiPermisoServicio;
+        _obtenerParametrizacionVentanaServicio = obtenerParametrizacionVentanaServicio ?? throw new ArgumentNullException(nameof(obtenerParametrizacionVentanaServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -233,6 +237,38 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         {
             _loggerEventGrid.Error("Error al obtener permisos del componente", ex);
             throw new RpcException(new Status(StatusCode.Internal, "Error al obtener permisos del componente"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene la URL del JSON de configuración para una parametrización de ventana (componente, compañía, código).
+    /// </summary>
+    /// <param name="request">Solicitud con id_componente, id_compania y codigo_configuracion.</param>
+    /// <param name="context">Contexto de la llamada gRPC.</param>
+    /// <returns>Respuesta con url_json (vacío si no existe parametrización activa).</returns>
+    public override async Task<ObtenerParametrizacionVentanaRespuesta> ObtenerParametrizacionVentana(
+        ObtenerParametrizacionVentanaSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var idComponenteUI = Guid.Parse(request.IdComponente);
+            var idCompania = Guid.Parse(request.IdCompania);
+            var url = await _obtenerParametrizacionVentanaServicio.ObtenerUrlJsonAsync(
+                idComponenteUI,
+                idCompania,
+                request.CodigoConfiguracion,
+                context.CancellationToken).ConfigureAwait(false);
+
+            return new ObtenerParametrizacionVentanaRespuesta
+            {
+                UrlJson = url ?? string.Empty
+            };
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener parametrización de ventana", ex);
+            throw new RpcException(new Status(StatusCode.Internal, "Error al obtener parametrización de ventana"));
         }
     }
 }

@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using SaludSa.Compartido.Dominio.ConfiguracionVenta;
 using SaludSa.Menu.Core.Dominio.Entidades;
 
 namespace SaludSa.Menu.Infraestructura.Persistencia;
 
 /// <summary>
-/// Contexto de base de datos para el microservicio de Menú
+/// Contexto de base de datos para el microservicio de Menú.
+/// Incluye ParametrizacionVentana (core global) para uso por cualquier microservicio.
 /// </summary>
 public class MenuContextoDb : DbContext
 {
@@ -30,6 +32,11 @@ public class MenuContextoDb : DbContext
     /// Conjunto de relaciones entre componentes UI y permisos.
     /// </summary>
     public DbSet<ComponenteUiPermiso> ComponenteUiPermisos { get; set; }
+
+    /// <summary>
+    /// Parametrizaciones de ventana (URLs de JSON en Blob por componente y compañía). Tabla global en core.
+    /// </summary>
+    public DbSet<ParametrizacionVentana> ParametrizacionesVentana { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

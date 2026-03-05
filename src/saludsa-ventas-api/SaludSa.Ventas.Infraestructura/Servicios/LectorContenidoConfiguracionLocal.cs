@@ -20,7 +20,7 @@ public class LectorContenidoConfiguracionLocal : ILectorContenidoConfiguracion
     }
 
     /// <inheritdoc />
-    public Task<string> ObtenerContenidoAsync(string rutaRelativa, CancellationToken cancellationToken = default)
+    public Task<string> ObtenerContenidoAsync(string rutaRelativa, CancellationToken cancellationToken = default, string? codigoParametrizacion = null)
     {
         if (string.IsNullOrWhiteSpace(rutaRelativa))
         {
