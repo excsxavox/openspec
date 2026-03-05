@@ -1472,7 +1472,7 @@ public record ReporteAlertasReventasFiltrosRequest(
 /// Códigos válidos: "REVENTAS" o nombres descriptivos como "Re-ventas"
 /// </summary>
 public record ReporteAlertasReventasConsultaRequest(
-    [property: JsonPropertyName("tipoReporte")]
+    [param: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1525,7 +1525,7 @@ public class ReporteAlertasReventasItemDto
 /// Códigos válidos: "REVENTAS" o nombres descriptivos como "Re-ventas"
 /// </summary>
 public record ReporteAlertasReventasExportarRequest(
-    [property: JsonPropertyName("tipoReporte")]
+    [param: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1540,13 +1540,13 @@ public record ReporteAlertasReventasExportarRequest(
 #region Sub-reporte: Cancelaciones Cuota 0 y 1
 
 /// <summary>
-/// Request para consultar el sub-reporte de Cancelaciones Cuota 0 y 1
+/// Filtros comunes para consulta y exportación del sub-reporte de Cancelaciones Cuota 0 y 1.
 /// </summary>
-public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
+public record ReporteAlertasCancelacionesCuota01FiltrosRequest(
     [property: JsonPropertyName("tipoReporte")]
-    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesCuota01
+    TipoReporteAlertas TipoReporte,
     string FechaHasta,
-    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
+    string? FechaDesde = null,
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -1556,6 +1556,20 @@ public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
 }
+
+/// <summary>
+/// Request para consultar el sub-reporte de Cancelaciones Cuota 0 y 1
+/// </summary>
+public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
+    [param: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,
+    string FechaHasta,
+    string? FechaDesde = null,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+) : ReporteAlertasCancelacionesCuota01FiltrosRequest(TipoReporte, FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes);
 
 /// <summary>
 /// Item del sub-reporte de Cancelaciones Cuota 0 y 1
@@ -1598,7 +1612,7 @@ public class ReporteAlertasCancelacionesCuota01ItemDto
 /// Request para exportar el sub-reporte de Cancelaciones Cuota 0 y 1
 /// </summary>
 public record ReporteAlertasCancelacionesCuota01ExportarRequest(
-    [property: JsonPropertyName("tipoReporte")]
+    [param: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1635,7 +1649,7 @@ public record ReporteAlertasCancelacionesVendedorFiltrosRequest(
 /// Request para consultar el sub-reporte de Cancelaciones por Vendedor
 /// </summary>
 public record ReporteAlertasCancelacionesVendedorConsultaRequest(
-    [property: JsonPropertyName("tipoReporte")]
+    [param: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,
@@ -1788,7 +1802,7 @@ public class ReporteAlertasDevolucionesItemDto
 /// Request para exportar el sub-reporte de Devoluciones
 /// </summary>
 public record ReporteAlertasDevolucionesExportarRequest(
-    [property: JsonPropertyName("tipoReporte")]
+    [param: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,
     string FechaHasta,
     string? FechaDesde = null,

@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
-using Reportes.Aplicacion.Helpers;
 using Reportes.Aplicacion.Servicios;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Api.Servicios;
@@ -637,46 +636,19 @@ public class ReporteVentasControlador : ReporteBaseControlador
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarReporteDigitalizacion(
-        [FromBody] ReporteDigitalizacionConsultaNuevoRequest request,
+        [FromBody] ReporteDigitalizacionConsultaRequest request,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            if (request == null)
-            {
-                return this.BadRequest(MensajeRequestRequerido);
-            }
-
-            // Mapear el nuevo formato al formato estándar
-            var requestEstándar = ReporteDigitalizacionMapeoHelper.MapearARequestEstándar(request);
-
-            return await EjecutorConsulta.EjecutarAsync(
-                requestEstándar,
-                (req, pag, tamPag, ct) => CasosDeUso.Digitalizacion.Consultar.EjecutarAsync(req, pag, tamPag, ct),
-                "digitalización",
-                "Digitalización",
-                pagina,
-                tamanoPagina,
-                cancellationToken);
-        }
-        catch (ArgumentException ex)
-        {
-            LoggerEventGrid.Warning($"Validación fallida en consulta de digitalización: {ex.Message}", new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            return this.BadRequest(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            LoggerEventGrid.Error("Error al consultar reporte de digitalización", ex, new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            return this.InternalServerError(MensajeErrorServidor);
-        }
+        return await EjecutorConsulta.EjecutarAsync(
+            request,
+            (req, pag, tamPag, ct) => CasosDeUso.Digitalizacion.Consultar.EjecutarAsync(req, pag, tamPag, ct),
+            "digitalización",
+            "Digitalización",
+            pagina,
+            tamanoPagina,
+            cancellationToken);
     }
 
     /// <summary>
@@ -691,59 +663,12 @@ public class ReporteVentasControlador : ReporteBaseControlador
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            if (request == null)
-            {
-                return this.BadRequest(MensajeRequestRequerido);
-            }
-
-            // Si el request tiene filtros con estructura nueva (busqueda/filtro) o formato plano (fechaHasta, sponsors, zona, etc.), mapearlo
-            if (request.Filtros.ValueKind == JsonValueKind.Object)
-            {
-                var requestNuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
-                    request.Filtros.GetRawText(),
-                    JsonSerializerOptionsCaseInsensitive);
-
-                if (requestNuevo != null)
-                {
-                    var tieneBusqueda = requestNuevo.Busqueda != null;
-                    var tieneFiltro = requestNuevo.Filtro != null;
-                    var tieneFormatoPlano = !string.IsNullOrWhiteSpace(requestNuevo.FechaHasta);
-
-                    if (tieneBusqueda || tieneFiltro || tieneFormatoPlano)
-                    {
-                        // El mapeo valida fechaHasta y lanza ArgumentException si falta (en formato plano)
-                        var requestExportarMapeado = ReporteDigitalizacionMapeoHelper.MapearARequestExportacion(requestNuevo);
-                        var filtrosJson = JsonSerializer.SerializeToElement(requestExportarMapeado);
-                        request = request with { Filtros = filtrosJson };
-                    }
-                }
-            }
-
-            return await EjecutorExportacion.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
-                request,
-                TipoReporte.Digitalizacion,
-                "Digitalización",
-                "Digitalización",
-                cancellationToken);
-        }
-        catch (ArgumentException ex)
-        {
-            LoggerEventGrid.Warning($"Validación fallida en exportación de digitalización: {ex.Message}", new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            return this.BadRequest(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            LoggerEventGrid.Error("Error al exportar reporte de digitalización", ex, new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            return this.InternalServerError(MensajeErrorServidor);
-        }
+        return await EjecutorExportacion.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
+            request,
+            TipoReporte.Digitalizacion,
+            "Digitalización",
+            "Digitalización",
+            cancellationToken);
     }
 
     #endregion
