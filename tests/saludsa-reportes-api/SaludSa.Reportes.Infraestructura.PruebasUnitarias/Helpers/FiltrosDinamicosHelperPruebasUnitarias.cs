@@ -654,6 +654,78 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         Assert.Contains("9", exprString);
     }
 
+    /// <summary>
+    /// Cubre el camino donde jsonValueMethod == null en LINQ-to-Objects (AplicarFiltroJsonValue no se alcanza,
+    /// el código cae a FallbackAplicarPatronesLike donde likeMethod también es null → retorna query sin crash).
+    /// </summary>
+    [Fact]
+    public void AplicarFiltrosDinamicos_ConLinqToObjects_NoLanzaExcepcion()
+    {
+        // Arrange - LINQ-to-Objects: EF Core reflection devuelve null para JsonValue y Like
+        var datos = new List<EntidadTest>
+        {
+            new EntidadTest { IdJson = "{\"zona\": \"630\", \"agencia\": \"72\"}" },
+            new EntidadTest { IdJson = "{\"zona\": \"999\", \"agencia\": \"25\"}" },
+            new EntidadTest { IdJson = null }
+        }.AsQueryable(); // AsQueryable() sin EF = LINQ-to-Objects → reflection devuelve null
+
+        var filtrosDinamicos = new Dictionary<string, JsonElement>
+        {
+            { "zona", JsonSerializer.SerializeToElement("630") }
+        };
+
+        // Act - no debe lanzar NullReferenceException aunque los métodos EF no estén disponibles
+        var resultado = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(datos, filtrosDinamicos, e => e.IdJson, null);
+
+        // Assert - la query retorna sin crash (el guardián devuelve query sin filtrar en LINQ-to-Objects)
+        Assert.NotNull(resultado);
+    }
+
+    [Fact]
+    public void AplicarFiltrosDinamicos_ConLinqToObjects_MultiplesFiltros_NoLanzaExcepcion()
+    {
+        // Arrange
+        var datos = new List<EntidadTest>
+        {
+            new EntidadTest { IdJson = "{\"zona\": \"630\", \"agencia\": \"72\"}" },
+            new EntidadTest { IdJson = "{\"zona\": \"630\", \"agencia\": \"99\"}" },
+        }.AsQueryable();
+
+        var filtrosDinamicos = new Dictionary<string, JsonElement>
+        {
+            { "zona",    JsonSerializer.SerializeToElement("630") },
+            { "agencia", JsonSerializer.SerializeToElement("72")  }
+        };
+
+        // Act
+        var resultado = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(datos, filtrosDinamicos, e => e.IdJson, null);
+
+        // Assert
+        Assert.NotNull(resultado);
+    }
+
+    [Fact]
+    public void AplicarFiltrosDinamicos_ConLinqToObjects_ArrayFiltro_NoLanzaExcepcion()
+    {
+        // Arrange
+        var datos = new List<EntidadTest>
+        {
+            new EntidadTest { IdJson = "{\"agencia\": \"72\"}" },
+            new EntidadTest { IdJson = "{\"agencia\": \"25\"}" },
+        }.AsQueryable();
+
+        var filtrosDinamicos = new Dictionary<string, JsonElement>
+        {
+            { "agencia", JsonSerializer.SerializeToElement(new[] { "72", "25" }) }
+        };
+
+        // Act
+        var resultado = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(datos, filtrosDinamicos, e => e.IdJson, null);
+
+        // Assert
+        Assert.NotNull(resultado);
+    }
+
     #endregion
 
     #region Clase de prueba

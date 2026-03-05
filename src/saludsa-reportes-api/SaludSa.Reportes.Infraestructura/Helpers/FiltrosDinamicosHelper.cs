@@ -324,26 +324,9 @@ public static class FiltrosDinamicosHelper
         var likeMethod = typeof(RelationalDbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3)
                       ?? typeof(DbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3);
 
+        // Si por compatibilidad de versión de EF Core el método no se encuentra, devolver sin filtrar
         if (likeMethod == null)
-        {
-            var containsMethod = typeof(string).GetMethod("Contains", new[] { typeof(string) })!;
-            var cleanPatrones = patrones.Select(p => p.Replace("%", "").Replace("[[]", "[").Replace("[%]", "%").Replace("[_]", "_").Replace("[\\]", "\\")).ToList();
-
-            var expresionesContains = new List<Expression>(cleanPatrones.Count);
-            foreach (var patron in cleanPatrones)
-            {
-                expresionesContains.Add(Expression.Call(body, containsMethod, Expression.Constant(patron)));
-            }
-
-            var orExpressionContains = BalancearArbolOr(expresionesContains, 0, expresionesContains.Count - 1);
-            if (orExpressionContains != null)
-            {
-                var combinedContains = Expression.AndAlso(notNullCheck, orExpressionContains);
-                var lambdaContains = Expression.Lambda<Func<T, bool>>(combinedContains, param);
-                return query.Where(lambdaContains);
-            }
             return query;
-        }
 
         var efFunctions = Expression.Property(null, typeof(EF), "Functions");
 

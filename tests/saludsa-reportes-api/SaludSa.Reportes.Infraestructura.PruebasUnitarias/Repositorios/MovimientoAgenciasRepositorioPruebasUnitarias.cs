@@ -193,4 +193,151 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
         Assert.Equal("JUAN PEREZ", result.Datos[0].NombreVendedor);
         Assert.Equal("AG. ORELLANA - GUAYAQUIL", result.Datos[0].Sucursal);
     }
+
+    [Fact]
+    public async Task ConsultarMovimientoAgenciasAsync_FiltrandoPorNombreUsuario_RetornaRegistrosCoincidenConNombre()
+    {
+        // Arrange
+        var dbName = $"ReportesTestDb_Movimientos_Nombre_{Guid.NewGuid()}";
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(databaseName: dbName)
+            .Options;
+
+        using (var context = new ReportesDbContext(options))
+        {
+            context.MovimientosAgencias.Add(new MovimientoAgencia
+            {
+                IdAgencia = 1,
+                IdSponsor = 8,
+                FechaEntrada = new DateTime(2022, 1, 1),
+                NombreVendedor = "JUAN PEREZ",
+                IdentificacionVendedor = "1234567890"
+            });
+            context.MovimientosAgencias.Add(new MovimientoAgencia
+            {
+                IdAgencia = 2,
+                IdSponsor = 8,
+                FechaEntrada = new DateTime(2022, 1, 1),
+                NombreVendedor = "MARIA ALVAREZ",
+                IdentificacionVendedor = "0987654321"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReportesDbContext(options));
+
+        var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<ReporteMovimientoAgenciasMappingProfile>());
+        var realMapper = mapperConfig.CreateMapper();
+        var repo = new MovimientoAgenciasRepositorio(mockFactory.Object, _mockLogger.Object, realMapper);
+
+        // Buscar por nombre parcial
+        var request = new ReporteMovimientoAgenciasConsultaRequest(
+            FechaHasta: "31/12/2025",
+            Sponsors: null,
+            FechaDesde: "01/01/2020",
+            NombreUsuario: new List<string> { "JUAN" });
+
+        // Act
+        var result = await repo.ConsultarMovimientoAgenciasAsync(request, 1, 10, CancellationToken.None);
+
+        // Assert - solo debe retornar "JUAN PEREZ"
+        Assert.Equal(1, result.TotalRegistros);
+        Assert.Equal("JUAN PEREZ", result.Datos[0].NombreVendedor);
+    }
+
+    [Fact]
+    public async Task ConsultarMovimientoAgenciasAsync_FiltrandoPorIdentificacionVendedor_RetornaRegistrosCoincidenConId()
+    {
+        // Arrange
+        var dbName = $"ReportesTestDb_Movimientos_Id_{Guid.NewGuid()}";
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(databaseName: dbName)
+            .Options;
+
+        using (var context = new ReportesDbContext(options))
+        {
+            context.MovimientosAgencias.Add(new MovimientoAgencia
+            {
+                IdAgencia = 1,
+                IdSponsor = 8,
+                FechaEntrada = new DateTime(2022, 1, 1),
+                NombreVendedor = "JUAN PEREZ",
+                IdentificacionVendedor = "1234567890"
+            });
+            context.MovimientosAgencias.Add(new MovimientoAgencia
+            {
+                IdAgencia = 2,
+                IdSponsor = 8,
+                FechaEntrada = new DateTime(2022, 1, 1),
+                NombreVendedor = "MARIA ALVAREZ",
+                IdentificacionVendedor = "0987654321"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReportesDbContext(options));
+
+        var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<ReporteMovimientoAgenciasMappingProfile>());
+        var realMapper = mapperConfig.CreateMapper();
+        var repo = new MovimientoAgenciasRepositorio(mockFactory.Object, _mockLogger.Object, realMapper);
+
+        // Buscar por identificación (ID)
+        var request = new ReporteMovimientoAgenciasConsultaRequest(
+            FechaHasta: "31/12/2025",
+            Sponsors: null,
+            FechaDesde: "01/01/2020",
+            NombreUsuario: new List<string> { "0987654321" });
+
+        // Act
+        var result = await repo.ConsultarMovimientoAgenciasAsync(request, 1, 10, CancellationToken.None);
+
+        // Assert - solo debe retornar "MARIA ALVAREZ" cuya identificación contiene el valor buscado
+        Assert.Equal(1, result.TotalRegistros);
+        Assert.Equal("MARIA ALVAREZ", result.Datos[0].NombreVendedor);
+    }
+
+    [Fact]
+    public async Task ConsultarMovimientoAgenciasAsync_ConNombreUsuarioVacio_NoFiltrarPorNombre()
+    {
+        // Arrange
+        var dbName = $"ReportesTestDb_Movimientos_VacioNombre_{Guid.NewGuid()}";
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(databaseName: dbName)
+            .Options;
+
+        using (var context = new ReportesDbContext(options))
+        {
+            context.MovimientosAgencias.Add(new MovimientoAgencia
+            {
+                IdAgencia = 1,
+                IdSponsor = 8,
+                FechaEntrada = new DateTime(2022, 1, 1),
+                NombreVendedor = "JUAN PEREZ"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReportesDbContext(options));
+
+        var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<ReporteMovimientoAgenciasMappingProfile>());
+        var realMapper = mapperConfig.CreateMapper();
+        var repo = new MovimientoAgenciasRepositorio(mockFactory.Object, _mockLogger.Object, realMapper);
+
+        var request = new ReporteMovimientoAgenciasConsultaRequest(
+            FechaHasta: "31/12/2025",
+            FechaDesde: "01/01/2020",
+            NombreUsuario: new List<string> { "   " }); // espacios en blanco = se ignora
+
+        // Act
+        var result = await repo.ConsultarMovimientoAgenciasAsync(request, 1, 10, CancellationToken.None);
+
+        // Assert - sin filtro de nombre, retorna todos
+        Assert.Equal(1, result.TotalRegistros);
+    }
 }
