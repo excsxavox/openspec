@@ -14,11 +14,11 @@ public class MovimientoAgencia
     [Column("SPONSOR")]
     public string? Sponsor { get; set; }
 
-    [Column("ID_SUCURSAL")]
-    public short? IdSucursal { get; set; }
+    [Column("ID_AGENCIA")]
+    public short? IdAgencia { get; set; }
 
-    [Column("SUCURSAL")]
-    public string? Sucursal { get; set; }
+    [Column("NOMBRE_AGENCIA")]
+    public string? NombreAgencia { get; set; }
 
     [Column("ID_VENDEDOR")]
     public short? IdVendedor { get; set; }
@@ -38,12 +38,6 @@ public class MovimientoAgencia
     [Column("ID_USUARIO_HISTORICO")]
     public int? IdUsuarioHistorico { get; set; }
 
-    [Column("DIAS_EN_SUCURSAL")]
-    public int? DiasEnSucursal { get; set; }
-
-    [Column("FECHAS_EN_SUCURSAL")]
-    public string? FechasEnSucursal { get; set; }
-
     /// <summary>
     /// Columna JSON que contiene atributos dinámicos (región, área, sucursal, etc.) - Códigos para filtrado
     /// </summary>
@@ -55,12 +49,6 @@ public class MovimientoAgencia
     /// </summary>
     [Column("DESCRIPCION_JSON")]
     public string? DescripcionJson { get; set; }
-
-    [Column("FECHA_DESDE")]
-    public DateTime? FechaDesde { get; set; }
-
-    [Column("FECHA_HASTA")]
-    public DateTime? FechaHasta { get; set; }
 
     [Column("FECHA_ENTRADA")]
     public DateTime? FechaEntrada { get; set; }
