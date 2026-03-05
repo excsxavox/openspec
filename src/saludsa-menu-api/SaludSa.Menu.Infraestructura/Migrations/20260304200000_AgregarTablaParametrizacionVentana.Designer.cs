@@ -25,7 +25,7 @@ namespace SaludSa.Menu.Infraestructura.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("SaludSa.Compartido.Dominio.ConfiguracionVenta.ParametrizacionVentana", b =>
+            modelBuilder.Entity("SaludSa.Menu.Core.Dominio.ConfiguracionVenta.ParametrizacionVentana", b =>
                 {
                     b.Property<Guid>("IdParametrizacionVentana")
                         .ValueGeneratedOnAdd()
@@ -67,7 +67,7 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                     b.ToTable("ParametrizacionVentana", (string)null);
                 });
 
-            modelBuilder.Entity("SaludSa.Compartido.Dominio.ConfiguracionVenta.ParametrizacionVentana", b =>
+            modelBuilder.Entity("SaludSa.Menu.Core.Dominio.ConfiguracionVenta.ParametrizacionVentana", b =>
                 {
                     b.HasOne("SaludSa.Menu.Core.Dominio.Entidades.ComponenteUI", null)
                         .WithMany()

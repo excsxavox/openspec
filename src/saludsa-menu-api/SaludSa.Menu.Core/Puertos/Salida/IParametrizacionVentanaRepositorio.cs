@@ -1,4 +1,4 @@
-using SaludSa.Compartido.Dominio.ConfiguracionVenta;
+using SaludSa.Menu.Core.Dominio.ConfiguracionVenta;
 
 namespace SaludSa.Menu.Core.Puertos.Salida;
 

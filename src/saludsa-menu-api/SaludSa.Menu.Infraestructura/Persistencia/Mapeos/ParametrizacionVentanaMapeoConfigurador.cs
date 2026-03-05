@@ -1,14 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using SaludSa.Compartido.Dominio.ConfiguracionVenta;
+using SaludSa.Compartido.Infraestructura.Persistencia;
+using SaludSa.Menu.Core.Dominio.ConfiguracionVenta;
 using SaludSa.Menu.Core.Dominio.Entidades;
 
 namespace SaludSa.Menu.Infraestructura.Persistencia.Mapeos;
 
 /// <summary>
-/// Configuración de mapeo para la entidad ParametrizacionVentana (core global).
-/// La tabla se gestiona en Menu para uso por cualquier microservicio.
+/// Configuración de mapeo para la entidad ParametrizacionVentana (dominio Menú).
+/// Los campos de auditoría se configuran con <see cref="EntityFrameworkExtensions.ConfigureAuditoria{TEntity}"/>.
 /// </summary>
 public class ParametrizacionVentanaMapeoConfigurador : IEntityTypeConfiguration<ParametrizacionVentana>
 {
@@ -41,27 +42,7 @@ public class ParametrizacionVentanaMapeoConfigurador : IEntityTypeConfiguration<
             .IsRequired()
             .HasMaxLength(200);
 
-        builder.Property(p => p.Activo)
-            .IsRequired();
-
-        builder.Property(p => p.FechaCreacion)
-            .IsRequired();
-
-        builder.Property(p => p.FechaModificacion)
-            .IsRequired();
-
-        builder.Property(p => p.FechaEliminacion);
-
-        builder.Property(p => p.UsuarioCreacion)
-            .IsRequired()
-            .HasMaxLength(100);
-
-        builder.Property(p => p.UsuarioModificacion)
-            .IsRequired()
-            .HasMaxLength(100);
-
-        builder.Property(p => p.UsuarioEliminacion)
-            .HasMaxLength(100);
+        builder.ConfigureAuditoria();
 
         builder.HasIndex(p => new { p.IdComponenteUI, p.IdCompania, p.CodigoConfiguracion })
             .IsUnique()

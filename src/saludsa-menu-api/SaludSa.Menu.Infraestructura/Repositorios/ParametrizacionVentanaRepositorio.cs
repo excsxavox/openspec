@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SaludSa.Compartido.Dominio.ConfiguracionVenta;
+using SaludSa.Menu.Core.Dominio.ConfiguracionVenta;
 using SaludSa.Menu.Core.Puertos.Salida;
 using SaludSa.Menu.Infraestructura.Persistencia;
 

@@ -1,7 +1,7 @@
-namespace SaludSa.Compartido.Dominio.ConfiguracionVenta;
+namespace SaludSa.Menu.Core.Dominio.ConfiguracionVenta;
 
 /// <summary>
-/// Tipo de parametrización de ventana. Global, usable por cualquier microservicio.
+/// Tipo de parametrización de ventana (configuración por componente y compañía en Menú).
 /// </summary>
 public enum TipoParametrizacionVentana
 {

@@ -54,9 +54,10 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         {
             return await accion().ConfigureAwait(false);
         }
-        catch (ArgumentException)
+        catch (ArgumentException ex)
         {
-            throw;
+            _loggerEventGrid.Error(mensajeError, ex);
+            throw new ErrorOperacionException(mensajeError, ex);
         }
         catch (Exception ex)
         {
