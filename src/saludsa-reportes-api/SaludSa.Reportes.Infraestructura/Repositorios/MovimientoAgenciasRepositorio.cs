@@ -235,7 +235,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
             return query;
 
         var parameter = System.Linq.Expressions.Expression.Parameter(typeof(MovimientoAgencia), "ma");
-        var likeMethod = typeof(Microsoft.EntityFrameworkCore.DbFunctionsExtensions).GetMethod("Like", new[] { typeof(Microsoft.EntityFrameworkCore.DbFunctions), typeof(string), typeof(string) })!;
+        var likeMethod = (typeof(Microsoft.EntityFrameworkCore.RelationalDbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3) ?? typeof(Microsoft.EntityFrameworkCore.DbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3))!;
         var efFunctions = System.Linq.Expressions.Expression.Property(null, typeof(Microsoft.EntityFrameworkCore.EF), "Functions");
 
         var propNombre = System.Linq.Expressions.Expression.Property(parameter, nameof(MovimientoAgencia.NombreVendedor));

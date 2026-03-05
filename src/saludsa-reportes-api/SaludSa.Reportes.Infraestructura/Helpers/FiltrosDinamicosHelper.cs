@@ -317,7 +317,7 @@ public static class FiltrosDinamicosHelper
         Expression body,
         Expression notNullCheck) where T : class
     {
-        var likeMethod = typeof(DbFunctionsExtensions).GetMethod("Like", new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
+        var likeMethod = (typeof(RelationalDbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3) ?? typeof(DbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3))!;
         var efFunctions = Expression.Property(null, typeof(EF), "Functions");
 
         if (patrones.Count == 1)
