@@ -184,19 +184,12 @@ public class ReporteVentasControladorPruebasUnitarias
             mockRegistrador.Object,
             exportService);
 
-        var request = new ReporteDigitalizacionConsultaNuevoRequest
-        {
-            Busqueda = new BusquedaDigitalizacionDto(),
-            Filtro = new FiltroDigitalizacionDto
-            {
-                FechaDesde = DateTime.UtcNow
-            }
-        };
+        var request = new ReporteDigitalizacionConsultaRequest(FechaHasta: "");
 
         var resultado = await controlador.ConsultarReporteDigitalizacion(request, null, null, CancellationToken.None);
 
         var badRequestResult = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Contains("filtro.fechaHasta", badRequestResult.Value?.ToString() ?? string.Empty);
+        Assert.Contains("fechaHasta", badRequestResult.Value?.ToString() ?? string.Empty);
         mockLogger.Verify(l => l.Warning(
             It.Is<string>(s => s != null && s.Contains("Validaci") && s.Contains("fallida") && s.Contains("consulta") && s.Contains("digitaliz")),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
@@ -231,20 +224,13 @@ public class ReporteVentasControladorPruebasUnitarias
             mockRegistrador.Object,
             exportService);
 
-        var request = new ReporteDigitalizacionConsultaNuevoRequest
-        {
-            Busqueda = new BusquedaDigitalizacionDto
-            {
-                Estado = "b620b27a-6fd4-4370-8c75-4871d04623fd",
-                Sponsor = "03036ac4-a215-47e5-882b-7f3c334cdad2"
-            },
-            Filtro = new FiltroDigitalizacionDto
-            {
-                FechaHasta = DateTime.UtcNow,
-                Productos = "PLAN_BASICO",
-                Plan = "PLATA"
-            }
-        };
+        var request = new ReporteDigitalizacionConsultaRequest(
+            FechaHasta: "31/12/2025",
+            FechaDesde: "01/01/2025",
+            Productos: ["PLAN_BASICO"],
+            Planes: ["PLATA"],
+            Sponsors: ["03036ac4-a215-47e5-882b-7f3c334cdad2"],
+            Estado: "b620b27a-6fd4-4370-8c75-4871d04623fd");
 
         var resultado = await controlador.ConsultarReporteDigitalizacion(request, 1, 10, CancellationToken.None);
 
@@ -287,13 +273,7 @@ public class ReporteVentasControladorPruebasUnitarias
             mockRegistrador.Object,
             exportService);
 
-        var request = new ReporteDigitalizacionConsultaNuevoRequest
-        {
-            Filtro = new FiltroDigitalizacionDto
-            {
-                FechaHasta = DateTime.UtcNow
-            }
-        };
+        var request = new ReporteDigitalizacionConsultaRequest(FechaHasta: "31/12/2025");
 
         var resultado = await controlador.ConsultarReporteDigitalizacion(request, null, null, CancellationToken.None);
 
