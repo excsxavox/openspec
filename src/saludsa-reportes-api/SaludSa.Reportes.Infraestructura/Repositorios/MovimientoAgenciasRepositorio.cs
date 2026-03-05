@@ -221,71 +221,24 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
     private static IQueryable<MovimientoAgencia> AplicarFiltroNombreUsuarioMovimientoAgencias(
         IQueryable<MovimientoAgencia> query,
-        List<string>? nombresUsuarios)
+        List<string>? idsUsuarios)
     {
-        if (nombresUsuarios == null || nombresUsuarios.Count == 0)
+        if (idsUsuarios == null || idsUsuarios.Count == 0)
             return query;
 
-        var nombresBusqueda = nombresUsuarios
-            .Where(n => !string.IsNullOrWhiteSpace(n))
-            .Select(n => n.Trim())
+        // El frontend envía IDs numéricos de Affinity (ID_VENDEDOR) como strings.
+        // Se parsean a short y se filtra con WHERE ID_VENDEDOR IN (...).
+        var idsValidos = idsUsuarios
+            .Where(id => !string.IsNullOrWhiteSpace(id) && short.TryParse(id.Trim(), out _))
+            .Select(id => short.Parse(id.Trim()))
             .ToList();
 
-        if (nombresBusqueda.Count == 0)
+        if (idsValidos.Count == 0)
             return query;
 
-        var parameter = System.Linq.Expressions.Expression.Parameter(typeof(MovimientoAgencia), "ma");
-        var containsMethod = typeof(string).GetMethod("Contains", new[] { typeof(string) })!;
-
-        var propNombre = System.Linq.Expressions.Expression.Property(parameter, nameof(MovimientoAgencia.NombreVendedor));
-        var propId = System.Linq.Expressions.Expression.Property(parameter, nameof(MovimientoAgencia.IdentificacionVendedor));
-
-        var expresionesOr = new List<System.Linq.Expressions.Expression>(nombresBusqueda.Count * 2);
-
-        foreach (var nombre in nombresBusqueda)
-        {
-            var val = System.Linq.Expressions.Expression.Constant(nombre);
-
-            var notNullNombre = System.Linq.Expressions.Expression.NotEqual(propNombre, System.Linq.Expressions.Expression.Constant(null, typeof(string)));
-            var containsNombre = System.Linq.Expressions.Expression.Call(propNombre, containsMethod, val);
-            var safeContainsNombre = System.Linq.Expressions.Expression.AndAlso(notNullNombre, containsNombre);
-
-            var notNullId = System.Linq.Expressions.Expression.NotEqual(propId, System.Linq.Expressions.Expression.Constant(null, typeof(string)));
-            var containsId = System.Linq.Expressions.Expression.Call(propId, containsMethod, val);
-            var safeContainsId = System.Linq.Expressions.Expression.AndAlso(notNullId, containsId);
-
-            expresionesOr.Add(System.Linq.Expressions.Expression.OrElse(safeContainsNombre, safeContainsId));
-        }
-
-        var combined = BalancearArbolOr(expresionesOr, 0, expresionesOr.Count - 1);
-
-        if (combined != null)
-        {
-            var lambda = System.Linq.Expressions.Expression.Lambda<Func<MovimientoAgencia, bool>>(combined, parameter);
-            return query.Where(lambda);
-        }
-
-        return query;
+        return query.Where(ma => ma.IdVendedor != null && idsValidos.Contains(ma.IdVendedor.Value));
     }
 
-    /// <summary>
-    /// Construye un árbol balanceado de expresiones OR para evitar anidamiento profundo
-    /// que causa StackOverflowException en EF Core al compilar el árbol.
-    /// </summary>
-    private static System.Linq.Expressions.Expression BalancearArbolOr(List<System.Linq.Expressions.Expression> expresiones, int inicio, int fin)
-    {
-        if (inicio == fin)
-            return expresiones[inicio];
-
-        if (inicio + 1 == fin)
-            return System.Linq.Expressions.Expression.OrElse(expresiones[inicio], expresiones[fin]);
-
-        int mitad = inicio + (fin - inicio) / 2;
-        var izq = BalancearArbolOr(expresiones, inicio, mitad);
-        var der = BalancearArbolOr(expresiones, mitad + 1, fin);
-
-        return System.Linq.Expressions.Expression.OrElse(izq, der);
-    }
 
     private static IQueryable<MovimientoAgencia> AplicarFiltrosDinamicosMovimientoAgencias(
         IQueryable<MovimientoAgencia> query,
