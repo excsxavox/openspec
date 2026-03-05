@@ -75,4 +75,31 @@ public class ResolverNombresFiltrosServicio : IResolverNombresFiltrosServicio
 
         return resultado;
     }
+
+    /// <inheritdoc />
+    public async Task<string?> ResolverNombresVendedoresAsync(string idsAffinityComoString, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(idsAffinityComoString))
+            return null;
+
+        var ids = idsAffinityComoString.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var nombres = new List<string>();
+
+        foreach (var idPart in ids)
+        {
+            if (string.IsNullOrWhiteSpace(idPart))
+                continue;
+
+            if (!int.TryParse(idPart, out var idAffinity) || idAffinity <= 0)
+            {
+                nombres.Add(idPart);
+                continue;
+            }
+
+            var nombre = await _usuariosGrpcClient.ObtenerNombreUsuarioPorIdAffinityAsync(idAffinity, cancellationToken);
+            nombres.Add(!string.IsNullOrWhiteSpace(nombre) ? nombre : idPart);
+        }
+
+        return nombres.Count > 0 ? string.Join(", ", nombres) : idsAffinityComoString;
+    }
 }

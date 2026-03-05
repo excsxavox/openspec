@@ -91,6 +91,14 @@ public record PlanCompletoInfo
     public string? ProductoNombre { get; init; }
     public int? GrupoProductoId { get; init; }
     public string? GrupoProductoNombre { get; init; }
+    /// <summary>
+    /// URL o ruta de coberturas (ej: /servialamo/FA/coberturas.html)
+    /// </summary>
+    public string? Coverages { get; init; }
+    /// <summary>
+    /// URL o ruta de servicios de asistencia (ej: /servialamo/FA/asistencias.htm)
+    /// </summary>
+    public string? AssistanceServices { get; init; }
 }
 
 /// <summary>

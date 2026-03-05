@@ -65,10 +65,25 @@ public record InformacionProductoDto
 
     /// <summary>Nombre de la zona del vendedor (jerarquía de zona, desde servicio de usuarios).</summary>
     public string ZonaVendedor { get; init; } = string.Empty;
+
+    /// <summary>Nombre del grupo de producto (desde catálogo de planes).</summary>
+    public string GrupoProducto { get; init; } = string.Empty;
+
+    /// <summary>Nombre del producto (desde catálogo de planes).</summary>
+    public string Producto { get; init; } = string.Empty;
+
+    /// <summary>Nombre del plan (desde catálogo de planes).</summary>
+    public string Plan { get; init; } = string.Empty;
+
+    /// <summary>URL o ruta de coberturas del plan (ej: /servialamo/FA/coberturas.html).</summary>
+    public string? Coverages { get; init; }
+
+    /// <summary>URL o ruta de servicios de asistencia del plan (ej: /servialamo/FA/asistencias.htm).</summary>
+    public string? AssistanceServices { get; init; }
 }
 
 /// <summary>
-/// Información del contratante (identificación, cuenta enmascarada, banco, dirección, tipo cuenta).
+/// Información del contratante (identificación, cuenta enmascarada, banco, dirección, IdCiudad, IdProvincia, parroquia si aplica, estado civil).
 /// </summary>
 public record InformacionContratanteDto
 {
@@ -77,6 +92,16 @@ public record InformacionContratanteDto
     public string NombresApellidos { get; init; } = string.Empty;
     public string Banco { get; init; } = string.Empty;
     public string Direccion { get; init; } = string.Empty;
+    /// <summary>Identificador de la ciudad (IdCatCiudad del interviniente).</summary>
+    public string IdCiudad { get; init; } = string.Empty;
+    /// <summary>Identificador de la provincia (IdCatProvincia del interviniente).</summary>
+    public string IdProvincia { get; init; } = string.Empty;
+    /// <summary>Parroquia si existe; null si no se tiene.</summary>
+    public string? Parroquia { get; init; }
+    /// <summary>Identificador de estado civil (IdCatEstadoCivil de la tabla Cliente).</summary>
+    public string? IdEstadoCivil { get; init; }
+    /// <summary>Estado civil del usuario (descripción desde catálogo estadosCiviles).</summary>
+    public string EstadoCivil { get; init; } = string.Empty;
     /// <summary>Descripción del tipo de cuenta (ej. "CUENTA AHORROS", "TARJETA VISA").</summary>
     public string TipoCuenta { get; init; } = string.Empty;
     /// <summary>Indica si el medio de pago es tarjeta (crédito/débito).</summary>
@@ -86,7 +111,7 @@ public record InformacionContratanteDto
 }
 
 /// <summary>
-/// Información del titular de la venta (identificación, nombres, dirección; datos de cuenta si es el mismo que el contratante).
+/// Información del titular de la venta (identificación, nombres, dirección, ids ciudad/provincia, parroquia si aplica, estado civil; datos de cuenta si es el mismo que el contratante).
 /// </summary>
 public record InformacionTitularDto
 {
@@ -95,6 +120,16 @@ public record InformacionTitularDto
     public string NombresApellidos { get; init; } = string.Empty;
     public string Banco { get; init; } = string.Empty;
     public string Direccion { get; init; } = string.Empty;
+    /// <summary>Identificador de la ciudad (IdCatCiudad del interviniente).</summary>
+    public string IdCiudad { get; init; } = string.Empty;
+    /// <summary>Identificador de la provincia (IdCatProvincia del interviniente).</summary>
+    public string IdProvincia { get; init; } = string.Empty;
+    /// <summary>Parroquia si existe; null si no se tiene.</summary>
+    public string? Parroquia { get; init; }
+    /// <summary>Identificador de estado civil (IdCatEstadoCivil de la tabla Cliente).</summary>
+    public string? IdEstadoCivil { get; init; }
+    /// <summary>Estado civil del usuario (descripción desde catálogo estadosCiviles).</summary>
+    public string EstadoCivil { get; init; } = string.Empty;
     public string TipoCuenta { get; init; } = string.Empty;
     public bool EsTarjeta { get; init; }
     public bool EsNumeroCuenta { get; init; }
