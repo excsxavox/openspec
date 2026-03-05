@@ -1289,11 +1289,15 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .Setup(r => r.ConsultarTodosConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<ClienteEntidad> { cliente1, cliente2 });
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaRolMinimo>
             {
-                CrearVentaConClienteTitular(cliente1.IdClientes),
-                CrearVentaConClienteTitular(cliente2.IdClientes)
+                new(cliente1.IdClientes, idCompania, true, false),
+                new(cliente2.IdClientes, idCompania, true, false)
             });
 
         var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest());
