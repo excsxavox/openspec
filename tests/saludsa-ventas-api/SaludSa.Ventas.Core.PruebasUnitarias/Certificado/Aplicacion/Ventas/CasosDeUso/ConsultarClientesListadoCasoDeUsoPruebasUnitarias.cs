@@ -496,7 +496,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 It.IsAny<Guid?>(),
                 It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { CrearVentaConClienteTitular(cliente.IdClientes) });
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
@@ -531,7 +531,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 It.IsAny<Guid?>(),
                 It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { CrearVentaConClienteTitular(cliente.IdClientes) });
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
@@ -1077,7 +1077,8 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConCatalogoNull_DeberiaRetornarUbicacionVacia()
     {
-        var interviniente = CrearInterviniente(Guid.NewGuid(), Guid.NewGuid(), "CEDULA", "7777777770", "Nulo", "Cat",
+        var idCompania = Guid.NewGuid();
+        var interviniente = CrearInterviniente(Guid.NewGuid(), idCompania, "CEDULA", "7777777770", "Nulo", "Cat",
             idCatCiudad: Guid.NewGuid().ToString());
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
@@ -1085,8 +1086,12 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .Setup(r => r.ConsultarConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { CrearVentaConClienteTitular(cliente.IdClientes) });
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
             .ReturnsAsync((CatalogoCompleto?)null);
