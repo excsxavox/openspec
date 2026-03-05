@@ -105,6 +105,10 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
+            _loggerEventGrid.Error(
+                "Usuario no encontrado por IdAffinity (gRPC NotFound); se retorna null.",
+                ex,
+                new Dictionary<string, string> { { "IdAffinity", idAffinity.ToString() } });
             return null;
         }
     }
@@ -123,6 +127,10 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
+            _loggerEventGrid.Error(
+                "Lugar no encontrado por IdAffinity (gRPC NotFound); se retorna null.",
+                ex,
+                new Dictionary<string, string> { { "IdAffinity", idAffinity.ToString() } });
             return null;
         }
     }
@@ -141,6 +149,10 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
+            _loggerEventGrid.Error(
+                "Zona no encontrada por IdAffinity (gRPC NotFound); se retorna null.",
+                ex,
+                new Dictionary<string, string> { { "IdAffinity", idAffinity.ToString() } });
             return null;
         }
     }
