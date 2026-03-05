@@ -318,7 +318,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 It.IsAny<Guid?>(),
                 It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { CrearVentaConClienteTitular(clienteCoincide.IdClientes) });
+            .ReturnsAsync(new List<VentaRolMinimo> { new(clienteCoincide.IdClientes, idCompania, true, false) });
 
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
@@ -1323,9 +1323,9 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     }
 
     /// <summary>
-    /// Configura los mocks para un único cliente con ventas asociadas
+    /// Configura los mocks para un único cliente con ventas (rol mínimo) asociadas
     /// </summary>
-    private void ConfigurarMocksConVentas(ClienteEntidad cliente, List<Venta> ventas)
+    private void ConfigurarMocksConVentas(ClienteEntidad cliente, List<VentaRolMinimo> ventasRol)
     {
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
@@ -1341,16 +1341,21 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
 
     /// <summary>
     /// Configura los mocks para un único cliente con catálogo de ciudades.
-    /// Incluye una venta donde el cliente es titular para que tenga rol y se muestre en el listado.
+    /// Incluye rol mínimo (titular) para que el cliente se muestre en el listado.
     /// </summary>
     private void ConfigurarMocksParaClienteConCatalogo(ClienteEntidad cliente, CatalogoCompleto catalogo)
     {
+        var idCompania = cliente.Interviniente?.IdCompania ?? Guid.NewGuid();
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { CrearVentaConClienteTitular(cliente.IdClientes) });
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
             .ReturnsAsync(catalogo);
@@ -1358,10 +1363,11 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
 
     /// <summary>
     /// Configura los mocks para un único cliente en el repositorio paginado.
-    /// Incluye una venta donde el cliente es titular para que tenga rol y se muestre en el listado.
+    /// Incluye rol mínimo (titular) para que el cliente se muestre en el listado.
     /// </summary>
     private void ConfigurarMocksParaClienteUnico(ClienteEntidad cliente)
     {
+        var idCompania = cliente.Interviniente?.IdCompania ?? Guid.NewGuid();
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
                 It.IsAny<ConsultarClientesFiltros>(),
@@ -1376,7 +1382,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 It.IsAny<Guid?>(),
                 It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { CrearVentaConClienteTitular(cliente.IdClientes) });
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
     }
 
     /// <summary>
