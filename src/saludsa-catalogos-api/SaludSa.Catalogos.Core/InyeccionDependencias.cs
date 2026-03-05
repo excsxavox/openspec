@@ -35,6 +35,7 @@ public static class InyeccionDependencias
         services.AddScoped<ICrearCatalogoDetalleCasoDeUso, CrearCatalogoDetalleCasoDeUso>();
         services.AddScoped<IObtenerDetallesPorMaestroCasoDeUso, ObtenerDetallesPorMaestroCasoDeUso>();
         services.AddScoped<IObtenerDetallesPorNivelCasoDeUso, ObtenerDetallesPorNivelCasoDeUso>();
+        services.AddScoped<IObtenerDetallesPorCodigoMaestroCasoDeUso, ObtenerDetallesPorCodigoMaestroCasoDeUso>();
 
         // Casos de uso - Affinity/Ventas (escritura)
         services.AddScoped<IRegistrarPersonaCasoDeUso, RegistrarPersonaCasoDeUso>();

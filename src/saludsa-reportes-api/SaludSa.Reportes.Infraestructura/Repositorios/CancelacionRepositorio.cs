@@ -49,7 +49,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de ítems y total de registros que coinciden con los filtros</returns>
     public async Task<(List<ReporteCancelacionesItemDto> Datos, int TotalRegistros)> ConsultarCancelacionesAsync(
-        ReporteCancelacionesConsultaRequest request,
+        ReporteCancelacionesFiltrosRequest request,
         int pagina,
         int tamanoPagina,
         CancellationToken cancellationToken = default)
@@ -109,7 +109,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de ítems para exportar</returns>
     public async Task<List<ReporteCancelacionesItemDto>> ConsultarCancelacionesParaExportarAsync(
-        ReporteCancelacionesExportarRequest request,
+        ReporteCancelacionesFiltrosRequest request,
         CancellationToken cancellationToken = default)
     {
         try

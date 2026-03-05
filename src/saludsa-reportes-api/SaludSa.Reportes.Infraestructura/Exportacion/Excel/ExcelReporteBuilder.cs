@@ -1085,6 +1085,12 @@ public class ExcelReporteBuilder : IReporteBuilder
             return excelAttr.Name;
         }
 
+        // 2b. Casos explícitos para encabezados con punto después de NUM
+        if (string.Equals(propiedad.Name, "NumDiasAseguradora", StringComparison.Ordinal))
+            return "NUM. DIAS ASEGURADORA";
+        if (string.Equals(propiedad.Name, "NumeroLiquidacion", StringComparison.Ordinal))
+            return "NUM. LIQUIDACIÓN";
+
         // 3. ÚLTIMA PRIORIDAD: Conversión automática usando FormatoTexto
         var resultado = FormatoTexto.ConvertirAFormatoEncabezado(propiedad.Name);
         return AplicarFormatoId(resultado);
@@ -1110,6 +1116,8 @@ public class ExcelReporteBuilder : IReporteBuilder
         {
             // Casos especiales que no pueden generarse automáticamente
             "NumeroCertificado" => "NUM. CERTIFICADO", // Requiere punto después de NUM (solo si no tiene atributo ExcelColumn)
+            "NumDiasAseguradora" => "NUM. DIAS ASEGURADORA",
+            "NumeroLiquidacion" => "NUM. LIQUIDACIÓN",
             
             // Columnas dinámicas de JSON (no tienen atributos ExcelColumn)
             "DescripcionJson" => "ZONIFICACIÓN",

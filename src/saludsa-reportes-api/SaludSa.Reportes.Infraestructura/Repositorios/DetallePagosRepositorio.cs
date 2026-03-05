@@ -1,9 +1,11 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -44,7 +46,8 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusiva(fechaHasta);
-            var query = ConstruirQuery(context, fechaDesde, fechaHastaExclusiva);
+            var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos);
+            var query = ConstruirQuery(context, fechaDesde, fechaHastaExclusiva, request.Sponsors, filtros);
 
             var totalRegistros = await query.CountAsync(cancellationToken);
 
@@ -76,7 +79,8 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusiva(fechaHasta);
-            var query = ConstruirQuery(context, fechaDesde, fechaHastaExclusiva);
+            var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos);
+            var query = ConstruirQuery(context, fechaDesde, fechaHastaExclusiva, request.Sponsors, filtros);
 
             var resultados = await query
                 .OrderByDescending(x => x.FechaEfectivaPago)
@@ -103,7 +107,8 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusiva(fechaHasta);
-            var query = ConstruirQuery(context, fechaDesde, fechaHastaExclusiva);
+            var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos);
+            var query = ConstruirQuery(context, fechaDesde, fechaHastaExclusiva, request.Sponsors, filtros);
 
             // Agregaciones en una sola consulta: totales del período
             var totalesPeriodo = await query
@@ -154,10 +159,32 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
         }
     }
 
+    private static Dictionary<string, JsonElement>? BuildFiltrosDinamicos(
+        List<string>? zona,
+        List<string>? sucursal,
+        List<string>? agencia,
+        Dictionary<string, JsonElement>? filtrosExistentes)
+    {
+        var dict = filtrosExistentes != null
+            ? new Dictionary<string, JsonElement>(filtrosExistentes)
+            : new Dictionary<string, JsonElement>();
+
+        if (zona != null && zona.Count > 0)
+            dict["zona"] = JsonSerializer.SerializeToElement(zona);
+        if (sucursal != null && sucursal.Count > 0)
+            dict["sucursal"] = JsonSerializer.SerializeToElement(sucursal);
+        if (agencia != null && agencia.Count > 0)
+            dict["agencia"] = JsonSerializer.SerializeToElement(agencia);
+
+        return dict.Count > 0 ? dict : null;
+    }
+
     private static IQueryable<DetallePago> ConstruirQuery(
         ReportesDbContext context,
         DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva)
+        DateTime fechaHastaExclusiva,
+        List<string>? sponsors,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         var query = context.DetallePagos.AsNoTracking().AsQueryable();
 
@@ -169,7 +196,29 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
                 p.FechaEfectivaPago != null && p.FechaEfectivaPago.Value >= fechaDesde.Value);
         }
 
+        query = AplicarFiltroSponsors(query, sponsors);
+        query = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, p => p.IdJson!, null);
+
         return query;
+    }
+
+    private static IQueryable<DetallePago> AplicarFiltroSponsors(
+        IQueryable<DetallePago> query,
+        List<string>? sponsors)
+    {
+        if (sponsors == null || sponsors.Count == 0)
+            return query;
+
+        var ids = sponsors
+            .Where(s => !string.IsNullOrWhiteSpace(s) && short.TryParse(s.Trim(), out _))
+            .Select(s => short.Parse(s!.Trim()))
+            .Distinct()
+            .ToList();
+
+        if (ids.Count == 0)
+            return query;
+
+        return query.Where(p => p.IdSponsor != null && ids.Contains(p.IdSponsor.Value));
     }
 
     private static ReporteDetallePagosItemDto MapearAItemDto(DetallePago p)

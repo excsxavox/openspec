@@ -143,6 +143,171 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
 
     #endregion
 
+    #region Formato plano (mismo que Detalle de Pagos + tipoReporte)
+
+    [Fact]
+    public void MapearARequestEstándar_FormatoPlano_ConTodosLosCampos_DeberiaMapearCorrectamente()
+    {
+        var request = new ReporteDigitalizacionConsultaNuevoRequest
+        {
+            FechaDesde = "04/03/2026",
+            FechaHasta = "04/03/2026",
+            Sponsors = new List<string> { "8" },
+            Perfiles = new List<string> { "5d6be86d-57b3-46c3-a705-b82a293990eb", "774a1ad5-143b-4e7a-8f7f-5ea53a5a7107" },
+            NombreUsuario = new List<string> { "775" },
+            SeleccionadoTodos = new List<string> { "perfiles", "agencia", "usuarios" },
+            Zona = new List<string> { "9" },
+            Sucursal = new List<string> { "25" },
+            Agencia = new List<string> { "65", "66", "67" },
+            TipoReporte = "DETALLE_PAGO_POR_PRODUCTO"
+        };
+
+        var resultado = ReporteDigitalizacionMapeoHelper.MapearARequestEstándar(request);
+
+        Assert.NotNull(resultado);
+        Assert.Equal("04/03/2026", resultado.FechaHasta);
+        Assert.Equal("04/03/2026", resultado.FechaDesde);
+        Assert.NotNull(resultado.Sponsors);
+        Assert.Single(resultado.Sponsors!);
+        Assert.Equal("8", resultado.Sponsors!.First());
+        Assert.Null(resultado.Productos);
+        Assert.Null(resultado.Planes);
+        Assert.Null(resultado.Estado);
+        Assert.Null(resultado.IdentificacionTitular);
+
+        Assert.NotNull(resultado.FiltrosDinamicos);
+        Assert.True(resultado.FiltrosDinamicos!.ContainsKey("zona"));
+        Assert.True(resultado.FiltrosDinamicos.ContainsKey("sucursal"));
+        Assert.True(resultado.FiltrosDinamicos.ContainsKey("agencia"));
+        Assert.True(resultado.FiltrosDinamicos.ContainsKey("perfiles"));
+        Assert.True(resultado.FiltrosDinamicos.ContainsKey("nombreUsuario"));
+        Assert.True(resultado.FiltrosDinamicos.ContainsKey("seleccionadoTodos"));
+        Assert.True(resultado.FiltrosDinamicos.ContainsKey("tipoReporte"));
+
+        var tipoReporteJson = resultado.FiltrosDinamicos["tipoReporte"];
+        Assert.Equal(JsonValueKind.String, tipoReporteJson.ValueKind);
+        Assert.Equal("DETALLE_PAGO_POR_PRODUCTO", tipoReporteJson.GetString());
+    }
+
+    [Fact]
+    public void MapearARequestEstándar_FormatoPlano_SoloFechaHasta_DeberiaMapearSinFiltrosDinamicos()
+    {
+        var request = new ReporteDigitalizacionConsultaNuevoRequest
+        {
+            FechaHasta = "09/02/2026"
+        };
+
+        var resultado = ReporteDigitalizacionMapeoHelper.MapearARequestEstándar(request);
+
+        Assert.NotNull(resultado);
+        Assert.Equal("09/02/2026", resultado.FechaHasta);
+        Assert.Null(resultado.FechaDesde);
+        Assert.Null(resultado.Sponsors);
+        Assert.Null(resultado.FiltrosDinamicos);
+    }
+
+    [Fact]
+    public void MapearARequestEstándar_FormatoPlano_FechaHastaVacia_DeberiaLanzarArgumentException()
+    {
+        var request = new ReporteDigitalizacionConsultaNuevoRequest
+        {
+            FechaDesde = "04/03/2026",
+            FechaHasta = ""
+        };
+
+        var ex = Assert.Throws<ArgumentException>(() =>
+            ReporteDigitalizacionMapeoHelper.MapearARequestEstándar(request));
+
+        Assert.Contains("fechaHasta", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void MapearARequestEstándar_FormatoPlano_TipoReporteDETALLE_PAGOS_GRUPALES_DeberiaIncluirEnFiltrosDinamicos()
+    {
+        var request = new ReporteDigitalizacionConsultaNuevoRequest
+        {
+            FechaHasta = "01/02/2026",
+            TipoReporte = "DETALLE_PAGOS_GRUPALES"
+        };
+
+        var resultado = ReporteDigitalizacionMapeoHelper.MapearARequestEstándar(request);
+
+        Assert.NotNull(resultado);
+        Assert.NotNull(resultado.FiltrosDinamicos);
+        Assert.True(resultado.FiltrosDinamicos!.ContainsKey("tipoReporte"));
+        Assert.Equal("DETALLE_PAGOS_GRUPALES", resultado.FiltrosDinamicos["tipoReporte"].GetString());
+    }
+
+    [Fact]
+    public void MapearARequestExportacion_FormatoPlano_ConsultaNuevoRequest_DeberiaMapearCorrectamente()
+    {
+        var request = new ReporteDigitalizacionConsultaNuevoRequest
+        {
+            FechaDesde = "04/03/2026",
+            FechaHasta = "04/03/2026",
+            Sponsors = new List<string> { "8" },
+            Zona = new List<string> { "9" },
+            Agencia = new List<string> { "65", "66" },
+            TipoReporte = "DETALLE_PAGO_POR_PRODUCTO"
+        };
+
+        var resultado = ReporteDigitalizacionMapeoHelper.MapearARequestExportacion((ReporteDigitalizacionConsultaNuevoRequest)request);
+
+        Assert.NotNull(resultado);
+        Assert.Equal("04/03/2026", resultado.FechaHasta);
+        Assert.Equal("04/03/2026", resultado.FechaDesde);
+        Assert.Single(resultado.Sponsors!);
+        Assert.Equal("8", resultado.Sponsors!.First());
+        Assert.NotNull(resultado.FiltrosDinamicos);
+        Assert.True(resultado.FiltrosDinamicos!.ContainsKey("zona"));
+        Assert.True(resultado.FiltrosDinamicos.ContainsKey("agencia"));
+        Assert.True(resultado.FiltrosDinamicos.ContainsKey("tipoReporte"));
+    }
+
+    [Fact]
+    public void MapearARequestExportacion_FormatoPlano_ExportarNuevoRequest_DeberiaMapearCorrectamente()
+    {
+        var request = new ReporteDigitalizacionExportarNuevoRequest
+        {
+            FechaDesde = "01/02/2026",
+            FechaHasta = "09/02/2026",
+            Sponsors = new List<string> { "8" },
+            Perfiles = new List<string> { "5d6be86d-57b3-46c3-a705-b82a293990eb" },
+            Sucursal = new List<string> { "25" },
+            Agencia = new List<string> { "65", "66", "67" },
+            TipoReporte = "DETALLE_PAGO_POR_PRODUCTO"
+        };
+
+        var resultado = ReporteDigitalizacionMapeoHelper.MapearARequestExportacion(request);
+
+        Assert.NotNull(resultado);
+        Assert.Equal("09/02/2026", resultado.FechaHasta);
+        Assert.Equal("01/02/2026", resultado.FechaDesde);
+        Assert.Single(resultado.Sponsors!);
+        Assert.Equal("8", resultado.Sponsors!.First());
+        Assert.NotNull(resultado.FiltrosDinamicos);
+        Assert.True(resultado.FiltrosDinamicos!.ContainsKey("sucursal"));
+        Assert.True(resultado.FiltrosDinamicos.ContainsKey("agencia"));
+        Assert.True(resultado.FiltrosDinamicos.ContainsKey("perfiles"));
+        Assert.True(resultado.FiltrosDinamicos.ContainsKey("tipoReporte"));
+    }
+
+    [Fact]
+    public void MapearARequestExportacion_FormatoPlano_ExportarNuevoRequest_FechaHastaVacia_DeberiaLanzarArgumentException()
+    {
+        var request = new ReporteDigitalizacionExportarNuevoRequest
+        {
+            FechaHasta = ""
+        };
+
+        var ex = Assert.Throws<ArgumentException>(() =>
+            ReporteDigitalizacionMapeoHelper.MapearARequestExportacion(request));
+
+        Assert.Contains("fechaHasta", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    #endregion
+
     #region MapearARequestExportacion
 
     [Fact]
