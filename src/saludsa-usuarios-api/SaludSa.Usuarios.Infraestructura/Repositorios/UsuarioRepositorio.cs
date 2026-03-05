@@ -48,6 +48,20 @@ public class UsuarioRepositorio : IUsuarioRepositorio
     }
 
     /// <summary>
+    /// Obtiene un usuario por su IdAffinity (vendedor/asesor).
+    /// </summary>
+    /// <param name="idAffinity">IdAffinity del usuario.</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona.</param>
+    /// <returns>Usuario encontrado, o null si no existe.</returns>
+    public async Task<UsuarioEntidad?> ObtenerPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
+    {
+        if (idAffinity <= 0)
+            return null;
+        return await _contexto.Usuarios
+            .FirstOrDefaultAsync(u => u.IdAffinity == idAffinity, cancellationToken);
+    }
+
+    /// <summary>
     /// Obtiene todos los usuarios activos de una compañía
     /// </summary>
     /// <param name="idCompania">ID de la compañía para filtrar usuarios</param>

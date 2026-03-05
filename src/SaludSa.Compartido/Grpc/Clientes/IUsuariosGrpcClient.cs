@@ -34,6 +34,14 @@ public interface IUsuariosGrpcClient
     Task<LugarRespuestaDto> ObtenerLugarPorIdAsync(Guid idLugar, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene un usuario (vendedor/asesor) por su IdAffinity para mostrar nombre en reportes.
+    /// </summary>
+    /// <param name="idAffinity">IdAffinity del usuario.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Nombre completo del usuario (Nombre + Apellido) o null si no se encuentra.</returns>
+    Task<string?> ObtenerNombreUsuarioPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene un lugar por su IdAffinity (tabla Lugares).
     /// El IdAffinity coincide con el valor que envía el frontend en filtros de zonificación.
     /// </summary>
