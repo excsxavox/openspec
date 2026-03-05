@@ -698,30 +698,26 @@ public class ReporteVentasControlador : ReporteBaseControlador
                 return this.BadRequest(MensajeRequestRequerido);
             }
 
-            // Si el request tiene filtros con estructura nueva (busqueda/filtro), mapearlo
+            // Si el request tiene filtros con estructura nueva (busqueda/filtro) o formato plano (fechaHasta, sponsors, zona, etc.), mapearlo
             if (request.Filtros.ValueKind == JsonValueKind.Object)
             {
-                // Buscar propiedades case-insensitive
-                var tieneBusqueda = request.Filtros.EnumerateObject()
-                    .Any(p => string.Equals(p.Name, "busqueda", StringComparison.OrdinalIgnoreCase));
-                var tieneFiltro = request.Filtros.EnumerateObject()
-                    .Any(p => string.Equals(p.Name, "filtro", StringComparison.OrdinalIgnoreCase));
+                var requestNuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
+                    request.Filtros.GetRawText(),
+                    JsonSerializerOptionsCaseInsensitive);
 
-                if (tieneBusqueda || tieneFiltro)
+                if (requestNuevo != null)
                 {
-                    var requestNuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
-                        request.Filtros.GetRawText(),
-                        JsonSerializerOptionsCaseInsensitive);
+                    var tieneBusqueda = requestNuevo.Busqueda != null;
+                    var tieneFiltro = requestNuevo.Filtro != null;
+                    var tieneFormatoPlano = !string.IsNullOrWhiteSpace(requestNuevo.FechaHasta);
 
-                    if (requestNuevo == null)
+                    if (tieneBusqueda || tieneFiltro || tieneFormatoPlano)
                     {
-                        return this.BadRequest("No se pudo deserializar la estructura de filtros");
+                        // El mapeo valida fechaHasta y lanza ArgumentException si falta (en formato plano)
+                        var requestExportarMapeado = ReporteDigitalizacionMapeoHelper.MapearARequestExportacion(requestNuevo);
+                        var filtrosJson = JsonSerializer.SerializeToElement(requestExportarMapeado);
+                        request = request with { Filtros = filtrosJson };
                     }
-
-                    // El mapeo valida fechaHasta y lanza ArgumentException si falta
-                    var requestExportarMapeado = ReporteDigitalizacionMapeoHelper.MapearARequestExportacion(requestNuevo);
-                    var filtrosJson = JsonSerializer.SerializeToElement(requestExportarMapeado);
-                    request = request with { Filtros = filtrosJson };
                 }
             }
 

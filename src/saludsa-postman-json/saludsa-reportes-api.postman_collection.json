@@ -1417,6 +1417,45 @@
 			"name": "Reporte de Detalle de Pagos",
 			"item": [
 				{
+					"name": "Obtener Filtros - Tipos de Reporte (API Catálogos)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{catalogosBaseUrl}}/api/catalogos/v1/detalles-por-codigo-maestro?codigo=TIPO_REPORTE_DETALLE_PAGOS",
+							"host": [
+								"{{catalogosBaseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"detalles-por-codigo-maestro"
+							],
+							"query": [
+								{
+									"key": "codigo",
+									"value": "TIPO_REPORTE_DETALLE_PAGOS",
+									"description": "Código del catálogo maestro"
+								}
+							]
+						},
+						"description": "Obtiene las opciones de **Tipo de Reporte** desde la **API de Catálogos** (catálogo propio TIPO_REPORTE_DETALLE_PAGOS).\n\n**Endpoint:** `GET {{catalogosBaseUrl}}/api/catalogos/v1/detalles-por-codigo-maestro?codigo=TIPO_REPORTE_DETALLE_PAGOS`\n\n**Respuesta:** Lista de `CatalogoDetalleDto` (idCatalogoDetalles, codigo, valor, orden). Códigos: DETALLE_PAGOS_GRUPALES, DETALLE_PAGO_POR_PRODUCTO.\n\nUsar el campo `codigo` en el body de consultar/totales/exportar de Reportes como `tipoReporte` (un valor por consulta). Configurar variable de entorno `catalogosBaseUrl` (ej: https://localhost:7004)."
+					},
+					"response": []
+				},
+				{
 					"name": "Totales - Obtener totales agregados",
 					"request": {
 						"method": "POST",
@@ -1439,7 +1478,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\",\n  \"tipoReporte\": \"DETALLE_PAGO_POR_PRODUCTO\",\n  \"sponsors\": [\"8\"],\n  \"perfiles\": [],\n  \"nombreUsuario\": [],\n  \"seleccionadoTodos\": [\"perfiles\", \"agencia\", \"usuarios\"],\n  \"zona\": [\"9\"],\n  \"sucursal\": [\"25\"],\n  \"agencia\": [\"65\", \"66\", \"67\"]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1459,7 +1498,7 @@
 								"totales"
 							]
 						},
-						"description": "Obtiene los **totales agregados** del Reporte de Detalle de Pagos (bloque de resumen).\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/totales`\n\n**Body:**\n- `fechaHasta` (obligatorio): Fecha fin del período (formato: dd/MM/yyyy)\n- `fechaDesde` (opcional): Fecha inicio del período. Si no se envía, no se aplica filtro desde.\n\n**Respuesta (ReporteDetallePagosTotalesDto):**\n- totalRegistros\n- totalCobrosPeriodoCantidad / totalCobrosPeriodoValor\n- totalCobrosCuentasCantidad / totalCobrosCuentasValor\n- totalCobrosTarjetasCantidad / totalCobrosTarjetasValor\n- totalImpuestosCantidad / totalImpuestosValor\n- primaTotalTarjetasValor\n- totalDevolucionesCantidad / totalDevolucionesValor\n\n**Fuente:** Tabla `sl_rp_detalle_pagos` en Microsoft Fabric. Filtro por FECHA_EFECTIVA_PAGO."
+						"description": "Obtiene los **totales agregados** del Reporte de Detalle de Pagos (bloque de resumen).\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/totales`\n\n**Body (estándar + tipoReporte):**\n- `fechaHasta` (obligatorio): Fecha fin (dd/MM/yyyy)\n- `fechaDesde` (opcional): Fecha inicio\n- `tipoReporte` (opcional): Un solo valor por consulta. Códigos del catálogo: `DETALLE_PAGOS_GRUPALES`, `DETALLE_PAGO_POR_PRODUCTO`\n- `sponsors`, `perfiles`, `nombreUsuario`, `seleccionadoTodos`, `zona`, `sucursal`, `agencia`, `gruposProducto`: listas opcionales para filtrar.\n\n**Respuesta (ReporteDetallePagosTotalesDto):** totalRegistros, totalCobrosPeriodoCantidad/Valor, totalCobrosCuentasCantidad/Valor, totalCobrosTarjetasCantidad/Valor, totalImpuestosCantidad/Valor, etc."
 					},
 					"response": []
 				},
@@ -1486,7 +1525,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\",\n  \"tipoReporte\": \"DETALLE_PAGO_POR_PRODUCTO\",\n  \"sponsors\": [\"8\"],\n  \"perfiles\": [],\n  \"nombreUsuario\": [],\n  \"seleccionadoTodos\": [\"perfiles\", \"agencia\", \"usuarios\"],\n  \"zona\": [\"9\"],\n  \"sucursal\": [\"25\"],\n  \"agencia\": [\"65\", \"66\", \"67\"]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1518,7 +1557,7 @@
 								}
 							]
 						},
-						"description": "Consulta el **detalle de datos** del Reporte de Detalle de Pagos CON paginación.\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/consultar`\n\n**Body:**\n- `fechaHasta` (obligatorio): Fecha fin (formato: dd/MM/yyyy)\n- `fechaDesde` (opcional): Fecha inicio\n\n**Query (opcionales):**\n- `pagina`: Número de página (base 1)\n- `tamanoPagina`: Registros por página\n\nSi se envían ambos, la respuesta incluye objeto paginado (datos, totalRegistros, paginaActual, totalPaginas).\n\n**Campos del ítem:** idPagoCuota, numeroCertificado, numeroIdentificacion, nombresTitular, producto, plan, primaTotal, primaNeta, fechaEfectivaPago, fechaAPagar, sponsor, periodo, anioPago, mesPago, etc."
+						"description": "Consulta el **detalle de datos** del Reporte de Detalle de Pagos CON paginación.\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/consultar`\n\n**Body (estándar + tipoReporte):** fechaHasta (obligatorio), fechaDesde, tipoReporte (un valor: DETALLE_PAGOS_GRUPALES | DETALLE_PAGO_POR_PRODUCTO), sponsors, perfiles, nombreUsuario, seleccionadoTodos, zona, sucursal, agencia, gruposProducto.\n\n**Query:** pagina, tamanoPagina. Respuesta paginada: datos, totalRegistros, paginaActual, totalPaginas."
 					},
 					"response": []
 				},
@@ -1545,7 +1584,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\",\n  \"tipoReporte\": \"DETALLE_PAGO_POR_PRODUCTO\",\n  \"sponsors\": [\"8\"],\n  \"perfiles\": [],\n  \"nombreUsuario\": [],\n  \"seleccionadoTodos\": [\"perfiles\", \"agencia\", \"usuarios\"],\n  \"zona\": [\"9\"],\n  \"sucursal\": [\"25\"],\n  \"agencia\": [\"65\", \"66\", \"67\"]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1565,7 +1604,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el **detalle de datos** del Reporte de Detalle de Pagos SIN paginación (retorna todos los registros del período).\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/consultar`\n\nNo enviar query `pagina` ni `tamanoPagina`. La respuesta es la lista directa de ítems."
+						"description": "Consulta el **detalle de datos** del Reporte de Detalle de Pagos SIN paginación (todos los registros). Mismo body estándar + tipoReporte. No enviar pagina ni tamanoPagina."
 					},
 					"response": []
 				},
@@ -1592,7 +1631,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DETALLE DE PAGOS\",\n  \"nombreArchivo\": \"RptDetallePagos_20260209.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/02/2026\",\n    \"fechaHasta\": \"09/02/2026\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DETALLE DE PAGOS\",\n  \"nombreArchivo\": \"RptDetallePagos_20260209.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/02/2026\",\n    \"fechaHasta\": \"09/02/2026\",\n    \"tipoReporte\": \"DETALLE_PAGO_POR_PRODUCTO\",\n    \"sponsors\": [\"8\"],\n    \"perfiles\": [],\n    \"nombreUsuario\": [],\n    \"seleccionadoTodos\": [\"perfiles\", \"agencia\", \"usuarios\"],\n    \"zona\": [\"9\"],\n    \"sucursal\": [\"25\"],\n    \"agencia\": [\"65\", \"66\", \"67\"]\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1612,12 +1651,12 @@
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte de Detalle de Pagos a Excel (.xlsx).\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/exportar`\n\n**Body (ExportarReporteRequest):**\n- `tipoExportacion`: \"Excel\"\n- `nombreArchivo`: Nombre del archivo (debe terminar en .xlsx)\n- `filtros`: Objeto con `fechaHasta` (obligatorio) y `fechaDesde` (opcional)\n- `sponsorId` (opcional): Para logo del sponsor\n- `columnMappings` (opcional): Mapeo de columnas\n\n**Fuente:** Tabla `sl_rp_detalle_pagos`. Filtro por FECHA_EFECTIVA_PAGO."
+						"description": "Exporta el Reporte de Detalle de Pagos a Excel (.xlsx).\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/exportar`\n\n**Body:** tipoExportacion, nombreArchivo, sponsorId, columnMappings. En **filtros** enviar el mismo contrato estándar: fechaHasta (obligatorio), fechaDesde, tipoReporte (un valor: DETALLE_PAGOS_GRUPALES | DETALLE_PAGO_POR_PRODUCTO), sponsors, zona, sucursal, agencia, perfiles, nombreUsuario, seleccionadoTodos, gruposProducto."
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints del Reporte de Detalle de Pagos.\n\n**Dos consultas separadas:**\n1. **Totales:** `POST detalle-pagos/totales` — Devuelve solo los totales agregados (cantidades y valores por tipo de cobro, impuestos, etc.).\n2. **Datos:** `POST detalle-pagos/consultar` — Devuelve el detalle (tabla de registros), con paginación opcional.\n\n**Fuente:** Tabla `sl_rp_detalle_pagos` en Microsoft Fabric. Filtro por FECHA_EFECTIVA_PAGO.\n\n**Flujo típico en el front:** Llamar primero a `/totales` para el bloque de resumen y luego a `/consultar` (con o sin paginación) para la grilla."
+			"description": "Reporte de Detalle de Pagos.\n\n**Endpoints:**\n1. `POST detalle-pagos/totales` — Totales agregados.\n2. `POST detalle-pagos/consultar` — Detalle (con o sin paginación).\n3. `POST detalle-pagos/exportar` — Exportar Excel.\n\n**Body estándar en todos:** fechaHasta (obligatorio), fechaDesde, tipoReporte (un valor por consulta: DETALLE_PAGOS_GRUPALES | DETALLE_PAGO_POR_PRODUCTO), sponsors, perfiles, nombreUsuario, seleccionadoTodos, zona, sucursal, agencia, gruposProducto. Filtros aplicados por sponsor y zonificación (IdJson)."
 		},
 		{
 			"name": "Reporte de Alertas",
@@ -2845,6 +2884,63 @@
 					"response": []
 				},
 				{
+					"name": "Consultar Digitalización - Formato plano (Detalle de Pagos + tipoReporte)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"04/03/2026\",\n  \"fechaHasta\": \"04/03/2026\",\n  \"sponsors\": [\"8\"],\n  \"perfiles\": [\"5d6be86d-57b3-46c3-a705-b82a293990eb\", \"774a1ad5-143b-4e7a-8f7f-5ea53a5a7107\"],\n  \"nombreUsuario\": [\"775\"],\n  \"seleccionadoTodos\": [\"perfiles\", \"agencia\", \"usuarios\"],\n  \"zona\": [\"9\"],\n  \"sucursal\": [\"25\"],\n  \"agencia\": [\"65\", \"66\", \"67\", \"659\", \"673\", \"658\", \"656\", \"68\", \"678\", \"679\", \"69\", \"70\", \"572\", \"71\", \"72\", \"73\", \"74\", \"75\", \"76\", \"668\"],\n  \"tipoReporte\": \"DETALLE_PAGO_POR_PRODUCTO\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Digitalización usando **formato plano** (mismos parámetros que Detalle de Pagos).\n\n**Campos en raíz:**\n- `fechaDesde`, `fechaHasta` (obligatorio): dd/MM/yyyy\n- `sponsors`: lista de IDs de sponsor\n- `perfiles`: lista de GUIDs de perfil\n- `nombreUsuario`: lista de IDs/nombres de usuario\n- `seleccionadoTodos`: indicadores (ej: \"perfiles\", \"agencia\", \"usuarios\")\n- `zona`, `sucursal`, `agencia`: listas de IDs para zonificación\n- `tipoReporte`: código del catálogo — **DETALLE_PAGOS_GRUPALES** o **DETALLE_PAGO_POR_PRODUCTO**\n\nSi se envía `fechaHasta` en la raíz, el API interpreta formato plano y mapea a filtros (zonificación y tipoReporte en FiltrosDinamicos)."
+					},
+					"response": []
+				},
+				{
 					"name": "Exportar Digitalización",
 					"request": {
 						"method": "POST",
@@ -2890,9 +2986,56 @@
 						"description": "Exporta el Reporte de Digitalización a Excel.\n\n**Nomenclatura del archivo:**\n`RptDigitalizacion_[NombreSponsor]_[usuario]_[fechadeconsulta]_[numsecuencial].xlsx`\n\nEjemplo: `RptDigitalizacion_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Estructura del Request:**\nEl endpoint acepta `ExportarReporteRequest` con `filtros` que puede tener:\n- Estructura nueva: `busqueda` y `filtro` (se detecta automáticamente y se mapea)\n- Estructura antigua: campos planos (compatible hacia atrás)\n\n**Estructura de `filtros` con formato nuevo:**\n```json\n{\n  \"busqueda\": {\n    \"estado\": \"GUID\",\n    \"documentos\": \"GUID\",\n    \"sponsor\": \"GUID\",\n    \"identificacionTitular\": \"string\"\n  },\n  \"filtro\": {\n    \"fechaDesde\": \"ISO8601\",\n    \"fechaHasta\": \"ISO8601\",\n    \"gProducto\": \"string\",\n    \"productos\": \"string\",\n    \"plan\": \"string\",\n    \"region\": \"string\",\n    \"zona\": \"string\",\n    \"agencia\": \"string\",\n    \"asesor\": \"string\"\n  }\n}\n```\n\n**Estructura del Excel exportado:**\n- Encabezado con logo Nexsa y logo Sponsor (si está configurado)\n- Título del reporte: \"REPORTE DE DIGITALIZACIÓN\"\n- Texto de filtros aplicados:\n  - Periodo seleccionado: {FechaDesde} - {FechaHasta}\n  - Estado: {Estado}\n  - Filtros de zonificación aplicados\n- Tabla con las 10 columnas del reporte\n\n**Campos exportados:**\nLos 10 campos del reporte en el orden especificado:\n1. NUM. CERTIFICADO\n2. IDENTIFICACIÓN TITULAR\n3. NOMBRE TITULAR\n4. FECHA DIGITALIZACIÓN\n5. FECHA VENTA\n6. ESTADO\n7. SPONSOR\n8. SUCURSAL\n9. PRODUCTO\n10. PLAN\n\n**Nota:**\nEl nombre del archivo debe ser generado por el frontend y enviado en el campo `nombreArchivo`. El endpoint detecta automáticamente si los filtros vienen en formato nuevo (`busqueda`/`filtro`) o formato antiguo (campos planos)."
 					},
 					"response": []
+				},
+				{
+					"name": "Exportar Digitalización - Formato plano",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DIGITALIZACIÓN\",\n  \"nombreArchivo\": \"RptDigitalizacion_FormatoPlano_001.xlsx\",\n  \"sponsorId\": \"8\",\n  \"filtros\": {\n    \"fechaDesde\": \"04/03/2026\",\n    \"fechaHasta\": \"04/03/2026\",\n    \"sponsors\": [\"8\"],\n    \"perfiles\": [\"5d6be86d-57b3-46c3-a705-b82a293990eb\", \"774a1ad5-143b-4e7a-8f7f-5ea53a5a7107\"],\n    \"nombreUsuario\": [\"775\"],\n    \"seleccionadoTodos\": [\"perfiles\", \"agencia\", \"usuarios\"],\n    \"zona\": [\"9\"],\n    \"sucursal\": [\"25\"],\n    \"agencia\": [\"65\", \"66\", \"67\", \"659\", \"673\", \"658\", \"656\", \"68\", \"678\", \"679\", \"69\", \"70\", \"572\", \"71\", \"72\", \"73\", \"74\", \"75\", \"76\", \"668\"],\n    \"tipoReporte\": \"DETALLE_PAGO_POR_PRODUCTO\"\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Digitalización a Excel usando **formato plano** en `filtros` (mismo contrato que Detalle de Pagos + tipoReporte).\n\n**Dentro de `filtros`:** fechaDesde, fechaHasta (obligatorio), sponsors, perfiles, nombreUsuario, seleccionadoTodos, zona, sucursal, agencia, tipoReporte (DETALLE_PAGOS_GRUPALES | DETALLE_PAGO_POR_PRODUCTO). El endpoint detecta formato plano cuando existe `fechaHasta` en la raíz de filtros y mapea al request estándar."
+					},
+					"response": []
 				}
 			],
-			"description": "Endpoints relacionados con el Reporte de Digitalización.\n\n**Propósito:**\nProveer un listado consolidado de registros de digitalización que permita consultar el estado de los procesos de digitalización de documentos, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 10 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Log de auditoría para cada consulta y exportación\n- ✅ Nueva estructura de request con `busqueda` y `filtro`\n\n**Estructura del Request:**\nEl endpoint de consulta utiliza `ReporteDigitalizacionConsultaNuevoRequest` con:\n- `busqueda`: Filtros específicos (estado, documentos, sponsor, identificacionTitular)\n- `filtro`: Filtros generales (fechas, productos, planes, zonificación, asesor)\n\n**Filtros en `busqueda`:**\n- `estado`: ID del estado de digitalización (GUID)\n- `documentos`: ID del documento (GUID)\n- `sponsor`: ID del sponsor/compañía (GUID)\n- `identificacionTitular`: Identificación del titular (búsqueda por identificación)\n\n**Filtros en `filtro`:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_DIGITALIZACION (formato ISO 8601: yyyy-MM-ddTHH:mm:ss.fffZ)\n- `gProducto`: Grupo de producto (ej: PLAN_VIDA)\n- `productos`: Producto (ej: PLAN_BASICO)\n- `plan`: Plan (ej: PLATA)\n- `region`: Región (ej: ORIENTE)\n- `zona`: Zona (ej: CENTRO)\n- `agencia`: Agencia (ej: MATRIZ)\n- `asesor`: Asesor (ej: CARLOS_SANCHEZ)\n\n**Exportación:**\nEl endpoint de exportación acepta tanto la estructura nueva (`busqueda`/`filtro` dentro de `filtros`) como la estructura antigua (campos planos), detectando automáticamente el formato.\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
+			"description": "Endpoints relacionados con el Reporte de Digitalización.\n\n**Propósito:**\nProveer un listado consolidado de registros de digitalización que permita consultar el estado de los procesos de digitalización de documentos, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 10 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Log de auditoría para cada consulta y exportación\n- ✅ Nueva estructura de request con `busqueda` y `filtro`\n\n**Estructura del Request:**\nEl endpoint de consulta utiliza `ReporteDigitalizacionConsultaNuevoRequest` con:\n- `busqueda`: Filtros específicos (estado, documentos, sponsor, identificacionTitular)\n- `filtro`: Filtros generales (fechas, productos, planes, zonificación, asesor)\n\n**Filtros en `busqueda`:**\n- `estado`: ID del estado de digitalización (GUID)\n- `documentos`: ID del documento (GUID)\n- `sponsor`: ID del sponsor/compañía (GUID)\n- `identificacionTitular`: Identificación del titular (búsqueda por identificación)\n\n**Filtros en `filtro`:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_DIGITALIZACION (formato ISO 8601: yyyy-MM-ddTHH:mm:ss.fffZ)\n- `gProducto`: Grupo de producto (ej: PLAN_VIDA)\n- `productos`: Producto (ej: PLAN_BASICO)\n- `plan`: Plan (ej: PLATA)\n- `region`: Región (ej: ORIENTE)\n- `zona`: Zona (ej: CENTRO)\n- `agencia`: Agencia (ej: MATRIZ)\n- `asesor`: Asesor (ej: CARLOS_SANCHEZ)\n\n**Exportación:**\nEl endpoint de exportación acepta tanto la estructura nueva (`busqueda`/`filtro` dentro de `filtros`) como la estructura antigua (campos planos), detectando automáticamente el formato.\n\n**Formato plano (mismo que Detalle de Pagos + tipoReporte):**\nTambién se puede enviar en consultar y exportar un body con campos en raíz: fechaDesde, fechaHasta, sponsors, perfiles, nombreUsuario, seleccionadoTodos, zona, sucursal, agencia, tipoReporte (DETALLE_PAGOS_GRUPALES | DETALLE_PAGO_POR_PRODUCTO). Use las peticiones \"Consultar Digitalización - Formato plano\" y \"Exportar Digitalización - Formato plano\" para probar.\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
 		},
 		{
 			"name": "Reporte de Requerimientos",

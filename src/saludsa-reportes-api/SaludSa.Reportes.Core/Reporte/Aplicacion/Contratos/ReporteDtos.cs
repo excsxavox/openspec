@@ -1122,20 +1122,76 @@ public record ReporteCuotasCobradasMetadataDto(
 
 /// <summary>
 /// Request para consultar el Reporte de Detalle de Pagos.
+/// Acepta filtros estándar (sponsors, zona, sucursal, agencia) y un solo tipo de reporte por consulta.
 /// </summary>
 /// <param name="FechaHasta">Fecha hasta (obligatoria). Filtro por FECHA_EFECTIVA_PAGO.</param>
 /// <param name="FechaDesde">Fecha desde (opcional). Si no se envía, no se aplica filtro desde.</param>
+/// <param name="TipoReporte">Código del tipo de reporte (un valor por consulta): DETALLE_PAGOS_GRUPALES o DETALLE_PAGO_POR_PRODUCTO.</param>
+/// <param name="Sponsors">Lista de IDs de sponsor para filtrar.</param>
+/// <param name="Perfiles">Lista de IDs de perfil (opcional).</param>
+/// <param name="NombreUsuario">Lista de nombres/IDs de usuario (opcional).</param>
+/// <param name="SeleccionadoTodos">Indicadores de "seleccionar todos" (opcional).</param>
+/// <param name="Zona">Lista de IDs de zona para filtro por zonificación (ID_JSON).</param>
+/// <param name="Sucursal">Lista de IDs de sucursal para filtro por zonificación (ID_JSON).</param>
+/// <param name="Agencia">Lista de IDs de agencia para filtro por zonificación (ID_JSON).</param>
+/// <param name="GruposProducto">Lista de IDs de grupo de producto (opcional).</param>
 public record ReporteDetallePagosConsultaRequest(
     string FechaHasta,
-    string? FechaDesde = null
-);
+    string? FechaDesde = null,
+    string? TipoReporte = null,
+    List<string>? Sponsors = null,
+    List<string>? Perfiles = null,
+    List<string>? NombreUsuario = null,
+    List<string>? SeleccionadoTodos = null,
+    List<string>? Zona = null,
+    List<string>? Sucursal = null,
+    List<string>? Agencia = null,
+    List<string>? GruposProducto = null
+)
+{
+    /// <summary>Filtros adicionales dinámicos (zonificación u otros). Claves: region, zona, sucursal, agencia, etc.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
 
 /// <summary>
 /// Request para exportar el Reporte de Detalle de Pagos.
+/// Mismos filtros estándar que la consulta.
 /// </summary>
 public record ReporteDetallePagosExportarRequest(
     string FechaHasta,
-    string? FechaDesde = null
+    string? FechaDesde = null,
+    string? TipoReporte = null,
+    List<string>? Sponsors = null,
+    List<string>? Perfiles = null,
+    List<string>? NombreUsuario = null,
+    List<string>? SeleccionadoTodos = null,
+    List<string>? Zona = null,
+    List<string>? Sucursal = null,
+    List<string>? Agencia = null,
+    List<string>? GruposProducto = null
+)
+{
+    /// <summary>Filtros adicionales dinámicos.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item de opción "Tipo de Reporte" para el Reporte de Detalle de Pagos (origen: catálogo TIPO_REPORTE_DETALLE_PAGOS).
+/// </summary>
+public record TipoReporteDetallePagosItemDto(
+    Guid IdCatalogoDetalles,
+    string Codigo,
+    string Valor,
+    int Orden
+);
+
+/// <summary>
+/// Filtros disponibles para el Reporte de Detalle de Pagos (incluye opciones del catálogo Tipo de Reporte).
+/// </summary>
+public record ReporteDetallePagosFiltrosDto(
+    List<TipoReporteDetallePagosItemDto> TiposReporte
 );
 
 /// <summary>
@@ -1890,35 +1946,138 @@ public record ReporteDigitalizacionExportarRequest(
 }
 
 /// <summary>
-/// Request para exportar Reporte de Digitalización con estructura de busqueda y filtro
+/// Request para exportar Reporte de Digitalización.
+/// Admite formato con Busqueda/Filtro o formato plano (mismos parámetros que consultar) más TipoReporte.
 /// </summary>
 public record ReporteDigitalizacionExportarNuevoRequest
 {
     /// <summary>
-    /// Sección de búsqueda con filtros específicos
+    /// Sección de búsqueda con filtros específicos (formato estructurado).
     /// </summary>
     public BusquedaDigitalizacionDto? Busqueda { get; init; }
 
     /// <summary>
-    /// Sección de filtros generales
+    /// Sección de filtros generales (formato estructurado).
     /// </summary>
     public FiltroDigitalizacionDto? Filtro { get; init; }
+
+    /// <summary>
+    /// Fecha desde (formato plano). Mismo parámetro que consultar.
+    /// </summary>
+    public string? FechaDesde { get; init; }
+
+    /// <summary>
+    /// Fecha hasta (formato plano). Mismo parámetro que consultar.
+    /// </summary>
+    public string? FechaHasta { get; init; }
+
+    /// <summary>
+    /// Lista de IDs de sponsor (formato plano).
+    /// </summary>
+    public List<string>? Sponsors { get; init; }
+
+    /// <summary>
+    /// Lista de IDs de perfil (formato plano).
+    /// </summary>
+    public List<string>? Perfiles { get; init; }
+
+    /// <summary>
+    /// Lista de nombres/IDs de usuario (formato plano).
+    /// </summary>
+    public List<string>? NombreUsuario { get; init; }
+
+    /// <summary>
+    /// Indicadores de "seleccionar todos" (formato plano).
+    /// </summary>
+    public List<string>? SeleccionadoTodos { get; init; }
+
+    /// <summary>
+    /// Lista de IDs de zona (formato plano).
+    /// </summary>
+    public List<string>? Zona { get; init; }
+
+    /// <summary>
+    /// Lista de IDs de sucursal (formato plano).
+    /// </summary>
+    public List<string>? Sucursal { get; init; }
+
+    /// <summary>
+    /// Lista de IDs de agencia (formato plano).
+    /// </summary>
+    public List<string>? Agencia { get; init; }
+
+    /// <summary>
+    /// Código del tipo de reporte del catálogo: DETALLE_PAGOS_GRUPALES o DETALLE_PAGO_POR_PRODUCTO.
+    /// </summary>
+    public string? TipoReporte { get; init; }
 }
 
 /// <summary>
-/// Request para consultar Reporte de Digitalización con estructura de busqueda y filtro
+/// Request para consultar Reporte de Digitalización.
+/// Admite formato con Busqueda/Filtro o formato plano (mismos parámetros que Detalle de Pagos)
+/// más el tipo de reporte del catálogo (DETALLE_PAGOS_GRUPALES o DETALLE_PAGO_POR_PRODUCTO).
 /// </summary>
 public record ReporteDigitalizacionConsultaNuevoRequest
 {
     /// <summary>
-    /// Sección de búsqueda con filtros específicos
+    /// Sección de búsqueda con filtros específicos (formato estructurado).
     /// </summary>
     public BusquedaDigitalizacionDto? Busqueda { get; init; }
 
     /// <summary>
-    /// Sección de filtros generales
+    /// Sección de filtros generales (formato estructurado).
     /// </summary>
     public FiltroDigitalizacionDto? Filtro { get; init; }
+
+    /// <summary>
+    /// Fecha desde (formato plano, ej: dd/MM/yyyy). Mismo parámetro que Detalle de Pagos.
+    /// </summary>
+    public string? FechaDesde { get; init; }
+
+    /// <summary>
+    /// Fecha hasta (formato plano, ej: dd/MM/yyyy). Mismo parámetro que Detalle de Pagos.
+    /// </summary>
+    public string? FechaHasta { get; init; }
+
+    /// <summary>
+    /// Lista de IDs de sponsor (formato plano). Mismo parámetro que Detalle de Pagos.
+    /// </summary>
+    public List<string>? Sponsors { get; init; }
+
+    /// <summary>
+    /// Lista de IDs de perfil (formato plano). Mismo parámetro que Detalle de Pagos.
+    /// </summary>
+    public List<string>? Perfiles { get; init; }
+
+    /// <summary>
+    /// Lista de nombres/IDs de usuario (formato plano). Mismo parámetro que Detalle de Pagos.
+    /// </summary>
+    public List<string>? NombreUsuario { get; init; }
+
+    /// <summary>
+    /// Indicadores de "seleccionar todos" (formato plano). Mismo parámetro que Detalle de Pagos.
+    /// </summary>
+    public List<string>? SeleccionadoTodos { get; init; }
+
+    /// <summary>
+    /// Lista de IDs de zona para zonificación (formato plano). Mismo parámetro que Detalle de Pagos.
+    /// </summary>
+    public List<string>? Zona { get; init; }
+
+    /// <summary>
+    /// Lista de IDs de sucursal para zonificación (formato plano). Mismo parámetro que Detalle de Pagos.
+    /// </summary>
+    public List<string>? Sucursal { get; init; }
+
+    /// <summary>
+    /// Lista de IDs de agencia para zonificación (formato plano). Mismo parámetro que Detalle de Pagos.
+    /// </summary>
+    public List<string>? Agencia { get; init; }
+
+    /// <summary>
+    /// Código del tipo de reporte del catálogo: DETALLE_PAGOS_GRUPALES o DETALLE_PAGO_POR_PRODUCTO.
+    /// </summary>
+    public string? TipoReporte { get; init; }
 }
 
 /// <summary>

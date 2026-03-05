@@ -11,28 +11,10 @@ namespace Reportes.Infraestructura.Repositorios;
 
 /// <summary>
 /// Implementación del repositorio de Liquidación Mensual por Producto (sl_rp_liquidacion_mensual_producto).
+/// Usa Entity Framework (LINQ) sobre la entidad mapeada; ya no usa FromSqlRaw.
 /// </summary>
 public class LiquidacionMensualProductoRepositorio : ILiquidacionMensualProductoRepositorio
 {
-    private const string SqlBase = @"
-SELECT
-  FECHA_ANIO_MES,
-  SPONSOR,
-  PRODUCTO,
-  MONTO_TOTAL,
-  NUMERO_PAGOS,
-  TARIFA_VIGENTE,
-  ID_JSON,
-  DESCRIPCION_JSON
-FROM sl_rp_liquidacion_mensual_producto
-WHERE FECHA_ANIO_MES = {0}
-ORDER BY FECHA_ANIO_MES";
-
-    private const string SqlCount = @"
-SELECT COUNT(*) AS [Value]
-FROM sl_rp_liquidacion_mensual_producto
-WHERE FECHA_ANIO_MES = {0}";
-
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -60,15 +42,17 @@ WHERE FECHA_ANIO_MES = {0}";
             var fechaAnioMes = request.FechaAnioMes ?? string.Empty;
             var offset = (pagina - 1) * tamanoPagina;
 
-            var sqlPaginado = SqlBase + " OFFSET {1} ROWS FETCH NEXT {2} ROWS ONLY";
-            var resultados = await context.Set<LiquidacionMensualProductoRow>()
-                .FromSqlRaw(sqlPaginado, fechaAnioMes, offset, tamanoPagina)
+            var query = context.LiquidacionMensualProducto
                 .AsNoTracking()
-                .ToListAsync(cancellationToken);
+                .Where(r => r.FechaAnioMes == fechaAnioMes)
+                .OrderBy(r => r.FechaAnioMes);
 
-            var totalRegistros = await context.Database
-                .SqlQueryRaw<int>(SqlCount, fechaAnioMes)
-                .FirstOrDefaultAsync(cancellationToken);
+            var totalRegistros = await query.CountAsync(cancellationToken);
+
+            var resultados = await query
+                .Skip(offset)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
 
             var datos = resultados.Select(MapearAItemDto).ToList();
             return (datos, totalRegistros);
@@ -90,9 +74,10 @@ WHERE FECHA_ANIO_MES = {0}";
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
             var fechaAnioMes = request.FechaAnioMes ?? string.Empty;
 
-            var resultados = await context.Set<LiquidacionMensualProductoRow>()
-                .FromSqlRaw(SqlBase, fechaAnioMes)
+            var resultados = await context.LiquidacionMensualProducto
                 .AsNoTracking()
+                .Where(r => r.FechaAnioMes == fechaAnioMes)
+                .OrderBy(r => r.FechaAnioMes)
                 .ToListAsync(cancellationToken);
 
             return resultados.Select(MapearAItemDto).ToList();
