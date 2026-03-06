@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
@@ -47,7 +48,10 @@ public static class InyeccionDependencias
         services.AddScoped<ISiniestrosRepositorio, SiniestrosRepositorio>();
         services.AddScoped<IDigitalizacionRepositorio, DigitalizacionRepositorio>();
         services.AddScoped<IRequerimientosRepositorio, RequerimientosRepositorio>();
-        
+        services.AddScoped<ILiquidacionResumenRepositorio, LiquidacionResumenRepositorio>();
+        services.AddScoped<ILiquidacionMensualProductoRepositorio, LiquidacionMensualProductoRepositorio>();
+        services.AddScoped<ILiquidacionDistribucionPrimasRepositorio, LiquidacionDistribucionPrimasRepositorio>();
+
         // Registrar servicios de infraestructura
         services.AddScoped<IBlobStorageService, BlobStorageService>();
         services.AddScoped<INombreSponsorServicio, NombreSponsorServicio>();
@@ -82,6 +86,7 @@ public static class InyeccionDependencias
             return new RegistradorAuditoriaExportacionServicio(auditoria, logger, servicioOrigen, obtenerContextoHttp, opciones);
         });
         services.AddScoped<IOrquestadorExportacionReporteServicio, OrquestadorExportacionReporteServicio>();
+        services.AddScoped<IExportarReporteLiquidacionCompletoServicio, ExportarReporteLiquidacionCompletoServicio>();
 
         return services;
     }

@@ -64,7 +64,10 @@ public class ConfigureServialamodeClienteOptionsPruebasUnitarias
     public void Configure_CuandoKeyVaultRetornaNull_DeberiaAsignarCadenaVacia()
     {
         var keyVault = new Mock<IServicioKeyVault>();
-        keyVault.Setup(k => k.ObtenerSecretoAsync("mi-secreto")).ReturnsAsync((string?)null);
+        string? secretoNulo = null;
+#pragma warning disable CS8620 // Nullability: el mock devuelve Task<string?> correctamente en tiempo de ejecución
+        keyVault.Setup(k => k.ObtenerSecretoAsync("mi-secreto")).ReturnsAsync(secretoNulo);
+#pragma warning restore CS8620
         var config = new Mock<IConfiguration>();
         config.Setup(c => c["KeyVault:ServialamodeBaseUrlSecret"]).Returns("mi-secreto");
 

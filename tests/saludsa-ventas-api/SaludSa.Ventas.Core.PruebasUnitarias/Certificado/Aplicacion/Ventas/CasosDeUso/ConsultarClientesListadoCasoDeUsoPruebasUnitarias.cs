@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.Extensions.Caching.Memory;
 using Moq;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -44,6 +45,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             _mockServicioUsuarios.Object,
             _mockServicioCatalogos.Object,
             _mockServicioCompania.Object,
+            new MemoryCache(new MemoryCacheOptions()),
             _mockLogger.Object);
     }
 
@@ -62,6 +64,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 _mockServicioUsuarios.Object,
                 _mockServicioCatalogos.Object,
                 _mockServicioCompania.Object,
+                new MemoryCache(new MemoryCacheOptions()),
                 _mockLogger.Object));
         Assert.Equal("clienteRepositorio", ex.ParamName);
     }
@@ -79,6 +82,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 _mockServicioUsuarios.Object,
                 _mockServicioCatalogos.Object,
                 _mockServicioCompania.Object,
+                new MemoryCache(new MemoryCacheOptions()),
                 _mockLogger.Object));
         Assert.Equal("ventaRepositorio", ex.ParamName);
     }
@@ -96,6 +100,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 _mockServicioUsuarios.Object,
                 null!,
                 _mockServicioCompania.Object,
+                new MemoryCache(new MemoryCacheOptions()),
                 _mockLogger.Object));
         Assert.Equal("servicioCatalogos", ex.ParamName);
     }
@@ -113,8 +118,27 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 _mockServicioUsuarios.Object,
                 _mockServicioCatalogos.Object,
                 _mockServicioCompania.Object,
+                new MemoryCache(new MemoryCacheOptions()),
                 null!));
         Assert.Equal("loggerEventGrid", ex.ParamName);
+    }
+
+    /// <summary>
+    /// Verifica que el constructor lance excepción cuando cache es null
+    /// </summary>
+    [Fact]
+    public void Constructor_ConCacheNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarClientesListadoCasoDeUso(
+                _mockClienteRepositorio.Object,
+                _mockVentaRepositorio.Object,
+                _mockServicioUsuarios.Object,
+                _mockServicioCatalogos.Object,
+                _mockServicioCompania.Object,
+                null!,
+                _mockLogger.Object));
+        Assert.Equal("cache", ex.ParamName);
     }
 
     #endregion
@@ -167,10 +191,12 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .ReturnsAsync((new List<ClienteEntidad> { clienteSinInterviniente }, 1));
 
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(
-                It.IsAny<ConsultarVentasFiltros>(),
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .ReturnsAsync(new List<VentaRolMinimo>());
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
@@ -287,10 +313,12 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .ReturnsAsync((new List<ClienteEntidad> { clienteCoincide }, 1));
 
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(
-                It.IsAny<ConsultarVentasFiltros>(),
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .ReturnsAsync(new List<VentaRolMinimo> { new(clienteCoincide.IdClientes, idCompania, true, false) });
 
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
@@ -318,14 +346,6 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idSponsorBuscado, "CEDULA", "1234567890", "Juan", "Pérez");
         var clienteConSponsor = CrearCliente(Guid.NewGuid(), intervinienteConSponsor.IdIntervinientes, intervinienteConSponsor);
 
-        var ventaCompletadaSponsor = new Venta
-        {
-            IdVentas = Guid.NewGuid(),
-            IdCompania = idSponsorBuscado,
-            IdClienteTipoContratante = clienteConSponsor.IdClientes,
-            IdClienteTipoTitular = Guid.NewGuid()
-        };
-
         var request = new ConsultarClientesListadoRequest
         {
             Pagina = 1,
@@ -333,19 +353,32 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             IdSponsor = idSponsorBuscado
         };
 
+        // Ruta paginada por IDs (IdSponsor sin búsqueda): usa método paginado y ObtenerPorIdsConIntervinienteAsync
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(
-                It.Is<ConsultarVentasFiltros>(f => f.IdCompania == idSponsorBuscado && f.IdsCatEstado != null),
+            .Setup(r => r.ObtenerIdsClientesUnicosVentasCompletadasPaginadoAsync(
+                idSponsorBuscado,
+                It.IsAny<IEnumerable<string>>(),
+                1,
+                10,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { ventaCompletadaSponsor });
+            .ReturnsAsync((new List<Guid> { clienteConSponsor.IdClientes }, 1));
 
         _mockClienteRepositorio
-            .Setup(r => r.ConsultarConIntervinienteAsync(
-                It.Is<ConsultarClientesFiltros>(f => f.IdsClientes != null && f.IdsClientes.Contains(clienteConSponsor.IdClientes)),
-                It.IsAny<int>(),
-                It.IsAny<int>(),
+            .Setup(r => r.ObtenerPorIdsConIntervinienteAsync(
+                It.Is<IEnumerable<Guid>>(ids => ids.SequenceEqual(new[] { clienteConSponsor.IdClientes })),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((new List<ClienteEntidad> { clienteConSponsor }, 1));
+            .ReturnsAsync(new List<ClienteEntidad> { clienteConSponsor });
+
+        _mockVentaRepositorio
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaRolMinimo>
+            {
+                new(clienteConSponsor.IdClientes, idSponsorBuscado, false, true)
+            });
 
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
@@ -397,7 +430,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     #region DeterminarRol
 
     /// <summary>
-    /// Verifica que retorne "Sin rol" cuando el cliente no tiene ventas
+    /// Verifica que los clientes sin ventas (sin rol) no se incluyan en el listado.
     /// </summary>
     [Fact]
     public async Task EjecutarAsync_SinVentas_DeberiaRetornarSinRol()
@@ -418,16 +451,17 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
 
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(
-                It.IsAny<ConsultarVentasFiltros>(),
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .ReturnsAsync(new List<VentaRolMinimo>());
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
         Assert.NotNull(resultado);
-        Assert.Single(resultado.Clientes);
-        Assert.Equal("Sin rol", resultado.Clientes[0].Rol);
+        Assert.Empty(resultado.Clientes);
     }
 
     #endregion
@@ -457,10 +491,12 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
 
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(
-                It.IsAny<ConsultarVentasFiltros>(),
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
@@ -490,10 +526,12 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
 
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(
-                It.IsAny<ConsultarVentasFiltros>(),
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
@@ -626,14 +664,6 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "1234567890", "Ana", "Torres");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var ventaConTitular = new Venta
-        {
-            IdVentas = Guid.NewGuid(),
-            IdCompania = idCompania,
-            IdClienteTipoTitular = cliente.IdClientes,
-            IdClienteTipoContratante = Guid.NewGuid()
-        };
-
         var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
@@ -645,10 +675,12 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
 
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(
-                It.IsAny<ConsultarVentasFiltros>(),
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { ventaConTitular });
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
@@ -667,14 +699,6 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "1234567890", "Luis", "Moreno");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var ventaComoContratante = new Venta
-        {
-            IdVentas = Guid.NewGuid(),
-            IdCompania = idCompania,
-            IdClienteTipoContratante = cliente.IdClientes,
-            IdClienteTipoTitular = Guid.NewGuid()
-        };
-
         var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
@@ -686,10 +710,12 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
 
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(
-                It.IsAny<ConsultarVentasFiltros>(),
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { ventaComoContratante });
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, false, true) });
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
@@ -708,14 +734,6 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "1234567890", "Pedro", "Ruiz");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var ventaAmbosRoles = new Venta
-        {
-            IdVentas = Guid.NewGuid(),
-            IdCompania = idCompania,
-            IdClienteTipoTitular = cliente.IdClientes,
-            IdClienteTipoContratante = cliente.IdClientes
-        };
-
         var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
@@ -727,10 +745,16 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
 
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(
-                It.IsAny<ConsultarVentasFiltros>(),
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { ventaAmbosRoles });
+            .ReturnsAsync(new List<VentaRolMinimo>
+            {
+                new(cliente.IdClientes, idCompania, true, false),
+                new(cliente.IdClientes, idCompania, false, true)
+            });
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
@@ -750,14 +774,6 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, tipoIdentificadorSinRolGuid, "1234567890", "Usuario", "SinRol");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var ventaConTitular = new Venta
-        {
-            IdVentas = Guid.NewGuid(),
-            IdCompania = idCompania,
-            IdClienteTipoTitular = cliente.IdClientes,
-            IdClienteTipoContratante = Guid.NewGuid()
-        };
-
         var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
@@ -769,10 +785,12 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
 
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(
-                It.IsAny<ConsultarVentasFiltros>(),
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { ventaConTitular });
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
@@ -989,21 +1007,22 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var intervinienteContratante = CrearInterviniente(Guid.NewGuid(), idCompania, "CEDULA", "2222222222", "Contratante", "Dos");
         var clienteContratante = CrearCliente(Guid.NewGuid(), intervinienteContratante.IdIntervinientes, intervinienteContratante);
 
-        var venta = new Venta
-        {
-            IdVentas = Guid.NewGuid(), IdCompania = idCompania,
-            IdClienteTipoTitular = clienteTitular.IdClientes,
-            IdClienteTipoContratante = clienteContratante.IdClientes
-        };
-
         var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<ClienteEntidad> { clienteTitular, clienteContratante }, 2));
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta> { venta });
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaRolMinimo>
+            {
+                new(clienteTitular.IdClientes, idCompania, true, false),
+                new(clienteContratante.IdClientes, idCompania, false, true)
+            });
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
@@ -1022,13 +1041,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(Guid.NewGuid(), idCompania, "CEDULA", "8080808080", "Solo", "Titular");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var venta = new Venta
-        {
-            IdVentas = Guid.NewGuid(), IdCompania = idCompania,
-            IdClienteTipoTitular = cliente.IdClientes, IdClienteTipoContratante = Guid.Empty
-        };
-
-        ConfigurarMocksConVentas(cliente, new List<Venta> { venta });
+        ConfigurarMocksConVentas(cliente, new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
 
         var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
 
@@ -1064,7 +1077,8 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConCatalogoNull_DeberiaRetornarUbicacionVacia()
     {
-        var interviniente = CrearInterviniente(Guid.NewGuid(), Guid.NewGuid(), "CEDULA", "7777777770", "Nulo", "Cat",
+        var idCompania = Guid.NewGuid();
+        var interviniente = CrearInterviniente(Guid.NewGuid(), idCompania, "CEDULA", "7777777770", "Nulo", "Cat",
             idCatCiudad: Guid.NewGuid().ToString());
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
@@ -1072,14 +1086,19 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .Setup(r => r.ConsultarConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
             .ReturnsAsync((CatalogoCompleto?)null);
 
         var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
 
+        Assert.Single(resultado.Clientes);
         Assert.Equal(string.Empty, resultado.Clientes[0].Ubicacion);
     }
 
@@ -1270,8 +1289,16 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .Setup(r => r.ConsultarTodosConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<ClienteEntidad> { cliente1, cliente2 });
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaRolMinimo>
+            {
+                new(cliente1.IdClientes, idCompania, true, false),
+                new(cliente2.IdClientes, idCompania, true, false)
+            });
 
         var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest());
 
@@ -1285,39 +1312,66 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     #region Helpers privados
 
     /// <summary>
-    /// Configura los mocks para un único cliente con ventas asociadas
+    /// Crea una venta donde el cliente es titular, para que tenga rol y se incluya en el listado.
     /// </summary>
-    private void ConfigurarMocksConVentas(ClienteEntidad cliente, List<Venta> ventas)
+    private static Venta CrearVentaConClienteTitular(Guid idCliente)
     {
-        _mockClienteRepositorio
-            .Setup(r => r.ConsultarConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
-        _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ventas);
+        return new Venta
+        {
+            IdVentas = Guid.NewGuid(),
+            IdCompania = Guid.NewGuid(),
+            IdClienteTipoTitular = idCliente,
+            IdClienteTipoContratante = Guid.Empty,
+            IdIntervinienteTipoFacturacion = Guid.Empty
+        };
     }
 
     /// <summary>
-    /// Configura los mocks para un único cliente con catálogo de ciudades
+    /// Configura los mocks para un único cliente con ventas (rol mínimo) asociadas
     /// </summary>
-    private void ConfigurarMocksParaClienteConCatalogo(ClienteEntidad cliente, CatalogoCompleto catalogo)
+    private void ConfigurarMocksConVentas(ClienteEntidad cliente, List<VentaRolMinimo> ventasRol)
     {
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ventasRol);
+    }
+
+    /// <summary>
+    /// Configura los mocks para un único cliente con catálogo de ciudades.
+    /// Incluye rol mínimo (titular) para que el cliente se muestre en el listado.
+    /// </summary>
+    private void ConfigurarMocksParaClienteConCatalogo(ClienteEntidad cliente, CatalogoCompleto catalogo)
+    {
+        var idCompania = cliente.Interviniente?.IdCompania ?? Guid.NewGuid();
+        _mockClienteRepositorio
+            .Setup(r => r.ConsultarConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
+        _mockVentaRepositorio
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
             .ReturnsAsync(catalogo);
     }
 
     /// <summary>
-    /// Configura los mocks para un único cliente en el repositorio paginado
+    /// Configura los mocks para un único cliente en el repositorio paginado.
+    /// Incluye rol mínimo (titular) para que el cliente se muestre en el listado.
     /// </summary>
     private void ConfigurarMocksParaClienteUnico(ClienteEntidad cliente)
     {
+        var idCompania = cliente.Interviniente?.IdCompania ?? Guid.NewGuid();
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
                 It.IsAny<ConsultarClientesFiltros>(),
@@ -1327,10 +1381,12 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
 
         _mockVentaRepositorio
-            .Setup(r => r.ConsultarTodosAsync(
-                It.IsAny<ConsultarVentasFiltros>(),
+            .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Venta>());
+            .ReturnsAsync(new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
     }
 
     /// <summary>

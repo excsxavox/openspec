@@ -400,6 +400,200 @@ public class VentaRepositorio : IVentaRepositorio
         }
     }
 
+    /// <inheritdoc />
+    public async Task<List<Guid>> ObtenerIdsClientesUnicosVentasCompletadasAsync(
+        Guid idSponsor,
+        IEnumerable<string> idsCatEstadoCompletado,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsCatEstadoCompletado == null)
+        {
+            return new List<Guid>();
+        }
+
+        var estadosLista = idsCatEstadoCompletado
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e!.Trim())
+            .Distinct()
+            .ToList();
+        if (estadosLista.Count == 0)
+        {
+            return new List<Guid>();
+        }
+
+        try
+        {
+            var queryBase = _context.Ventas
+                .AsNoTracking()
+                .Where(v => v.Activo && v.IdCompania == idSponsor && v.IdCatEstado != null && estadosLista.Contains(v.IdCatEstado));
+
+            // Solo proyectar IDs en BD (sin materializar entidades completas)
+            var idsContratantes = await queryBase
+                .Where(v => v.IdClienteTipoContratante != Guid.Empty)
+                .Select(v => v.IdClienteTipoContratante)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            var idsTitulares = await queryBase
+                .Where(v => v.IdClienteTipoTitular != Guid.Empty)
+                .Select(v => v.IdClienteTipoTitular)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            return idsContratantes.Union(idsTitulares).ToList();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener IDs de clientes únicos en ventas completadas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { LogKeyIdCompania, idSponsor.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw new ErrorOperacionException("Error al obtener IDs de clientes en ventas completadas", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<(List<Guid> Ids, int TotalRegistros)> ObtenerIdsClientesUnicosVentasCompletadasPaginadoAsync(
+        Guid idSponsor,
+        IEnumerable<string> idsCatEstadoCompletado,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsCatEstadoCompletado == null)
+        {
+            return (new List<Guid>(), 0);
+        }
+
+        var estadosLista = idsCatEstadoCompletado
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e!.Trim())
+            .Distinct()
+            .ToList();
+        if (estadosLista.Count == 0 || pagina < 1 || tamanoPagina < 1)
+        {
+            return (new List<Guid>(), 0);
+        }
+
+        try
+        {
+            var queryBase = _context.Ventas
+                .AsNoTracking()
+                .Where(v => v.Activo && v.IdCompania == idSponsor && v.IdCatEstado != null && estadosLista.Contains(v.IdCatEstado));
+
+            var qContratantes = queryBase
+                .Where(v => v.IdClienteTipoContratante != Guid.Empty)
+                .Select(v => v.IdClienteTipoContratante);
+            var qTitulares = queryBase
+                .Where(v => v.IdClienteTipoTitular != Guid.Empty)
+                .Select(v => v.IdClienteTipoTitular);
+            var union = qContratantes.Union(qTitulares);
+
+            var totalRegistros = await union.CountAsync(cancellationToken);
+            if (totalRegistros == 0)
+            {
+                return (new List<Guid>(), 0);
+            }
+
+            var ids = await union
+                .OrderBy(id => id)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
+
+            return (ids, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener IDs de clientes únicos paginados en ventas completadas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { LogKeyIdCompania, idSponsor.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw new ErrorOperacionException("Error al obtener IDs de clientes paginados en ventas completadas", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<List<VentaRolMinimo>> ObtenerVentasRolMinimoParaClientesAsync(
+        IEnumerable<Guid> idsClientes,
+        Guid? idCompania,
+        IEnumerable<string> idsCatEstadoCompletado,
+        CancellationToken cancellationToken = default)
+    {
+        var idsList = idsClientes?.ToList() ?? new List<Guid>();
+        if (idsList.Count == 0)
+        {
+            return new List<VentaRolMinimo>();
+        }
+
+        if (idsCatEstadoCompletado == null)
+        {
+            return new List<VentaRolMinimo>();
+        }
+
+        var estadosLista = idsCatEstadoCompletado
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e!.Trim())
+            .Distinct()
+            .ToList();
+        if (estadosLista.Count == 0)
+        {
+            return new List<VentaRolMinimo>();
+        }
+
+        try
+        {
+            var queryBase = _context.Ventas
+                .AsNoTracking()
+                .Where(v => v.Activo && v.IdCatEstado != null && estadosLista.Contains(v.IdCatEstado));
+
+            if (idCompania.HasValue)
+            {
+                queryBase = queryBase.Where(v => v.IdCompania == idCompania.Value);
+            }
+
+            queryBase = queryBase.Where(v =>
+                (v.IdClienteTipoContratante != Guid.Empty && idsList.Contains(v.IdClienteTipoContratante)) ||
+                (v.IdClienteTipoTitular != Guid.Empty && idsList.Contains(v.IdClienteTipoTitular)));
+
+            // Solo proyectar columnas necesarias: dos consultas ligeras (contratantes y titulares)
+            var contratantes = await queryBase
+                .Where(v => v.IdClienteTipoContratante != Guid.Empty && idsList.Contains(v.IdClienteTipoContratante))
+                .Select(v => new VentaRolMinimo(v.IdClienteTipoContratante, v.IdCompania, false, true))
+                .ToListAsync(cancellationToken);
+
+            var titulares = await queryBase
+                .Where(v => v.IdClienteTipoTitular != Guid.Empty && v.IdClienteTipoTitular != v.IdClienteTipoContratante && idsList.Contains(v.IdClienteTipoTitular))
+                .Select(v => new VentaRolMinimo(v.IdClienteTipoTitular, v.IdCompania, true, false))
+                .ToListAsync(cancellationToken);
+
+            var resultado = new List<VentaRolMinimo>(contratantes.Count + titulares.Count);
+            resultado.AddRange(contratantes);
+            resultado.AddRange(titulares);
+            return resultado;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener ventas rol mínimo para clientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { LogKeyIdCompania, idCompania?.ToString() ?? "null" },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw new ErrorOperacionException("Error al obtener ventas rol mínimo para clientes", ex);
+        }
+    }
+
     /// <summary>
     /// Aplica los filtros de búsqueda a la consulta de ventas
     /// </summary>

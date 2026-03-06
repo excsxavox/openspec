@@ -52,7 +52,7 @@ public class ConsultarCancelacionesCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ConsultarCancelacionesAsync(
-                It.IsAny<ReporteCancelacionesConsultaRequest>(),
+                It.IsAny<ReporteCancelacionesFiltrosRequest>(),
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<CancellationToken>()))
@@ -76,7 +76,7 @@ public class ConsultarCancelacionesCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ConsultarCancelacionesParaExportarAsync(
-                It.IsAny<ReporteCancelacionesExportarRequest>(),
+                It.IsAny<ReporteCancelacionesFiltrosRequest>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(datos);
 
@@ -90,7 +90,7 @@ public class ConsultarCancelacionesCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConFechaHastaVacia_DeberiaLanzarArgumentException()
     {
-        var request = new ReporteCancelacionesConsultaRequest(
+        var request = new ReporteCancelacionesFiltrosRequest(
             FechaHasta: "",
             FechaDesde: "01/02/2024");
 
@@ -101,7 +101,7 @@ public class ConsultarCancelacionesCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConFechaHastaNull_DeberiaLanzarArgumentException()
     {
-        var request = new ReporteCancelacionesConsultaRequest(
+        var request = new ReporteCancelacionesFiltrosRequest(
             FechaHasta: null!,
             FechaDesde: "01/02/2024");
 
@@ -117,7 +117,7 @@ public class ConsultarCancelacionesCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ConsultarCancelacionesAsync(
-                It.IsAny<ReporteCancelacionesConsultaRequest>(),
+                It.IsAny<ReporteCancelacionesFiltrosRequest>(),
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<CancellationToken>()))
@@ -143,7 +143,7 @@ public class ConsultarCancelacionesCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ConsultarCancelacionesAsync(
-                It.IsAny<ReporteCancelacionesConsultaRequest>(),
+                It.IsAny<ReporteCancelacionesFiltrosRequest>(),
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<CancellationToken>()))
@@ -154,9 +154,9 @@ public class ConsultarCancelacionesCasoDeUsoPruebasUnitarias
             _casoDeUso.EjecutarAsync(request, 1, 25, cancellationToken));
     }
 
-    private static ReporteCancelacionesConsultaRequest CrearRequestValido()
+    private static ReporteCancelacionesFiltrosRequest CrearRequestValido()
     {
-        return new ReporteCancelacionesConsultaRequest(
+        return new ReporteCancelacionesFiltrosRequest(
             FechaHasta: "13/02/2024",
             FechaDesde: "01/02/2024");
     }

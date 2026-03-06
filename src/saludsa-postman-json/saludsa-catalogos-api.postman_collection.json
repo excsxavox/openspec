@@ -952,6 +952,49 @@
 			"name": "Catálogo Detalles",
 			"item": [
 				{
+					"name": "Obtener Detalles por Código de Maestro",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/detalles-por-codigo-maestro?codigo=TIPO_REPORTE_DETALLE_PAGOS",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"detalles-por-codigo-maestro"
+							],
+							"query": [
+								{
+									"key": "codigo",
+									"value": "TIPO_REPORTE_DETALLE_PAGOS",
+									"description": "Código del catálogo maestro (ej: TIPO_REPORTE_DETALLE_PAGOS)"
+								},
+								{
+									"key": "idCompania",
+									"value": "",
+									"description": "Opcional. Si no se envía, se usa el catálogo global (IdCompania null)"
+								}
+							]
+						},
+						"description": "Obtiene los **detalles activos** de un catálogo maestro por su **código** (sin necesidad del GUID del maestro).\n\n**Endpoint:** `GET /api/catalogos/v1/detalles-por-codigo-maestro?codigo={codigo}&idCompania={guid?}`\n\n**Query:**\n- `codigo` (requerido): Código del catálogo maestro. Ej: TIPO_REPORTE_DETALLE_PAGOS.\n- `idCompania` (opcional): Para catálogos por compañía. Si no se envía, se devuelve el catálogo global.\n\n**Uso desde Reportes:** La API de Reportes ya no expone filtros de Detalle de Pagos; el front debe llamar a este endpoint de Catalogos para obtener los tipos de reporte (DETALLE_PAGOS_GRUPALES, DETALLE_PAGO_POR_PRODUCTO) y usar el campo `codigo` como `tipoReporte` en consultar/totales/exportar.\n\n**Respuesta:** Lista de CatalogoDetalleDto (idCatalogoDetalles, codigo, valor, orden, activo, ...)."
+					},
+					"response": []
+				},
+				{
 					"name": "Obtener Detalles por Catálogo",
 					"request": {
 						"method": "GET",

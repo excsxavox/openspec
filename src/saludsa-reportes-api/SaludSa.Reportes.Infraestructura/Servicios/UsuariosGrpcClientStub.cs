@@ -38,6 +38,12 @@ public class UsuariosGrpcClientStub : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
+    public Task<string?> ObtenerNombreUsuarioPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<string?>(null);
+    }
+
+    /// <inheritdoc />
     public Task<string?> ObtenerNombreLugarPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
     {
         return Task.FromResult<string?>(null);

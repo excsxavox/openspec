@@ -27,7 +27,7 @@ public class ReporteCasosDeUsoOperativos
 }
 
 /// <summary>
-/// Agrupa los casos de uso de reportes administrativos (movimiento agencias, siniestros, digitalización, requerimientos)
+/// Agrupa los casos de uso de reportes administrativos (movimiento agencias, siniestros, digitalización, requerimientos, liquidación resumen, liquidación mensual producto, liquidación distribución primas)
 /// </summary>
 public class ReporteCasosDeUsoAdministrativos
 {
@@ -35,17 +35,26 @@ public class ReporteCasosDeUsoAdministrativos
     public ReporteCasosDeUsoSiniestros Siniestros { get; }
     public ReporteCasosDeUsoDigitalizacion Digitalizacion { get; }
     public ReporteCasosDeUsoRequerimientos Requerimientos { get; }
+    public ReporteCasosDeUsoLiquidacionResumen LiquidacionResumen { get; }
+    public ReporteCasosDeUsoLiquidacionMensualProducto LiquidacionMensualProducto { get; }
+    public ReporteCasosDeUsoLiquidacionDistribucionPrimas LiquidacionDistribucionPrimas { get; }
 
     public ReporteCasosDeUsoAdministrativos(
         ReporteCasosDeUsoMovimientoAgencias movimientoAgencias,
         ReporteCasosDeUsoSiniestros siniestros,
         ReporteCasosDeUsoDigitalizacion digitalizacion,
-        ReporteCasosDeUsoRequerimientos requerimientos)
+        ReporteCasosDeUsoRequerimientos requerimientos,
+        ReporteCasosDeUsoLiquidacionResumen liquidacionResumen,
+        ReporteCasosDeUsoLiquidacionMensualProducto liquidacionMensualProducto,
+        ReporteCasosDeUsoLiquidacionDistribucionPrimas liquidacionDistribucionPrimas)
     {
         MovimientoAgencias = movimientoAgencias ?? throw new ArgumentNullException(nameof(movimientoAgencias));
         Siniestros = siniestros ?? throw new ArgumentNullException(nameof(siniestros));
         Digitalizacion = digitalizacion ?? throw new ArgumentNullException(nameof(digitalizacion));
         Requerimientos = requerimientos ?? throw new ArgumentNullException(nameof(requerimientos));
+        LiquidacionResumen = liquidacionResumen ?? throw new ArgumentNullException(nameof(liquidacionResumen));
+        LiquidacionMensualProducto = liquidacionMensualProducto ?? throw new ArgumentNullException(nameof(liquidacionMensualProducto));
+        LiquidacionDistribucionPrimas = liquidacionDistribucionPrimas ?? throw new ArgumentNullException(nameof(liquidacionDistribucionPrimas));
     }
 }
 
@@ -63,6 +72,9 @@ public class ReporteCasosDeUsoAgrupados
     public ReporteCasosDeUsoSiniestros Siniestros => Administrativos.Siniestros;
     public ReporteCasosDeUsoDigitalizacion Digitalizacion => Administrativos.Digitalizacion;
     public ReporteCasosDeUsoRequerimientos Requerimientos => Administrativos.Requerimientos;
+    public ReporteCasosDeUsoLiquidacionResumen LiquidacionResumen => Administrativos.LiquidacionResumen;
+    public ReporteCasosDeUsoLiquidacionMensualProducto LiquidacionMensualProducto => Administrativos.LiquidacionMensualProducto;
+    public ReporteCasosDeUsoLiquidacionDistribucionPrimas LiquidacionDistribucionPrimas => Administrativos.LiquidacionDistribucionPrimas;
 
     private ReporteCasosDeUsoOperativos Operativos { get; }
     private ReporteCasosDeUsoAdministrativos Administrativos { get; }
@@ -213,6 +225,48 @@ public class ReporteCasosDeUsoRequerimientos
 
     public ReporteCasosDeUsoRequerimientos(
         ConsultarRequerimientosCasoDeUso consultar)
+    {
+        Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
+    }
+}
+
+/// <summary>
+/// Agrupa los casos de uso del reporte de liquidación resumen
+/// </summary>
+public class ReporteCasosDeUsoLiquidacionResumen
+{
+    public ConsultarLiquidacionResumenCasoDeUso Consultar { get; }
+
+    public ReporteCasosDeUsoLiquidacionResumen(
+        ConsultarLiquidacionResumenCasoDeUso consultar)
+    {
+        Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
+    }
+}
+
+/// <summary>
+/// Agrupa el caso de uso del Reporte de Liquidación Mensual por Producto.
+/// </summary>
+public class ReporteCasosDeUsoLiquidacionMensualProducto
+{
+    public ConsultarLiquidacionMensualProductoCasoDeUso Consultar { get; }
+
+    public ReporteCasosDeUsoLiquidacionMensualProducto(
+        ConsultarLiquidacionMensualProductoCasoDeUso consultar)
+    {
+        Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
+    }
+}
+
+/// <summary>
+/// Agrupa el caso de uso del Reporte de Liquidación Distribución de Primas.
+/// </summary>
+public class ReporteCasosDeUsoLiquidacionDistribucionPrimas
+{
+    public ConsultarLiquidacionDistribucionPrimasCasoDeUso Consultar { get; }
+
+    public ReporteCasosDeUsoLiquidacionDistribucionPrimas(
+        ConsultarLiquidacionDistribucionPrimasCasoDeUso consultar)
     {
         Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
     }

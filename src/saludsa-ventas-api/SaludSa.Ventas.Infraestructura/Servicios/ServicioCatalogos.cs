@@ -807,7 +807,9 @@ public class ServicioCatalogos : IServicioCatalogos
                             ProductoId = plan.ProductId,
                             ProductoNombre = plan.ProductName,
                             GrupoProductoId = plan.ProductGroupId,
-                            GrupoProductoNombre = plan.ProductGroupName
+                            GrupoProductoNombre = plan.ProductGroupName,
+                            Coverages = plan.Coverages,
+                            AssistanceServices = plan.AssistanceServices
                         };
                     });
 
@@ -982,6 +984,12 @@ public class ServicioCatalogos : IServicioCatalogos
 
         [System.Text.Json.Serialization.JsonPropertyName("product_group_name")]
         public string? ProductGroupName { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("coverages")]
+        public string? Coverages { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("assistance_services")]
+        public string? AssistanceServices { get; set; }
     }
 
     /// <summary>

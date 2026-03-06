@@ -27,6 +27,14 @@ public interface IUsuarioRepositorio
     Task<Entidades.Usuario?> ObtenerPorIdAsync(Guid idUsuario, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene un usuario por su IdAffinity (vendedor/asesor; para mostrar nombre en reportes).
+    /// </summary>
+    /// <param name="idAffinity">IdAffinity del usuario.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Usuario encontrado o null si no existe.</returns>
+    Task<Entidades.Usuario?> ObtenerPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene un usuario por su correo (encriptado)
     /// </summary>
     Task<Entidades.Usuario?> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default);

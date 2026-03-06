@@ -38,6 +38,12 @@ public class ExportService : IExportService
     /// </summary>
     private static class ClavesFiltros
     {
+        /// <summary>Clave del objeto con nombres legibles de filtros (grupo/productos/plan, vendedores, perfiles).</summary>
+        public const string FILTROS_NOMBRES = "filtrosNombres";
+
+        /// <summary>Clave del filtro de vendedores (IDs o nombres).</summary>
+        public const string VENDEDORES = "vendedores";
+
         public const string GRUPO_PRODUCTO = "grupoProducto";
         public const string GRUPO_PRODUCTO_PASCAL = "GrupoProducto";
         public const string GRUPOS_PRODUCTO = "gruposProducto";
@@ -87,7 +93,7 @@ public class ExportService : IExportService
         {
             { TipoReporte.Ventas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasItemDto>) },
             { TipoReporte.Totales, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteTotalExportarRequest, Reportes.Aplicacion.DTOs.ReporteTotalItemDto>) },
-            { TipoReporte.Cancelaciones, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCancelacionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteCancelacionesItemDto>) },
+            { TipoReporte.Cancelaciones, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCancelacionesFiltrosRequest, Reportes.Aplicacion.DTOs.ReporteCancelacionesItemDto>) },
             { TipoReporte.VentasDesempeno, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasDesempenoExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasDesempenoItemDto>) },
             { TipoReporte.CuotasCobradas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCuotasCobradasExportarRequest, Reportes.Aplicacion.DTOs.ReporteCuotasCobradasItemDto>) },
             { TipoReporte.DetallePagos, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDetallePagosExportarRequest, Reportes.Aplicacion.DTOs.ReporteDetallePagosItemDto>) },
@@ -99,7 +105,10 @@ public class ExportService : IExportService
             { TipoReporte.MovimientoAgencias, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasExportarRequest, Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto>) },
             { TipoReporte.Siniestros, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteSiniestrosExportarRequest, Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto>) },
             { TipoReporte.Digitalizacion, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDigitalizacionExportarRequest, Reportes.Aplicacion.DTOs.ReporteDigitalizacionItemDto>) },
-            { TipoReporte.Requerimientos, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteRequerimientosExportarRequest, Reportes.Aplicacion.DTOs.ReporteRequerimientosItemDto>) }
+            { TipoReporte.Requerimientos, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteRequerimientosExportarRequest, Reportes.Aplicacion.DTOs.ReporteRequerimientosItemDto>) },
+            { TipoReporte.LiquidacionResumen, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteLiquidacionResumenExportarRequest, Reportes.Aplicacion.DTOs.ReporteLiquidacionResumenItemDto>) },
+            { TipoReporte.LiquidacionMensualProducto, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteLiquidacionMensualProductoExportarRequest, Reportes.Aplicacion.DTOs.ReporteLiquidacionMensualProductoItemDto>) },
+            { TipoReporte.LiquidacionDistribucionPrimas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteLiquidacionDistribucionPrimasExportarRequest, Reportes.Aplicacion.DTOs.ReporteLiquidacionDistribucionPrimasItemDto>) }
         };
     }
 
@@ -329,7 +338,7 @@ public class ExportService : IExportService
         string? grupoProductos;
         string? productos;
         string? plan;
-        if (filtros.TryGetProperty("filtrosNombres", out var fn) && fn.ValueKind == System.Text.Json.JsonValueKind.Object)
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) && fn.ValueKind == System.Text.Json.JsonValueKind.Object)
         {
             (grupoProductos, productos, plan) = ExtraerGrupoProductosProductosPlanDesdeFiltrosNombres(fn);
         }
@@ -363,6 +372,9 @@ public class ExportService : IExportService
 
         // Extraer "perfiles" y agregarlo justo antes de la zonificación
         AgregarFiltroPerfilesAZonificacion(filtros, seleccionadoTodos, listaFiltrosZonificacion);
+
+        // Extraer "vendedores": resolver por IdAffinity en Usuarios si vienen IDs; agregar a la lista para el Excel
+        await AgregarFiltroVendedoresAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
 
         // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres (solo si no es "Todos")
         if (!EsTodos(grupoProductos))
@@ -441,7 +453,7 @@ public class ExportService : IExportService
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion)
     {
         string? perfiles = null;
-        if (filtros.TryGetProperty("filtrosNombres", out var fnPerfiles) &&
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fnPerfiles) &&
             fnPerfiles.ValueKind == System.Text.Json.JsonValueKind.Object &&
             fnPerfiles.TryGetProperty("perfiles", out var pfn) &&
             pfn.ValueKind != System.Text.Json.JsonValueKind.Null)
@@ -461,6 +473,48 @@ public class ExportService : IExportService
         if (perfiles != null)
         {
             listaFiltrosZonificacion.Insert(0, ("Perfil", perfiles));
+        }
+    }
+
+    /// <summary>
+    /// Extrae el filtro de vendedores, resuelve nombres por IdAffinity en Usuarios si vienen IDs,
+    /// y lo agrega a la lista de filtros para que se muestre en la cabecera del Excel.
+    /// </summary>
+    private async Task AgregarFiltroVendedoresAZonificacionAsync(
+        System.Text.Json.JsonElement filtros,
+        HashSet<string> seleccionadoTodos,
+        List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
+        CancellationToken cancellationToken)
+    {
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES))
+        {
+            listaFiltrosZonificacion.Insert(0, ("Vendedores", ValorFiltroTodos));
+            return;
+        }
+
+        string? vendedores = null;
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fnVendedores) &&
+            fnVendedores.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            fnVendedores.TryGetProperty(ClavesFiltros.VENDEDORES, out var vfn) &&
+            vfn.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            vendedores = NormalizarValorFiltro(fnVendedores.GetProperty(ClavesFiltros.VENDEDORES));
+        }
+        else if (filtros.TryGetProperty(ClavesFiltros.VENDEDORES, out var vel) && vel.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            var rawVendedores = NormalizarValorFiltro(vel);
+            if (!string.IsNullOrWhiteSpace(rawVendedores))
+            {
+                var resolver = _serviceProvider.GetService<IResolverNombresFiltrosServicio>();
+                vendedores = resolver != null
+                    ? await resolver.ResolverNombresVendedoresAsync(rawVendedores, cancellationToken).ConfigureAwait(false)
+                    : rawVendedores;
+            }
+        }
+
+        if (vendedores != null)
+        {
+            listaFiltrosZonificacion.Insert(0, ("Vendedores", vendedores));
         }
     }
 
@@ -668,8 +722,8 @@ public class ExportService : IExportService
         var filtrosExcluidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "fechaDesde", "fechaHasta", "tipoFecha", ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS,
-            ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", "vendedores", "tipoReporte", "tipoCancelacion",
-            "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres",
+            ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", ClavesFiltros.VENDEDORES, "tipoReporte", "tipoCancelacion",
+            "zonificacion", "zonificaciones", "filtrosDinamicos", ClavesFiltros.FILTROS_NOMBRES,
             "estado"  // No mostrar en Excel al descargar: el usuario no quiere ver el filtro Estado en el reporte exportado
         };
 
@@ -814,6 +868,24 @@ public class ExportService : IExportService
             TipoReporte.Siniestros => new ReporteSiniestros(
                 titulo,
                 datos.Cast<Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.LiquidacionResumen => new ReporteLiquidacionResumen(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteLiquidacionResumenItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.LiquidacionMensualProducto => new ReporteLiquidacionMensualProducto(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteLiquidacionMensualProductoItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.LiquidacionDistribucionPrimas => new ReporteLiquidacionDistribucionPrimas(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteLiquidacionDistribucionPrimasItemDto>().ToList(),
                 logo,
                 fechaDesde,
                 fechaHasta),

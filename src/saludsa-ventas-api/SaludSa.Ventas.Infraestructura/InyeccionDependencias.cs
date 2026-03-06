@@ -1,6 +1,8 @@
+using System.Net.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Menu.Api.Grpc;
 using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
@@ -176,6 +178,8 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioControlCalidadCustomerSupport, ServicioControlCalidadCustomerSupport>();
         services.AddScoped<IServicioCitasCustomerSupport, ServicioCitasCustomerSupport>();
         services.AddScoped<IServicioCustomerServiceCustomerSupport, ServicioCustomerServiceCustomerSupport>();
+        services.AddScoped<IServicioServiciosAsistenciaPorClienteCompania, ServicioServiciosAsistenciaPorClienteCompania>();
+        services.AddScoped<IServicioCrearSolicitudAsistenciaCustomerSupport, ServicioCrearSolicitudAsistenciaCustomerSupport>();
         services.AddScoped<IServicioWelcomeCampaignCustomerSupport, ServicioWelcomeCampaignCustomerSupport>();
         services.AddScoped<IDependenciasServiciosCustomerSupportFichaCliente, DependenciasServiciosCustomerSupportFichaCliente>(sp =>
             new DependenciasServiciosCustomerSupportFichaCliente(
@@ -204,18 +208,37 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioCompania>(sp =>
             new ServicioCompania(
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IBlobStorageGrpcClient>(),
                 sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<IObtenerIdCompaniaUsuarioPort, ObtenerIdCompaniaUsuarioAdaptador>();
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorageViaGrpc>();
         services.AddScoped<ICatalogoCertificadosServicio, CertificadoAdaptador>();
-        // Configuraciones Nueva Venta: Local (disco) o Azure Blob Storage
+        // Configuraciones Nueva Venta: Local (disco), Blob (contenedor fijo) o Blob vía base (ParametrizacionVentana en Menu)
         services.Configure<ConfiguracionNuevaVentaBlobOpciones>(
             configuration.GetSection(ConfiguracionNuevaVentaBlobOpciones.SectionName));
         var origenConfig = configuration["ConfiguracionNuevaVenta:Origen"] ?? "Local";
         if (string.Equals(origenConfig, "Blob", StringComparison.OrdinalIgnoreCase))
         {
-            services.AddScoped<ILectorContenidoConfiguracion, LectorContenidoConfiguracionBlob>();
+            // Cuando Origen=Blob se usa la base de datos (ParametrizacionVentana vía Menu gRPC) para obtener la URL del JSON
+            var menuGrpcUrl = configuration["gRPC:MenuUrl"]
+                ?? throw new InvalidOperationException("Cuando ConfiguracionNuevaVenta:Origen=Blob se requiere gRPC:MenuUrl.");
+            var menuUri = new Uri(menuGrpcUrl);
+            services.AddGrpcClient<MenuGrpc.MenuGrpcClient>(options =>
+            {
+                options.Address = menuUri;
+            })
+            .ConfigureChannel(channel =>
+            {
+                channel.HttpHandler = new SocketsHttpHandler
+                {
+                    EnableMultipleHttp2Connections = true,
+                    KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                    KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+                };
+            });
+            services.AddHttpClient();
+            services.AddScoped<ILectorContenidoConfiguracion, LectorContenidoConfiguracionDesdeBase>();
         }
         else
         {

@@ -58,6 +58,17 @@ public class ReportesDbContext : DbContext
     // Entidades para detalle de pagos (sl_rp_detalle_pagos)
     public DbSet<DetallePago> DetallePagos { get; set; }
 
+    // Entidades para Liquidación Resumen (tablas base; consulta vía LINQ/EF con joins)
+    public DbSet<LiquidacionCabeceraResumen> LiquidacionCabeceraResumen { get; set; }
+    public DbSet<LiquidacionPagoMensual> LiquidacionPagosMensuales { get; set; }
+    public DbSet<LiquidacionTotalDevolucion> LiquidacionTotalesDevoluciones { get; set; }
+
+    // Resultado del query de Liquidación Mensual por Producto (keyless, solo FromSqlRaw)
+    public DbSet<LiquidacionMensualProductoRow> LiquidacionMensualProducto { get; set; }
+
+    // Entidad para Liquidación Distribución de Primas (tabla sl_rp_liquidacion_distribucion_primas; consulta vía LINQ/EF con GroupBy)
+    public DbSet<LiquidacionDistribucionPrima> LiquidacionDistribucionPrimas { get; set; }
+
     private const string ColumnaIdJson = "ID_JSON";
     private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
     private const string ColumnaCuotasCobradas = "CUOTAS_COBRADAS";
@@ -367,7 +378,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<MovimientoAgencia>(entity =>
         {
             entity.ToTable("sl_rp_movimiento_agencias");
-            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey(); // La tabla no tiene clave primaria definida
+            }
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
@@ -708,6 +727,55 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.FechaCarga)
                 .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
+        });
+
+        // Configurar entidades para Liquidación Resumen (consulta vía LINQ/EF)
+        modelBuilder.Entity<LiquidacionCabeceraResumen>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_cabecera_resumen");
+            entity.HasNoKey();
+            entity.Property(e => e.IdSponsor).HasColumnName(ColumnaIdSponsor).HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdPlanProducto).HasColumnName(ColumnaIdPlanProducto).HasColumnType(TipoInt);
+            entity.Property(e => e.IdJson).HasColumnName(ColumnaIdJson).HasColumnType(TipoNvarcharMax);
+            entity.Property(e => e.DescripcionJson).HasColumnName(ColumnaDescripcionJson).HasColumnType(TipoNvarcharMax);
+        });
+
+        modelBuilder.Entity<LiquidacionPagoMensual>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_pagos_mensuales");
+            entity.HasNoKey();
+            entity.Property(e => e.IdSponsor).HasColumnName(ColumnaIdSponsor).HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdPlanProducto).HasColumnName(ColumnaIdPlanProducto).HasColumnType(TipoInt);
+        });
+
+        modelBuilder.Entity<LiquidacionTotalDevolucion>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_totales_devoluciones");
+            entity.HasNoKey();
+            entity.Property(e => e.IdSponsor).HasColumnName(ColumnaIdSponsor).HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdPlanProducto).HasColumnName(ColumnaIdPlanProducto).HasColumnType(TipoInt);
+        });
+
+        // Configurar la entidad LiquidacionMensualProductoRow (tabla sl_rp_liquidacion_mensual_producto; consulta vía LINQ/EF)
+        modelBuilder.Entity<LiquidacionMensualProductoRow>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_mensual_producto");
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionDistribucionPrima (tabla sl_rp_liquidacion_distribucion_primas; consulta vía LINQ/EF)
+        modelBuilder.Entity<LiquidacionDistribucionPrima>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_distribucion_primas");
+            entity.HasNoKey();
+
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
         });
 
         // Configurar la entidad DetalleRequerimiento (Reporte de Requerimientos)
