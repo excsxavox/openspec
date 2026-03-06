@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
@@ -220,6 +222,36 @@ ConfigurarCors(builder);
 builder.Services.AddHttpClient();
 
 var app = builder.Build();
+
+// Opciones de JSON reutilizadas para la respuesta de error 500 (evitar crear instancia en cada serialización)
+var jsonOptionsErrorResponse = new JsonSerializerOptions
+{
+    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    WriteIndented = true
+};
+
+// En Development: devolver errores 500 en JSON para ver el mensaje (p. ej. con curl)
+if (app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler(appError =>
+    {
+        appError.Run(async context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            context.Response.ContentType = "application/json";
+            var feature = context.Features.Get<IExceptionHandlerPathFeature>();
+            var ex = feature?.Error;
+            var body = new
+            {
+                message = ex?.Message ?? "Error interno del servidor",
+                detail = ex?.StackTrace,
+                type = ex?.GetType().FullName
+            };
+            await context.Response.WriteAsync(
+                JsonSerializer.Serialize(body, jsonOptionsErrorResponse));
+        });
+    });
+}
 
 // Configurar pipeline HTTP - Swagger disponible en todos los entornos
 app.UseSwagger();
