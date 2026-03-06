@@ -169,9 +169,9 @@ public class ConsultarProveedorControlador : ControllerBase
 
             if (resultado is null)
             {
-                return this.NotFound(
-                    "No se encontraron datos para el número de identificación proporcionado.",
-                    new List<string> { "No existe un cliente activo asociado al número de identificación." });
+                return StatusCode(
+    StatusCodes.Status502BadGateway,
+    "No se encontraron datos para el número de identificación proporcionado.");
             }
 
             return this.Ok(resultado, "Datos de cliente obtenidos exitosamente.");
