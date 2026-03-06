@@ -152,20 +152,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         query = AplicarFiltroFechaMovimientoAgencias(query, fechaDesde, fechaHasta);
         query = AplicarFiltroSponsorsMovimientoAgencias(query, sponsors);
 
-        var perfilesFiltrar = perfiles;
-        if (filtrosDinamicos != null &&
-            filtrosDinamicos.TryGetValue("filtrosNombres", out var filtrosNombresVal) &&
-            filtrosNombresVal.ValueKind == System.Text.Json.JsonValueKind.Object &&
-            filtrosNombresVal.TryGetProperty("perfiles", out var perfilesNombres))
-        {
-            var nombres = perfilesNombres.GetString()?.Split(',').Select(x => x.Trim()).ToList();
-            if (nombres != null && nombres.Count > 0)
-            {
-                perfilesFiltrar = nombres;
-            }
-        }
-
-        query = AplicarFiltroPerfilesMovimientoAgencias(query, perfilesFiltrar);
+        query = AplicarFiltroPerfilesMovimientoAgencias(query, perfiles);
         query = AplicarFiltroNombreUsuarioMovimientoAgencias(query, nombreUsuario);
         query = AplicarFiltrosDinamicosMovimientoAgencias(query, filtrosDinamicos);
 
