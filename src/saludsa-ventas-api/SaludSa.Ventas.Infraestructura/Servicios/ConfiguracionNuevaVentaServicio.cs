@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Contratos.NuevaVenta;
 using SaludSa.Ventas.Core.Servicios;
@@ -13,7 +14,6 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 {
     private const string TipoClienteIndividual = "individual";
     private const string TipoClienteEmpresas = "empresas";
-    private const string ClaveLogTipoCliente = "TipoCliente";
     private const string TipoFormularioDatosContratante = "datoscontratante";
     private const string TipoFormularioDatosBien = "datosbien";
     private const string TipoFormularioDatosFacturacion = "datosfacturacion";
@@ -45,153 +45,149 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
             : $"{RutaBaseNuevaVenta}/{subcarpeta}/{nombreArchivo}";
     }
 
-    public async Task<ConsultarClienteConfigRespuesta> ObtenerConfigConsultarClienteAsync()
+    /// <summary>
+    /// Ejecuta una operación asíncrona con logging de excepciones y envoltura en ErrorOperacionException.
+    /// </summary>
+    private async Task<T> EjecutarConLogAsync<T>(string mensajeError, Func<Task<T>> accion)
     {
         try
         {
-            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa("consultar-cliente-config.json")).ConfigureAwait(false);
-            var datos = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent, _jsonOptions)
-                ?? throw new InvalidOperationException("No se pudo deserializar el archivo consultar-cliente-config.json");
-
-            var campos = new List<CampoFormulario>();
-            var validaciones = new Dictionary<string, string>();
-
-            // Procesar cada campo del JSON
-            foreach (var kvp in datos)
-            {
-                if (kvp.Key == "validacionesPorTipo")
-                {
-                    ProcesarValidacionesPorTipo(kvp.Value, validaciones);
-                }
-                else
-                {
-                    ProcesarCampoFormulario(kvp, campos);
-                }
-            }
-
-            var respuesta = new ConsultarClienteConfigRespuesta
-            {
-                Campos = campos,
-                Validaciones = validaciones
-            };
-
-            return respuesta;
+            return await accion().ConfigureAwait(false);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Error(mensajeError, ex);
+            throw new ErrorOperacionException(mensajeError, ex);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al cargar configuración de consultar cliente",
-                ex,
-                new Dictionary<string, string>());
-            throw;
+            _loggerEventGrid.Error(mensajeError, ex);
+            throw new ErrorOperacionException(mensajeError, ex);
         }
+    }
+
+    /// <summary>
+    /// Obtiene el contenido JSON y lo deserializa al tipo indicado.
+    /// </summary>
+    private async Task<T> ObtenerYDeserializarAsync<T>(string rutaRelativa, string nombreArchivoParaError, string? codigo = null)
+    {
+        var jsonContent = await _lector.ObtenerContenidoAsync(rutaRelativa, codigo).ConfigureAwait(false);
+        return JsonSerializer.Deserialize<T>(jsonContent, _jsonOptions)
+            ?? throw new InvalidOperationException($"No se pudo deserializar el archivo {nombreArchivoParaError}");
+    }
+
+    /// <summary>
+    /// Normaliza el tipo de cliente (individual, vip, empresas). Si incluirVip es false, vip se mapea a individual.
+    /// </summary>
+    private static string NormalizarTipoCliente(string tipoCliente, bool incluirVip = true)
+    {
+        var normalizado = tipoCliente.ToLowerInvariant() switch
+        {
+            TipoClienteIndividual => TipoClienteIndividual,
+            "vip" when incluirVip => "vip",
+            TipoClienteEmpresas => TipoClienteEmpresas,
+            _ => TipoClienteIndividual
+        };
+        return normalizado;
+    }
+
+    public async Task<ConsultarClienteConfigRespuesta> ObtenerConfigConsultarClienteAsync(string? codigo = null)
+    {
+        return await EjecutarConLogAsync(
+            "Error al cargar configuración de consultar cliente",
+            async () =>
+            {
+                var datos = await ObtenerYDeserializarAsync<Dictionary<string, JsonElement>>(
+                    RutaRelativa("consultar-cliente-config.json"),
+                    "consultar-cliente-config.json",
+                    codigo).ConfigureAwait(false);
+
+                var campos = new List<CampoFormulario>();
+                var validaciones = new Dictionary<string, string>();
+
+                foreach (var kvp in datos)
+                {
+                    if (kvp.Key == "validacionesPorTipo")
+                        ProcesarValidacionesPorTipo(kvp.Value, validaciones);
+                    else
+                        ProcesarCampoFormulario(kvp, campos);
+                }
+
+                return new ConsultarClienteConfigRespuesta
+                {
+                    Campos = campos,
+                    Validaciones = validaciones
+                };
+            }).ConfigureAwait(false);
     }
 
     private sealed record OpcionSelectJson(string Value, string Label);
 
-    public async Task<AgenciaCardConfigRespuesta> ObtenerConfigAgenciaCardAsync()
+    public async Task<AgenciaCardConfigRespuesta> ObtenerConfigAgenciaCardAsync(string? codigo = null)
     {
-        try
-        {
-            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa("agencia-card-config.json")).ConfigureAwait(false);
-
-            // Deserializar directamente al DTO específico
-            var respuesta = JsonSerializer.Deserialize<AgenciaCardConfigRespuesta>(jsonContent, _jsonOptions)
-                ?? throw new InvalidOperationException("No se pudo deserializar el archivo agencia-card-config.json");
-
-            return respuesta;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al cargar configuración del card de agencia",
-                ex,
-                new Dictionary<string, string>());
-            throw;
-        }
+        return await EjecutarConLogAsync(
+            "Error al cargar configuración del card de agencia",
+            () => ObtenerYDeserializarAsync<AgenciaCardConfigRespuesta>(
+                RutaRelativa("agencia-card-config.json"),
+                "agencia-card-config.json",
+                codigo)).ConfigureAwait(false);
     }
 
-    public async Task<GruposProductosConfigRespuesta> ObtenerGruposProductosAsync(string tipoCliente)
+    public async Task<GruposProductosConfigRespuesta> ObtenerGruposProductosAsync(string tipoCliente, string? codigo = null)
     {
-        try
-        {
-            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa("grupos-productos.json")).ConfigureAwait(false);
-            var datos = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent, _jsonOptions)
-                ?? throw new InvalidOperationException("No se pudo deserializar el archivo grupos-productos.json");
-
-            // Normalizar el tipo de cliente
-            var tipoClienteNormalizado = tipoCliente.ToLowerInvariant() switch
+        return await EjecutarConLogAsync(
+            "Error al cargar grupos de productos para tipo cliente",
+            async () =>
             {
-                TipoClienteIndividual => TipoClienteIndividual,
-                "vip" => "vip",
-                TipoClienteEmpresas => TipoClienteEmpresas,
-                _ => TipoClienteIndividual
-            };
+                var datos = await ObtenerYDeserializarAsync<Dictionary<string, JsonElement>>(
+                    RutaRelativa("grupos-productos.json"),
+                    "grupos-productos.json",
+                    codigo).ConfigureAwait(false);
 
-            // Si vip no existe, usar individual como fallback
-            var tipoClienteParaBuscar = tipoClienteNormalizado;
-            if (tipoClienteNormalizado == "vip" && !datos.TryGetValue("vip", out _))
-            {
-                tipoClienteParaBuscar = TipoClienteIndividual;
-            }
+                var tipoClienteNormalizado = NormalizarTipoCliente(tipoCliente, incluirVip: true);
+                var tipoClienteParaBuscar = tipoClienteNormalizado == "vip" && !datos.TryGetValue("vip", out _)
+                    ? TipoClienteIndividual
+                    : tipoClienteNormalizado;
 
-            // Obtener la configuración para el tipo de cliente específico
-            if (!datos.TryGetValue(tipoClienteParaBuscar, out var configElement))
-            {
-                throw new InvalidOperationException($"No se encontró configuración para el tipo de cliente: {tipoClienteParaBuscar}");
-            }
+                if (!datos.TryGetValue(tipoClienteParaBuscar, out var configElement))
+                    throw new InvalidOperationException($"No se encontró configuración para el tipo de cliente: {tipoClienteParaBuscar}");
 
-            // Deserializar la estructura específica del tipo de cliente
-            var configTipoCliente = JsonSerializer.Deserialize<GruposProductosTipoCliente>(configElement.GetRawText(), _jsonOptions)
-                ?? throw new InvalidOperationException($"No se pudo deserializar la configuración para {tipoClienteNormalizado}");
+                var configTipoCliente = JsonSerializer.Deserialize<GruposProductosTipoCliente>(configElement.GetRawText(), _jsonOptions)
+                    ?? throw new InvalidOperationException($"No se pudo deserializar la configuración para {tipoClienteNormalizado}");
 
-            // Los grupos ahora vienen vacíos - se obtienen desde el API de catálogos en el frontend
-            var grupos = new List<GrupoProducto>();
+                var accordionItemsByTipoProducto = ConstruirAccordionItemsPorTipoProducto(configTipoCliente.AccordionItemsByTipoProducto);
+                var descripcionesPorTipoProducto = configTipoCliente.DescripcionesPorTipoProducto ?? new Dictionary<string, string>();
 
-            // Mapear accordion items por tipo de producto (PERSONA, BIENES)
-            var accordionItemsByTipoProducto = new Dictionary<string, List<AccordionItem>>();
-            if (configTipoCliente.AccordionItemsByTipoProducto != null)
-            {
-                foreach (var kvp in configTipoCliente.AccordionItemsByTipoProducto)
+                return new GruposProductosConfigRespuesta
                 {
-                    var accordionItems = kvp.Value?.Select(item => new AccordionItem
-                    {
-                        Id = item.Id ?? string.Empty,
-                        Title = item.Title ?? string.Empty,
-                        Icon = item.Icon ?? string.Empty,
-                        Visible = true // Por defecto visible
-                    }).ToList() ?? new List<AccordionItem>();
-                    
-                    accordionItemsByTipoProducto[kvp.Key] = accordionItems;
-                }
-            }
+                    TipoCliente = tipoClienteNormalizado,
+                    Grupos = new List<GrupoProducto>(),
+                    AccordionItemsByGrupo = new Dictionary<string, List<AccordionItem>>(),
+                    AccordionItemsByTipoProducto = accordionItemsByTipoProducto,
+                    DescripcionesPorTipoProducto = descripcionesPorTipoProducto
+                };
+            }).ConfigureAwait(false);
+    }
 
-            // Mapear descripciones por tipo de producto
-            var descripcionesPorTipoProducto = configTipoCliente.DescripcionesPorTipoProducto ?? new Dictionary<string, string>();
+    private static Dictionary<string, List<AccordionItem>> ConstruirAccordionItemsPorTipoProducto(
+        Dictionary<string, List<AccordionItemJson>>? accordionItemsByTipoProducto)
+    {
+        var resultado = new Dictionary<string, List<AccordionItem>>();
+        if (accordionItemsByTipoProducto == null)
+            return resultado;
 
-            // Mapear a la respuesta esperada (usar el tipoCliente original solicitado, no el fallback)
-            var respuesta = new GruposProductosConfigRespuesta
-            {
-                TipoCliente = tipoClienteNormalizado,
-                Grupos = grupos,
-                AccordionItemsByGrupo = new Dictionary<string, List<AccordionItem>>(), // Vacío - se llenará en el frontend
-                AccordionItemsByTipoProducto = accordionItemsByTipoProducto,
-                DescripcionesPorTipoProducto = descripcionesPorTipoProducto
-            };
-
-            return respuesta;
-        }
-        catch (Exception ex)
+        foreach (var kvp in accordionItemsByTipoProducto)
         {
-            _loggerEventGrid.Error(
-                "Error al cargar grupos de productos para tipo cliente",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogTipoCliente, tipoCliente }
-                });
-            throw;
+            var items = kvp.Value?.Select(item => new AccordionItem
+            {
+                Id = item.Id ?? string.Empty,
+                Title = item.Title ?? string.Empty,
+                Icon = item.Icon ?? string.Empty,
+                Visible = true
+            }).ToList() ?? new List<AccordionItem>();
+            resultado[kvp.Key] = items;
         }
+        return resultado;
     }
 
     private sealed record GruposProductosTipoCliente(
@@ -200,52 +196,33 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     private sealed record AccordionItemJson(string Id, string Title, string Icon);
 
-    public async Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo, string tipoCliente = "NATURAL", string? tipoProducto = null)
+    public async Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo, string tipoCliente = "NATURAL", string? tipoProducto = null, string? codigo = null)
     {
-        try
-        {
-            var esJuridico = string.Equals(tipoCliente, "JURIDICO", StringComparison.OrdinalIgnoreCase);
-            var esProductoPersona = string.Equals(tipoProducto, "PERSONA", StringComparison.OrdinalIgnoreCase);
-
-            var nombreArchivo = ObtenerNombreArchivoFormulario(tipo, esJuridico, esProductoPersona);
-            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa(nombreArchivo, "formularios")).ConfigureAwait(false);
-            
-            // Los archivos JSON de formularios tienen una estructura específica con "secciones"
-            // Retornamos el JSON completo como configuración adicional
-            var titulo = ObtenerTituloFormulario(tipo, esJuridico, esProductoPersona);
-            var respuesta = new FormularioDinamicoConfigRespuesta
+        return await EjecutarConLogAsync(
+            "Error al cargar configuración de formulario",
+            async () =>
             {
-                Tipo = tipo,
-                Titulo = titulo,
-                Campos = new List<CampoFormulario>(),
-                Validaciones = new Dictionary<string, string>(),
-                ConfiguracionAdicional = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonContent, _jsonOptions) ?? new Dictionary<string, object>()
-            };
+                var esJuridico = string.Equals(tipoCliente, "JURIDICO", StringComparison.OrdinalIgnoreCase);
+                var esProductoPersona = string.Equals(tipoProducto, "PERSONA", StringComparison.OrdinalIgnoreCase);
 
-            return respuesta;
-        }
-        catch (Exception ex)
-        {
-            if (ex is ArgumentException)
-                throw;
-            _loggerEventGrid.Error(
-                "Error al cargar configuración de formulario",
-                ex,
-                new Dictionary<string, string>
+                var nombreArchivo = ObtenerNombreArchivoFormulario(tipo, esJuridico, esProductoPersona);
+                var jsonContent = await _lector.ObtenerContenidoAsync(
+                    RutaRelativa(nombreArchivo, "formularios"),
+                    codigo).ConfigureAwait(false);
+
+                var titulo = ObtenerTituloFormulario(tipo, esJuridico, esProductoPersona);
+                var configAdicional = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonContent, _jsonOptions)
+                    ?? new Dictionary<string, object>();
+
+                return new FormularioDinamicoConfigRespuesta
                 {
-                    { "Tipo", tipo },
-                    { ClaveLogTipoCliente, tipoCliente },
-                    { "TipoProducto", tipoProducto ?? "null" }
-                });
-            return new FormularioDinamicoConfigRespuesta
-            {
-                Tipo = tipo,
-                Titulo = string.Empty,
-                Campos = new List<CampoFormulario>(),
-                Validaciones = new Dictionary<string, string>(),
-                ConfiguracionAdicional = new Dictionary<string, object>()
-            };
-        }
+                    Tipo = tipo,
+                    Titulo = titulo,
+                    Campos = new List<CampoFormulario>(),
+                    Validaciones = new Dictionary<string, string>(),
+                    ConfiguracionAdicional = configAdicional
+                };
+            }).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -320,111 +297,64 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     public async Task<List<PlanDisponibleRespuesta>> ObtenerPlanesDisponiblesAsync(string tipoCliente)
     {
-        try
-        {
-            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa("planes-disponibles.json")).ConfigureAwait(false);
-            var datos = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent, _jsonOptions)
-                ?? throw new InvalidOperationException("No se pudo deserializar el archivo planes-disponibles.json");
-
-            // Normalizar el tipo de cliente
-            var tipoClienteNormalizado = tipoCliente.ToLowerInvariant() switch
+        return await EjecutarConLogAsync(
+            "Error al cargar planes disponibles para tipo cliente",
+            async () =>
             {
-                TipoClienteIndividual => TipoClienteIndividual,
-                "vip" => "vip",
-                TipoClienteEmpresas => TipoClienteEmpresas,
-                _ => TipoClienteIndividual
-            };
+                var datos = await ObtenerYDeserializarAsync<Dictionary<string, JsonElement>>(
+                    RutaRelativa("planes-disponibles.json"),
+                    "planes-disponibles.json").ConfigureAwait(false);
 
-            // Obtener los planes para el tipo de cliente específico
-            if (!datos.TryGetValue(tipoClienteNormalizado, out var planesElement))
-            {
-                throw new InvalidOperationException($"No se encontraron planes para el tipo de cliente: {tipoClienteNormalizado}");
-            }
+                var tipoClienteNormalizado = NormalizarTipoCliente(tipoCliente, incluirVip: true);
+                if (!datos.TryGetValue(tipoClienteNormalizado, out var planesElement))
+                    throw new InvalidOperationException($"No se encontraron planes para el tipo de cliente: {tipoClienteNormalizado}");
 
-            // Deserializar la lista de planes del JSON
-            var planesJson = JsonSerializer.Deserialize<List<PlanDisponibleJson>>(planesElement.GetRawText(), _jsonOptions)
-                ?? throw new InvalidOperationException($"No se pudieron deserializar los planes para {tipoClienteNormalizado}");
+                var planesJson = JsonSerializer.Deserialize<List<PlanDisponibleJson>>(planesElement.GetRawText(), _jsonOptions)
+                    ?? throw new InvalidOperationException($"No se pudieron deserializar los planes para {tipoClienteNormalizado}");
 
-            // Mapear a la respuesta esperada
-            var planes = planesJson.Select(p => new PlanDisponibleRespuesta
-            {
-                IdPlan = Guid.TryParse(p.Id, out var guid) ? guid : Guid.NewGuid(),
-                Nombre = p.Nombre ?? string.Empty,
-                Descripcion = string.Empty,
-                Precio = p.Valor,
-                TipoPlan = p.FormaPago ?? string.Empty,
-                EstaActivo = true,
-                Caracteristicas = new List<string>()
-            }).ToList();
-
-            return planes;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al cargar planes disponibles para tipo cliente",
-                ex,
-                new Dictionary<string, string>
+                return planesJson.Select(p => new PlanDisponibleRespuesta
                 {
-                    { ClaveLogTipoCliente, tipoCliente }
-                });
-            throw;
-        }
+                    IdPlan = Guid.TryParse(p.Id, out var guid) ? guid : Guid.NewGuid(),
+                    Nombre = p.Nombre ?? string.Empty,
+                    Descripcion = string.Empty,
+                    Precio = p.Valor,
+                    TipoPlan = p.FormaPago ?? string.Empty,
+                    EstaActivo = true,
+                    Caracteristicas = new List<string>()
+                }).ToList();
+            }).ConfigureAwait(false);
     }
 
     private sealed record PlanDisponibleJson(string Id, string Nombre, string FormaPago, decimal Valor);
 
     public async Task<List<PlanHogarRespuesta>> ObtenerPlanesHogarAsync(string tipoCliente)
     {
-        try
-        {
-            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa("planes-hogar.json")).ConfigureAwait(false);
-            var datos = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent, _jsonOptions)
-                ?? throw new InvalidOperationException("No se pudo deserializar el archivo planes-hogar.json");
-
-            // Normalizar el tipo de cliente
-            var tipoClienteNormalizado = tipoCliente.ToLowerInvariant() switch
+        return await EjecutarConLogAsync(
+            "Error al cargar planes de hogar para tipo cliente",
+            async () =>
             {
-                TipoClienteIndividual => TipoClienteIndividual,
-                TipoClienteEmpresas => TipoClienteEmpresas,
-                _ => TipoClienteIndividual
-            };
+                var datos = await ObtenerYDeserializarAsync<Dictionary<string, JsonElement>>(
+                    RutaRelativa("planes-hogar.json"),
+                    "planes-hogar.json").ConfigureAwait(false);
 
-            // Obtener los planes para el tipo de cliente específico
-            if (!datos.TryGetValue(tipoClienteNormalizado, out var planesElement))
-            {
-                throw new InvalidOperationException($"No se encontraron planes de hogar para el tipo de cliente: {tipoClienteNormalizado}");
-            }
+                var tipoClienteNormalizado = NormalizarTipoCliente(tipoCliente, incluirVip: false);
+                if (!datos.TryGetValue(tipoClienteNormalizado, out var planesElement))
+                    throw new InvalidOperationException($"No se encontraron planes de hogar para el tipo de cliente: {tipoClienteNormalizado}");
 
-            // Deserializar la lista de planes del JSON
-            var planesJson = JsonSerializer.Deserialize<List<PlanHogarJson>>(planesElement.GetRawText(), _jsonOptions)
-                ?? throw new InvalidOperationException($"No se pudieron deserializar los planes de hogar para {tipoClienteNormalizado}");
+                var planesJson = JsonSerializer.Deserialize<List<PlanHogarJson>>(planesElement.GetRawText(), _jsonOptions)
+                    ?? throw new InvalidOperationException($"No se pudieron deserializar los planes de hogar para {tipoClienteNormalizado}");
 
-            // Mapear a la respuesta esperada
-            var planes = planesJson.Select(p => new PlanHogarRespuesta
-            {
-                IdPlan = Guid.TryParse(p.Id, out var guid) ? guid : Guid.NewGuid(),
-                Nombre = p.Nombre ?? string.Empty,
-                Descripcion = string.Empty,
-                Precio = p.ContenidoEstructura, // Usar el precio más alto como precio principal
-                NumeroPersonas = 0,
-                EstaActivo = true,
-                Coberturas = new List<string>()
-            }).ToList();
-
-            return planes;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al cargar planes de hogar para tipo cliente",
-                ex,
-                new Dictionary<string, string>
+                return planesJson.Select(p => new PlanHogarRespuesta
                 {
-                    { ClaveLogTipoCliente, tipoCliente }
-                });
-            throw;
-        }
+                    IdPlan = Guid.TryParse(p.Id, out var guid) ? guid : Guid.NewGuid(),
+                    Nombre = p.Nombre ?? string.Empty,
+                    Descripcion = string.Empty,
+                    Precio = p.ContenidoEstructura,
+                    NumeroPersonas = 0,
+                    EstaActivo = true,
+                    Coberturas = new List<string>()
+                }).ToList();
+            }).ConfigureAwait(false);
     }
 
     private sealed record PlanHogarJson(string Id, string Nombre, decimal ContenidoEstructura);
