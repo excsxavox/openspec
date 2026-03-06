@@ -151,7 +151,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_SinClientes_DeberiaRetornarListaVacia()
     {
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
@@ -178,7 +178,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConClientesSinInterviniente_DeberiaFiltrarlos()
     {
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         var idInterviniente = Guid.NewGuid();
         var clienteSinInterviniente = CrearCliente(Guid.NewGuid(), idInterviniente, interviniente: null);
 
@@ -214,7 +214,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConPaginacion_DeberiaUsarPaginacion()
     {
-        var request = new ConsultarClientesListadoRequest { Pagina = 2, TamanoPagina = 5 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 2, TamanoPagina = 5 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
@@ -247,7 +247,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_SinPaginacion_DeberiaUsarTodos()
     {
-        var request = new ConsultarClientesListadoRequest();
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test" };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarTodosConIntervinienteAsync(
@@ -348,16 +348,16 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
 
         var request = new ConsultarClientesListadoRequest
         {
+            Busqueda = "test",
             Pagina = 1,
             TamanoPagina = 10,
             IdSponsor = idSponsorBuscado
         };
 
-        // Ruta paginada por IDs (IdSponsor sin búsqueda): usa método paginado y ObtenerPorIdsConIntervinienteAsync
-        _mockVentaRepositorio
-            .Setup(r => r.ObtenerIdsClientesUnicosVentasCompletadasPaginadoAsync(
-                idSponsorBuscado,
-                It.IsAny<IEnumerable<string>>(),
+        // Con IdSponsor: ConsultarIdsClientesParaListadoDesdeIntervinientesAsync + ObtenerPorIdsConIntervinienteAsync
+        _mockClienteRepositorio
+            .Setup(r => r.ConsultarIdsClientesParaListadoDesdeIntervinientesAsync(
+                It.IsAny<ConsultarClientesFiltros>(),
                 1,
                 10,
                 It.IsAny<CancellationToken>()))
@@ -405,7 +405,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConExcepcion_DeberiaRegistrarErrorYRelanzar()
     {
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
@@ -440,7 +440,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "1234567890", "Pedro", "Gómez");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
@@ -480,7 +480,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             razonSocial: "Empresa ABC S.A.");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
@@ -515,7 +515,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "1234567890", "Carlos", "López");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
@@ -554,7 +554,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "1234567890", "Juan", "Test");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -575,7 +575,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             razonSocial: "Empresa Test");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -595,7 +595,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "PASAPORTE", "AB123456", "María", "García");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -619,7 +619,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "1234567890", "Juan", "Pérez");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -640,7 +640,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             razonSocial: "Acme Corp");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -664,7 +664,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "1234567890", "Ana", "Torres");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
@@ -699,7 +699,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "1234567890", "Luis", "Moreno");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
@@ -734,7 +734,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "1234567890", "Pedro", "Ruiz");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
@@ -774,7 +774,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, tipoIdentificadorSinRolGuid, "1234567890", "Usuario", "SinRol");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
@@ -813,7 +813,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "", "123456", "Rosa", "Vega");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -833,7 +833,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "OTRO_TIPO", "XYZ999", "Marta", "Flores");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -853,7 +853,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CI", "1234567890", "Diego", "Soto");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -873,7 +873,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "PAS", "AB123456", "Sofía", "Luna");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -897,7 +897,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "0000000000", null, null);
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -917,7 +917,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "1111111111", "Fernando", null);
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -938,7 +938,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             razonSocial: "Microsoft");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -962,7 +962,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "0000000001", null, null);
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -982,7 +982,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Guid.NewGuid(), idCompania, "CEDULA", "2222222222", null, "Gómez");
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
         ConfigurarMocksParaClienteUnico(cliente);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -1007,7 +1007,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var intervinienteContratante = CrearInterviniente(Guid.NewGuid(), idCompania, "CEDULA", "2222222222", "Contratante", "Dos");
         var clienteContratante = CrearCliente(Guid.NewGuid(), intervinienteContratante.IdIntervinientes, intervinienteContratante);
 
-        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+        var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
@@ -1043,7 +1043,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
 
         ConfigurarMocksConVentas(cliente, new List<VentaRolMinimo> { new(cliente.IdClientes, idCompania, true, false) });
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 });
 
         Assert.Single(resultado.Clientes);
         Assert.Equal("Titular", resultado.Clientes[0].Rol);
@@ -1066,7 +1066,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         ConfigurarMocksParaClienteConCatalogo(cliente,
             new CatalogoCompleto { Codigo = "ciudades", Variables = new List<CatalogoVariable>() });
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 });
 
         Assert.Equal(string.Empty, resultado.Clientes[0].Ubicacion);
     }
@@ -1096,7 +1096,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
             .ReturnsAsync((CatalogoCompleto?)null);
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 });
 
         Assert.Single(resultado.Clientes);
         Assert.Equal(string.Empty, resultado.Clientes[0].Ubicacion);
@@ -1120,7 +1120,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             { new() { CodigoVariable = "INACTIVA", IdCatalogoDetalles = idCiudad, Descripcion = "Ciudad Inactiva", EstaActiva = false } }
         });
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 });
 
         Assert.Equal(string.Empty, resultado.Clientes[0].Ubicacion);
     }
@@ -1172,7 +1172,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             .Setup(r => r.ConsultarConIntervinienteAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 });
 
         Assert.Empty(resultado.Clientes);
     }
@@ -1191,7 +1191,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
         ConfigurarMocksParaClienteUnico(cliente);
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 });
 
         Assert.Equal(cliente.IdClientes.ToString(), resultado.Clientes[0].Id);
     }
@@ -1206,7 +1206,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
         ConfigurarMocksParaClienteUnico(cliente);
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 });
 
         Assert.Equal(string.Empty, resultado.Clientes[0].Identificador);
     }
@@ -1221,7 +1221,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
         ConfigurarMocksParaClienteUnico(cliente);
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 });
 
         Assert.Equal("LOJA", resultado.Clientes[0].IdUbicacion);
     }
@@ -1236,7 +1236,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
         ConfigurarMocksParaClienteUnico(cliente);
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 });
 
         Assert.Equal(string.Empty, resultado.Clientes[0].IdUbicacion);
     }
@@ -1252,7 +1252,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
         ConfigurarMocksParaClienteUnico(cliente);
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 });
 
         Assert.Equal($"Sponsor {idCompania.ToString()[..8]}", resultado.Clientes[0].NombreSponsor);
     }
@@ -1268,7 +1268,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
         ConfigurarMocksParaClienteUnico(cliente);
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 });
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 });
 
         Assert.Equal("ABGDE", resultado.Clientes[0].Iniciales);
     }
@@ -1300,7 +1300,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 new(cliente2.IdClientes, idCompania, true, false)
             });
 
-        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest());
+        var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test" });
 
         Assert.Equal(2, resultado.Clientes.Count);
         Assert.Null(resultado.Pagina);
