@@ -222,7 +222,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
             return new List<string>();
 
         var estadosCodigos = estadoContratos.Where(er => idEstadoContrato.Any(ec => ec == er.IdCatalogoDetallePadre))
-            .Select(fes=> fes.IdCatalogoDetallePadre?.ToString()??string.Empty)
+            .Select(fes=> fes.IdCatalogoDetalles.ToString())
             .ToList();
         return estadosCodigos;
     }
