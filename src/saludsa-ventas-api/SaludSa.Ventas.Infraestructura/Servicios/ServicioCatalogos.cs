@@ -192,6 +192,34 @@ public class ServicioCatalogos : IServicioCatalogos
         }
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<DetalleEstadoContratoConPadre>> ObtenerDetallesEstadosContratoConPadreAsync(string codigo,
+        CancellationToken cancellationToken = default)
+    {
+        var respuesta = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
+            codigo,
+            idEmpresa: null,
+            cancellationToken);
+
+        if (!respuesta.Exito || string.IsNullOrEmpty(respuesta.DatosJson))
+            return Array.Empty<DetalleEstadoContratoConPadre>();
+
+        var datos = DeserializarCatalogoCompleto(codigo, respuesta.DatosJson);
+        if (datos?.Detalles == null || datos.Detalles.Count == 0)
+            return Array.Empty<DetalleEstadoContratoConPadre>();
+
+        return datos.Detalles
+            .Where(d => d != null && d.Activo)
+            .Select(d => new DetalleEstadoContratoConPadre
+            {
+                IdCatalogoDetalles = d!.IdCatalogoDetalles,
+                Codigo = string.IsNullOrWhiteSpace(d.Codigo) ? null : d.Codigo.Trim(),
+                Valor = string.IsNullOrWhiteSpace(d.Valor) ? null : d.Valor.Trim(),
+                IdCatalogoDetallePadre = d.IdCatalogoDetallePadre
+            })
+            .ToList();
+    }
+
     /// <summary>
     /// Normaliza y filtra los códigos buscados eliminando vacíos y duplicados.
     /// </summary>
