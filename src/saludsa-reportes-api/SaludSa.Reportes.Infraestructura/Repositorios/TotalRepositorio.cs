@@ -879,7 +879,7 @@ public class TotalRepositorio : ITotalRepositorio
     private static List<ReporteTotalItemDto> DeduplicarPorIdClientePlanProducto(List<ReporteTotalItemDto> datos)
     {
         if (datos == null || datos.Count == 0)
-            return datos;
+            return new List<ReporteTotalItemDto>();
         return datos.DistinctBy(d => d.IdClientePlanProducto).ToList();
     }
 

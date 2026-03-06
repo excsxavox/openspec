@@ -18,7 +18,6 @@ public class ServicioCatalogos : IServicioCatalogos
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogSponsorId = "SponsorId";
     private const string CodigoCatalogoEstadosContrato = "ESTADOS_CONTRATO";
-    private const string CodigoCatalogoEstadosContratoResumido = "ESTADOS_CONTRATO_RESUMIDO";
     
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
