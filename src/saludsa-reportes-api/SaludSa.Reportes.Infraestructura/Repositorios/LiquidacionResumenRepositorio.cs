@@ -19,6 +19,19 @@ public class LiquidacionResumenRepositorio : ILiquidacionResumenRepositorio
     private const string TipoPagoRecurrente = "PAGO_RECURRENTE";
     private const string TipoPagoNoCobrado = "NO_COBRADO";
 
+    /// <summary>
+    /// Resultado agrupado de pagos mensuales para el join (reduce complejidad cognitiva del método principal).
+    /// </summary>
+    private sealed class PagosAgrupadosResult
+    {
+        public string? FechaAnioMes { get; init; }
+        public short? IdSponsor { get; init; }
+        public int? IdPlanProducto { get; init; }
+        public long PrimerosPagos { get; init; }
+        public long PagosRecurrentes { get; init; }
+        public long NoCobrados { get; init; }
+    }
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -91,31 +104,21 @@ public class LiquidacionResumenRepositorio : ILiquidacionResumenRepositorio
 
     private static IQueryable<ReporteLiquidacionResumenItemDto> ConstruirQueryResumen(ReportesDbContext context, string fechaAnioMes)
     {
-        var pagosAgrupados = context.LiquidacionPagosMensuales
+        var pagosAgrupados = ObtenerPagosAgrupadosPorClave(context, fechaAnioMes);
+        var cabeceraFiltrada = context.LiquidacionCabeceraResumen
             .AsNoTracking()
-            .Where(p => p.FechaAnioMes == fechaAnioMes)
-            .GroupBy(p => new { p.FechaAnioMes, p.IdSponsor, p.IdPlanProducto })
-            .Select(g => new
-            {
-                g.Key.FechaAnioMes,
-                g.Key.IdSponsor,
-                g.Key.IdPlanProducto,
-                PrimerosPagos = g.Sum(x => x.TipoPago == TipoPagoPrimerPago ? (x.Cantidad ?? 0) : 0),
-                PagosRecurrentes = g.Sum(x => x.TipoPago == TipoPagoRecurrente ? (x.Cantidad ?? 0) : 0),
-                NoCobrados = g.Sum(x => x.TipoPago == TipoPagoNoCobrado ? (x.Cantidad ?? 0) : 0)
-            });
+            .Where(c => c.FechaAnioMes == fechaAnioMes);
+        var totalesFiltrados = context.LiquidacionTotalesDevoluciones
+            .AsNoTracking()
+            .Where(t => t.FechaAnioMes == fechaAnioMes);
 
-        var query = from c in context.LiquidacionCabeceraResumen
-                .AsNoTracking()
-                .Where(c => c.FechaAnioMes == fechaAnioMes)
+        var query = from c in cabeceraFiltrada
             join p in pagosAgrupados
                 on new { c.FechaAnioMes, c.IdSponsor, c.IdPlanProducto }
                 equals new { p.FechaAnioMes, p.IdSponsor, p.IdPlanProducto }
                 into pJoin
             from p in pJoin.DefaultIfEmpty()
-            join t in context.LiquidacionTotalesDevoluciones
-                .AsNoTracking()
-                .Where(t => t.FechaAnioMes == fechaAnioMes)
+            join t in totalesFiltrados
                 on new { c.FechaAnioMes, c.IdSponsor, c.IdPlanProducto }
                 equals new { t.FechaAnioMes, t.IdSponsor, t.IdPlanProducto }
                 into tJoin
@@ -125,11 +128,11 @@ public class LiquidacionResumenRepositorio : ILiquidacionResumenRepositorio
                 FechaAnioMes = c.FechaAnioMes,
                 Sponsor = c.Sponsor,
                 Producto = c.Producto,
-                PlanesVendido = c.PlanesVendido.HasValue ? (decimal?)c.PlanesVendido.Value : null,
-                CobrosRealizados = c.CobrosRealizados.HasValue ? (decimal?)c.CobrosRealizados.Value : null,
-                PrimerosPagos = p.FechaAnioMes != null ? (decimal?)p.PrimerosPagos : null,
-                PagosRecurrentes = p.FechaAnioMes != null ? (decimal?)p.PagosRecurrentes : null,
-                NoCobrados = p.FechaAnioMes != null ? (decimal?)p.NoCobrados : null,
+                PlanesVendido = (decimal?)c.PlanesVendido,
+                CobrosRealizados = (decimal?)c.CobrosRealizados,
+                PrimerosPagos = p != null ? (decimal?)p.PrimerosPagos : null,
+                PagosRecurrentes = p != null ? (decimal?)p.PagosRecurrentes : null,
+                NoCobrados = p != null ? (decimal?)p.NoCobrados : null,
                 TotalSd = t != null ? t.TotalSd : null,
                 Devoluciones = t != null ? t.Devoluciones : null,
                 TotalVentas = t != null ? t.TotalVentas : null,
@@ -139,5 +142,22 @@ public class LiquidacionResumenRepositorio : ILiquidacionResumenRepositorio
             };
 
         return query;
+    }
+
+    private static IQueryable<PagosAgrupadosResult> ObtenerPagosAgrupadosPorClave(ReportesDbContext context, string fechaAnioMes)
+    {
+        return context.LiquidacionPagosMensuales
+            .AsNoTracking()
+            .Where(p => p.FechaAnioMes == fechaAnioMes)
+            .GroupBy(p => new { p.FechaAnioMes, p.IdSponsor, p.IdPlanProducto })
+            .Select(g => new PagosAgrupadosResult
+            {
+                FechaAnioMes = g.Key.FechaAnioMes,
+                IdSponsor = g.Key.IdSponsor,
+                IdPlanProducto = g.Key.IdPlanProducto,
+                PrimerosPagos = g.Sum(x => x.TipoPago == TipoPagoPrimerPago ? (x.Cantidad ?? 0) : 0),
+                PagosRecurrentes = g.Sum(x => x.TipoPago == TipoPagoRecurrente ? (x.Cantidad ?? 0) : 0),
+                NoCobrados = g.Sum(x => x.TipoPago == TipoPagoNoCobrado ? (x.Cantidad ?? 0) : 0)
+            });
     }
 }
