@@ -252,7 +252,7 @@ public class ClienteRepositorio : IClienteRepositorio
     /// <summary>
     /// Obtiene el total de registros de la query, con o sin Include de Interviniente según el flujo.
     /// </summary>
-    private async Task<int> ObtenerTotalRegistrosConIntervinienteAsync(
+    private static async Task<int> ObtenerTotalRegistrosConIntervinienteAsync(
         IQueryable<Entidades.Cliente> queryBase,
         bool necesitaJoin,
         CancellationToken cancellationToken)
@@ -563,12 +563,12 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         return query.Where((Entidades.Interviniente i) =>
             (i.NumeroIdentificacion != null && i.NumeroIdentificacion.ToLower().Contains(textoLower))
-            || _contexto.Clientes.Any((Entidades.Cliente c) =>
+            || _contexto.Clientes.Any<Entidades.Cliente>((Entidades.Cliente c) =>
                 c.IdIntervinientes == i.IdIntervinientes
                 && c.Activo
-                && _contexto.Ventas.Any((Venta v) =>
+                && _contexto.Ventas.Any<Venta>((Venta v) =>
                     (v.IdClienteTipoTitular == c.IdClientes || v.IdClienteTipoContratante == c.IdClientes)
-                    && _contexto.Documentos.Any((Documento d) =>
+                    && _contexto.Documentos.Any<Documento>((Documento d) =>
                         d.IdVentas == v.IdVentas
                         && d.NumeroCertificado != null
                         && d.NumeroCertificado.ToLower().Contains(textoLower)))));

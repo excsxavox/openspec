@@ -79,7 +79,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             ? await ObtenerDireccionAseguradaConPartesAsync(venta.IdVentas, cancellationToken)
             : null;
 
-        await GuardarIdContratoAffinitySiAplicaAsync(request.IdVentas, resultadoRegistro.IdContratoAffinity, cancellationToken);
+        await GuardarIdContratoAffinitySiAplicaAsync(request.IdVentas, resultadoRegistro.IdContratoAffinity, resultadoRegistro.IdEstadoAffinity, cancellationToken);
 
         var nombrePlan = ValidarYObtenerNombrePlan(plan.NombrePlanDesdeCatalogo, venta.IdVentas);
         var datosRegistroPlan = new DatosRegistroPlanCertificado(
@@ -359,7 +359,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     /// Ejecuta el registro en Affinity (persona o bienes) y retorna los identificadores generados.
     /// </summary>
     /// <param name="hasDigitalAcceptance">true = venta digital (has_digital_acceptance en Affinity), false = venta en oficina.</param>
-    private async Task<(string? NumeroCertificado, long? IdContratoAffinity)> RegistrarEnAffinityAsync(
+    private async Task<(string? NumeroCertificado, long? IdContratoAffinity, int? IdEstadoAffinity)> RegistrarEnAffinityAsync(
         bool esPersona,
         Venta venta,
         DatosRegistroAffinity datosRegistro,
@@ -370,26 +370,46 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Guarda el id de contrato en la venta cuando está presente
+    /// Guarda el id de contrato y el id de estado Affinity (contract_status_id) en la venta cuando están presentes.
     /// </summary>
     private async Task GuardarIdContratoAffinitySiAplicaAsync(
         Guid idVentas,
         long? idContratoAffinity,
+        int? idEstadoAffinity,
         CancellationToken cancellationToken)
     {
-        if (!idContratoAffinity.HasValue)
+        Console.WriteLine($"[EstadoAffinity] GuardarIdContratoAffinitySiAplicaAsync: IdVentas={idVentas}, idContratoAffinity={idContratoAffinity}, idEstadoAffinity={idEstadoAffinity}");
+
+        if (!idContratoAffinity.HasValue && !idEstadoAffinity.HasValue)
         {
+            Console.WriteLine("[EstadoAffinity] No hay IdContratoAffinity ni idEstadoAffinity, no se actualiza la venta.");
             return;
         }
 
         var venta = await _repositorios.VentaRepositorio.ObtenerPorIdConTrackingAsync(idVentas, cancellationToken);
         if (venta == null || !venta.Activo)
         {
+            Console.WriteLine($"[EstadoAffinity] Venta no encontrada o inactiva IdVentas={idVentas}, no se actualiza.");
             return;
         }
 
-        venta.IdContratoAffinity = idContratoAffinity.Value;
+        if (idContratoAffinity.HasValue)
+        {
+            venta.IdContratoAffinity = idContratoAffinity.Value;
+        }
+
+        if (idEstadoAffinity.HasValue)
+        {
+            venta.EstadoAffinity = idEstadoAffinity.Value.ToString();
+            Console.WriteLine($"[EstadoAffinity] Se guardará EstadoAffinity=\"{venta.EstadoAffinity}\" para IdVentas={idVentas}");
+        }
+        else
+        {
+            Console.WriteLine($"[EstadoAffinity] idEstadoAffinity es null: la API no devolvió contract_status_id; EstadoAffinity no se actualiza para IdVentas={idVentas}");
+        }
+
         await _repositorios.VentaRepositorio.ActualizarAsync(venta, cancellationToken);
+        Console.WriteLine($"[EstadoAffinity] Venta actualizada en BD: IdContratoAffinity={venta.IdContratoAffinity}, EstadoAffinity=\"{venta.EstadoAffinity}\"");
     }
 
     /// <summary>

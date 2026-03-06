@@ -35,7 +35,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
-    public async Task<(string? numeroCertificado, long? idContratoAffinity)> RegistrarEnAffinitySegunTipoAsync(
+    public async Task<(string? numeroCertificado, long? idContratoAffinity, int? idEstadoAffinity)> RegistrarEnAffinitySegunTipoAsync(
         bool esPersona,
         Venta venta,
         DatosRegistroAffinity datosRegistro,
@@ -66,7 +66,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         }
     }
 
-    public async Task<(string? NumeroCertificado, long? ContractId)> RegistrarPersonaEnAffinityAsync(
+    public async Task<(string? NumeroCertificado, long? ContractId, int? IdEstadoAffinity)> RegistrarPersonaEnAffinityAsync(
         Venta venta,
         DatosCliente datosTitular,
         Interviniente? intervinienteFacturacion,
@@ -137,10 +137,10 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 AceptacionDigital: aceptacionDigital);
             var registrarPersonaRequest = _dependencias.ConstruccionRequestServicio.ConstruirRequestRegistrarPersona(datosRequest);
             
-            (string? numeroCertificado, long? contractId) = await EnviarRegistroPersonaAsync(
+            (string? numeroCertificado, long? contractId, int? idEstadoAffinity) = await EnviarRegistroPersonaAsync(
                 registrarPersonaRequest, cancellationToken);
-            
-            return (numeroCertificado, contractId);
+
+            return (numeroCertificado, contractId, idEstadoAffinity);
         }
         catch (Exception ex)
         {
@@ -149,7 +149,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         }
     }
 
-    public async Task<(string? NumeroCertificado, long? ContratoId)> RegistrarBienesEnAffinityAsync(
+    public async Task<(string? NumeroCertificado, long? ContratoId, int? IdEstadoAffinity)> RegistrarBienesEnAffinityAsync(
         Venta venta,
         DatosCliente datosTitular,
         Interviniente? intervinienteFacturacion,
@@ -256,15 +256,16 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
     }
 
 
-    private async Task<(string? numeroCertificado, long? contractId)> EnviarRegistroPersonaAsync(
+    private async Task<(string? numeroCertificado, long? contractId, int? contractStatusId)> EnviarRegistroPersonaAsync(
         object registrarPersonaRequest,
         CancellationToken cancellationToken)
     {
-        return await EnviarRegistroAffinityAsync(
+        var (numeroCertificado, contractId, contractStatusId) = await EnviarRegistroAffinityAsync(
             registrarPersonaRequest,
             async (jsonBody, ct) => await _dependencias.CatalogosGrpcClient.RegistrarPersonaAsync(jsonBody, ct),
             "persona",
             cancellationToken);
+        return (numeroCertificado, contractId, contractStatusId);
     }
 
     private async Task<Inmueble> ObtenerInmuebleDeVentaAsync(
@@ -342,21 +343,21 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
 
 
 
-    private async Task<(string? numeroCertificado, long? contratoId)> EnviarRegistroPropiedadAsync(
+    private async Task<(string? numeroCertificado, long? contratoId, int? idEstadoAffinity)> EnviarRegistroPropiedadAsync(
         object registrarPropiedadRequest,
         CancellationToken cancellationToken)
     {
-        var (numeroCertificado, contractId) = await EnviarRegistroAffinityAsync(
+        var (numeroCertificado, contractId, contractStatusId) = await EnviarRegistroAffinityAsync(
             registrarPropiedadRequest,
             async (json, ct) => await _dependencias.CatalogosGrpcClient.RegistrarPropiedadAsync(json, ct),
             "propiedad",
             cancellationToken);
-        
-        return (numeroCertificado, contractId);
+
+        return (numeroCertificado, contractId, contractStatusId);
     }
 
 
-    private async Task<(string? numeroCertificado, long? contractId)> EnviarRegistroAffinityAsync(
+    private async Task<(string? numeroCertificado, long? contractId, int? contractStatusId)> EnviarRegistroAffinityAsync(
         object request,
         Func<string, CancellationToken, Task<CatalogoRespuestaDto>> llamadaGrpc,
         string tipoRegistro,
@@ -366,6 +367,10 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         {
             var jsonBody = JsonSerializer.Serialize(request);
 
+            // Log consola: payload que enviamos a Catálogos → POST /api/sales/person (para probar en Swagger)
+            Console.WriteLine($"[Affinity] Request registro {tipoRegistro} (POST sales/person):");
+            Console.WriteLine(jsonBody);
+
             var respuestaGrpc = await llamadaGrpc(jsonBody, cancellationToken);
 
             if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
@@ -374,9 +379,16 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                     $"Error al registrar {tipoRegistro} en Affinity: {respuestaGrpc.Mensaje}");
             }
 
-            var respuesta = JsonSerializer.Deserialize<JsonElement>(respuestaGrpc.DatosJson);
+            // Log consola: respuesta JSON que devuelve Catálogos/Affinity (primeros 500 chars para ver si trae contract_status_id)
+            var jsonPreview = respuestaGrpc.DatosJson.Length > 500 ? respuestaGrpc.DatosJson[..500] + "..." : respuestaGrpc.DatosJson;
+            Console.WriteLine($"[Affinity] Respuesta gRPC registro {tipoRegistro}: DatosJson (preview)={jsonPreview}");
 
-            return RespuestaAffinityHelper.ExtraerDatosRespuesta(respuesta);
+            var respuesta = JsonSerializer.Deserialize<JsonElement>(respuestaGrpc.DatosJson);
+            var (numeroCertificado, contractId, contractStatusId) = RespuestaAffinityHelper.ExtraerDatosRespuesta(respuesta);
+
+            Console.WriteLine($"[Affinity] Tras extraer: NumeroCertificado={numeroCertificado}, ContractId={contractId}, ContractStatusId={contractStatusId}");
+
+            return (numeroCertificado, contractId, contractStatusId);
         }
         catch (Exception ex)
         {
