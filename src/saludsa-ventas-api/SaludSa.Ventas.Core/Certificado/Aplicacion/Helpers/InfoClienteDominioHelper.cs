@@ -19,6 +19,21 @@ public static class InfoClienteDominioHelper
         List<Contacto> contactos,
         List<ClienteDireccion> direcciones)
     {
+        var contactosInfo = contactos.Count > 0
+            ? ConstruirContactosInfo(contactos)
+            : ConstruirContactosInfoDesdeIntervinienteYCliente(interviniente, cliente);
+        return ConstruirInfoClienteDominio(interviniente, cliente, contactosInfo, direcciones);
+    }
+
+    /// <summary>
+    /// Construye InfoClienteDominio con lista de contactos ya resuelta (tabla Contactos o fallback Interviniente/Cliente).
+    /// </summary>
+    public static InfoClienteDominio ConstruirInfoClienteDominio(
+        Interviniente interviniente,
+        ClienteEntidad cliente,
+        List<ContactoInfoDominio> contactosInfo,
+        List<ClienteDireccion> direcciones)
+    {
         var direccionDomicilio = ObtenerDireccionPorTipo(direcciones, "RESIDENCIA", "DOMICILIO");
         var direccionLaboral = ObtenerDireccionPorTipo(direcciones, "TRABAJO", "LABORAL");
 
@@ -41,10 +56,63 @@ public static class InfoClienteDominioHelper
             IdCatCiudadResidencia = cliente.IdCatCiudadResidencia ?? string.Empty,
             IdCatProvinciaTrabajo = cliente.IdCatProvinciaTrabajo,
             IdCatCiudadTrabajo = cliente.IdCatCiudadTrabajo,
-            Contactos = ConstruirContactosInfo(contactos),
+            Contactos = contactosInfo,
             DireccionDomicilio = ConstruirDireccionDominio(direccionDomicilio),
             DireccionLaboral = ConstruirDireccionDominio(direccionLaboral)
         };
+    }
+
+    /// <summary>
+    /// Construye contactos de fallback desde Interviniente (Telefono, Celular) y Cliente (TelefonoTrabajo).
+    /// Se usa cuando la tabla Contactos no tiene registros para el cliente; los valores son solo número (no JSON).
+    /// </summary>
+    public static List<ContactoInfoDominio> ConstruirContactosInfoDesdeIntervinienteYCliente(
+        Interviniente interviniente,
+        ClienteEntidad cliente)
+    {
+        var lista = new List<ContactoInfoDominio>();
+        const string tipoTitular = "titular";
+        var idFallbackTelefono = new Guid("00000000-0000-0000-0000-000000000001");
+        var idFallbackCelular = new Guid("00000000-0000-0000-0000-000000000002");
+        var idFallbackTrabajo = new Guid("00000000-0000-0000-0000-000000000003");
+
+        if (!string.IsNullOrWhiteSpace(interviniente.Telefono))
+        {
+            lista.Add(new ContactoInfoDominio
+            {
+                IdContacto = idFallbackTelefono,
+                IdCatTipoContacto = tipoTitular,
+                Telefono = interviniente.Telefono.Trim(),
+                Telefono2 = null,
+                Telefono3 = null
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(interviniente.Celular))
+        {
+            lista.Add(new ContactoInfoDominio
+            {
+                IdContacto = idFallbackCelular,
+                IdCatTipoContacto = tipoTitular,
+                Telefono = interviniente.Celular.Trim(),
+                Telefono2 = null,
+                Telefono3 = null
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(cliente.TelefonoTrabajo))
+        {
+            lista.Add(new ContactoInfoDominio
+            {
+                IdContacto = idFallbackTrabajo,
+                IdCatTipoContacto = tipoTitular,
+                Telefono = cliente.TelefonoTrabajo.Trim(),
+                Telefono2 = null,
+                Telefono3 = null
+            });
+        }
+
+        return lista;
     }
 
     /// <summary>

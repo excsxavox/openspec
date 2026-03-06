@@ -9,44 +9,55 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public static class InfoClienteContactoMapeoHelper
 {
     /// <summary>
-    /// Mapea datos de contacto del dominio a DTO.
+    /// Mapea datos de contacto del dominio a DTO. El tipo de contacto se expone según el rol del cliente: "titular" o "contratante".
+    /// Cuando titular y contratante son la misma persona se usa "titular"; cuando son distintos, rol indica si los datos son del titular o del contratante.
     /// </summary>
-    public static DatosContactoDto MapearDatosContacto(InfoClienteDominio info)
+    /// <param name="info">Información del cliente con contactos.</param>
+    /// <param name="mapaTiposContacto">No se usa; se mantiene por compatibilidad de firma.</param>
+    /// <param name="rol">Rol del cliente: "Contratante" → tipoContacto "contratante"; en caso contrario "titular".</param>
+    public static DatosContactoDto MapearDatosContacto(
+        InfoClienteDominio info,
+        IReadOnlyDictionary<string, string>? mapaTiposContacto = null,
+        string? rol = null)
     {
+        var tipoContactoFicha = ResolverTipoContactoDesdeRol(rol);
         var contactos = new List<ContactoInfoDto>();
 
         foreach (var contacto in info.Contactos)
         {
             if (!string.IsNullOrWhiteSpace(contacto.Telefono))
             {
+                var tipoTel = DeterminarTipoTelefono(contacto.Telefono);
                 contactos.Add(new ContactoInfoDto
                 {
                     Id = contacto.IdContacto.ToString(),
-                    TipoContacto = MapearTipoContacto(contacto.IdCatTipoContacto),
-                    TipoTelefono = DeterminarTipoTelefono(contacto.Telefono),
-                    Numero = FormatearTelefono(contacto.Telefono)
+                    TipoContacto = tipoContactoFicha,
+                    TipoTelefono = tipoTel,
+                    Numero = FormatearTelefono(contacto.Telefono, tipoTel)
                 });
             }
 
             if (!string.IsNullOrWhiteSpace(contacto.Telefono2))
             {
+                var tipoTel = DeterminarTipoTelefono(contacto.Telefono2);
                 contactos.Add(new ContactoInfoDto
                 {
                     Id = $"{contacto.IdContacto}-2",
-                    TipoContacto = MapearTipoContacto(contacto.IdCatTipoContacto),
-                    TipoTelefono = DeterminarTipoTelefono(contacto.Telefono2),
-                    Numero = FormatearTelefono(contacto.Telefono2)
+                    TipoContacto = tipoContactoFicha,
+                    TipoTelefono = tipoTel,
+                    Numero = FormatearTelefono(contacto.Telefono2, tipoTel)
                 });
             }
 
             if (!string.IsNullOrWhiteSpace(contacto.Telefono3))
             {
+                var tipoTel = DeterminarTipoTelefono(contacto.Telefono3);
                 contactos.Add(new ContactoInfoDto
                 {
                     Id = $"{contacto.IdContacto}-3",
-                    TipoContacto = MapearTipoContacto(contacto.IdCatTipoContacto),
-                    TipoTelefono = DeterminarTipoTelefono(contacto.Telefono3),
-                    Numero = FormatearTelefono(contacto.Telefono3)
+                    TipoContacto = tipoContactoFicha,
+                    TipoTelefono = tipoTel,
+                    Numero = FormatearTelefono(contacto.Telefono3, tipoTel)
                 });
             }
         }
@@ -58,7 +69,75 @@ public static class InfoClienteContactoMapeoHelper
     }
 
     /// <summary>
-    /// Mapea el código del catálogo de tipo de contacto a texto legible.
+    /// Mapea una lista de contactos de dominio a DTOs con un tipo de contacto fijo (ej. "titular" o "contratante").
+    /// Se usa cuando titular y contratante son distintos y se combinan los contactos de ambos en una sola lista.
+    /// </summary>
+    /// <param name="contactosInfo">Lista de contactos del dominio (desde tabla Contactos o fallback Interviniente/Cliente).</param>
+    /// <param name="tipoContacto">Tipo de contacto a asignar a todos los ítems: "titular" o "contratante".</param>
+    /// <returns>Lista de DTOs de contacto con el tipo indicado.</returns>
+    public static List<ContactoInfoDto> MapearContactosConTipo(
+        IReadOnlyList<ContactoInfoDominio> contactosInfo,
+        string tipoContacto)
+    {
+        var contactos = new List<ContactoInfoDto>();
+
+        foreach (var contacto in contactosInfo)
+        {
+            if (!string.IsNullOrWhiteSpace(contacto.Telefono))
+            {
+                var tipoTel = DeterminarTipoTelefono(contacto.Telefono);
+                contactos.Add(new ContactoInfoDto
+                {
+                    Id = contacto.IdContacto.ToString(),
+                    TipoContacto = tipoContacto,
+                    TipoTelefono = tipoTel,
+                    Numero = FormatearTelefono(contacto.Telefono, tipoTel)
+                });
+            }
+
+            if (!string.IsNullOrWhiteSpace(contacto.Telefono2))
+            {
+                var tipoTel = DeterminarTipoTelefono(contacto.Telefono2);
+                contactos.Add(new ContactoInfoDto
+                {
+                    Id = $"{contacto.IdContacto}-2",
+                    TipoContacto = tipoContacto,
+                    TipoTelefono = tipoTel,
+                    Numero = FormatearTelefono(contacto.Telefono2, tipoTel)
+                });
+            }
+
+            if (!string.IsNullOrWhiteSpace(contacto.Telefono3))
+            {
+                var tipoTel = DeterminarTipoTelefono(contacto.Telefono3);
+                contactos.Add(new ContactoInfoDto
+                {
+                    Id = $"{contacto.IdContacto}-3",
+                    TipoContacto = tipoContacto,
+                    TipoTelefono = tipoTel,
+                    Numero = FormatearTelefono(contacto.Telefono3, tipoTel)
+                });
+            }
+        }
+
+        return contactos;
+    }
+
+    /// <summary>
+    /// Resuelve el tipo de contacto para la ficha según el rol: "Contratante" → "contratante"; en caso contrario "titular".
+    /// </summary>
+    public static string ResolverTipoContactoDesdeRol(string? rol)
+    {
+        if (string.IsNullOrWhiteSpace(rol))
+        {
+            return "titular";
+        }
+
+        return rol.Trim().Equals("Contratante", StringComparison.OrdinalIgnoreCase) ? "contratante" : "titular";
+    }
+
+    /// <summary>
+    /// Mapea el código del catálogo de tipo de contacto a texto legible (usado en otros flujos; en ficha-cliente/info no se usa, siempre se envía "titular").
     /// </summary>
     public static string MapearTipoContacto(string idCatTipoContacto)
     {
@@ -83,12 +162,13 @@ public static class InfoClienteContactoMapeoHelper
 
     /// <summary>
     /// Determina el tipo de teléfono basándose en el número (códigos de área Ecuador).
+    /// Celular: 10 dígitos que empiezan con 0 (ej. 0959555995) o 9 dígitos que empiezan con 9; retorna "09".
     /// </summary>
     public static string DeterminarTipoTelefono(string telefono)
     {
         if (string.IsNullOrWhiteSpace(telefono))
         {
-            return "01-celular";
+            return "09";
         }
 
         var numeroLimpio = telefono.Replace(" ", string.Empty)
@@ -102,9 +182,12 @@ public static class InfoClienteContactoMapeoHelper
             numeroLimpio = numeroLimpio.Substring(3);
         }
 
-        if (numeroLimpio.Length == 9 && (numeroLimpio.StartsWith("09") || numeroLimpio.StartsWith('9')))
+        // Celular: 10 dígitos empezando con 0 (09XXXXXXXX) o 9 dígitos empezando con 9 (9XXXXXXXX)
+        var esCelular = (numeroLimpio.Length == 10 && numeroLimpio.StartsWith("09"))
+            || (numeroLimpio.Length == 9 && numeroLimpio.StartsWith('9'));
+        if (esCelular)
         {
-            return "01-celular";
+            return "09";
         }
 
         if (numeroLimpio.StartsWith("02"))
@@ -126,26 +209,74 @@ public static class InfoClienteContactoMapeoHelper
     }
 
     /// <summary>
-    /// Formatea el teléfono para mostrar.
+    /// Formatea el teléfono para mostrar según el tipo.
+    /// Celular (09): 2 espacios cada 3 números, ej. "098 675 2950".
+    /// Fijo (02/03/04): guión después del código de área y separación a los 3 caracteres, ej. "02-277 9231".
     /// </summary>
-    public static string FormatearTelefono(string telefono)
+    /// <param name="telefono">Número de teléfono sin formato o con formato.</param>
+    /// <param name="tipoTelefono">Tipo devuelto por <see cref="DeterminarTipoTelefono"/> ("09", "02-pichincha", etc.).</param>
+    public static string FormatearTelefono(string telefono, string tipoTelefono)
     {
         if (string.IsNullOrWhiteSpace(telefono))
         {
             return string.Empty;
         }
 
-        if (telefono.Contains(' ') || telefono.Contains('-'))
+        var numeroLimpio = telefono.Replace(" ", string.Empty)
+            .Replace("-", string.Empty)
+            .Replace("(", string.Empty)
+            .Replace(")", string.Empty)
+            .Replace("+", string.Empty)
+            .Trim();
+        if (numeroLimpio.StartsWith("593"))
+        {
+            numeroLimpio = numeroLimpio.Substring(3);
+        }
+
+        if (string.IsNullOrWhiteSpace(numeroLimpio))
         {
             return telefono.Trim();
         }
 
-        var numeroLimpio = telefono.Replace("+", string.Empty).Replace("593", string.Empty).Trim();
-        if (numeroLimpio.Length == 9)
+        // Celular: 2 espacios cada 3 números → XXX XXX XXXX (10 dígitos) o X XX XXX XXXX (9 dígitos)
+        if (tipoTelefono == "09")
         {
-            return $"{numeroLimpio.Substring(0, 3)} {numeroLimpio.Substring(3, 3)} {numeroLimpio.Substring(6)}";
+            if (numeroLimpio.Length == 10)
+            {
+                return $"{numeroLimpio.Substring(0, 3)} {numeroLimpio.Substring(3, 3)} {numeroLimpio.Substring(6)}";
+            }
+
+            if (numeroLimpio.Length == 9)
+            {
+                return $"{numeroLimpio.Substring(0, 3)} {numeroLimpio.Substring(3, 3)} {numeroLimpio.Substring(6)}";
+            }
         }
 
-        return telefono;
+        // Fijo (02, 03, 04): guión después del código y separación a los 3 caracteres → 02-XXX XXXX
+        if (tipoTelefono.StartsWith("02-", StringComparison.Ordinal) && numeroLimpio.Length >= 9 && numeroLimpio.StartsWith("02"))
+        {
+            var resto = numeroLimpio.Substring(2);
+            return resto.Length >= 7
+                ? $"02-{resto.Substring(0, 3)} {resto.Substring(3)}"
+                : $"02-{resto}";
+        }
+
+        if (tipoTelefono.StartsWith("03-", StringComparison.Ordinal) && numeroLimpio.Length >= 9 && numeroLimpio.StartsWith("03"))
+        {
+            var resto = numeroLimpio.Substring(2);
+            return resto.Length >= 7
+                ? $"03-{resto.Substring(0, 3)} {resto.Substring(3)}"
+                : $"03-{resto}";
+        }
+
+        if (tipoTelefono.StartsWith("04-", StringComparison.Ordinal) && numeroLimpio.Length >= 9 && numeroLimpio.StartsWith("04"))
+        {
+            var resto = numeroLimpio.Substring(2);
+            return resto.Length >= 7
+                ? $"04-{resto.Substring(0, 3)} {resto.Substring(3)}"
+                : $"04-{resto}";
+        }
+
+        return telefono.Trim();
     }
 }
