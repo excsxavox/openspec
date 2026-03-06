@@ -16,6 +16,7 @@ internal static class TotalRepositorioProyeccionHelper
     /// </summary>
     internal sealed class DatosMaterializados
     {
+        public int? IdClientePlanProducto { get; set; }
         public string? TipoIdentificacion { get; set; }
         public string? Identificacion { get; set; }
         public string? NombresApellidos { get; set; }
@@ -68,6 +69,7 @@ internal static class TotalRepositorioProyeccionHelper
     {
         return new DatosMaterializados
         {
+            IdClientePlanProducto = x.hechos.IdClientePlanProducto,
             // Datos de identificación (desde hechos desnormalizados)
             TipoIdentificacion = x.hechos.TipoIdentificacion,
             Identificacion = x.hechos.IdentificacionTitular,
@@ -153,6 +155,7 @@ internal static class TotalRepositorioProyeccionHelper
     {
         return new ReporteTotalItemDto
         {
+            IdClientePlanProducto = x.IdClientePlanProducto,
             TipoIdentificacion = x.TipoIdentificacion,
             Identificacion = x.Identificacion,
             NombresApellidos = x.NombresApellidos,
