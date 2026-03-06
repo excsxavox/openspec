@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -207,7 +206,6 @@ public class ClienteRepositorio : IClienteRepositorio
 
             bool necesitaJoin = idsIntervinientesPreResueltos == null && idsClientesPorCertificadoPreResueltos == null && NecesitaJoinInterviniente(filtros);
             int totalRegistros;
-            var sw = Stopwatch.StartNew();
 
             if (necesitaJoin)
             {
@@ -217,9 +215,6 @@ public class ClienteRepositorio : IClienteRepositorio
             {
                 totalRegistros = await queryBase.CountOptimizadoAsync(cancellationToken);
             }
-
-            var msCount = sw.ElapsedMilliseconds;
-            sw.Restart();
 
             List<Entidades.Cliente> resultados;
 
@@ -231,11 +226,9 @@ public class ClienteRepositorio : IClienteRepositorio
                     .Skip((pagina - 1) * tamanoPagina)
                     .Take(tamanoPagina)
                     .ToListAsync(cancellationToken);
-                Console.WriteLine($"[ConsultarConInterviniente] necesitaJoin=true | Count={msCount} ms | Datos={sw.ElapsedMilliseconds} ms (total={totalRegistros})");
             }
             else
             {
-                // Ruta rápida sin IdSponsor: solo IDs ordenados (usa índice) y luego cargar 20 con Include
                 var idsPagina = await queryBase
                     .OrderByDescending(c => c.FechaCreacion)
                     .Skip((pagina - 1) * tamanoPagina)
@@ -243,13 +236,9 @@ public class ClienteRepositorio : IClienteRepositorio
                     .Select(c => c.IdClientes)
                     .ToListAsync(cancellationToken);
 
-                var msIds = sw.ElapsedMilliseconds;
-                sw.Restart();
-
                 if (idsPagina.Count == 0)
                 {
                     resultados = new List<Entidades.Cliente>();
-                    Console.WriteLine($"[ConsultarConInterviniente] necesitaJoin=false | Count={msCount} ms | Ids={msIds} ms | Load=0 ms (total={totalRegistros})");
                 }
                 else
                 {
@@ -259,17 +248,12 @@ public class ClienteRepositorio : IClienteRepositorio
                         .Include(c => c.Interviniente)
                         .ToListAsync(cancellationToken);
 
-                    var msLoad = sw.ElapsedMilliseconds;
-
-                    // Restaurar orden de la página (por FechaCreacion DESC)
                     var ordenPorId = idsPagina
                         .Select((id, idx) => (id, idx))
                         .ToDictionary(x => x.id, x => x.idx);
                     resultados = cargados
                         .OrderBy(c => ordenPorId.TryGetValue(c.IdClientes, out var pos) ? pos : int.MaxValue)
                         .ToList();
-
-                    Console.WriteLine($"[ConsultarConInterviniente] necesitaJoin=false | Count={msCount} ms | Ids={msIds} ms | Load={msLoad} ms (total={totalRegistros})");
                 }
             }
 

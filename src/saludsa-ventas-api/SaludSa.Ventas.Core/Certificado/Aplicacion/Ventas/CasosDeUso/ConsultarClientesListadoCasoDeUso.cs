@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
 using SaludSa.Compartido.Dominio.Excepciones;
@@ -56,29 +55,12 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken = default)
     {
-        var cronoTotal = Stopwatch.StartNew();
         try
         {
-            // 1. Obtener clientes con intervinientes (Intervinientes → Clientes → Ventas o consulta directa)
-            var swPaso = Stopwatch.StartNew();
             var (clientes, totalRegistros, intervinientesDict, paginaNormalizada, tamanoPaginaNormalizado) = await ObtenerClientesConIntervinientesAsync(request, cancellationToken);
-            swPaso.Stop();
-            Console.WriteLine($"[Listado clientes] Paso 1: ObtenerClientesConIntervinientes = {swPaso.ElapsedMilliseconds} ms (clientes: {clientes.Count}, total: {totalRegistros})");
-            _loggerEventGrid.Info(
-                "Listado clientes - Paso 1: ObtenerClientesConIntervinientes",
-                new Dictionary<string, string>
-                {
-                    { "Paso", "ObtenerClientesConIntervinientes" },
-                    { "ElapsedMs", swPaso.ElapsedMilliseconds.ToString() },
-                    { "CantidadClientes", clientes.Count.ToString() },
-                    { "TotalRegistros", totalRegistros.ToString() }
-                });
 
             if (clientes.Count == 0)
             {
-                cronoTotal.Stop();
-                Console.WriteLine($"[Listado clientes] Total = {cronoTotal.ElapsedMilliseconds} ms (sin datos)");
-                _loggerEventGrid.Info("Listado clientes - Total", new Dictionary<string, string> { { "ElapsedMs", cronoTotal.ElapsedMilliseconds.ToString() } });
                 return new ConsultarClientesListadoResponse
                 {
                     Clientes = new List<ClienteListadoDto>(),
@@ -90,38 +72,14 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
 
             var idsClientes = clientes.Select(c => c.IdClientes).ToList();
 
-            // 2. Roles y compañías por clientes (Ventas)
-            swPaso.Restart();
             var (rolPorCliente, idsCompaniasUnicos) = await ObtenerRolYCompaniasPorClientesAsync(idsClientes, request.IdSponsor, cancellationToken);
-            swPaso.Stop();
-            Console.WriteLine($"[Listado clientes] Paso 2: ObtenerRolYCompaniasPorClientes = {swPaso.ElapsedMilliseconds} ms");
-            _loggerEventGrid.Info(
-                "Listado clientes - Paso 2: ObtenerRolYCompaniasPorClientes",
-                new Dictionary<string, string>
-                {
-                    { "Paso", "ObtenerRolYCompaniasPorClientes" },
-                    { "ElapsedMs", swPaso.ElapsedMilliseconds.ToString() }
-                });
 
-            // 3. Nombres sponsors y mapa ciudades (paralelo)
-            swPaso.Restart();
             var tareaNombresSponsors = ObtenerNombresSponsorsAsync(idsCompaniasUnicos, cancellationToken);
             var tareaMapaCiudades = ObtenerMapaCiudadesAsync(cancellationToken);
             await Task.WhenAll(tareaNombresSponsors, tareaMapaCiudades);
             var nombresSponsorsDict = await tareaNombresSponsors;
             var mapaCiudades = await tareaMapaCiudades;
-            swPaso.Stop();
-            Console.WriteLine($"[Listado clientes] Paso 3: NombresSponsorsYMapaCiudades = {swPaso.ElapsedMilliseconds} ms");
-            _loggerEventGrid.Info(
-                "Listado clientes - Paso 3: NombresSponsorsYMapaCiudades",
-                new Dictionary<string, string>
-                {
-                    { "Paso", "NombresSponsorsYMapaCiudades" },
-                    { "ElapsedMs", swPaso.ElapsedMilliseconds.ToString() }
-                });
 
-            // 4. Construir DTOs listado
-            swPaso.Restart();
             var clientesListado = await ConstruirClientesListadoAsync(
                 clientes,
                 intervinientesDict,
@@ -129,27 +87,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 nombresSponsorsDict,
                 mapaCiudades,
                 request);
-            swPaso.Stop();
-            Console.WriteLine($"[Listado clientes] Paso 4: ConstruirClientesListado = {swPaso.ElapsedMilliseconds} ms (listado: {clientesListado.Count})");
-            _loggerEventGrid.Info(
-                "Listado clientes - Paso 4: ConstruirClientesListado",
-                new Dictionary<string, string>
-                {
-                    { "Paso", "ConstruirClientesListado" },
-                    { "ElapsedMs", swPaso.ElapsedMilliseconds.ToString() },
-                    { "CantidadListado", clientesListado.Count.ToString() }
-                });
-
-            cronoTotal.Stop();
-            Console.WriteLine($"[Listado clientes] TOTAL = {cronoTotal.ElapsedMilliseconds} ms (pagina: {paginaNormalizada}, tamano: {tamanoPaginaNormalizado})");
-            _loggerEventGrid.Info(
-                "Listado clientes - Total",
-                new Dictionary<string, string>
-                {
-                    { "ElapsedMsTotal", cronoTotal.ElapsedMilliseconds.ToString() },
-                    { "Pagina", (paginaNormalizada?.ToString() ?? "null") },
-                    { "TamanoPagina", (tamanoPaginaNormalizado?.ToString() ?? "null") }
-                });
 
             return new ConsultarClientesListadoResponse
             {
@@ -197,23 +134,11 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 IdSponsorRestriccionVentasCompletadas: request.IdSponsor,
                 IdsCatEstadoCompletadoRestriccion: VentaConsultaHelper.IdsCatEstadoCompletado);
 
-            var swIds = Stopwatch.StartNew();
             var (idsClientes, totalDesdeIntervinientes) = await _clienteRepositorio.ConsultarIdsClientesParaListadoDesdeIntervinientesAsync(
                 filtrosCliente,
                 p,
                 t,
                 cancellationToken);
-            swIds.Stop();
-            Console.WriteLine($"[Listado clientes] Paso 1a: ConsultarIdsDesdeIntervinientes (BD) = {swIds.ElapsedMilliseconds} ms (ids: {idsClientes?.Count ?? 0}, total: {totalDesdeIntervinientes})");
-            _loggerEventGrid.Info(
-                "Listado clientes - Paso 1a: ConsultarIdsDesdeIntervinientes (BD)",
-                new Dictionary<string, string>
-                {
-                    { "Paso", "ConsultarIdsDesdeIntervinientes" },
-                    { "ElapsedMs", swIds.ElapsedMilliseconds.ToString() },
-                    { "CantidadIds", (idsClientes?.Count ?? 0).ToString() },
-                    { "TotalRegistros", totalDesdeIntervinientes.ToString() }
-                });
 
             if (idsClientes == null || idsClientes.Count == 0)
             {
@@ -221,17 +146,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 return (vacio, totalDesdeIntervinientes, new Dictionary<Guid, Interviniente>(), p, t);
             }
 
-            var swCargar = Stopwatch.StartNew();
             var clientesPorIds = await _clienteRepositorio.ObtenerPorIdsConIntervinienteAsync(idsClientes, cancellationToken);
-            swCargar.Stop();
-            Console.WriteLine($"[Listado clientes] Paso 1b: ObtenerPorIdsConInterviniente (BD) = {swCargar.ElapsedMilliseconds} ms");
-            _loggerEventGrid.Info(
-                "Listado clientes - Paso 1b: ObtenerPorIdsConInterviniente (BD)",
-                new Dictionary<string, string>
-                {
-                    { "Paso", "ObtenerPorIdsConInterviniente" },
-                    { "ElapsedMs", swCargar.ElapsedMilliseconds.ToString() }
-                });
             var porId = (clientesPorIds ?? new List<Cliente.Dominio.Entidades.Cliente>())
                 .ToDictionary(c => c.IdClientes, c => c);
             var clientesOrdenados = idsClientes
@@ -258,7 +173,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
 
         List<Cliente.Dominio.Entidades.Cliente> clientes;
         int totalRegistros;
-        var swConsulta = Stopwatch.StartNew();
 
         if (request.Pagina.HasValue && request.TamanoPagina.HasValue)
         {
@@ -282,17 +196,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             clientes = clientesTodos ?? new List<Cliente.Dominio.Entidades.Cliente>();
             totalRegistros = clientes.Count;
         }
-
-        swConsulta.Stop();
-        Console.WriteLine($"[Listado clientes] Paso 1 (sin IdSponsor): ConsultarConInterviniente = {swConsulta.ElapsedMilliseconds} ms (clientes: {clientes?.Count ?? 0})");
-        _loggerEventGrid.Info(
-            "Listado clientes - Paso 1 (sin IdSponsor): ConsultarConInterviniente",
-            new Dictionary<string, string>
-            {
-                { "Paso", "ConsultarConInterviniente" },
-                { "ElapsedMs", swConsulta.ElapsedMilliseconds.ToString() },
-                { "CantidadClientes", (clientes?.Count ?? 0).ToString() }
-            });
 
         var clientesNoNull = clientes ?? new List<Cliente.Dominio.Entidades.Cliente>();
         var intervinientesDictSinSponsor = clientesNoNull
@@ -509,9 +412,9 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Warning(
+            _loggerEventGrid.Error(
                 "Error al cargar mapa de ciudades para listado; ubicaciones pueden quedar vacías",
-                new Dictionary<string, string> { { "Mensaje", ex.Message } });
+                ex);
             return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
     }
