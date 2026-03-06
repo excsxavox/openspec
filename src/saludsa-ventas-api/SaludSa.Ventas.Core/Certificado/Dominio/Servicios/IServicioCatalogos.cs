@@ -57,6 +57,7 @@ public interface IServicioCatalogos
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Lista de detalles con IdCatalogoDetalles, Codigo, Valor e IdCatalogoDetallePadre.</returns>
     Task<IReadOnlyList<DetalleEstadoContratoConPadre>> ObtenerDetallesEstadosContratoConPadreAsync(
+        string codigo,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -130,7 +131,7 @@ public record DetalleEstadoContratoConPadre
     /// <summary>Valor/descripción del detalle.</summary>
     public string? Valor { get; init; }
     /// <summary>Id del detalle padre en ESTADOS_CONTRATO_RESUMIDO.</summary>
-    public Guid IdCatalogoDetallePadre { get; init; }
+    public Guid? IdCatalogoDetallePadre { get; init; }
 }
 
 /// <summary>
