@@ -716,22 +716,15 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// </summary>
     private BadRequestObjectResult? ValidarFechaHastaEnExportacionDigitalizacionNueva(ExportarReporteRequest request)
     {
-        try
+        var nuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
+            request.Filtros.GetRawText(),
+            JsonSerializerOptionsCaseInsensitive);
+        if (nuevo?.Filtro != null && !nuevo.Filtro.FechaHasta.HasValue)
         {
-            var nuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
-                request.Filtros.GetRawText(),
-                JsonSerializerOptionsCaseInsensitive);
-            if (nuevo?.Filtro != null && !nuevo.Filtro.FechaHasta.HasValue)
-            {
-                LoggerEventGrid.Warning(
-                    "Validación fallida en exportación de digitalización",
-                    new Dictionary<string, string> { { ClaveError, "filtro.fechaHasta es requerido" } });
-                return new BadRequestObjectResult(RespuestaApi.Error(400, "filtro.fechaHasta es requerido.", (List<string>?)null));
-            }
-        }
-        catch
-        {
-            // No es estructura nueva o no es JSON válido; se deja que el orquestador valide
+            LoggerEventGrid.Warning(
+                "Validación fallida en exportación de digitalización",
+                new Dictionary<string, string> { { ClaveError, "filtro.fechaHasta es requerido" } });
+            return new BadRequestObjectResult(RespuestaApi.Error(400, "filtro.fechaHasta es requerido.", (List<string>?)null));
         }
 
         return null;

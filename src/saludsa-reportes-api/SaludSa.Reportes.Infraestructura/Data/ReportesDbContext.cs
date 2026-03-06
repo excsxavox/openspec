@@ -58,14 +58,16 @@ public class ReportesDbContext : DbContext
     // Entidades para detalle de pagos (sl_rp_detalle_pagos)
     public DbSet<DetallePago> DetallePagos { get; set; }
 
-    // Resultado del query de Liquidación Resumen (keyless, solo FromSqlRaw)
-    public DbSet<LiquidacionResumenRow> LiquidacionResumen { get; set; }
+    // Entidades para Liquidación Resumen (tablas base; consulta vía LINQ/EF con joins)
+    public DbSet<LiquidacionCabeceraResumen> LiquidacionCabeceraResumen { get; set; }
+    public DbSet<LiquidacionPagoMensual> LiquidacionPagosMensuales { get; set; }
+    public DbSet<LiquidacionTotalDevolucion> LiquidacionTotalesDevoluciones { get; set; }
 
     // Resultado del query de Liquidación Mensual por Producto (keyless, solo FromSqlRaw)
     public DbSet<LiquidacionMensualProductoRow> LiquidacionMensualProducto { get; set; }
 
-    // Resultado del query de Liquidación Distribución de Primas (keyless, solo FromSqlRaw)
-    public DbSet<LiquidacionDistribucionPrimasRow> LiquidacionDistribucionPrimas { get; set; }
+    // Entidad para Liquidación Distribución de Primas (tabla sl_rp_liquidacion_distribucion_primas; consulta vía LINQ/EF con GroupBy)
+    public DbSet<LiquidacionDistribucionPrima> LiquidacionDistribucionPrimas { get; set; }
 
     private const string ColumnaIdJson = "ID_JSON";
     private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
@@ -727,10 +729,31 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoDatetime2);
         });
 
-        // Configurar la entidad LiquidacionResumenRow (keyless, solo para FromSqlRaw)
-        modelBuilder.Entity<LiquidacionResumenRow>(entity =>
+        // Configurar entidades para Liquidación Resumen (consulta vía LINQ/EF)
+        modelBuilder.Entity<LiquidacionCabeceraResumen>(entity =>
         {
+            entity.ToTable("sl_rp_liquidacion_cabecera_resumen");
             entity.HasNoKey();
+            entity.Property(e => e.IdSponsor).HasColumnName(ColumnaIdSponsor).HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdPlanProducto).HasColumnName(ColumnaIdPlanProducto).HasColumnType(TipoInt);
+            entity.Property(e => e.IdJson).HasColumnName(ColumnaIdJson).HasColumnType(TipoNvarcharMax);
+            entity.Property(e => e.DescripcionJson).HasColumnName(ColumnaDescripcionJson).HasColumnType(TipoNvarcharMax);
+        });
+
+        modelBuilder.Entity<LiquidacionPagoMensual>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_pagos_mensuales");
+            entity.HasNoKey();
+            entity.Property(e => e.IdSponsor).HasColumnName(ColumnaIdSponsor).HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdPlanProducto).HasColumnName(ColumnaIdPlanProducto).HasColumnType(TipoInt);
+        });
+
+        modelBuilder.Entity<LiquidacionTotalDevolucion>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_totales_devoluciones");
+            entity.HasNoKey();
+            entity.Property(e => e.IdSponsor).HasColumnName(ColumnaIdSponsor).HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdPlanProducto).HasColumnName(ColumnaIdPlanProducto).HasColumnType(TipoInt);
         });
 
         // Configurar la entidad LiquidacionMensualProductoRow (tabla sl_rp_liquidacion_mensual_producto; consulta vía LINQ/EF)
@@ -740,10 +763,19 @@ public class ReportesDbContext : DbContext
             entity.HasNoKey();
         });
 
-        // Configurar la entidad LiquidacionDistribucionPrimasRow (keyless, solo para FromSqlRaw)
-        modelBuilder.Entity<LiquidacionDistribucionPrimasRow>(entity =>
+        // Configurar la entidad LiquidacionDistribucionPrima (tabla sl_rp_liquidacion_distribucion_primas; consulta vía LINQ/EF)
+        modelBuilder.Entity<LiquidacionDistribucionPrima>(entity =>
         {
+            entity.ToTable("sl_rp_liquidacion_distribucion_primas");
             entity.HasNoKey();
+
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
         });
 
         // Configurar la entidad DetalleRequerimiento (Reporte de Requerimientos)
