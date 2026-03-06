@@ -55,7 +55,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
             var query = AplicarFiltrosMovimientoAgencias(context, request.FechaDesde, request.FechaHasta,
                 request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos);
-
+   
             // Optimización: Usar helper centralizado para COUNT optimizado
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
@@ -143,6 +143,9 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         {
             fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+
+            
+            fechaDesde = fechaDesde.Value.Date;
         }
 
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
