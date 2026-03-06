@@ -476,14 +476,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
 
         var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
-        _mockClienteRepositorio
-            .Setup(r => r.ConsultarConIntervinienteAsync(
-                It.IsAny<ConsultarClientesFiltros>(),
-                It.IsAny<int>(),
-                It.IsAny<int>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
-
+        ConfigurarMocksParaClienteUnico(cliente);
         _mockVentaRepositorio
             .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
                 It.IsAny<IEnumerable<Guid>>(),
@@ -511,14 +504,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
 
         var request = new ConsultarClientesListadoRequest { Busqueda = "test", Pagina = 1, TamanoPagina = 10 };
 
-        _mockClienteRepositorio
-            .Setup(r => r.ConsultarConIntervinienteAsync(
-                It.IsAny<ConsultarClientesFiltros>(),
-                It.IsAny<int>(),
-                It.IsAny<int>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
-
+        ConfigurarMocksParaClienteUnico(cliente);
         _mockVentaRepositorio
             .Setup(r => r.ObtenerVentasRolMinimoParaClientesAsync(
                 It.IsAny<IEnumerable<Guid>>(),
@@ -1283,8 +1269,8 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync(new ConsultarClientesListadoRequest { Busqueda = "test" });
 
         Assert.Equal(2, resultado.Clientes.Count);
-        Assert.Null(resultado.Pagina);
-        Assert.Null(resultado.TamanoPagina);
+        Assert.Equal(1, resultado.Pagina);
+        Assert.Equal(1000, resultado.TamanoPagina);
     }
 
     #endregion
