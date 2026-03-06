@@ -38,7 +38,7 @@ public class ConsultarCancelacionesCasoDeUso
     /// <returns>RespuestaConsultaRepositorio que encapsula todos los datos necesarios para construir la respuesta API</returns>
     /// <exception cref="ArgumentException">Si las fechas son inválidas o están fuera de rango</exception>
     public async Task<RespuestaConsultaRepositorio<ReporteCancelacionesItemDto>> EjecutarAsync(
-        ReporteCancelacionesConsultaRequest request,
+        ReporteCancelacionesFiltrosRequest request,
         int? pagina = null,
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
@@ -68,23 +68,8 @@ public class ConsultarCancelacionesCasoDeUso
             }
             else
             {
-                var requestExportar = new ReporteCancelacionesExportarRequest(
-                    FechaHasta: request.FechaHasta,
-                    FechaDesde: request.FechaDesde,
-                    GruposProducto: request.GruposProducto,
-                    Productos: request.Productos,
-                    Planes: request.Planes,
-                    Sponsors: request.Sponsors,
-                    Vendedores: request.Vendedores,
-                    TipoCancelacion: request.TipoCancelacion,
-                    TipoReporte: request.TipoReporte
-                )
-                {
-                    FiltrosDinamicos = request.FiltrosDinamicos
-                };
-
                 var datos = await _repositorio.ConsultarCancelacionesParaExportarAsync(
-                    requestExportar,
+                    request,
                     cancellationToken
                 );
 

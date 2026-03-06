@@ -32,7 +32,19 @@ public class DetallePagosDataProvider : IReporteDataProvider<ReporteDetallePagos
     {
         var consultaRequest = new ReporteDetallePagosConsultaRequest(
             request.FechaHasta,
-            request.FechaDesde);
+            request.FechaDesde,
+            request.TipoReporte,
+            request.Sponsors,
+            request.Perfiles,
+            request.NombreUsuario,
+            request.SeleccionadoTodos,
+            request.Zona,
+            request.Sucursal,
+            request.Agencia,
+            request.GruposProducto)
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
 
         var respuesta = await _consultarDetallePagosCasoDeUso.EjecutarAsync(
             consultaRequest,

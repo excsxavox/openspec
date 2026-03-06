@@ -43,6 +43,7 @@ public static class InyeccionDependencias
         services.AddScoped(sp => FabricaCrearUsuarioCasoDeUso.Crear(
             sp.GetRequiredService<DatosCrearUsuarioCasoDeUso>()));
         services.AddScoped<IObtenerUsuarioCasoDeUso, ObtenerUsuarioCasoDeUso>();
+        services.AddScoped<IObtenerUsuarioPorIdAffinityCasoDeUso, ObtenerUsuarioPorIdAffinityCasoDeUso>();
         services.AddScoped<IObtenerPorCorreoCasoDeUso, ObtenerPorCorreoCasoDeUso>();
         services.AddScoped<IObtenerIdAffinityPorCompaniaCasoDeUso, ObtenerIdAffinityPorCompaniaCasoDeUso>();
         services.AddScoped<IObtenerLogoUrlPorIdAffinityCasoDeUso>(sp => new ObtenerLogoUrlPorIdAffinityCasoDeUso(

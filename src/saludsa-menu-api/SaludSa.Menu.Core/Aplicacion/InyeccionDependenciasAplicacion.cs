@@ -18,6 +18,7 @@ public static class InyeccionDependenciasAplicacion
     {
         services.AddScoped<IObtenerComponentesServicio, ObtenerComponentesServicio>();
         services.AddScoped<IObtenerMenuCompletoServicio, ObtenerMenuCompletoServicio>();
+        services.AddScoped<IObtenerParametrizacionVentanaServicio, ObtenerParametrizacionVentanaServicio>();
         services.AddScoped<IPermisoServicio, PermisoServicio>();
         services.AddScoped<IComponenteUiPermisoServicio, ComponenteUiPermisoServicio>();
         services.AddScoped<IServicioValidacionPermisos, ServicioValidacionPermisos>();

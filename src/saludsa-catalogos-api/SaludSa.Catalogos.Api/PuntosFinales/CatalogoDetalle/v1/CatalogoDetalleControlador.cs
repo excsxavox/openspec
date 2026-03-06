@@ -16,6 +16,7 @@ public class CatalogoDetalleControlador : ControllerBase
     private readonly ICrearCatalogoDetalleCasoDeUso _crearCasoDeUso;
     private readonly IObtenerDetallesPorMaestroCasoDeUso _obtenerPorMaestroCasoDeUso;
     private readonly IObtenerDetallesPorNivelCasoDeUso _obtenerPorNivelCasoDeUso;
+    private readonly IObtenerDetallesPorCodigoMaestroCasoDeUso _obtenerPorCodigoMaestroCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     // Constantes para claves de logging repetidas (S1192)
@@ -29,12 +30,52 @@ public class CatalogoDetalleControlador : ControllerBase
         ICrearCatalogoDetalleCasoDeUso crearCasoDeUso,
         IObtenerDetallesPorMaestroCasoDeUso obtenerPorMaestroCasoDeUso,
         IObtenerDetallesPorNivelCasoDeUso obtenerPorNivelCasoDeUso,
+        IObtenerDetallesPorCodigoMaestroCasoDeUso obtenerPorCodigoMaestroCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
         _crearCasoDeUso = crearCasoDeUso;
         _obtenerPorMaestroCasoDeUso = obtenerPorMaestroCasoDeUso;
         _obtenerPorNivelCasoDeUso = obtenerPorNivelCasoDeUso;
+        _obtenerPorCodigoMaestroCasoDeUso = obtenerPorCodigoMaestroCasoDeUso;
         _loggerEventGrid = loggerEventGrid;
+    }
+
+    /// <summary>
+    /// Obtiene los detalles activos de un catálogo maestro por su código (ej: TIPO_REPORTE_DETALLE_PAGOS).
+    /// Para catálogos globales no enviar idCompania; para catálogos por compañía, enviar el Guid.
+    /// </summary>
+    [HttpGet("detalles-por-codigo-maestro")]
+    [ProducesResponseType(typeof(RespuestaApi<List<CatalogoDetalleDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerPorCodigoMaestro(
+        [FromQuery] string codigo,
+        [FromQuery] Guid? idCompania = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerDetallesPorCodigoMaestroRequest(codigo, idCompania);
+            var resultado = await _obtenerPorCodigoMaestroCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+            if (!resultado.EsExitoso)
+            {
+                return resultado.Error?.Contains("No se encontró") == true
+                    ? this.NotFound(resultado.Error, resultado.Errores)
+                    : this.BadRequest(resultado.Error ?? "Error al obtener detalles", resultado.Errores);
+            }
+
+            return this.Ok(resultado.Valor!, "Detalles obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener detalles del catálogo por código", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveCodigo, codigo ?? string.Empty }
+            });
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener los detalles del catálogo");
+        }
     }
 
     /// <summary>

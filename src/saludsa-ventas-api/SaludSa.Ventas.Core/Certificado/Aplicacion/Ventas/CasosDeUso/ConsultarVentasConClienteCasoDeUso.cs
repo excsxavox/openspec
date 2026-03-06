@@ -538,7 +538,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
             var (idCatTipoMetodoPago, tipoDeCuenta) = resolucion.TipoCuentaPorVenta.TryGetValue(venta.IdVentas, out var tc) ? tc : (null, null);
             var (idCatTipoVenta, tipoDeVenta) = ResolverTipoVenta(venta.IdCatTipoVenta, resolucion.TipoVentaPorIdCatalogo);
-            var estado = ResolverEstado(venta.IdCatEstado, resolucion.EstadoPorIdCatalogo, resolucion.EstadoPorCodigo);
+            var estadoResuelto = ResolverEstado(venta.IdCatEstado, resolucion.EstadoPorIdCatalogo, resolucion.EstadoPorCodigo);
+            // Preferir EstadoAffinity (valor de Affinity para la tabla) cuando exista; si no, usar resolución por catálogo.
+            var estado = !string.IsNullOrWhiteSpace(venta.EstadoAffinity) ? venta.EstadoAffinity : estadoResuelto;
 
             var datosCatalogo = new DatosCatalogoVenta(
                 idCatTipoMetodoPago, tipoDeCuenta, idCatTipoVenta, tipoDeVenta, estado);
