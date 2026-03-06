@@ -1,4 +1,3 @@
-using System.Linq;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -7,8 +6,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
@@ -29,6 +28,8 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     private const string ClaveLogCantidadIntervinientes = "CantidadIntervinientes";
     private const string ClaveLogCantidadClientes = "CantidadClientes";
     private const string EstadoDefault = "-";
+    private const string EstadoContrato = "ESTADOS_CONTRATO";
+    private const string EstadoContratoResumido = "ESTADOS_CONTRATO_RESUMIDO";
 
     private readonly IConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
@@ -97,13 +98,13 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         }
 
         var (idsGrupoProducto, idsProducto, idsPlan) = await ResolverIdsProductosAsync(solicitud, cancellationToken);
-        var (idsCatEstado, estadosAffinity) = await ResolverEstadosParaDigitalizacionAsync(solicitud, cancellationToken);
+        var estadosAffinity = await ResolverEstadosParaDigitalizacionAsync(solicitud, cancellationToken);
         var (soloVentasConDocumentoConNumeroCertificado, soloVentasPendientesDigitalizacion, soloVentasDigitalizadas) =
             ResolverFiltrosDocumentos(solicitud);
 
         var parametros = new ParametrosConsultaDigitalizacion(
             IdCatEstado: null,
-            IdsCatEstado: idsCatEstado,
+            IdsCatEstado: null,
             EstadosAffinity: estadosAffinity,
             SoloVentasConDocumentoConNumeroCertificado: soloVentasConDocumentoConNumeroCertificado,
             SoloVentasPendientesDigitalizacion: soloVentasPendientesDigitalizacion,
@@ -199,38 +200,32 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     /// Resuelve el filtro de estados: si los valores son GUIDs de ESTADOS_CONTRATO_RESUMIDO,
     /// los expande a IdsCatEstado del catálogo ESTADOS_CONTRATO vía gRPC; si no, usa EstadosAffinity (códigos).
     /// </summary>
-    private async Task<(List<string>? IdsCatEstado, List<string>? EstadosAffinity)> ResolverEstadosParaDigitalizacionAsync(
+    private async Task<List<string>> ResolverEstadosParaDigitalizacionAsync(
         ConsultarDigitalizacionSolicitud solicitud,
         CancellationToken cancellationToken)
     {
         var codigosEstado = ObtenerCodigosEstado(solicitud);
         if (codigosEstado.Count == 0)
-            return (null, null);
+            return new List<string>();
 
-        var idsResumido = ExtraerGuidsEstadosResumido(codigosEstado);
-        if (idsResumido.Count == codigosEstado.Count && idsResumido.Count > 0)
-        {
-            var idsHijos = await _servicioCatalogos.ObtenerIdsEstadoContratoPorIdsResumidoAsync(idsResumido, cancellationToken);
-            if (idsHijos.Count > 0)
-                return (idsHijos, null);
-            return (null, null);
-        }
+        var estadoContratos = await _servicioCatalogos.ObtenerDetallesEstadosContratoConPadreAsync(EstadoContrato, cancellationToken);
 
-        _loggerEventGrid.Info("Filtro por EstadoAffinity (digitalización)",
-            new Dictionary<string, string> { { "EstadosAffinity", string.Join(", ", codigosEstado) } });
-        return (null, codigosEstado);
-    }
+        var estadoResumidos = await _servicioCatalogos.ObtenerDetallesEstadosContratoConPadreAsync(
+                EstadoContratoResumido,
+                cancellationToken);
 
-    /// <summary>Extrae los valores que son GUID válidos (IDs de ESTADOS_CONTRATO_RESUMIDO).</summary>
-    private static List<Guid> ExtraerGuidsEstadosResumido(List<string> codigosEstado)
-    {
-        var resultado = new List<Guid>();
-        foreach (var s in codigosEstado)
-        {
-            if (!string.IsNullOrWhiteSpace(s) && Guid.TryParse(s.Trim(), out var guid) && guid != Guid.Empty)
-                resultado.Add(guid);
-        }
-        return resultado;
+        var idEstadoContrato  = estadoResumidos.Where(ec => codigosEstado.Contains(ec.Codigo, StringComparer.OrdinalIgnoreCase))
+            .Select(ec => ec.IdCatalogoDetalles)
+            .ToList();
+
+        if(idEstadoContrato == null || estadoContratos == null)
+            return new List<string>();
+
+        var estadosCodigos = estadoContratos.Where(er => idEstadoContrato.Any(ec => ec == er.IdCatalogoDetallePadre))
+            .Where(c=> c.Codigo!=null)
+            .Select(fes=> fes.Codigo??string.Empty)
+            .ToList();
+        return estadosCodigos;
     }
 
     /// <summary>
