@@ -383,24 +383,25 @@ public class ConsultarProveedorControladorPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerDatosCliente_SinResultados_DeberiaRetornarNotFound()
-    {
-        _mockConsultarDatosClienteProveedorCasoDeUso
-            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClienteProveedorRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((DatosClienteProveedorResponse?)null);
+public async Task ObtenerDatosCliente_SinResultados_DeberiaRetornarNotFound()
+{
+    _mockConsultarDatosClienteProveedorCasoDeUso
+        .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClienteProveedorRequest>(), It.IsAny<CancellationToken>()))
+        .ReturnsAsync((DatosClienteProveedorResponse?)null);
 
-        var resultado = await _controlador.ObtenerDatosCliente(
-            numeroIdentificacion: "1600366593",
-            CancellationToken.None);
+    var resultado = await _controlador.ObtenerDatosCliente(
+        numeroIdentificacion: "1600366593",
+        CancellationToken.None);
 
-        var notFound = Assert.IsType<ObjectResult>(resultado);
-        Assert.Equal(StatusCodes.Status404NotFound, notFound.StatusCode);
-        _mockConsultarDatosClienteProveedorCasoDeUso.Verify(
-            x => x.EjecutarAsync(
-                It.Is<ConsultarDatosClienteProveedorRequest>(r => r.NumeroIdentificacion == "1600366593"),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
+    var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
+    Assert.Equal(StatusCodes.Status404NotFound, notFound.StatusCode);
+
+    _mockConsultarDatosClienteProveedorCasoDeUso.Verify(
+        x => x.EjecutarAsync(
+            It.Is<ConsultarDatosClienteProveedorRequest>(r => r.NumeroIdentificacion == "1600366593"),
+            It.IsAny<CancellationToken>()),
+        Times.Once);
+}
 
     [Fact]
     public async Task ObtenerDatosCliente_ConResultado_DeberiaRetornarOk()

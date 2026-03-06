@@ -10,6 +10,7 @@ public record ConsultarDatosClienteProveedorRequest(
 /// Response con datos básicos del cliente para el proveedor.
 /// </summary>
 public record DatosClienteProveedorResponse(
+    string Nombre,
     string NumeroIdentificacion,
     string Correo,
     string Telefonos);
