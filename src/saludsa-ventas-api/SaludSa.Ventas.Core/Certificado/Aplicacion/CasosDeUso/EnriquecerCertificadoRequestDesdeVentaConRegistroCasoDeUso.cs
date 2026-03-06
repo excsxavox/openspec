@@ -378,38 +378,20 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         int? idEstadoAffinity,
         CancellationToken cancellationToken)
     {
-        Console.WriteLine($"[EstadoAffinity] GuardarIdContratoAffinitySiAplicaAsync: IdVentas={idVentas}, idContratoAffinity={idContratoAffinity}, idEstadoAffinity={idEstadoAffinity}");
-
         if (!idContratoAffinity.HasValue && !idEstadoAffinity.HasValue)
-        {
-            Console.WriteLine("[EstadoAffinity] No hay IdContratoAffinity ni idEstadoAffinity, no se actualiza la venta.");
             return;
-        }
 
         var venta = await _repositorios.VentaRepositorio.ObtenerPorIdConTrackingAsync(idVentas, cancellationToken);
         if (venta == null || !venta.Activo)
-        {
-            Console.WriteLine($"[EstadoAffinity] Venta no encontrada o inactiva IdVentas={idVentas}, no se actualiza.");
             return;
-        }
 
         if (idContratoAffinity.HasValue)
-        {
             venta.IdContratoAffinity = idContratoAffinity.Value;
-        }
 
         if (idEstadoAffinity.HasValue)
-        {
             venta.EstadoAffinity = idEstadoAffinity.Value.ToString();
-            Console.WriteLine($"[EstadoAffinity] Se guardará EstadoAffinity=\"{venta.EstadoAffinity}\" para IdVentas={idVentas}");
-        }
-        else
-        {
-            Console.WriteLine($"[EstadoAffinity] idEstadoAffinity es null: la API no devolvió contract_status_id; EstadoAffinity no se actualiza para IdVentas={idVentas}");
-        }
 
         await _repositorios.VentaRepositorio.ActualizarAsync(venta, cancellationToken);
-        Console.WriteLine($"[EstadoAffinity] Venta actualizada en BD: IdContratoAffinity={venta.IdContratoAffinity}, EstadoAffinity=\"{venta.EstadoAffinity}\"");
     }
 
     /// <summary>

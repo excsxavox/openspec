@@ -220,6 +220,42 @@ public class ServicioCatalogos : IServicioCatalogos
             .ToList();
     }
 
+    /// <inheritdoc />
+    public async Task<DetalleEstadoContratoPorCodigoAffinity?> ObtenerDetalleEstadoContratoPorCodigoAffinityAsync(
+        string codigoAffinityValue,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(codigoAffinityValue))
+            return null;
+
+        var valorBuscado = codigoAffinityValue.Trim();
+        var respuesta = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
+            CodigoCatalogoEstadosContrato,
+            idEmpresa: null,
+            cancellationToken);
+
+        if (!respuesta.Exito || string.IsNullOrEmpty(respuesta.DatosJson))
+            return null;
+
+        var datos = DeserializarCatalogoCompleto(CodigoCatalogoEstadosContrato, respuesta.DatosJson);
+        if (datos?.Detalles == null || datos.Detalles.Count == 0)
+            return null;
+
+        var detalle = datos.Detalles
+            .FirstOrDefault(d => d != null && d.Activo
+                && string.Equals((d.CodigoAffinity ?? string.Empty).Trim(), valorBuscado, StringComparison.OrdinalIgnoreCase));
+
+        if (detalle == null)
+            return null;
+
+        return new DetalleEstadoContratoPorCodigoAffinity
+        {
+            IdCatalogoDetalles = detalle.IdCatalogoDetalles,
+            Codigo = string.IsNullOrWhiteSpace(detalle.Codigo) ? null : detalle.Codigo.Trim(),
+            Valor = string.IsNullOrWhiteSpace(detalle.Valor) ? null : detalle.Valor.Trim()
+        };
+    }
+
     /// <summary>
     /// Normaliza y filtra los códigos buscados eliminando vacíos y duplicados.
     /// </summary>

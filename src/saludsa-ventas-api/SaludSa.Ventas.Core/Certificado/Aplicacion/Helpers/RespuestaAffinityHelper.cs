@@ -46,9 +46,6 @@ public static class RespuestaAffinityHelper
             contractStatusId = contractStatusIdElement.GetInt32();
         }
 
-        // Log consola: datos extraídos de la respuesta Affinity (para depurar EstadoAffinity)
-        Console.WriteLine($"[Affinity] ExtraerDatosRespuesta: certificate_number={numeroCertificado}, contract_id={contractId}, contract_status_id={contractStatusId} (se guarda en EstadoAffinity)");
-
         return (numeroCertificado, contractId, contractStatusId);
     }
 }

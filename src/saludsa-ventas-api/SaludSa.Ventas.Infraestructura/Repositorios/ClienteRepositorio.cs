@@ -561,7 +561,7 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Interviniente> query,
         string textoLower)
     {
-        return query.Where((Entidades.Interviniente i) =>
+        return query.Where<Entidades.Interviniente>((Entidades.Interviniente i) =>
             (i.NumeroIdentificacion != null && i.NumeroIdentificacion.ToLower().Contains(textoLower))
             || _contexto.Clientes.Any<Entidades.Cliente>((Entidades.Cliente c) =>
                 c.IdIntervinientes == i.IdIntervinientes

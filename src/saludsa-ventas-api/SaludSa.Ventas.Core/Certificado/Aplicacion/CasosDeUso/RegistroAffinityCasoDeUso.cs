@@ -366,11 +366,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         try
         {
             var jsonBody = JsonSerializer.Serialize(request);
-
-            // Log consola: payload que enviamos a Catálogos → POST /api/sales/person (para probar en Swagger)
-            Console.WriteLine($"[Affinity] Request registro {tipoRegistro} (POST sales/person):");
-            Console.WriteLine(jsonBody);
-
             var respuestaGrpc = await llamadaGrpc(jsonBody, cancellationToken);
 
             if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
@@ -379,15 +374,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                     $"Error al registrar {tipoRegistro} en Affinity: {respuestaGrpc.Mensaje}");
             }
 
-            // Log consola: respuesta JSON que devuelve Catálogos/Affinity (primeros 500 chars para ver si trae contract_status_id)
-            var jsonPreview = respuestaGrpc.DatosJson.Length > 500 ? respuestaGrpc.DatosJson[..500] + "..." : respuestaGrpc.DatosJson;
-            Console.WriteLine($"[Affinity] Respuesta gRPC registro {tipoRegistro}: DatosJson (preview)={jsonPreview}");
-
             var respuesta = JsonSerializer.Deserialize<JsonElement>(respuestaGrpc.DatosJson);
             var (numeroCertificado, contractId, contractStatusId) = RespuestaAffinityHelper.ExtraerDatosRespuesta(respuesta);
-
-            Console.WriteLine($"[Affinity] Tras extraer: NumeroCertificado={numeroCertificado}, ContractId={contractId}, ContractStatusId={contractStatusId}");
-
             return (numeroCertificado, contractId, contractStatusId);
         }
         catch (Exception ex)
