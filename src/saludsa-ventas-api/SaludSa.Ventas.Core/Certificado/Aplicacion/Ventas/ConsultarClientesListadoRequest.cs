@@ -21,8 +21,8 @@ public record ConsultarClientesListadoRequest
     public Guid? IdSponsor { get; init; }
 
     /// <summary>
-    /// Búsqueda por texto: nombre, identificación, ubicación del interviniente
-    /// y también por número de certificado (Ventas.Documentos.NumeroCertificado). (opcional)
+    /// Búsqueda por texto: nombre, apellido, cédula/RUC/pasaporte, ubicación del interviniente
+    /// o número de certificado. Es obligatorio (con o sin IdSponsor) para no consultar todos los registros.
     /// </summary>
     public string? Busqueda { get; init; }
 }

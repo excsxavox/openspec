@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -153,27 +154,124 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         try
         {
-            // Siempre incluir Interviniente para evitar consultas N+1
-            // Filtrar solo clientes activos que tienen interviniente válido
-            IQueryable<Entidades.Cliente> query = _contexto.Clientes
+            // Ruta optimizada: cuando el único filtro es Busqueda (texto o solo numérico), resolver IDs
+            // desde Intervinientes (y para numérico también desde Documentos) para evitar JOIN costoso.
+            IReadOnlyList<Guid>? idsIntervinientesPreResueltos = null;
+            IReadOnlyList<Guid>? idsClientesPorCertificadoPreResueltos = null;
+            if (SePuedeResolverBusquedaDesdeIntervinientes(filtros))
+            {
+                var busquedaTrim = filtros.Busqueda!.Trim();
+                var esSoloNumerico = busquedaTrim.Length > 0 && busquedaTrim.All(char.IsDigit);
+                if (esSoloNumerico)
+                {
+                    var idsInt = await ObtenerIdsIntervinientesPorBusquedaNumericaAsync(busquedaTrim, cancellationToken);
+                    var idsCert = await ObtenerIdsClientesPorNumeroCertificadoAsync(busquedaTrim, cancellationToken);
+                    if (idsInt.Count == 0 && idsCert.Count == 0)
+                    {
+                        return (new List<Entidades.Cliente>(), 0);
+                    }
+                    // Unificar a una sola lista de IdClientes para filtrar por PK (evita OR costoso en la consulta paginada)
+                    var idsClientesPorInterviniente = idsInt.Count > 0
+                        ? await _contexto.Clientes
+                            .AsNoTracking()
+                            .Where(c => c.Activo && idsInt.Contains(c.IdIntervinientes))
+                            .Select(c => c.IdClientes)
+                            .ToListAsync(cancellationToken)
+                        : new List<Guid>();
+                    var idsCombinados = idsClientesPorInterviniente.Union(idsCert).Where(id => id != Guid.Empty).Distinct().ToList();
+                    if (idsCombinados.Count == 0)
+                    {
+                        return (new List<Entidades.Cliente>(), 0);
+                    }
+                    idsIntervinientesPreResueltos = null;
+                    idsClientesPorCertificadoPreResueltos = idsCombinados;
+                }
+                else
+                {
+                    var ids = await ObtenerIdsIntervinientesPorBusquedaTextoAsync(busquedaTrim, cancellationToken);
+                    if (ids.Count == 0)
+                    {
+                        return (new List<Entidades.Cliente>(), 0);
+                    }
+                    idsIntervinientesPreResueltos = ids;
+                }
+            }
+
+            IQueryable<Entidades.Cliente> queryBase = _contexto.Clientes
                 .AsNoTracking()
-                .Where(c => c.Activo && 
+                .Where(c => c.Activo &&
                            c.IdIntervinientes != Guid.Empty &&
-                           c.Interviniente != null)
-                .Include(c => c.Interviniente);
+                           c.Interviniente != null);
 
-            // Aplicar filtros (el resultado es IQueryable, compatible con IIncludableQueryable)
-            query = AplicarFiltros(query, filtros);
+            queryBase = AplicarFiltros(queryBase, filtros, idsIntervinientesPreResueltos, idsClientesPorCertificadoPreResueltos);
 
-            // Contar total (optimizado)
-            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+            bool necesitaJoin = idsIntervinientesPreResueltos == null && idsClientesPorCertificadoPreResueltos == null && NecesitaJoinInterviniente(filtros);
+            int totalRegistros;
+            var sw = Stopwatch.StartNew();
 
-            // Aplicar ordenamiento y paginación
-            var resultados = await query
-                .OrderByDescending(c => c.FechaCreacion)
-                .Skip((pagina - 1) * tamanoPagina)
-                .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+            if (necesitaJoin)
+            {
+                totalRegistros = await queryBase.Include(c => c.Interviniente).CountOptimizadoAsync(cancellationToken);
+            }
+            else
+            {
+                totalRegistros = await queryBase.CountOptimizadoAsync(cancellationToken);
+            }
+
+            var msCount = sw.ElapsedMilliseconds;
+            sw.Restart();
+
+            List<Entidades.Cliente> resultados;
+
+            if (necesitaJoin)
+            {
+                resultados = await queryBase
+                    .Include(c => c.Interviniente)
+                    .OrderByDescending(c => c.FechaCreacion)
+                    .Skip((pagina - 1) * tamanoPagina)
+                    .Take(tamanoPagina)
+                    .ToListAsync(cancellationToken);
+                Console.WriteLine($"[ConsultarConInterviniente] necesitaJoin=true | Count={msCount} ms | Datos={sw.ElapsedMilliseconds} ms (total={totalRegistros})");
+            }
+            else
+            {
+                // Ruta rápida sin IdSponsor: solo IDs ordenados (usa índice) y luego cargar 20 con Include
+                var idsPagina = await queryBase
+                    .OrderByDescending(c => c.FechaCreacion)
+                    .Skip((pagina - 1) * tamanoPagina)
+                    .Take(tamanoPagina)
+                    .Select(c => c.IdClientes)
+                    .ToListAsync(cancellationToken);
+
+                var msIds = sw.ElapsedMilliseconds;
+                sw.Restart();
+
+                if (idsPagina.Count == 0)
+                {
+                    resultados = new List<Entidades.Cliente>();
+                    Console.WriteLine($"[ConsultarConInterviniente] necesitaJoin=false | Count={msCount} ms | Ids={msIds} ms | Load=0 ms (total={totalRegistros})");
+                }
+                else
+                {
+                    var cargados = await _contexto.Clientes
+                        .AsNoTracking()
+                        .Where(c => idsPagina.Contains(c.IdClientes))
+                        .Include(c => c.Interviniente)
+                        .ToListAsync(cancellationToken);
+
+                    var msLoad = sw.ElapsedMilliseconds;
+
+                    // Restaurar orden de la página (por FechaCreacion DESC)
+                    var ordenPorId = idsPagina
+                        .Select((id, idx) => (id, idx))
+                        .ToDictionary(x => x.id, x => x.idx);
+                    resultados = cargados
+                        .OrderBy(c => ordenPorId.TryGetValue(c.IdClientes, out var pos) ? pos : int.MaxValue)
+                        .ToList();
+
+                    Console.WriteLine($"[ConsultarConInterviniente] necesitaJoin=false | Count={msCount} ms | Ids={msIds} ms | Load={msLoad} ms (total={totalRegistros})");
+                }
+            }
 
             return (resultados, totalRegistros);
         }
@@ -331,6 +429,119 @@ public class ClienteRepositorio : IClienteRepositorio
         }
     }
 
+    /// <inheritdoc />
+    public async Task<(List<Guid> IdsClientes, int TotalRegistros)> ConsultarIdsClientesParaListadoDesdeIntervinientesAsync(
+        ConsultarClientesFiltros filtros,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // 1. Intervinientes: filtro por IdCompania y Busqueda
+            IQueryable<Entidades.Interviniente> queryIntervinientes = _contexto.Intervinientes
+                .AsNoTracking()
+                .Where(i => i.Activo);
+
+            if (filtros.IdCompania.HasValue)
+            {
+                queryIntervinientes = queryIntervinientes.Where(i => i.IdCompania == filtros.IdCompania.Value);
+            }
+
+            queryIntervinientes = AplicarFiltroBusquedaEnIntervinientes(queryIntervinientes, filtros.Busqueda);
+
+            // 2. Join Clientes (activos) y 3. Restricción Ventas completadas del sponsor
+            var estadosCompletado = filtros.IdsCatEstadoCompletadoRestriccion?
+                .Where(e => !string.IsNullOrWhiteSpace(e))
+                .Select(e => e!.Trim())
+                .Distinct()
+                .ToList() ?? new List<string>();
+
+            IQueryable<Guid> queryIdsClientes = from i in queryIntervinientes
+                                               join c in _contexto.Clientes on i.IdIntervinientes equals c.IdIntervinientes
+                                               where c.Activo
+                                               select c.IdClientes;
+
+            if (filtros.IdSponsorRestriccionVentasCompletadas.HasValue && estadosCompletado.Count > 0)
+            {
+                var idSponsor = filtros.IdSponsorRestriccionVentasCompletadas.Value;
+                queryIdsClientes = queryIdsClientes.Where(idCliente =>
+                    _contexto.Ventas.Any(v =>
+                        v.Activo
+                        && v.IdCompania == idSponsor
+                        && v.IdCatEstado != null
+                        && estadosCompletado.Contains(v.IdCatEstado)
+                        && (v.IdClienteTipoContratante == idCliente || v.IdClienteTipoTitular == idCliente)));
+            }
+
+            var totalRegistros = await queryIdsClientes.CountAsync(cancellationToken);
+            if (totalRegistros == 0)
+            {
+                return (new List<Guid>(), 0);
+            }
+
+            var idsOrdenados = await queryIdsClientes
+                .OrderBy(id => id)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
+
+            return (idsOrdenados, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar IDs de clientes para listado desde intervinientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Pagina", pagina.ToString() },
+                    { "TamanoPagina", tamanoPagina.ToString() },
+                    { ClaveLogIdInterviniente, filtros.IdCompania?.ToString() ?? "N/A" }
+                });
+            throw new InvalidOperationException("Error al consultar IDs de clientes para listado desde intervinientes", ex);
+        }
+    }
+
+    /// <summary>
+    /// Aplica el filtro de búsqueda general sobre una query de Intervinientes (misma lógica que en clientes: texto o numérico con certificado).
+    /// </summary>
+    private IQueryable<Entidades.Interviniente> AplicarFiltroBusquedaEnIntervinientes(
+        IQueryable<Entidades.Interviniente> query,
+        string? busqueda)
+    {
+        if (string.IsNullOrWhiteSpace(busqueda))
+        {
+            return query;
+        }
+
+        var busquedaTrim = busqueda.Trim();
+        var textoLower = busquedaTrim.ToLower();
+        var esSoloNumerico = busquedaTrim.Length > 0 && busquedaTrim.All(char.IsDigit);
+
+        if (esSoloNumerico)
+        {
+            return query.Where(i =>
+                (i.NumeroIdentificacion != null && i.NumeroIdentificacion.ToLower().Contains(textoLower))
+                || _contexto.Clientes.Any(c =>
+                    c.IdIntervinientes == i.IdIntervinientes
+                    && c.Activo
+                    && _contexto.Ventas.Any(v =>
+                        (v.IdClienteTipoTitular == c.IdClientes || v.IdClienteTipoContratante == c.IdClientes)
+                        && _contexto.Documentos.Any(d =>
+                            d.IdVentas == v.IdVentas
+                            && d.NumeroCertificado != null
+                            && d.NumeroCertificado.ToLower().Contains(textoLower)))));
+        }
+
+        return query.Where(i =>
+            (i.Nombres != null && i.Nombres.ToLower().Contains(textoLower))
+            || (i.Apellidos != null && i.Apellidos.ToLower().Contains(textoLower))
+            || (i.Nombres != null && i.Apellidos != null && (i.Nombres + " " + i.Apellidos).ToLower().Contains(textoLower))
+            || (i.RazonSocial != null && i.RazonSocial.ToLower().Contains(textoLower))
+            || (i.NumeroIdentificacion != null && i.NumeroIdentificacion.ToLower().Contains(textoLower))
+            || (i.IdCatCiudad != null && i.IdCatCiudad.ToLower().Contains(textoLower)));
+    }
 
     public async Task<Entidades.Cliente> CrearAsync(
         Entidades.Cliente cliente,
@@ -396,30 +607,141 @@ public class ClienteRepositorio : IClienteRepositorio
     }
 
     /// <summary>
-    /// Aplica los filtros de búsqueda a la consulta de clientes
+    /// Indica si la búsqueda se puede resolver solo desde Intervinientes (texto o solo numérico por cédula/RUC)
+    /// sin usar JOIN Clientes+Intervinientes ni Documentos. Solo cuando el único filtro es Busqueda.
+    /// </summary>
+    private static bool SePuedeResolverBusquedaDesdeIntervinientes(ConsultarClientesFiltros filtros)
+    {
+        if (string.IsNullOrWhiteSpace(filtros.Busqueda) || filtros.Busqueda.Trim().Length == 0)
+        {
+            return false;
+        }
+
+        return !filtros.IdCompania.HasValue &&
+               string.IsNullOrWhiteSpace(filtros.NombresApellidos) &&
+               string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion) &&
+               string.IsNullOrWhiteSpace(filtros.TextoBusquedaCombinada);
+    }
+
+    private const int MaxIdsIntervinientesResueltos = 10000;
+
+    /// <summary>
+    /// Obtiene IdIntervinientes que coinciden con la búsqueda por texto (nombre, apellido, identificación, razón social, ciudad).
+    /// Misma lógica que AplicarFiltroBusquedaPorInterviniente pero sobre la tabla Intervinientes.
+    /// </summary>
+    private async Task<List<Guid>> ObtenerIdsIntervinientesPorBusquedaTextoAsync(
+        string textoBusqueda,
+        CancellationToken cancellationToken = default)
+    {
+        var textoLower = textoBusqueda.Trim().ToLower();
+        var ids = await _contexto.Intervinientes
+            .AsNoTracking()
+            .Where(i => i.Activo &&
+                ((i.Nombres != null && i.Nombres.ToLower().Contains(textoLower)) ||
+                 (i.Apellidos != null && i.Apellidos.ToLower().Contains(textoLower)) ||
+                 (i.Nombres != null && i.Apellidos != null && (i.Nombres + " " + i.Apellidos).ToLower().Contains(textoLower)) ||
+                 (i.RazonSocial != null && i.RazonSocial.ToLower().Contains(textoLower)) ||
+                 (i.NumeroIdentificacion != null && i.NumeroIdentificacion.ToLower().Contains(textoLower)) ||
+                 (i.IdCatCiudad != null && i.IdCatCiudad.ToLower().Contains(textoLower))))
+            .Select(i => i.IdIntervinientes)
+            .OrderBy(id => id)
+            .Take(MaxIdsIntervinientesResueltos)
+            .ToListAsync(cancellationToken);
+
+        return ids;
+    }
+
+    /// <summary>
+    /// Obtiene IdIntervinientes que coinciden con la búsqueda solo numérica (cédula, RUC, pasaporte).
+    /// </summary>
+    private async Task<List<Guid>> ObtenerIdsIntervinientesPorBusquedaNumericaAsync(
+        string textoNumerico,
+        CancellationToken cancellationToken = default)
+    {
+        var textoLower = textoNumerico.Trim().ToLower();
+        var ids = await _contexto.Intervinientes
+            .AsNoTracking()
+            .Where(i => i.Activo &&
+                        i.NumeroIdentificacion != null &&
+                        i.NumeroIdentificacion.ToLower().Contains(textoLower))
+            .Select(i => i.IdIntervinientes)
+            .OrderBy(id => id)
+            .Take(MaxIdsIntervinientesResueltos)
+            .ToListAsync(cancellationToken);
+
+        return ids;
+    }
+
+    /// <summary>
+    /// Obtiene IdClientes que son titular o contratante de una venta con documento cuyo NumeroCertificado contiene el texto.
+    /// </summary>
+    private async Task<List<Guid>> ObtenerIdsClientesPorNumeroCertificadoAsync(
+        string textoNumerico,
+        CancellationToken cancellationToken = default)
+    {
+        var textoLower = textoNumerico.Trim().ToLower();
+        var idsTitular = _contexto.Documentos
+            .AsNoTracking()
+            .Where(d => d.NumeroCertificado != null && d.NumeroCertificado.ToLower().Contains(textoLower))
+            .Join(_contexto.Ventas, d => d.IdVentas, v => v.IdVentas, (_, v) => v.IdClienteTipoTitular);
+        var idsContratante = _contexto.Documentos
+            .AsNoTracking()
+            .Where(d => d.NumeroCertificado != null && d.NumeroCertificado.ToLower().Contains(textoLower))
+            .Join(_contexto.Ventas, d => d.IdVentas, v => v.IdVentas, (_, v) => v.IdClienteTipoContratante);
+        var ids = await idsTitular
+            .Union(idsContratante)
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .OrderBy(id => id)
+            .Take(MaxIdsIntervinientesResueltos)
+            .ToListAsync(cancellationToken);
+
+        return ids;
+    }
+
+    /// <summary>
+    /// Aplica los filtros de búsqueda a la consulta de clientes.
+    /// Si se pasan IDs pre-resueltos (por Intervinientes y/o por Documentos), se filtra por ellos y no se aplican
+    /// filtros que dependen de Interviniente ni de Documentos.
     /// </summary>
     private IQueryable<Entidades.Cliente> AplicarFiltros(
         IQueryable<Entidades.Cliente> query,
-        ConsultarClientesFiltros filtros)
+        ConsultarClientesFiltros filtros,
+        IReadOnlyList<Guid>? idsIntervinientesPreResueltos = null,
+        IReadOnlyList<Guid>? idsClientesPorCertificadoPreResueltos = null)
     {
+        var tieneIdsIntervinientes = idsIntervinientesPreResueltos != null && idsIntervinientesPreResueltos.Count > 0;
+        var tieneIdsCertificado = idsClientesPorCertificadoPreResueltos != null && idsClientesPorCertificadoPreResueltos.Count > 0;
+        if (tieneIdsIntervinientes || tieneIdsCertificado)
+        {
+            query = tieneIdsIntervinientes && tieneIdsCertificado
+                ? query.Where(c => idsIntervinientesPreResueltos!.Contains(c.IdIntervinientes) || idsClientesPorCertificadoPreResueltos!.Contains(c.IdClientes))
+                : tieneIdsIntervinientes
+                    ? query.Where(c => idsIntervinientesPreResueltos!.Contains(c.IdIntervinientes))
+                    : query.Where(c => idsClientesPorCertificadoPreResueltos!.Contains(c.IdClientes));
+        }
+        else
+        {
+            query = AplicarFiltroCompania(query, filtros);
+            query = AplicarFiltroIdInterviniente(query, filtros);
+            query = AplicarFiltroNombresApellidos(query, filtros);
+            query = AplicarFiltroNumeroIdentificacion(query, filtros);
+            query = AplicarFiltroBusquedaGeneral(query, filtros);
+
+            if (!string.IsNullOrWhiteSpace(filtros.TextoBusquedaCombinada))
+            {
+                query = AplicarFiltroBusquedaCombinada(query, filtros.TextoBusquedaCombinada);
+            }
+        }
+
         query = AplicarFiltroRestriccionVentasCompletadasSponsor(query, filtros);
         query = AplicarFiltroIdsClientes(query, filtros);
-        query = AplicarFiltroCompania(query, filtros);
-        query = AplicarFiltroIdInterviniente(query, filtros);
-        query = AplicarFiltroNombresApellidos(query, filtros);
-        query = AplicarFiltroNumeroIdentificacion(query, filtros);
-        query = AplicarFiltroBusquedaGeneral(query, filtros);
-        
-        if (!string.IsNullOrWhiteSpace(filtros.TextoBusquedaCombinada))
-        {
-            query = AplicarFiltroBusquedaCombinada(query, filtros.TextoBusquedaCombinada);
-        }
 
         if (filtros.SoloConClienteEnVentas)
         {
             query = AplicarFiltroClienteEnVentas(query);
         }
-        
+
         query = AplicarFiltrosCatalogo(query, filtros);
         return query;
     }
@@ -553,7 +875,7 @@ public class ClienteRepositorio : IClienteRepositorio
 
     /// <summary>
     /// Aplica el filtro de búsqueda general:
-    /// - Si la búsqueda es solo numérica: filtra por cédula/RUC/pasaporte (NumeroIdentificacion) o por número de certificado en documentos.
+    /// - Si la búsqueda es solo numérica: filtra por cédula/RUC/pasaporte (NumeroIdentificacion) o por número de certificado en Documentos.
     /// - Si incluye letras: busca en nombres, apellidos, razón social, número de identificación y ciudad.
     /// </summary>
     private IQueryable<Entidades.Cliente> AplicarFiltroBusquedaGeneral(
@@ -575,8 +897,7 @@ public class ClienteRepositorio : IClienteRepositorio
     }
 
     /// <summary>
-    /// Búsqueda solo numérica: por identificación (cédula/RUC) o por número de certificado en documentos de ventas.
-    /// Incluye clientes que son titular o contratante de una venta con documento cuyo NumeroCertificado contiene el texto.
+    /// Búsqueda solo numérica: por identificación (cédula/RUC/pasaporte) en Intervinientes o por número de certificado en Documentos.
     /// </summary>
     private IQueryable<Entidades.Cliente> AplicarFiltroBusquedaNumericaIncluyendoCertificado(
         IQueryable<Entidades.Cliente> query,
