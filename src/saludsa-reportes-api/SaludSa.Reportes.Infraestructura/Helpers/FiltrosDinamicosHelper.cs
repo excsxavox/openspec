@@ -25,9 +25,14 @@ public static class FiltrosDinamicosHelper
     /// Retorna null si el filtro no debe aplicarse (no existe en el JSON).
     /// "Zona/sucursal" del front se mapea a "sucursal" en el JSON.
     /// </summary>
-    public static string? MapearNombreFiltro(string nombreFiltro)
+    /// <param name="nombreFiltro">Nombre del filtro (puede ser null o vacío).</param>
+    /// <returns>Nombre mapeado o null si no aplica.</returns>
+    public static string? MapearNombreFiltro(string? nombreFiltro)
     {
-        return nombreFiltro.ToLowerInvariant() switch
+        if (string.IsNullOrWhiteSpace(nombreFiltro))
+            return null;
+
+        return nombreFiltro.Trim().ToLowerInvariant() switch
         {
             "region" => "region",     // Existe en algunos JSON de Fabric
             "zona" => "zona",         // Coincide
@@ -219,9 +224,6 @@ public static class FiltrosDinamicosHelper
     /// <summary>
     /// Aplica una lista de patrones LIKE a una query usando condiciones OR cuando hay múltiples patrones.
     /// </summary>
-    /// <summary>
-    /// Aplica una lista de patrones LIKE a una query usando condiciones OR cuando hay múltiples patrones.
-    /// </summary>
     private static IQueryable<T> AplicarPatronesALaQuery<T>(
         IQueryable<T> query,
         List<string> patrones,
@@ -232,7 +234,7 @@ public static class FiltrosDinamicosHelper
         var notNullCheck = Expression.NotEqual(body, Expression.Constant(null, typeof(string)));
 
         string? keyMapeado = null;
-        if (patrones.Count > 0)
+        if (patrones.Count >= 1)
         {
             var parts = patrones[0].Split('"', StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length >= 2 && patrones[0].StartsWith("%\""))
@@ -246,7 +248,11 @@ public static class FiltrosDinamicosHelper
             var cleanValues = ExtraerValoresLimpios(patrones);
             if (cleanValues.Count > 0)
             {
-                return AplicarFiltroJsonValue(query, keyMapeado, cleanValues, param, body, notNullCheck);
+                var jsonValueMethod = typeof(RelationalDbFunctionsExtensions).GetMethod("JsonValue", new[] { typeof(DbFunctions), typeof(string), typeof(string) });
+                if (jsonValueMethod != null)
+                {
+                    return AplicarFiltroJsonValue(query, keyMapeado, cleanValues, param, body, notNullCheck, jsonValueMethod);
+                }
             }
         }
 
@@ -285,9 +291,9 @@ public static class FiltrosDinamicosHelper
         HashSet<string> cleanValues,
         ParameterExpression param,
         Expression body,
-        Expression notNullCheck) where T : class
+        Expression notNullCheck,
+        System.Reflection.MethodInfo jsonValueMethod) where T : class
     {
-        var jsonValueMethod = typeof(RelationalDbFunctionsExtensions).GetMethod("JsonValue", new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
         var efFunctions = Expression.Property(null, typeof(EF), "Functions");
 
         var pathExpression = Expression.Constant($"$.{keyMapeado}");
@@ -317,7 +323,13 @@ public static class FiltrosDinamicosHelper
         Expression body,
         Expression notNullCheck) where T : class
     {
-        var likeMethod = typeof(DbFunctionsExtensions).GetMethod("Like", new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
+        var likeMethod = typeof(RelationalDbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3)
+                      ?? typeof(DbFunctionsExtensions).GetMethods().FirstOrDefault(m => m.Name == "Like" && m.GetParameters().Length == 3);
+
+        // Si por compatibilidad de versión de EF Core el método no se encuentra, devolver sin filtrar
+        if (likeMethod == null)
+            return query;
+
         var efFunctions = Expression.Property(null, typeof(EF), "Functions");
 
         if (patrones.Count == 1)
@@ -327,19 +339,24 @@ public static class FiltrosDinamicosHelper
             var lambda = Expression.Lambda<Func<T, bool>>(combined, param);
             return query.Where(lambda);
         }
-
-        var expresionesLike = new List<Expression>(patrones.Count);
-        foreach (var patron in patrones)
+        else
         {
-            expresionesLike.Add(Expression.Call(likeMethod, efFunctions, body, Expression.Constant(patron)));
-        }
+            // Múltiples patrones: aplicar condición OR usando un árbol balanceado para evitar StackOverflow
+            // en el compilador de queries de Entity Framework Core al tener docenas de expresiones (ej. 100 patrones).
+            var expresionesLike = new List<Expression>(patrones.Count);
+            foreach (var patron in patrones)
+            {
+                expresionesLike.Add(Expression.Call(likeMethod, efFunctions, body, Expression.Constant(patron)));
+            }
 
-        var orExpression = BalancearArbolOr(expresionesLike, 0, expresionesLike.Count - 1);
-        if (orExpression != null)
-        {
-            var combined = Expression.AndAlso(notNullCheck, orExpression);
-            var lambda = Expression.Lambda<Func<T, bool>>(combined, param);
-            return query.Where(lambda);
+            var orExpression = BalancearArbolOr(expresionesLike, 0, expresionesLike.Count - 1);
+
+            if (orExpression != null)
+            {
+                var combined = Expression.AndAlso(notNullCheck, orExpression);
+                var lambda = Expression.Lambda<Func<T, bool>>(combined, param);
+                return query.Where(lambda);
+            }
         }
 
         return query;

@@ -29,7 +29,7 @@ public class ConfiguracionNuevaVentaBlobOpciones
     public string NombreContenedor { get; set; } = "configuraciones-venta";
 
     /// <summary>
-    /// Nombre del secreto en Key Vault que contiene la connection string del storage. Solo aplica si Origen = Blob.
+    /// Nombre del secreto en Key Vault que contiene la connection string del storage. Solo aplica si Origen = Blob (contenedor fijo).
     /// Si no se especifica, se usa <see cref="NombreSecretoConnectionStringDefault"/>.
     /// </summary>
     public string NombreSecretoConnectionString { get; set; } = NombreSecretoConnectionStringDefault;
@@ -38,6 +38,16 @@ public class ConfiguracionNuevaVentaBlobOpciones
     /// Valor por defecto del nombre del secreto de la connection string.
     /// </summary>
     public const string NombreSecretoConnectionStringDefault = "AzureStorage--ConnectionString";
+
+    /// <summary>
+    /// Código del componente UI de nueva venta en Menu (ej: nueva-venta). Usado cuando Origen = Blob para resolver IdComponenteUI vía gRPC Menu.
+    /// </summary>
+    public string CodigoComponenteNuevaVenta { get; set; } = "nueva-venta";
+
+    /// <summary>
+    /// Id de compañía por defecto cuando el usuario no está autenticado (desarrollo). Opcional.
+    /// </summary>
+    public string? IdCompaniaPorDefecto { get; set; }
 }
 
 /// <summary>
@@ -63,7 +73,7 @@ public class LectorContenidoConfiguracionBlob : ILectorContenidoConfiguracion
     }
 
     /// <inheritdoc />
-    public async Task<string> ObtenerContenidoAsync(string rutaRelativa, CancellationToken cancellationToken = default)
+    public async Task<string> ObtenerContenidoAsync(string rutaRelativa, string? codigoParametrizacion = null, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(rutaRelativa))
         {

@@ -8,7 +8,7 @@ namespace Reportes.Aplicacion.CasosDeUso.Providers;
 /// <summary>
 /// Proveedor de datos para Reporte de Cancelaciones
 /// </summary>
-public class ReporteCancelacionesDataProvider : IReporteDataProvider<ReporteCancelacionesExportarRequest, ReporteCancelacionesItemDto>
+public class ReporteCancelacionesDataProvider : IReporteDataProvider<ReporteCancelacionesFiltrosRequest, ReporteCancelacionesItemDto>
 {
     private readonly ConsultarCancelacionesCasoDeUso _consultarCancelacionesCasoDeUso;
 
@@ -30,26 +30,11 @@ public class ReporteCancelacionesDataProvider : IReporteDataProvider<ReporteCanc
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de ítems para el Excel</returns>
     public async Task<List<ReporteCancelacionesItemDto>> ObtenerDatosAsync(
-        ReporteCancelacionesExportarRequest request,
+        ReporteCancelacionesFiltrosRequest request,
         CancellationToken cancellationToken = default)
     {
-        var consultaRequest = new ReporteCancelacionesConsultaRequest(
-            FechaHasta: request.FechaHasta,
-            FechaDesde: request.FechaDesde,
-            GruposProducto: request.GruposProducto,
-            Productos: request.Productos,
-            Planes: request.Planes,
-            Sponsors: request.Sponsors,
-            Vendedores: request.Vendedores,
-            TipoCancelacion: request.TipoCancelacion,
-            TipoReporte: request.TipoReporte
-        )
-        {
-            FiltrosDinamicos = request.FiltrosDinamicos
-        };
-
         var respuesta = await _consultarCancelacionesCasoDeUso.EjecutarAsync(
-            consultaRequest,
+            request,
             pagina: null,
             tamanoPagina: null,
             cancellationToken);

@@ -376,7 +376,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<MovimientoAgencia>(entity =>
         {
             entity.ToTable("sl_rp_movimiento_agencias");
-            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey(); // La tabla no tiene clave primaria definida
+            }
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
@@ -725,9 +733,10 @@ public class ReportesDbContext : DbContext
             entity.HasNoKey();
         });
 
-        // Configurar la entidad LiquidacionMensualProductoRow (keyless, solo para FromSqlRaw)
+        // Configurar la entidad LiquidacionMensualProductoRow (tabla sl_rp_liquidacion_mensual_producto; consulta vía LINQ/EF)
         modelBuilder.Entity<LiquidacionMensualProductoRow>(entity =>
         {
+            entity.ToTable("sl_rp_liquidacion_mensual_producto");
             entity.HasNoKey();
         });
 
