@@ -10,6 +10,7 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioEstadoContratoResumido : IServicioEstadoContratoResumido
 {
     private const string CodigoCatalogoEstadosContratoResumido = "ESTADOS_CONTRATO_RESUMIDO";
+    private const string CodigoCatalogoEstadosContrato = "ESTADOS_CONTRATO";
 
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ILoggerPort _loggerPort;
@@ -41,7 +42,7 @@ public class ServicioEstadoContratoResumido : IServicioEstadoContratoResumido
 
         try
         {
-            var detallesConPadre = await _servicioCatalogos.ObtenerDetallesEstadosContratoConPadreAsync(cancellationToken);
+            var detallesConPadre = await _servicioCatalogos.ObtenerDetallesEstadosContratoConPadreAsync(CodigoCatalogoEstadosContrato, cancellationToken);
             var catalogoResumido = await _servicioCatalogos.ObtenerCatalogoCompletoAsync(
                 CodigoCatalogoEstadosContratoResumido, cancellationToken);
 
@@ -64,7 +65,7 @@ public class ServicioEstadoContratoResumido : IServicioEstadoContratoResumido
             var estadoContratoAIdResumido = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
             foreach (var d in detallesConPadre)
             {
-                var idResumido = d.IdCatalogoDetallePadre;
+                var idResumido = d.IdCatalogoDetallePadre ?? Guid.Empty;
                 estadoContratoAIdResumido[d.IdCatalogoDetalles.ToString()] = idResumido;
                 if (!string.IsNullOrWhiteSpace(d.Codigo))
                     estadoContratoAIdResumido[d.Codigo.Trim().ToUpperInvariant()] = idResumido;

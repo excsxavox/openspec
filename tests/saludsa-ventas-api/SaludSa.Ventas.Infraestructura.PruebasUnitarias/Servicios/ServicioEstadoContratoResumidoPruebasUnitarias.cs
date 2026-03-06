@@ -59,7 +59,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
         _mockServicioCatalogos.Verify(
-            x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()),
+            x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -74,7 +74,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
         _mockServicioCatalogos.Verify(
-            x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()),
+            x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -89,7 +89,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
         _mockServicioCatalogos.Verify(
-            x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()),
+            x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -100,7 +100,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         var idsConWhitespace = new List<string> { "  ID1  ", "ID1", "  ID2", "ID2  ", "ID1" };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre>());
 
         _mockServicioCatalogos
@@ -124,7 +124,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         var ids = new List<string> { "ID1", "ID2" };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre>());
 
         var resultado = await servicio.ObtenerEstadosResumidoPorIdsEstadoContratoAsync(ids);
@@ -132,7 +132,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
         _mockServicioCatalogos.Verify(
-            x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()),
+            x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -150,7 +150,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         _mockServicioCatalogos
@@ -179,7 +179,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         var catalogoSinVariables = new CatalogoCompleto
@@ -214,7 +214,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         var catalogoConVariablesVacias = new CatalogoCompleto
@@ -265,7 +265,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         _mockServicioCatalogos
@@ -314,7 +314,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         _mockServicioCatalogos
@@ -363,7 +363,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         _mockServicioCatalogos
@@ -411,7 +411,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         _mockServicioCatalogos
@@ -476,7 +476,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado1, detalleEstado2 });
 
         _mockServicioCatalogos
@@ -524,7 +524,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         _mockServicioCatalogos
@@ -568,7 +568,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         _mockServicioCatalogos
@@ -617,7 +617,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         _mockServicioCatalogos
@@ -647,7 +647,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         var idsEstado = new List<string> { "ID1" };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new Exception("Error en la base de datos"));
 
         var resultado = await servicio.ObtenerEstadosResumidoPorIdsEstadoContratoAsync(idsEstado);
@@ -676,7 +676,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         _mockServicioCatalogos
@@ -739,7 +739,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstadoSinCodigo });
 
         _mockServicioCatalogos
@@ -785,7 +785,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstadoSinValor });
 
         _mockServicioCatalogos
@@ -831,7 +831,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         _mockServicioCatalogos
@@ -877,7 +877,7 @@ public class ServicioEstadoContratoResumidoPruebasUnitarias
         };
 
         _mockServicioCatalogos
-            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerDetallesEstadosContratoConPadreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DetalleEstadoContratoConPadre> { detalleEstado });
 
         _mockServicioCatalogos
