@@ -5,6 +5,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Proveedor.v1;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
 using Xunit;
 
 namespace SaludSa.Ventas.Api.PruebasUnitarias.PuntosFinales.Proveedor.v1;
@@ -17,6 +18,7 @@ public class ConsultarProveedorControladorPruebasUnitarias
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly Mock<IServicioServiciosAsistenciaPorClienteCompania> _mockServicioServiciosAsistencia;
     private readonly Mock<IServicioCrearSolicitudAsistenciaCustomerSupport> _mockServicioCrearSolicitudAsistencia;
+    private readonly Mock<IConsultarDatosClienteProveedorCasoDeUso> _mockConsultarDatosClienteProveedorCasoDeUso;
     private readonly ConsultarProveedorControlador _controlador;
 
     public ConsultarProveedorControladorPruebasUnitarias()
@@ -24,9 +26,11 @@ public class ConsultarProveedorControladorPruebasUnitarias
         _mockLogger = new Mock<ILoggerPort>();
         _mockServicioServiciosAsistencia = new Mock<IServicioServiciosAsistenciaPorClienteCompania>();
         _mockServicioCrearSolicitudAsistencia = new Mock<IServicioCrearSolicitudAsistenciaCustomerSupport>();
+        _mockConsultarDatosClienteProveedorCasoDeUso = new Mock<IConsultarDatosClienteProveedorCasoDeUso>();
         _controlador = new ConsultarProveedorControlador(
             _mockServicioServiciosAsistencia.Object,
             _mockServicioCrearSolicitudAsistencia.Object,
+            _mockConsultarDatosClienteProveedorCasoDeUso.Object,
             _mockLogger.Object)
         {
             ControllerContext = new ControllerContext
@@ -45,6 +49,7 @@ public class ConsultarProveedorControladorPruebasUnitarias
             new ConsultarProveedorControlador(
                 null!,
                 _mockServicioCrearSolicitudAsistencia.Object,
+                _mockConsultarDatosClienteProveedorCasoDeUso.Object,
                 _mockLogger.Object));
         Assert.Equal("servicioServiciosAsistencia", ex.ParamName);
     }
@@ -56,6 +61,7 @@ public class ConsultarProveedorControladorPruebasUnitarias
             new ConsultarProveedorControlador(
                 _mockServicioServiciosAsistencia.Object,
                 null!,
+                _mockConsultarDatosClienteProveedorCasoDeUso.Object,
                 _mockLogger.Object));
         Assert.Equal("servicioCrearSolicitudAsistencia", ex.ParamName);
     }
@@ -67,8 +73,21 @@ public class ConsultarProveedorControladorPruebasUnitarias
             new ConsultarProveedorControlador(
                 _mockServicioServiciosAsistencia.Object,
                 _mockServicioCrearSolicitudAsistencia.Object,
+                _mockConsultarDatosClienteProveedorCasoDeUso.Object,
                 null!));
         Assert.Equal("loggerEventGrid", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConConsultarDatosClienteProveedorCasoDeUsoNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarProveedorControlador(
+                _mockServicioServiciosAsistencia.Object,
+                _mockServicioCrearSolicitudAsistencia.Object,
+                null!,
+                _mockLogger.Object));
+        Assert.Equal("consultarDatosClienteProveedorCasoDeUso", ex.ParamName);
     }
 
     #endregion
@@ -329,6 +348,100 @@ public class ConsultarProveedorControladorPruebasUnitarias
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.NotNull(badRequest.Value);
+    }
+
+    #endregion
+
+    #region ObtenerDatosCliente
+
+    [Fact]
+    public async Task ObtenerDatosCliente_ConNumeroIdentificacionVacio_DeberiaRetornarBadRequest()
+    {
+        var resultado = await _controlador.ObtenerDatosCliente(
+            numeroIdentificacion: string.Empty,
+            CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockConsultarDatosClienteProveedorCasoDeUso.Verify(
+            x => x.EjecutarAsync(It.IsAny<ConsultarDatosClienteProveedorRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosCliente_ConNumeroIdentificacionNull_DeberiaRetornarBadRequest()
+    {
+        var resultado = await _controlador.ObtenerDatosCliente(
+            numeroIdentificacion: null,
+            CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockConsultarDatosClienteProveedorCasoDeUso.Verify(
+            x => x.EjecutarAsync(It.IsAny<ConsultarDatosClienteProveedorRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosCliente_SinResultados_DeberiaRetornarNotFound()
+    {
+        _mockConsultarDatosClienteProveedorCasoDeUso
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClienteProveedorRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((DatosClienteProveedorResponse?)null);
+
+        var resultado = await _controlador.ObtenerDatosCliente(
+            numeroIdentificacion: "1600366593",
+            CancellationToken.None);
+
+        var notFound = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(StatusCodes.Status404NotFound, notFound.StatusCode);
+        _mockConsultarDatosClienteProveedorCasoDeUso.Verify(
+            x => x.EjecutarAsync(
+                It.Is<ConsultarDatosClienteProveedorRequest>(r => r.NumeroIdentificacion == "1600366593"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosCliente_ConResultado_DeberiaRetornarOk()
+    {
+        var respuesta = new DatosClienteProveedorResponse(
+            "1600366593",
+            "cliente@correo.com",
+            "0999999999");
+        _mockConsultarDatosClienteProveedorCasoDeUso
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClienteProveedorRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+
+        var resultado = await _controlador.ObtenerDatosCliente(
+            numeroIdentificacion: "1600366593",
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockConsultarDatosClienteProveedorCasoDeUso.Verify(
+            x => x.EjecutarAsync(
+                It.Is<ConsultarDatosClienteProveedorRequest>(r => r.NumeroIdentificacion == "1600366593"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosCliente_ConExcepcion_DeberiaRetornarError500()
+    {
+        _mockConsultarDatosClienteProveedorCasoDeUso
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClienteProveedorRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var resultado = await _controlador.ObtenerDatosCliente(
+            numeroIdentificacion: "1600366593",
+            CancellationToken.None);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+        _mockLogger.Verify(
+            x => x.Error(It.Is<string>(s => s.Contains("datos de cliente para proveedor")), It.IsAny<Exception>()),
+            Times.Once);
     }
 
     #endregion

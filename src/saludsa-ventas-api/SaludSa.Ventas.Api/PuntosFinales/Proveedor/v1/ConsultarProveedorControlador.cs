@@ -4,6 +4,7 @@ using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Proveedor.v1;
 
@@ -20,6 +21,7 @@ public class ConsultarProveedorControlador : ControllerBase
 
     private readonly IServicioServiciosAsistenciaPorClienteCompania _servicioServiciosAsistencia;
     private readonly IServicioCrearSolicitudAsistenciaCustomerSupport _servicioCrearSolicitudAsistencia;
+    private readonly IConsultarDatosClienteProveedorCasoDeUso _consultarDatosClienteProveedorCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -27,14 +29,17 @@ public class ConsultarProveedorControlador : ControllerBase
     /// </summary>
     /// <param name="servicioServiciosAsistencia">Servicio que obtiene los servicios de asistencia por cliente y compañía vía gRPC.</param>
     /// <param name="servicioCrearSolicitudAsistencia">Servicio que crea una solicitud de asistencia en CustomerSupport vía gRPC.</param>
+    /// <param name="consultarDatosClienteProveedorCasoDeUso">Caso de uso para consultar datos básicos del cliente desde Ventas.</param>
     /// <param name="loggerEventGrid">Logger para eventos y excepciones.</param>
     public ConsultarProveedorControlador(
         IServicioServiciosAsistenciaPorClienteCompania servicioServiciosAsistencia,
         IServicioCrearSolicitudAsistenciaCustomerSupport servicioCrearSolicitudAsistencia,
+        IConsultarDatosClienteProveedorCasoDeUso consultarDatosClienteProveedorCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
         _servicioServiciosAsistencia = servicioServiciosAsistencia ?? throw new ArgumentNullException(nameof(servicioServiciosAsistencia));
         _servicioCrearSolicitudAsistencia = servicioCrearSolicitudAsistencia ?? throw new ArgumentNullException(nameof(servicioCrearSolicitudAsistencia));
+        _consultarDatosClienteProveedorCasoDeUso = consultarDatosClienteProveedorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDatosClienteProveedorCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -128,6 +133,53 @@ public class ConsultarProveedorControlador : ControllerBase
         {
             _loggerEventGrid.Error("Error al crear solicitud de asistencia", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al crear solicitud de asistencia.");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene datos básicos del cliente (número de identificación, correo y teléfonos)
+    /// desde las tablas de Ventas (Intervinientes, Clientes y Contactos).
+    /// </summary>
+    /// <param name="numeroIdentificacion">Número de identificación del cliente.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Datos básicos del cliente para consumo del proveedor.</returns>
+    /// <response code="200">Datos del cliente obtenidos exitosamente.</response>
+    /// <response code="400">El número de identificación no fue proporcionado.</response>
+    /// <response code="404">No se encontraron datos para el número de identificación proporcionado.</response>
+    /// <response code="500">Error interno del servidor.</response>
+    [HttpGet("datosCliente")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosClienteProveedorResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerDatosCliente(
+        [FromQuery] string? numeroIdentificacion,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(numeroIdentificacion))
+        {
+            return BadRequest("El número de Identificacion es requerido.");
+        }
+
+        try
+        {
+            var resultado = await _consultarDatosClienteProveedorCasoDeUso.EjecutarAsync(
+                new ConsultarDatosClienteProveedorRequest(numeroIdentificacion),
+                cancellationToken);
+
+            if (resultado is null)
+            {
+                return this.NotFound(
+                    "No se encontraron datos para el número de identificación proporcionado.",
+                    new List<string> { "No existe un cliente activo asociado al número de identificación." });
+            }
+
+            return this.Ok(resultado, "Datos de cliente obtenidos exitosamente.");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener datos de cliente para proveedor", ex);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener datos de cliente para proveedor.");
         }
     }
 }
