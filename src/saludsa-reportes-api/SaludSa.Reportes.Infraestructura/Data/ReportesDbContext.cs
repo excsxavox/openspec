@@ -84,6 +84,10 @@ public class ReportesDbContext : DbContext
     private const string TipoDate = "date";
     private const string ColumnaFechaCarga = "FECHA_CARGA";
     private const string ColumnaIdPlan = "ID_PLAN";
+    /// <summary>
+    /// Nombre de la columna de fecha de digitalización en sl_rp_digitalizacion (FECHA_FIGURALIZACION en el esquema real).
+    /// </summary>
+    private const string ColumnaFechaDigitalizacion = "FECHA_FIGURALIZACION";
 
     /// <summary>
     /// Nombre de la propiedad shadow usada como clave cuando el DbContext está en modo InMemory para entidades keyless.
@@ -703,9 +707,9 @@ public class ReportesDbContext : DbContext
                 .HasColumnName(ColumnaIdSucursal)
                 .HasColumnType(TipoSmallint);
 
-            // Configuración explícita del tipo de columna ID_PRODUCTO como int
+            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como int (tabla sl_rp_digitalizacion)
             entity.Property(e => e.IdProducto)
-                .HasColumnName(ColumnaIdProducto)
+                .HasColumnName("ID_GRUPO_PRODUCTO")
                 .HasColumnType(TipoInt);
 
             // Configuración explícita del tipo de columna ID_PLAN como int
@@ -715,11 +719,11 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita de campos datetime2
             entity.Property(e => e.FechaDigitalizacion)
-                .HasColumnName("FECHA_DIGITALIZACION")
+                .HasColumnName(ColumnaFechaDigitalizacion)
                 .HasColumnType(TipoDatetime2);
 
             entity.Property(e => e.FechaVenta)
-                .HasColumnName("FECHA_VENTA")
+                .HasColumnName("FECHA_COBERTURA_DESDE")
                 .HasColumnType(TipoDatetime2);
 
             entity.Property(e => e.FechaCarga)
