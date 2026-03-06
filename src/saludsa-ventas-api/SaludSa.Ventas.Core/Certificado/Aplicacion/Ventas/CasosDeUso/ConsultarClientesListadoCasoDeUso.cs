@@ -14,10 +14,9 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para consultar listado de clientes con información resumida (Ficha de Cliente).
-/// Cuando se proporciona IdSponsor: primero se obtienen las ventas completadas de ese sponsor,
-/// se extraen solo los Id de cliente Contratante (IdClienteTipoContratante) y Titular (IdClienteTipoTitular);
-/// no se incluyen facturadores (IdIntervinienteTipoFacturacion). Solo entre esos clientes se aplican los filtros (Busqueda).
+/// Flujo optimizado cuando hay IdSponsor: 1) Intervinientes (filtros IdCompania, Busqueda), 2) Clientes activos, 3) restricción Ventas completadas del sponsor.
 /// La búsqueda aplica sobre nombre, identificación, ubicación del interviniente y número de certificado.
+/// Se exige Busqueda (nombre, apellido, cédula, etc.) siempre; si no se envía, se devuelve lista vacía.
 /// </summary>
 public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDeUso
 {
@@ -58,7 +57,6 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     {
         try
         {
-            // Obtener clientes con intervinientes incluidos en una sola consulta
             var (clientes, totalRegistros, intervinientesDict, paginaNormalizada, tamanoPaginaNormalizado) = await ObtenerClientesConIntervinientesAsync(request, cancellationToken);
 
             if (clientes.Count == 0)
@@ -73,6 +71,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             }
 
             var idsClientes = clientes.Select(c => c.IdClientes).ToList();
+
             var (rolPorCliente, idsCompaniasUnicos) = await ObtenerRolYCompaniasPorClientesAsync(idsClientes, request.IdSponsor, cancellationToken);
 
             var tareaNombresSponsors = ObtenerNombresSponsorsAsync(idsCompaniasUnicos, cancellationToken);
@@ -88,7 +87,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 nombresSponsorsDict,
                 mapaCiudades,
                 request);
-            
+
             return new ConsultarClientesListadoResponse
             {
                 Clientes = clientesListado,
@@ -105,9 +104,8 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     }
 
     /// <summary>
-    /// Obtiene clientes con intervinientes incluidos en una sola consulta LINQ usando Include.
-    /// Si hay IdSponsor: primero se traen las ventas completadas de ese sponsor, se obtienen los Id de cliente
-    /// (contratante y titular) y solo entre esos IDs se consultan clientes aplicando filtros (Busqueda).
+    /// Obtiene clientes con intervinientes. Flujo optimizado: Intervinientes (filtros) → Clientes → Ventas (restricción completadas).
+    /// Cuando hay IdSponsor se usa ConsultarIdsClientesParaListadoDesdeIntervinientesAsync; si no, consulta directa a clientes.
     /// </summary>
     private async Task<(List<Cliente.Dominio.Entidades.Cliente> Clientes, int TotalRegistros, Dictionary<Guid, Interviniente> IntervinientesDict, int? PaginaNormalizada, int? TamanoPaginaNormalizado)> ObtenerClientesConIntervinientesAsync(
         ConsultarClientesListadoRequest request,
@@ -116,51 +114,62 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         int? paginaNormalizada = request.Pagina.HasValue ? Math.Max(1, request.Pagina.Value) : null;
         int? tamanoPaginaNormalizado = request.TamanoPagina.HasValue ? Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000)) : null;
 
-        // Ruta optimizada: IdSponsor sin búsqueda y con paginación → paginar IDs en BD y cargar solo esa página de clientes
-        if (request.IdSponsor.HasValue
-            && string.IsNullOrWhiteSpace(request.Busqueda)
-            && paginaNormalizada.HasValue
-            && tamanoPaginaNormalizado.HasValue)
+        // Siempre se exige filtro de búsqueda (nombre, apellido, cédula, etc.), con o sin IdSponsor, para no consultar todos los registros.
+        if (string.IsNullOrWhiteSpace(request.Busqueda))
         {
-            var (idsPagina, totalPagina) = await _ventaRepositorio.ObtenerIdsClientesUnicosVentasCompletadasPaginadoAsync(
-                request.IdSponsor.Value,
-                VentaConsultaHelper.IdsCatEstadoCompletado,
-                paginaNormalizada.Value,
-                tamanoPaginaNormalizado.Value,
+            var p = paginaNormalizada ?? 1;
+            var t = tamanoPaginaNormalizado ?? 20;
+            return (new List<Cliente.Dominio.Entidades.Cliente>(), 0, new Dictionary<Guid, Interviniente>(), p, t);
+        }
+
+        // Flujo Intervinientes → Clientes → Ventas: cuando hay IdSponsor (filtro por sponsor y ventas completadas)
+        if (request.IdSponsor.HasValue)
+        {
+            var p = paginaNormalizada ?? 1;
+            var t = tamanoPaginaNormalizado ?? 1000;
+            var filtrosCliente = new ConsultarClientesFiltros(
+                IdCompania: request.IdSponsor,
+                Busqueda: request.Busqueda,
+                IdsClientes: null,
+                IdSponsorRestriccionVentasCompletadas: request.IdSponsor,
+                IdsCatEstadoCompletadoRestriccion: VentaConsultaHelper.IdsCatEstadoCompletado);
+
+            var (idsClientes, totalDesdeIntervinientes) = await _clienteRepositorio.ConsultarIdsClientesParaListadoDesdeIntervinientesAsync(
+                filtrosCliente,
+                p,
+                t,
                 cancellationToken);
 
-            if (idsPagina == null || idsPagina.Count == 0)
+            if (idsClientes == null || idsClientes.Count == 0)
             {
                 var vacio = new List<Cliente.Dominio.Entidades.Cliente>();
-                return (vacio, totalPagina, new Dictionary<Guid, Interviniente>(), paginaNormalizada, tamanoPaginaNormalizado);
+                return (vacio, totalDesdeIntervinientes, new Dictionary<Guid, Interviniente>(), p, t);
             }
 
-            var clientesPorIds = await _clienteRepositorio.ObtenerPorIdsConIntervinienteAsync(idsPagina, cancellationToken);
-
-            // Mantener el orden de la página de IDs (la BD puede devolver en otro orden)
+            var clientesPorIds = await _clienteRepositorio.ObtenerPorIdsConIntervinienteAsync(idsClientes, cancellationToken);
             var porId = (clientesPorIds ?? new List<Cliente.Dominio.Entidades.Cliente>())
                 .ToDictionary(c => c.IdClientes, c => c);
-            var clientesOrdenados = idsPagina
+            var clientesOrdenados = idsClientes
                 .Select(id => porId.GetValueOrDefault(id))
                 .Where(c => c != null)
                 .Cast<Cliente.Dominio.Entidades.Cliente>()
                 .ToList();
 
-            var intervinientesDictPagina = clientesOrdenados
+            var intervinientesDict = clientesOrdenados
                 .Where(c => c.Interviniente != null)
                 .Select(c => new { c.IdIntervinientes, c.Interviniente })
                 .ToDictionary(x => x.IdIntervinientes, x => x.Interviniente!);
 
-            return (clientesOrdenados, totalPagina, intervinientesDictPagina, paginaNormalizada, tamanoPaginaNormalizado);
+            return (clientesOrdenados, totalDesdeIntervinientes, intervinientesDict, p, t);
         }
 
-        // Ruta con IdSponsor y búsqueda (o sin paginación): restricción en BD por ventas completadas del sponsor, sin materializar IDs
-        var filtrosCliente = new ConsultarClientesFiltros(
+        // Sin IdSponsor: consulta directa a Clientes con Include Interviniente (sin restricción por ventas)
+        var filtrosSinSponsor = new ConsultarClientesFiltros(
             IdCompania: request.IdSponsor,
             Busqueda: request.Busqueda,
             IdsClientes: null,
-            IdSponsorRestriccionVentasCompletadas: request.IdSponsor,
-            IdsCatEstadoCompletadoRestriccion: request.IdSponsor.HasValue ? VentaConsultaHelper.IdsCatEstadoCompletado : null);
+            IdSponsorRestriccionVentasCompletadas: null,
+            IdsCatEstadoCompletadoRestriccion: null);
 
         List<Cliente.Dominio.Entidades.Cliente> clientes;
         int totalRegistros;
@@ -172,7 +181,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             paginaNormalizada = p;
             tamanoPaginaNormalizado = t;
             var (clientesPaginados, total) = await _clienteRepositorio.ConsultarConIntervinienteAsync(
-                filtrosCliente,
+                filtrosSinSponsor,
                 p,
                 t,
                 cancellationToken);
@@ -182,19 +191,19 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         else
         {
             var clientesTodos = await _clienteRepositorio.ConsultarTodosConIntervinienteAsync(
-                filtrosCliente,
+                filtrosSinSponsor,
                 cancellationToken);
             clientes = clientesTodos ?? new List<Cliente.Dominio.Entidades.Cliente>();
             totalRegistros = clientes.Count;
         }
 
         var clientesNoNull = clientes ?? new List<Cliente.Dominio.Entidades.Cliente>();
-        var intervinientesDict = clientesNoNull
+        var intervinientesDictSinSponsor = clientesNoNull
             .Where(c => c.Interviniente != null)
             .Select(c => new { c.IdIntervinientes, c.Interviniente })
             .ToDictionary(x => x.IdIntervinientes, x => x.Interviniente!);
 
-        return (clientesNoNull, totalRegistros, intervinientesDict, paginaNormalizada, tamanoPaginaNormalizado);
+        return (clientesNoNull, totalRegistros, intervinientesDictSinSponsor, paginaNormalizada, tamanoPaginaNormalizado);
     }
 
     /// <summary>
@@ -403,9 +412,9 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Warning(
+            _loggerEventGrid.Error(
                 "Error al cargar mapa de ciudades para listado; ubicaciones pueden quedar vacías",
-                new Dictionary<string, string> { { "Mensaje", ex.Message } });
+                ex);
             return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
     }

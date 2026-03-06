@@ -66,6 +66,11 @@ public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
         // Configurar auditoría usando el método de extensión
         builder.ConfigureAuditoria();
 
+        // Índice para búsqueda por número de certificado en listado de clientes (subconsulta Ventas + Documentos).
+        builder.HasIndex(d => new { d.IdVentas, d.NumeroCertificado })
+               .HasDatabaseName("IX_Documentos_IdVentas_NumeroCertificado")
+               .HasFilter("[NumeroCertificado] IS NOT NULL");
+
         // Relación con Venta
         builder.HasOne(d => d.Venta)
                .WithMany(v => v.Documentos)

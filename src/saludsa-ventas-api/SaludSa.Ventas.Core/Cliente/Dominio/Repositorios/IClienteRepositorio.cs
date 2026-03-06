@@ -69,6 +69,16 @@ public interface IClienteRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Consulta IDs de clientes para listado ficha cliente con flujo Intervinientes → Clientes → Ventas.
+    /// Primero filtra intervinientes (IdCompania, Busqueda), luego clientes activos, luego restringe a ventas completadas del sponsor.
+    /// </summary>
+    Task<(List<Guid> IdsClientes, int TotalRegistros)> ConsultarIdsClientesParaListadoDesdeIntervinientesAsync(
+        ConsultarClientesFiltros filtros,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Crea un nuevo cliente
     /// </summary>
     Task<Entidades.Cliente> CrearAsync(
