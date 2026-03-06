@@ -125,12 +125,27 @@ public class TotalRepositorio : ITotalRepositorio
             queryHechosParaContar = AplicarTodosLosFiltrosHechos(queryHechosParaContar, request);
             var totalRegistros = await ContarRegistrosHechos(queryHechosParaContar, cancellationToken);
 
+            var idsPaginados = await queryHechosParaContar
+                .OrderByDescending(h => h.FechaCoberturaDesde ?? DateTime.MinValue)
+                .Select(h => h.IdClientePlanProducto)
+                .Distinct()
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
+
+            if (idsPaginados.Count == 0)
+                return (new List<ReporteTotalItemDto>(), totalRegistros);
+
             var queryBase = ConstruirQueryBaseConJoins(context);
             queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
             queryBase = AplicarTodosLosFiltros(queryBase, request);
-            var datos = await ObtenerDatosPaginados(queryBase, pagina, tamanoPagina, cancellationToken);
+            var queryPorIds = queryBase
+                .Where(x => x.hechos.IdClientePlanProducto != null && idsPaginados.Contains(x.hechos.IdClientePlanProducto.Value))
+                .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
+            var datosBrutos = await ProyectarYMaterializarDatosAsync(queryPorIds, cancellationToken);
+            var datos = DeduplicarPorIdClientePlanProducto(datosBrutos ?? new List<ReporteTotalItemDto>());
 
-            return (datos ?? new List<ReporteTotalItemDto>(), totalRegistros);
+            return (datos, totalRegistros);
         }
         catch (Exception ex)
         {
@@ -167,16 +182,29 @@ public class TotalRepositorio : ITotalRepositorio
                 return datosCobro ?? new List<ReporteTotalItemDto>();
             }
 
+            var queryHechosParaExportar = context.HechosContratos.AsNoTracking();
+            queryHechosParaExportar = AplicarFiltroFechaHechos(queryHechosParaExportar, request.TipoFecha, fechaDesde, fechaHastaExclusiva, context);
+            queryHechosParaExportar = AplicarTodosLosFiltrosHechos(queryHechosParaExportar, request);
+            var idsUnicos = await queryHechosParaExportar
+                .OrderByDescending(h => h.FechaCoberturaDesde ?? DateTime.MinValue)
+                .Select(h => h.IdClientePlanProducto)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            if (idsUnicos.Count == 0)
+                return new List<ReporteTotalItemDto>();
+
             var queryBase = ConstruirQueryBaseConJoins(context);
             queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
             queryBase = AplicarTodosLosFiltros(queryBase, request);
-
-            var queryOrdenada = queryBase
+            var queryPorIds = queryBase
+                .Where(x => x.hechos.IdClientePlanProducto != null && idsUnicos.Contains(x.hechos.IdClientePlanProducto.Value))
                 .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
 
-            var datos = await ProyectarYMaterializarDatosAsync(queryOrdenada, cancellationToken);
+            var datosBrutos = await ProyectarYMaterializarDatosAsync(queryPorIds, cancellationToken);
+            var datos = DeduplicarPorIdClientePlanProducto(datosBrutos ?? new List<ReporteTotalItemDto>());
 
-            return datos ?? new List<ReporteTotalItemDto>();
+            return datos;
         }
         catch (Exception ex)
         {
@@ -690,6 +718,22 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
     /// <summary>
+    /// Aplica todos los filtros directamente sobre HechosContratos (misma lógica que consulta, para exportar).
+    /// Garantiza que consultar y exportar usen la misma población de hechos y eviten duplicados por JOINs.
+    /// </summary>
+    private static IQueryable<HechoContrato> AplicarTodosLosFiltrosHechos(
+        IQueryable<HechoContrato> queryBase,
+        ReporteTotalExportarRequest request)
+    {
+        queryBase = AplicarFiltroProductosHechos(queryBase, request.Productos);
+        queryBase = AplicarFiltroPlanesHechos(queryBase, request.Planes);
+        queryBase = AplicarFiltroSponsorsHechos(queryBase, request.Sponsors);
+        queryBase = AplicarFiltroVendedoresHechos(queryBase, request.Vendedores);
+        queryBase = AplicarFiltrosDinamicosHechos(queryBase, request.FiltrosDinamicos);
+        return queryBase;
+    }
+
+    /// <summary>
     /// Aplica el filtro de productos directamente sobre la consulta de HechosContratos
     /// </summary>
     /// <param name="queryBase">Consulta base de HechosContratos</param>
@@ -826,6 +870,17 @@ public class TotalRepositorio : ITotalRepositorio
         var queryPaginada = queryOrdenada.Skip(skip).Take(tamanoPagina);
 
         return await ProyectarYMaterializarDatosAsync(queryPaginada, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deduplica la lista por IdClientePlanProducto manteniendo la primera aparición de cada uno.
+    /// Evita que los LEFT JOINs con tablas sin clave (MetricasPagos, etc.) generen más filas que el conteo de hechos.
+    /// </summary>
+    private static List<ReporteTotalItemDto> DeduplicarPorIdClientePlanProducto(List<ReporteTotalItemDto> datos)
+    {
+        if (datos == null || datos.Count == 0)
+            return new List<ReporteTotalItemDto>();
+        return datos.DistinctBy(d => d.IdClientePlanProducto).ToList();
     }
 
     /// <summary>

@@ -28,6 +28,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
     private const string ClaveLogCantidadIntervinientes = "CantidadIntervinientes";
     private const string ClaveLogCantidadClientes = "CantidadClientes";
+    private const string EstadoDefault = "-";
 
     private readonly IConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
@@ -36,6 +37,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     private readonly IConversionCodigosAffinityServicio _conversionCodigosAffinityServicio;
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IServicioEstadoContratoResumido _servicioEstadoContratoResumido;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -48,6 +50,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     /// <param name="conversionCodigosAffinityServicio">Servicio para resolver códigos Affinity / GUIDs a IDs numéricos (grupos, productos, planes)</param>
     /// <param name="servicioUsuarios">Servicio para llamar gRPC Usuarios (expandir lugares con hijos → IdsLugares para filtro por lugar)</param>
     /// <param name="servicioCatalogos">Servicio de catálogos (expandir IDs ESTADOS_CONTRATO_RESUMIDO a IDs ESTADOS_CONTRATO vía gRPC)</param>
+    /// <param name="servicioEstadoContratoResumido">Servicio para resolver IdCatEstado de venta a descripción ESTADOS_CONTRATO_RESUMIDO</param>
     /// <param name="loggerEventGrid">Logger para eventos e errores</param>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Dependencias del caso de uso; Necesario para la funcionalidad.")]
     public ConsultarDigitalizacionCasoDeUso(
@@ -58,6 +61,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         IConversionCodigosAffinityServicio conversionCodigosAffinityServicio,
         IServicioUsuarios servicioUsuarios,
         IServicioCatalogos servicioCatalogos,
+        IServicioEstadoContratoResumido servicioEstadoContratoResumido,
         ILoggerPort loggerEventGrid)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
@@ -67,6 +71,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         _conversionCodigosAffinityServicio = conversionCodigosAffinityServicio ?? throw new ArgumentNullException(nameof(conversionCodigosAffinityServicio));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _servicioEstadoContratoResumido = servicioEstadoContratoResumido ?? throw new ArgumentNullException(nameof(servicioEstadoContratoResumido));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -131,6 +136,9 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
             .GroupBy(v => v.IdVentas)
             .Select(g => g.First())
             .ToList();
+
+        // Resolver campo Estado del DTO con el catálogo ESTADOS_CONTRATO_RESUMIDO (mismo que usa el filtro de entrada)
+        resultado.Datos = await AplicarEstadoDesdeCatalogoResumidoAsync(resultado.Datos, cancellationToken);
 
         return resultado;
     }
@@ -330,6 +338,36 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
             var escaneadoFinal = string.IsNullOrWhiteSpace(escaneado) ? string.Empty : escaneado;
             var cantidadDocumentosDigitalizados = documentos.Count(d => !string.IsNullOrWhiteSpace(d.CodigoDigitalizacion));
             return venta with { NumeroCertificado = numeroCertificado, CantidadDocumentos = cantidadDocumentosDigitalizados, Escaneado = escaneadoFinal };
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Aplica al campo Estado del DTO la descripción de ESTADOS_CONTRATO_RESUMIDO: busca IdCatEstado en ESTADOS_CONTRATO,
+    /// toma IdCatalogoDetallePadre y lo resuelve contra IdCatalogoDetalles de ESTADOS_CONTRATO_RESUMIDO.
+    /// </summary>
+    private async Task<List<VentaConClienteDto>> AplicarEstadoDesdeCatalogoResumidoAsync(
+        List<VentaConClienteDto> datos,
+        CancellationToken cancellationToken)
+    {
+        if (datos.Count == 0)
+            return datos;
+
+        var idsEstado = datos.Select(d => d.IdCatEstado).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
+        if (idsEstado.Count == 0)
+            return datos;
+
+        var estadosResumidoPorId = await _servicioEstadoContratoResumido.ObtenerEstadosResumidoPorIdsEstadoContratoAsync(idsEstado, cancellationToken);
+
+        return datos.Select(dto =>
+        {
+            string idCatEstado = EstadoDefault;
+            string estado = EstadoDefault;
+            if (!string.IsNullOrWhiteSpace(dto.IdCatEstado) && estadosResumidoPorId.TryGetValue(dto.IdCatEstado, out var info))
+            {
+                idCatEstado = string.IsNullOrWhiteSpace(info.Codigo) ? EstadoDefault : info.Codigo;
+                estado = string.IsNullOrWhiteSpace(info.Descripcion) ? EstadoDefault : info.Descripcion;
+            }
+            return dto with { IdCatEstado = idCatEstado, Estado = estado };
         }).ToList();
     }
 
