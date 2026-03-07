@@ -1370,7 +1370,7 @@ public class ReporteMovimientoAgenciasItemDto
     [ExcelColumn(Name = "PERFIL", Order = 1)]
     public string? Perfil { get; set; }
 
-    [ExcelColumn(Name = "IDENTIFICACION VENDEDOR", Order = 2)]
+    [ExcelColumn(Name = "IDENTIFICACIÓN VENDEDOR", Order = 2)]
     public string? IdentificacionVendedor { get; set; }
 
     [ExcelColumn(Name = "NOMBRE EJECUTIVO", Order = 3)]
@@ -1379,7 +1379,7 @@ public class ReporteMovimientoAgenciasItemDto
     [ExcelColumn(Name = "SUCURSAL", Order = 4)]
     public string? Sucursal { get; set; }
 
-    [ExcelColumn(Name = "DIAS EN SUCURSAL", Order = 5)]
+    [ExcelColumn(Name = "DÍAS EN SUCURSAL", Order = 5)]
     public string? DiasEnSucursal { get; set; }
 
     [ExcelColumn(Name = "FECHAS DE SUCURSAL", Order = 6)]

@@ -43,6 +43,7 @@ public static class FiltrosDinamicosHelper
             "agencia" => "agencia",   // Coincide
             "provincia" => "provincia", // Existe en algunos JSON de Fabric
             "ciudad" => "ciudad",     // Existe en algunos JSON de Fabric
+            "filtrosnombres" => null, // NO es un filtro de base de datos, solo presentacional
             _ => null                 // Si no hay mapeo específico, retornar null para ignorar el filtro
         };
     }
