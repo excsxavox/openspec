@@ -8,6 +8,25 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// </summary>
 public static class InfoClienteContactoMapeoHelper
 {
+    private static class TipoContacto
+    {
+        public const string Titular = "titular";
+        public const string Contratante = "contratante";
+        public const string Conyuge = "conyuge";
+        public const string Otro = "otro";
+    }
+
+    private static class TipoTelefono
+    {
+        public const string Celular = "09";
+        public const string Pichincha = "02-pichincha";
+        public const string Azuay = "03-azuay";
+        public const string Guayas = "04-guayas";
+        public const string Otros = "05-otros";
+        public const string Prefijo02 = "02-";
+        public const string Prefijo03 = "03-";
+        public const string Prefijo04 = "04-";
+    }
     /// <summary>
     /// Mapea datos de contacto del dominio a DTO. El tipo de contacto se expone según el rol del cliente: "titular" o "contratante".
     /// Cuando titular y contratante son la misma persona se usa "titular"; cuando son distintos, rol indica si los datos son del titular o del contratante.
@@ -130,10 +149,10 @@ public static class InfoClienteContactoMapeoHelper
     {
         if (string.IsNullOrWhiteSpace(rol))
         {
-            return "titular";
+            return TipoContacto.Titular;
         }
 
-        return rol.Trim().Equals("Contratante", StringComparison.OrdinalIgnoreCase) ? "contratante" : "titular";
+        return rol.Trim().Equals("Contratante", StringComparison.OrdinalIgnoreCase) ? TipoContacto.Contratante : TipoContacto.Titular;
     }
 
     /// <summary>
@@ -143,21 +162,21 @@ public static class InfoClienteContactoMapeoHelper
     {
         if (string.IsNullOrWhiteSpace(idCatTipoContacto))
         {
-            return "titular";
+            return TipoContacto.Titular;
         }
 
         var tipoUpper = idCatTipoContacto.ToUpperInvariant();
         if (tipoUpper.Contains("TITULAR"))
         {
-            return "titular";
+            return TipoContacto.Titular;
         }
 
         if (tipoUpper.Contains("CONYUGE") || tipoUpper.Contains("CÓNYUGE") || tipoUpper.Contains("CONYUGUE"))
         {
-            return "conyuge";
+            return TipoContacto.Conyuge;
         }
 
-        return "otro";
+        return TipoContacto.Otro;
     }
 
     /// <summary>
@@ -168,7 +187,7 @@ public static class InfoClienteContactoMapeoHelper
     {
         if (string.IsNullOrWhiteSpace(telefono))
         {
-            return "09";
+            return TipoTelefono.Celular;
         }
 
         var numeroLimpio = telefono.Replace(" ", string.Empty)
@@ -187,25 +206,25 @@ public static class InfoClienteContactoMapeoHelper
             || (numeroLimpio.Length == 9 && numeroLimpio.StartsWith('9'));
         if (esCelular)
         {
-            return "09";
+            return TipoTelefono.Celular;
         }
 
         if (numeroLimpio.StartsWith("02"))
         {
-            return "02-pichincha";
+            return TipoTelefono.Pichincha;
         }
 
         if (numeroLimpio.StartsWith("03"))
         {
-            return "03-azuay";
+            return TipoTelefono.Azuay;
         }
 
         if (numeroLimpio.StartsWith("04"))
         {
-            return "04-guayas";
+            return TipoTelefono.Guayas;
         }
 
-        return "05-otros";
+        return TipoTelefono.Otros;
     }
 
     /// <summary>
@@ -222,6 +241,33 @@ public static class InfoClienteContactoMapeoHelper
             return string.Empty;
         }
 
+        var numeroLimpio = NormalizarNumeroParaFormato(telefono);
+        if (string.IsNullOrWhiteSpace(numeroLimpio))
+        {
+            return telefono.Trim();
+        }
+
+        if (tipoTelefono == TipoTelefono.Celular)
+        {
+            return numeroLimpio.Length == 10 || numeroLimpio.Length == 9
+                ? FormatearCelular(numeroLimpio)
+                : telefono.Trim();
+        }
+
+        var formateadoFijo = FormatearFijoSiAplica(numeroLimpio, tipoTelefono);
+        if (formateadoFijo != null)
+        {
+            return formateadoFijo;
+        }
+
+        return telefono.Trim();
+    }
+
+    /// <summary>
+    /// Normaliza el número quitando espacios, guiones, paréntesis, + y prefijo 593.
+    /// </summary>
+    private static string NormalizarNumeroParaFormato(string telefono)
+    {
         var numeroLimpio = telefono.Replace(" ", string.Empty)
             .Replace("-", string.Empty)
             .Replace("(", string.Empty)
@@ -233,50 +279,50 @@ public static class InfoClienteContactoMapeoHelper
             numeroLimpio = numeroLimpio.Substring(3);
         }
 
-        if (string.IsNullOrWhiteSpace(numeroLimpio))
+        return numeroLimpio;
+    }
+
+    /// <summary>
+    /// Formatea número celular (10 o 9 dígitos) con espacios cada 3 caracteres.
+    /// </summary>
+    private static string FormatearCelular(string numeroLimpio)
+    {
+        return $"{numeroLimpio.Substring(0, 3)} {numeroLimpio.Substring(3, 3)} {numeroLimpio.Substring(6)}";
+    }
+
+    /// <summary>
+    /// Formatea número fijo (02/03/04) si tipo y número coinciden; si no, retorna null.
+    /// </summary>
+    private static string? FormatearFijoSiAplica(string numeroLimpio, string tipoTelefono)
+    {
+        if (numeroLimpio.Length < 9)
         {
-            return telefono.Trim();
+            return null;
         }
 
-        // Celular: 2 espacios cada 3 números → XXX XXX XXXX (10 dígitos) o X XX XXX XXXX (9 dígitos)
-        if (tipoTelefono == "09")
+        if (tipoTelefono.StartsWith(TipoTelefono.Prefijo02, StringComparison.Ordinal) && numeroLimpio.StartsWith("02"))
         {
-            if (numeroLimpio.Length == 10)
-            {
-                return $"{numeroLimpio.Substring(0, 3)} {numeroLimpio.Substring(3, 3)} {numeroLimpio.Substring(6)}";
-            }
-
-            if (numeroLimpio.Length == 9)
-            {
-                return $"{numeroLimpio.Substring(0, 3)} {numeroLimpio.Substring(3, 3)} {numeroLimpio.Substring(6)}";
-            }
+            return FormatearFijoConPrefijo(numeroLimpio, "02");
         }
 
-        // Fijo (02, 03, 04): guión después del código y separación a los 3 caracteres → 02-XXX XXXX
-        if (tipoTelefono.StartsWith("02-", StringComparison.Ordinal) && numeroLimpio.Length >= 9 && numeroLimpio.StartsWith("02"))
+        if (tipoTelefono.StartsWith(TipoTelefono.Prefijo03, StringComparison.Ordinal) && numeroLimpio.StartsWith("03"))
         {
-            var resto = numeroLimpio.Substring(2);
-            return resto.Length >= 7
-                ? $"02-{resto.Substring(0, 3)} {resto.Substring(3)}"
-                : $"02-{resto}";
+            return FormatearFijoConPrefijo(numeroLimpio, "03");
         }
 
-        if (tipoTelefono.StartsWith("03-", StringComparison.Ordinal) && numeroLimpio.Length >= 9 && numeroLimpio.StartsWith("03"))
+        if (tipoTelefono.StartsWith(TipoTelefono.Prefijo04, StringComparison.Ordinal) && numeroLimpio.StartsWith("04"))
         {
-            var resto = numeroLimpio.Substring(2);
-            return resto.Length >= 7
-                ? $"03-{resto.Substring(0, 3)} {resto.Substring(3)}"
-                : $"03-{resto}";
+            return FormatearFijoConPrefijo(numeroLimpio, "04");
         }
 
-        if (tipoTelefono.StartsWith("04-", StringComparison.Ordinal) && numeroLimpio.Length >= 9 && numeroLimpio.StartsWith("04"))
-        {
-            var resto = numeroLimpio.Substring(2);
-            return resto.Length >= 7
-                ? $"04-{resto.Substring(0, 3)} {resto.Substring(3)}"
-                : $"04-{resto}";
-        }
+        return null;
+    }
 
-        return telefono.Trim();
+    private static string FormatearFijoConPrefijo(string numeroLimpio, string prefijo)
+    {
+        var resto = numeroLimpio.Substring(2);
+        return resto.Length >= 7
+            ? $"{prefijo}-{resto.Substring(0, 3)} {resto.Substring(3)}"
+            : $"{prefijo}-{resto}";
     }
 }
