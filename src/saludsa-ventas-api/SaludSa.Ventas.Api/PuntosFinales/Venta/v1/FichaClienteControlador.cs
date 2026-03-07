@@ -339,6 +339,7 @@ public class FichaClienteControlador : ControllerBase
         [FromQuery] bool incluirOpcionesSelects = true,
         [FromQuery] Guid? idSponsor = null,
         [FromQuery] Guid? idVenta = null,
+        [FromQuery] string? rol = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -364,7 +365,8 @@ public class FichaClienteControlador : ControllerBase
                 IdCliente = idCliente,
                 IncluirOpcionesSelects = incluirOpcionesSelects,
                 IdSponsor = idSponsor,
-                IdVenta = idVenta
+                IdVenta = idVenta,
+                Rol = rol
             };
 
             var idCompania = User.ObtenerIdCompania();

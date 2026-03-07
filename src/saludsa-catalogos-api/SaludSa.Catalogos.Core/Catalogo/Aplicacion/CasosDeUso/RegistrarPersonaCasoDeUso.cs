@@ -84,10 +84,21 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
                 );
             }
 
-            // Deserializar respuesta (Affinity devuelve snake_case)
-            var response = !string.IsNullOrEmpty(jsonRespuesta)
-                ? JsonSerializer.Deserialize<RegistrarPersonaResponse>(jsonRespuesta, _jsonOptions)
-                : null;
+            // Deserializar respuesta: Affinity puede devolver { "status", "data": { contract_id, certificate_number, contract_status_id }, "error", "message" }
+            RegistrarPersonaResponse? response = null;
+            if (!string.IsNullOrEmpty(jsonRespuesta))
+            {
+                using var doc = JsonDocument.Parse(jsonRespuesta);
+                var root = doc.RootElement;
+                if (root.TryGetProperty("data", out var dataElement))
+                {
+                    response = JsonSerializer.Deserialize<RegistrarPersonaResponse>(dataElement.GetRawText(), _jsonOptions);
+                }
+                else
+                {
+                    response = JsonSerializer.Deserialize<RegistrarPersonaResponse>(jsonRespuesta, _jsonOptions);
+                }
+            }
 
             _loggerEventGrid.Info(
                 "Persona registrada exitosamente",

@@ -77,6 +77,9 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         return (producto, contratante, titular, facturacion);
     }
 
+    /// <summary>Código del catálogo estado de venta (ESTADO) para resolver COMPLETADO a código y GUID.</summary>
+    private const string CodigoCatalogoEstadoVenta = "ESTADO";
+
     private async Task<Venta?> ResolverVentaAsync(Guid idCliente, Guid? idVenta, CancellationToken cancellationToken)
     {
         if (idVenta.HasValue && idVenta.Value != Guid.Empty)
@@ -88,7 +91,14 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             }
         }
 
-        var filtros = new ConsultarVentasFiltros(IdCliente: idCliente, IdCatEstado: "COMPLETADO", SoloVentasActivas: false);
+        var idsCompletado = await _servicioCatalogos.ObtenerValoresEstadoParaFiltroAsync(
+            CodigoCatalogoEstadoVenta,
+            new[] { VentaConsultaHelper.CodigoEstadoCompletado },
+            cancellationToken);
+        var usarIdsCatEstado = idsCompletado != null && idsCompletado.Count > 0;
+        var filtros = usarIdsCatEstado
+            ? new ConsultarVentasFiltros(IdCliente: idCliente, IdsCatEstado: idsCompletado, SoloVentasActivas: false)
+            : new ConsultarVentasFiltros(IdCliente: idCliente, IdCatEstado: VentaConsultaHelper.CodigoEstadoCompletado, SoloVentasActivas: false);
         var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
         return ventas.OrderByDescending(v => v.FechaVenta ?? v.FechaCreacion).FirstOrDefault();
     }
