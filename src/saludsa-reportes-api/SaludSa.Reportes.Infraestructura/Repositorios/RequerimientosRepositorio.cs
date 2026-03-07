@@ -50,6 +50,7 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
             Estados = request.Estados,
             TiposSolicitud = request.TiposSolicitud,
             Sponsors = request.Sponsors,
+            NombreOIdentificacionSolicitante = request.NombreOIdentificacionSolicitante,
             FiltrosDinamicos = request.FiltrosDinamicos
         };
         var query = AplicarFiltrosRequerimientos(context, filtros);
@@ -84,6 +85,7 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
             Estados = request.Estados,
             TiposSolicitud = request.TiposSolicitud,
             Sponsors = request.Sponsors,
+            NombreOIdentificacionSolicitante = request.NombreOIdentificacionSolicitante,
             FiltrosDinamicos = request.FiltrosDinamicos
         };
         var query = AplicarFiltrosRequerimientos(context, filtros);
@@ -107,6 +109,7 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         public List<string>? Estados { get; set; }
         public List<string>? TiposSolicitud { get; set; }
         public List<string>? Sponsors { get; set; }
+        public string? NombreOIdentificacionSolicitante { get; set; }
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
     }
 
@@ -132,6 +135,7 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         query = AplicarFiltroEstadosRequerimientos(query, filtros.Estados);
         query = AplicarFiltroTiposSolicitudRequerimientos(query, filtros.TiposSolicitud);
         query = AplicarFiltroSponsorsRequerimientos(query, filtros.Sponsors);
+        query = AplicarFiltroNombreOIdentificacionSolicitante(query, filtros.NombreOIdentificacionSolicitante);
         query = AplicarFiltrosDinamicosRequerimientos(query, filtros.FiltrosDinamicos);
 
         return query;
@@ -219,6 +223,23 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
             .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
             .Select(short.Parse)
             .ToList();
+    }
+
+    /// <summary>
+    /// Filtra por nombre o identificación del solicitante; busca en NOMBRE_SOLICITANTE o IDENTIFICACION_SOLICITANTE usando LIKE (búsqueda parcial).
+    /// </summary>
+    private static IQueryable<DetalleRequerimiento> AplicarFiltroNombreOIdentificacionSolicitante(
+        IQueryable<DetalleRequerimiento> query,
+        string? nombreOIdentificacionSolicitante)
+    {
+        if (string.IsNullOrWhiteSpace(nombreOIdentificacionSolicitante))
+            return query;
+
+        // Búsqueda LIKE (case-insensitive) en ambos campos
+        var patronBusqueda = $"%{nombreOIdentificacionSolicitante}%";
+        return query.Where(r => 
+            (r.NombreSolicitante != null && EF.Functions.Like(r.NombreSolicitante, patronBusqueda)) ||
+            (r.IdentificacionSolicitante != null && EF.Functions.Like(r.IdentificacionSolicitante, patronBusqueda)));
     }
 
     /// <summary>
