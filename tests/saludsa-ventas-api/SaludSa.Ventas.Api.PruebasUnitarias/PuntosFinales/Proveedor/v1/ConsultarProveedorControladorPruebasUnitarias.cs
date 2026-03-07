@@ -446,5 +446,65 @@ public async Task ObtenerDatosCliente_SinResultados_DeberiaRetornarNotFound()
             Times.Once);
     }
 
+    [Fact]
+public async Task ObtenerDatosCliente_ConNumeroIdentificacionSoloEspacios_DeberiaRetornarBadRequest()
+{
+    var resultado = await _controlador.ObtenerDatosCliente("   ", CancellationToken.None);
+
+    var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+    Assert.NotNull(badRequest.Value);
+
+    _mockConsultarDatosClienteProveedorCasoDeUso.Verify(
+        x => x.EjecutarAsync(It.IsAny<ConsultarDatosClienteProveedorRequest>(), It.IsAny<CancellationToken>()),
+        Times.Never);
+}
+
+[Fact]
+public async Task ObtenerDatosCliente_ConResultado_DeberiaRetornarOk_ConPropiedades()
+{
+    var respuesta = new DatosClienteProveedorResponse(
+        "Juan Perez",
+        "1600366593",
+        "cliente@correo.com",
+        "0999999999");
+
+    _mockConsultarDatosClienteProveedorCasoDeUso
+        .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClienteProveedorRequest>(), It.IsAny<CancellationToken>()))
+        .ReturnsAsync(respuesta);
+
+    var resultado = await _controlador.ObtenerDatosCliente("1600366593", CancellationToken.None);
+
+    var ok = Assert.IsType<OkObjectResult>(resultado);
+    var data = Assert.IsType<DatosClienteProveedorResponse>(ok.Value);
+
+    Assert.Equal("Juan Perez", data.Nombre);
+    Assert.Equal("1600366593", data.NumeroIdentificacion);
+    Assert.Equal("cliente@correo.com", data.Correo);
+    Assert.Equal("0999999999", data.Telefonos);
+
+    _mockConsultarDatosClienteProveedorCasoDeUso.Verify(
+        x => x.EjecutarAsync(
+            It.Is<ConsultarDatosClienteProveedorRequest>(r => r.NumeroIdentificacion == "1600366593"),
+            It.IsAny<CancellationToken>()),
+        Times.Once);
+}
+
+[Fact]
+public async Task ObtenerDatosCliente_ConExcepcionArgumentNull_DeberiaRetornarError500()
+{
+    _mockConsultarDatosClienteProveedorCasoDeUso
+        .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClienteProveedorRequest>(), It.IsAny<CancellationToken>()))
+        .ThrowsAsync(new ArgumentNullException("parametro"));
+
+    var resultado = await _controlador.ObtenerDatosCliente("1600366593", CancellationToken.None);
+
+    var objectResult = Assert.IsType<ObjectResult>(resultado);
+    Assert.Equal(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+
+    _mockLogger.Verify(
+        x => x.Error(It.Is<string>(s => s.Contains("datos de cliente para proveedor")), It.IsAny<Exception>()),
+        Times.Once);
+}
+
     #endregion
 }

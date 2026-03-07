@@ -43,7 +43,7 @@ public class ConsultarDatosClienteProveedorCasoDeUso : IConsultarDatosClientePro
     {
         if (request is null)
         {
-            throw new ArgumentNullException(nameof(request));
+            ArgumentNullException.ThrowIfNull(request);
         }
 
         if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
