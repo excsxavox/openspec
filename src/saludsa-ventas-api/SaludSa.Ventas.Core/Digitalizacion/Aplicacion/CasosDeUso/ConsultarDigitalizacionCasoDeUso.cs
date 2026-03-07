@@ -222,7 +222,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
             return new List<string>();
 
         var estadosCodigos = estadoContratos.Where(er => idEstadoContrato.Any(ec => ec == er.IdCatalogoDetallePadre))
-            .Select(fes=> fes.IdCatalogoDetallePadre?.ToString()??string.Empty)
+            .Select(fes=> fes.IdCatalogoDetalles.ToString())
             .ToList();
         return estadosCodigos;
     }
@@ -346,7 +346,12 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         if (datos.Count == 0)
             return datos;
 
-        var idsEstado = datos.Select(d => d.IdCatEstado).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
+        var idsEstado = datos
+            .Select(d => d.Estado)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => s!)
+            .Distinct()
+            .ToList();
         if (idsEstado.Count == 0)
             return datos;
 
@@ -356,7 +361,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         {
             string idCatEstado = EstadoDefault;
             string estado = EstadoDefault;
-            if (!string.IsNullOrWhiteSpace(dto.IdCatEstado) && estadosResumidoPorId.TryGetValue(dto.IdCatEstado, out var info))
+            if (!string.IsNullOrWhiteSpace(dto.Estado) && estadosResumidoPorId.TryGetValue(dto.Estado, out var info))
             {
                 idCatEstado = string.IsNullOrWhiteSpace(info.Codigo) ? EstadoDefault : info.Codigo;
                 estado = string.IsNullOrWhiteSpace(info.Descripcion) ? EstadoDefault : info.Descripcion;
