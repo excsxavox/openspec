@@ -407,6 +407,7 @@ public async Task ObtenerDatosCliente_SinResultados_DeberiaRetornarNotFound()
     public async Task ObtenerDatosCliente_ConResultado_DeberiaRetornarOk()
     {
         var respuesta = new DatosClienteProveedorResponse(
+            "Juan Perez",
             "1600366593",
             "cliente@correo.com",
             "0999999999");
