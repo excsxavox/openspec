@@ -557,10 +557,15 @@ public class ClienteRepositorio : IClienteRepositorio
     /// <summary>
     /// Aplica filtro numérico: identificación y número de certificado en Documentos.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "CodeQuality",
+        "S3776:Cognitive Complexity of methods should not be too high",
+        Justification = "Consulta LINQ anidada necesaria para filtro numérico en EF Core; refactorizar rompería la proyección a SQL.")]
     private IQueryable<Entidades.Interviniente> AplicarFiltroBusquedaNumericaEnIntervinientes(
         IQueryable<Entidades.Interviniente> query,
         string textoLower)
     {
+#pragma warning disable CS9236 // Lambda binding complexity - consulta LINQ anidada necesaria para EF Core
         return query.Where<Entidades.Interviniente>((Entidades.Interviniente i) =>
             (i.NumeroIdentificacion != null && i.NumeroIdentificacion.ToLower().Contains(textoLower))
             || _contexto.Clientes.Any<Entidades.Cliente>((Entidades.Cliente c) =>
@@ -572,6 +577,7 @@ public class ClienteRepositorio : IClienteRepositorio
                         d.IdVentas == v.IdVentas
                         && d.NumeroCertificado != null
                         && d.NumeroCertificado.ToLower().Contains(textoLower)))));
+#pragma warning restore CS9236
     }
 
     /// <summary>
