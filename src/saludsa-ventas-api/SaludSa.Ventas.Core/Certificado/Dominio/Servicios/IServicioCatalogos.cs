@@ -61,6 +61,18 @@ public interface IServicioCatalogos
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene el detalle del catálogo ESTADOS_CONTRATO cuyo CodigoAffinity coincide con el contract_status_id de Affinity.
+    /// Equivale a: SELECT IdCatalogoDetalles, Codigo, Valor FROM [Sistema].[CatalogoDetalles]
+    /// WHERE CodigoAffinity = @codigoAffinityValue AND IdCatalogos = (SELECT IdCatalogos FROM Catalogo WHERE Codigo = 'ESTADOS_CONTRATO').
+    /// </summary>
+    /// <param name="codigoAffinityValue">Valor de contract_status_id (ej. "1"); coincide con CatalogoDetalles.CodigoAffinity.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>IdCatalogoDetalles (GUID), Codigo y Valor del detalle; null si no se encuentra.</returns>
+    Task<DetalleEstadoContratoPorCodigoAffinity?> ObtenerDetalleEstadoContratoPorCodigoAffinityAsync(
+        string codigoAffinityValue,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene un plan específico por su ID y el ID de la empresa desde el catálogo de planes.
     /// </summary>
     /// <param name="idProducto">Opcional. Si se indica junto con idGrupoProducto, se filtra por los 3 IDs.</param>
@@ -132,6 +144,19 @@ public record DetalleEstadoContratoConPadre
     public string? Valor { get; init; }
     /// <summary>Id del detalle padre en ESTADOS_CONTRATO_RESUMIDO.</summary>
     public Guid? IdCatalogoDetallePadre { get; init; }
+}
+
+/// <summary>
+/// Detalle del catálogo ESTADOS_CONTRATO obtenido por CodigoAffinity (contract_status_id de Affinity).
+/// </summary>
+public record DetalleEstadoContratoPorCodigoAffinity
+{
+    /// <summary>Id del detalle en ESTADOS_CONTRATO.</summary>
+    public Guid IdCatalogoDetalles { get; init; }
+    /// <summary>Código del detalle.</summary>
+    public string? Codigo { get; init; }
+    /// <summary>Valor/descripción del detalle.</summary>
+    public string? Valor { get; init; }
 }
 
 /// <summary>

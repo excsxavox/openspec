@@ -64,6 +64,29 @@ public class RegistrarPersonaCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado.Data);
         Assert.Equal(100L, resultado.Data.ContractId);
         Assert.Equal("CERT-001", resultado.Data.NumeroCertificado);
+        Assert.Null(resultado.Data.ContractStatusId);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConRespuestaConWrapperDataYContractStatusId_DeberiaRetornarExitoYDataConContractStatusId()
+    {
+        var mockAffinity = new Mock<IServicioAffinityCliente>();
+        var mockLogger = new Mock<ILoggerPort>();
+        var mockMapper = new Mock<IMapper>();
+        var request = RequestMinimo();
+        mockMapper.Setup(m => m.Map<AffinityPersonaRequest>(request)).Returns(new AffinityPersonaRequest());
+        const string jsonRespuesta = "{\"status\":true,\"data\":{\"contract_id\":2245762,\"certificate_number\":\"9294\",\"contract_status_id\":1},\"error\":null,\"message\":null}";
+        mockAffinity.Setup(a => a.EnviarPostAsync("/sales/person", It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((true, jsonRespuesta, (string?)null));
+
+        var casoDeUso = new RegistrarPersonaCasoDeUso(mockAffinity.Object, mockLogger.Object, mockMapper.Object);
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.True(resultado.Exitoso);
+        Assert.NotNull(resultado.Data);
+        Assert.Equal(2245762L, resultado.Data.ContractId);
+        Assert.Equal("9294", resultado.Data.NumeroCertificado);
+        Assert.Equal(1, resultado.Data.ContractStatusId);
     }
 
     [Fact]

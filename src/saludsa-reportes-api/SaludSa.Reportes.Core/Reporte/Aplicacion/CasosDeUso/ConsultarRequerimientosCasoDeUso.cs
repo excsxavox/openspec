@@ -69,7 +69,8 @@ public class ConsultarRequerimientosCasoDeUso
                     FechaDesde: request.FechaDesde,
                     Estados: request.Estados,
                     TiposSolicitud: request.TiposSolicitud,
-                    Sponsors: request.Sponsors
+                    Sponsors: request.Sponsors,
+                    NombreOIdentificacionSolicitante: request.NombreOIdentificacionSolicitante
                 )
                 {
                     FiltrosDinamicos = request.FiltrosDinamicos
