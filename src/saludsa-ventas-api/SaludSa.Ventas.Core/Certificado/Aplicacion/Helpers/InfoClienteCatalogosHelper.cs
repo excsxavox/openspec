@@ -137,12 +137,13 @@ public static class InfoClienteCatalogosHelper
 
     /// <summary>
     /// Genera tipos de teléfono basándose en códigos de área comunes de Ecuador.
+    /// Celular usa valor "09" (formato 09XXXXXXXX).
     /// </summary>
     public static List<OpcionSelectDto> GenerarTiposTelefono()
     {
         return new List<OpcionSelectDto>
         {
-            new OpcionSelectDto { Value = "01-celular", Label = "01 - Celular" },
+            new OpcionSelectDto { Value = "09", Label = "09 - Celular" },
             new OpcionSelectDto { Value = "02-pichincha", Label = "02 - Pichincha" },
             new OpcionSelectDto { Value = "03-azuay", Label = "03 - Azuay" },
             new OpcionSelectDto { Value = "04-guayas", Label = "04 - Guayas" },
