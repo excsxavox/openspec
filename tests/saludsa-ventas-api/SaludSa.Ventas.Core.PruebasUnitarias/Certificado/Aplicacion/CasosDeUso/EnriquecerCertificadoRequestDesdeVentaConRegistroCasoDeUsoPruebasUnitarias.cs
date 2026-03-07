@@ -253,7 +253,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
 
         _mockRegistroAffinity
             .Setup(s => s.RegistrarEnAffinitySegunTipoAsync(It.IsAny<bool>(), It.IsAny<Venta>(), It.IsAny<DatosRegistroAffinity>(), It.IsAny<bool?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(("CERT001", 123L));
+            .ReturnsAsync(("CERT001", 123L, (int?)null));
 
         var mockObtencionAgenciaAsesor = new Mock<IObtencionDatosAgenciaAsesorServicio>();
         mockObtencionAgenciaAsesor
