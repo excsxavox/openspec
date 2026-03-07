@@ -169,7 +169,9 @@ public class ConsultarProveedorControlador : ControllerBase
 
             if (resultado is null)
             {
-                return NotFound("No se encontraron datos para el número de identificación proporcionado.");
+                return StatusCode(
+    StatusCodes.Status502BadGateway,
+    "No se encontraron datos para el número de identificación proporcionado.");
             }
 
             return this.Ok(resultado, "Datos de cliente obtenidos exitosamente.");
