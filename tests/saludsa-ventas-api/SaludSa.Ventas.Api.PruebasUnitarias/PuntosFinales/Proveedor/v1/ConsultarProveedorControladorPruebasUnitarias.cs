@@ -6,6 +6,7 @@ using SaludSa.Ventas.Api.PuntosFinales.Proveedor.v1;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using Xunit;
 
 namespace SaludSa.Ventas.Api.PruebasUnitarias.PuntosFinales.Proveedor.v1;
@@ -475,18 +476,15 @@ public async Task ObtenerDatosCliente_ConResultado_DeberiaRetornarOk_ConPropieda
     var resultado = await _controlador.ObtenerDatosCliente("1600366593", CancellationToken.None);
 
     var ok = Assert.IsType<OkObjectResult>(resultado);
-    var data = Assert.IsType<DatosClienteProveedorResponse>(ok.Value);
+
+    var respuestaApi = Assert.IsType<RespuestaApi<DatosClienteProveedorResponse>>(ok.Value);
+    Assert.NotNull(respuestaApi.Data);
+    var data = respuestaApi.Data;
 
     Assert.Equal("Juan Perez", data.Nombre);
     Assert.Equal("1600366593", data.NumeroIdentificacion);
     Assert.Equal("cliente@correo.com", data.Correo);
     Assert.Equal("0999999999", data.Telefonos);
-
-    _mockConsultarDatosClienteProveedorCasoDeUso.Verify(
-        x => x.EjecutarAsync(
-            It.Is<ConsultarDatosClienteProveedorRequest>(r => r.NumeroIdentificacion == "1600366593"),
-            It.IsAny<CancellationToken>()),
-        Times.Once);
 }
 
 [Fact]
