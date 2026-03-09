@@ -451,6 +451,58 @@ public class ClienteRepositorio : IClienteRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, List<Entidades.Cliente>>> ObtenerTitularesAsociadosPorContratantesAsync(
+        IReadOnlyList<Guid> idsContratantes,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsContratantes == null || idsContratantes.Count == 0)
+        {
+            return new Dictionary<Guid, List<Entidades.Cliente>>();
+        }
+
+        var idsList = idsContratantes.Distinct().ToList();
+
+        var paresContratanteTitular = await _contexto.Ventas
+            .AsNoTracking()
+            .Where(v => v.Activo
+                && idsList.Contains(v.IdClienteTipoContratante)
+                && v.IdClienteTipoTitular != Guid.Empty
+                && v.IdClienteTipoContratante != v.IdClienteTipoTitular)
+            .Select(v => new { v.IdClienteTipoContratante, v.IdClienteTipoTitular })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        if (paresContratanteTitular.Count == 0)
+        {
+            return idsList.ToDictionary(id => id, _ => new List<Entidades.Cliente>());
+        }
+
+        var idsTitularesUnicos = paresContratanteTitular
+            .Select(p => p.IdClienteTipoTitular)
+            .Distinct()
+            .ToList();
+        var titularesCargados = await ObtenerPorIdsConIntervinienteAsync(idsTitularesUnicos, cancellationToken);
+        var dictTitularesPorId = titularesCargados.ToDictionary(c => c.IdClientes, c => c);
+
+        var resultado = new Dictionary<Guid, List<Entidades.Cliente>>();
+        foreach (var idContratante in idsList)
+        {
+            var idsTitularesDeEste = paresContratanteTitular
+                .Where(p => p.IdClienteTipoContratante == idContratante)
+                .Select(p => p.IdClienteTipoTitular)
+                .Distinct()
+                .ToList();
+            var listaTitulares = idsTitularesDeEste
+                .Where(id => dictTitularesPorId.ContainsKey(id))
+                .Select(id => dictTitularesPorId[id])
+                .ToList();
+            resultado[idContratante] = listaTitulares;
+        }
+
+        return resultado;
+    }
+
+    /// <inheritdoc />
     public async Task<(List<Guid> IdsClientes, int TotalRegistros)> ConsultarIdsClientesParaListadoDesdeIntervinientesAsync(
         ConsultarClientesFiltros filtros,
         int pagina,
