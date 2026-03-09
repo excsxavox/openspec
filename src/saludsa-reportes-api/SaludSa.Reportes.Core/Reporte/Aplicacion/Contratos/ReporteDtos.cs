@@ -255,6 +255,19 @@ public class ReporteTotalItemDto
     [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 
+    /// <summary>
+    /// Identificador del cliente-plan-producto (contrato). Uso interno para deduplicación consultar/exportar.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    [ExcelColumn(Hidden = true)]
+    public int? IdClientePlanProducto { get; set; }
+
+    // Orden según CSV: TIPO IDENTIFICACIÓN,IDENTIFICACIÓN TITULAR,NOMBRE TITULAR,NUM. CERTIFICADO,NACIONALIDAD TITULAR,FORMA DE PAGO,CAMPOS ZONIFICACIÓN DE SPONSOR,,,IDENTIFICACIÓN VENDEDOR,NOMBRE VENDEDOR,CARGO VENDEDOR,CUOTAS COBRADAS,FECHA COBERTURA DESDE,FECHA REAL PRIMER PAGO,FECHA REAL ÚLTIMO PAGO,FECHA CANCELACIÓN,ESTADO,TIPO DE VENTA,NUM. CITAS,NUM. QUEJAS,FECHA COBERTURA HASTA,MOTIVO CANCELACIÓN,IDENTIFICACIÓN CONTRATANTE,NOMBRE CONTRATANTE,PLAN,FECHA DIGITALIZACIÓN,VALORES DEVUELTOS,ÚLTIMA FECHA DE DEVOLUCIÓN
+
+    // Datos Identificación - Order 0 para que aparezcan antes de columnas dinámicas
+    /// <summary>
+    /// Tipo de identificación del titular (cédula, pasaporte, etc.)
+    /// </summary>
     [property: ExcelColumn(Name = "TIPO IDENTIFICACIÓN", Order = 0)]
     public string? TipoIdentificacion { get; set; }
 
@@ -1357,7 +1370,7 @@ public class ReporteMovimientoAgenciasItemDto
     [ExcelColumn(Name = "PERFIL", Order = 1)]
     public string? Perfil { get; set; }
 
-    [ExcelColumn(Name = "IDENTIFICACION VENDEDOR", Order = 2)]
+    [ExcelColumn(Name = "IDENTIFICACIÓN VENDEDOR", Order = 2)]
     public string? IdentificacionVendedor { get; set; }
 
     [ExcelColumn(Name = "NOMBRE EJECUTIVO", Order = 3)]
@@ -1366,7 +1379,7 @@ public class ReporteMovimientoAgenciasItemDto
     [ExcelColumn(Name = "SUCURSAL", Order = 4)]
     public string? Sucursal { get; set; }
 
-    [ExcelColumn(Name = "DIAS EN SUCURSAL", Order = 5)]
+    [ExcelColumn(Name = "DÍAS EN SUCURSAL", Order = 5)]
     public string? DiasEnSucursal { get; set; }
 
     [ExcelColumn(Name = "FECHAS DE SUCURSAL", Order = 6)]
@@ -1667,7 +1680,8 @@ public record ReporteRequerimientosFiltrosRequest(
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
-    List<string>? Sponsors = null
+    List<string>? Sponsors = null,
+    string? NombreOIdentificacionSolicitante = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -1679,8 +1693,9 @@ public record ReporteRequerimientosConsultaRequest(
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
-    List<string>? Sponsors = null
-) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors);
+    List<string>? Sponsors = null,
+    string? NombreOIdentificacionSolicitante = null
+) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors, NombreOIdentificacionSolicitante);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Requerimientos
@@ -1732,8 +1747,9 @@ public record ReporteRequerimientosExportarRequest(
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
-    List<string>? Sponsors = null
-) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors);
+    List<string>? Sponsors = null,
+    string? NombreOIdentificacionSolicitante = null
+) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors, NombreOIdentificacionSolicitante);
 
 #endregion
 

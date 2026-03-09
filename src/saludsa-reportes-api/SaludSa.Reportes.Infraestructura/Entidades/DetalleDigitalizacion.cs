@@ -22,10 +22,16 @@ public class DetalleDigitalizacion
     [Column("NOMBRE_TITULAR")]
     public string? NombreTitular { get; set; }
 
+    /// <summary>
+    /// Fecha en que se digitalizó el documento. Columna en Fabric: FECHA_FIGITALIZACION.
+    /// </summary>
     [Column("FECHA_DIGITALIZACION")]
     public DateTime? FechaDigitalizacion { get; set; }
 
-    [Column("FECHA_VENTA")]
+    /// <summary>
+    /// Fecha de cobertura desde (en la tabla no existe FECHA_VENTA; se usa FECHA_COBERTURA_DESDE para el reporte).
+    /// </summary>
+    [Column("FECHA_COBERTURA_DESDE")]
     public DateTime? FechaVenta { get; set; }
 
     [Column("ESTADO")]
@@ -37,17 +43,26 @@ public class DetalleDigitalizacion
     [Column("ID_SPONSOR")]
     public short? IdSponsor { get; set; }
 
-    [Column("SUCURSAL")]
+    /// <summary>
+    /// En la tabla sl_rp_digitalizacion no existe columna SUCURSAL; se deja sin mapear.
+    /// </summary>
+    [NotMapped]
     public string? Sucursal { get; set; }
 
     [Column("ID_SUCURSAL")]
     public short? IdSucursal { get; set; }
 
-    [Column("PRODUCTO")]
+    /// <summary>
+    /// Columna en Fabric: GRUPO_PRODUCTO.
+    /// </summary>
+    [Column("GRUPO_PRODUCTO")]
     public string? Producto { get; set; }
 
-    [Column("ID_PRODUCTO")]
-    public int? IdProducto { get; set; }
+    /// <summary>
+    /// Columna en Fabric: ID_GRUPO_PRODUCTO (smallint).
+    /// </summary>
+    [Column("ID_GRUPO_PRODUCTO")]
+    public short? IdProducto { get; set; }
 
     [Column("PLAN")]
     public string? Plan { get; set; }

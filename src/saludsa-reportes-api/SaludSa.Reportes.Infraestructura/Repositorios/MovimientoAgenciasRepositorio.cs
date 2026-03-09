@@ -55,7 +55,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
             var query = AplicarFiltrosMovimientoAgencias(context, request.FechaDesde, request.FechaHasta,
                 request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos);
-
+   
             // Optimización: Usar helper centralizado para COUNT optimizado
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
@@ -143,6 +143,9 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         {
             fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+
+            
+            fechaDesde = fechaDesde.Value.Date;
         }
 
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
@@ -152,20 +155,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         query = AplicarFiltroFechaMovimientoAgencias(query, fechaDesde, fechaHasta);
         query = AplicarFiltroSponsorsMovimientoAgencias(query, sponsors);
 
-        var perfilesFiltrar = perfiles;
-        if (filtrosDinamicos != null &&
-            filtrosDinamicos.TryGetValue("filtrosNombres", out var filtrosNombresVal) &&
-            filtrosNombresVal.ValueKind == System.Text.Json.JsonValueKind.Object &&
-            filtrosNombresVal.TryGetProperty("perfiles", out var perfilesNombres))
-        {
-            var nombres = perfilesNombres.GetString()?.Split(',').Select(x => x.Trim()).ToList();
-            if (nombres != null && nombres.Count > 0)
-            {
-                perfilesFiltrar = nombres;
-            }
-        }
-
-        query = AplicarFiltroPerfilesMovimientoAgencias(query, perfilesFiltrar);
+        query = AplicarFiltroPerfilesMovimientoAgencias(query, perfiles);
         query = AplicarFiltroNombreUsuarioMovimientoAgencias(query, nombreUsuario);
         query = AplicarFiltrosDinamicosMovimientoAgencias(query, filtrosDinamicos);
 

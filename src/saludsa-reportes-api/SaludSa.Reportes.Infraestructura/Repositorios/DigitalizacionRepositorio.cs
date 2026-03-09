@@ -170,7 +170,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         IQueryable<DetalleDigitalizacion> query,
         List<string>? productos)
     {
-        var idsValidos = ParsearIdsInt(productos);
+        var idsValidos = ParsearIdsShort(productos);
         if (idsValidos.Count == 0)
             return query;
         return query.Where(dd => dd.IdProducto != null && idsValidos.Contains(dd.IdProducto.Value));

@@ -87,6 +87,54 @@ public class ActualizarPerfilCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
+    public async Task EjecutarAsync_CuandoComponenteMarcadoVisiblePeroNoVisibleEnMenu_DeberiaLanzarValidacionDominioException()
+    {
+        var perfil = CrearPerfil();
+        var idComponente = Guid.NewGuid();
+        var solicitud = CrearSolicitud(perfil.IdPerfil, new List<ComponenteUICrearDto> { new(idComponente, true) });
+
+        _mockRepositorio.Setup(x => x.ObtenerPorIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(perfil);
+        _mockRepositorio.Setup(x => x.ExisteNombreParaOtroPerfilAsync(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _mockServicioMenu.Setup(x => x.ObtenerComponentesPorIdsAsync(It.IsAny<List<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ComponenteMenuVO>
+            {
+                new(idComponente, "CMP", "Componente", null, null, 1, false, true, null)
+            });
+
+        var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
+            _casoDeUso.EjecutarAsync(solicitud, Guid.NewGuid(), "tester", CancellationToken.None));
+
+        Assert.Contains("no está visible", ex.Message);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_SinComponentes_DeberiaActualizarPerfilYRetornarDto()
+    {
+        var perfil = CrearPerfil();
+        var solicitud = CrearSolicitud(perfil.IdPerfil, new List<ComponenteUICrearDto>());
+
+        _mockRepositorio.Setup(x => x.ObtenerPorIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(perfil);
+        _mockRepositorio.Setup(x => x.ExisteNombreParaOtroPerfilAsync(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _mockRepositorio.Setup(x => x.ActualizarPerfilCompletoAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<string?>(),
+                It.IsAny<bool>(),
+                It.Is<List<(Guid idComponenteUI, bool esVisible)>>(l => l.Count == 0),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((perfil, 0, 0, 0));
+
+        var resultado = await _casoDeUso.EjecutarAsync(solicitud, Guid.NewGuid(), "tester", CancellationToken.None);
+
+        Assert.Equal(perfil.IdPerfil, resultado.IdPerfil);
+        Assert.Equal(0, resultado.TotalComponentesAsignados);
+        Assert.Equal(0, resultado.ComponentesCreados);
+        Assert.Equal(0, resultado.ComponentesActualizados);
+        _mockServicioMenu.Verify(x => x.ObtenerComponentesPorIdsAsync(It.IsAny<List<Guid>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task EjecutarAsync_Exitoso_DeberiaRetornarPerfilActualizado()
     {
         var perfil = CrearPerfil();

@@ -172,6 +172,7 @@ public static class InyeccionDependencias
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+        services.AddScoped<IServicioEstadoContratoResumido, ServicioEstadoContratoResumido>();
         services.AddScoped<IServicioConexionExterna, ServicioConexionExterna>();
         services.AddScoped<IServicioDependientes, ServicioDependientes>();
         services.AddScoped<IServicioIncidentesCustomerSupport, ServicioIncidentesCustomerSupport>();
