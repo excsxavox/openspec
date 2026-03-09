@@ -154,7 +154,8 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         try
         {
-            var (returnEmpty, idsIntervinientes, idsClientesCertificado) = await ResolverIdsPreResueltosParaBusquedaAsync(filtros, cancellationToken);
+            var (returnEmpty, idsIntervinientes, idsClientesCertificado) = await ResolverIdsPreResueltosParaBusquedaAsync(filtros, cancellationToken)
+                .ConfigureAwait(false);
             if (returnEmpty)
             {
                 return (new List<Entidades.Cliente>(), 0);
@@ -169,8 +170,10 @@ public class ClienteRepositorio : IClienteRepositorio
             queryBase = AplicarFiltros(queryBase, filtros, idsIntervinientes, idsClientesCertificado);
 
             bool necesitaJoin = idsIntervinientes == null && idsClientesCertificado == null && NecesitaJoinInterviniente(filtros);
-            int totalRegistros = await ObtenerTotalRegistrosConIntervinienteAsync(queryBase, necesitaJoin, cancellationToken);
-            List<Entidades.Cliente> resultados = await ObtenerResultadosPaginadosConIntervinienteAsync(queryBase, pagina, tamanoPagina, necesitaJoin, cancellationToken);
+            int totalRegistros = await ObtenerTotalRegistrosConIntervinienteAsync(queryBase, necesitaJoin, cancellationToken)
+                .ConfigureAwait(false);
+            List<Entidades.Cliente> resultados = await ObtenerResultadosPaginadosConIntervinienteAsync(queryBase, pagina, tamanoPagina, necesitaJoin, cancellationToken)
+                .ConfigureAwait(false);
 
             return (resultados, totalRegistros);
         }
@@ -190,13 +193,28 @@ public class ClienteRepositorio : IClienteRepositorio
     }
 
     /// <summary>
-    /// Resuelve IDs de intervinientes y/o clientes por certificado cuando el único filtro es Busqueda, para evitar JOIN costoso.
+    /// Resuelve IDs de intervinientes y/o clientes por certificado cuando el único filtro es Busqueda o TextoBusquedaCombinada, para evitar JOIN costoso.
     /// </summary>
     /// <returns>DebeRetornarVacio=true si no hay resultados; si no, (false, idsIntervinientes, idsClientesCertificado).</returns>
     private async Task<(bool DebeRetornarVacio, IReadOnlyList<Guid>? IdsIntervinientes, IReadOnlyList<Guid>? IdsClientesCertificado)> ResolverIdsPreResueltosParaBusquedaAsync(
         ConsultarClientesFiltros filtros,
         CancellationToken cancellationToken)
     {
+        // GET clientes/buscar: solo TextoBusquedaCombinada (nombre, identificación, razón social). Resolver desde Intervinientes.
+        if (SePuedeResolverTextoBusquedaCombinadaDesdeIntervinientes(filtros))
+        {
+            var ids = await ObtenerIdsIntervinientesPorBusquedaTextoAsync(
+                filtros.TextoBusquedaCombinada!.Trim(),
+                filtros.IdCompania,
+                cancellationToken).ConfigureAwait(false);
+            if (ids.Count == 0)
+            {
+                return (true, null, null);
+            }
+
+            return (false, ids, null);
+        }
+
         if (!SePuedeResolverBusquedaDesdeIntervinientes(filtros))
         {
             return (false, null, null);
@@ -207,16 +225,27 @@ public class ClienteRepositorio : IClienteRepositorio
 
         if (esSoloNumerico)
         {
-            return await ResolverIdsParaBusquedaNumericaAsync(busquedaTrim, cancellationToken);
+            return await ResolverIdsParaBusquedaNumericaAsync(busquedaTrim, cancellationToken).ConfigureAwait(false);
         }
 
-        var ids = await ObtenerIdsIntervinientesPorBusquedaTextoAsync(busquedaTrim, cancellationToken);
-        if (ids.Count == 0)
+        var idsBusqueda = await ObtenerIdsIntervinientesPorBusquedaTextoAsync(busquedaTrim, null, cancellationToken).ConfigureAwait(false);
+        if (idsBusqueda.Count == 0)
         {
             return (true, null, null);
         }
 
-        return (false, ids, null);
+        return (false, idsBusqueda, null);
+    }
+
+    /// <summary>
+    /// Indica si la búsqueda se puede resolver solo desde Intervinientes cuando el único filtro de texto es TextoBusquedaCombinada (GET clientes/buscar).
+    /// </summary>
+    private static bool SePuedeResolverTextoBusquedaCombinadaDesdeIntervinientes(ConsultarClientesFiltros filtros)
+    {
+        return !string.IsNullOrWhiteSpace(filtros.TextoBusquedaCombinada) &&
+               string.IsNullOrWhiteSpace(filtros.Busqueda) &&
+               string.IsNullOrWhiteSpace(filtros.NombresApellidos) &&
+               string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion);
     }
 
     /// <summary>
@@ -322,7 +351,7 @@ public class ClienteRepositorio : IClienteRepositorio
             // LIMITAR desde el inicio para evitar bucles infinitos
             IQueryable<Entidades.Cliente> query = _contexto.Clientes
                 .AsNoTracking()
-                .Where(c => c.Activo && 
+                .Where(c => c.Activo &&
                            c.IdIntervinientes != Guid.Empty &&
                            c.Interviniente != null)
                 .Include(c => c.Interviniente)
@@ -334,8 +363,8 @@ public class ClienteRepositorio : IClienteRepositorio
             // Aplicar ordenamiento y materializar
             var resultados = await query
                 .OrderByDescending(c => c.FechaCreacion)
-                .ToListAsync(cancellationToken);
-            
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+
             return resultados;
         }
         catch (Exception ex)
@@ -771,14 +800,15 @@ public class ClienteRepositorio : IClienteRepositorio
 
     /// <summary>
     /// Obtiene IdIntervinientes que coinciden con la búsqueda por texto (nombre, apellido, identificación, razón social, ciudad).
-    /// Misma lógica que AplicarFiltroBusquedaPorInterviniente pero sobre la tabla Intervinientes.
+    /// Si se indica idCompania, filtra por esa compañía (p. ej. GET clientes/buscar).
     /// </summary>
     private async Task<List<Guid>> ObtenerIdsIntervinientesPorBusquedaTextoAsync(
         string textoBusqueda,
+        Guid? idCompania = null,
         CancellationToken cancellationToken = default)
     {
         var textoLower = textoBusqueda.Trim().ToLower();
-        var ids = await _contexto.Intervinientes
+        IQueryable<Entidades.Interviniente> q = _contexto.Intervinientes
             .AsNoTracking()
             .Where(i => i.Activo &&
                 ((i.Nombres != null && i.Nombres.ToLower().Contains(textoLower)) ||
@@ -786,7 +816,13 @@ public class ClienteRepositorio : IClienteRepositorio
                  (i.Nombres != null && i.Apellidos != null && (i.Nombres + " " + i.Apellidos).ToLower().Contains(textoLower)) ||
                  (i.RazonSocial != null && i.RazonSocial.ToLower().Contains(textoLower)) ||
                  (i.NumeroIdentificacion != null && i.NumeroIdentificacion.ToLower().Contains(textoLower)) ||
-                 (i.IdCatCiudad != null && i.IdCatCiudad.ToLower().Contains(textoLower))))
+                 (i.IdCatCiudad != null && i.IdCatCiudad.ToLower().Contains(textoLower))));
+        if (idCompania.HasValue)
+        {
+            q = q.Where(i => i.IdCompania == idCompania.Value);
+        }
+
+        var ids = await q
             .Select(i => i.IdIntervinientes)
             .OrderBy(id => id)
             .Take(MaxIdsIntervinientesResueltos)
@@ -890,7 +926,7 @@ public class ClienteRepositorio : IClienteRepositorio
 
         if (filtros.SoloConClienteEnVentas)
         {
-            query = AplicarFiltroClienteEnVentas(query);
+            query = AplicarFiltroClienteEnVentas(query, filtros);
         }
 
         query = AplicarFiltrosCatalogo(query, filtros);
@@ -1143,11 +1179,23 @@ public class ClienteRepositorio : IClienteRepositorio
 
     /// <summary>
     /// Filtra clientes que aparecen en Ventas como contratante O titular (incluye empresas cuando son contratante/titular).
+    /// Si hay IdCompania en filtros, también restringe las ventas por compañía para mejorar el rendimiento.
     /// Usa EXISTS en BD para incluir explícitamente ambos roles y evitar problemas de traducción de Union+Contains en EF Core.
     /// </summary>
     private IQueryable<Entidades.Cliente> AplicarFiltroClienteEnVentas(
-        IQueryable<Entidades.Cliente> query)
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
     {
+        if (filtros.IdCompania.HasValue)
+        {
+            var idCompania = filtros.IdCompania.Value;
+            return query.Where(c =>
+                _contexto.Ventas.Any(v =>
+                    v.Activo
+                    && v.IdCompania == idCompania
+                    && (v.IdClienteTipoContratante == c.IdClientes || v.IdClienteTipoTitular == c.IdClientes)));
+        }
+
         return query.Where(c =>
             _contexto.Ventas.Any(v =>
                 v.Activo
