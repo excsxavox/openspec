@@ -4,6 +4,7 @@ using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -60,10 +61,15 @@ public class FichaClienteControladorPruebasUnitarias
         _mockServiciosCustomerSupport.Setup(x => x.ControlCalidad).Returns(_mockControlCalidad.Object);
         _mockServiciosCustomerSupport.Setup(x => x.Citas).Returns(_mockCitas.Object);
 
+        var mockObtenerIdContratoAffinity = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
+        var mockServicioDependientes = new Mock<IServicioDependientes>();
+
         _controlador = new FichaClienteControlador(
             _mockLogger.Object,
             _mockCasosDeUso.Object,
-            _mockServiciosCustomerSupport.Object)
+            _mockServiciosCustomerSupport.Object,
+            mockObtenerIdContratoAffinity.Object,
+            mockServicioDependientes.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -77,11 +83,15 @@ public class FichaClienteControladorPruebasUnitarias
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
+        var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
+        var mockServicioDependientes = new Mock<IServicioDependientes>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 null!,
                 _mockCasosDeUso.Object,
-                _mockServiciosCustomerSupport.Object));
+                _mockServiciosCustomerSupport.Object,
+                mockObtenerIdContrato.Object,
+                mockServicioDependientes.Object));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
@@ -89,11 +99,15 @@ public class FichaClienteControladorPruebasUnitarias
     [Fact]
     public void Constructor_ConCasosDeUsoNull_DeberiaLanzarArgumentNullException()
     {
+        var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
+        var mockServicioDependientes = new Mock<IServicioDependientes>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 _mockLogger.Object,
                 null!,
-                _mockServiciosCustomerSupport.Object));
+                _mockServiciosCustomerSupport.Object,
+                mockObtenerIdContrato.Object,
+                mockServicioDependientes.Object));
 
         Assert.Equal("casosDeUso", ex.ParamName);
     }
@@ -101,11 +115,15 @@ public class FichaClienteControladorPruebasUnitarias
     [Fact]
     public void Constructor_ConServiciosCustomerSupportNull_DeberiaLanzarArgumentNullException()
     {
+        var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
+        var mockServicioDependientes = new Mock<IServicioDependientes>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 _mockLogger.Object,
                 _mockCasosDeUso.Object,
-                null!));
+                null!,
+                mockObtenerIdContrato.Object,
+                mockServicioDependientes.Object));
 
         Assert.Equal("serviciosCustomerSupport", ex.ParamName);
     }
