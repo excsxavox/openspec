@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using static SaludSa.Ventas.Core.Proveedores.Domain.Enum;
 
 namespace SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 
@@ -167,7 +168,7 @@ public record CrearSolicitudAsistenciaRequest
 
     /// <summary>ID del tipo de solicitud</summary>
     [JsonPropertyName("request_type_id")]
-    public int RequestTypeId { get; init; }
+    public TipoAsistencia RequestTypeId { get; init; }
 
     /// <summary>ID del usuario</summary>
     [JsonPropertyName("user_id")]

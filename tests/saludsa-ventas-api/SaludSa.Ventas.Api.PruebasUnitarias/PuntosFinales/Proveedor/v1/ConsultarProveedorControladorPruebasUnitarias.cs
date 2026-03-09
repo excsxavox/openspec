@@ -1,13 +1,15 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Proveedor.v1;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
-using SaludSa.Compartido.Aplicacion.Contratos;
 using Xunit;
+using static SaludSa.Ventas.Core.Proveedores.Domain.Enum;
 
 namespace SaludSa.Ventas.Api.PruebasUnitarias.PuntosFinales.Proveedor.v1;
 
@@ -201,6 +203,14 @@ public class ConsultarProveedorControladorPruebasUnitarias
 
     #region CrearSolicitudAsistencia
 
+    // Helper: configura el User del controlador con el claim id_affinity
+    private void ConfigurarUsuarioConIdAffinity(long idAffinity)
+    {
+        var claims = new List<Claim> { new Claim("id_affinity", idAffinity.ToString()) };
+        _controlador.ControllerContext.HttpContext!.User =
+            new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
+    }
+
     [Fact]
     public async Task CrearSolicitudAsistencia_ConBodyNull_DeberiaRetornarBadRequest()
     {
@@ -221,7 +231,7 @@ public class ConsultarProveedorControladorPruebasUnitarias
         var body = new CrearSolicitudAsistenciaRequest
         {
             ContractId = 0,
-            RequestTypeId = 1,
+            RequestTypeId = TipoAsistencia.ConfirmarConsulta,
             UserId = 1
         };
 
@@ -237,10 +247,30 @@ public class ConsultarProveedorControladorPruebasUnitarias
     [Fact]
     public async Task CrearSolicitudAsistencia_ConRequestTypeIdCero_DeberiaRetornarBadRequest()
     {
+        // (TipoAsistencia)0 no está definido en el enum → valor <= 0 → BadRequest
         var body = new CrearSolicitudAsistenciaRequest
         {
             ContractId = 1,
-            RequestTypeId = 0,
+            RequestTypeId = (TipoAsistencia)0,
+            UserId = 1
+        };
+
+        var resultado = await _controlador.CrearSolicitudAsistencia(body, CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockServicioCrearSolicitudAsistencia.Verify(
+            x => x.CrearSolicitudAsistenciaAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task CrearSolicitudAsistencia_ContractIdNegativo_DeberiaRetornarBadRequest()
+    {
+        var body = new CrearSolicitudAsistenciaRequest
+        {
+            ContractId = -1,
+            RequestTypeId = TipoAsistencia.ConfirmarConsulta,
             UserId = 1
         };
 
@@ -251,28 +281,56 @@ public class ConsultarProveedorControladorPruebasUnitarias
     }
 
     [Fact]
-    public async Task CrearSolicitudAsistencia_ConUserIdCero_DeberiaRetornarBadRequest()
+    public async Task CrearSolicitudAsistencia_SinClaimIdAffinity_DeberiaRetornarBadRequest()
     {
+        // User autenticado pero sin claim id_affinity
         var body = new CrearSolicitudAsistenciaRequest
         {
             ContractId = 1,
-            RequestTypeId = 1,
-            UserId = 0
+            RequestTypeId = TipoAsistencia.ConfirmarConsulta,
+            UserId = 1
+        };
+        _controlador.ControllerContext.HttpContext!.User =
+            new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>(), "Test"));
+
+        var resultado = await _controlador.CrearSolicitudAsistencia(body, CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockServicioCrearSolicitudAsistencia.Verify(
+            x => x.CrearSolicitudAsistenciaAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task CrearSolicitudAsistencia_ConTipoAsistenciaInvalido_DeberiaRetornarBadRequest()
+    {
+        // Valor > 0 pero no definido en TipoAsistencia → Enum.IsDefined = false → BadRequest
+        ConfigurarUsuarioConIdAffinity(42);
+        var body = new CrearSolicitudAsistenciaRequest
+        {
+            ContractId = 1,
+            RequestTypeId = (TipoAsistencia)99,
+            UserId = 1
         };
 
         var resultado = await _controlador.CrearSolicitudAsistencia(body, CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.NotNull(badRequest.Value);
+        _mockServicioCrearSolicitudAsistencia.Verify(
+            x => x.CrearSolicitudAsistenciaAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
     public async Task CrearSolicitudAsistencia_ConParametrosValidosYServicioRetornaNull_DeberiaRetornar502()
     {
+        ConfigurarUsuarioConIdAffinity(42);
         var body = new CrearSolicitudAsistenciaRequest
         {
             ContractId = 1,
-            RequestTypeId = 1,
+            RequestTypeId = TipoAsistencia.ConfirmarConsulta,
             UserId = 1
         };
         _mockServicioCrearSolicitudAsistencia
@@ -286,13 +344,14 @@ public class ConsultarProveedorControladorPruebasUnitarias
     }
 
     [Fact]
-    public async Task CrearSolicitudAsistencia_Exitoso_DeberiaRetornarOk()
+    public async Task CrearSolicitudAsistencia_ConfirmarConsulta_DeberiaRetornarOkConMensajeCorrecto()
     {
+        ConfigurarUsuarioConIdAffinity(50);
         var body = new CrearSolicitudAsistenciaRequest
         {
             ContractId = 100,
-            RequestTypeId = 2,
-            UserId = 50
+            RequestTypeId = TipoAsistencia.ConfirmarConsulta,
+            UserId = 1
         };
         var respuesta = new CrearSolicitudAsistenciaResponse
         {
@@ -307,19 +366,77 @@ public class ConsultarProveedorControladorPruebasUnitarias
         var resultado = await _controlador.CrearSolicitudAsistencia(body, CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
-        Assert.NotNull(ok.Value);
+        var respuestaApi = Assert.IsType<RespuestaApi<CrearSolicitudAsistenciaResponse>>(ok.Value);
+        Assert.Equal("Consulta confirmada", respuestaApi.Message);
         _mockServicioCrearSolicitudAsistencia.Verify(
-            x => x.CrearSolicitudAsistenciaAsync(100, 2, 50, It.IsAny<CancellationToken>()),
+            x => x.CrearSolicitudAsistenciaAsync(100, (int)TipoAsistencia.ConfirmarConsulta, 50, It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task CrearSolicitudAsistencia_ConfirmarAsistencia_DeberiaRetornarOkConMensajeCorrecto()
+    {
+        ConfigurarUsuarioConIdAffinity(50);
+        var body = new CrearSolicitudAsistenciaRequest
+        {
+            ContractId = 100,
+            RequestTypeId = TipoAsistencia.ConfirmarAsistencia,
+            UserId = 1
+        };
+        var respuesta = new CrearSolicitudAsistenciaResponse
+        {
+            Status = true,
+            Data = new CrearSolicitudAsistenciaData { CustomerServiceId = 777 },
+            Message = "Ok"
+        };
+        _mockServicioCrearSolicitudAsistencia
+            .Setup(x => x.CrearSolicitudAsistenciaAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+
+        var resultado = await _controlador.CrearSolicitudAsistencia(body, CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        var respuestaApi = Assert.IsType<RespuestaApi<CrearSolicitudAsistenciaResponse>>(ok.Value);
+        Assert.Equal("Asistencia confirmada", respuestaApi.Message);
+        _mockServicioCrearSolicitudAsistencia.Verify(
+            x => x.CrearSolicitudAsistenciaAsync(100, (int)TipoAsistencia.ConfirmarAsistencia, 50, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task CrearSolicitudAsistencia_UsaIdAffinityDelClaim_NoDelBody()
+    {
+        // El claim tiene idAffinity = 42, el body tiene UserId = 99 (diferente)
+        // El servicio debe llamarse con userId = 42 (del claim), no 99 (del body)
+        ConfigurarUsuarioConIdAffinity(42);
+        var body = new CrearSolicitudAsistenciaRequest
+        {
+            ContractId = 1,
+            RequestTypeId = TipoAsistencia.ConfirmarConsulta,
+            UserId = 99
+        };
+        _mockServicioCrearSolicitudAsistencia
+            .Setup(x => x.CrearSolicitudAsistenciaAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CrearSolicitudAsistenciaResponse { Status = true });
+
+        await _controlador.CrearSolicitudAsistencia(body, CancellationToken.None);
+
+        _mockServicioCrearSolicitudAsistencia.Verify(
+            x => x.CrearSolicitudAsistenciaAsync(1, (int)TipoAsistencia.ConfirmarConsulta, 42, It.IsAny<CancellationToken>()),
+            Times.Once);
+        _mockServicioCrearSolicitudAsistencia.Verify(
+            x => x.CrearSolicitudAsistenciaAsync(It.IsAny<int>(), It.IsAny<int>(), 99, It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
     public async Task CrearSolicitudAsistencia_ConExcepcion_DeberiaRetornarError500()
     {
+        ConfigurarUsuarioConIdAffinity(42);
         var body = new CrearSolicitudAsistenciaRequest
         {
             ContractId = 1,
-            RequestTypeId = 1,
+            RequestTypeId = TipoAsistencia.ConfirmarConsulta,
             UserId = 1
         };
         _mockServicioCrearSolicitudAsistencia
@@ -333,22 +450,6 @@ public class ConsultarProveedorControladorPruebasUnitarias
         _mockLogger.Verify(
             x => x.Error(It.Is<string>(s => s.Contains("solicitud de asistencia")), It.IsAny<Exception>()),
             Times.Once);
-    }
-
-    [Fact]
-    public async Task CrearSolicitudAsistencia_ConContractIdNegativo_DeberiaRetornarBadRequest()
-    {
-        var body = new CrearSolicitudAsistenciaRequest
-        {
-            ContractId = -1,
-            RequestTypeId = 1,
-            UserId = 1
-        };
-
-        var resultado = await _controlador.CrearSolicitudAsistencia(body, CancellationToken.None);
-
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.NotNull(badRequest.Value);
     }
 
     #endregion
