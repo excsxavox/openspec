@@ -28,6 +28,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IServicioDependientes _servicioDependientes;
+    private readonly IServicioCompania _servicioCompania;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMemoryCache _cache;
 
@@ -60,6 +61,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         IServicioCatalogos servicioCatalogos,
         IServicioUsuarios servicioUsuarios,
         IServicioDependientes servicioDependientes,
+        IServicioCompania servicioCompania,
         ILoggerPort loggerEventGrid,
         IMemoryCache cache)
     {
@@ -67,6 +69,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _servicioDependientes = servicioDependientes ?? throw new ArgumentNullException(nameof(servicioDependientes));
+        _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
     }
@@ -144,16 +147,36 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     .Select(p => p.NumeroCertificado!.Trim())
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
-                var tareaDependientes = CargarDependientesPorCertificadoAsync(certificadosDistintos, cancellationToken);
+                var idsContratoDistintos = listaProductos
+                    .Where(p => p.IdContratoAffinity.HasValue && p.IdContratoAffinity.Value > 0)
+                    .Select(p => p.IdContratoAffinity!.Value)
+                    .Distinct()
+                    .ToList();
+                var tareaDependientesCert = CargarDependientesPorCertificadoAsync(certificadosDistintos, cancellationToken);
+                var tareaDependientesContrato = CargarDependientesPorContratoAsync(idsContratoDistintos, cancellationToken);
 
-                await Task.WhenAll(tareaCatalogos, tareaDependientes);
+                await Task.WhenAll(tareaCatalogos, tareaDependientesCert, tareaDependientesContrato);
 
                 _loggerEventGrid.Info(
                     "ProductosCliente [tiempo] CatalogosYDependientes",
                     new Dictionary<string, string> { { "ms", (sw.ElapsedMilliseconds - tCatalogos).ToString() } });
 
                 var catalogosPorCompania = await tareaCatalogos;
-                var dependientesPorCertificado = await tareaDependientes;
+                var dependientesPorCertificado = await tareaDependientesCert;
+                var dependientesPorContrato = await tareaDependientesContrato;
+
+                // Obtener nombres de sponsors (compañías) para agrupar productos en la UI
+                var idsCompaniaDistintos = listaProductos.Select(p => p.IdCompania).Distinct().ToList();
+                var tareasNombresSponsor = idsCompaniaDistintos.Select(async idCompania =>
+                {
+                    var resultado = await _servicioCompania.ObtenerNombreCompaniaAsync(idCompania, cancellationToken);
+                    var nombre = resultado.EsExitoso && !string.IsNullOrWhiteSpace(resultado.Valor)
+                        ? resultado.Valor!.Trim()
+                        : $"Sponsor {idCompania.ToString().Substring(0, 8)}";
+                    return (idCompania, nombre);
+                });
+                var nombresPorCompania = (await Task.WhenAll(tareasNombresSponsor))
+                    .ToDictionary(x => x.idCompania, x => x.nombre);
 
                 // Transformar a DTOs de aplicación
                 var tMapeo = sw.ElapsedMilliseconds;
@@ -175,18 +198,23 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                             producto.FechaCreacion,
                             producto.IdCatPeriodicidadPago);
 
-                    var dependientes = string.IsNullOrWhiteSpace(producto.NumeroCertificado)
-                        ? new List<DependienteDto>()
-                        : dependientesPorCertificado.GetValueOrDefault(producto.NumeroCertificado.Trim(), new List<DependienteDto>());
+                    var dependientes = ObtenerDependientesParaProducto(
+                        producto,
+                        dependientesPorCertificado,
+                        dependientesPorContrato);
+
+                    var nombreSponsor = nombresPorCompania.GetValueOrDefault(producto.IdCompania)
+                        ?? $"Sponsor {producto.IdCompania.ToString().Substring(0, 8)}";
 
                     // Respuesta reducida: solo datos de la ficha (id venta, nombre, rol, poliza, certificado, fechas, tarifa, dependientes). Pagos se consultan por separado vía ficha-cliente/pagos.
+                    // Cuando IdContratoAffinity es null se envía "" y IdPoliza "" para que el front muestre "No registrado".
                     var productoDto = new ProductoClienteDto
                     {
                         Id = producto.IdVenta.ToString(),
                         Nombre = nombrePlan,
-                        IdPoliza = GenerarIdPoliza(producto.IdVenta),
+                        IdPoliza = producto.IdContratoAffinity.HasValue ? producto.IdContratoAffinity.Value.ToString() : string.Empty,
                         Certificado = producto.NumeroCertificado ?? string.Empty,
-                        IdContratoAffinity = producto.IdContratoAffinity,
+                        IdContratoAffinity = producto.IdContratoAffinity.HasValue ? producto.IdContratoAffinity.Value.ToString() : string.Empty,
                         Tarifa = FormatearTarifa(producto.Monto),
                         FechaCoberturaDesde = fechaCoberturaDesde,
                         FechaCoberturaHasta = fechaCoberturaHasta,
@@ -195,7 +223,9 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                         Rol = rol,
                         Dependientes = dependientes,
                         Pagos = null,
-                        EstadoAffinity = producto.EstadoAffinity
+                        EstadoAffinity = producto.EstadoAffinity,
+                        IdSponsor = producto.IdCompania.ToString(),
+                        NombreSponsor = nombreSponsor
                     };
 
                     productosDto.Add(productoDto);
@@ -250,7 +280,8 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     }
 
     /// <summary>
-    /// Obtiene los productos del cliente desde los repositorios
+    /// Obtiene los productos del cliente desde los repositorios.
+    /// Por número de identificación: resuelve todos los IdClientes asociados a esa cédula (vía Intervinientes) y devuelve productos de todos.
     /// </summary>
     private async Task<IEnumerable<ProductoClienteDominio>> ObtenerProductosAsync(
         string? numeroIdentificacion,
@@ -262,23 +293,26 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         {
             var sw = Stopwatch.StartNew();
 
-            var idClienteConsulta = await ResolverIdClienteConsultaAsync(
+            var idsClientes = await ResolverIdsClientesConsultaAsync(
                 numeroIdentificacion, idCliente, cancellationToken);
 
             _loggerEventGrid.Info(
-                "ProductosCliente [tiempo] ResolverIdCliente",
+                "ProductosCliente [tiempo] ResolverIdsClientes",
                 new Dictionary<string, string> { { "ms", sw.ElapsedMilliseconds.ToString() } });
 
-            if (!idClienteConsulta.HasValue)
+            if (idsClientes == null || idsClientes.Count == 0)
             {
                 return Enumerable.Empty<ProductoClienteDominio>();
             }
 
-            // Una sola consulta a BD: todas las ventas del cliente (sin filtrar por estado) + documento principal (Include).
+            var idsClientesSet = idsClientes.ToHashSet();
+
+            // Una sola consulta a BD: ventas de todos los clientes (IdsClientes) + documento principal (Include).
             // Luego se filtran en memoria solo las COMPLETADO (case-insensitive) por si en BD la grafía varía.
             var tVentas = sw.ElapsedMilliseconds;
             var filtros = new ConsultarVentasFiltros(
-                IdCliente: idClienteConsulta.Value,
+                IdCliente: null,
+                IdsClientes: idsClientes,
                 SoloVentasActivas: soloActivos);
             var todasVentasConDoc = await _repositorios.VentaRepositorio.ConsultarVentasConDocumentoPrincipalAsync(
                 filtros, cancellationToken);
@@ -295,7 +329,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     { "cantidad", ventasConDoc.Count.ToString() }
                 });
 
-            var productos = ConstruirProductosDesdeVentasConDocumento(ventasConDoc, idClienteConsulta.Value);
+            var productos = ConstruirProductosDesdeVentasConDocumento(ventasConDoc, idsClientesSet);
 
             return productos.OrderByDescending(p => p.FechaCreacion);
         }
@@ -307,41 +341,49 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     }
 
     /// <summary>
-    /// Resuelve el identificador de cliente a consultar a partir del número de identificación o del id de cliente.
+    /// Resuelve todos los IdClientes a consultar: por número de identificación obtiene todos los intervinientes con esa cédula
+    /// y los clientes activos asociados; por IdCliente devuelve una lista con ese único id.
     /// </summary>
-    private async Task<Guid?> ResolverIdClienteConsultaAsync(
+    private async Task<List<Guid>?> ResolverIdsClientesConsultaAsync(
         string? numeroIdentificacion,
         Guid? idCliente,
         CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(numeroIdentificacion))
         {
-            var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-                numeroIdentificacion.Trim(), cancellationToken);
+            var cedula = numeroIdentificacion.Trim();
+            var filtrosIntervinientes = new ConsultarIntervinientesFiltros(NumeroIdentificacion: cedula);
+            var intervinientes = await _repositorios.IntervinienteRepositorio.ConsultarTodosAsync(
+                filtrosIntervinientes,
+                cancellationToken);
 
-            if (interviniente != null && interviniente.Activo)
+            var idsClientes = new List<Guid>();
+            foreach (var interviniente in intervinientes.Where(i => i != null && i.Activo))
             {
-                var cliente = await _repositorios.ClienteRepositorio.ObtenerPorIdIntervinienteAsync(
-                    interviniente.IdIntervinientes, cancellationToken);
-
-                if (cliente != null && cliente.Activo)
-                {
-                    return cliente.IdClientes;
-                }
+                var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: interviniente!.IdIntervinientes);
+                var clientes = await _repositorios.ClienteRepositorio.ConsultarTodosAsync(
+                    filtrosCliente, cancellationToken);
+                idsClientes.AddRange(VentaConsultaHelper.ObtenerIdsClientesActivos(clientes));
             }
 
-            return null;
+            return idsClientes.Distinct().ToList();
         }
 
-        return idCliente;
+        if (idCliente.HasValue && idCliente.Value != Guid.Empty)
+        {
+            return new List<Guid> { idCliente.Value };
+        }
+
+        return null;
     }
 
     /// <summary>
     /// Construye la lista de productos de dominio desde ventas ya cargadas con su documento principal (una sola consulta BD).
+    /// Para cada venta, IdClienteConsulta se asigna al cliente de la venta (titular o contratante) que esté en idsClientesSet.
     /// </summary>
     private List<ProductoClienteDominio> ConstruirProductosDesdeVentasConDocumento(
         IEnumerable<VentaConDocumentoPrincipal> ventasConDoc,
-        Guid idClienteConsulta)
+        IReadOnlySet<Guid> idsClientesSet)
     {
         var productos = new List<ProductoClienteDominio>();
 
@@ -354,6 +396,16 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             }
 
             RegistrarWarningDocumentoSiAplica(venta, documento, totalDocumentos);
+
+            var idClienteConsulta = idsClientesSet.Contains(venta.IdClienteTipoTitular)
+                ? venta.IdClienteTipoTitular
+                : venta.IdClienteTipoContratante;
+
+            // Priorizar IdContratoAffinity de la venta (origen del contrato); si no tiene, usar el del documento.
+            var idContratoAffinity = (venta.IdContratoAffinity.HasValue && venta.IdContratoAffinity.Value >= 0 && venta.IdContratoAffinity.Value <= int.MaxValue
+                    ? (int)venta.IdContratoAffinity.Value
+                    : (int?)null)
+                ?? documento?.IdContratoAffinity;
 
             productos.Add(new ProductoClienteDominio
             {
@@ -370,7 +422,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 IdClienteTipoTitular = venta.IdClienteTipoTitular,
                 IdClienteConsulta = idClienteConsulta,
                 NumeroCertificado = documento?.NumeroCertificado,
-                IdContratoAffinity = documento?.IdContratoAffinity,
+                IdContratoAffinity = idContratoAffinity,
                 CoberturaHasta = venta.CoberturaHasta,
                 EstadoAffinity = venta.EstadoAffinity
             });
@@ -478,6 +530,54 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         }
 
         return mapa;
+    }
+
+    /// <summary>
+    /// Carga dependientes para una lista de IdContratoAffinity en paralelo (una llamada externa por contrato distinto).
+    /// </summary>
+    private async Task<IReadOnlyDictionary<int, List<DependienteDto>>> CargarDependientesPorContratoAsync(
+        List<int> idsContrato,
+        CancellationToken cancellationToken)
+    {
+        if (idsContrato == null || idsContrato.Count == 0)
+        {
+            return new Dictionary<int, List<DependienteDto>>();
+        }
+
+        var tareas = idsContrato.Select(id => ObtenerDependientesPorContratoAsync(id, cancellationToken)).ToList();
+        var listas = await Task.WhenAll(tareas);
+        var mapa = new Dictionary<int, List<DependienteDto>>();
+        for (var i = 0; i < idsContrato.Count; i++)
+        {
+            mapa[idsContrato[i]] = listas[i];
+        }
+
+        return mapa;
+    }
+
+    /// <summary>
+    /// Obtiene la lista de dependientes para un producto: por certificado si existe, si no por IdContratoAffinity.
+    /// </summary>
+    private static List<DependienteDto> ObtenerDependientesParaProducto(
+        ProductoClienteDominio producto,
+        IReadOnlyDictionary<string, List<DependienteDto>> dependientesPorCertificado,
+        IReadOnlyDictionary<int, List<DependienteDto>> dependientesPorContrato)
+    {
+        if (!string.IsNullOrWhiteSpace(producto.NumeroCertificado))
+        {
+            return dependientesPorCertificado.GetValueOrDefault(
+                producto.NumeroCertificado.Trim(),
+                new List<DependienteDto>());
+        }
+
+        if (producto.IdContratoAffinity.HasValue && producto.IdContratoAffinity.Value > 0)
+        {
+            return dependientesPorContrato.GetValueOrDefault(
+                producto.IdContratoAffinity.Value,
+                new List<DependienteDto>());
+        }
+
+        return new List<DependienteDto>();
     }
 
     /// <summary>
@@ -617,6 +717,8 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             Activo = p.Activo,
             Rol = p.Rol,
             EstadoAffinity = p.EstadoAffinity,
+            IdSponsor = p.IdSponsor,
+            NombreSponsor = p.NombreSponsor,
             Dependientes = p.Dependientes.Select(d => new DependienteDto
             {
                 Dependent_id = d.Dependent_id,
@@ -696,17 +798,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
 
         // Por defecto, si no se puede determinar, usar "Titular"
         return "Titular";
-    }
-
-    /// <summary>
-    /// Genera un ID de póliza a partir del ID de venta
-    /// </summary>
-    private static string GenerarIdPoliza(Guid idVenta)
-    {
-        // Formatear como POL-YYYY-XXX usando los primeros caracteres del GUID
-        var año = DateTime.UtcNow.Year;
-        var guidString = idVenta.ToString("N").Substring(0, 6).ToUpperInvariant();
-        return $"POL-{año}-{guidString}";
     }
 
     /// <summary>
@@ -814,6 +905,57 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 new Dictionary<string, string>
                 {
                     { ClaveLogNumeroCertificado, numeroCertificado ?? "null" },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return new List<DependienteDto>();
+        }
+    }
+
+    /// <summary>
+    /// Obtiene dependientes desde la API externa por ID de contrato Affinity.
+    /// </summary>
+    private async Task<List<DependienteDto>> ObtenerDependientesPorContratoAsync(
+        int idContratoAffinity,
+        CancellationToken cancellationToken)
+    {
+        if (idContratoAffinity <= 0)
+        {
+            _loggerEventGrid.Warning(
+                "No se puede obtener dependientes por contrato: IdContratoAffinity inválido",
+                new Dictionary<string, string>
+                {
+                    { "IdContratoAffinity", idContratoAffinity.ToString() }
+                });
+            return new List<DependienteDto>();
+        }
+
+        try
+        {
+            var dependientesExternos = await _servicioDependientes.ObtenerDependientesPorContratoAsync(
+                idContratoAffinity,
+                cancellationToken);
+
+            return dependientesExternos.Select(d => new DependienteDto
+            {
+                Dependent_id = d.Dependent_id,
+                Identification = d.Identification ?? string.Empty,
+                Identification_type = d.Identification_type ?? string.Empty,
+                Names = d.Names ?? string.Empty,
+                Surnames = d.Surnames ?? string.Empty,
+                Birthdate = ParsearFechaNacimiento(d.Birthdate),
+                Relationship = d.Relationship ?? string.Empty,
+                Gender = d.Gender ?? string.Empty,
+                Age = d.Age
+            }).ToList();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener dependientes por contrato desde API externa",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdContratoAffinity", idContratoAffinity.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
             return new List<DependienteDto>();

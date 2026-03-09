@@ -143,18 +143,10 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 };
             }
 
-            // Resolver sponsor y cargar todos los catálogos necesarios en una sola ronda (en paralelo)
-            var idCompania = await _obtenerIdCompaniaUsuario.ObtenerAsync(cancellationToken);
-            var idSponsorFiltro = request.IdSponsor ?? idCompania;
-
             var catalogos = await CargarCatalogosParaInfoAsync(cancellationToken);
 
-            // Datos por sponsor usando mapa de ciudades en memoria (evita N+1 de ObtenerNombreCiudadAsync)
-            var datosPorSponsor = await ObtenerDatosPorSponsorAsync(
-                infoCliente.NumeroIdentificacion,
-                idSponsorFiltro,
-                catalogos.MapaCiudades,
-                cancellationToken);
+            // Los sponsors y datos por sponsor no se obtienen ni rellenan en este endpoint;
+            // el front debe usar GET .../ficha-cliente/sponsors y GET .../ficha-cliente/datos-por-sponsor por separado.
 
             // Mapear datos generales y opciones desde mapas en memoria (sin nuevas llamadas a catálogos)
             var datosGenerales = InfoClienteMapeoHelper.MapearDatosGeneralesDesdeMapas(infoCliente, catalogos);
@@ -170,7 +162,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 DatosContacto = datosContacto,
                 DireccionDomicilio = InfoClienteMapeoHelper.MapearDireccionADto(infoCliente.DireccionDomicilio),
                 DireccionLaboral = InfoClienteMapeoHelper.MapearDireccionADto(infoCliente.DireccionLaboral),
-                DatosPorSponsor = datosPorSponsor,
+                DatosPorSponsor = new List<ClientePorSponsorDto>(),
                 Sponsors = new List<SponsorConPlanesDto>(),
                 OpcionesSelects = opcionesSelects
             };

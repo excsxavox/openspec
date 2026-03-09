@@ -40,10 +40,11 @@ public record ProductoClienteDto
     public string Certificado { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del contrato en Affinity (Ventas.Ventas.IdContratoAffinity, bigint, null).
+    /// ID del contrato en Affinity (Ventas.Ventas.IdContratoAffinity).
+    /// Cuando es null en BD se envía cadena vacía "" para que el front muestre "No registrado".
     /// Sirve para consultar pagos e instalmentos vía GET ficha-cliente/pagos?idContratoAffinity=...
     /// </summary>
-    public long? IdContratoAffinity { get; init; }
+    public string IdContratoAffinity { get; init; } = string.Empty;
 
     /// <summary>
     /// Tarifa con 2 decimales, sin símbolo de moneda (ej: "12.50", "12.00").
@@ -90,6 +91,17 @@ public record ProductoClienteDto
     /// Estado de la venta en Affinity (Ventas.Ventas.EstadoAffinity).
     /// </summary>
     public string? EstadoAffinity { get; init; }
+
+    /// <summary>
+    /// ID del sponsor (compañía) al que pertenece el producto (Ventas.Ventas.IdCompania).
+    /// Permite agrupar productos por sponsor en la UI (acordeón).
+    /// </summary>
+    public string IdSponsor { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Nombre del sponsor (compañía) para mostrar en la cabecera del acordeón.
+    /// </summary>
+    public string NombreSponsor { get; init; } = string.Empty;
 }
 
 /// <summary>

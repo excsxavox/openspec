@@ -175,10 +175,11 @@ public class FichaClienteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene los sponsors (compañías) asociados a un cliente por su ID (client_id).
+    /// Obtiene los sponsors (compañías) asociados a un cliente por número de identificación (cédula) o por ID (client_id).
     /// Incluye el sponsor del interviniente y los de las ventas donde el cliente participa como titular o contratante.
     /// </summary>
-    /// <param name="idCliente">ID del cliente (IdClientes, requerido)</param>
+    /// <param name="numeroIdentificacion">Número de identificación del cliente (cédula). Opcional si se envía idCliente.</param>
+    /// <param name="idCliente">ID del cliente (IdClientes). Opcional si se envía numeroIdentificacion.</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de sponsors con Id, Nombre y estadísticas (Titular, Contratante, Total)</returns>
     [HttpGet("sponsors")]
@@ -186,23 +187,32 @@ public class FichaClienteControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerSponsorsPorCliente(
-        [FromQuery] Guid idCliente,
+        [FromQuery] string? numeroIdentificacion = null,
+        [FromQuery] Guid? idCliente = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            if (idCliente == Guid.Empty)
+            var tieneCedula = !string.IsNullOrWhiteSpace(numeroIdentificacion);
+            var tieneIdCliente = idCliente.HasValue && idCliente.Value != Guid.Empty;
+
+            if (!tieneCedula && !tieneIdCliente)
             {
-                return this.BadRequest(MensajeIdClienteRequerido);
+                return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente");
             }
 
             _loggerEventGrid.Info("Consulta de sponsors por cliente", new Dictionary<string, string>
             {
                 { ClaveLogAccion, "ObtenerSponsorsPorCliente" },
-                { ClaveLogIdCliente, idCliente.ToString() }
+                { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
+                { ClaveLogIdCliente, idCliente?.ToString() ?? "null" }
             });
 
-            var request = new ConsultarSponsorsPorClienteRequest { IdCliente = idCliente };
+            var request = new ConsultarSponsorsPorClienteRequest
+            {
+                NumeroIdentificacion = tieneCedula ? numeroIdentificacion!.Trim() : null,
+                IdCliente = tieneIdCliente ? idCliente : null
+            };
             var respuesta = await _casosDeUso.ConsultarSponsorsPorCliente.EjecutarAsync(request, cancellationToken);
             return this.Ok(respuesta, "Sponsors obtenidos exitosamente");
         }
@@ -213,7 +223,8 @@ public class FichaClienteControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogIdCliente, idCliente.ToString() },
+                    { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
+                    { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener sponsors del cliente");
