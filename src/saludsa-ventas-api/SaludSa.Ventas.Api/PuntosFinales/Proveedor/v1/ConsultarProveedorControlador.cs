@@ -5,6 +5,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Proveedores.Aplicacion.Puertos;
 using static SaludSa.Ventas.Core.Proveedores.Domain.Enum;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Proveedor.v1;
@@ -22,7 +23,7 @@ public class ConsultarProveedorControlador : ControllerBase
     private const string MensajeIdUsuarioAffinityRequerida = "El idAffinity es requerido";
 
     private readonly IServicioServiciosAsistenciaPorClienteCompania _servicioServiciosAsistencia;
-    private readonly IServicioCrearSolicitudAsistenciaCustomerSupport _servicioCrearSolicitudAsistencia;
+    private readonly ICrearSolicitudAsistenciaCasoDeUso _crearSolicitudAsistenciaCasoDeUso;
     private readonly IConsultarDatosClienteProveedorCasoDeUso _consultarDatosClienteProveedorCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -30,17 +31,17 @@ public class ConsultarProveedorControlador : ControllerBase
     /// Inicializa una nueva instancia del controlador de consulta de proveedor (servicios de asistencia).
     /// </summary>
     /// <param name="servicioServiciosAsistencia">Servicio que obtiene los servicios de asistencia por cliente y compañía vía gRPC.</param>
-    /// <param name="servicioCrearSolicitudAsistencia">Servicio que crea una solicitud de asistencia en CustomerSupport vía gRPC.</param>
+    /// <param name="crearSolicitudAsistenciaCasoDeUso">Caso de uso para crear una solicitud de asistencia en CustomerSupport.</param>
     /// <param name="consultarDatosClienteProveedorCasoDeUso">Caso de uso para consultar datos básicos del cliente desde Ventas.</param>
     /// <param name="loggerEventGrid">Logger para eventos y excepciones.</param>
     public ConsultarProveedorControlador(
         IServicioServiciosAsistenciaPorClienteCompania servicioServiciosAsistencia,
-        IServicioCrearSolicitudAsistenciaCustomerSupport servicioCrearSolicitudAsistencia,
+        ICrearSolicitudAsistenciaCasoDeUso crearSolicitudAsistenciaCasoDeUso,
         IConsultarDatosClienteProveedorCasoDeUso consultarDatosClienteProveedorCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
         _servicioServiciosAsistencia = servicioServiciosAsistencia ?? throw new ArgumentNullException(nameof(servicioServiciosAsistencia));
-        _servicioCrearSolicitudAsistencia = servicioCrearSolicitudAsistencia ?? throw new ArgumentNullException(nameof(servicioCrearSolicitudAsistencia));
+        _crearSolicitudAsistenciaCasoDeUso = crearSolicitudAsistenciaCasoDeUso ?? throw new ArgumentNullException(nameof(crearSolicitudAsistenciaCasoDeUso));
         _consultarDatosClienteProveedorCasoDeUso = consultarDatosClienteProveedorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDatosClienteProveedorCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
@@ -120,14 +121,9 @@ public class ConsultarProveedorControlador : ControllerBase
 
         try
         {
-            if (!Enum.IsDefined(typeof(TipoAsistencia), body.RequestTypeId))
-                return BadRequest("Tipo de asistencia inválido.");
-
-            var tipoAsistencia = (TipoAsistencia)body.RequestTypeId;
-
-            var resultado = await _servicioCrearSolicitudAsistencia.CrearSolicitudAsistenciaAsync(
+            var resultado = await _crearSolicitudAsistenciaCasoDeUso.EjecutarAsync(
                 body.ContractId,
-                (int)body.RequestTypeId,
+                body.RequestTypeId,
                 (int)idUsuarioAffinity.Value,
                 cancellationToken);
 
@@ -136,14 +132,18 @@ public class ConsultarProveedorControlador : ControllerBase
                 return StatusCode(StatusCodes.Status502BadGateway, "No se pudo crear la solicitud de asistencia en el servicio de conexión externa.");
             }
 
-            var mensaje = tipoAsistencia switch
+            var mensaje = body.RequestTypeId switch
             {
                 TipoAsistencia.ConfirmarConsulta => "Consulta confirmada",
                 TipoAsistencia.ConfirmarAsistencia => "Asistencia confirmada",
-                _ => throw new InvalidOperationException($"TipoAsistencia no manejado: {tipoAsistencia}")
+                _ => "Solicitud procesada"
             };
 
             return this.Ok(resultado, mensaje);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
