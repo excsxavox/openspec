@@ -200,7 +200,7 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
         _mockClienteHttpExterno
             .Setup(c => c.EjecutarAsync(
                 It.Is<LlamadaExternaRequest>(r =>
-                    r.Url.Contains("api/sales/PaymentInstallments") &&
+                    r.Url.Contains("sales/PaymentInstallments") &&
                     r.Url.Contains(idContrato) &&
                     r.Metodo == "GET" &&
                     r.Encabezados != null &&
@@ -408,7 +408,7 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
 
         _mockClienteHttpExterno.Verify(
             c => c.EjecutarAsync(
-                It.Is<LlamadaExternaRequest>(r => r.Url == $"{baseUrl}/api/sales/PaymentInstallments/{idContrato}"),
+                It.Is<LlamadaExternaRequest>(r => r.Url == $"{baseUrl}/sales/PaymentInstallments/{idContrato}"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

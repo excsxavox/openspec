@@ -15,7 +15,7 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 public class ObtenerComplaintCustomerSupportCasoDeUso : IObtenerComplaintCustomerSupportCasoDeUso
 {
     /// <summary>Ruta base del endpoint (se concatena id: api/CustomerSupport/complaint/{id}).</summary>
-    private const string RutaComplaint = "api/CustomerSupport/complaint";
+    private const string RutaComplaint = "CustomerSupport/complaint";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;

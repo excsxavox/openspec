@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -7,6 +8,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -36,18 +38,29 @@ public class FichaClienteControlador : ControllerBase
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IDependenciasFichaClienteCasosDeUso _casosDeUso;
     private readonly IDependenciasServiciosCustomerSupportFichaCliente _serviciosCustomerSupport;
+    private readonly IObtenerIdContratoAffinityPorIdVentaCasoDeUso _obtenerIdContratoAffinityPorIdVentaCasoDeUso;
+    private readonly IServicioDependientes _servicioDependientes;
 
     /// <summary>
     /// Inicializa una nueva instancia del controlador de ficha de cliente.
     /// </summary>
+    /// <param name="loggerEventGrid">Logger para Event Grid.</param>
+    /// <param name="casosDeUso">Dependencias de casos de uso de ficha cliente.</param>
+    /// <param name="serviciosCustomerSupport">Servicios de Customer Support.</param>
+    /// <param name="obtenerIdContratoAffinityPorIdVentaCasoDeUso">Caso de uso para obtener IdContratoAffinity por idVenta.</param>
+    /// <param name="servicioDependientes">Servicio para consultar dependientes (GET api/dependents/{idContratoAffinity}).</param>
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
         IDependenciasFichaClienteCasosDeUso casosDeUso,
-        IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport)
+        IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport,
+        IObtenerIdContratoAffinityPorIdVentaCasoDeUso obtenerIdContratoAffinityPorIdVentaCasoDeUso,
+        IServicioDependientes servicioDependientes)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _serviciosCustomerSupport = serviciosCustomerSupport ?? throw new ArgumentNullException(nameof(serviciosCustomerSupport));
+        _obtenerIdContratoAffinityPorIdVentaCasoDeUso = obtenerIdContratoAffinityPorIdVentaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerIdContratoAffinityPorIdVentaCasoDeUso));
+        _servicioDependientes = servicioDependientes ?? throw new ArgumentNullException(nameof(servicioDependientes));
     }
 
     /// <summary>
@@ -317,6 +330,97 @@ public class FichaClienteControlador : ControllerBase
                     { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener pagos e instalmentos");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene pagos e instalmentos y dependientes por IdVenta: resuelve IdContratoAffinity, consulta PaymentInstallments y api/dependents/{idContratoAffinity}.
+    /// </summary>
+    /// <param name="idVenta">ID de la venta.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Pagos, instalmentos y dependientes del contrato; Pagos o Dependientes pueden ser null/vacíos si no hay datos o hay error.</returns>
+    /// <response code="200">Pagos, instalmentos y dependientes obtenidos.</response>
+    /// <response code="400">IdVenta inválido o venta sin IdContratoAffinity.</response>
+    /// <response code="500">Error interno.</response>
+    [HttpGet("ficha/pagos/{idVenta}")]
+    [ProducesResponseType(typeof(RespuestaApi<FichaPagosPorVentaResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerPagosInstalmentosPorIdVenta(
+        [FromRoute] Guid idVenta,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            Console.WriteLine($"[ficha/pagos] Request idVenta={idVenta}");
+            if (idVenta == Guid.Empty)
+            {
+                return this.BadRequest("El idVenta es requerido y no puede ser vacío.");
+            }
+
+            var respuestaContrato = await _obtenerIdContratoAffinityPorIdVentaCasoDeUso.EjecutarAsync(idVenta, cancellationToken);
+            if (!respuestaContrato.IdContratoAffinity.HasValue || respuestaContrato.IdContratoAffinity.Value <= 0)
+            {
+                return this.BadRequest("La venta no tiene IdContratoAffinity asociado o el valor no es válido para consultar pagos.");
+            }
+
+            var idContratoAffinity = respuestaContrato.IdContratoAffinity.Value;
+
+            Console.WriteLine($"[ficha/pagos] IdVenta={idVenta} -> IdContratoAffinity={idContratoAffinity}");
+
+            var requestPagos = new ConsultarPagosInstalmentosRequest(idContratoAffinity);
+            var respuestaPagos = await _casosDeUso.ConsultarPagosInstalmentos.EjecutarAsync(requestPagos, cancellationToken);
+
+            var pagosEsNull = respuestaPagos.Pagos is null;
+            var instalmentosCount = respuestaPagos.Pagos?.Installments?.Count ?? 0;
+            var pagosJson = JsonSerializer.Serialize(respuestaPagos);
+            if (pagosJson.Length > 2000)
+                pagosJson = pagosJson.Substring(0, 2000) + "...";
+            Console.WriteLine($"[ficha/pagos] API ConsultarPagosInstalmentos (gRPC): PagosEsNull={pagosEsNull}, InstallmentsCount={instalmentosCount}");
+            Console.WriteLine($"[ficha/pagos] RespuestaPagos (JSON): {pagosJson}");
+
+            var dependientesExternos = await _servicioDependientes.ObtenerDependientesAsync(
+                idContratoAffinity.ToString(),
+                cancellationToken);
+            var dependientesJson = JsonSerializer.Serialize(dependientesExternos);
+            if (dependientesJson.Length > 2000)
+                dependientesJson = dependientesJson.Substring(0, 2000) + "...";
+            Console.WriteLine($"[ficha/pagos] API Dependientes (HTTP): Count={dependientesExternos.Count}");
+            Console.WriteLine($"[ficha/pagos] RespuestaDependientes (JSON): {dependientesJson}");
+
+            var dependientes = dependientesExternos
+                .Select(d => new DependienteDto
+                {
+                    Dependent_id = d.Dependent_id,
+                    Identification = d.Identification,
+                    Identification_type = d.Identification_type,
+                    Names = d.Names,
+                    Surnames = d.Surnames,
+                    Birthdate = DateTime.TryParse(d.Birthdate, out var birthdate) ? birthdate : null,
+                    Relationship = d.Relationship,
+                    Gender = d.Gender,
+                    Age = d.Age
+                })
+                .ToList();
+
+            var respuesta = new FichaPagosPorVentaResponse(
+                respuestaPagos.Pagos,
+                dependientes);
+            return this.Ok(respuesta, "Pagos, instalmentos y dependientes obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[ficha/pagos] ERROR idVenta={idVenta}: {ex.Message}");
+            Console.WriteLine($"[ficha/pagos] StackTrace: {ex.StackTrace}");
+            _loggerEventGrid.Error(
+                "Error al obtener pagos e instalmentos por idVenta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdVenta", idVenta.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener pagos e instalmentos por venta");
         }
     }
 

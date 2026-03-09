@@ -14,7 +14,7 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacionesCustomerSupportCasoDeUso
 {
     /// <summary>Path y query de cancelaciones (se concatena a la BaseUrl obtenida de Key Vault).</summary>
-    private const string RUTA_CANCELACIONES = "api/CustomerSupport/cancellation";
+    private const string RUTA_CANCELACIONES = "CustomerSupport/cancellation";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;

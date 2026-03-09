@@ -13,7 +13,7 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 public class ObtenerCitasCustomerSupportCasoDeUso : IObtenerCitasCustomerSupportCasoDeUso
 {
     /// <summary>Ruta del endpoint de citas (se concatena a la BaseUrl de CustomerSupport).</summary>
-    private const string RUTA_CITAS = "api/CustomerSupport/appointment";
+    private const string RUTA_CITAS = "CustomerSupport/appointment";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;

@@ -238,7 +238,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         _mockClienteHttpExterno
             .Setup(c => c.EjecutarAsync(
                 It.Is<LlamadaExternaRequest>(r =>
-                    r.Url.Contains("api/CustomerSupport/requirement") &&
+                    r.Url.Contains("CustomerSupport/requirement") &&
                     r.Url.Contains($"company_id={idCompania}") &&
                     r.Url.Contains($"identification={identificacion}") &&
                     r.Metodo == "GET" &&
@@ -287,7 +287,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
 
         _mockClienteHttpExterno.Verify(
             c => c.EjecutarAsync(
-                It.Is<LlamadaExternaRequest>(r => r.Url.StartsWith($"{baseUrl}/api/CustomerSupport/requirement")),
+                It.Is<LlamadaExternaRequest>(r => r.Url.StartsWith($"{baseUrl}/CustomerSupport/requirement")),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

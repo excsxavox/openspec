@@ -67,6 +67,19 @@ internal class ConfigureCustomerSupportClienteOptions : IConfigureOptions<Custom
         {
             baseUrl = _configuration["CustomerSupport:BaseUrl"];
         }
+        // Una sola base: usar Affinity--BaseUrl (Key Vault) si CustomerSupport no tiene.
+        if (string.IsNullOrEmpty(baseUrl))
+        {
+            try
+            {
+                var affinityBaseSecretName = _configuration["KeyVault:AffinityBaseUrlSecret"] ?? "Affinity--BaseUrl";
+                baseUrl = _keyVault.ObtenerSecretoAsync(affinityBaseSecretName).GetAwaiter().GetResult();
+            }
+            catch
+            {
+                baseUrl = _configuration["Affinity:BaseUrl"];
+            }
+        }
 
         options.BaseUrl = baseUrl ?? string.Empty;
     }

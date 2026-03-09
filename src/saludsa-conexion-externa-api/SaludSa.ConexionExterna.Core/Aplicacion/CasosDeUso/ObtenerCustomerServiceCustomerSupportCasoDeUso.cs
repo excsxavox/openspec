@@ -14,7 +14,7 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 public class ObtenerCustomerServiceCustomerSupportCasoDeUso : IObtenerCustomerServiceCustomerSupportCasoDeUso
 {
     /// <summary>Ruta del endpoint de atención al cliente (se concatena a la BaseUrl de CustomerSupport).</summary>
-    private const string RUTA_CUSTOMER_SERVICE = "api/CustomerSupport/customerService";
+    private const string RUTA_CUSTOMER_SERVICE = "CustomerSupport/customerService";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;

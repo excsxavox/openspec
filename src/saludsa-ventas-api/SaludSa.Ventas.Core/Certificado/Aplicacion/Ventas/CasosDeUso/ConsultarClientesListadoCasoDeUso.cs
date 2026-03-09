@@ -92,9 +92,9 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 : Task.FromResult<IReadOnlyDictionary<Guid, List<Cliente.Dominio.Entidades.Cliente>>>(new Dictionary<Guid, List<Cliente.Dominio.Entidades.Cliente>>());
 
             await Task.WhenAll(tareaNombresSponsors, tareaMapaCiudades, tareaTitulares);
-            var nombresSponsorsDict = await tareaNombresSponsors;
-            var mapaCiudades = await tareaMapaCiudades;
-            var titularesPorContratante = await tareaTitulares;
+            var nombresSponsorsDict = await tareaNombresSponsors ?? new Dictionary<Guid, string>();
+            var mapaCiudades = await tareaMapaCiudades ?? new Dictionary<string, string>();
+            var titularesPorContratante = await tareaTitulares ?? new Dictionary<Guid, List<Cliente.Dominio.Entidades.Cliente>>();
 
             var clientesListado = await ConstruirClientesListadoAsync(
                 clientes,
@@ -349,7 +349,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         var iniciales = CalcularIniciales(interviniente);
 
         IReadOnlyList<TitularListadoDto>? titularesAsociados = null;
-        if (rolParaFila == "Contratante" && titularesPorContratante.TryGetValue(cliente.IdClientes, out var titulares) && titulares.Count > 0)
+        if (rolParaFila == "Contratante" && titularesPorContratante != null && titularesPorContratante.TryGetValue(cliente.IdClientes, out var titulares) && titulares != null && titulares.Count > 0)
         {
             titularesAsociados = titulares
                 .Select(t => new TitularListadoDto(
