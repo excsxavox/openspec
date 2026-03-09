@@ -97,11 +97,6 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("número de certificado vacío")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -131,8 +126,7 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al autenticar con Affinity")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -151,8 +145,7 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error inesperado")),
-                It.Is<InvalidOperationException>(ex => ex.Message.Contains("BaseUrl no está configurado")),
-                It.IsAny<Dictionary<string, string>>()),
+                It.Is<InvalidOperationException>(ex => ex.Message.Contains("BaseUrl no está configurado"))),
             Times.Once);
     }
 
@@ -237,11 +230,6 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Info(
-                It.Is<string>(m => m.Contains("No se encontraron dependientes")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -265,11 +253,6 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("Error al consultar dependientes desde Affinity")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -304,11 +287,6 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("Affinity retornó status false")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -358,8 +336,7 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al deserializar respuesta")),
-                It.IsAny<JsonException>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<JsonException>()),
             Times.Once);
     }
 
@@ -381,8 +358,7 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error inesperado")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 

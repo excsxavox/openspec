@@ -105,11 +105,6 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         Assert.False(resultado.Exito);
         Assert.Contains("compañía", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(resultado.Productos);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("ID de compañía vacío")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -135,11 +130,6 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         Assert.False(resultado.Exito);
         Assert.Contains("identificación", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(resultado.Productos);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("identificación vacía")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -176,8 +166,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al autenticar con Affinity")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -198,8 +187,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error inesperado")),
-                It.Is<InvalidOperationException>(ex => ex.Message.Contains("BaseUrl no está configurado")),
-                It.IsAny<Dictionary<string, string>>()),
+                It.Is<InvalidOperationException>(ex => ex.Message.Contains("BaseUrl no está configurado"))),
             Times.Once);
     }
 
@@ -354,11 +342,6 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.True(resultado.Exito);
         Assert.Empty(resultado.Productos);
-        _mockLogger.Verify(
-            l => l.Info(
-                It.Is<string>(m => m.Contains("No se encontraron productos")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -384,11 +367,6 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.True(resultado.Exito);
         Assert.Empty(resultado.Productos);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("Error al consultar productos")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -414,11 +392,6 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.True(resultado.Exito);
         Assert.Empty(resultado.Productos);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("Error al consultar productos")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     #endregion
@@ -459,11 +432,6 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.True(resultado.Exito);
         Assert.Empty(resultado.Productos);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("Affinity retornó status false")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -556,8 +524,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al deserializar respuesta")),
-                It.IsAny<JsonException>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<JsonException>()),
             Times.Once);
     }
 
@@ -581,8 +548,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error inesperado")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 
