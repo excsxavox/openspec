@@ -31,7 +31,9 @@ public class ReporteRequerimientosDataProvider : IReporteDataProvider<ReporteReq
             FechaDesde: request.FechaDesde,
             Estados: request.Estados,
             TiposSolicitud: request.TiposSolicitud,
-            Sponsors: request.Sponsors
+            Sponsors: request.Sponsors,
+            Usuario: request.Usuario,
+            TipoUsuario: request.TipoUsuario
         )
         {
             FiltrosDinamicos = request.FiltrosDinamicos

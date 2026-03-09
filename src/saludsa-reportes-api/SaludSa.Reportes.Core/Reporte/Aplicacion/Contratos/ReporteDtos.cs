@@ -1680,7 +1680,9 @@ public record ReporteRequerimientosFiltrosRequest(
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
-    List<string>? Sponsors = null
+    List<string>? Sponsors = null,
+    string? Usuario = null,
+    string? TipoUsuario = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -1692,8 +1694,10 @@ public record ReporteRequerimientosConsultaRequest(
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
-    List<string>? Sponsors = null
-) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors);
+    List<string>? Sponsors = null,
+    string? Usuario = null,
+    string? TipoUsuario = null
+) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors, Usuario, TipoUsuario);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Requerimientos
@@ -1745,8 +1749,10 @@ public record ReporteRequerimientosExportarRequest(
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
-    List<string>? Sponsors = null
-) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors);
+    List<string>? Sponsors = null,
+    string? Usuario = null,
+    string? TipoUsuario = null
+) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors, Usuario, TipoUsuario);
 
 #endregion
 

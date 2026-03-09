@@ -105,18 +105,32 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo intermedio para proyección de devoluciones desde la tabla pre-agregada
     /// </summary>
-    private sealed class DevolucionProyeccion
+    /// <summary>
+    /// Tipo intermedio para proyección de contratos agrupados por ID_CLIENTE_PLAN_PRODUCTO
+    /// </summary>
+    private sealed class DevolucionContratoAgrupado
     {
-        public string? IdentificacionTitular { get; set; }
-        public string? NombreTitular { get; set; }
-        public decimal ValoresDevueltos { get; set; }
-        public string? Estado { get; set; }
-        public DateTime? FechaCancelacion { get; set; }
+        public int IdClientePlanProducto { get; set; }
+        public short? IdSponsor { get; set; }
+        public string? Sponsor { get; set; }
+        public int? IdPlan { get; set; }
+        public string? Plan { get; set; }
+        public int? IdProducto { get; set; }
+        public string? Producto { get; set; }
+        public short? IdGrupoProducto { get; set; }
+        public string? GrupoProducto { get; set; }
+        public short? IdVendedor { get; set; }
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }
+        public short? IdSucursal { get; set; }
         public string? Sucursal { get; set; }
+        public string? IdentificacionTitular { get; set; }
+        public string? NombreTitular { get; set; }
+        public string? Estado { get; set; }
+        public decimal ValorDevolucion { get; set; }
+        public DateTime? FechaUltimaDevolucion { get; set; }
+        public string? IdJson { get; set; }
         public string? DescripcionJson { get; set; }
-        public string? FechaUltimaDevolucion { get; set; }
     }
 
     /// <summary>
@@ -994,6 +1008,14 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
     }
 
+    /// <summary>
+    /// Construye la query de devoluciones con la lógica completa de agregación:
+    /// 1. Filtra pagos del período por FECHA_PAGO
+    /// 2. Agrupa por ID_CLIENTE_PLAN_PRODUCTO y FECHA_PAGO para contar
+    /// 3. Formatea fechas como "dd/MM/yyyy (cantidad)" y las concatena
+    /// 4. Agrupa todo por ID_CLIENTE_PLAN_PRODUCTO usando MAX y SUM(MONTO)
+    /// 5. Hace LEFT JOIN con las fechas formateadas
+    /// </summary>
     private static async Task<List<ReporteAlertasDevolucionesItemDto>> ConstruirQueryDevoluciones(
         ReportesDbContext context,
         ReporteAlertasDevolucionesConsultaRequest request,
@@ -1001,9 +1023,92 @@ public class AlertasRepositorio : IAlertasRepositorio
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
     {
-        var queryBase = ConstruirQueryBaseDevoluciones(context, request, fechaDesde, fechaHasta);
-        var datosAnonimos = await ProyectarQueryDevoluciones(queryBase, cancellationToken);
-        return ProcesarResultadosDevoluciones(datosAnonimos);
+        // Paso 1: Filtrar pagos del período (pagos_periodo)
+        var pagosPeriodo = ConstruirQueryBaseDevoluciones(context, request, fechaDesde, fechaHasta);
+
+        // Paso 2: Agrupar por ID_CLIENTE_PLAN_PRODUCTO y FECHA_PAGO para contar (conteo_por_fecha)
+        var conteoPorFecha = await pagosPeriodo
+            .Where(x => x.IdClientePlanProducto != null && x.FechaPago != null)
+            .GroupBy(x => new
+            {
+                x.IdClientePlanProducto,
+                FechaPago = x.FechaPago!.Value.Date
+            })
+            .Select(g => new
+            {
+                g.Key.IdClientePlanProducto,
+                g.Key.FechaPago,
+                Cantidad = g.Count()
+            })
+            .ToListAsync(cancellationToken);
+
+        // Paso 3: Formatear fechas como "dd/MM/yyyy (cantidad)" y concatenarlas (fechas_formateadas)
+        var fechasFormateadas = conteoPorFecha
+            .GroupBy(x => x.IdClientePlanProducto)
+            .Select(g => new
+            {
+                IdClientePlanProducto = g.Key,
+                FechasDevolucion = string.Join("; ", g.OrderBy(x => x.FechaPago)
+                    .Select(x => $"{x.FechaPago:dd/MM/yyyy} ({x.Cantidad})"))
+            })
+            .ToDictionary(x => x.IdClientePlanProducto!.Value, x => x.FechasDevolucion);
+
+        // Paso 4: Agrupar todo por ID_CLIENTE_PLAN_PRODUCTO usando MAX y SUM(MONTO) (contratos)
+        var contratosAgrupados = await pagosPeriodo
+            .Where(x => x.IdClientePlanProducto != null)
+            .GroupBy(x => x.IdClientePlanProducto!.Value)
+            .Select(g => new DevolucionContratoAgrupado
+            {
+                IdClientePlanProducto = g.Key,
+                IdSponsor = g.Max(x => x.IdSponsor),
+                Sponsor = g.Max(x => x.Sponsor),
+                IdPlan = g.Max(x => x.IdPlan),
+                Plan = g.Max(x => x.Plan),
+                IdProducto = g.Max(x => x.IdProducto),
+                Producto = g.Max(x => x.Producto),
+                IdGrupoProducto = g.Max(x => x.IdGrupoProducto),
+                GrupoProducto = g.Max(x => x.GrupoProducto),
+                IdVendedor = g.Max(x => x.IdVendedor),
+                IdentificacionVendedor = g.Max(x => x.IdentificacionVendedor),
+                NombreVendedor = g.Max(x => x.NombreVendedor),
+                IdSucursal = g.Max(x => x.IdSucursal),
+                Sucursal = g.Max(x => x.Sucursal),
+                IdentificacionTitular = g.Max(x => x.IdentificacionTitular),
+                NombreTitular = g.Max(x => x.NombreTitular),
+                Estado = g.Max(x => x.Estado),
+                ValorDevolucion = g.Sum(x => x.Monto ?? 0m),
+                FechaUltimaDevolucion = g.Max(x => x.FechaPago),
+                IdJson = g.Max(x => x.IdJson),
+                DescripcionJson = g.Max(x => x.DescripcionJson)
+            })
+            .ToListAsync(cancellationToken);
+
+        // Paso 5: Hacer LEFT JOIN con las fechas formateadas y mapear a DTOs
+        return contratosAgrupados
+            .Select(c => new ReporteAlertasDevolucionesItemDto
+            {
+                IdentificacionTitular = c.IdentificacionTitular,
+                NombreTitular = c.NombreTitular,
+                ValoresDevueltos = c.ValorDevolucion,
+                Estado = c.Estado,
+                FechaCancelacion = c.FechaUltimaDevolucion.HasValue 
+                    ? Formato.DateTimeToString(c.FechaUltimaDevolucion.Value) 
+                    : null,
+                IdentificacionVendedor = c.IdentificacionVendedor,
+                NombreVendedor = c.NombreVendedor,
+                Sucursal = c.Sucursal,
+                FechaUltimaDevolucion = fechasFormateadas.TryGetValue(c.IdClientePlanProducto, out var fechas) 
+                    ? fechas 
+                    : null,
+                CamposDinamicos = !string.IsNullOrWhiteSpace(c.DescripcionJson)
+                    ? DescripcionJsonHelper.ParsearCamposDinamicos(c.DescripcionJson, null)
+                    : null,
+                ZonificacionSponsor = !string.IsNullOrWhiteSpace(c.DescripcionJson)
+                    ? DescripcionJsonHelper.ConcatenarZonificacion(c.DescripcionJson, null)
+                    : null
+            })
+            .OrderBy(x => x.IdentificacionTitular)
+            .ToList();
     }
 
     private static IQueryable<AlertaDevolucion> ConstruirQueryBaseDevoluciones(
@@ -1014,9 +1119,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         var query = context.AlertasDevoluciones.AsNoTracking().AsQueryable();
 
-        // Aplicar filtros de fecha basados en FECHA_CANCELACION
-        // Nota: FECHA_ULTIMA_DEVOLUCION es un string con formato "2020-08-21 (2)", 
-        // pero usamos FECHA_CANCELACION para filtrado de fechas
+        // Aplicar filtros de fecha basados en FECHA_PAGO (según lógica del SQL)
         query = AplicarFiltrosFechaDevoluciones(query, fechaDesde, fechaHasta);
 
         // Aplicar filtros de sponsors
@@ -1024,6 +1127,9 @@ public class AlertasRepositorio : IAlertasRepositorio
 
         // Aplicar filtros de grupos de producto
         query = AplicarFiltroGruposProductoDevoluciones(query, request.GruposProducto);
+
+        // Aplicar filtros de productos
+        query = AplicarFiltroProductosDevoluciones(query, request.Productos);
 
         // Aplicar filtros de planes
         query = AplicarFiltroPlanesDevoluciones(query, request.Planes);
@@ -1034,6 +1140,9 @@ public class AlertasRepositorio : IAlertasRepositorio
         return query;
     }
 
+    /// <summary>
+    /// Aplica filtros de fecha basados en FECHA_PAGO (según lógica del SQL)
+    /// </summary>
     private static IQueryable<AlertaDevolucion> AplicarFiltrosFechaDevoluciones(
         IQueryable<AlertaDevolucion> query,
         DateTime? fechaDesde,
@@ -1041,10 +1150,10 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         if (fechaDesde.HasValue)
         {
-            query = query.Where(x => x.FechaCancelacion != null && x.FechaCancelacion >= fechaDesde.Value);
+            query = query.Where(x => x.FechaPago != null && x.FechaPago >= fechaDesde.Value);
         }
 
-        query = query.Where(x => x.FechaCancelacion != null && x.FechaCancelacion <= fechaHasta);
+        query = query.Where(x => x.FechaPago != null && x.FechaPago <= fechaHasta);
 
         return query;
     }
@@ -1085,6 +1194,30 @@ public class AlertasRepositorio : IAlertasRepositorio
         return query.Where(x => x.IdGrupoProducto != null && grupoIds.Contains(x.IdGrupoProducto.Value));
     }
 
+    /// <summary>
+    /// Aplica el filtro de productos a la query
+    /// </summary>
+    private static IQueryable<AlertaDevolucion> AplicarFiltroProductosDevoluciones(
+        IQueryable<AlertaDevolucion> query,
+        List<string>? productos)
+    {
+        if (productos == null || productos.Count == 0)
+            return query;
+
+        var productoIds = productos
+            .Where(p => int.TryParse(p, out _))
+            .Select(int.Parse)
+            .ToList();
+
+        if (productoIds.Count == 0)
+            return query;
+
+        return query.Where(x => x.IdProducto != null && productoIds.Contains(x.IdProducto.Value));
+    }
+
+    /// <summary>
+    /// Aplica el filtro de planes a la query
+    /// </summary>
     private static IQueryable<AlertaDevolucion> AplicarFiltroPlanesDevoluciones(
         IQueryable<AlertaDevolucion> query,
         List<string>? planes)
@@ -1110,91 +1243,6 @@ public class AlertasRepositorio : IAlertasRepositorio
         return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, x => x.IdJson, null);
     }
 
-    private static async Task<List<DevolucionProyeccion>> ProyectarQueryDevoluciones(
-        IQueryable<AlertaDevolucion> queryBaseTyped,
-        CancellationToken cancellationToken)
-    {
-        return await queryBaseTyped
-            .Select(x => new DevolucionProyeccion
-            {
-                IdentificacionTitular = x.IdentificacionTitular,
-                NombreTitular = x.NombreTitular,
-                ValoresDevueltos = x.ValoresDevueltos ?? 0m,
-                Estado = x.Estado,
-                FechaCancelacion = x.FechaCancelacion,
-                IdentificacionVendedor = x.IdentificacionVendedor,
-                NombreVendedor = x.NombreVendedor,
-                Sucursal = x.Sucursal,
-                DescripcionJson = x.DescripcionJson,
-                FechaUltimaDevolucion = x.FechaUltimaDevolucion
-            })
-            .ToListAsync(cancellationToken);
-    }
-
-    private static List<ReporteAlertasDevolucionesItemDto> ProcesarResultadosDevoluciones(List<DevolucionProyeccion> datosAnonimos)
-    {
-        return datosAnonimos
-            .Select(x => CrearDtoDevolucion(x))
-            .OrderByDescending(x => ExtraerFechaUltimaDevolucionParaOrdenar(x.FechaUltimaDevolucion))
-            .ToList();
-    }
-
-    private static ReporteAlertasDevolucionesItemDto CrearDtoDevolucion(DevolucionProyeccion x)
-    {
-        var dto = new ReporteAlertasDevolucionesItemDto
-        {
-            IdentificacionTitular = x.IdentificacionTitular,
-            NombreTitular = x.NombreTitular,
-            ValoresDevueltos = x.ValoresDevueltos,
-            Estado = x.Estado,
-            FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
-            IdentificacionVendedor = x.IdentificacionVendedor,
-            NombreVendedor = x.NombreVendedor,
-            Sucursal = x.Sucursal,
-            FechaUltimaDevolucion = x.FechaUltimaDevolucion // Mantener como string ya que viene en formato "2020-08-21 (2)"
-        };
-
-        if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
-        {
-            dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, null);
-            dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(x.DescripcionJson, null);
-        }
-
-        return dto;
-    }
-
-    /// <summary>
-    /// Extrae la fecha de FECHA_ULTIMA_DEVOLUCION para ordenamiento
-    /// Formato esperado: "2020-08-21 (2)" o "2024-12-20 (1); 2025-01-06 (2)"
-    /// </summary>
-    private static DateTime? ExtraerFechaUltimaDevolucionParaOrdenar(string? fechaUltimaDevolucion)
-    {
-        if (string.IsNullOrWhiteSpace(fechaUltimaDevolucion))
-            return null;
-
-        // Si contiene ";", tomar la primera fecha (mas reciente)
-        var fechaParte = ExtraerPrimeraFechaDeString(fechaUltimaDevolucion);
-        if (string.IsNullOrWhiteSpace(fechaParte))
-            return null;
-
-        // Extraer la parte de la fecha antes del "("
-        var fechaString = ExtraerFechaAntesDeParentesis(fechaParte);
-        if (string.IsNullOrWhiteSpace(fechaString))
-            return null;
-
-        // Intentar parsear como fecha con formato de cultura invariante
-        return DateTime.TryParse(fechaString, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var fecha) ? fecha : null;
-    }
-
-    private static string? ExtraerPrimeraFechaDeString(string fechaUltimaDevolucion)
-    {
-        return fechaUltimaDevolucion.Split(';').FirstOrDefault()?.Trim();
-    }
-
-    private static string? ExtraerFechaAntesDeParentesis(string fechaParte)
-    {
-        return fechaParte.Split('(').FirstOrDefault()?.Trim();
-    }
 
     #endregion
 
