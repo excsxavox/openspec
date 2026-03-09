@@ -521,7 +521,46 @@ public class ClienteRepositorio : IClienteRepositorio
                 queryIntervinientes = queryIntervinientes.Where(i => i.IdCompania == filtros.IdCompania.Value);
             }
 
-            queryIntervinientes = AplicarFiltroBusquedaEnIntervinientes(queryIntervinientes, filtros.Busqueda);
+            var busquedaTrim = filtros.Busqueda?.Trim() ?? string.Empty;
+            if (EsBusquedaSoloNumerica(busquedaTrim))
+            {
+                // Búsqueda numérica: resolver por cédula y por número de certificado en consultas ligeras para evitar timeout.
+                // Secuencial para no usar el mismo DbContext en paralelo.
+                var textoLower = busquedaTrim.ToLower();
+                var idsIntervinientesCedula = await ObtenerIdsIntervinientesPorBusquedaNumericaAsync(textoLower, cancellationToken)
+                    .ConfigureAwait(false);
+                var idsClientesCertificado = await ObtenerIdsClientesPorNumeroCertificadoAsync(textoLower, cancellationToken)
+                    .ConfigureAwait(false);
+
+                List<Guid>? idsIntervinientesFiltro = null;
+                if (idsClientesCertificado.Count > 0)
+                {
+                    var idsIntervinientesCertificado = await _contexto.Clientes
+                        .AsNoTracking()
+                        .Where(c => idsClientesCertificado.Contains(c.IdClientes))
+                        .Select(c => c.IdIntervinientes)
+                        .Distinct()
+                        .ToListAsync(cancellationToken);
+                    idsIntervinientesFiltro = idsIntervinientesCedula.Union(idsIntervinientesCertificado).Distinct().ToList();
+                }
+                else
+                {
+                    idsIntervinientesFiltro = idsIntervinientesCedula;
+                }
+
+                if (idsIntervinientesFiltro.Count > 0)
+                {
+                    queryIntervinientes = queryIntervinientes.Where(i => idsIntervinientesFiltro.Contains(i.IdIntervinientes));
+                }
+                else
+                {
+                    return (new List<Guid>(), 0);
+                }
+            }
+            else
+            {
+                queryIntervinientes = AplicarFiltroBusquedaEnIntervinientes(queryIntervinientes, filtros.Busqueda);
+            }
 
             // 2. Join Clientes (activos) y 3. Restricción Ventas completadas del sponsor
             var estadosCompletado = filtros.IdsCatEstadoCompletadoRestriccion?
