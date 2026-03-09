@@ -29,7 +29,7 @@ public class CrearSolicitudAsistenciaCasoDeUso : ICrearSolicitudAsistenciaCasoDe
         int userId,
         CancellationToken cancellationToken = default)
     {
-        if (!Enum.IsDefined(typeof(TipoAsistencia), requestTypeId))
+        if (!Enum.IsDefined(requestTypeId))
             throw new ArgumentException($"El tipo de asistencia '{requestTypeId}' no es válido.", nameof(requestTypeId));
 
         return await _servicio.CrearSolicitudAsistenciaAsync(
