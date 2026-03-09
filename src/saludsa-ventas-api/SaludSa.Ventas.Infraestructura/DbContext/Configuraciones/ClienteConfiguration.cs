@@ -59,6 +59,11 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
 
         builder.ConfigureAuditoria();
 
+        // Índice para listado de clientes: filtro Activo y orden por FechaCreacion (paginación).
+        builder.HasIndex(c => new { c.Activo, c.FechaCreacion })
+               .HasDatabaseName("IX_Clientes_Activo_FechaCreacion")
+               .IsDescending(false, true);  // FechaCreacion DESC para listado "más recientes primero"
+
         // Relación con Interviniente (ya configurada en IntervinienteConfiguration)
         // Relación con Contactos
         builder.HasMany(c => c.Contactos)

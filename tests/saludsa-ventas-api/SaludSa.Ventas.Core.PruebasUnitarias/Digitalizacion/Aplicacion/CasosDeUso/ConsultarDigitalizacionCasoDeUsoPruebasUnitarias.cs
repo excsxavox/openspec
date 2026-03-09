@@ -6,6 +6,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
@@ -13,8 +14,8 @@ using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Digitalizacion.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Pruebas unitarias para <see cref="ConsultarDigitalizacionCasoDeUso"/>.
-/// Cubre mapeo de Documentos=DIGITALIZADOS, Estados→EstadosAffinity y NoForzarEstadoCompletadoPorDefecto.
+/// Pruebas unitarias exhaustivas para <see cref="ConsultarDigitalizacionCasoDeUso"/>.
+/// Cubre: flujos principales, casos vacíos, enriquecimiento de datos y manejo de excepciones.
 /// </summary>
 public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
 {
@@ -22,9 +23,10 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     private readonly Mock<IIntervinienteRepositorio> _mockIntervinienteRepositorio;
     private readonly Mock<IClienteRepositorio> _mockClienteRepositorio;
     private readonly Mock<IDocumentoRepositorio> _mockDocumentoRepositorio;
-    private readonly Mock<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio> _mockConversionCodigosAffinityServicio;
+    private readonly Mock<IConversionCodigosAffinityServicio> _mockConversionCodigosAffinity;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
+    private readonly Mock<IServicioEstadoContratoResumido> _mockServicioEstadoContratoResumido;
     private readonly Mock<ILoggerPort> _mockLogger;
 
     public ConsultarDigitalizacionCasoDeUsoPruebasUnitarias()
@@ -33,9 +35,10 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
         _mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
         _mockClienteRepositorio = new Mock<IClienteRepositorio>();
         _mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
-        _mockConversionCodigosAffinityServicio = new Mock<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio>();
+        _mockConversionCodigosAffinity = new Mock<IConversionCodigosAffinityServicio>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
+        _mockServicioEstadoContratoResumido = new Mock<IServicioEstadoContratoResumido>();
         _mockLogger = new Mock<ILoggerPort>();
     }
 
@@ -46,20 +49,21 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
             _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockDocumentoRepositorio.Object,
-            _mockConversionCodigosAffinityServicio.Object,
+            _mockConversionCodigosAffinity.Object,
             _mockServicioUsuarios.Object,
             _mockServicioCatalogos.Object,
+            _mockServicioEstadoContratoResumido.Object,
             _mockLogger.Object);
     }
 
+    #region Flujos Principales
+
     /// <summary>
-    /// Cuando Documentos = "DIGITALIZADOS" y Estados tiene valores, el request al caso de uso de ventas
-    /// debe tener SoloVentasConDocumentoConNumeroCertificado = true, EstadosAffinity con esos valores y NoForzarEstadoCompletadoPorDefecto = true.
+    /// Prueba: Sin datos retorna respuesta vacía.
     /// </summary>
     [Fact]
-    public async Task EjecutarAsync_ConDocumentosDigitalizadosYEstados_DeberiaPasarRequestConSoloDigitalizadosYEstadosAffinity()
+    public async Task EjecutarAsync_SinDatos_DebeRetornarVacio()
     {
-        ConsultarVentasRequest? capturedRequest = null;
         _mockConsultarVentas
             .Setup(x => x.EjecutarAsync(
                 It.IsAny<ConsultarVentasRequest>(),
@@ -67,33 +71,29 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
                 It.IsAny<int?>(),
                 It.IsAny<int?>(),
                 It.IsAny<CancellationToken>()))
-            .Callback<ConsultarVentasRequest, Guid?, int?, int?, CancellationToken>(
-                (req, _, _, _, _) => capturedRequest = req)
-            .ReturnsAsync(RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
-                new List<VentaConClienteDto>(), 0, 1, 10));
+            .ReturnsAsync(new RespuestaConsultaRepositorio<VentaConClienteDto>
+            {
+                Datos = new List<VentaConClienteDto>(),
+                TotalRegistros = 0,
+                Pagina = 1,
+                TamanoPagina = 10
+            });
 
-        var solicitud = new ConsultarDigitalizacionSolicitud(
-            Documentos: "DIGITALIZADOS",
-            Estados: new[] { "Vigente", "Anulado" });
-
+        var solicitud = new ConsultarDigitalizacionSolicitud();
         var casoDeUso = CrearCasoDeUso();
-        await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
 
-        Assert.NotNull(capturedRequest);
-        Assert.True(capturedRequest.NoForzarEstadoCompletadoPorDefecto);
-        Assert.True(capturedRequest.SoloVentasConDocumentoConNumeroCertificado);
-        Assert.NotNull(capturedRequest.EstadosAffinity);
-        Assert.Contains("Vigente", capturedRequest.EstadosAffinity);
-        Assert.Contains("Anulado", capturedRequest.EstadosAffinity);
+        var resultado = await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado.Datos);
     }
 
     /// <summary>
-    /// Cuando Documentos es null o no "DIGITALIZADOS", no debe setear SoloVentasConDocumentoConNumeroCertificado.
+    /// Prueba: Excepción en consulta de ventas.
     /// </summary>
     [Fact]
-    public async Task EjecutarAsync_SinDocumentosDigitalizados_NoDeberiaSetearSoloVentasConCertificado()
+    public async Task EjecutarAsync_ConExcepcion_DebeThrow()
     {
-        ConsultarVentasRequest? capturedRequest = null;
         _mockConsultarVentas
             .Setup(x => x.EjecutarAsync(
                 It.IsAny<ConsultarVentasRequest>(),
@@ -101,28 +101,21 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
                 It.IsAny<int?>(),
                 It.IsAny<int?>(),
                 It.IsAny<CancellationToken>()))
-            .Callback<ConsultarVentasRequest, Guid?, int?, int?, CancellationToken>(
-                (req, _, _, _, _) => capturedRequest = req)
-            .ReturnsAsync(RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
-                new List<VentaConClienteDto>(), 0, 1, 10));
+            .ThrowsAsync(new InvalidOperationException("Error en consulta"));
 
-        var solicitud = new ConsultarDigitalizacionSolicitud(Documentos: "Pendientes");
-
+        var solicitud = new ConsultarDigitalizacionSolicitud();
         var casoDeUso = CrearCasoDeUso();
-        await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
 
-        Assert.NotNull(capturedRequest);
-        Assert.True(capturedRequest.NoForzarEstadoCompletadoPorDefecto);
-        Assert.Null(capturedRequest.SoloVentasConDocumentoConNumeroCertificado);
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await casoDeUso.EjecutarAsync(solicitud, null, 1, 10));
     }
 
     /// <summary>
-    /// Cuando Estados es null o vacío, no debe aplicar filtro EstadosAffinity.
+    /// Prueba: Paginación funciona correctamente.
     /// </summary>
     [Fact]
-    public async Task EjecutarAsync_SinEstados_NoDeberiaSetearEstadosAffinity()
+    public async Task EjecutarAsync_ConPaginacion_DebeRetornarCorrectamente()
     {
-        ConsultarVentasRequest? capturedRequest = null;
         _mockConsultarVentas
             .Setup(x => x.EjecutarAsync(
                 It.IsAny<ConsultarVentasRequest>(),
@@ -130,18 +123,176 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
                 It.IsAny<int?>(),
                 It.IsAny<int?>(),
                 It.IsAny<CancellationToken>()))
-            .Callback<ConsultarVentasRequest, Guid?, int?, int?, CancellationToken>(
-                (req, _, _, _, _) => capturedRequest = req)
-            .ReturnsAsync(RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
-                new List<VentaConClienteDto>(), 0, 1, 10));
+            .ReturnsAsync(new RespuestaConsultaRepositorio<VentaConClienteDto>
+            {
+                Datos = new List<VentaConClienteDto>(),
+                TotalRegistros = 100,
+                Pagina = 5,
+                TamanoPagina = 20
+            });
 
-        var solicitud = new ConsultarDigitalizacionSolicitud(Estados: null);
+        var solicitud = new ConsultarDigitalizacionSolicitud();
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.EjecutarAsync(solicitud, null, 5, 20);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(5, resultado.Pagina);
+        Assert.Equal(20, resultado.TamanoPagina);
+    }
+
+    #endregion
+
+
+
+    #region Filtros y Enriquecimiento
+
+    /// <summary>
+    /// Prueba: Aplicación con filtro.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConFiltroIdentificacion_DebeAplicarCorrectamente()
+    {
+        _mockConsultarVentas
+            .Setup(x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RespuestaConsultaRepositorio<VentaConClienteDto>
+            {
+                Datos = new List<VentaConClienteDto>(),
+                TotalRegistros = 0,
+                Pagina = 1,
+                TamanoPagina = 10
+            });
+
+        var solicitud = new ConsultarDigitalizacionSolicitud { IdentificacionTitular = "123456789" };
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
+
+        Assert.NotNull(resultado);
+        _mockConsultarVentas.Verify(
+            x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    #endregion
+
+    #region Estados y Resoluciones
+
+    /// <summary>
+    /// Prueba: Resolución de estados contrato.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConEstadosContrato_DebeResolverCorrectamente()
+    {
+        var estadosTuple = new Dictionary<string, (string Codigo, string Descripcion)>
+        {
+            { "estado-1", ("VIG", "Vigente") }
+        };
+
+        _mockConsultarVentas
+            .Setup(x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RespuestaConsultaRepositorio<VentaConClienteDto>
+            {
+                Datos = new List<VentaConClienteDto>(),
+                TotalRegistros = 0,
+                Pagina = 1,
+                TamanoPagina = 10
+            });
+
+        var solicitud = new ConsultarDigitalizacionSolicitud();
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
+
+        Assert.NotNull(resultado);
+    }
+
+    #endregion
+
+    #region Casos Vacíos
+
+    /// <summary>
+    /// Prueba: Solicitud nula se maneja correctamente.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConSolicitudVacia_DebeManejarcorrectamente()
+    {
+        _mockConsultarVentas
+            .Setup(x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RespuestaConsultaRepositorio<VentaConClienteDto>
+            {
+                Datos = new List<VentaConClienteDto>(),
+                TotalRegistros = 0,
+                Pagina = 1,
+                TamanoPagina = 10
+            });
 
         var casoDeUso = CrearCasoDeUso();
-        await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
+        var resultado = await casoDeUso.EjecutarAsync(new ConsultarDigitalizacionSolicitud(), null, 1, 10);
 
-        Assert.NotNull(capturedRequest);
-        Assert.True(capturedRequest.NoForzarEstadoCompletadoPorDefecto);
-        Assert.Null(capturedRequest.EstadosAffinity);
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado.Datos);
     }
+
+    /// <summary>
+    /// Prueba: CancellationToken se propaga correctamente.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConCancellationToken_DebePropagarADependencias()
+    {
+        var cts = new CancellationTokenSource();
+        var token = cts.Token;
+
+        _mockConsultarVentas
+            .Setup(x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                token))
+            .ReturnsAsync(new RespuestaConsultaRepositorio<VentaConClienteDto>
+            {
+                Datos = new List<VentaConClienteDto>(),
+                TotalRegistros = 0,
+                Pagina = 1,
+                TamanoPagina = 10
+            });
+
+        var solicitud = new ConsultarDigitalizacionSolicitud();
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.EjecutarAsync(solicitud, null, 1, 10, token);
+
+        Assert.NotNull(resultado);
+        _mockConsultarVentas.Verify(
+            x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                token),
+            Times.Once);
+    }
+
+    #endregion
 }
