@@ -23,9 +23,9 @@ public class DetalleDigitalizacion
     public string? NombreTitular { get; set; }
 
     /// <summary>
-    /// Fecha en que se digitalizó el documento. Columna en Fabric: FECHA_FIGURALIZACION.
+    /// Fecha en que se digitalizó el documento. Columna en Fabric: FECHA_FIGITALIZACION.
     /// </summary>
-    [Column("FECHA_FIGURALIZACION")]
+    [Column("FECHA_DIGITALIZACION")]
     public DateTime? FechaDigitalizacion { get; set; }
 
     /// <summary>
@@ -59,10 +59,10 @@ public class DetalleDigitalizacion
     public string? Producto { get; set; }
 
     /// <summary>
-    /// Columna en Fabric: ID_GRUPO_PRODUCTO.
+    /// Columna en Fabric: ID_GRUPO_PRODUCTO (smallint).
     /// </summary>
     [Column("ID_GRUPO_PRODUCTO")]
-    public int? IdProducto { get; set; }
+    public short? IdProducto { get; set; }
 
     [Column("PLAN")]
     public string? Plan { get; set; }

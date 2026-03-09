@@ -168,6 +168,7 @@ public static class InyeccionDependencias
         services.AddScoped<IConsultarControlCalidadClienteCasoDeUso, ConsultarControlCalidadClienteCasoDeUso>();
         services.AddScoped<IConsultarCancelacionesClienteCasoDeUso, ConsultarCancelacionesClienteCasoDeUso>();
         services.AddScoped<IConsultarServicioClienteCasoDeUso, ConsultarServicioClienteCasoDeUso>();
+        services.AddScoped<IConsultarDatosClienteProveedorCasoDeUso, ConsultarDatosClienteProveedorCasoDeUso>();
 
         // Ficha Cliente Call Center: caso de uso que resuelve IdAffinity y ejecuta cadena de manejadores (manejadores registrados en Infra)
         services.AddScoped<IObtenerFichaClienteCallCenterCasoDeUso, ObtenerFichaClienteCallCenterCasoDeUso>();

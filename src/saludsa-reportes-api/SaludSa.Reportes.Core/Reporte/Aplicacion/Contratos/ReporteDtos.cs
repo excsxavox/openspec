@@ -1370,7 +1370,7 @@ public class ReporteMovimientoAgenciasItemDto
     [ExcelColumn(Name = "PERFIL", Order = 1)]
     public string? Perfil { get; set; }
 
-    [ExcelColumn(Name = "IDENTIFICACION VENDEDOR", Order = 2)]
+    [ExcelColumn(Name = "IDENTIFICACIÓN VENDEDOR", Order = 2)]
     public string? IdentificacionVendedor { get; set; }
 
     [ExcelColumn(Name = "NOMBRE EJECUTIVO", Order = 3)]
@@ -1379,7 +1379,7 @@ public class ReporteMovimientoAgenciasItemDto
     [ExcelColumn(Name = "SUCURSAL", Order = 4)]
     public string? Sucursal { get; set; }
 
-    [ExcelColumn(Name = "DIAS EN SUCURSAL", Order = 5)]
+    [ExcelColumn(Name = "DÍAS EN SUCURSAL", Order = 5)]
     public string? DiasEnSucursal { get; set; }
 
     [ExcelColumn(Name = "FECHAS DE SUCURSAL", Order = 6)]
@@ -1680,7 +1680,8 @@ public record ReporteRequerimientosFiltrosRequest(
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
-    List<string>? Sponsors = null
+    List<string>? Sponsors = null,
+    string? NombreOIdentificacionSolicitante = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -1692,8 +1693,9 @@ public record ReporteRequerimientosConsultaRequest(
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
-    List<string>? Sponsors = null
-) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors);
+    List<string>? Sponsors = null,
+    string? NombreOIdentificacionSolicitante = null
+) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors, NombreOIdentificacionSolicitante);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Requerimientos
@@ -1745,8 +1747,9 @@ public record ReporteRequerimientosExportarRequest(
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
-    List<string>? Sponsors = null
-) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors);
+    List<string>? Sponsors = null,
+    string? NombreOIdentificacionSolicitante = null
+) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors, NombreOIdentificacionSolicitante);
 
 #endregion
 

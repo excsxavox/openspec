@@ -3,7 +3,9 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using Interviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente;
@@ -27,6 +29,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IObtenerIdCompaniaUsuarioPort _obtenerIdCompaniaUsuario;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly IVentaRepositorio _ventaRepositorio;
 
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ConsultarInfoClienteCasoDeUso"/>.
@@ -36,12 +39,14 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     /// <param name="servicioCatalogos">Servicio de catálogos.</param>
     /// <param name="obtenerIdCompaniaUsuario">Port para obtener id compañía del usuario.</param>
     /// <param name="loggerEventGrid">Logger.</param>
+    /// <param name="ventaRepositorio">Repositorio de ventas para resolver titular y contratante cuando son distintos.</param>
     public ConsultarInfoClienteCasoDeUso(
         RepositoriosInfoCliente repositorios,
         IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
         IServicioCatalogos servicioCatalogos,
         IObtenerIdCompaniaUsuarioPort obtenerIdCompaniaUsuario,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        IVentaRepositorio ventaRepositorio)
     {
         ArgumentNullException.ThrowIfNull(repositorios);
         _intervinienteRepositorio = repositorios.IntervinienteRepositorio;
@@ -52,6 +57,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _obtenerIdCompaniaUsuario = obtenerIdCompaniaUsuario ?? throw new ArgumentNullException(nameof(obtenerIdCompaniaUsuario));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
     }
 
     /// <summary>
@@ -156,10 +162,12 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 ? InfoClienteMapeoHelper.ConstruirOpcionesSelectsDesdeCatalogos(catalogos)
                 : null;
 
+            var datosContacto = await ObtenerDatosContactoAsync(infoCliente, request.IdVenta, request.Rol, catalogos.MapaTiposContacto, cancellationToken);
+
             var respuesta = new ConsultarInfoClienteResponse
             {
                 DatosGenerales = datosGenerales,
-                DatosContacto = InfoClienteContactoMapeoHelper.MapearDatosContacto(infoCliente),
+                DatosContacto = datosContacto,
                 DireccionDomicilio = InfoClienteMapeoHelper.MapearDireccionADto(infoCliente.DireccionDomicilio),
                 DireccionLaboral = InfoClienteMapeoHelper.MapearDireccionADto(infoCliente.DireccionLaboral),
                 DatosPorSponsor = datosPorSponsor,
@@ -314,6 +322,60 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
         return await _clienteDireccionRepositorio.ConsultarActivasPorClienteAsync(
             idCliente,
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Obtiene los datos de contacto para la respuesta. Si la venta tiene titular y contratante distintos,
+    /// devuelve la unión de contactos de ambos con tipoContacto "titular" y "contratante" respectivamente.
+    /// </summary>
+    private async Task<DatosContactoDto> ObtenerDatosContactoAsync(
+        InfoClienteDominio infoCliente,
+        Guid? idVenta,
+        string? rol,
+        IReadOnlyDictionary<string, string>? mapaTiposContacto,
+        CancellationToken cancellationToken)
+    {
+        if (!idVenta.HasValue)
+        {
+            return InfoClienteContactoMapeoHelper.MapearDatosContacto(infoCliente, mapaTiposContacto, rol);
+        }
+
+        var venta = await _ventaRepositorio.ObtenerPorIdAsync(idVenta.Value, cancellationToken);
+        if (venta == null || venta.IdClienteTipoTitular == venta.IdClienteTipoContratante)
+        {
+            return InfoClienteContactoMapeoHelper.MapearDatosContacto(infoCliente, mapaTiposContacto, rol);
+        }
+
+        var contactosInfoTitular = await ObtenerContactosInfoPorIdClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+        var contactosInfoContratante = await ObtenerContactosInfoPorIdClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
+
+        var listaTitular = InfoClienteContactoMapeoHelper.MapearContactosConTipo(contactosInfoTitular, "titular");
+        var listaContratante = InfoClienteContactoMapeoHelper.MapearContactosConTipo(contactosInfoContratante, "contratante");
+
+        var contactosUnidos = new List<ContactoInfoDto>(listaTitular.Count + listaContratante.Count);
+        contactosUnidos.AddRange(listaTitular);
+        contactosUnidos.AddRange(listaContratante);
+
+        return new DatosContactoDto { Contactos = contactosUnidos };
+    }
+
+    /// <summary>
+    /// Obtiene la lista de contactos de dominio (tabla Contactos o fallback Interviniente/Cliente) para un cliente por su ID.
+    /// </summary>
+    private async Task<List<ContactoInfoDominio>> ObtenerContactosInfoPorIdClienteAsync(
+        Guid idCliente,
+        CancellationToken cancellationToken)
+    {
+        var (interviniente, cliente) = await ObtenerPorIdClienteAsync(idCliente, cancellationToken);
+        if (interviniente == null || cliente == null)
+        {
+            return new List<ContactoInfoDominio>();
+        }
+
+        var contactos = await ObtenerContactosAsync(cliente.IdClientes, cancellationToken);
+        return contactos.Count > 0
+            ? InfoClienteDominioHelper.ConstruirContactosInfo(contactos)
+            : InfoClienteDominioHelper.ConstruirContactosInfoDesdeIntervinienteYCliente(interviniente, cliente);
     }
 
     /// <summary>
