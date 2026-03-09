@@ -73,6 +73,11 @@ public record ProductoClienteDto
     public bool Activo { get; init; }
 
     /// <summary>
+    /// Estado del producto en texto para mostrar en UI: "Activo", "Cancelado", "Anulado" o "Inactivo".
+    /// </summary>
+    public string Estado { get; init; } = string.Empty;
+
+    /// <summary>
     /// Rol del cliente en esta venta (Titular, Contratante)
     /// </summary>
     public string Rol { get; init; } = string.Empty;

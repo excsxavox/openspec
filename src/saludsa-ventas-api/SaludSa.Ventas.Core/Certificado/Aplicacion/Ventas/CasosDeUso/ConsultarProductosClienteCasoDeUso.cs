@@ -220,6 +220,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                         FechaCoberturaHasta = fechaCoberturaHasta,
                         FechaVenta = FormatearFecha(producto.FechaVenta ?? producto.FechaCreacion),
                         Activo = producto.Activo,
+                        Estado = ObtenerEstadoTexto(producto.IdCatEstado, producto.EstadoAffinity, producto.Activo),
                         Rol = rol,
                         Dependientes = dependientes,
                         Pagos = null,
@@ -715,6 +716,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             FechaCoberturaHasta = p.FechaCoberturaHasta,
             FechaVenta = p.FechaVenta,
             Activo = p.Activo,
+            Estado = p.Estado,
             Rol = p.Rol,
             EstadoAffinity = p.EstadoAffinity,
             IdSponsor = p.IdSponsor,
@@ -777,6 +779,28 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     private static string GenerarClaveCacheNombrePlan(int idPlan, Guid idCompania)
     {
         return $"{PrefijoCacheNombrePlan}{idPlan}_{idCompania.ToString().ToLowerInvariant()}";
+    }
+
+    /// <summary>
+    /// Obtiene el texto del estado del producto para mostrar en UI: Activo, Cancelado, Anulado o Inactivo.
+    /// Usa IdCatEstado y EstadoAffinity de la venta para detectar cancelación/anulación.
+    /// </summary>
+    private static string ObtenerEstadoTexto(string idCatEstado, string? estadoAffinity, bool activo)
+    {
+        var estadoUpper = (idCatEstado ?? string.Empty).Trim().ToUpperInvariant();
+        var affinityUpper = (estadoAffinity ?? string.Empty).Trim().ToUpperInvariant();
+
+        if (estadoUpper.Contains("CANCELAD") || affinityUpper.Contains("CANCELACION") || affinityUpper.Contains("CANCELAD"))
+        {
+            return "Cancelado";
+        }
+
+        if (estadoUpper.Contains("ANULAD") || affinityUpper.Contains("ANULAD"))
+        {
+            return "Anulado";
+        }
+
+        return activo ? "Activo" : "Inactivo";
     }
 
     /// <summary>
