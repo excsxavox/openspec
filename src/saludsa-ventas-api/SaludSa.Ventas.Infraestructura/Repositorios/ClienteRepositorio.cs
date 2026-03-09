@@ -1051,29 +1051,16 @@ public class ClienteRepositorio : IClienteRepositorio
     }
 
     /// <summary>
-    /// Filtra clientes que aparecen en Ventas como contratante O titular.
-    /// Usa UNION para combinar ambos tipos de IDs y evitar duplicados.
+    /// Filtra clientes que aparecen en Ventas como contratante O titular (incluye empresas cuando son contratante/titular).
+    /// Usa EXISTS en BD para incluir explícitamente ambos roles y evitar problemas de traducción de Union+Contains en EF Core.
     /// </summary>
     private IQueryable<Entidades.Cliente> AplicarFiltroClienteEnVentas(
         IQueryable<Entidades.Cliente> query)
     {
-        // Obtener IDs de clientes que aparecen como contratantes
-        var idsContratantes = _contexto.Ventas
-            .Where(v => v.Activo)
-            .Select(v => v.IdClienteTipoContratante)
-            .Distinct();
-
-        // Obtener IDs de clientes que aparecen como titulares
-        var idsTitulares = _contexto.Ventas
-            .Where(v => v.Activo)
-            .Select(v => v.IdClienteTipoTitular)
-            .Distinct();
-
-        // Combinar ambos conjuntos usando UNION (Entity Framework traduce esto correctamente)
-        var idsClientesEnVentas = idsContratantes
-            .Union(idsTitulares);
-
-        return query.Where(c => idsClientesEnVentas.Contains(c.IdClientes));
+        return query.Where(c =>
+            _contexto.Ventas.Any(v =>
+                v.Activo
+                && (v.IdClienteTipoContratante == c.IdClientes || v.IdClienteTipoTitular == c.IdClientes)));
     }
 }
 
