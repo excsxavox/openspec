@@ -367,7 +367,7 @@ public class ConsultarProveedorControladorPruebasUnitarias
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
         var respuestaApi = Assert.IsType<RespuestaApi<CrearSolicitudAsistenciaResponse>>(ok.Value);
-        Assert.Equal("Consulta confirmada", respuestaApi.Message);
+        Assert.Equal("Consulta confirmada", respuestaApi.Resultado.Mensaje);
         _mockServicioCrearSolicitudAsistencia.Verify(
             x => x.CrearSolicitudAsistenciaAsync(100, (int)TipoAsistencia.ConfirmarConsulta, 50, It.IsAny<CancellationToken>()),
             Times.Once);
@@ -397,7 +397,7 @@ public class ConsultarProveedorControladorPruebasUnitarias
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
         var respuestaApi = Assert.IsType<RespuestaApi<CrearSolicitudAsistenciaResponse>>(ok.Value);
-        Assert.Equal("Asistencia confirmada", respuestaApi.Message);
+        Assert.Equal("Asistencia confirmada", respuestaApi.Resultado.Mensaje);
         _mockServicioCrearSolicitudAsistencia.Verify(
             x => x.CrearSolicitudAsistenciaAsync(100, (int)TipoAsistencia.ConfirmarAsistencia, 50, It.IsAny<CancellationToken>()),
             Times.Once);
