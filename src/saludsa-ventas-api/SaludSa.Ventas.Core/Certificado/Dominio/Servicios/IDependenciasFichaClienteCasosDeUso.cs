@@ -46,4 +46,9 @@ public interface IDependenciasFichaClienteCasosDeUso
     /// Caso de uso para obtener ficha de una venta (producto, contratante, facturación).
     /// </summary>
     IObtenerFichaVentaClienteCasoDeUso ObtenerFichaVentaCliente { get; }
+
+    /// <summary>
+    /// Caso de uso para obtener detalle de venta en formato estructurado (producto, contratante, facturacion, coberturas, especificaciones, bien asegurado).
+    /// </summary>
+    IObtenerDetalleVentaFichaClienteCasoDeUso ObtenerDetalleVentaFichaCliente { get; }
 }

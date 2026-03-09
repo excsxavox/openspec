@@ -32,6 +32,9 @@ public class DependenciasFichaClienteCasosDeUso : IDependenciasFichaClienteCasos
     /// <inheritdoc />
     public IObtenerFichaVentaClienteCasoDeUso ObtenerFichaVentaCliente { get; }
 
+    /// <inheritdoc />
+    public IObtenerDetalleVentaFichaClienteCasoDeUso ObtenerDetalleVentaFichaCliente { get; }
+
     /// <summary>
     /// Inicializa una nueva instancia con los casos de uso de ficha de cliente.
     /// </summary>
@@ -44,7 +47,8 @@ public class DependenciasFichaClienteCasosDeUso : IDependenciasFichaClienteCasos
         IConsultarClientesListadoCasoDeUso consultarClientesListado,
         IConsultarPagosInstalmentosCasoDeUso consultarPagosInstalmentos,
         IConsultarSponsorsPorClienteCasoDeUso consultarSponsorsPorCliente,
-        IObtenerFichaVentaClienteCasoDeUso obtenerFichaVentaCliente)
+        IObtenerFichaVentaClienteCasoDeUso obtenerFichaVentaCliente,
+        IObtenerDetalleVentaFichaClienteCasoDeUso obtenerDetalleVentaFichaCliente)
     {
         ConsultarActividadReciente = consultarActividadReciente ?? throw new ArgumentNullException(nameof(consultarActividadReciente));
         ConsultarDatosClientePorSponsor = consultarDatosClientePorSponsor ?? throw new ArgumentNullException(nameof(consultarDatosClientePorSponsor));
@@ -54,5 +58,6 @@ public class DependenciasFichaClienteCasosDeUso : IDependenciasFichaClienteCasos
         ConsultarPagosInstalmentos = consultarPagosInstalmentos ?? throw new ArgumentNullException(nameof(consultarPagosInstalmentos));
         ConsultarSponsorsPorCliente = consultarSponsorsPorCliente ?? throw new ArgumentNullException(nameof(consultarSponsorsPorCliente));
         ObtenerFichaVentaCliente = obtenerFichaVentaCliente ?? throw new ArgumentNullException(nameof(obtenerFichaVentaCliente));
+        ObtenerDetalleVentaFichaCliente = obtenerDetalleVentaFichaCliente ?? throw new ArgumentNullException(nameof(obtenerDetalleVentaFichaCliente));
     }
 }

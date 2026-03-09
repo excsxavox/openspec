@@ -29,6 +29,10 @@ public class FichaClienteControlador : ControllerBase
     private const int LimiteActividadRecienteMax = 100;
     private const int TamanoPaginaClientesDefault = 50;
     private const int TamanoPaginaClientesMax = 1000;
+    /// <summary>
+    /// Tiempo máximo (segundos) para el endpoint /info-detalle-venta. Si se supera, se responde 504.
+    /// </summary>
+    private const int TimeoutInfoDetalleVentaSegundos = 20;
     private const string MonedaDefault = "USD";
     private const string EstadoPlanActivo = "Activo";
     private const string EstadoPlanInactivo = "Inactivo";
@@ -418,6 +422,94 @@ public class FichaClienteControlador : ControllerBase
                 });
 
             return this.ErrorDesdeExcepcion(ex, "Error al obtener información del cliente");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el detalle de una venta en formato estructurado para el panel "Ver Detalles".
+    /// Retorna producto, contratante, facturacion, coberturasBeneficios, productoEspecificaciones y bienAsegurado.
+    /// Usa los mismos parámetros que el endpoint /info (idCliente, rol, idVenta).
+    /// </summary>
+    /// <param name="idCliente">ID del cliente (requerido).</param>
+    /// <param name="idVenta">ID de la venta (opcional). Si es null, se usa la primera venta completada del cliente.</param>
+    /// <param name="rol">Rol del cliente (opcional, para consistencia con /info).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Objeto con producto, contratante, facturacion, coberturasBeneficios, productoEspecificaciones y bienAsegurado.</returns>
+    [HttpGet("info-detalle-venta")]
+    [ProducesResponseType(typeof(RespuestaApi<DetalleVentaFichaClienteResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status504GatewayTimeout)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerDetalleVentaFichaCliente(
+        [FromQuery] Guid idCliente,
+        [FromQuery] Guid? idVenta = null,
+        [FromQuery] string? rol = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (idCliente == Guid.Empty)
+            {
+                return this.BadRequest("El idCliente es requerido.");
+            }
+
+            _loggerEventGrid.Info("Consulta de detalle de venta para ficha cliente", new Dictionary<string, string>
+            {
+                { ClaveLogAccion, "ObtenerDetalleVentaFichaCliente" },
+                { ClaveLogIdCliente, idCliente.ToString() },
+                { "IdVenta", idVenta?.ToString() ?? "null" }
+            });
+
+            // Timeout para no esperar ~1 minuto cuando gRPC o BD no responden.
+            using var ctsTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            ctsTimeout.CancelAfter(TimeSpan.FromSeconds(TimeoutInfoDetalleVentaSegundos));
+            var tokenConTimeout = ctsTimeout.Token;
+
+            var respuesta = await _casosDeUso.ObtenerDetalleVentaFichaCliente.EjecutarAsync(idCliente, idVenta, tokenConTimeout);
+            return this.Ok(respuesta, "Detalle de venta obtenido exitosamente");
+        }
+        catch (OperationCanceledException)
+        {
+            _loggerEventGrid.Warning(
+                "Timeout al obtener detalle de venta: se superó el tiempo máximo de espera",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdCliente, idCliente.ToString() },
+                    { "TimeoutSegundos", TimeoutInfoDetalleVentaSegundos.ToString() }
+                });
+            var respuestaTimeout = RespuestaApi.Error(
+                504,
+                "La consulta de detalle de venta superó el tiempo máximo de espera. Verifique que los servicios de catálogos y base de datos estén disponibles.",
+                new List<string> { $"Timeout de {TimeoutInfoDetalleVentaSegundos} segundos." });
+            return new ObjectResult(respuestaTimeout) { StatusCode = StatusCodes.Status504GatewayTimeout };
+        }
+        catch (Exception ex) when (ex.InnerException is OperationCanceledException)
+        {
+            _loggerEventGrid.Warning(
+                "Timeout al obtener detalle de venta (operación cancelada)",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdCliente, idCliente.ToString() },
+                    { "TimeoutSegundos", TimeoutInfoDetalleVentaSegundos.ToString() }
+                });
+            var respuestaTimeout = RespuestaApi.Error(
+                504,
+                "La consulta de detalle de venta superó el tiempo máximo de espera.",
+                new List<string> { $"Timeout de {TimeoutInfoDetalleVentaSegundos} segundos." });
+            return new ObjectResult(respuestaTimeout) { StatusCode = StatusCodes.Status504GatewayTimeout };
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener detalle de venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdCliente, idCliente.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener detalle de venta");
         }
     }
 
