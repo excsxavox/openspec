@@ -69,9 +69,12 @@ public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente
         builder.ConfigureAuditoria();
 
         // Índice no único para búsquedas por IdCompania + NumeroIdentificacion.
-        // Se permite el mismo número de identificación en la misma compañía (ej. ventas en distintas compañías).
         builder.HasIndex(p => new { p.IdCompania, p.NumeroIdentificacion })
                .HasDatabaseName("IX_Intervinientes_IdCompania_NumeroIdentificacion");
+
+        // Índice para listado desde intervinientes: filtro Activo + IdCompania (sponsor).
+        builder.HasIndex(p => new { p.Activo, p.IdCompania })
+               .HasDatabaseName("IX_Intervinientes_Activo_IdCompania");
 
         // Relación con Cliente (1:0..1)
         builder.HasOne(p => p.Cliente)

@@ -78,6 +78,12 @@ public class RegistrarPersonaResponse
     [JsonPropertyName("certificate_number")]
     public string? NumeroCertificado { get; set; }
 
+    /// <summary>
+    /// Identificador del estado del contrato en Affinity. Ventas lo persiste en EstadoAffinity.
+    /// </summary>
+    [JsonPropertyName("contract_status_id")]
+    public int? ContractStatusId { get; set; }
+
     [JsonPropertyName("message")]
     public string? Mensaje { get; set; }
 }

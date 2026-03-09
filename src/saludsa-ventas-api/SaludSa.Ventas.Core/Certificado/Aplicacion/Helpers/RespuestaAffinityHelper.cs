@@ -8,13 +8,15 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public static class RespuestaAffinityHelper
 {
     /// <summary>
-    /// Extrae el número de certificado y el contract_id de la respuesta JSON de Affinity
-    /// Busca en "data" si existe, sino busca directamente en la raíz
+    /// Extrae el número de certificado, contract_id y contract_status_id de la respuesta JSON de Affinity.
+    /// Busca en "data" si existe, sino busca directamente en la raíz.
+    /// contract_status_id se persiste en Ventas como IdEstadoAffinity.
     /// </summary>
-    public static (string? numeroCertificado, long? contractId) ExtraerDatosRespuesta(JsonElement respuesta)
+    public static (string? numeroCertificado, long? contractId, int? contractStatusId) ExtraerDatosRespuesta(JsonElement respuesta)
     {
         string? numeroCertificado = null;
         long? contractId = null;
+        int? contractStatusId = null;
 
         // Buscar dentro de "data" si existe, sino buscar directamente en la raíz
         JsonElement dataElement = respuesta;
@@ -37,6 +39,13 @@ public static class RespuestaAffinityHelper
             contractId = contractIdElement.GetInt64();
         }
 
-        return (numeroCertificado, contractId);
+        // Buscar contract_status_id en el JSON (snake_case) - número; se guarda en Ventas como EstadoAffinity
+        if (dataElement.TryGetProperty("contract_status_id", out var contractStatusIdElement) &&
+            contractStatusIdElement.ValueKind == JsonValueKind.Number)
+        {
+            contractStatusId = contractStatusIdElement.GetInt32();
+        }
+
+        return (numeroCertificado, contractId, contractStatusId);
     }
 }

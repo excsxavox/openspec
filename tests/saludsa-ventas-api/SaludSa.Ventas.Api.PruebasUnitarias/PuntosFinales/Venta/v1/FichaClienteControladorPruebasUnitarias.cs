@@ -264,6 +264,7 @@ public class FichaClienteControladorPruebasUnitarias
             incluirOpcionesSelects: true,
             idSponsor: null,
             idVenta: null,
+            rol: null,
             CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
@@ -299,6 +300,7 @@ public class FichaClienteControladorPruebasUnitarias
             incluirOpcionesSelects: true,
             idSponsor,
             idVenta: null,
+            rol: null,
             CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
@@ -544,6 +546,7 @@ public class FichaClienteControladorPruebasUnitarias
             incluirOpcionesSelects: true,
             idSponsor,
             idVenta: null,
+            rol: null,
             CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
@@ -567,6 +570,7 @@ public class FichaClienteControladorPruebasUnitarias
             incluirOpcionesSelects: true,
             idSponsor: Guid.NewGuid(),
             idVenta: null,
+            rol: null,
             CancellationToken.None);
 
         var objectResult = Assert.IsType<ObjectResult>(resultado);
