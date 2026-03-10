@@ -10,6 +10,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using System.Text.Json.Serialization;
 using SaludSa.Compartido.Utilities.JsonConverters;
@@ -359,7 +360,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 cancellationToken);
 
             var idsClientes = new List<Guid>();
-            foreach (var interviniente in intervinientes.Where(i => i != null && i.Activo))
+            foreach (var interviniente in (intervinientes ?? new List<Interviniente>()).Where(i => i != null && i.Activo))
             {
                 var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: interviniente!.IdIntervinientes);
                 var clientes = await _repositorios.ClienteRepositorio.ConsultarTodosAsync(

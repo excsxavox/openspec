@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Caching.Memory;
 using Moq;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
@@ -287,6 +288,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         var mockVentaRepositorio = new Mock<IVentaRepositorio>();
         var mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
         var mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
+        mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ClienteEntidades.Interviniente>());
         var mockClienteRepositorio = new Mock<IClienteRepositorio>();
         mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
@@ -423,6 +427,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         _mockServicioCatalogos
             .Setup(s => s.ObtenerPlanesCompletosAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());
+        _mockServicioCompania
+            .Setup(s => s.ObtenerNombreCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Resultado<string?>.Exito("Sponsor"));
 
         var request = new ConsultarProductosClienteRequest { IdCliente = idCliente, SoloActivos = false };
         var resultado = await casoDeUso.EjecutarAsync(request);
@@ -506,6 +513,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         _mockServicioCatalogos
             .Setup(s => s.ObtenerPlanesCompletosAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());
+        _mockServicioCompania
+            .Setup(s => s.ObtenerNombreCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Resultado<string?>.Exito("Sponsor"));
 
         var request = new ConsultarProductosClienteRequest { IdCliente = idCliente, SoloActivos = false };
         var resultado = await casoDeUso.EjecutarAsync(request);
@@ -614,7 +624,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
         mockVentaRepositorio.Verify(
             r => r.ConsultarVentasConDocumentoPrincipalAsync(
-                It.Is<ConsultarVentasFiltros>(f => f.IdCliente == idCliente && f.SoloVentasActivas),
+                It.Is<ConsultarVentasFiltros>(f => f.IdsClientes != null && f.IdsClientes.Count == 1 && f.IdsClientes[0] == idCliente && f.SoloVentasActivas),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -660,7 +670,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
         mockVentaRepositorio.Verify(
             r => r.ConsultarVentasConDocumentoPrincipalAsync(
-                It.Is<ConsultarVentasFiltros>(f => f.IdCliente == idCliente && !f.SoloVentasActivas),
+                It.Is<ConsultarVentasFiltros>(f => f.IdsClientes != null && f.IdsClientes.Count == 1 && f.IdsClientes[0] == idCliente && !f.SoloVentasActivas),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
