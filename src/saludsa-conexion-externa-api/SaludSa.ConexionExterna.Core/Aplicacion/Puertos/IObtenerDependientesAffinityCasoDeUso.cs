@@ -17,4 +17,14 @@ public interface IObtenerDependientesAffinityCasoDeUso : ICasoDeUso<string, List
     Task<List<DependienteAffinityDto>> EjecutarPorContratoAsync(
         int contractId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los dependientes por IdAffinity del cliente (Clientes.IdAffinity / client_id en Affinity).
+    /// </summary>
+    /// <param name="clientIdAffinity">ID del cliente en Affinity</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de dependientes del cliente</returns>
+    Task<List<DependienteAffinityDto>> EjecutarPorClienteAsync(
+        int clientIdAffinity,
+        CancellationToken cancellationToken = default);
 }

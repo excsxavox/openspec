@@ -163,31 +163,30 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
 
         var listaProductos = productosDominio.ToList();
 
-        // Catálogos de planes y dependientes en paralelo para reducir tiempo total
+        // Catálogos de planes y dependientes (solo por IdContratoAffinity; si no hay contrato no se hace petición).
+        // Dependientes se obtienen por el mismo canal que fichacliente-callcenter: Ventas API (Bearer) → IConexionExternaGrpcClient → Conexión Externa → Affinity GET api/dependents/{contract_id}.
         var tCatalogos = sw.ElapsedMilliseconds;
         var tareaCatalogos = ObtenerCatalogosPlanesPorCompaniaAsync(listaProductos, cancellationToken);
-        var certificadosDistintos = listaProductos
-            .Where(p => !string.IsNullOrWhiteSpace(p.NumeroCertificado))
-            .Select(p => p.NumeroCertificado!.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
         var idsContratoDistintos = listaProductos
             .Where(p => p.IdContratoAffinity.HasValue && p.IdContratoAffinity.Value > 0)
             .Select(p => p.IdContratoAffinity!.Value)
             .Distinct()
             .ToList();
-        var tareaDependientesCert = CargarDependientesPorCertificadoAsync(certificadosDistintos, cancellationToken);
+        Console.WriteLine($"[ProductosCliente] IdsContratoAffinity distintos a consultar: {idsContratoDistintos.Count} -> [{string.Join(", ", idsContratoDistintos)}]");
+
         var tareaDependientesContrato = CargarDependientesPorContratoAsync(idsContratoDistintos, cancellationToken);
 
-        await Task.WhenAll(tareaCatalogos, tareaDependientesCert, tareaDependientesContrato);
+        await Task.WhenAll(tareaCatalogos, tareaDependientesContrato);
 
         _loggerEventGrid.Info(
             "ProductosCliente [tiempo] CatalogosYDependientes",
             new Dictionary<string, string> { { "ms", (sw.ElapsedMilliseconds - tCatalogos).ToString() } });
 
         var catalogosPorCompania = await tareaCatalogos;
-        var dependientesPorCertificado = await tareaDependientesCert;
         var dependientesPorContrato = await tareaDependientesContrato;
+
+        var totalContrato = dependientesPorContrato.Values.Sum(l => l.Count);
+        Console.WriteLine($"[ProductosCliente] Dependientes cargados: por contrato {dependientesPorContrato.Count} claves, {totalContrato} dependientes");
 
         // Obtener nombres de sponsors (compañías) para agrupar productos en la UI
         var idsCompaniaDistintos = listaProductos.Select(p => p.IdCompania).Distinct().ToList();
@@ -222,10 +221,9 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     producto.FechaCreacion,
                     producto.IdCatPeriodicidadPago);
 
-            var dependientes = ObtenerDependientesParaProducto(
-                producto,
-                dependientesPorCertificado,
-                dependientesPorContrato);
+            var dependientes = ObtenerDependientesParaProducto(producto, dependientesPorContrato);
+
+            Console.WriteLine($"[ProductosCliente] Producto IdVenta={producto.IdVenta} IdContratoAffinity={producto.IdContratoAffinity?.ToString() ?? "null"} -> {dependientes.Count} dependientes");
 
             var nombreSponsor = nombresPorCompania.GetValueOrDefault(producto.IdCompania)
                 ?? $"Sponsor {producto.IdCompania.ToString().Substring(0, 8)}";
@@ -393,6 +391,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     /// <summary>
     /// Construye la lista de productos de dominio desde ventas ya cargadas con su documento principal (una sola consulta BD).
     /// Para cada venta, IdClienteConsulta se asigna al cliente de la venta (titular o contratante) que esté en idsClientesSet.
+    /// IdContratoAffinity se usa para consultar dependientes por producto (api dependents por contrato).
     /// </summary>
     private List<ProductoClienteDominio> ConstruirProductosDesdeVentasConDocumento(
         IEnumerable<VentaConDocumentoPrincipal> ventasConDoc,
@@ -540,6 +539,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         for (var i = 0; i < certificados.Count; i++)
         {
             mapa[certificados[i]] = listas[i];
+            Console.WriteLine($"[ProductosCliente] Certificado '{certificados[i]}' -> {listas[i].Count} dependientes");
         }
 
         return mapa;
@@ -563,34 +563,31 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         for (var i = 0; i < idsContrato.Count; i++)
         {
             mapa[idsContrato[i]] = listas[i];
+            Console.WriteLine($"[ProductosCliente] IdContratoAffinity={idsContrato[i]} -> {listas[i].Count} dependientes");
         }
 
         return mapa;
     }
 
     /// <summary>
-    /// Obtiene la lista de dependientes para un producto: por certificado si existe, si no por IdContratoAffinity.
+    /// Obtiene la lista de dependientes para un producto solo por IdContratoAffinity.
+    /// Si no hay IdContratoAffinity no se hace petición y se devuelve lista vacía.
     /// </summary>
     private static List<DependienteDto> ObtenerDependientesParaProducto(
         ProductoClienteDominio producto,
-        IReadOnlyDictionary<string, List<DependienteDto>> dependientesPorCertificado,
         IReadOnlyDictionary<int, List<DependienteDto>> dependientesPorContrato)
     {
-        if (!string.IsNullOrWhiteSpace(producto.NumeroCertificado))
+        if (!producto.IdContratoAffinity.HasValue || producto.IdContratoAffinity.Value <= 0)
         {
-            return dependientesPorCertificado.GetValueOrDefault(
-                producto.NumeroCertificado.Trim(),
-                new List<DependienteDto>());
+            Console.WriteLine($"[ProductosCliente] ObtenerDependientes: IdVenta={producto.IdVenta} sin IdContratoAffinity -> []");
+            return new List<DependienteDto>();
         }
 
-        if (producto.IdContratoAffinity.HasValue && producto.IdContratoAffinity.Value > 0)
-        {
-            return dependientesPorContrato.GetValueOrDefault(
-                producto.IdContratoAffinity.Value,
-                new List<DependienteDto>());
-        }
-
-        return new List<DependienteDto>();
+        var lista = dependientesPorContrato.GetValueOrDefault(
+            producto.IdContratoAffinity.Value,
+            new List<DependienteDto>());
+        Console.WriteLine($"[ProductosCliente] ObtenerDependientes: IdVenta={producto.IdVenta} IdContratoAffinity={producto.IdContratoAffinity.Value} -> {lista.Count}");
+        return lista;
     }
 
     /// <summary>
