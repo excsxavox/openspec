@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Caching.Memory;
 using Moq;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
@@ -24,6 +25,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<IServicioDependientes> _mockServicioDependientes;
+    private readonly Mock<IServicioCompania> _mockServicioCompania;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly IMemoryCache _cache;
 
@@ -37,6 +39,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
         _mockServicioDependientes = new Mock<IServicioDependientes>();
+        _mockServicioCompania = new Mock<IServicioCompania>();
         _mockLogger = new Mock<ILoggerPort>();
         _cache = new MemoryCache(new MemoryCacheOptions());
     }
@@ -50,6 +53,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
     }
@@ -65,6 +69,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
+                _mockServicioCompania.Object,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("repositorios", ex.ParamName);
@@ -79,6 +84,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 null!,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
+                _mockServicioCompania.Object,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("servicioCatalogos", ex.ParamName);
@@ -93,6 +99,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 null!,
+                _mockServicioCompania.Object,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("servicioDependientes", ex.ParamName);
@@ -107,6 +114,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
+                _mockServicioCompania.Object,
                 null!,
                 _cache));
         Assert.Equal("loggerEventGrid", ex.ParamName);
@@ -121,6 +129,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
+                _mockServicioCompania.Object,
                 _mockLogger.Object,
                 null!));
         Assert.Equal("cache", ex.ParamName);
@@ -279,6 +288,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         var mockVentaRepositorio = new Mock<IVentaRepositorio>();
         var mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
         var mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
+        mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ClienteEntidades.Interviniente>());
         var mockClienteRepositorio = new Mock<IClienteRepositorio>();
         mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
@@ -296,6 +308,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -336,6 +349,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -400,6 +414,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -412,6 +427,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         _mockServicioCatalogos
             .Setup(s => s.ObtenerPlanesCompletosAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());
+        _mockServicioCompania
+            .Setup(s => s.ObtenerNombreCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Resultado<string?>.Exito("Sponsor"));
 
         var request = new ConsultarProductosClienteRequest { IdCliente = idCliente, SoloActivos = false };
         var resultado = await casoDeUso.EjecutarAsync(request);
@@ -482,6 +500,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -494,6 +513,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         _mockServicioCatalogos
             .Setup(s => s.ObtenerPlanesCompletosAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());
+        _mockServicioCompania
+            .Setup(s => s.ObtenerNombreCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Resultado<string?>.Exito("Sponsor"));
 
         var request = new ConsultarProductosClienteRequest { IdCliente = idCliente, SoloActivos = false };
         var resultado = await casoDeUso.EjecutarAsync(request);
@@ -544,6 +566,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -589,6 +612,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -600,7 +624,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
         mockVentaRepositorio.Verify(
             r => r.ConsultarVentasConDocumentoPrincipalAsync(
-                It.Is<ConsultarVentasFiltros>(f => f.IdCliente == idCliente && f.SoloVentasActivas),
+                It.Is<ConsultarVentasFiltros>(f => f.IdsClientes != null && f.IdsClientes.Count() == 1 && f.IdsClientes.First() == idCliente && f.SoloVentasActivas),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -634,6 +658,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -645,7 +670,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
         mockVentaRepositorio.Verify(
             r => r.ConsultarVentasConDocumentoPrincipalAsync(
-                It.Is<ConsultarVentasFiltros>(f => f.IdCliente == idCliente && !f.SoloVentasActivas),
+                It.Is<ConsultarVentasFiltros>(f => f.IdsClientes != null && f.IdsClientes.Count() == 1 && f.IdsClientes.First() == idCliente && !f.SoloVentasActivas),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
