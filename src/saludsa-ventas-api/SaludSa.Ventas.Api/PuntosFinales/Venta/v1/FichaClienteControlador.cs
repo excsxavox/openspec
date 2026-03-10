@@ -386,7 +386,6 @@ public class FichaClienteControlador : ControllerBase
                 .Select(d => new DependienteDto
                 {
                     Dependent_id = d.Dependent_id,
-                    Identification = d.Identification,
                     Identification_type = d.Identification_type,
                     Names = d.Names,
                     Surnames = d.Surnames,
