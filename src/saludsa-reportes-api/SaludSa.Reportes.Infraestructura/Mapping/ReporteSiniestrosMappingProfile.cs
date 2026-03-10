@@ -48,7 +48,9 @@ public class ReporteSiniestrosMappingProfile : Profile
                 FechaIngresoReclamo: Formato.DateTimeToString(src.FechaIngresoReclamo)
             ))
             .ForMember(dest => dest.Poliza, opt => opt.ConvertUsing(new PolizaConverter(), src => src.Poliza))
-            .ForMember(dest => dest.NumDiasAseguradora, opt => opt.ConvertUsing(new NumeroDiasAseguradoraConverter(), src => src.NumeroDiasAseguradora));
+            .ForMember(dest => dest.NumDiasAseguradora, opt => opt.ConvertUsing(new NumeroDiasAseguradoraConverter(), src => src.NumeroDiasAseguradora))
+            .ForMember(dest => dest.ValorDeducible, opt => opt.MapFrom(src => src.Deducible))
+            .ForMember(dest => dest.ValorPendientePago, opt => opt.MapFrom(src => src.ValorPendienteDePago));
     }
 
     /// <summary>
