@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using SaludSa.Compartido.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 using SaludSa.Ventas.Core.ZonificacionVenta.Entidades;
 
@@ -91,5 +92,13 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
             return Database.BeginTransactionAsync(cancellationToken);
         }
         public DbSet<ClienteDireccion> ClienteDirecciones { get; set; }
+
+        // Entidades del esquema Incentivo
+        public DbSet<ApiIncentivo> ApiIncentivos { get; set; }
+        public DbSet<Incentivo> Incentivos { get; set; }
+        public DbSet<Regla> Reglas { get; set; }
+        public DbSet<IncentivoApiRegla> IncentivoApiReglas { get; set; }
+        public DbSet<ApiReglaEntrada> ApiReglaEntradas { get; set; }
+        public DbSet<IncentivoParametros> IncentivoParametros { get; set; }
     }
 }

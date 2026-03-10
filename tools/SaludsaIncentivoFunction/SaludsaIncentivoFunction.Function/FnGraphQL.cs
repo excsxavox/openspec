@@ -1,0 +1,117 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using HotChocolate;
+using HotChocolate.Execution;
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Azure.Functions.Worker.Http;
+using Microsoft.Extensions.Logging;
+
+namespace SaludSa.IncentivoFunction.Function;
+
+/// <summary>
+/// Adaptador de entrada HTTP que expone el endpoint GraphQL POST /api/graphql.
+/// Recibe la solicitud GraphQL, la ejecuta con HotChocolate y devuelve la respuesta JSON estándar.
+/// </summary>
+public class FnGraphQL
+{
+    private readonly IRequestExecutorResolver _executorResolver;
+    private readonly ILogger<FnGraphQL>       _logger;
+
+    private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
+
+    public FnGraphQL(IRequestExecutorResolver executorResolver, ILogger<FnGraphQL> logger)
+    {
+        _executorResolver = executorResolver ?? throw new ArgumentNullException(nameof(executorResolver));
+        _logger           = logger           ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    /// <summary>
+    /// POST /api/graphql
+    /// Acepta el formato estándar GraphQL over HTTP:
+    /// { "query": "...", "variables": { ... }, "operationName": "..." }
+    /// </summary>
+    [Function("GraphQL")]
+    public async Task<HttpResponseData> Post(
+        [HttpTrigger(AuthorizationLevel.Function, "post", Route = "graphql")] HttpRequestData request,
+        FunctionContext context)
+    {
+        try
+        {
+            var body = await request.ReadAsStringAsync() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(body))
+                return await BadRequest(request, "El cuerpo de la solicitud está vacío.");
+
+            GraphQlHttpRequest? gqlRequest;
+            try
+            {
+                gqlRequest = JsonSerializer.Deserialize<GraphQlHttpRequest>(body, _jsonOptions);
+            }
+            catch (JsonException)
+            {
+                return await BadRequest(request, "El cuerpo no es un JSON válido.");
+            }
+
+            if (gqlRequest is null || string.IsNullOrWhiteSpace(gqlRequest.Query))
+                return await BadRequest(request, "El campo 'query' es requerido.");
+
+            // Obtener el executor de HotChocolate (singleton reutilizable)
+            var executor = await _executorResolver.GetRequestExecutorAsync(
+                cancellationToken: context.CancellationToken);
+
+            // Construir la solicitud GraphQL
+            var requestBuilder = QueryRequestBuilder.New()
+                .SetQuery(gqlRequest.Query)
+                .SetServices(context.InstanceServices);  // Usa el contenedor scoped del request
+
+            if (!string.IsNullOrEmpty(gqlRequest.OperationName))
+                requestBuilder.SetOperation(gqlRequest.OperationName);
+
+            if (gqlRequest.Variables is { } vars)
+            {
+                var varDict = JsonSerializer.Deserialize<Dictionary<string, object?>>(
+                    vars.GetRawText(), _jsonOptions);
+                if (varDict is not null)
+                    requestBuilder.SetVariableValues(varDict);
+            }
+
+            // Ejecutar y serializar respuesta
+            await using var result = await executor.ExecuteAsync(
+                requestBuilder.Create(), context.CancellationToken);
+
+            var response = request.CreateResponse(HttpStatusCode.OK);
+            response.Headers.Add("Content-Type", "application/json; charset=utf-8");
+
+            // IQueryResult extends IExecutionResult; ToJson() es extensión de HotChocolate.Execution
+            var json = result is IQueryResult qr
+                ? qr.ToJson()
+                : "{\"errors\":[{\"message\":\"Tipo de resultado no soportado.\"}]}";
+
+            await response.WriteStringAsync(json);
+            return response;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error procesando solicitud GraphQL");
+            var error = request.CreateResponse(HttpStatusCode.InternalServerError);
+            await error.WriteStringAsync("Error interno al procesar la solicitud GraphQL.");
+            return error;
+        }
+    }
+
+    private static async Task<HttpResponseData> BadRequest(HttpRequestData request, string mensaje)
+    {
+        var response = request.CreateResponse(HttpStatusCode.BadRequest);
+        await response.WriteStringAsync(mensaje);
+        return response;
+    }
+}
+
+/// <summary>
+/// DTO para deserializar la solicitud GraphQL over HTTP estándar.
+/// </summary>
+internal sealed record GraphQlHttpRequest(
+    [property: JsonPropertyName("query")]         string        Query,
+    [property: JsonPropertyName("operationName")] string?       OperationName = null,
+    [property: JsonPropertyName("variables")]      JsonElement?  Variables     = null);
