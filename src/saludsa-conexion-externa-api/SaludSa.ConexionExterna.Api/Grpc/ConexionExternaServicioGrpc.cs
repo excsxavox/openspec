@@ -103,7 +103,13 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         try
         {
             List<SaludSa.ConexionExterna.Core.Aplicacion.Contratos.DependienteAffinityDto> dependientes;
-            if (request.ContractId > 0)
+            if (request.ClientId > 0)
+            {
+                dependientes = await _obtenerDependientesCasoDeUso.EjecutarPorClienteAsync(
+                    request.ClientId,
+                    context.CancellationToken);
+            }
+            else if (request.ContractId > 0)
             {
                 dependientes = await _obtenerDependientesCasoDeUso.EjecutarPorContratoAsync(
                     request.ContractId,
@@ -120,7 +126,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerDependientesResponse
                 {
                     Exito = false,
-                    Mensaje = "Se requiere número de certificado o contract_id"
+                    Mensaje = "Se requiere client_id, número de certificado o contract_id"
                 };
             }
 

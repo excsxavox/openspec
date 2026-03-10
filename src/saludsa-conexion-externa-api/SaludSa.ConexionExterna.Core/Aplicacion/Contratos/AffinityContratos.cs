@@ -3,79 +3,93 @@ using System.Text.Json.Serialization;
 namespace SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 
 /// <summary>
-/// DTO que representa un dependiente obtenido de Affinity API
+/// DTO que representa un dependiente obtenido de Affinity API.
+/// Nombres de propiedad con JsonPropertyName para aceptar snake_case de la API ({ "dependent_id", "identification_type", ... }).
 /// </summary>
 public record DependienteAffinityDto
 {
     /// <summary>
     /// ID del dependiente
     /// </summary>
+    [JsonPropertyName("dependent_id")]
     public int Dependent_id { get; init; }
 
     /// <summary>
     /// Número de identificación
     /// </summary>
+    [JsonPropertyName("identification")]
     public string Identification { get; init; } = string.Empty;
 
     /// <summary>
     /// Tipo de documento de identificación
     /// </summary>
+    [JsonPropertyName("identification_type")]
     public string Identification_type { get; init; } = string.Empty;
 
     /// <summary>
     /// Nombres del dependiente
     /// </summary>
+    [JsonPropertyName("names")]
     public string Names { get; init; } = string.Empty;
 
     /// <summary>
     /// Apellidos del dependiente
     /// </summary>
+    [JsonPropertyName("surnames")]
     public string Surnames { get; init; } = string.Empty;
 
     /// <summary>
     /// Fecha de nacimiento (formato ISO 8601 o "dd-MM-yyyy")
     /// </summary>
+    [JsonPropertyName("birthdate")]
     public string? Birthdate { get; init; }
 
     /// <summary>
     /// Parentesco con el titular (Hijo/a, Cónyuge, etc.)
     /// </summary>
+    [JsonPropertyName("relationship")]
     public string Relationship { get; init; } = string.Empty;
 
     /// <summary>
     /// Género del dependiente
     /// </summary>
+    [JsonPropertyName("gender")]
     public string Gender { get; init; } = string.Empty;
 
     /// <summary>
     /// Edad del dependiente
     /// </summary>
+    [JsonPropertyName("age")]
     public int Age { get; init; }
 }
 
 /// <summary>
-/// DTO que representa la respuesta completa de la API de dependientes de Affinity
+/// DTO que representa la respuesta completa de la API de dependientes de Affinity ({ "status", "data", "error", "message" }).
 /// </summary>
 public record DependientesAffinityRespuesta
 {
     /// <summary>
     /// Indica si la operación fue exitosa
     /// </summary>
+    [JsonPropertyName("status")]
     public bool Status { get; init; }
 
     /// <summary>
     /// Lista de dependientes
     /// </summary>
+    [JsonPropertyName("data")]
     public List<DependienteAffinityDto>? Data { get; init; }
 
     /// <summary>
     /// Información de error si existe
     /// </summary>
+    [JsonPropertyName("error")]
     public ErrorInfoDto? Error { get; init; }
 
     /// <summary>
     /// Mensaje de la respuesta
     /// </summary>
+    [JsonPropertyName("message")]
     public string? Message { get; init; }
 }
 
