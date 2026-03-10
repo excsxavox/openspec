@@ -43,6 +43,18 @@ public class AlertaDevolucion
     [Column("FECHA_CANCELACION")]
     public DateTime? FechaCancelacion { get; set; }
 
+    /// <summary>
+    /// Fecha del pago de la devolución
+    /// </summary>
+    [Column("FECHA_PAGO")]
+    public DateTime? FechaPago { get; set; }
+
+    /// <summary>
+    /// Monto de la devolución
+    /// </summary>
+    [Column("MONTO")]
+    public decimal? Monto { get; set; }
+
     [Column("ID_VENDEDOR")]
     public short? IdVendedor { get; set; }
 
@@ -87,6 +99,18 @@ public class AlertaDevolucion
 
     [Column("GRUPO_PRODUCTO")]
     public string? GrupoProducto { get; set; }
+
+    /// <summary>
+    /// Identificador único del producto
+    /// </summary>
+    [Column("ID_PRODUCTO")]
+    public int? IdProducto { get; set; }
+
+    /// <summary>
+    /// Nombre del producto
+    /// </summary>
+    [Column("PRODUCTO")]
+    public string? Producto { get; set; }
 
     [Column("FECHA_CARGA")]
     public DateTime? FechaCarga { get; set; }

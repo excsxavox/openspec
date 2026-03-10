@@ -30,4 +30,10 @@ public record ConsultarInfoClienteRequest
     /// Si no se envía, se usa la primera venta en estado COMPLETADO del cliente.
     /// </summary>
     public Guid? IdVenta { get; init; }
+
+    /// <summary>
+    /// Rol del cliente en la ficha: "Titular" o "Contratante". Cuando titular y contratante son la misma persona se usa "titular".
+    /// Cuando son distintos, indica si los datos de contacto mostrados corresponden al titular o al contratante.
+    /// </summary>
+    public string? Rol { get; init; }
 }

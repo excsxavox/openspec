@@ -488,7 +488,7 @@ public class ExportService : IExportService
     {
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES))
         {
-            listaFiltrosZonificacion.Insert(0, ("Vendedores", ValorFiltroTodos));
+            listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
             return;
         }
 
@@ -514,7 +514,7 @@ public class ExportService : IExportService
 
         if (vendedores != null)
         {
-            listaFiltrosZonificacion.Insert(0, ("Vendedores", vendedores));
+            listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores));
         }
     }
 

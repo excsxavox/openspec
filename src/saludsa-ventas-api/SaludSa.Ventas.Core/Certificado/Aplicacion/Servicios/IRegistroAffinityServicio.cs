@@ -15,7 +15,8 @@ public interface IRegistroAffinityServicio
     /// Registra en Affinity según el tipo de plan (persona o bienes).
     /// </summary>
     /// <param name="hasDigitalAcceptance">true = venta digital (has_digital_acceptance en Affinity), false = venta en oficina. Si null, se usa false.</param>
-    Task<(string? numeroCertificado, long? idContratoAffinity)> RegistrarEnAffinitySegunTipoAsync(
+    /// <returns>NumeroCertificado, IdContratoAffinity, IdEstadoAffinity (contract_status_id)</returns>
+    Task<(string? numeroCertificado, long? idContratoAffinity, int? idEstadoAffinity)> RegistrarEnAffinitySegunTipoAsync(
         bool esPersona,
         Venta venta,
         DatosRegistroAffinity datosRegistro,
@@ -26,7 +27,8 @@ public interface IRegistroAffinityServicio
     /// Registra una persona en Affinity.
     /// </summary>
     /// <param name="aceptacionDigital">true = has_digital_acceptance en Affinity (venta digital), false = venta en oficina.</param>
-    Task<(string? NumeroCertificado, long? ContractId)> RegistrarPersonaEnAffinityAsync(
+    /// <returns>NumeroCertificado, ContractId, IdEstadoAffinity (contract_status_id)</returns>
+    Task<(string? NumeroCertificado, long? ContractId, int? IdEstadoAffinity)> RegistrarPersonaEnAffinityAsync(
         Venta venta,
         DatosCliente datosTitular,
         Interviniente? intervinienteFacturacion,
@@ -38,7 +40,8 @@ public interface IRegistroAffinityServicio
     /// <summary>
     /// Registra bienes en Affinity
     /// </summary>
-    Task<(string? NumeroCertificado, long? ContratoId)> RegistrarBienesEnAffinityAsync(
+    /// <returns>NumeroCertificado, ContratoId, IdEstadoAffinity (contract_status_id)</returns>
+    Task<(string? NumeroCertificado, long? ContratoId, int? IdEstadoAffinity)> RegistrarBienesEnAffinityAsync(
         Venta venta,
         DatosCliente datosTitular,
         Interviniente? intervinienteFacturacion,
