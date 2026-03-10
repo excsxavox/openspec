@@ -4,17 +4,17 @@ namespace SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
 
 /// <summary>
 /// Puerto de entrada para obtener la ficha cliente call center.
-/// Resuelve IdAffinity desde idCliente en BD y ejecuta la cadena de manejadores (una llamada por cada API externa).
+/// Recibe la cédula del interviniente; busca todos los intervinientes con esa cédula y por cada uno (y su IdAffinity) ejecuta la cadena de manejadores (llamadas a APIs externas).
 /// </summary>
 public interface IObtenerFichaClienteCallCenterCasoDeUso
 {
     /// <summary>
-    /// Obtiene IdAffinity del cliente en BD y llama a cada API externa (incidentes, cancelaciones, control-calidad, citas, servicio-cliente, welcome-campaign, complaint) con client_id = IdAffinity; devuelve la lista de tipo + dato.
+    /// Busca todos los intervinientes con la cédula indicada; por cada cliente asociado con IdAffinity llama a cada API externa (incidentes, cancelaciones, etc.) y devuelve una ficha por cliente.
     /// </summary>
-    /// <param name="request">Request con IdCliente</param>
+    /// <param name="request">Request con número de identificación (cédula) del interviniente.</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de ítems (tipo + data) por cada servicio externo</returns>
-    Task<FichaClienteCallCenterRespuesta> EjecutarAsync(
+    /// <returns>Lista de fichas, una por cada cliente (IdAffinity) encontrado con esa cédula.</returns>
+    Task<FichaClienteCallCenterRespuestaPorCedula> EjecutarAsync(
         FichaClienteCallCenterRequest request,
         CancellationToken cancellationToken = default);
 }

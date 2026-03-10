@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -368,12 +367,6 @@ public class FichaClienteControlador : ControllerBase
 
             var requestPagos = new ConsultarPagosInstalmentosRequest(idContratoAffinity);
             var respuestaPagos = await _casosDeUso.ConsultarPagosInstalmentos.EjecutarAsync(requestPagos, cancellationToken);
-
-            var pagosEsNull = respuestaPagos.Pagos is null;
-            var instalmentosCount = respuestaPagos.Pagos?.Installments?.Count ?? 0;
-            var pagosJson = JsonSerializer.Serialize(respuestaPagos);
-            if (pagosJson.Length > 2000)
-                pagosJson = string.Concat(pagosJson.AsSpan(0, 2000), "...");
 
             var dependientesExternos = await _servicioDependientes.ObtenerDependientesAsync(
                 idContratoAffinity.ToString(),
