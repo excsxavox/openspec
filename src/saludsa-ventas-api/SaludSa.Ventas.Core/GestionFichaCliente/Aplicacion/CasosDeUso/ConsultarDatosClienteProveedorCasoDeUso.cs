@@ -95,7 +95,7 @@ public class ConsultarDatosClienteProveedorCasoDeUso : IConsultarDatosClientePro
             }
 
             return new DatosClienteProveedorResponse(
-                $"{interviniente.Nombres ?? string.Empty} {interviniente.Nombres ?? string.Empty}",
+                $"{interviniente.Nombres ?? string.Empty} {interviniente.Apellidos ?? string.Empty}",
                 interviniente.NumeroIdentificacion ?? string.Empty,
                 contactoPrincipal.Correo,
                 contactoPrincipal.Telefonos);
