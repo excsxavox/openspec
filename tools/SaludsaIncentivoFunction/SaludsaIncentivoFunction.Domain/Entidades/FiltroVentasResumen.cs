@@ -5,12 +5,23 @@ namespace SaludSa.IncentivoFunction.Domain.Entidades;
 /// </summary>
 public class FiltroVentasResumen
 {
-    public Guid      IdCompania  { get; }
-    public DateTime  FechaInicio { get; }
-    public DateTime  FechaFin    { get; }
-    public Guid?     IdVendedor  { get; }
+    public Guid     IdCompania  { get; }
+    public DateTime FechaInicio { get; }
+    public DateTime FechaFin    { get; }
+    public Guid?    IdVendedor  { get; }
 
-    public FiltroVentasResumen(Guid idCompania, DateTime fechaInicio, DateTime fechaFin, Guid? idVendedor = null)
+    /// <summary>
+    /// Lista de parámetros de incentivo para filtrar (opcional).
+    /// Cada elemento agrupa Valor, Parametro, TipoParametro y CalculoExtra.
+    /// </summary>
+    public IReadOnlyList<ParametroIncentivoFiltro> Parametros { get; }
+
+    public FiltroVentasResumen(
+        Guid     idCompania,
+        DateTime fechaInicio,
+        DateTime fechaFin,
+        Guid?    idVendedor = null,
+        IEnumerable<ParametroIncentivoFiltro>? parametros = null)
     {
         if (idCompania == Guid.Empty)
             throw new ArgumentException("IdCompania es requerido.", nameof(idCompania));
@@ -21,5 +32,7 @@ public class FiltroVentasResumen
         FechaInicio = fechaInicio;
         FechaFin    = fechaFin;
         IdVendedor  = idVendedor;
+        Parametros  = parametros?.ToList().AsReadOnly()
+                      ?? Array.Empty<ParametroIncentivoFiltro>();
     }
 }

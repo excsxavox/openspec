@@ -14,8 +14,8 @@ namespace SaludSa.IncentivoFunction.Infrastructure.Adaptadores;
 /// </summary>
 public class VentasConsultaAdaptador : IVentasConsultaPort
 {
-    private readonly IServicioKeyVault             _servicioKeyVault;
-    private readonly string                        _nombreSecreto;
+    private readonly IServicioKeyVault                _servicioKeyVault;
+    private readonly string                           _nombreSecreto;
     private readonly ILogger<VentasConsultaAdaptador> _logger;
 
     public VentasConsultaAdaptador(
