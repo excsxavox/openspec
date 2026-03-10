@@ -143,6 +143,102 @@ public class ConsultarAlertasDevolucionesCasoDeUsoPruebasUnitarias
         Assert.Equal(excepcion, ex.InnerException);
     }
 
+    [Fact]
+    public async Task EjecutarAsync_ConFiltroProductos_DeberiaPasarProductosAlRepositorio()
+    {
+        var request = new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Sponsors: null,
+            GruposProducto: null,
+            Productos: ["1", "2", "3"],
+            Planes: null);
+        var datos = CrearDatosDevoluciones();
+        const int totalRegistros = 10;
+
+        _mockLogger.Setup(l => l.IsEnabled(LogLevel.Information)).Returns(true);
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarDevolucionesAsync(
+                It.Is<ReporteAlertasDevolucionesConsultaRequest>(req => 
+                    req.Productos != null && req.Productos.Count == 3 && 
+                    req.Productos.Contains("1") && req.Productos.Contains("2") && req.Productos.Contains("3")),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((datos, totalRegistros));
+
+        var resultado = await _casoDeUso.EjecutarAsync(request, 1, 25);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(datos, resultado.Datos);
+        Assert.Equal(totalRegistros, resultado.TotalRegistros);
+        
+        _mockRepositorio.Verify(
+            r => r.ConsultarDevolucionesAsync(
+                It.Is<ReporteAlertasDevolucionesConsultaRequest>(req => 
+                    req.Productos != null && req.Productos.Count == 3),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConFiltrosCompletos_DeberiaPasarTodosLosFiltrosAlRepositorio()
+    {
+        var request = new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Sponsors: ["9"],
+            GruposProducto: ["1"],
+            Productos: ["2"],
+            Planes: ["3"]);
+        var datos = CrearDatosDevoluciones();
+        const int totalRegistros = 5;
+
+        _mockLogger.Setup(l => l.IsEnabled(LogLevel.Information)).Returns(true);
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarDevolucionesAsync(
+                It.Is<ReporteAlertasDevolucionesConsultaRequest>(req => 
+                    req.Sponsors != null && req.Sponsors.Contains("9") &&
+                    req.GruposProducto != null && req.GruposProducto.Contains("1") &&
+                    req.Productos != null && req.Productos.Contains("2") &&
+                    req.Planes != null && req.Planes.Contains("3")),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((datos, totalRegistros));
+
+        var resultado = await _casoDeUso.EjecutarAsync(request, 1, 25);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(datos, resultado.Datos);
+        
+        _mockRepositorio.Verify(
+            r => r.ConsultarDevolucionesAsync(
+                It.Is<ReporteAlertasDevolucionesConsultaRequest>(req => 
+                    req.Sponsors != null && req.Sponsors.Count == 1 &&
+                    req.GruposProducto != null && req.GruposProducto.Count == 1 &&
+                    req.Productos != null && req.Productos.Count == 1 &&
+                    req.Planes != null && req.Planes.Count == 1),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
     private static ReporteAlertasDevolucionesConsultaRequest CrearRequestValido()
     {
         return new ReporteAlertasDevolucionesConsultaRequest(

@@ -23,6 +23,8 @@ using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Proveedores.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Proveedores.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Core;
 
@@ -170,6 +172,7 @@ public static class InyeccionDependencias
         services.AddScoped<IConsultarCancelacionesClienteCasoDeUso, ConsultarCancelacionesClienteCasoDeUso>();
         services.AddScoped<IConsultarServicioClienteCasoDeUso, ConsultarServicioClienteCasoDeUso>();
         services.AddScoped<IConsultarDatosClienteProveedorCasoDeUso, ConsultarDatosClienteProveedorCasoDeUso>();
+        services.AddScoped<ICrearSolicitudAsistenciaCasoDeUso, CrearSolicitudAsistenciaCasoDeUso>();
 
         // Ficha Cliente Call Center: caso de uso que resuelve IdAffinity y ejecuta cadena de manejadores (manejadores registrados en Infra)
         services.AddScoped<IObtenerFichaClienteCallCenterCasoDeUso, ObtenerFichaClienteCallCenterCasoDeUso>();

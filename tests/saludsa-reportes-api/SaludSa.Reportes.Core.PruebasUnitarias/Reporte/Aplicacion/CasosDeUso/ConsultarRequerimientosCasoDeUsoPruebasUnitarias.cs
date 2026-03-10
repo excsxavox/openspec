@@ -155,6 +155,103 @@ public class ConsultarRequerimientosCasoDeUsoPruebasUnitarias
             Times.Once);
     }
 
+    [Fact]
+    public async Task EjecutarAsync_ConFiltroUsuario_DeberiaPasarUsuarioYTipoUsuarioAlRepositorio()
+    {
+        var request = new ReporteRequerimientosConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Usuario: "Juan Pérez",
+            TipoUsuario: "nombre");
+        var datos = CrearDatosRequerimientos();
+        const int totalRegistros = 5;
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarRequerimientosAsync(
+                It.Is<ReporteRequerimientosConsultaRequest>(req =>
+                    req.Usuario == "Juan Pérez" &&
+                    req.TipoUsuario == "nombre"),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((datos, totalRegistros));
+
+        var resultado = await _casoDeUso.EjecutarAsync(request, 1, 25);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(datos, resultado.Datos);
+        _mockRepositorio.Verify(
+            r => r.ConsultarRequerimientosAsync(
+                It.Is<ReporteRequerimientosConsultaRequest>(req =>
+                    req.Usuario == "Juan Pérez" &&
+                    req.TipoUsuario == "nombre"),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_SinPaginacion_ConFiltroUsuario_DeberiaPasarUsuarioYTipoUsuarioAlExportarRequest()
+    {
+        var request = new ReporteRequerimientosConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Usuario: "1234567890",
+            TipoUsuario: "identificacion");
+        var datos = CrearDatosRequerimientos();
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarRequerimientosParaExportarAsync(
+                It.Is<ReporteRequerimientosExportarRequest>(req =>
+                    req.Usuario == "1234567890" &&
+                    req.TipoUsuario == "identificacion"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(datos);
+
+        var resultado = await _casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(datos, resultado.Datos);
+        _mockRepositorio.Verify(
+            r => r.ConsultarRequerimientosParaExportarAsync(
+                It.Is<ReporteRequerimientosExportarRequest>(req =>
+                    req.Usuario == "1234567890" &&
+                    req.TipoUsuario == "identificacion"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConFiltrosDinamicos_SinPaginacion_DeberiaPasarFiltrosDinamicosAlExportarRequest()
+    {
+        var filtrosDinamicos = new Dictionary<string, System.Text.Json.JsonElement>();
+        var request = new ReporteRequerimientosConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024")
+        {
+            FiltrosDinamicos = filtrosDinamicos
+        };
+        var datos = CrearDatosRequerimientos();
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarRequerimientosParaExportarAsync(
+                It.Is<ReporteRequerimientosExportarRequest>(req =>
+                    req.FiltrosDinamicos == filtrosDinamicos),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(datos);
+
+        var resultado = await _casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        _mockRepositorio.Verify(
+            r => r.ConsultarRequerimientosParaExportarAsync(
+                It.Is<ReporteRequerimientosExportarRequest>(req =>
+                    req.FiltrosDinamicos == filtrosDinamicos),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
     private static ReporteRequerimientosConsultaRequest CrearRequestValido()
     {
         return new ReporteRequerimientosConsultaRequest(
