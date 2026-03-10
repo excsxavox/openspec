@@ -14,6 +14,12 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinityCasoDeUso
 {
+    private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
+    private const string CLAVE_LOG_CONTRACT_ID = "ContractId";
+    private const string CLAVE_LOG_MENSAJE = "Mensaje";
+    private const string CLAVE_LOG_STATUS_CODE = "StatusCode";
+    private const string CLAVE_LOG_STATUS = "Status";
+
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<AffinityClienteOptions> _opcionesAffinity;
     private readonly IAffinityClientePort _affinityCliente;
@@ -96,22 +102,150 @@ public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinity
                 JsonOptions);
 
             // Validar que la respuesta sea exitosa
-            if (respuestaWrapper == null || !respuestaWrapper.Status)
+            if (respuestaWrapper == null)
             {
+                _logger.Warning(
+                    "Respuesta nula al consultar dependientes desde Affinity",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado }
+                    });
                 return new List<DependienteAffinityDto>();
             }
 
-            // Retornar los dependientes del campo data
+            // Si status es false, loguear el error y retornar lista vacía
+            if (!respuestaWrapper.Status)
+            {
+                var errorMessage = respuestaWrapper.Error?.Message ?? respuestaWrapper.Message ?? "Error desconocido";
+                _logger.Warning(
+                    "Affinity retornó status false al consultar dependientes",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
+                        { CLAVE_LOG_STATUS, respuestaWrapper.Status.ToString() },
+                        { CLAVE_LOG_MENSAJE, errorMessage }
+                    });
+                return new List<DependienteAffinityDto>();
+            }
+
             return respuestaWrapper.Data ?? new List<DependienteAffinityDto>();
         }
         catch (JsonException ex)
         {
-            _logger.Error("Error al deserializar respuesta de dependientes desde Affinity", ex);
+            _logger.Error(
+                "Error al deserializar respuesta de dependientes desde Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
+                    { CLAVE_LOG_MENSAJE, ex.Message }
+                });
             return new List<DependienteAffinityDto>();
         }
         catch (Exception ex)
         {
-            _logger.Error("Error inesperado al consultar dependientes desde Affinity", ex);
+            _logger.Error(
+                "Error inesperado al consultar dependientes desde Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
+                    { CLAVE_LOG_MENSAJE, ex.Message }
+                });
+            return new List<DependienteAffinityDto>();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<List<DependienteAffinityDto>> EjecutarPorContratoAsync(
+        int contractId,
+        CancellationToken cancellationToken = default)
+    {
+        if (contractId <= 0)
+        {
+            _logger.Warning(
+                "Se intentó consultar dependientes con contract_id inválido",
+                new Dictionary<string, string> { { CLAVE_LOG_CONTRACT_ID, contractId.ToString() } });
+            return new List<DependienteAffinityDto>();
+        }
+
+        try
+        {
+            var token = await _affinityCliente.AutenticarAsync(cancellationToken);
+
+            var baseUrl = _opcionesAffinity.Value.BaseUrl;
+            if (string.IsNullOrWhiteSpace(baseUrl))
+            {
+                throw new InvalidOperationException(
+                    "AffinityClienteOptions.BaseUrl no está configurado. Debe venir de Key Vault: Affinity--BaseUrl");
+            }
+
+            var baseNormalizada = ConstruccionLlamadaExterna.NormalizarBaseUrl(baseUrl);
+            var request = ConstruccionLlamadaExterna.CrearRequestGetConBearer(
+                baseNormalizada, $"api/dependents/{contractId}", token);
+            var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);
+
+            if (respuesta.CodigoEstado == 404)
+            {
+                _logger.Info(
+                    "No se encontraron dependientes para el contrato",
+                    new Dictionary<string, string> { { CLAVE_LOG_CONTRACT_ID, contractId.ToString() } });
+                return new List<DependienteAffinityDto>();
+            }
+
+            var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido);
+            if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
+            {
+                _logger.Warning(
+                    "Error al consultar dependientes desde Affinity por contrato",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_CONTRACT_ID, contractId.ToString() },
+                        { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
+                        { CLAVE_LOG_MENSAJE, contenidoString }
+                    });
+                return new List<DependienteAffinityDto>();
+            }
+
+            var respuestaWrapper = JsonSerializer.Deserialize<DependientesAffinityRespuesta>(
+                contenidoString, JsonOptions);
+            if (respuestaWrapper == null || !respuestaWrapper.Status)
+            {
+                var errorMessage = respuestaWrapper?.Error?.Message ?? respuestaWrapper?.Message ?? "Error desconocido";
+                _logger.Warning(
+                    "Affinity retornó status false al consultar dependientes por contrato",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_CONTRACT_ID, contractId.ToString() },
+                        { CLAVE_LOG_MENSAJE, errorMessage }
+                    });
+                return new List<DependienteAffinityDto>();
+            }
+
+            return respuestaWrapper.Data ?? new List<DependienteAffinityDto>();
+        }
+        catch (JsonException ex)
+        {
+            _logger.Error(
+                "Error al deserializar respuesta de dependientes por contrato desde Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CONTRACT_ID, contractId.ToString() },
+                    { CLAVE_LOG_MENSAJE, ex.Message }
+                });
+            return new List<DependienteAffinityDto>();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error inesperado al consultar dependientes por contrato desde Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CONTRACT_ID, contractId.ToString() },
+                    { CLAVE_LOG_MENSAJE, ex.Message }
+                });
             return new List<DependienteAffinityDto>();
         }
     }
