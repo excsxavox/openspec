@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.CasosDeUso.Providers;
+using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Dominio.Repositorios;

@@ -280,23 +280,6 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     }
 
     /// <summary>
-    /// Filtra por nombre o identificación del solicitante; busca en NOMBRE_SOLICITANTE o IDENTIFICACION_SOLICITANTE usando LIKE (búsqueda parcial).
-    /// </summary>
-    private static IQueryable<DetalleRequerimiento> AplicarFiltroNombreOIdentificacionSolicitante(
-        IQueryable<DetalleRequerimiento> query,
-        string? nombreOIdentificacionSolicitante)
-    {
-        if (string.IsNullOrWhiteSpace(nombreOIdentificacionSolicitante))
-            return query;
-
-        // Búsqueda LIKE (case-insensitive) en ambos campos
-        var patronBusqueda = $"%{nombreOIdentificacionSolicitante}%";
-        return query.Where(r => 
-            (r.NombreSolicitante != null && EF.Functions.Like(r.NombreSolicitante, patronBusqueda)) ||
-            (r.IdentificacionSolicitante != null && EF.Functions.Like(r.IdentificacionSolicitante, patronBusqueda)));
-    }
-
-    /// <summary>
     /// Aplica filtros dinámicos de zonificación sobre ID_JSON (patrón LIKE por cada clave del diccionario).
     /// </summary>
     private static IQueryable<DetalleRequerimiento> AplicarFiltrosDinamicosRequerimientos(

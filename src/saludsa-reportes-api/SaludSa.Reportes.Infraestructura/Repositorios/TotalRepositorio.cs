@@ -829,32 +829,6 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
     /// <summary>
-    /// Obtiene los datos paginados desde la consulta base con JOINs aplicando ordenamiento y paginación
-    /// </summary>
-    /// <param name="queryBase">Consulta base con JOINs y filtros aplicados</param>
-    /// <param name="pagina">Número de página solicitada (base 1)</param>
-    /// <param name="tamanoPagina">Cantidad de registros por página</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de DTOs de ítems del reporte total paginados</returns>
-    private static async Task<List<ReporteTotalItemDto>> ObtenerDatosPaginados(
-        IQueryable<JoinResult> queryBase,
-        int pagina,
-        int tamanoPagina,
-        CancellationToken cancellationToken)
-    {
-        var queryOrdenada = queryBase
-            .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
-
-        var skip = (pagina - 1) * tamanoPagina;
-        
-        var queryPaginada = queryOrdenada
-            .Skip(skip)
-            .Take(tamanoPagina);
-
-        return await ProyectarYMaterializarDatosAsync(queryPaginada, cancellationToken);
-    }
-
-    /// <summary>
     /// Obtiene datos paginados para flujo FechaCobro; orden por FECHA_PAGADA desc.
     /// </summary>
     private static async Task<List<ReporteTotalItemDto>> ObtenerDatosPaginadosFechaCobro(
