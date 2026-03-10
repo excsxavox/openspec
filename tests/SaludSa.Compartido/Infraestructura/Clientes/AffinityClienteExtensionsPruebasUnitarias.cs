@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
 
 namespace SaludSa.Compartido.PruebasUnitarias.Infraestructura.Clientes;
@@ -28,6 +29,7 @@ public class AffinityClienteExtensionsPruebasUnitarias
             .Setup(k => k.ObtenerSecretoAsync("Affinity--BaseUrl"))
             .ReturnsAsync("https://affinity.test/api");
         services.AddSingleton(mockKeyVault.Object);
+        services.AddSingleton(new Mock<ILoggerPort>().Object);
         var config = new ConfigurationBuilder().Build();
 
         var result = services.AgregarAffinityCliente(config);
@@ -49,6 +51,7 @@ public class AffinityClienteExtensionsPruebasUnitarias
             .Setup(k => k.ObtenerSecretoAsync(It.IsAny<string>()))
             .ThrowsAsync(new InvalidOperationException("Key Vault no disponible"));
         services.AddSingleton(mockKeyVault.Object);
+        services.AddSingleton(new Mock<ILoggerPort>().Object);
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -76,6 +79,7 @@ public class AffinityClienteExtensionsPruebasUnitarias
             .Setup(k => k.ObtenerSecretoAsync(It.IsAny<string>()))
             .ReturnsAsync(string.Empty);
         services.AddSingleton(mockKeyVault.Object);
+        services.AddSingleton(new Mock<ILoggerPort>().Object);
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -107,6 +111,7 @@ public class AffinityClienteExtensionsPruebasUnitarias
             .Setup(k => k.ObtenerSecretoAsync("MiSecreto--BaseUrl"))
             .ReturnsAsync("https://custom-affinity.test/api");
         services.AddSingleton(mockKeyVault.Object);
+        services.AddSingleton(new Mock<ILoggerPort>().Object);
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -137,6 +142,7 @@ public class AffinityClienteExtensionsPruebasUnitarias
             .Setup(k => k.ObtenerSecretoAsync(It.IsAny<string>()))
             .ReturnsAsync("https://affinity.test/api");
         services.AddSingleton(mockKeyVault.Object);
+        services.AddSingleton(new Mock<ILoggerPort>().Object);
         var config = new ConfigurationBuilder().Build();
 
         services.AgregarAffinityCliente(config);

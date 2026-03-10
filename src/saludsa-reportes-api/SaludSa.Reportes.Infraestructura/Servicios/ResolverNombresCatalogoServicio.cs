@@ -1,8 +1,9 @@
 using System.Text.Json;
+using Grpc.Core;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;
-using Grpc.Core;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Infraestructura.Servicios;
 
@@ -19,14 +20,19 @@ public class ResolverNombresCatalogoServicio : IResolverNombresCatalogoServicio
     };
 
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del servicio de resolución de nombres desde catálogos.
     /// </summary>
     /// <param name="catalogosGrpcClient">Cliente gRPC de Catálogos para obtener detalles por código.</param>
-    public ResolverNombresCatalogoServicio(ICatalogosGrpcClient catalogosGrpcClient)
+    /// <param name="loggerEventGrid">Logger para registro de excepciones.</param>
+    public ResolverNombresCatalogoServicio(
+        ICatalogosGrpcClient catalogosGrpcClient,
+        ILoggerPort loggerEventGrid)
     {
         _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -79,12 +85,19 @@ public class ResolverNombresCatalogoServicio : IResolverNombresCatalogoServicio
 
             return nombres.Count > 0 ? string.Join(", ", nombres) : idsComoString;
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            _loggerEventGrid.Error("Error al deserializar datos de catálogo para resolución de nombres", ex);
             return idsComoString;
         }
-        catch (RpcException)
+        catch (RpcException ex)
         {
+            _loggerEventGrid.Error("Error gRPC al obtener catálogo para resolución de nombres", ex);
+            return idsComoString;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error inesperado al resolver nombres desde catálogo", ex);
             return idsComoString;
         }
     }

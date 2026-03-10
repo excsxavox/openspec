@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
 
 namespace SaludSa.Compartido.Infraestructura.Clientes;
@@ -30,7 +31,8 @@ public static class AffinityClienteExtensions
         {
             return new ConfigureAffinityClienteOptions(
                 sp.GetRequiredService<IServicioKeyVault>(),
-                configuration);
+                configuration,
+                sp.GetRequiredService<ILoggerPort>());
         });
 
         // Registrar opciones
@@ -47,11 +49,22 @@ internal class ConfigureAffinityClienteOptions : IConfigureOptions<AffinityClien
 {
     private readonly IServicioKeyVault _keyVault;
     private readonly IConfiguration _configuration;
+    private readonly ILoggerPort _loggerEventGrid;
 
-    public ConfigureAffinityClienteOptions(IServicioKeyVault keyVault, IConfiguration configuration)
+    /// <summary>
+    /// Inicializa el configurador de opciones de Affinity.
+    /// </summary>
+    /// <param name="keyVault">Servicio de Key Vault para obtener secretos.</param>
+    /// <param name="configuration">Configuración de la aplicación.</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones.</param>
+    public ConfigureAffinityClienteOptions(
+        IServicioKeyVault keyVault,
+        IConfiguration configuration,
+        ILoggerPort loggerEventGrid)
     {
         _keyVault = keyVault ?? throw new ArgumentNullException(nameof(keyVault));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public void Configure(AffinityClienteOptions options)
@@ -83,9 +96,9 @@ internal class ConfigureAffinityClienteOptions : IConfigureOptions<AffinityClien
         {
             return _keyVault.ObtenerSecretoAsync(nombreSecreto).GetAwaiter().GetResult();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Si Key Vault no está disponible (por ejemplo, entorno local), usar configuración directa.
+            _loggerEventGrid.Error("Key Vault no disponible al obtener secreto de Affinity; usando configuración directa", ex);
             return _configuration[claveConfig];
         }
     }
