@@ -106,6 +106,15 @@ public class ReportesDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        ConfigureVentasYCancelaciones(modelBuilder);
+        ConfigureReporteTotal(modelBuilder);
+        ConfigureCuotasCobradas(modelBuilder);
+        ConfigureMovimientoYAlertas(modelBuilder);
+        ConfigureSiniestrosDigitalizacionYRequerimientos(modelBuilder);
+        ConfigureLiquidacionesYPagos(modelBuilder);
+    }
+    private static void ConfigureVentasYCancelaciones(ModelBuilder modelBuilder)
+    {
         // Configurar la entidad DetalleVenta (Reporte de Ventas)
         modelBuilder.Entity<DetalleVenta>(entity =>
         {
@@ -139,7 +148,10 @@ public class ReportesDbContext : DbContext
                 .HasColumnName(ColumnaDescripcionJson)
                 .HasColumnType(TipoNvarcharMax);
         });
+    }
 
+    private void ConfigureReporteTotal(ModelBuilder modelBuilder)
+    {
         // Configurar entidades para Reporte Total (todas sin clave primaria)
         modelBuilder.Entity<HechoContrato>(entity =>
         {
@@ -224,14 +236,10 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_rp_metricas_devolucion");
             entity.HasNoKey();
         });
+    }
 
-        // Configurar la entidad DetallePago (tabla sl_rp_detalle_pagos)
-        modelBuilder.Entity<DetallePago>(entity =>
-        {
-            entity.ToTable("sl_rp_detalle_pagos");
-            entity.HasNoKey();
-        });
-
+    private void ConfigureCuotasCobradas(ModelBuilder modelBuilder)
+    {
         // Configurar la entidad CuotaCobrada (Reporte de Cuotas Cobradas)
         modelBuilder.Entity<CuotaCobrada>(entity =>
         {
@@ -350,7 +358,10 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.CmpNombreGrupoProducto)
                 .HasColumnName("CMP_NOMBRE_GRUPO_PRODUCTO");
         });
+    }
 
+    private void ConfigureMovimientoYAlertas(ModelBuilder modelBuilder)
+    {
         // Configurar la entidad MetricaVentaEjecutivo (vista/tabla pre-agregada)
         modelBuilder.Entity<MetricaVentaEjecutivo>(entity =>
         {
@@ -619,7 +630,10 @@ public class ReportesDbContext : DbContext
                 .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
         });
+    }
 
+    private void ConfigureSiniestrosDigitalizacionYRequerimientos(ModelBuilder modelBuilder)
+    {
         // Configurar la entidad DetalleSiniestro (Reporte de Siniestros)
         modelBuilder.Entity<DetalleSiniestro>(entity =>
         {
@@ -747,25 +761,6 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoDatetime2);
         });
 
-        // Configurar la entidad LiquidacionResumenRow (keyless, solo para FromSqlRaw)
-        modelBuilder.Entity<LiquidacionResumenRow>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        // Configurar la entidad LiquidacionMensualProductoRow (tabla sl_rp_liquidacion_mensual_producto; consulta vía LINQ/EF)
-        modelBuilder.Entity<LiquidacionMensualProductoRow>(entity =>
-        {
-            entity.ToTable("sl_rp_liquidacion_mensual_producto");
-            entity.HasNoKey();
-        });
-
-        // Configurar la entidad LiquidacionDistribucionPrimasRow (keyless, solo para FromSqlRaw)
-        modelBuilder.Entity<LiquidacionDistribucionPrimasRow>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
         // Configurar la entidad DetalleRequerimiento (Reporte de Requerimientos)
         modelBuilder.Entity<DetalleRequerimiento>(entity =>
         {
@@ -824,6 +819,35 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.FechaCarga)
                 .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
+        });
+    }
+
+    private static void ConfigureLiquidacionesYPagos(ModelBuilder modelBuilder)
+    {
+        // Configurar la entidad DetallePago (tabla sl_rp_detalle_pagos)
+        modelBuilder.Entity<DetallePago>(entity =>
+        {
+            entity.ToTable("sl_rp_detalle_pagos");
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionResumenRow (keyless, solo para FromSqlRaw)
+        modelBuilder.Entity<LiquidacionResumenRow>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionMensualProductoRow (tabla sl_rp_liquidacion_mensual_producto; consulta vía LINQ/EF)
+        modelBuilder.Entity<LiquidacionMensualProductoRow>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_mensual_producto");
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionDistribucionPrimasRow (keyless, solo para FromSqlRaw)
+        modelBuilder.Entity<LiquidacionDistribucionPrimasRow>(entity =>
+        {
+            entity.HasNoKey();
         });
     }
 }
