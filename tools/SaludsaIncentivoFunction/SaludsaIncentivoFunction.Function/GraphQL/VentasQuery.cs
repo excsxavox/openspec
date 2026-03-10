@@ -21,9 +21,15 @@ public class VentasQuery
         [GraphQLDescription("Inicio del período (inclusive). Ej: 2024-10-01T00:00:00Z")] DateTime fechaInicio,
         [GraphQLDescription("Fin del período (exclusive). Ej: 2024-12-01T00:00:00Z")] DateTime fechaFin,
         [GraphQLDescription("Filtrar por vendedor (opcional).")] Guid? idVendedor,
+        [GraphQLDescription("Valor del parámetro de incentivo — IncentivoParametros.Valor (opcional).")] string? valor,
+        [GraphQLDescription("Nombre del parámetro de incentivo — IncentivoParametros.Parametro (opcional).")] string? parametro,
+        [GraphQLDescription("Tipo del parámetro de incentivo — IncentivoParametros.TipoParametro (opcional).")] string? tipoParametro,
+        [GraphQLDescription("Información de cálculo extra — IncentivoParametros.CalculoExtra (opcional).")] string? calculoExtra,
         CancellationToken cancellationToken)
     {
-        var filtro = new FiltroVentasResumen(idCompania, fechaInicio, fechaFin, idVendedor);
+        var filtro = new FiltroVentasResumen(
+            idCompania, fechaInicio, fechaFin,
+            idVendedor, valor, parametro, tipoParametro, calculoExtra);
         return await useCase.EjecutarAsync(filtro, cancellationToken);
     }
 }
