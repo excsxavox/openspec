@@ -145,7 +145,8 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error inesperado")),
-                It.Is<InvalidOperationException>(ex => ex.Message.Contains("BaseUrl no está configurado"))),
+                It.Is<InvalidOperationException>(ex => ex.Message.Contains("BaseUrl no está configurado")),
+                It.IsAny<Dictionary<string, string>>()),
             Times.Once);
     }
 
@@ -336,7 +337,8 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al deserializar respuesta")),
-                It.IsAny<JsonException>()),
+                It.IsAny<JsonException>(),
+                It.IsAny<Dictionary<string, string>>()),
             Times.Once);
     }
 
@@ -358,7 +360,8 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error inesperado")),
-                It.IsAny<Exception>()),
+                It.IsAny<Exception>(),
+                It.IsAny<Dictionary<string, string>>()),
             Times.Once);
     }
 
