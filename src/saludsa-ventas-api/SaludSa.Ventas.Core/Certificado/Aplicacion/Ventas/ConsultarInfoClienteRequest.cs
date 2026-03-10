@@ -37,3 +37,16 @@ public record ConsultarInfoClienteRequest
     /// </summary>
     public string? Rol { get; init; }
 }
+
+/// <summary>
+/// Item devuelto por consulta por cédula: IdCliente e información del cliente (para que el controlador enriquezca con sponsors y ficha venta).
+/// </summary>
+/// <param name="IdCliente">ID del cliente.</param>
+/// <param name="Info">Información base del cliente (datos generales, contactos, direcciones, opciones selects).</param>
+public record ConsultarInfoClientePorCedulaItem(Guid IdCliente, ConsultarInfoClienteResponse Info);
+
+/// <summary>
+/// Respuesta del endpoint info cuando se consulta solo por cédula: lista de informaciones, una por cada cliente encontrado con esa cédula.
+/// </summary>
+/// <param name="Resultados">Lista de informaciones completas del cliente (una por cada IdCliente con esa cédula).</param>
+public record ConsultarInfoClientePorCedulaResponse(List<ConsultarInfoClienteResponse> Resultados);

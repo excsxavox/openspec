@@ -123,6 +123,7 @@ public interface IVentaRepositorio
 
 /// <summary>
 /// Dato mínimo de venta para determinar rol del cliente (Titular/Contratante) e IdCompania.
+/// El rol lo define la venta: IdClienteTipoContratante e IdClienteTipoTitular en Ventas relacionan IdCliente con su rol en esa venta.
 /// </summary>
 public record VentaRolMinimo(Guid IdCliente, Guid IdCompania, bool EsTitular, bool EsContratante);
 

@@ -43,6 +43,7 @@ public class DigitalizacionControladorPruebasUnitarias
         var mockObtenerNombreArchivo = new Mock<IObtenerNombreArchivoDigitalizacionServicio>();
         var mockLoggerEliminar = new Mock<Microsoft.Extensions.Logging.ILogger<EliminarDocumentoCasoDeUso>>();
         var mockObtenerNombreArchivoPorIdVenta = new Mock<IObtenerNombreArchivoPorIdVentaCasoDeUso>();
+        var mockObtenerIdContratoAffinityPorIdVenta = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockObtenerPdfPorIdDocumento = new Mock<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
 
         _consultarDocumentosCasoDeUso = new ConsultarDocumentosCasoDeUso(
@@ -64,6 +65,7 @@ public class DigitalizacionControladorPruebasUnitarias
             _mockLogger.Object,
             _mockConsultarDigitalizacion.Object,
             mockObtenerNombreArchivoPorIdVenta.Object,
+            mockObtenerIdContratoAffinityPorIdVenta.Object,
             _consultarDocumentosCasoDeUso,
             _crearDocumentoCasoDeUso,
             _eliminarDocumentoCasoDeUso,
@@ -82,12 +84,14 @@ public class DigitalizacionControladorPruebasUnitarias
     public void Constructor_ConConsultarDigitalizacionCasoDeUsoNull_DeberiaLanzarArgumentNullException()
     {
         var mockObtenerNombre = new Mock<IObtenerNombreArchivoPorIdVentaCasoDeUso>();
+        var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockObtenerPdf = new Mock<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new DigitalizacionControlador(
                 _mockLogger.Object,
                 null!,
                 mockObtenerNombre.Object,
+                mockObtenerIdContrato.Object,
                 _consultarDocumentosCasoDeUso,
                 _crearDocumentoCasoDeUso,
                 _eliminarDocumentoCasoDeUso,
@@ -100,12 +104,14 @@ public class DigitalizacionControladorPruebasUnitarias
     public void Constructor_ConConsultarDocumentosCasoDeUsoNull_DeberiaLanzarArgumentNullException()
     {
         var mockObtenerNombre = new Mock<IObtenerNombreArchivoPorIdVentaCasoDeUso>();
+        var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockObtenerPdf = new Mock<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new DigitalizacionControlador(
                 _mockLogger.Object,
                 _mockConsultarDigitalizacion.Object,
                 mockObtenerNombre.Object,
+                mockObtenerIdContrato.Object,
                 null!,
                 _crearDocumentoCasoDeUso,
                 _eliminarDocumentoCasoDeUso,
@@ -118,12 +124,14 @@ public class DigitalizacionControladorPruebasUnitarias
     public void Constructor_ConCrearDocumentoCasoDeUsoNull_DeberiaLanzarArgumentNullException()
     {
         var mockObtenerNombre = new Mock<IObtenerNombreArchivoPorIdVentaCasoDeUso>();
+        var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockObtenerPdf = new Mock<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new DigitalizacionControlador(
                 _mockLogger.Object,
                 _mockConsultarDigitalizacion.Object,
                 mockObtenerNombre.Object,
+                mockObtenerIdContrato.Object,
                 _consultarDocumentosCasoDeUso,
                 null!,
                 _eliminarDocumentoCasoDeUso,
@@ -136,12 +144,14 @@ public class DigitalizacionControladorPruebasUnitarias
     public void Constructor_ConEliminarDocumentoCasoDeUsoNull_DeberiaLanzarArgumentNullException()
     {
         var mockObtenerNombre = new Mock<IObtenerNombreArchivoPorIdVentaCasoDeUso>();
+        var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockObtenerPdf = new Mock<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new DigitalizacionControlador(
                 _mockLogger.Object,
                 _mockConsultarDigitalizacion.Object,
                 mockObtenerNombre.Object,
+                mockObtenerIdContrato.Object,
                 _consultarDocumentosCasoDeUso,
                 _crearDocumentoCasoDeUso,
                 null!,

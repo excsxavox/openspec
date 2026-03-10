@@ -13,12 +13,6 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosRequerimientoAffinityCasoDeUso
 {
-    private const string CLAVE_LOG_ID_COMPANIA = "IdCompania";
-    private const string CLAVE_LOG_IDENTIFICACION = "Identificacion";
-    private const string CLAVE_LOG_MENSAJE = "Mensaje";
-    private const string CLAVE_LOG_STATUS_CODE = "StatusCode";
-    private const string CLAVE_LOG_STATUS = "Status";
-
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
     private readonly IAffinityClientePort _affinityCliente;
@@ -56,12 +50,6 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
 
         if (string.IsNullOrWhiteSpace(idCompania))
         {
-            _logger.Warning(
-                "Se intentó consultar productos de requerimiento con ID de compañía vacío",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_COMPANIA, "null o vacío" }
-                });
             return new ObtenerProductosRequerimientoResultado
             {
                 Exito = false,
@@ -71,12 +59,6 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
 
         if (string.IsNullOrWhiteSpace(identificacion))
         {
-            _logger.Warning(
-                "Se intentó consultar productos de requerimiento con identificación vacía",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_IDENTIFICACION, "null o vacío" }
-                });
             return new ObtenerProductosRequerimientoResultado
             {
                 Exito = false,
@@ -86,14 +68,6 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
 
         try
         {
-            _logger.Info(
-                "Iniciando obtención de productos de requerimiento",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_COMPANIA, idCompania },
-                    { CLAVE_LOG_IDENTIFICACION, identificacion }
-                });
-
             // Obtener el token de Affinity antes de hacer la petición
             string token;
             try
@@ -102,15 +76,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
             }
             catch (Exception authEx)
             {
-                _logger.Error(
-                    "Error al autenticar con Affinity para obtener productos de requerimiento",
-                    authEx,
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_ID_COMPANIA, idCompania },
-                        { CLAVE_LOG_IDENTIFICACION, identificacion },
-                        { CLAVE_LOG_MENSAJE, authEx.Message }
-                    });
+                _logger.Error("Error al autenticar con Affinity para obtener productos de requerimiento", authEx);
                 return CrearRespuestaExitoConProductosVacios();
             }
 
@@ -129,17 +95,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                 normalizedUrl += '/';
             }
 
-            var urlCompleta = $"{normalizedUrl}api/CustomerSupport/requirement?company_id={Uri.EscapeDataString(idCompania)}&identification={Uri.EscapeDataString(identificacion)}";
-
-            _logger.Info(
-                "Llamando a Affinity CustomerSupport API",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_COMPANIA, idCompania },
-                    { CLAVE_LOG_IDENTIFICACION, identificacion },
-                    { "BaseUrl", baseUrl },
-                    { "CompleteUrl", urlCompleta }
-                });
+            var urlCompleta = $"{normalizedUrl}CustomerSupport/requirement?company_id={Uri.EscapeDataString(idCompania)}&identification={Uri.EscapeDataString(identificacion)}";
 
             // Preparar encabezados con el token Bearer
             var encabezados = new Dictionary<string, string>
@@ -158,44 +114,11 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
 
             var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);
 
-            // Deserializar la respuesta con el wrapper
             var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido);
-            var responsePreview = contenidoString.Length > 1000 ? string.Concat(contenidoString.AsSpan(0, 1000), "...") : contenidoString;
-
-            _logger.Info(
-                "Respuesta recibida de Affinity CustomerSupport API",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_COMPANIA, idCompania },
-                    { CLAVE_LOG_IDENTIFICACION, identificacion },
-                    { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
-                    { "ResponsePreview", responsePreview }
-                });
 
             // Validar código de estado
-            if (respuesta.CodigoEstado == 404)
+            if (respuesta.CodigoEstado == 404 || respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
             {
-                _logger.Info(
-                    "No se encontraron productos de requerimiento para la compañía e identificación",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_ID_COMPANIA, idCompania },
-                        { CLAVE_LOG_IDENTIFICACION, identificacion }
-                    });
-                return CrearRespuestaExitoConProductosVacios();
-            }
-
-            if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
-            {
-                _logger.Warning(
-                    "Error al consultar productos de requerimiento desde Affinity",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_ID_COMPANIA, idCompania },
-                        { CLAVE_LOG_IDENTIFICACION, identificacion },
-                        { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
-                        { CLAVE_LOG_MENSAJE, contenidoString }
-                    });
                 return CrearRespuestaExitoConProductosVacios();
             }
 
@@ -203,32 +126,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                 contenidoString,
                 JsonOptions);
 
-            // Validar que la respuesta sea exitosa
-            if (respuestaWrapper == null)
+            if (respuestaWrapper == null || !respuestaWrapper.Status)
             {
-                _logger.Warning(
-                    "Respuesta nula al consultar productos de requerimiento desde Affinity",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_ID_COMPANIA, idCompania },
-                        { CLAVE_LOG_IDENTIFICACION, identificacion }
-                    });
-                return CrearRespuestaExitoConProductosVacios();
-            }
-
-            // Si status es false, loguear el error y retornar lista vacía
-            if (!respuestaWrapper.Status)
-            {
-                var errorMessage = respuestaWrapper.Error?.Message ?? respuestaWrapper.Message ?? "Error desconocido";
-                _logger.Warning(
-                    "Affinity retornó status false al consultar productos de requerimiento",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_ID_COMPANIA, idCompania },
-                        { CLAVE_LOG_IDENTIFICACION, identificacion },
-                        { CLAVE_LOG_STATUS, respuestaWrapper.Status.ToString() },
-                        { CLAVE_LOG_MENSAJE, errorMessage }
-                    });
                 return CrearRespuestaExitoConProductosVacios();
             }
 
@@ -259,28 +158,12 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
         }
         catch (JsonException ex)
         {
-            _logger.Error(
-                "Error al deserializar respuesta de productos de requerimiento desde Affinity",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_COMPANIA, idCompania },
-                    { CLAVE_LOG_IDENTIFICACION, identificacion },
-                    { CLAVE_LOG_MENSAJE, ex.Message }
-                });
+            _logger.Error("Error al deserializar respuesta de productos de requerimiento desde Affinity", ex);
             return CrearRespuestaExitoConProductosVacios();
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error inesperado al consultar productos de requerimiento desde Affinity",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_COMPANIA, idCompania },
-                    { CLAVE_LOG_IDENTIFICACION, identificacion },
-                    { CLAVE_LOG_MENSAJE, ex.Message }
-                });
+            _logger.Error("Error inesperado al consultar productos de requerimiento desde Affinity", ex);
             return CrearRespuestaExitoConProductosVacios();
         }
     }

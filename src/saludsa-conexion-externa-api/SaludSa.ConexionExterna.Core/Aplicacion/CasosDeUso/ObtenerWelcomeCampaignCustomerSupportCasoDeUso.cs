@@ -14,7 +14,7 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 public class ObtenerWelcomeCampaignCustomerSupportCasoDeUso : IObtenerWelcomeCampaignCustomerSupportCasoDeUso
 {
     /// <summary>Ruta del endpoint de campaña de bienvenida (se concatena a la BaseUrl de CustomerSupport).</summary>
-    private const string RUTA_WELCOME_CAMPAIGN = "api/CustomerSupport/welcomeCampaign";
+    private const string RUTA_WELCOME_CAMPAIGN = "CustomerSupport/welcomeCampaign";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;

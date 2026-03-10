@@ -60,10 +60,10 @@ public class FichaClienteCallCenterControladorPruebasUnitarias
     #region ObtenerFichaClienteCallCenter
 
     [Fact]
-    public async Task ObtenerFichaClienteCallCenter_ConIdClienteVacio_DeberiaRetornarBadRequest()
+    public async Task ObtenerFichaClienteCallCenter_ConNumeroIdentificacionVacio_DeberiaRetornarBadRequest()
     {
         var resultado = await _controlador.ObtenerFichaClienteCallCenter(
-            Guid.Empty,
+            numeroIdentificacion: null,
             CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
@@ -76,21 +76,22 @@ public class FichaClienteCallCenterControladorPruebasUnitarias
     [Fact]
     public async Task ObtenerFichaClienteCallCenter_Exitoso_DeberiaRetornarOk()
     {
-        var idCliente = Guid.NewGuid();
-        var respuesta = new FichaClienteCallCenterRespuesta(new List<FichaClienteCallCenterItem>());
+        const string cedula = "1802956159";
+        var respuesta = new FichaClienteCallCenterRespuestaPorCedula(
+            new List<FichaClienteCallCenterRespuesta> { new FichaClienteCallCenterRespuesta(new List<FichaClienteCallCenterItem>()) });
         _mockCasoDeUso
             .Setup(x => x.EjecutarAsync(It.IsAny<FichaClienteCallCenterRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(respuesta);
 
         var resultado = await _controlador.ObtenerFichaClienteCallCenter(
-            idCliente,
+            cedula,
             CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
         Assert.NotNull(ok.Value);
         _mockCasoDeUso.Verify(
             x => x.EjecutarAsync(
-                It.Is<FichaClienteCallCenterRequest>(r => r.IdCliente == idCliente),
+                It.Is<FichaClienteCallCenterRequest>(r => r.NumeroIdentificacion == cedula),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -98,13 +99,12 @@ public class FichaClienteCallCenterControladorPruebasUnitarias
     [Fact]
     public async Task ObtenerFichaClienteCallCenter_ConExcepcion_DeberiaRetornarError500()
     {
-        var idCliente = Guid.NewGuid();
         _mockCasoDeUso
             .Setup(x => x.EjecutarAsync(It.IsAny<FichaClienteCallCenterRequest>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error de prueba"));
 
         var resultado = await _controlador.ObtenerFichaClienteCallCenter(
-            idCliente,
+            "1802956159",
             CancellationToken.None);
 
         var objectResult = Assert.IsType<ObjectResult>(resultado);

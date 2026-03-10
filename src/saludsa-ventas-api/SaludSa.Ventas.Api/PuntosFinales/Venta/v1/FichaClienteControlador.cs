@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -7,6 +8,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -40,18 +42,29 @@ public class FichaClienteControlador : ControllerBase
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IDependenciasFichaClienteCasosDeUso _casosDeUso;
     private readonly IDependenciasServiciosCustomerSupportFichaCliente _serviciosCustomerSupport;
+    private readonly IObtenerIdContratoAffinityPorIdVentaCasoDeUso _obtenerIdContratoAffinityPorIdVentaCasoDeUso;
+    private readonly IServicioDependientes _servicioDependientes;
 
     /// <summary>
     /// Inicializa una nueva instancia del controlador de ficha de cliente.
     /// </summary>
+    /// <param name="loggerEventGrid">Logger para Event Grid.</param>
+    /// <param name="casosDeUso">Dependencias de casos de uso de ficha cliente.</param>
+    /// <param name="serviciosCustomerSupport">Servicios de Customer Support.</param>
+    /// <param name="obtenerIdContratoAffinityPorIdVentaCasoDeUso">Caso de uso para obtener IdContratoAffinity por idVenta.</param>
+    /// <param name="servicioDependientes">Servicio para consultar dependientes (GET api/dependents/{idContratoAffinity}).</param>
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
         IDependenciasFichaClienteCasosDeUso casosDeUso,
-        IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport)
+        IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport,
+        IObtenerIdContratoAffinityPorIdVentaCasoDeUso obtenerIdContratoAffinityPorIdVentaCasoDeUso,
+        IServicioDependientes servicioDependientes)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _serviciosCustomerSupport = serviciosCustomerSupport ?? throw new ArgumentNullException(nameof(serviciosCustomerSupport));
+        _obtenerIdContratoAffinityPorIdVentaCasoDeUso = obtenerIdContratoAffinityPorIdVentaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerIdContratoAffinityPorIdVentaCasoDeUso));
+        _servicioDependientes = servicioDependientes ?? throw new ArgumentNullException(nameof(servicioDependientes));
     }
 
     /// <summary>
@@ -336,21 +349,92 @@ public class FichaClienteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene información completa del cliente incluyendo datos generales, contactos, direcciones y datos por sponsor
+    /// Obtiene pagos e instalmentos y dependientes por IdVenta: resuelve IdContratoAffinity, consulta PaymentInstallments y api/dependents/{idContratoAffinity}.
     /// </summary>
-    /// <param name="numeroIdentificacion">Número de identificación del cliente (opcional)</param>
-    /// <param name="idCliente">ID del cliente (opcional, alternativa a numeroIdentificacion)</param>
-    /// <param name="incluirOpcionesSelects">Incluir opciones de selects (catálogos) en la respuesta (default: true)</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <param name="idSponsor">ID de sponsor opcional para filtrar. Si no se envía, el caso de uso usa la compañía del usuario (token).</param>
-    /// <returns>Información completa del cliente</returns>
+    /// <param name="idVenta">ID de la venta.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Pagos, instalmentos y dependientes del contrato; Pagos o Dependientes pueden ser null/vacíos si no hay datos o hay error.</returns>
+    /// <response code="200">Pagos, instalmentos y dependientes obtenidos.</response>
+    /// <response code="400">IdVenta inválido o venta sin IdContratoAffinity.</response>
+    /// <response code="500">Error interno.</response>
+    [HttpGet("ficha/pagos/{idVenta}")]
+    [ProducesResponseType(typeof(RespuestaApi<FichaPagosPorVentaResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerPagosInstalmentosPorIdVenta(
+        [FromRoute] Guid idVenta,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (idVenta == Guid.Empty)
+            {
+                return this.BadRequest("El idVenta es requerido y no puede ser vacío.");
+            }
+
+            var respuestaContrato = await _obtenerIdContratoAffinityPorIdVentaCasoDeUso.EjecutarAsync(idVenta, cancellationToken);
+            if (!respuestaContrato.IdContratoAffinity.HasValue || respuestaContrato.IdContratoAffinity.Value <= 0)
+            {
+                return this.BadRequest("La venta no tiene IdContratoAffinity asociado o el valor no es válido para consultar pagos.");
+            }
+
+            var idContratoAffinity = respuestaContrato.IdContratoAffinity.Value;
+
+            var requestPagos = new ConsultarPagosInstalmentosRequest(idContratoAffinity);
+            var respuestaPagos = await _casosDeUso.ConsultarPagosInstalmentos.EjecutarAsync(requestPagos, cancellationToken);
+
+            var dependientesExternos = await _servicioDependientes.ObtenerDependientesAsync(
+                idContratoAffinity.ToString(),
+                cancellationToken);
+            var dependientes = dependientesExternos
+                .Select(d => new DependienteDto
+                {
+                    Dependent_id = d.Dependent_id,
+                    Identification_type = d.Identification_type,
+                    Names = d.Names,
+                    Surnames = d.Surnames,
+                    Birthdate = DateTime.TryParse(d.Birthdate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var birthdate) ? birthdate : null,
+                    Relationship = d.Relationship,
+                    Gender = d.Gender,
+                    Age = d.Age
+                })
+                .ToList();
+
+            var respuesta = new FichaPagosPorVentaResponse(
+                respuestaPagos.Pagos,
+                dependientes);
+            return this.Ok(respuesta, "Pagos, instalmentos y dependientes obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener pagos e instalmentos por idVenta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdVenta", idVenta.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener pagos e instalmentos por venta");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene información completa del cliente por cédula. Busca todos los intervinientes con esa cédula y devuelve una ficha por cada cliente encontrado.
+    /// </summary>
+    /// <param name="numeroIdentificacion">Número de identificación (cédula) del cliente (requerido).</param>
+    /// <param name="incluirOpcionesSelects">Incluir opciones de selects (catálogos) en la respuesta (default: true).</param>
+    /// <param name="idSponsor">ID de sponsor opcional para filtrar. Si no se envía, se usa la compañía del usuario (token).</param>
+    /// <param name="idVenta">ID de venta opcional para resolver producto/contratante/titular/facturación por venta.</param>
+    /// <param name="rol">Rol (Titular/Contratante) para contactos.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de informaciones del cliente, una por cada cliente con esa cédula.</returns>
     [HttpGet("info")]
-    [ProducesResponseType(typeof(RespuestaApi<ConsultarInfoClienteResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ConsultarInfoClientePorCedulaResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerInfoCliente(
         [FromQuery] string? numeroIdentificacion = null,
-        [FromQuery] Guid? idCliente = null,
         [FromQuery] bool incluirOpcionesSelects = true,
         [FromQuery] Guid? idSponsor = null,
         [FromQuery] Guid? idVenta = null,
@@ -359,30 +443,19 @@ public class FichaClienteControlador : ControllerBase
     {
         try
         {
-            _loggerEventGrid.Info("Consulta de información completa del cliente", new Dictionary<string, string>
+            var cedula = numeroIdentificacion?.Trim() ?? string.Empty;
+            _loggerEventGrid.Info("Consulta de información completa del cliente por cédula", new Dictionary<string, string>
             {
                 { ClaveLogAccion, "ObtenerInfoCliente" },
-                { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
-                { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
+                { ClaveLogNumeroIdentificacion, cedula },
                 { "IncluirOpcionesSelects", incluirOpcionesSelects.ToString() },
                 { ClaveLogIdSponsor, idSponsor?.ToString() ?? "null" }
             });
 
-            // Validar que al menos uno de los parámetros esté presente
-            if (string.IsNullOrWhiteSpace(numeroIdentificacion) && !idCliente.HasValue)
+            if (string.IsNullOrEmpty(cedula))
             {
-                return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente");
+                return this.BadRequest("El parámetro numeroIdentificacion (cédula) es requerido.");
             }
-
-            var request = new ConsultarInfoClienteRequest
-            {
-                NumeroIdentificacion = numeroIdentificacion,
-                IdCliente = idCliente,
-                IncluirOpcionesSelects = incluirOpcionesSelects,
-                IdSponsor = idSponsor,
-                IdVenta = idVenta,
-                Rol = rol
-            };
 
             var idCompania = User.ObtenerIdCompania();
             var idSponsorFiltro = idSponsor ?? idCompania;
@@ -392,33 +465,43 @@ public class FichaClienteControlador : ControllerBase
                 return this.BadRequest("Se requiere idSponsor en la consulta o autenticación con IdCompania en el token.");
             }
 
-            // Secuencial para evitar uso concurrente del mismo DbContext (no es thread-safe).
-            var respuesta = await _casosDeUso.ConsultarInfoCliente.EjecutarAsync(request, cancellationToken);
-            var sponsors = await ConstruirSponsorsDesdeProductosAsync(
-                numeroIdentificacion,
-                idCliente,
-                idSponsorFiltro,
-                cancellationToken);
-
-            InformacionProductoDto? infoProducto = null;
-            InformacionContratanteDto? infoContratante = null;
-            InformacionTitularDto? infoTitular = null;
-            DatosFacturacionDto? datosFacturacion = null;
-            if (idCliente.HasValue && idCliente.Value != Guid.Empty)
+            var request = new ConsultarInfoClienteRequest
             {
-                (infoProducto, infoContratante, infoTitular, datosFacturacion) = await _casosDeUso.ObtenerFichaVentaCliente.EjecutarAsync(
-                    idCliente.Value, idVenta, cancellationToken);
+                NumeroIdentificacion = cedula,
+                IdCliente = null,
+                IncluirOpcionesSelects = incluirOpcionesSelects,
+                IdSponsor = idSponsorFiltro,
+                IdVenta = idVenta,
+                Rol = rol
+            };
+
+            var items = await _casosDeUso.ConsultarInfoCliente.EjecutarPorCedulaAsync(cedula, request, cancellationToken);
+            var resultados = new List<ConsultarInfoClienteResponse>();
+
+            foreach (var item in items)
+            {
+                var sponsors = await ConstruirSponsorsDesdeProductosAsync(
+                    null,
+                    item.IdCliente,
+                    idSponsorFiltro,
+                    cancellationToken);
+
+                var (infoProducto, infoContratante, infoTitular, datosFacturacion) = await _casosDeUso.ObtenerFichaVentaCliente.EjecutarAsync(
+                    item.IdCliente, idVenta, cancellationToken);
+
+                var respuestaEnriquecida = item.Info with
+                {
+                    Sponsors = sponsors,
+                    InformacionProducto = infoProducto,
+                    InformacionContratante = infoContratante,
+                    InformacionTitular = infoTitular,
+                    DatosFacturacion = datosFacturacion
+                };
+                resultados.Add(respuestaEnriquecida);
             }
 
-            respuesta = respuesta with
-            {
-                Sponsors = sponsors,
-                InformacionProducto = infoProducto,
-                InformacionContratante = infoContratante,
-                InformacionTitular = infoTitular,
-                DatosFacturacion = datosFacturacion
-            };
-            return this.Ok(respuesta, "Información del cliente obtenida exitosamente");
+            var respuestaPorCedula = new ConsultarInfoClientePorCedulaResponse(resultados);
+            return this.Ok(respuestaPorCedula, "Información del cliente obtenida exitosamente");
         }
         catch (Exception ex)
         {
@@ -428,7 +511,6 @@ public class FichaClienteControlador : ControllerBase
                 new Dictionary<string, string>
                 {
                     { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
-                    { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
 

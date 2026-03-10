@@ -96,11 +96,6 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync("");
 
         Assert.Null(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("ID de contrato vacío")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -128,8 +123,7 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al autenticar con Affinity")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -147,8 +141,7 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error inesperado")),
-                It.Is<InvalidOperationException>(ex => ex.Message.Contains("BaseUrl no está configurado")),
-                It.IsAny<Dictionary<string, string>>()),
+                It.Is<InvalidOperationException>(ex => ex.Message.Contains("BaseUrl no está configurado"))),
             Times.Once);
     }
 
@@ -200,7 +193,7 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
         _mockClienteHttpExterno
             .Setup(c => c.EjecutarAsync(
                 It.Is<LlamadaExternaRequest>(r =>
-                    r.Url.Contains("api/sales/PaymentInstallments") &&
+                    r.Url.Contains("sales/PaymentInstallments") &&
                     r.Url.Contains(idContrato) &&
                     r.Metodo == "GET" &&
                     r.Encabezados != null &&
@@ -237,11 +230,6 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync(idContrato);
 
         Assert.Null(resultado);
-        _mockLogger.Verify(
-            l => l.Info(
-                It.Is<string>(m => m.Contains("No se encontraron pagos")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -264,11 +252,6 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync(idContrato);
 
         Assert.Null(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("Error al consultar pagos desde Affinity")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -302,11 +285,6 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync(idContrato);
 
         Assert.Null(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("Affinity retornó status false")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -354,8 +332,7 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al deserializar respuesta")),
-                It.IsAny<JsonException>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<JsonException>()),
             Times.Once);
     }
 
@@ -376,8 +353,7 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error inesperado")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -408,7 +384,7 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
 
         _mockClienteHttpExterno.Verify(
             c => c.EjecutarAsync(
-                It.Is<LlamadaExternaRequest>(r => r.Url == $"{baseUrl}/api/sales/PaymentInstallments/{idContrato}"),
+                It.Is<LlamadaExternaRequest>(r => r.Url == $"{baseUrl}/sales/PaymentInstallments/{idContrato}"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

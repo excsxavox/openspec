@@ -29,8 +29,10 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 public class DigitalizacionControlador : VentasControladorBase
 {
     private const string ContentTypePdf = "application/pdf";
+    private const string ClaveLogIdVenta = "IdVenta";
     private readonly IConsultarDigitalizacionCasoDeUso _consultarDigitalizacionCasoDeUso;
     private readonly IObtenerNombreArchivoPorIdVentaCasoDeUso _obtenerNombreArchivoPorIdVentaCasoDeUso;
+    private readonly IObtenerIdContratoAffinityPorIdVentaCasoDeUso _obtenerIdContratoAffinityPorIdVentaCasoDeUso;
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
     private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
@@ -50,6 +52,7 @@ public class DigitalizacionControlador : VentasControladorBase
         ILoggerPort loggerEventGrid,
         IConsultarDigitalizacionCasoDeUso consultarDigitalizacionCasoDeUso,
         IObtenerNombreArchivoPorIdVentaCasoDeUso obtenerNombreArchivoPorIdVentaCasoDeUso,
+        IObtenerIdContratoAffinityPorIdVentaCasoDeUso obtenerIdContratoAffinityPorIdVentaCasoDeUso,
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
         CrearDocumentoCasoDeUso crearDocumentoCasoDeUso,
         EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso,
@@ -58,6 +61,7 @@ public class DigitalizacionControlador : VentasControladorBase
     {
         _consultarDigitalizacionCasoDeUso = consultarDigitalizacionCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDigitalizacionCasoDeUso));
         _obtenerNombreArchivoPorIdVentaCasoDeUso = obtenerNombreArchivoPorIdVentaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerNombreArchivoPorIdVentaCasoDeUso));
+        _obtenerIdContratoAffinityPorIdVentaCasoDeUso = obtenerIdContratoAffinityPorIdVentaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerIdContratoAffinityPorIdVentaCasoDeUso));
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
         _crearDocumentoCasoDeUso = crearDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(crearDocumentoCasoDeUso));
         _eliminarDocumentoCasoDeUso = eliminarDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(eliminarDocumentoCasoDeUso));
@@ -268,7 +272,40 @@ public class DigitalizacionControlador : VentasControladorBase
             if (ex is UnauthorizedAccessException uex)
                 return ManejarErrorAutorizacion(uex, "consultar nombre de archivo");
             return ManejarErrorGeneral(ex, "consultar nombre de archivo de digitalización",
-                new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
+                new Dictionary<string, string> { { ClaveLogIdVenta, idVenta.ToString() } });
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el IdContratoAffinity asociado a una venta.
+    /// </summary>
+    /// <param name="idVenta">ID de la venta.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Objeto con IdContratoAffinity; null si la venta no existe o no tiene contrato Affinity.</returns>
+    [HttpGet("ventas/{idVenta}/contrato-affinity")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerIdContratoAffinityPorIdVentaResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerIdContratoAffinityPorIdVenta(
+        [FromRoute] Guid idVenta,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var resultado = await _obtenerIdContratoAffinityPorIdVentaCasoDeUso.EjecutarAsync(idVenta, cancellationToken);
+            return this.Ok(resultado, "IdContratoAffinity consultado");
+        }
+        catch (Exception ex)
+        {
+            if (ex is UnauthorizedAccessException uex)
+            {
+                return ManejarErrorAutorizacion(uex, "consultar IdContratoAffinity por venta");
+            }
+
+            return ManejarErrorGeneral(
+                ex,
+                "consultar IdContratoAffinity por venta",
+                new Dictionary<string, string> { { ClaveLogIdVenta, idVenta.ToString() } });
         }
     }
 
@@ -314,7 +351,7 @@ public class DigitalizacionControlador : VentasControladorBase
             if (ex is UnauthorizedAccessException uex)
                 return ManejarErrorAutorizacion(uex, "consultar documentos");
             return ManejarErrorGeneral(ex, "consultar documentos de la venta",
-                new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
+                new Dictionary<string, string> { { ClaveLogIdVenta, idVenta.ToString() } });
         }
     }
 
@@ -407,7 +444,7 @@ public class DigitalizacionControlador : VentasControladorBase
             if (ex is UnauthorizedAccessException uex)
                 return ManejarErrorAutorizacion(uex, "crear documento");
             return ManejarErrorGeneral(ex, "crear documento",
-                new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
+                new Dictionary<string, string> { { ClaveLogIdVenta, idVenta.ToString() } });
         }
     }
 

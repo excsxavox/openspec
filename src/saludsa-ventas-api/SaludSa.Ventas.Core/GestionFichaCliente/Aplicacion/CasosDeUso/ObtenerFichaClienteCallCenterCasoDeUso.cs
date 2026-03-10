@@ -7,53 +7,76 @@ using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
 namespace SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso que obtiene la ficha cliente call center: resuelve IdAffinity desde idCliente y ejecuta la cadena de manejadores (cada uno llama a una API externa con client_id = IdAffinity).
+/// Caso de uso que obtiene la ficha cliente call center por cédula: busca todos los intervinientes con esa cédula,
+/// por cada uno obtiene el cliente (IdAffinity) y ejecuta la cadena de manejadores (cada uno llama a la API externa con client_id = IdAffinity).
+/// Si hay N intervinientes con esa cédula se realizan N conjuntos de llamadas al external.
 /// </summary>
 public class ObtenerFichaClienteCallCenterCasoDeUso : IObtenerFichaClienteCallCenterCasoDeUso
 {
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IEnumerable<IFichaClienteCallCenterManejador> _manejadores;
 
     /// <summary>
-    /// Inicializa el caso de uso
+    /// Inicializa el caso de uso.
     /// </summary>
-    /// <param name="clienteRepositorio">Repositorio para obtener IdAffinity del cliente</param>
-    /// <param name="manejadores">Cadena de manejadores (orden: incidentes, cancelaciones, control-calidad, citas, servicio-cliente, welcome-campaign, complaint)</param>
+    /// <param name="intervinienteRepositorio">Repositorio para buscar intervinientes por número de identificación.</param>
+    /// <param name="clienteRepositorio">Repositorio para obtener el cliente (IdAffinity) por interviniente.</param>
+    /// <param name="manejadores">Cadena de manejadores (orden: incidentes, cancelaciones, control-calidad, citas, servicio-cliente, welcome-campaign, complaint).</param>
     public ObtenerFichaClienteCallCenterCasoDeUso(
+        IIntervinienteRepositorio intervinienteRepositorio,
         IClienteRepositorio clienteRepositorio,
         IEnumerable<IFichaClienteCallCenterManejador> manejadores)
     {
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _manejadores = manejadores ?? throw new ArgumentNullException(nameof(manejadores));
     }
 
     /// <inheritdoc />
-    public async Task<FichaClienteCallCenterRespuesta> EjecutarAsync(
+    public async Task<FichaClienteCallCenterRespuestaPorCedula> EjecutarAsync(
         FichaClienteCallCenterRequest request,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var cliente = await _clienteRepositorio.ObtenerPorIdAsync(request.IdCliente, cancellationToken);
-            if (cliente == null || !cliente.IdAffinity.HasValue)
+            var numeroIdentificacion = request.NumeroIdentificacion?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(numeroIdentificacion))
             {
-                return new FichaClienteCallCenterRespuesta(new List<FichaClienteCallCenterItem>(), CodigoAffinity: null);
+                return new FichaClienteCallCenterRespuestaPorCedula(new List<FichaClienteCallCenterRespuesta>());
             }
 
-            var idAffinity = cliente.IdAffinity.Value.ToString();
-            var items = new List<FichaClienteCallCenterItem>();
+            var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
+                new ConsultarIntervinientesFiltros(NumeroIdentificacion: numeroIdentificacion),
+                cancellationToken);
 
-            foreach (var manejador in _manejadores)
+            var resultados = new List<FichaClienteCallCenterRespuesta>();
+
+            foreach (var interviniente in intervinientes)
             {
-                var item = await manejador.ObtenerItemAsync(idAffinity, cancellationToken);
-                items.Add(item);
+                var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(interviniente.IdIntervinientes, cancellationToken);
+                if (cliente == null || !cliente.IdAffinity.HasValue)
+                {
+                    continue;
+                }
+
+                var idAffinity = cliente.IdAffinity.Value.ToString();
+                var items = new List<FichaClienteCallCenterItem>();
+
+                foreach (var manejador in _manejadores)
+                {
+                    var item = await manejador.ObtenerItemAsync(idAffinity, cancellationToken);
+                    items.Add(item);
+                }
+
+                resultados.Add(new FichaClienteCallCenterRespuesta(items, CodigoAffinity: idAffinity));
             }
 
-            return new FichaClienteCallCenterRespuesta(items, CodigoAffinity: idAffinity);
+            return new FichaClienteCallCenterRespuestaPorCedula(resultados);
         }
         catch (Exception ex)
         {
-            throw new ErrorOperacionException("Error al obtener la ficha cliente call center", ex);
+            throw new ErrorOperacionException("Error al obtener la ficha cliente call center por cédula", ex);
         }
     }
 }

@@ -55,12 +55,6 @@ public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinity
     {
         if (string.IsNullOrWhiteSpace(numeroCertificado))
         {
-            _logger.Warning(
-                "Se intentó consultar dependientes con número de certificado vacío",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_NUMERO_CERTIFICADO, "null o vacío" }
-                });
             return new List<DependienteAffinityDto>();
         }
 
@@ -74,14 +68,7 @@ public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinity
             }
             catch (Exception authEx)
             {
-                _logger.Error(
-                    "Error al autenticar con Affinity para obtener dependientes",
-                    authEx,
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
-                        { CLAVE_LOG_MENSAJE, authEx.Message }
-                    });
+                _logger.Error("Error al autenticar con Affinity para obtener dependientes", authEx);
                 return new List<DependienteAffinityDto>();
             }
 
@@ -95,18 +82,11 @@ public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinity
 
             var baseNormalizada = ConstruccionLlamadaExterna.NormalizarBaseUrl(baseUrl);
             var request = ConstruccionLlamadaExterna.CrearRequestGetConBearer(
-                baseNormalizada, $"api/dependents/{numeroCertificado}", token);
+                baseNormalizada, $"dependents/{numeroCertificado}", token);
             var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);
 
-            // Validar código de estado
             if (respuesta.CodigoEstado == 404)
             {
-                _logger.Info(
-                    "No se encontraron dependientes para el certificado",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado }
-                    });
                 return new List<DependienteAffinityDto>();
             }
 
@@ -115,14 +95,6 @@ public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinity
 
             if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
             {
-                _logger.Warning(
-                    "Error al consultar dependientes desde Affinity",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
-                        { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
-                        { CLAVE_LOG_MENSAJE, contenidoString }
-                    });
                 return new List<DependienteAffinityDto>();
             }
             var respuestaWrapper = JsonSerializer.Deserialize<DependientesAffinityRespuesta>(
@@ -156,7 +128,6 @@ public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinity
                 return new List<DependienteAffinityDto>();
             }
 
-            // Retornar los dependientes del campo data
             return respuestaWrapper.Data ?? new List<DependienteAffinityDto>();
         }
         catch (JsonException ex)

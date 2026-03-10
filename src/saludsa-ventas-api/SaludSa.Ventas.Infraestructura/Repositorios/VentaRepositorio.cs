@@ -560,18 +560,18 @@ public class VentaRepositorio : IVentaRepositorio
                 queryBase = queryBase.Where(v => v.IdCompania == idCompania.Value);
             }
 
+            // La venta define el rol: IdClienteTipoContratante e IdClienteTipoTitular relacionan IdCliente con su rol en esa venta (pueden ser la misma persona o dos distintas).
             queryBase = queryBase.Where(v =>
                 (v.IdClienteTipoContratante != Guid.Empty && idsList.Contains(v.IdClienteTipoContratante)) ||
                 (v.IdClienteTipoTitular != Guid.Empty && idsList.Contains(v.IdClienteTipoTitular)));
 
-            // Solo proyectar columnas necesarias: dos consultas ligeras (contratantes y titulares)
             var contratantes = await queryBase
                 .Where(v => v.IdClienteTipoContratante != Guid.Empty && idsList.Contains(v.IdClienteTipoContratante))
                 .Select(v => new VentaRolMinimo(v.IdClienteTipoContratante, v.IdCompania, false, true))
                 .ToListAsync(cancellationToken);
 
             var titulares = await queryBase
-                .Where(v => v.IdClienteTipoTitular != Guid.Empty && v.IdClienteTipoTitular != v.IdClienteTipoContratante && idsList.Contains(v.IdClienteTipoTitular))
+                .Where(v => v.IdClienteTipoTitular != Guid.Empty && idsList.Contains(v.IdClienteTipoTitular))
                 .Select(v => new VentaRolMinimo(v.IdClienteTipoTitular, v.IdCompania, true, false))
                 .ToListAsync(cancellationToken);
 
