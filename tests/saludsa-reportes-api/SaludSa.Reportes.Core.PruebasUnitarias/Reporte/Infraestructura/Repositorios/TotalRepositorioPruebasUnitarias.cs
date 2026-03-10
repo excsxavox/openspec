@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Moq;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Data;
+using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Repositorios;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -454,5 +455,499 @@ public class TotalRepositorioPruebasUnitarias
             Assert.True(true);
         }
     }
+
+    #region Pruebas con Base de Datos en Memoria - Caminos Exitosos
+
+    /// <summary>
+    /// Crea datos de prueba para HechoContrato con diferentes estados y fechas de venta.
+    /// </summary>
+    private static List<HechoContrato> CrearDatosPruebaTotales()
+    {
+        var fechaBase = new DateTime(2024, 2, 5, 10, 30, 0);
+        return new List<HechoContrato>
+        {
+            // Registro con CmpFechaVenta válida y estado normal
+            new()
+            {
+                IdClientePlanProducto = 1001,
+                IdCliente = 5001,
+                IdVendedor = 10,
+                IdProducto = 500,
+                IdPlan = 100,
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                NumeroCertificado = "CERT001",
+                CmpFechaVenta = fechaBase,
+                FechaCoberturaDesde = fechaBase,
+                FechaCoberturaHasta = fechaBase.AddYears(1),
+                Estado = "ACTIVO",
+                TipoVenta = "Nueva",
+                IdentificacionTitular = "1234567890",
+                NombreTitular = "Juan Pérez",
+                Producto = "Producto A",
+                Plan = "Plan A",
+                GrupoProducto = "Grupo A",
+                IdGrupoProducto = 1
+            },
+            // Registro con CmpFechaVenta NULL y estado EXPIRADO
+            new()
+            {
+                IdClientePlanProducto = 1002,
+                IdCliente = 5002,
+                IdVendedor = 11,
+                IdProducto = 501,
+                IdPlan = 101,
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                NumeroCertificado = "CERT002",
+                CmpFechaVenta = null, // NULL - Este es el caso que debe incluirse
+                FechaCoberturaDesde = fechaBase.AddDays(-30),
+                FechaCoberturaHasta = fechaBase.AddDays(-1),
+                Estado = "EXPIRADO",
+                TipoVenta = "Nueva",
+                IdentificacionTitular = "0987654321",
+                NombreTitular = "María González",
+                Producto = "Producto B",
+                Plan = "Plan B",
+                GrupoProducto = "Grupo B",
+                IdGrupoProducto = 2
+            },
+            // Registro con CmpFechaVenta NULL y estado EN GRACIA
+            new()
+            {
+                IdClientePlanProducto = 1003,
+                IdCliente = 5003,
+                IdVendedor = 12,
+                IdProducto = 500,
+                IdPlan = 100,
+                IdSponsor = 8,
+                Sponsor = "Sponsor Otro",
+                NumeroCertificado = "CERT003",
+                CmpFechaVenta = null, // NULL - Este es el caso que debe incluirse
+                FechaCoberturaDesde = fechaBase.AddDays(-15),
+                FechaCoberturaHasta = fechaBase.AddDays(15),
+                Estado = "EN GRACIA",
+                TipoVenta = "Renovación",
+                IdentificacionTitular = "1122334455",
+                NombreTitular = "Carlos Rodríguez",
+                Producto = "Producto A",
+                Plan = "Plan A",
+                GrupoProducto = "Grupo A",
+                IdGrupoProducto = 1
+            },
+            // Registro con CmpFechaVenta NULL y estado CANCELADO CLIENTE
+            new()
+            {
+                IdClientePlanProducto = 1004,
+                IdCliente = 5004,
+                IdVendedor = 10,
+                IdProducto = 502,
+                IdPlan = 102,
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                NumeroCertificado = "CERT004",
+                CmpFechaVenta = null, // NULL - Este es el caso que debe incluirse
+                FechaCoberturaDesde = fechaBase.AddDays(-60),
+                FechaCoberturaHasta = fechaBase.AddDays(-30),
+                FechaCancelacion = fechaBase.AddDays(-30),
+                Estado = "CANCELADO CLIENTE",
+                MotivoCancelacion = "Solicitud del cliente",
+                TipoVenta = "Nueva",
+                IdentificacionTitular = "5566778899",
+                NombreTitular = "Ana Martínez",
+                Producto = "Producto C",
+                Plan = "Plan C",
+                GrupoProducto = "Grupo C",
+                IdGrupoProducto = 3
+            },
+            // Registro con CmpFechaVenta NULL y estado CANCELADO AUTOMÁTICO
+            new()
+            {
+                IdClientePlanProducto = 1005,
+                IdCliente = 5005,
+                IdVendedor = 13,
+                IdProducto = 501,
+                IdPlan = 101,
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                NumeroCertificado = "CERT005",
+                CmpFechaVenta = null, // NULL - Este es el caso que debe incluirse
+                FechaCoberturaDesde = fechaBase.AddDays(-90),
+                FechaCoberturaHasta = fechaBase.AddDays(-60),
+                FechaCancelacion = fechaBase.AddDays(-60),
+                Estado = "CANCELADO AUTOMÁTICO",
+                MotivoCancelacion = "Falta de pago",
+                TipoVenta = "Nueva",
+                IdentificacionTitular = "9988776655",
+                NombreTitular = "Luis Fernández",
+                Producto = "Producto B",
+                Plan = "Plan B",
+                GrupoProducto = "Grupo B",
+                IdGrupoProducto = 2
+            },
+            // Registro con CmpFechaVenta válida pero fuera del rango (no debe incluirse)
+            new()
+            {
+                IdClientePlanProducto = 1006,
+                IdCliente = 5006,
+                IdVendedor = 14,
+                IdProducto = 500,
+                IdPlan = 100,
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                NumeroCertificado = "CERT006",
+                CmpFechaVenta = fechaBase.AddDays(100), // Fuera del rango
+                FechaCoberturaDesde = fechaBase.AddDays(100),
+                Estado = "ACTIVO",
+                TipoVenta = "Nueva",
+                IdentificacionTitular = "1111111111",
+                NombreTitular = "Test Fuera Rango",
+                Producto = "Producto A",
+                Plan = "Plan A",
+                GrupoProducto = "Grupo A",
+                IdGrupoProducto = 1
+            }
+        };
+    }
+
+    /// <summary>
+    /// Crea datos de prueba para MetricaPago (opcional, para hacer las pruebas más realistas).
+    /// </summary>
+    private static List<MetricaPago> CrearDatosPruebaMetricasPagos()
+    {
+        return new List<MetricaPago>
+        {
+            new()
+            {
+                IdClientePlanProducto = 1001,
+                CuotasCobradas = 5,
+                CuotasDevueltas = 0,
+                FechaRealPrimerPago = new DateTime(2024, 2, 6),
+                FechaRealUltimoPago = new DateTime(2024, 2, 10)
+            },
+            new()
+            {
+                IdClientePlanProducto = 1002,
+                CuotasCobradas = 2,
+                CuotasDevueltas = 0,
+                FechaRealPrimerPago = new DateTime(2024, 1, 15),
+                FechaRealUltimoPago = new DateTime(2024, 1, 20)
+            }
+        };
+    }
+
+    /// <summary>
+    /// Crea datos de prueba para MetricaServicio (opcional, para hacer las pruebas más realistas).
+    /// </summary>
+    private static List<MetricaServicio> CrearDatosPruebaMetricasServicio()
+    {
+        return new List<MetricaServicio>
+        {
+            new()
+            {
+                IdClientePlanProducto = 1001,
+                Citas = 3,
+                Quejas = 0
+            },
+            new()
+            {
+                IdClientePlanProducto = 1003,
+                Citas = 1,
+                Quejas = 1
+            }
+        };
+    }
+
+    /// <summary>
+    /// Crea datos de prueba para MetricaDevolucion (opcional, para hacer las pruebas más realistas).
+    /// </summary>
+    private static List<MetricaDevolucion> CrearDatosPruebaMetricasDevolucion()
+    {
+        return new List<MetricaDevolucion>
+        {
+            new()
+            {
+                IdClientePlanProducto = 1004,
+                ValoresDevueltos = 150.50m,
+                UltimaFechaDevolucion = new DateTime(2024, 1, 25),
+                TotalDevoluciones = 1
+            }
+        };
+    }
+
+    [Fact]
+    public async Task ConsultarTotalesAsync_ConFechaVenta_DeberiaIncluirRegistrosConCmpFechaVentaNull()
+    {
+        // Arrange
+        var dbContext = CrearContextoInMemory();
+        var datos = CrearDatosPruebaTotales();
+        dbContext.HechosContratos.AddRange(datos);
+        
+        // Agregar datos relacionados para hacer las pruebas más realistas
+        var metricasPagos = CrearDatosPruebaMetricasPagos();
+        dbContext.MetricasPagos.AddRange(metricasPagos);
+        var metricasServicio = CrearDatosPruebaMetricasServicio();
+        dbContext.MetricasServicio.AddRange(metricasServicio);
+        var metricasDevolucion = CrearDatosPruebaMetricasDevolucion();
+        dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
+        
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
+        var request = new ReporteTotalConsultaRequest(
+            FechaHasta: "13/02/2024",
+            TipoFecha: TipoFecha.FechaVenta,
+            FechaDesde: "01/02/2024"
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarTotalesAsync(request, 1, 10);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        // Debe incluir los 5 registros: 1 con fecha válida dentro del rango + 4 con CmpFechaVenta NULL
+        // El registro 1006 tiene fecha fuera del rango, así que no debe incluirse
+        Assert.Equal(5, resultado.TotalRegistros);
+        
+        // Verificar que se incluyen los registros con estados específicos y CmpFechaVenta NULL
+        var estadosIncluidos = resultado.Datos.Select(d => d.Estado).ToList();
+        Assert.Contains("EXPIRADO", estadosIncluidos);
+        Assert.Contains("EN GRACIA", estadosIncluidos);
+        Assert.Contains("CANCELADO CLIENTE", estadosIncluidos);
+        Assert.Contains("CANCELADO AUTOMÁTICO", estadosIncluidos);
+    }
+
+    [Fact]
+    public async Task ConsultarTotalesAsync_ConFechaVentaSinFechaDesde_DeberiaIncluirRegistrosConCmpFechaVentaNull()
+    {
+        // Arrange
+        var dbContext = CrearContextoInMemory();
+        var datos = CrearDatosPruebaTotales();
+        dbContext.HechosContratos.AddRange(datos);
+        
+        // Agregar datos relacionados
+        var metricasPagos = CrearDatosPruebaMetricasPagos();
+        dbContext.MetricasPagos.AddRange(metricasPagos);
+        var metricasServicio = CrearDatosPruebaMetricasServicio();
+        dbContext.MetricasServicio.AddRange(metricasServicio);
+        var metricasDevolucion = CrearDatosPruebaMetricasDevolucion();
+        dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
+        
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
+        var request = new ReporteTotalConsultaRequest(
+            FechaHasta: "13/02/2024",
+            TipoFecha: TipoFecha.FechaVenta,
+            FechaDesde: null
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarTotalesAsync(request, 1, 10);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        // Debe incluir los 5 registros: 1 con fecha válida antes de fechaHasta + 4 con CmpFechaVenta NULL
+        Assert.Equal(5, resultado.TotalRegistros);
+        
+        // Verificar que se incluyen los registros con CmpFechaVenta NULL
+        var estadosIncluidos = resultado.Datos.Select(d => d.Estado).ToList();
+        Assert.Contains("EXPIRADO", estadosIncluidos);
+        Assert.Contains("EN GRACIA", estadosIncluidos);
+        Assert.Contains("CANCELADO CLIENTE", estadosIncluidos);
+        Assert.Contains("CANCELADO AUTOMÁTICO", estadosIncluidos);
+    }
+
+    [Fact]
+    public async Task ConsultarTotalesParaExportarAsync_ConFechaVenta_DeberiaIncluirRegistrosConCmpFechaVentaNull()
+    {
+        // Arrange
+        var dbContext = CrearContextoInMemory();
+        var datos = CrearDatosPruebaTotales();
+        dbContext.HechosContratos.AddRange(datos);
+        
+        // Agregar datos relacionados
+        var metricasPagos = CrearDatosPruebaMetricasPagos();
+        dbContext.MetricasPagos.AddRange(metricasPagos);
+        var metricasServicio = CrearDatosPruebaMetricasServicio();
+        dbContext.MetricasServicio.AddRange(metricasServicio);
+        var metricasDevolucion = CrearDatosPruebaMetricasDevolucion();
+        dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
+        
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
+        var request = new ReporteTotalExportarRequest(
+            FechaHasta: "13/02/2024",
+            TipoFecha: TipoFecha.FechaVenta,
+            FechaDesde: "01/02/2024"
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarTotalesParaExportarAsync(request);
+
+        // Assert
+        Assert.NotNull(resultado);
+        // Debe incluir los 5 registros: 1 con fecha válida dentro del rango + 4 con CmpFechaVenta NULL
+        Assert.Equal(5, resultado.Count);
+        
+        // Verificar que se incluyen los registros con estados específicos y CmpFechaVenta NULL
+        var estadosIncluidos = resultado.Select(d => d.Estado).ToList();
+        Assert.Contains("EXPIRADO", estadosIncluidos);
+        Assert.Contains("EN GRACIA", estadosIncluidos);
+        Assert.Contains("CANCELADO CLIENTE", estadosIncluidos);
+        Assert.Contains("CANCELADO AUTOMÁTICO", estadosIncluidos);
+    }
+
+    [Fact]
+    public async Task ConsultarTotalesParaExportarAsync_ConFechaVentaSinFechaDesde_DeberiaIncluirRegistrosConCmpFechaVentaNull()
+    {
+        // Arrange
+        var dbContext = CrearContextoInMemory();
+        var datos = CrearDatosPruebaTotales();
+        dbContext.HechosContratos.AddRange(datos);
+        
+        // Agregar datos relacionados
+        var metricasPagos = CrearDatosPruebaMetricasPagos();
+        dbContext.MetricasPagos.AddRange(metricasPagos);
+        var metricasServicio = CrearDatosPruebaMetricasServicio();
+        dbContext.MetricasServicio.AddRange(metricasServicio);
+        var metricasDevolucion = CrearDatosPruebaMetricasDevolucion();
+        dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
+        
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
+        var request = new ReporteTotalExportarRequest(
+            FechaHasta: "13/02/2024",
+            TipoFecha: TipoFecha.FechaVenta,
+            FechaDesde: null
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarTotalesParaExportarAsync(request);
+
+        // Assert
+        Assert.NotNull(resultado);
+        // Debe incluir los 5 registros: 1 con fecha válida antes de fechaHasta + 4 con CmpFechaVenta NULL
+        Assert.Equal(5, resultado.Count);
+        
+        // Verificar que se incluyen los registros con CmpFechaVenta NULL
+        var estadosIncluidos = resultado.Select(d => d.Estado).ToList();
+        Assert.Contains("EXPIRADO", estadosIncluidos);
+        Assert.Contains("EN GRACIA", estadosIncluidos);
+        Assert.Contains("CANCELADO CLIENTE", estadosIncluidos);
+        Assert.Contains("CANCELADO AUTOMÁTICO", estadosIncluidos);
+    }
+
+    [Fact]
+    public async Task ConsultarTotalesAsync_ConFechaVentaYFiltros_DeberiaIncluirRegistrosConCmpFechaVentaNullQueCumplanFiltros()
+    {
+        // Arrange
+        var dbContext = CrearContextoInMemory();
+        var datos = CrearDatosPruebaTotales();
+        dbContext.HechosContratos.AddRange(datos);
+        
+        // Agregar datos relacionados
+        var metricasPagos = CrearDatosPruebaMetricasPagos();
+        dbContext.MetricasPagos.AddRange(metricasPagos);
+        var metricasServicio = CrearDatosPruebaMetricasServicio();
+        dbContext.MetricasServicio.AddRange(metricasServicio);
+        var metricasDevolucion = CrearDatosPruebaMetricasDevolucion();
+        dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
+        
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
+        var request = new ReporteTotalConsultaRequest(
+            FechaHasta: "13/02/2024",
+            TipoFecha: TipoFecha.FechaVenta,
+            FechaDesde: "01/02/2024",
+            Sponsors: ["9"] // Solo sponsor 9
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarTotalesAsync(request, 1, 10);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        // Debe incluir 4 registros: 1 con fecha válida + 3 con CmpFechaVenta NULL (todos con sponsor 9)
+        // El registro 1003 tiene sponsor 8, así que no debe incluirse
+        Assert.Equal(4, resultado.TotalRegistros);
+        
+        // Verificar que se incluyen los registros con CmpFechaVenta NULL que cumplen el filtro de sponsor
+        var estadosIncluidos = resultado.Datos.Select(d => d.Estado).ToList();
+        Assert.Contains("EXPIRADO", estadosIncluidos);
+        Assert.Contains("CANCELADO CLIENTE", estadosIncluidos);
+        Assert.Contains("CANCELADO AUTOMÁTICO", estadosIncluidos);
+        Assert.DoesNotContain("EN GRACIA", estadosIncluidos); // Este tiene sponsor 8
+    }
+
+    [Fact]
+    public async Task ConsultarTotalesAsync_ConFechaVenta_NoDeberiaIncluirRegistrosConFechaFueraDelRango()
+    {
+        // Arrange
+        var dbContext = CrearContextoInMemory();
+        var datos = CrearDatosPruebaTotales();
+        dbContext.HechosContratos.AddRange(datos);
+        
+        // Agregar datos relacionados
+        var metricasPagos = CrearDatosPruebaMetricasPagos();
+        dbContext.MetricasPagos.AddRange(metricasPagos);
+        var metricasServicio = CrearDatosPruebaMetricasServicio();
+        dbContext.MetricasServicio.AddRange(metricasServicio);
+        var metricasDevolucion = CrearDatosPruebaMetricasDevolucion();
+        dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
+        
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
+        var request = new ReporteTotalConsultaRequest(
+            FechaHasta: "13/02/2024",
+            TipoFecha: TipoFecha.FechaVenta,
+            FechaDesde: "01/02/2024"
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarTotalesAsync(request, 1, 10);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        // El registro 1006 tiene CmpFechaVenta fuera del rango, no debe incluirse
+        var certificadosIncluidos = resultado.Datos.Select(d => d.NumeroCertificado).ToList();
+        Assert.DoesNotContain("CERT006", certificadosIncluidos);
+    }
+
+    #endregion
 
 }

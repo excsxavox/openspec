@@ -1,10 +1,12 @@
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Infraestructura.Data;
+using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Repositorios;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
-using Reportes.Infraestructura.Data;
 
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Repositorios;
 
@@ -542,6 +544,453 @@ public class AlertasRepositorioPruebasUnitarias
             _repositorio.ConsultarDevolucionesParaExportarAsync(request, fechaDesde, fechaHasta, CancellationToken.None));
 
         Assert.Equal(excepcion, ex);
+    }
+
+    #endregion
+
+    #region Pruebas con Base de Datos en Memoria - Caminos Exitosos
+
+    /// <summary>
+    /// Crea un DbContext con base de datos en memoria para pruebas.
+    /// </summary>
+    private static ReportesDbContext CrearDbContextEnMemoria(string nombreDb = null!)
+    {
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(nombreDb ?? Guid.NewGuid().ToString())
+            .Options;
+        return new ReportesDbContext(options);
+    }
+
+    /// <summary>
+    /// Crea datos de prueba para AlertaDevolucion.
+    /// </summary>
+    private static List<AlertaDevolucion> CrearDatosPruebaDevoluciones()
+    {
+        var fechaBase = new DateTime(2024, 2, 5, 10, 30, 0);
+        return new List<AlertaDevolucion>
+        {
+            new()
+            {
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                IdTitular = 1001,
+                IdentificacionTitular = "1234567890",
+                NombreTitular = "Juan Pérez",
+                ValoresDevueltos = 100.50m,
+                Estado = "Activo",
+                FechaCancelacion = fechaBase.AddDays(-10),
+                FechaPago = fechaBase,
+                Monto = 50.25m,
+                IdVendedor = 10,
+                IdentificacionVendedor = "V001",
+                NombreVendedor = "Vendedor 1",
+                IdSucursal = 1,
+                Sucursal = "Sucursal 1",
+                IdPlan = 100,
+                Plan = "Plan A",
+                IdClientePlanProducto = 2001,
+                IdGrupoProducto = 1,
+                GrupoProducto = "Grupo A",
+                IdProducto = 500,
+                Producto = "Producto A",
+                FechaCarga = fechaBase
+            },
+            new()
+            {
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                IdTitular = 1001,
+                IdentificacionTitular = "1234567890",
+                NombreTitular = "Juan Pérez",
+                ValoresDevueltos = 100.50m,
+                Estado = "Activo",
+                FechaCancelacion = fechaBase.AddDays(-10),
+                FechaPago = fechaBase.AddDays(1), // Mismo cliente, diferente fecha
+                Monto = 30.15m,
+                IdVendedor = 10,
+                IdentificacionVendedor = "V001",
+                NombreVendedor = "Vendedor 1",
+                IdSucursal = 1,
+                Sucursal = "Sucursal 1",
+                IdPlan = 100,
+                Plan = "Plan A",
+                IdClientePlanProducto = 2001, // Mismo cliente
+                IdGrupoProducto = 1,
+                GrupoProducto = "Grupo A",
+                IdProducto = 500,
+                Producto = "Producto A",
+                FechaCarga = fechaBase.AddDays(1)
+            },
+            new()
+            {
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                IdTitular = 1002,
+                IdentificacionTitular = "0987654321",
+                NombreTitular = "María González",
+                ValoresDevueltos = 200.75m,
+                Estado = "Cancelado",
+                FechaCancelacion = fechaBase.AddDays(-5),
+                FechaPago = fechaBase.AddDays(2),
+                Monto = 200.75m,
+                IdVendedor = 11,
+                IdentificacionVendedor = "V002",
+                NombreVendedor = "Vendedor 2",
+                IdSucursal = 2,
+                Sucursal = "Sucursal 2",
+                IdPlan = 101,
+                Plan = "Plan B",
+                IdClientePlanProducto = 2002,
+                IdGrupoProducto = 2,
+                GrupoProducto = "Grupo B",
+                IdProducto = 501,
+                Producto = "Producto B",
+                FechaCarga = fechaBase.AddDays(2)
+            },
+            new()
+            {
+                IdSponsor = 8,
+                Sponsor = "Sponsor Otro",
+                IdTitular = 1003,
+                IdentificacionTitular = "1122334455",
+                NombreTitular = "Carlos Rodríguez",
+                ValoresDevueltos = 150.00m,
+                Estado = "Activo",
+                FechaCancelacion = fechaBase.AddDays(-3),
+                FechaPago = fechaBase.AddDays(3),
+                Monto = 150.00m,
+                IdVendedor = 12,
+                IdentificacionVendedor = "V003",
+                NombreVendedor = "Vendedor 3",
+                IdSucursal = 3,
+                Sucursal = "Sucursal 3",
+                IdPlan = 102,
+                Plan = "Plan C",
+                IdClientePlanProducto = 2003,
+                IdGrupoProducto = 1,
+                GrupoProducto = "Grupo A",
+                IdProducto = 502,
+                Producto = "Producto C",
+                FechaCarga = fechaBase.AddDays(3)
+            }
+        };
+    }
+
+    [Fact]
+    public async Task ConsultarDevolucionesAsync_ConDatosValidos_DeberiaRetornarResultadosAgrupados()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaDevoluciones();
+        dbContext.AlertasDevoluciones.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024"
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarDevolucionesAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        // Debería haber 3 registros agrupados (cliente 2001 tiene 2 pagos pero se agrupa en 1)
+        Assert.Equal(3, resultado.TotalRegistros);
+        Assert.Equal(3, resultado.Datos.Count);
+        
+        // Verificar que el cliente 2001 tiene las fechas concatenadas
+        var cliente2001 = resultado.Datos.FirstOrDefault(d => d.IdentificacionTitular == "1234567890");
+        Assert.NotNull(cliente2001);
+        Assert.NotNull(cliente2001.FechaUltimaDevolucion);
+        Assert.Contains("05/02/2024", cliente2001.FechaUltimaDevolucion);
+        Assert.Contains("06/02/2024", cliente2001.FechaUltimaDevolucion);
+    }
+
+    [Fact]
+    public async Task ConsultarDevolucionesAsync_ConFiltroPorSponsor_DeberiaFiltrarCorrectamente()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaDevoluciones();
+        dbContext.AlertasDevoluciones.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Sponsors: ["9"]
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarDevolucionesAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        // Solo debería haber 2 registros agrupados (sponsor 9 tiene 2 clientes, uno con 2 pagos)
+        Assert.Equal(2, resultado.TotalRegistros);
+    }
+
+    [Fact]
+    public async Task ConsultarDevolucionesAsync_ConFiltroPorGrupoProducto_DeberiaFiltrarCorrectamente()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaDevoluciones();
+        dbContext.AlertasDevoluciones.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            GruposProducto: ["1"]
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarDevolucionesAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        // Solo debería haber 2 registros agrupados (grupo 1 tiene 2 clientes)
+        Assert.Equal(2, resultado.TotalRegistros);
+    }
+
+    [Fact]
+    public async Task ConsultarDevolucionesAsync_ConFiltroPorProducto_DeberiaFiltrarCorrectamente()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaDevoluciones();
+        dbContext.AlertasDevoluciones.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Productos: ["500"]
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarDevolucionesAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        // Solo debería haber 1 registro agrupado (producto 500 tiene 1 cliente con 2 pagos)
+        Assert.Equal(1, resultado.TotalRegistros);
+    }
+
+    [Fact]
+    public async Task ConsultarDevolucionesAsync_ConPaginacion_DeberiaRetornarSoloLaPaginaSolicitada()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaDevoluciones();
+        dbContext.AlertasDevoluciones.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024"
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarDevolucionesAsync(request, fechaDesde, fechaHasta, 1, 2, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(3, resultado.TotalRegistros); // Total de registros agrupados
+        Assert.Equal(2, resultado.Datos.Count); // Solo 2 en la primera página
+    }
+
+    [Fact]
+    public async Task ConsultarDevolucionesParaExportarAsync_ConDatosValidos_DeberiaRetornarTodosLosResultadosAgrupados()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaDevoluciones();
+        dbContext.AlertasDevoluciones.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasDevolucionesExportarRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024"
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarDevolucionesParaExportarAsync(request, fechaDesde, fechaHasta, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.Equal(3, resultado.Count); // Todos los registros agrupados sin paginación
+    }
+
+    [Fact]
+    public async Task ConsultarDevolucionesParaExportarAsync_ConFiltrosCombinados_DeberiaAplicarTodosLosFiltros()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaDevoluciones();
+        dbContext.AlertasDevoluciones.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasDevolucionesExportarRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Sponsors: ["9"],
+            GruposProducto: ["1"],
+            Productos: ["500"]
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarDevolucionesParaExportarAsync(request, fechaDesde, fechaHasta, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.Equal(1, resultado.Count); // Solo 1 registro cumple todos los filtros
+    }
+
+    [Fact]
+    public async Task ConsultarDevolucionesAsync_ConFechaDesdeNull_DeberiaRetornarTodosLosRegistrosHastaFechaHasta()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaDevoluciones();
+        dbContext.AlertasDevoluciones.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "13/02/2024",
+            FechaDesde: null
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+
+        // Act
+        var resultado = await repositorio.ConsultarDevolucionesAsync(request, null, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(3, resultado.TotalRegistros);
+    }
+
+    [Fact]
+    public async Task ObtenerFiltrosAsync_ConDatosValidos_DeberiaRetornarFiltros()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        
+        // Agregar datos para filtros
+        dbContext.DimProductos.AddRange(new[]
+        {
+            new DimProducto { IdProducto = 500, Producto = "Producto A", IdGrupoProducto = 1, IdEmpresa = 9, NombreEmpresa = "Sponsor Test" },
+            new DimProducto { IdProducto = 501, Producto = "Producto B", IdGrupoProducto = 2, IdEmpresa = 9, NombreEmpresa = "Sponsor Test" }
+        });
+        
+        dbContext.CuotasCobradas.AddRange(new[]
+        {
+            new CuotaCobrada { IdPlanProducto = 100, Plan = "Plan A", IdProducto = 500, CmpProducto = "CMP001", IdGrupoProducto = 1, CmpNombreGrupoProducto = "Grupo A" },
+            new CuotaCobrada { IdPlanProducto = 101, Plan = "Plan B", IdProducto = 501, CmpProducto = "CMP002", IdGrupoProducto = 2, CmpNombreGrupoProducto = "Grupo B" }
+        });
+        
+        dbContext.DimEjecutivos.AddRange(new[]
+        {
+            new DimEjecutivo { IdVendedor = 10, CedulaEjecutivo = "V001", EjecutivoSponsor = "Vendedor 1", CargoEjecutivo = "Vendedor" },
+            new DimEjecutivo { IdVendedor = 11, CedulaEjecutivo = "V002", EjecutivoSponsor = "Vendedor 2", CargoEjecutivo = "Vendedor" }
+        });
+        
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+
+        // Act
+        var resultado = await repositorio.ObtenerFiltrosAsync(CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.NotNull(resultado.Sponsors);
+        Assert.NotNull(resultado.GruposProducto);
+        Assert.NotNull(resultado.Productos);
+        Assert.NotNull(resultado.Planes);
+        Assert.NotNull(resultado.Vendedores);
+        Assert.True(resultado.Sponsors.Count > 0);
+        Assert.True(resultado.GruposProducto.Count > 0);
+        Assert.True(resultado.Productos.Count > 0);
+        Assert.True(resultado.Planes.Count > 0);
+        Assert.True(resultado.Vendedores.Count > 0);
     }
 
     #endregion
