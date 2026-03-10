@@ -724,7 +724,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte Total con paginación (primera página).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `tipoFecha`: Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n  - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`\n  - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n\n**Campos opcionales:**\n- `productos`: Lista de IDs de productos para filtrar\n- `planes`: Lista de IDs de planes para filtrar\n- `sponsors`: Lista de IDs de sponsors (números, no texto)\n- `vendedores`: Lista de IDs de vendedores para filtrar\n- `filtrosDinamicos`: Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación."
+						"description": "Consulta el Reporte Total con paginación (primera página).\n\n**⚠️ ENDPOINT PÚBLICO (NO REQUIERE TOKEN):** Este endpoint está configurado como público para facilitar las pruebas en Postman. No es necesario incluir el header `Authorization`.\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `tipoFecha`: Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n  - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`. **Incluye registros con `CMP_FECHA_VENTA = NULL`** (estados como EXPIRADO, EN GRACIA, CANCELADO CLIENTE, CANCELADO AUTOMÁTICO)\n  - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n\n**Campos opcionales:**\n- `productos`: Lista de IDs de productos para filtrar\n- `planes`: Lista de IDs de planes para filtrar\n- `sponsors`: Lista de IDs de sponsors (números, no texto)\n- `vendedores`: Lista de IDs de vendedores para filtrar\n- `filtrosDinamicos`: Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación."
 					},
 					"response": []
 				},
@@ -766,7 +766,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte Total SIN paginación (retorna todos los datos).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `tipoFecha`: Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n  - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`\n  - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n\n**Campos opcionales:**\n- `productos`: Lista de IDs de productos para filtrar\n- `planes`: Lista de IDs de planes para filtrar\n- `sponsors`: Lista de IDs de sponsors (números, no texto)\n- `vendedores`: Lista de IDs de vendedores para filtrar\n- `filtrosDinamicos`: Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
+						"description": "Consulta el Reporte Total SIN paginación (retorna todos los datos).\n\n**⚠️ ENDPOINT PÚBLICO (NO REQUIERE TOKEN):** Este endpoint está configurado como público para facilitar las pruebas en Postman. No es necesario incluir el header `Authorization`.\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `tipoFecha`: Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n  - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`. **Incluye registros con `CMP_FECHA_VENTA = NULL`** (estados como EXPIRADO, EN GRACIA, CANCELADO CLIENTE, CANCELADO AUTOMÁTICO)\n  - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n\n**Campos opcionales:**\n- `productos`: Lista de IDs de productos para filtrar\n- `planes`: Lista de IDs de planes para filtrar\n- `sponsors`: Lista de IDs de sponsors (números, no texto)\n- `vendedores`: Lista de IDs de vendedores para filtrar\n- `filtrosDinamicos`: Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
 					},
 					"response": []
 				},
@@ -2265,11 +2265,6 @@
 								"key": "Accept",
 								"value": "application/json",
 								"type": "text"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{token}}",
-								"type": "text"
 							}
 						],
 						"body": {
@@ -2304,7 +2299,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Alertas - Devoluciones con paginación.\n\n**Propósito:**\nIdentificar información de devoluciones a clientes dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"DEVOLUCIONES\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (obligatorio)\n- `fechaHasta\": \"31/12/2025\" (obligatorio)\n- `sponsors\": [\"9\"] (Banco Internacional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Paginación:**\n- Página 1 con 25 registros por página"
+						"description": "Consulta el Reporte de Alertas - Devoluciones con paginación.\n\n**🔓 ENDPOINT PÚBLICO (NO REQUIERE AUTENTICACIÓN)**\nEste endpoint es público para facilitar las pruebas. No requiere token de autenticación.\n\n**Propósito:**\nIdentificar información de devoluciones a clientes dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"DEVOLUCIONES\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (opcional)\n- `fechaHasta\": \"31/12/2025\" (obligatorio)\n- `sponsors\": [\"9\"] (Banco Internacional)\n- `productos`: null (opcional)\n- `planes`: null (opcional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Paginación:**\n- Página 1 con 25 registros por página"
 					},
 					"response": []
 				},
@@ -2321,11 +2316,6 @@
 							{
 								"key": "Accept",
 								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{token}}",
 								"type": "text"
 							}
 						],
@@ -2351,7 +2341,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte de Alertas - Devoluciones SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
+						"description": "Consulta el Reporte de Alertas - Devoluciones SIN paginación (retorna todos los datos).\n\n**🔓 ENDPOINT PÚBLICO (NO REQUIERE AUTENTICACIÓN)**\nEste endpoint es público para facilitar las pruebas. No requiere token de autenticación.\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
 					},
 					"response": []
 				},
@@ -2403,7 +2393,7 @@
 					"response": []
 				}
 			],
-			"description": "Endpoints relacionados con el Reporte de Alertas.\n\n**IMPORTANTE:** Todos los reportes de alertas se consultan mediante endpoints UNIFICADOS que requieren el campo `tipoReporte`.\n\n**Endpoints disponibles:**\n- `GET /alertas/filtros` - Obtener filtros disponibles\n- `POST /alertas/consultar` - Consultar cualquier tipo de reporte (requiere `tipoReporte`)\n- `POST /alertas/exportar` - Exportar cualquier tipo de reporte (requiere `tipoReporte`)\n\n**4 Tipos de reporte disponibles (se especifican con `tipoReporte`):**\n1. **REVENTAS** - Identificar ventas canceladas y nuevamente vendidas al mismo cliente\n2. **CANCELACIONES_CUOTA_01** - Ventas canceladas en cuota inicial o primera cuota\n3. **CANCELACIONES_VENDEDOR** - Porcentaje de cancelaciones por vendedor\n4. **DEVOLUCIONES** - Información de devoluciones a clientes\n\n**Características:**\n- ✅ Endpoint unificado para todos los tipos de reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación\n- ✅ Control de acceso por perfil de usuario\n- ✅ Log de auditoría para cada exportación\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor\n3. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/alertas/filtros`)\n2. Consultar catálogo de tipos de reporte desde `/api/catalogos/v1/maestro-detalles?codigo=REPORTES_ALERTAS`\n3. Consultar con paginación usando `/alertas/consultar` con `tipoReporte` correspondiente\n4. Exportar a Excel usando `/alertas/exportar` con `tipoReporte` correspondiente"
+			"description": "Endpoints relacionados con el Reporte de Alertas.\n\n**IMPORTANTE:** Todos los reportes de alertas se consultan mediante endpoints UNIFICADOS que requieren el campo `tipoReporte`.\n\n**Endpoints disponibles:**\n- `GET /alertas/filtros` - Obtener filtros disponibles\n- `POST /alertas/consultar` - Consultar cualquier tipo de reporte (requiere `tipoReporte`)\n  - 🔓 **PÚBLICO:** El endpoint de consulta es público para facilitar las pruebas (no requiere autenticación)\n- `POST /alertas/exportar` - Exportar cualquier tipo de reporte (requiere `tipoReporte`)\n  - 🔒 **PROTEGIDO:** Requiere autenticación\n\n**4 Tipos de reporte disponibles (se especifican con `tipoReporte`):**\n1. **REVENTAS** - Identificar ventas canceladas y nuevamente vendidas al mismo cliente\n2. **CANCELACIONES_CUOTA_01** - Ventas canceladas en cuota inicial o primera cuota\n3. **CANCELACIONES_VENDEDOR** - Porcentaje de cancelaciones por vendedor\n4. **DEVOLUCIONES** - Información de devoluciones a clientes\n\n**Características:**\n- ✅ Endpoint unificado para todos los tipos de reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación\n- ✅ Control de acceso por perfil de usuario\n- ✅ Log de auditoría para cada exportación\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor\n3. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/alertas/filtros`)\n2. Consultar catálogo de tipos de reporte desde `/api/catalogos/v1/maestro-detalles?codigo=REPORTES_ALERTAS`\n3. Consultar con paginación usando `/alertas/consultar` con `tipoReporte` correspondiente (🔓 público para testing)\n4. Exportar a Excel usando `/alertas/exportar` con `tipoReporte` correspondiente (🔒 requiere autenticación)"
 		},
 		{
 			"name": "Reporte de Movimiento de Agencias",
@@ -3054,16 +3044,11 @@
 								"key": "Accept",
 								"value": "application/json",
 								"type": "text"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{token}}",
-								"type": "text"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"estados\": null,\n  \"tiposSolicitud\": null,\n  \"sponsors\": null,\n  \"nombreOIdentificacionSolicitante\": null\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"estados\": null,\n  \"tiposSolicitud\": null,\n  \"sponsors\": null,\n  \"usuario\": null,\n  \"tipoUsuario\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3093,7 +3078,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Requerimientos con paginación.\n\n**Propósito:**\nProveer un listado de requerimientos que permita consultar el estado de los requerimientos notificados, realizar seguimiento administrativo y de control.\n\n**Filtros obligatorios:**\n- `fechaHasta`: Fecha final del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Filtra por FECHA_NOTIFICACION_REQUERIMIENTO\n\n**Filtros opcionales:**\n- `fechaDesde`: Fecha inicial del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Si no se envía o es null, no se aplica filtro de fecha desde. Filtra por FECHA_NOTIFICACION_REQUERIMIENTO\n- `estados`: Lista de IDs de estados (filtra por ID_ESTADO)\n- `tiposSolicitud`: Lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `nombreOIdentificacionSolicitante`: Búsqueda parcial por nombre/apellidos (NOMBRE_SOLICITANTE) o cédula (IDENTIFICACION_SOLICITANTE). Ejemplo: \"Juan Pérez\" o \"1234567890\"\n\n**Filtros dinámicos:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON) mediante el campo `FiltrosDinamicos`.\n\n**17 Campos del reporte:**\n1. SOLICITUD\n2. TIPO_SOLICITUD\n3. ESTADO\n4. ID_ESTADO\n5. ID_TIPO_EVENTO\n6. ID_SOLICITANTE\n7. IDENTIFICACION_SOLICITANTE\n8. NOMBRE_SOLICITANTE\n9. TELEFONO_SOLICITANTE\n10. RELACION_TITULAR\n11. ID_SPONSOR\n12. SPONSOR\n13. FECHA_NOTIFICACION_REQUERIMIENTO\n14. ID_GESTOR_SOLICITUD\n15. GESTOR_SOLICITUD\n16. OBSERVACION\n17. OBSERVACION_FECHA_USUARIO\n\n**Reglas de negocio:**\n- El filtro de fechas se aplica SOLO sobre FECHA_NOTIFICACION_REQUERIMIENTO\n- El filtro `nombreOIdentificacionSolicitante` busca en NOMBRE_SOLICITANTE o IDENTIFICACION_SOLICITANTE usando búsqueda parcial (LIKE)\n- Los filtros dinámicos se aplican sobre las columnas ID_JSON y DESCRIPCION_JSON"
+						"description": "Consulta el Reporte de Requerimientos con paginación.\n\n**⚠️ ENDPOINT PÚBLICO:** Este endpoint NO requiere autenticación (sin token Bearer) para facilitar pruebas en Postman.\n\n**Propósito:**\nProveer un listado de requerimientos que permita consultar el estado de los requerimientos notificados, realizar seguimiento administrativo y de control.\n\n**Filtros obligatorios:**\n- `fechaHasta`: Fecha final del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Filtra por FECHA_NOTIFICACION_REQUERIMIENTO\n\n**Filtros opcionales:**\n- `fechaDesde`: Fecha inicial del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Si no se envía o es null, no se aplica filtro de fecha desde. Filtra por FECHA_NOTIFICACION_REQUERIMIENTO\n- `estados`: Lista de IDs de estados (filtra por ID_ESTADO)\n- `tiposSolicitud`: Lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `usuario`: Filtro por nombre o identificación del solicitante\n- `tipoUsuario`: \"nombre\" o \"identificacion\" (si no se especifica, se detecta automáticamente)\n\n**Filtros dinámicos:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON) mediante el campo `FiltrosDinamicos`.\n\n**17 Campos del reporte:**\n1. SOLICITUD\n2. TIPO_SOLICITUD\n3. ESTADO\n4. ID_ESTADO\n5. ID_TIPO_EVENTO\n6. ID_SOLICITANTE\n7. IDENTIFICACION_SOLICITANTE\n8. NOMBRE_SOLICITANTE\n9. TELEFONO_SOLICITANTE\n10. RELACION_TITULAR\n11. ID_SPONSOR\n12. SPONSOR\n13. FECHA_NOTIFICACION_REQUERIMIENTO\n14. ID_GESTOR_SOLICITUD\n15. GESTOR_SOLICITUD\n16. OBSERVACION\n17. OBSERVACION_FECHA_USUARIO\n\n**Reglas de negocio:**\n- El filtro de fechas se aplica SOLO sobre FECHA_NOTIFICACION_REQUERIMIENTO\n- Los filtros dinámicos se aplican sobre las columnas ID_JSON y DESCRIPCION_JSON"
 					},
 					"response": []
 				},
@@ -3111,16 +3096,11 @@
 								"key": "Accept",
 								"value": "application/json",
 								"type": "text"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{token}}",
-								"type": "text"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"estados\": [\"1\", \"2\"],\n  \"tiposSolicitud\": [\"1\", \"2\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"nombreOIdentificacionSolicitante\": \"Juan Pérez\"\n}",
+							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"estados\": [\"1\", \"2\"],\n  \"tiposSolicitud\": [\"1\", \"2\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"usuario\": \"Juan Pérez\",\n  \"tipoUsuario\": \"nombre\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3140,7 +3120,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte de Requerimientos sin paginación (retorna todos los registros).\n\n**Uso:**\nCuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que coincidan con los filtros aplicados.\n\n**Ejemplo de filtros:**\n- Filtro por estados específicos\n- Filtro por tipos de solicitud\n- Filtro por sponsors\n- Filtro por rango de fechas\n- Filtro por nombre o identificación del solicitante (búsqueda parcial)\n- Filtros dinámicos\n\n**Nota:**\nPara exportaciones grandes, es recomendable usar el endpoint de exportación directamente."
+						"description": "Consulta el Reporte de Requerimientos sin paginación (retorna todos los registros).\n\n**⚠️ ENDPOINT PÚBLICO:** Este endpoint NO requiere autenticación (sin token Bearer) para facilitar pruebas en Postman.\n\n**Uso:**\nCuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que coincidan con los filtros aplicados.\n\n**Ejemplo de filtros:**\n- Filtro por estados específicos\n- Filtro por tipos de solicitud\n- Filtro por sponsors\n- Filtro por rango de fechas\n- Filtro por usuario (nombre o identificación)\n- Filtros dinámicos\n\n**Nota:**\nPara exportaciones grandes, es recomendable usar el endpoint de exportación directamente."
 					},
 					"response": []
 				},
@@ -3158,16 +3138,11 @@
 								"key": "Accept",
 								"value": "application/json",
 								"type": "text"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{token}}",
-								"type": "text"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"estados\": [\"1\", \"2\"],\n  \"tiposSolicitud\": [\"1\", \"2\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"nombreOIdentificacionSolicitante\": \"Juan Pérez\",\n  \"zona\": \"1\",\n  \"sucursal\": \"10\",\n  \"provincia\": \"5\",\n  \"ciudad\": \"15\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"estados\": [\"1\", \"2\"],\n  \"tiposSolicitud\": [\"1\", \"2\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"usuario\": \"1234567890\",\n  \"tipoUsuario\": \"identificacion\",\n  \"zona\": \"1\",\n  \"sucursal\": \"10\",\n  \"provincia\": \"5\",\n  \"ciudad\": \"15\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3197,7 +3172,7 @@
 								}
 							]
 						},
-						"description": "Consulta con todos los filtros disponibles: estados, tiposSolicitud, sponsors, nombre/identificación del solicitante y filtros dinámicos de zonificación.\n\n**Ejemplo de uso del filtro nombreOIdentificacionSolicitante:**\n- Buscar por nombre completo: \"Juan Pérez\"\n- Buscar por parte del nombre: \"Juan\" o \"Pérez\"\n- Buscar por identificación: \"1234567890\"\n- Buscar por parte de la identificación: \"1234\"\n\nEl filtro busca en ambos campos (NOMBRE_SOLICITANTE e IDENTIFICACION_SOLICITANTE) usando búsqueda parcial (LIKE)."
+						"description": "Consulta con todos los filtros disponibles: estados, tiposSolicitud, sponsors, usuario y filtros dinámicos de zonificación.\n\n**⚠️ ENDPOINT PÚBLICO:** Este endpoint NO requiere autenticación (sin token Bearer) para facilitar pruebas en Postman."
 					},
 					"response": []
 				},
@@ -3249,7 +3224,7 @@
 					"response": []
 				}
 			],
-			"description": "Endpoints relacionados con el Reporte de Requerimientos.\n\n**Propósito:**\nProveer un listado consolidado de requerimientos que permita consultar el estado de los requerimientos notificados, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 17 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Búsqueda por nombre o identificación del solicitante\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_NOTIFICACION_REQUERIMIENTO (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `estados`: Lista de IDs de estados (filtra por ID_ESTADO)\n- `tiposSolicitud`: Lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `nombreOIdentificacionSolicitante`: Búsqueda parcial por nombre/apellidos (NOMBRE_SOLICITANTE) o cédula (IDENTIFICACION_SOLICITANTE). Busca en ambos campos usando LIKE (case-insensitive). Ejemplos: \"Juan Pérez\", \"1234567890\", \"Juan\", \"1234\"\n\n**Filtros dinámicos de zonificación:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON):\n- `zona`: Filtro por zona\n- `sucursal`: Filtro por sucursal\n- `agencia`: Filtro por agencia\n- `region`: Filtro por región\n- `provincia`: Filtro por provincia\n- `ciudad`: Filtro por ciudad\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad (incluyendo búsqueda por nombre/identificación)\n3. Exportar a Excel para análisis completo"
+			"description": "Endpoints relacionados con el Reporte de Requerimientos.\n\n**⚠️ ENDPOINTS PÚBLICOS:** Los endpoints de consulta (`/requerimientos/consultar`) NO requieren autenticación para facilitar pruebas en Postman. El endpoint de exportación sí requiere autenticación.\n\n**Propósito:**\nProveer un listado consolidado de requerimientos que permita consultar el estado de los requerimientos notificados, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 17 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_NOTIFICACION_REQUERIMIENTO (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `estados`: Lista de IDs de estados (filtra por ID_ESTADO)\n- `tiposSolicitud`: Lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `usuario`: Filtro por nombre o identificación del solicitante\n- `tipoUsuario`: \"nombre\" o \"identificacion\" (si no se especifica, se detecta automáticamente: numérico = identificación, texto = nombre)\n\n**Filtros dinámicos de zonificación:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON):\n- `zona`: Filtro por zona\n- `sucursal`: Filtro por sucursal\n- `agencia`: Filtro por agencia\n- `region`: Filtro por región\n- `provincia`: Filtro por provincia\n- `ciudad`: Filtro por ciudad\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
 		},
 		{
 			"name": "Reporte de Liquidación Resumen",

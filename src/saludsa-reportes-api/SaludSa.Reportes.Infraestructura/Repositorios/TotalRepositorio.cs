@@ -481,11 +481,15 @@ public class TotalRepositorio : ITotalRepositorio
         {
             if (fechaDesde.HasValue)
             {
-                return queryBase.Where(x => x.hechos.CmpFechaVenta >= fechaDesde.Value && x.hechos.CmpFechaVenta < fechaHastaExclusiva);
+                // Incluir registros con CmpFechaVenta NULL o dentro del rango de fechas
+                return queryBase.Where(x => x.hechos.CmpFechaVenta == null || 
+                    (x.hechos.CmpFechaVenta >= fechaDesde.Value && x.hechos.CmpFechaVenta < fechaHastaExclusiva));
             }
             else
             {
-                return queryBase.Where(x => x.hechos.CmpFechaVenta < fechaHastaExclusiva);
+                // Incluir registros con CmpFechaVenta NULL o menor que fechaHastaExclusiva
+                return queryBase.Where(x => x.hechos.CmpFechaVenta == null || 
+                    x.hechos.CmpFechaVenta < fechaHastaExclusiva);
             }
         }
         
@@ -671,11 +675,15 @@ public class TotalRepositorio : ITotalRepositorio
         {
             if (fechaDesde.HasValue)
             {
-                return queryBase.Where(x => x.CmpFechaVenta >= fechaDesde.Value && x.CmpFechaVenta < fechaHastaExclusiva);
+                // Incluir registros con CmpFechaVenta NULL o dentro del rango de fechas
+                return queryBase.Where(x => x.CmpFechaVenta == null || 
+                    (x.CmpFechaVenta >= fechaDesde.Value && x.CmpFechaVenta < fechaHastaExclusiva));
             }
             else
             {
-                return queryBase.Where(x => x.CmpFechaVenta < fechaHastaExclusiva);
+                // Incluir registros con CmpFechaVenta NULL o menor que fechaHastaExclusiva
+                return queryBase.Where(x => x.CmpFechaVenta == null || 
+                    x.CmpFechaVenta < fechaHastaExclusiva);
             }
         }
         
@@ -826,32 +834,6 @@ public class TotalRepositorio : ITotalRepositorio
         return await ids
             .Distinct()
             .CountAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// Obtiene los datos paginados desde la consulta base con JOINs aplicando ordenamiento y paginación
-    /// </summary>
-    /// <param name="queryBase">Consulta base con JOINs y filtros aplicados</param>
-    /// <param name="pagina">Número de página solicitada (base 1)</param>
-    /// <param name="tamanoPagina">Cantidad de registros por página</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de DTOs de ítems del reporte total paginados</returns>
-    private static async Task<List<ReporteTotalItemDto>> ObtenerDatosPaginados(
-        IQueryable<JoinResult> queryBase,
-        int pagina,
-        int tamanoPagina,
-        CancellationToken cancellationToken)
-    {
-        var queryOrdenada = queryBase
-            .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
-
-        var skip = (pagina - 1) * tamanoPagina;
-        
-        var queryPaginada = queryOrdenada
-            .Skip(skip)
-            .Take(tamanoPagina);
-
-        return await ProyectarYMaterializarDatosAsync(queryPaginada, cancellationToken);
     }
 
     /// <summary>
