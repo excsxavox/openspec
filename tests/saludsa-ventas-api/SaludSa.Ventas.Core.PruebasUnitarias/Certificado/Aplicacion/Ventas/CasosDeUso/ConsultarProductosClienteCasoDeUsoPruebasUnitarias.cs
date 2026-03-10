@@ -24,6 +24,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<IServicioDependientes> _mockServicioDependientes;
+    private readonly Mock<IServicioCompania> _mockServicioCompania;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly IMemoryCache _cache;
 
@@ -37,6 +38,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
         _mockServicioDependientes = new Mock<IServicioDependientes>();
+        _mockServicioCompania = new Mock<IServicioCompania>();
         _mockLogger = new Mock<ILoggerPort>();
         _cache = new MemoryCache(new MemoryCacheOptions());
     }
@@ -50,6 +52,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
     }
@@ -65,6 +68,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
+                _mockServicioCompania.Object,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("repositorios", ex.ParamName);
@@ -79,6 +83,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 null!,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
+                _mockServicioCompania.Object,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("servicioCatalogos", ex.ParamName);
@@ -93,6 +98,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 null!,
+                _mockServicioCompania.Object,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("servicioDependientes", ex.ParamName);
@@ -107,6 +113,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
+                _mockServicioCompania.Object,
                 null!,
                 _cache));
         Assert.Equal("loggerEventGrid", ex.ParamName);
@@ -121,6 +128,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
+                _mockServicioCompania.Object,
                 _mockLogger.Object,
                 null!));
         Assert.Equal("cache", ex.ParamName);
@@ -296,6 +304,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -336,6 +345,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -400,6 +410,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -482,6 +493,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -544,6 +556,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -589,6 +602,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
@@ -634,6 +648,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object,
             _cache);
 
