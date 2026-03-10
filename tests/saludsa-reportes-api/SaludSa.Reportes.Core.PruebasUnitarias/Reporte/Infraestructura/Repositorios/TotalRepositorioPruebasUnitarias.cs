@@ -28,14 +28,53 @@ public class TotalRepositorioPruebasUnitarias
     }
 
     /// <summary>
+    /// DbContext personalizado para pruebas que configura claves temporales para entidades sin clave primaria
+    /// para permitir el tracking en pruebas con base de datos en memoria.
+    /// </summary>
+    private class ReportesDbContextParaPruebas : ReportesDbContext
+    {
+        public ReportesDbContextParaPruebas(DbContextOptions<ReportesDbContext> options) : base(options)
+        {
+        }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            
+            // Configurar IdClientePlanProducto como clave temporal solo para pruebas
+            // Esto permite que EF Core pueda rastrear las entidades sin clave primaria
+            modelBuilder.Entity<HechoContrato>(entity =>
+            {
+                entity.HasKey(e => e.IdClientePlanProducto);
+            });
+            
+            modelBuilder.Entity<MetricaPago>(entity =>
+            {
+                entity.HasKey(e => e.IdClientePlanProducto);
+            });
+            
+            modelBuilder.Entity<MetricaServicio>(entity =>
+            {
+                entity.HasKey(e => e.IdClientePlanProducto);
+            });
+            
+            modelBuilder.Entity<MetricaDevolucion>(entity =>
+            {
+                entity.HasKey(e => e.IdClientePlanProducto);
+            });
+        }
+    }
+
+    /// <summary>
     /// Crea un DbContext en memoria para pruebas.
+    /// Usa un DbContext personalizado que configura una clave temporal para HechoContrato.
     /// </summary>
     private static ReportesDbContext CrearContextoInMemory()
     {
         var options = new DbContextOptionsBuilder<ReportesDbContext>()
             .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
             .Options;
-        return new ReportesDbContext(options);
+        return new ReportesDbContextParaPruebas(options);
     }
 
     [Fact]
