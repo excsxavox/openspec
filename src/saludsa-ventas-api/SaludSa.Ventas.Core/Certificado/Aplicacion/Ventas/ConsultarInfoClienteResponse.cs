@@ -186,6 +186,8 @@ public record DatosGeneralesDto
     public string IdPaisOrigen { get; init; } = string.Empty;
     public string PaisOrigen { get; init; } = string.Empty;
     public string NumeroHijos { get; init; } = "0";
+    /// <summary>Correo electrónico del cliente (desde interviniente o contactos).</summary>
+    public string Correo { get; init; } = string.Empty;
 }
 
 /// <summary>

@@ -47,6 +47,10 @@ public record ConsultarInfoClientePorCedulaItem(Guid IdCliente, ConsultarInfoCli
 
 /// <summary>
 /// Respuesta del endpoint info: lista de ítems con IdCliente e información del cliente (para que el front agrupe por sponsor).
+/// Los catálogos (opcionesSelects) van una sola vez en la raíz, no repetidos en cada ítem.
 /// </summary>
 /// <param name="Resultados">Lista de (IdCliente, Info), una por cada cliente solicitado o encontrado por cédula.</param>
-public record ConsultarInfoClientePorCedulaResponse(List<ConsultarInfoClientePorCedulaItem> Resultados);
+/// <param name="OpcionesSelects">Catálogos para formularios (provincias, ciudades, géneros, etc.), una sola vez para toda la respuesta.</param>
+public record ConsultarInfoClientePorCedulaResponse(
+    List<ConsultarInfoClientePorCedulaItem> Resultados,
+    OpcionesSelectsDto? OpcionesSelects = null);

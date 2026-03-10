@@ -505,18 +505,11 @@ public class FichaClienteControlador : ControllerBase
 
                 foreach (var item in items)
                 {
-                    var sponsors = await ConstruirSponsorsDesdeProductosAsync(
-                        null,
-                        item.IdCliente,
-                        idSponsorFiltro,
-                        cancellationToken);
-
                     var (infoProducto, infoContratante, infoTitular, datosFacturacion) = await _casosDeUso.ObtenerFichaVentaCliente.EjecutarAsync(
                         item.IdCliente, idVenta, cancellationToken);
 
                     var respuestaEnriquecida = item.Info with
                     {
-                        Sponsors = sponsors,
                         InformacionProducto = infoProducto,
                         InformacionContratante = infoContratante,
                         InformacionTitular = infoTitular,
@@ -526,7 +519,14 @@ public class FichaClienteControlador : ControllerBase
                 }
             }
 
-            var respuestaPorCedula = new ConsultarInfoClientePorCedulaResponse(resultados);
+            // Catálogos (opcionesSelects) una sola vez en la raíz; quitar de cada ítem para no repetir.
+            var opcionesSelects = resultados.Count > 0 && incluirOpcionesSelects
+                ? resultados[0].Info.OpcionesSelects
+                : null;
+            var resultadosSinOpcionesEnItem = resultados
+                .Select(r => new ConsultarInfoClientePorCedulaItem(r.IdCliente, r.Info with { OpcionesSelects = null }))
+                .ToList();
+            var respuestaPorCedula = new ConsultarInfoClientePorCedulaResponse(resultadosSinOpcionesEnItem, opcionesSelects);
             return this.Ok(respuestaPorCedula, "Información del cliente obtenida exitosamente");
         }
         catch (Exception ex)
