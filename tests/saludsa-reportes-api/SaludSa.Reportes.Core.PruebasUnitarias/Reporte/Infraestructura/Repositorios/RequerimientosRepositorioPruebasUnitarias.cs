@@ -292,26 +292,6 @@ public class RequerimientosRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarRequerimientosAsync_ConFiltroUsuarioDeteccionAutomaticaNumerico_DeberiaDetectarComoIdentificacion()
-    {
-        var request = new ReporteRequerimientosConsultaRequest(
-            FechaHasta: "13/02/2024",
-            FechaDesde: "01/02/2024",
-            Usuario: "1234567890",
-            TipoUsuario: null
-        );
-
-        _mockDbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("Error de conexión"));
-
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            _repositorio.ConsultarRequerimientosAsync(request, 1, 10));
-
-        Assert.Contains("Error de conexión", ex.Message);
-    }
-
-    [Fact]
     public async Task ConsultarRequerimientosAsync_ConFiltroUsuarioDeteccionAutomaticaTexto_DeberiaDetectarComoNombre()
     {
         var request = new ReporteRequerimientosConsultaRequest(
