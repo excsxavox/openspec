@@ -624,7 +624,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
         mockVentaRepositorio.Verify(
             r => r.ConsultarVentasConDocumentoPrincipalAsync(
-                It.Is<ConsultarVentasFiltros>(f => f.IdsClientes != null && f.IdsClientes.Count == 1 && f.IdsClientes[0] == idCliente && f.SoloVentasActivas),
+                It.Is<ConsultarVentasFiltros>(f => f.IdsClientes != null && f.IdsClientes.Count() == 1 && f.IdsClientes.First() == idCliente && f.SoloVentasActivas),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -670,7 +670,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
         mockVentaRepositorio.Verify(
             r => r.ConsultarVentasConDocumentoPrincipalAsync(
-                It.Is<ConsultarVentasFiltros>(f => f.IdsClientes != null && f.IdsClientes.Count == 1 && f.IdsClientes[0] == idCliente && !f.SoloVentasActivas),
+                It.Is<ConsultarVentasFiltros>(f => f.IdsClientes != null && f.IdsClientes.Count() == 1 && f.IdsClientes.First() == idCliente && !f.SoloVentasActivas),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
