@@ -551,14 +551,48 @@ public class AlertasRepositorioPruebasUnitarias
     #region Pruebas con Base de Datos en Memoria - Caminos Exitosos
 
     /// <summary>
+    /// DbContext personalizado para pruebas que configura claves temporales para entidades sin clave primaria
+    /// para permitir el tracking en pruebas con base de datos en memoria.
+    /// </summary>
+    private class ReportesDbContextParaPruebas : ReportesDbContext
+    {
+        private const string ClaveShadowParaInMemory = "_testKey";
+
+        public ReportesDbContextParaPruebas(DbContextOptions<ReportesDbContext> options) : base(options)
+        {
+        }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            
+            // Configurar AlertaDevolucion con clave shadow temporal para pruebas
+            // Esto permite que EF Core pueda rastrear las entidades sin clave primaria
+            modelBuilder.Entity<AlertaDevolucion>(entity =>
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            });
+            
+            // Configurar DimEjecutivo con clave shadow temporal solo para pruebas
+            modelBuilder.Entity<DimEjecutivo>(entity =>
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            });
+        }
+    }
+
+    /// <summary>
     /// Crea un DbContext con base de datos en memoria para pruebas.
+    /// Usa un DbContext personalizado que configura claves temporales para entidades sin clave primaria.
     /// </summary>
     private static ReportesDbContext CrearDbContextEnMemoria(string nombreDb = null!)
     {
         var options = new DbContextOptionsBuilder<ReportesDbContext>()
             .UseInMemoryDatabase(nombreDb ?? Guid.NewGuid().ToString())
             .Options;
-        return new ReportesDbContext(options);
+        return new ReportesDbContextParaPruebas(options);
     }
 
     /// <summary>
