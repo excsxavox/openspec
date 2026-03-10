@@ -172,7 +172,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             .Select(p => p.IdContratoAffinity!.Value)
             .Distinct()
             .ToList();
-        Console.WriteLine($"[ProductosCliente] IdsContratoAffinity distintos a consultar: {idsContratoDistintos.Count} -> [{string.Join(", ", idsContratoDistintos)}]");
 
         var tareaDependientesContrato = CargarDependientesPorContratoAsync(idsContratoDistintos, cancellationToken);
 
@@ -186,7 +185,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         var dependientesPorContrato = await tareaDependientesContrato;
 
         var totalContrato = dependientesPorContrato.Values.Sum(l => l.Count);
-        Console.WriteLine($"[ProductosCliente] Dependientes cargados: por contrato {dependientesPorContrato.Count} claves, {totalContrato} dependientes");
 
         // Obtener nombres de sponsors (compañías) para agrupar productos en la UI
         var idsCompaniaDistintos = listaProductos.Select(p => p.IdCompania).Distinct().ToList();
@@ -222,8 +220,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     producto.IdCatPeriodicidadPago);
 
             var dependientes = ObtenerDependientesParaProducto(producto, dependientesPorContrato);
-
-            Console.WriteLine($"[ProductosCliente] Producto IdVenta={producto.IdVenta} IdContratoAffinity={producto.IdContratoAffinity?.ToString() ?? "null"} -> {dependientes.Count} dependientes");
 
             var nombreSponsor = nombresPorCompania.GetValueOrDefault(producto.IdCompania)
                 ?? $"Sponsor {producto.IdCompania.ToString().Substring(0, 8)}";
@@ -539,7 +535,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         for (var i = 0; i < certificados.Count; i++)
         {
             mapa[certificados[i]] = listas[i];
-            Console.WriteLine($"[ProductosCliente] Certificado '{certificados[i]}' -> {listas[i].Count} dependientes");
         }
 
         return mapa;
@@ -563,7 +558,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         for (var i = 0; i < idsContrato.Count; i++)
         {
             mapa[idsContrato[i]] = listas[i];
-            Console.WriteLine($"[ProductosCliente] IdContratoAffinity={idsContrato[i]} -> {listas[i].Count} dependientes");
         }
 
         return mapa;
@@ -579,14 +573,12 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     {
         if (!producto.IdContratoAffinity.HasValue || producto.IdContratoAffinity.Value <= 0)
         {
-            Console.WriteLine($"[ProductosCliente] ObtenerDependientes: IdVenta={producto.IdVenta} sin IdContratoAffinity -> []");
             return new List<DependienteDto>();
         }
 
         var lista = dependientesPorContrato.GetValueOrDefault(
             producto.IdContratoAffinity.Value,
             new List<DependienteDto>());
-        Console.WriteLine($"[ProductosCliente] ObtenerDependientes: IdVenta={producto.IdVenta} IdContratoAffinity={producto.IdContratoAffinity.Value} -> {lista.Count}");
         return lista;
     }
 

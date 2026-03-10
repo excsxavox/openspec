@@ -217,11 +217,6 @@ public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinity
             var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);
 
             var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido ?? Array.Empty<byte>());
-            const int maxConsoleLength = 4000;
-            var bodyParaConsole = contenidoString.Length > maxConsoleLength
-                ? contenidoString[..maxConsoleLength] + "... [truncado]"
-                : contenidoString;
-            Console.WriteLine($"[Affinity dependients] contractId={contractId} Url={urlCompleta} StatusCode={respuesta.CodigoEstado} Response={bodyParaConsole}");
             _logger.Info(
                 "Affinity dependientes por contrato: respuesta recibida",
                 new Dictionary<string, string>
@@ -292,7 +287,6 @@ public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinity
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[Affinity dependients] contractId={contractId} Exception: {ex.GetType().Name} Message={ex.Message}");
             _logger.Error(
                 "Error inesperado al consultar dependientes por contrato desde Affinity",
                 ex,

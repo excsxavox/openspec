@@ -116,7 +116,6 @@ public class ServicioDependientes : IServicioDependientes
 
             if (!response.Exito)
             {
-                Console.WriteLine($"[ProductosCliente gRPC] IdContratoAffinity={idContratoAffinity} Exito=false Mensaje={response.Mensaje}");
                 _loggerEventGrid.Warning(
                     "Error al obtener dependientes por contrato desde gRPC",
                     new Dictionary<string, string>
@@ -127,7 +126,6 @@ public class ServicioDependientes : IServicioDependientes
                 return new List<DependienteExternoDto>();
             }
 
-            Console.WriteLine($"[ProductosCliente gRPC] IdContratoAffinity={idContratoAffinity} Exito=true Dependientes={response.Dependientes.Count}");
             return response.Dependientes.Select(d => new DependienteExternoDto
             {
                 Dependent_id = d.DependentId,
@@ -143,7 +141,6 @@ public class ServicioDependientes : IServicioDependientes
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ProductosCliente gRPC] IdContratoAffinity={idContratoAffinity} Exception: {ex.GetType().Name} Message={ex.Message}");
             _loggerEventGrid.Error(
                 "Error inesperado al consultar dependientes por contrato desde API de conexión externa vía gRPC",
                 ex,
