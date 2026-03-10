@@ -29,6 +29,7 @@ public class FichaClienteControladorPruebasUnitarias
     private readonly Mock<IConsultarPagosInstalmentosCasoDeUso> _mockConsultarPagosInstalmentos;
     private readonly Mock<IConsultarSponsorsPorClienteCasoDeUso> _mockConsultarSponsorsPorCliente;
     private readonly Mock<IObtenerFichaVentaClienteCasoDeUso> _mockObtenerFichaVentaCliente;
+    private readonly Mock<IConsultarContrapartesFichaCasoDeUso> _mockConsultarContrapartesFicha;
     private readonly Mock<IDependenciasServiciosCustomerSupportFichaCliente> _mockServiciosCustomerSupport;
     private readonly Mock<IServicioIncidentesCustomerSupport> _mockIncidentes;
     private readonly Mock<IServicioControlCalidadCustomerSupport> _mockControlCalidad;
@@ -57,6 +58,8 @@ public class FichaClienteControladorPruebasUnitarias
         _mockCasosDeUso.Setup(x => x.ConsultarPagosInstalmentos).Returns(_mockConsultarPagosInstalmentos.Object);
         _mockCasosDeUso.Setup(x => x.ConsultarSponsorsPorCliente).Returns(_mockConsultarSponsorsPorCliente.Object);
         _mockCasosDeUso.Setup(x => x.ObtenerFichaVentaCliente).Returns(_mockObtenerFichaVentaCliente.Object);
+        _mockConsultarContrapartesFicha = new Mock<IConsultarContrapartesFichaCasoDeUso>();
+        _mockCasosDeUso.Setup(x => x.ConsultarContrapartesFicha).Returns(_mockConsultarContrapartesFicha.Object);
         _mockServiciosCustomerSupport = new Mock<IDependenciasServiciosCustomerSupportFichaCliente>();
         _mockIncidentes = new Mock<IServicioIncidentesCustomerSupport>();
         _mockControlCalidad = new Mock<IServicioControlCalidadCustomerSupport>();
@@ -849,6 +852,138 @@ public class FichaClienteControladorPruebasUnitarias
 
         var resultado = await _controlador.ObtenerClientes(
             new ConsultarClientesListadoRequest(),
+            CancellationToken.None);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    #endregion
+
+    #region ObtenerContrapartesFicha
+
+    [Fact]
+    public async Task ObtenerContrapartesFicha_ConIdClienteVacio_DeberiaRetornarBadRequest()
+    {
+        var resultado = await _controlador.ObtenerContrapartesFicha(
+            Guid.Empty,
+            "titular",
+            idVenta: null,
+            CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockConsultarContrapartesFicha.Verify(
+            x => x.EjecutarAsync(It.IsAny<ConsultarContrapartesFichaRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObtenerContrapartesFicha_ConRolVacio_DeberiaRetornarBadRequest()
+    {
+        var idCliente = Guid.NewGuid();
+
+        var resultado = await _controlador.ObtenerContrapartesFicha(
+            idCliente,
+            "",
+            idVenta: null,
+            CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockConsultarContrapartesFicha.Verify(
+            x => x.EjecutarAsync(It.IsAny<ConsultarContrapartesFichaRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObtenerContrapartesFicha_ConRolInvalido_DeberiaRetornarBadRequest()
+    {
+        var idCliente = Guid.NewGuid();
+
+        var resultado = await _controlador.ObtenerContrapartesFicha(
+            idCliente,
+            "otro",
+            idVenta: null,
+            CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockConsultarContrapartesFicha.Verify(
+            x => x.EjecutarAsync(It.IsAny<ConsultarContrapartesFichaRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObtenerContrapartesFicha_ConParametrosValidosRolTitular_DeberiaRetornarOk()
+    {
+        var idCliente = Guid.NewGuid();
+        var respuesta = new ConsultarContrapartesFichaResponse
+        {
+            Contratante = new ContraparteContratanteItem(Guid.NewGuid(), new InformacionContratanteDto { NombresApellidos = "Contratante" }),
+            Titulares = new List<ContraparteTitularItem>()
+        };
+        _mockConsultarContrapartesFicha
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarContrapartesFichaRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+
+        var resultado = await _controlador.ObtenerContrapartesFicha(
+            idCliente,
+            "titular",
+            idVenta: null,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockConsultarContrapartesFicha.Verify(
+            x => x.EjecutarAsync(
+                It.Is<ConsultarContrapartesFichaRequest>(r => r.IdCliente == idCliente && r.Rol == "titular" && r.IdVenta == null),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerContrapartesFicha_ConParametrosValidosRolContratante_DeberiaRetornarOk()
+    {
+        var idCliente = Guid.NewGuid();
+        var respuesta = new ConsultarContrapartesFichaResponse
+        {
+            Contratante = null,
+            Titulares = new List<ContraparteTitularItem>
+            {
+                new(Guid.NewGuid(), new InformacionTitularDto { NombresApellidos = "Titular 1" })
+            }
+        };
+        _mockConsultarContrapartesFicha
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarContrapartesFichaRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+
+        var resultado = await _controlador.ObtenerContrapartesFicha(
+            idCliente,
+            "contratante",
+            idVenta: null,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockConsultarContrapartesFicha.Verify(
+            x => x.EjecutarAsync(
+                It.Is<ConsultarContrapartesFichaRequest>(r => r.IdCliente == idCliente && r.Rol == "contratante"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerContrapartesFicha_ConExcepcion_DeberiaRetornarError500()
+    {
+        _mockConsultarContrapartesFicha
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarContrapartesFichaRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var resultado = await _controlador.ObtenerContrapartesFicha(
+            Guid.NewGuid(),
+            "titular",
+            idVenta: null,
             CancellationToken.None);
 
         var objectResult = Assert.IsType<ObjectResult>(resultado);
