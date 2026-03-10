@@ -624,7 +624,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<DetalleSiniestro>(entity =>
         {
             entity.ToTable(NombreTablaDetalleSiniestros);
-            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey(); // La tabla no tiene clave primaria definida
+            }
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
@@ -685,7 +693,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<DetalleDigitalizacion>(entity =>
         {
             entity.ToTable("sl_rp_digitalizacion");
-            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey(); // La tabla no tiene clave primaria definida
+            }
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
@@ -754,7 +770,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<DetalleRequerimiento>(entity =>
         {
             entity.ToTable("sl_rp_requerimientos");
-            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey(); // La tabla no tiene clave primaria definida
+            }
 
             // Configuración explícita de tipos numéricos según estructura real de la tabla
             entity.Property(e => e.Solicitud)
