@@ -184,8 +184,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         var catalogosPorCompania = await tareaCatalogos;
         var dependientesPorContrato = await tareaDependientesContrato;
 
-        var totalContrato = dependientesPorContrato.Values.Sum(l => l.Count);
-
         // Obtener nombres de sponsors (compañías) para agrupar productos en la UI
         var idsCompaniaDistintos = listaProductos.Select(p => p.IdCompania).Distinct().ToList();
         var tareasNombresSponsor = idsCompaniaDistintos.Select(async idCompania =>
