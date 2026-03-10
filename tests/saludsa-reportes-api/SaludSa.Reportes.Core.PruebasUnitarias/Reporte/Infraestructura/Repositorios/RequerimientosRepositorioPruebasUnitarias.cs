@@ -28,14 +28,38 @@ public class RequerimientosRepositorioPruebasUnitarias
     }
 
     /// <summary>
-    /// Crea un DbContext con base de datos en memoria para pruebas.
+    /// DbContext personalizado para pruebas que configura una clave temporal para DetalleRequerimiento
+    /// para permitir el tracking en pruebas con base de datos en memoria.
     /// </summary>
-    private static ReportesDbContext CrearDbContextEnMemoria(string nombreDb = null!)
+    private class ReportesDbContextParaPruebas : ReportesDbContext
+    {
+        public ReportesDbContextParaPruebas(DbContextOptions<ReportesDbContext> options) : base(options)
+        {
+        }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            
+            // Configurar Solicitud como clave temporal solo para pruebas
+            // Esto permite que EF Core pueda rastrear las entidades sin clave primaria
+            modelBuilder.Entity<DetalleRequerimiento>(entity =>
+            {
+                entity.HasKey(e => e.Solicitud);
+            });
+        }
+    }
+
+    /// <summary>
+    /// Crea un DbContext con base de datos en memoria para pruebas.
+    /// Usa un DbContext personalizado que configura una clave temporal para DetalleRequerimiento.
+    /// </summary>
+    private static ReportesDbContext CrearDbContextEnMemoria(string? nombreDb = null)
     {
         var options = new DbContextOptionsBuilder<ReportesDbContext>()
             .UseInMemoryDatabase(nombreDb ?? Guid.NewGuid().ToString())
             .Options;
-        return new ReportesDbContext(options);
+        return new ReportesDbContextParaPruebas(options);
     }
 
     /// <summary>
