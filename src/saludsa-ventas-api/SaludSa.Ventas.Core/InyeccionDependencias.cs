@@ -25,6 +25,8 @@ using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Proveedores.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Proveedores.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Core;
 
@@ -176,6 +178,8 @@ public static class InyeccionDependencias
         // Ficha Cliente Call Center: caso de uso que resuelve IdAffinity y ejecuta cadena de manejadores (manejadores registrados en Infra)
         services.AddScoped<IObtenerFichaClienteCallCenterCasoDeUso, ObtenerFichaClienteCallCenterCasoDeUso>();
 
+        // Casos de uso de Incentivos (orquestador resumen API + Motor de Reglas)
+        services.AddScoped<IObtenerResumenIncentivosOrquestadoCasoDeUso, ObtenerResumenIncentivosOrquestadoCasoDeUso>();
 
         // Registrar dependencias agrupadas para ConsultarProductosClienteCasoDeUso
         services.AddScoped<Certificado.Aplicacion.Dependencias.RepositoriosProductosCliente>(sp =>

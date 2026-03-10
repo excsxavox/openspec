@@ -21,6 +21,8 @@ using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Infraestructura.Adaptadores;
 using SaludSa.Ventas.Infraestructura.Clientes;
+using SaludSa.Ventas.Infraestructura.Incentivos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using Microsoft.EntityFrameworkCore;
@@ -419,6 +421,19 @@ public static class InyeccionDependencias
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
         services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
+
+        // Incentivos: parametrización y clientes HTTP (orquestador)
+        services.Configure<ResumenIncentivosFunctionOpciones>(
+            configuration.GetSection(ResumenIncentivosFunctionOpciones.Seccion));
+        services.Configure<CalcularIncentivoReglaClienteOpciones>(
+            configuration.GetSection(CalcularIncentivoReglaClienteOpciones.Seccion));
+        var timeoutResumen = configuration.GetValue<int>("Incentivos:ResumenFunction:TimeoutSeconds", 90);
+        services.AddHttpClient<IResumenIncentivosFunctionCliente, ResumenIncentivosFunctionCliente>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
+        });
+        services.AddHttpClient<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
+        services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
 
         // Registrar servicios de Digitalización
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();
