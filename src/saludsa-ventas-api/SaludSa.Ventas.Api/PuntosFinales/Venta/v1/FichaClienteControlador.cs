@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -375,7 +376,7 @@ public class FichaClienteControlador : ControllerBase
             var instalmentosCount = respuestaPagos.Pagos?.Installments?.Count ?? 0;
             var pagosJson = JsonSerializer.Serialize(respuestaPagos);
             if (pagosJson.Length > 2000)
-                pagosJson = pagosJson.Substring(0, 2000) + "...";
+                pagosJson = string.Concat(pagosJson.AsSpan(0, 2000), "...");
             Console.WriteLine($"[ficha/pagos] API ConsultarPagosInstalmentos (gRPC): PagosEsNull={pagosEsNull}, InstallmentsCount={instalmentosCount}");
             Console.WriteLine($"[ficha/pagos] RespuestaPagos (JSON): {pagosJson}");
 
@@ -384,7 +385,7 @@ public class FichaClienteControlador : ControllerBase
                 cancellationToken);
             var dependientesJson = JsonSerializer.Serialize(dependientesExternos);
             if (dependientesJson.Length > 2000)
-                dependientesJson = dependientesJson.Substring(0, 2000) + "...";
+                dependientesJson = string.Concat(dependientesJson.AsSpan(0, 2000), "...");
             Console.WriteLine($"[ficha/pagos] API Dependientes (HTTP): Count={dependientesExternos.Count}");
             Console.WriteLine($"[ficha/pagos] RespuestaDependientes (JSON): {dependientesJson}");
 
@@ -396,7 +397,7 @@ public class FichaClienteControlador : ControllerBase
                     Identification_type = d.Identification_type,
                     Names = d.Names,
                     Surnames = d.Surnames,
-                    Birthdate = DateTime.TryParse(d.Birthdate, out var birthdate) ? birthdate : null,
+                    Birthdate = DateTime.TryParse(d.Birthdate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var birthdate) ? birthdate : null,
                     Relationship = d.Relationship,
                     Gender = d.Gender,
                     Age = d.Age

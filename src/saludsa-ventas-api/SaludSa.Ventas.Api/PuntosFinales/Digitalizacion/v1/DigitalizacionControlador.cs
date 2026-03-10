@@ -29,6 +29,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 public class DigitalizacionControlador : VentasControladorBase
 {
     private const string ContentTypePdf = "application/pdf";
+    private const string ClaveLogIdVenta = "IdVenta";
     private readonly IConsultarDigitalizacionCasoDeUso _consultarDigitalizacionCasoDeUso;
     private readonly IObtenerNombreArchivoPorIdVentaCasoDeUso _obtenerNombreArchivoPorIdVentaCasoDeUso;
     private readonly IObtenerIdContratoAffinityPorIdVentaCasoDeUso _obtenerIdContratoAffinityPorIdVentaCasoDeUso;
@@ -271,7 +272,7 @@ public class DigitalizacionControlador : VentasControladorBase
             if (ex is UnauthorizedAccessException uex)
                 return ManejarErrorAutorizacion(uex, "consultar nombre de archivo");
             return ManejarErrorGeneral(ex, "consultar nombre de archivo de digitalización",
-                new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
+                new Dictionary<string, string> { { ClaveLogIdVenta, idVenta.ToString() } });
         }
     }
 
@@ -304,7 +305,7 @@ public class DigitalizacionControlador : VentasControladorBase
             return ManejarErrorGeneral(
                 ex,
                 "consultar IdContratoAffinity por venta",
-                new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
+                new Dictionary<string, string> { { ClaveLogIdVenta, idVenta.ToString() } });
         }
     }
 
@@ -350,7 +351,7 @@ public class DigitalizacionControlador : VentasControladorBase
             if (ex is UnauthorizedAccessException uex)
                 return ManejarErrorAutorizacion(uex, "consultar documentos");
             return ManejarErrorGeneral(ex, "consultar documentos de la venta",
-                new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
+                new Dictionary<string, string> { { ClaveLogIdVenta, idVenta.ToString() } });
         }
     }
 
@@ -443,7 +444,7 @@ public class DigitalizacionControlador : VentasControladorBase
             if (ex is UnauthorizedAccessException uex)
                 return ManejarErrorAutorizacion(uex, "crear documento");
             return ManejarErrorGeneral(ex, "crear documento",
-                new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
+                new Dictionary<string, string> { { ClaveLogIdVenta, idVenta.ToString() } });
         }
     }
 

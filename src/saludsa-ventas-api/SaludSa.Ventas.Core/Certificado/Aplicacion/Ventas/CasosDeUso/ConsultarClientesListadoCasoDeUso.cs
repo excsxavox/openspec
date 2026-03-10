@@ -24,6 +24,8 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     private static readonly TimeSpan TtlMapaCiudades = TimeSpan.FromMinutes(10);
     private const string RolSinRol = "Sin rol";
     private const string RolTitularContratante = "Titular, Contratante";
+    private const string RolTitular = "Titular";
+    private const string RolContratante = "Contratante";
 
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IVentaRepositorio _ventaRepositorio;
@@ -303,11 +305,11 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     /// <summary>
     /// Devuelve los roles a mostrar como filas separadas (una fila "Titular" y otra "Contratante" si aplica).
     /// </summary>
-    private static IReadOnlyList<string> ObtenerRolesParaFilasSeparadas(string rolCompleto)
+    private static string[] ObtenerRolesParaFilasSeparadas(string rolCompleto)
     {
         if (rolCompleto == RolTitularContratante)
         {
-            return new[] { "Titular", "Contratante" };
+            return new[] { RolTitular, RolContratante };
         }
 
         return new[] { rolCompleto };
@@ -349,7 +351,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         var iniciales = CalcularIniciales(interviniente);
 
         IReadOnlyList<TitularListadoDto>? titularesAsociados = null;
-        if (rolParaFila == "Contratante" && titularesPorContratante != null && titularesPorContratante.TryGetValue(cliente.IdClientes, out var titulares) && titulares != null && titulares.Count > 0)
+        if (rolParaFila == RolContratante && titularesPorContratante != null && titularesPorContratante.TryGetValue(cliente.IdClientes, out var titulares) && titulares != null && titulares.Count > 0)
         {
             titularesAsociados = titulares
                 .Select(t => new TitularListadoDto(
@@ -420,11 +422,11 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             }
             else if (esTitular)
             {
-                rol = "Titular";
+                rol = RolTitular;
             }
             else if (esContratante)
             {
-                rol = "Contratante";
+                rol = RolContratante;
             }
             else
             {
@@ -603,7 +605,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     /// </summary>
     private static bool EsRolContratante(string? rol)
     {
-        return rol == "Contratante" || rol == RolTitularContratante;
+        return rol == RolContratante || rol == RolTitularContratante;
     }
 
     private static string ObtenerTipoIdentificador(string idCatTipoIdentificacion)

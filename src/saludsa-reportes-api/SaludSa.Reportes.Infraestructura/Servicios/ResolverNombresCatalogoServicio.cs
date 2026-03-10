@@ -96,45 +96,50 @@ public class ResolverNombresCatalogoServicio : IResolverNombresCatalogoServicio
     private static string? BuscarValorPorId(IEnumerable<CatalogoDetalleDto> detalles, string idBuscado)
     {
         var detallesActivos = detalles.Where(d => d != null && d.Activo).ToList();
-        var idBuscadoTrim = idBuscado.Trim();
+        var idTrim = idBuscado.Trim();
 
-        // IdCatalogoDetalles (Guid) como string
-        var porGuid = detallesActivos.FirstOrDefault(d =>
+        return BuscarPorIdCatalogoDetalles(detallesActivos, idTrim)
+            ?? BuscarPorCodigo(detallesActivos, idTrim)
+            ?? BuscarPorCodigoAffinity(detallesActivos, idTrim)
+            ?? BuscarPorOrden(detallesActivos, idTrim);
+    }
+
+    private static string? ObtenerValorDisplay(CatalogoDetalleDto? detalle)
+    {
+        if (detalle == null)
+            return null;
+        return string.IsNullOrWhiteSpace(detalle.Valor) ? detalle.Codigo : detalle.Valor.Trim();
+    }
+
+    private static string? BuscarPorIdCatalogoDetalles(List<CatalogoDetalleDto> detallesActivos, string idTrim)
+    {
+        var detalle = detallesActivos.FirstOrDefault(d =>
             d.IdCatalogoDetalles != Guid.Empty &&
-            string.Equals(d.IdCatalogoDetalles.ToString(), idBuscadoTrim, StringComparison.OrdinalIgnoreCase));
-        if (porGuid != null)
-        {
-            return string.IsNullOrWhiteSpace(porGuid.Valor) ? porGuid.Codigo : porGuid.Valor.Trim();
-        }
+            string.Equals(d.IdCatalogoDetalles.ToString(), idTrim, StringComparison.OrdinalIgnoreCase));
+        return ObtenerValorDisplay(detalle);
+    }
 
-        // Codigo (ej: "1", "2", "10")
-        var porCodigo = detallesActivos.FirstOrDefault(d =>
+    private static string? BuscarPorCodigo(List<CatalogoDetalleDto> detallesActivos, string idTrim)
+    {
+        var detalle = detallesActivos.FirstOrDefault(d =>
             !string.IsNullOrWhiteSpace(d.Codigo) &&
-            string.Equals(d.Codigo.Trim(), idBuscadoTrim, StringComparison.OrdinalIgnoreCase));
-        if (porCodigo != null)
-        {
-            return string.IsNullOrWhiteSpace(porCodigo.Valor) ? porCodigo.Codigo : porCodigo.Valor.Trim();
-        }
+            string.Equals(d.Codigo.Trim(), idTrim, StringComparison.OrdinalIgnoreCase));
+        return ObtenerValorDisplay(detalle);
+    }
 
-        // CodigoAffinity (ej: códigos numéricos de Affinity)
-        var porCodigoAffinity = detallesActivos.FirstOrDefault(d =>
+    private static string? BuscarPorCodigoAffinity(List<CatalogoDetalleDto> detallesActivos, string idTrim)
+    {
+        var detalle = detallesActivos.FirstOrDefault(d =>
             !string.IsNullOrWhiteSpace(d.CodigoAffinity) &&
-            string.Equals(d.CodigoAffinity.Trim(), idBuscadoTrim, StringComparison.OrdinalIgnoreCase));
-        if (porCodigoAffinity != null)
-        {
-            return string.IsNullOrWhiteSpace(porCodigoAffinity.Valor) ? porCodigoAffinity.Codigo : porCodigoAffinity.Valor.Trim();
-        }
+            string.Equals(d.CodigoAffinity.Trim(), idTrim, StringComparison.OrdinalIgnoreCase));
+        return ObtenerValorDisplay(detalle);
+    }
 
-        // Orden (índice 1-based o 0-based según catálogo)
-        if (int.TryParse(idBuscadoTrim, out var orden) && orden >= 0)
-        {
-            var porOrden = detallesActivos.FirstOrDefault(d => d.Orden == orden);
-            if (porOrden != null)
-            {
-                return string.IsNullOrWhiteSpace(porOrden.Valor) ? porOrden.Codigo : porOrden.Valor.Trim();
-            }
-        }
-
-        return null;
+    private static string? BuscarPorOrden(List<CatalogoDetalleDto> detallesActivos, string idTrim)
+    {
+        if (!int.TryParse(idTrim, out var orden) || orden < 0)
+            return null;
+        var detalle = detallesActivos.FirstOrDefault(d => d.Orden == orden);
+        return ObtenerValorDisplay(detalle);
     }
 }
