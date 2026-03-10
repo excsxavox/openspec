@@ -18,12 +18,6 @@ namespace SaludSa.ConexionExterna.Api.Grpc;
 #pragma warning disable CS0436 // El tipo en conflicto se resuelve usando el generado localmente (comportamiento correcto)
 public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExterna.ConexionExternaGrpc.ConexionExternaGrpcBase
 {
-    private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
-    private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
-    private const string CLAVE_LOG_ID_COMPANIA = "IdCompania";
-    private const string CLAVE_LOG_IDENTIFICACION = "Identificacion";
-
-    private const string CLAVE_LOG_CLIENT_ID = "ClientId";
     private const string MENSAJE_CLIENT_ID_REQUERIDO = "El client_id es requerido";
 
     private readonly IObtenerDependientesAffinityCasoDeUso _obtenerDependientesCasoDeUso;
@@ -159,13 +153,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error en gRPC ObtenerDependientes",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_NUMERO_CERTIFICADO, request.NumeroCertificado }
-                });
+            _logger.Error("Error en gRPC ObtenerDependientes", ex);
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener dependientes: {ex.Message}"));
         }
     }
@@ -229,13 +217,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error en gRPC ObtenerPagosInstalmentos",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_CONTRATO, request.IdContrato }
-                });
+            _logger.Error("Error en gRPC ObtenerPagosInstalmentos", ex);
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener pagos: {ex.Message}"));
         }
     }
@@ -247,14 +229,6 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoRequest request,
         ServerCallContext context)
     {
-        _logger.Info(
-            "gRPC Handler: ObtenerProductosRequerimiento recibido",
-            new Dictionary<string, string>
-            {
-                { CLAVE_LOG_ID_COMPANIA, request.IdCompania },
-                { CLAVE_LOG_IDENTIFICACION, request.Identificacion }
-            });
-
         try
         {
             var resultadoUseCase = await _obtenerProductosRequerimientoCasoDeUso.EjecutarAsync(
@@ -264,14 +238,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error en gRPC ObtenerProductosRequerimiento",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_COMPANIA, request.IdCompania },
-                    { CLAVE_LOG_IDENTIFICACION, request.Identificacion }
-                });
+            _logger.Error("Error en gRPC ObtenerProductosRequerimiento", ex);
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener productos: {ex.Message}"));
         }
     }
@@ -352,14 +319,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error en gRPC GenerarRequerimiento",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_COMPANIA, request.CompanyId },
-                    { CLAVE_LOG_IDENTIFICACION, request.Identificacion }
-                });
+            _logger.Error("Error en gRPC GenerarRequerimiento", ex);
             throw new RpcException(new Status(StatusCode.Internal, $"Error al generar requerimiento: {ex.Message}"));
         }
     }
@@ -408,13 +368,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error en gRPC ObtenerCancelacionesCustomerSupport",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_CLIENT_ID, request.ClientId }
-                });
+            _logger.Error("Error en gRPC ObtenerCancelacionesCustomerSupport", ex);
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener cancelaciones: {ex.Message}"));
         }
     }
@@ -451,14 +405,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error en gRPC ObtenerServiciosAsistenciaPorClienteCompania",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "ClientIdentification", request.ClientIdentification },
-                    { "AssistanceCompanyId", request.AssistanceCompanyId }
-                });
+            _logger.Error("Error en gRPC ObtenerServiciosAsistenciaPorClienteCompania", ex);
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener servicios de asistencia: {ex.Message}"));
         }
     }
@@ -540,10 +487,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error en gRPC ObtenerComplaintCustomerSupport",
-                ex,
-                new Dictionary<string, string> { { "Id", request.Id } });
+            _logger.Error("Error en gRPC ObtenerComplaintCustomerSupport", ex);
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener complaint: {ex.Message}"));
         }
     }

@@ -35,10 +35,10 @@ public class ReporteSiniestrosMappingProfile : Profile
                 NumeroLiquidacion: src.NumeroLiquidacion,
                 FechaEntregaDocumentos: Formato.DateTimeToString(src.FechaEntregaDocumentos),
                 ValorSiniestro: src.ValorSiniestro,
-                ValorDeducible: src.Deducible,
+                ValorDeducible: default, // Se mapea con ForMember
                 ValorAPagar: src.ValorAPagar,
                 ValorPagado: src.ValorPagado,
-                ValorPendientePago: src.ValorPendienteDePago,
+                ValorPendientePago: default, // Se mapea con ForMember
                 EstadoSiniestro: src.EstadoSiniestro,
                 FechaUltimoPago: Formato.DateTimeToString(src.FechaUltimoPago),
                 NumDiasAseguradora: null, // Se mapea con ForMember
@@ -48,7 +48,9 @@ public class ReporteSiniestrosMappingProfile : Profile
                 FechaIngresoReclamo: Formato.DateTimeToString(src.FechaIngresoReclamo)
             ))
             .ForMember(dest => dest.Poliza, opt => opt.ConvertUsing(new PolizaConverter(), src => src.Poliza))
-            .ForMember(dest => dest.NumDiasAseguradora, opt => opt.ConvertUsing(new NumeroDiasAseguradoraConverter(), src => src.NumeroDiasAseguradora));
+            .ForMember(dest => dest.NumDiasAseguradora, opt => opt.ConvertUsing(new NumeroDiasAseguradoraConverter(), src => src.NumeroDiasAseguradora))
+            .ForMember(dest => dest.ValorDeducible, opt => opt.MapFrom(src => src.Deducible))
+            .ForMember(dest => dest.ValorPendientePago, opt => opt.MapFrom(src => src.ValorPendienteDePago));
     }
 
     /// <summary>

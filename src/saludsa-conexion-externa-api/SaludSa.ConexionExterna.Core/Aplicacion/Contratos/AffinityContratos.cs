@@ -94,53 +94,63 @@ public record DependientesAffinityRespuesta
 }
 
 /// <summary>
-/// DTO que representa un instalmento (cuota de pago) obtenido de Affinity API
+/// DTO que representa un instalmento (cuota de pago) obtenido de Affinity API.
+/// La API devuelve snake_case (payment_installment_id, date_to_pay, etc.).
 /// </summary>
 public record InstalmentoAffinityDto
 {
     /// <summary>
     /// ID del instalmento de pago
     /// </summary>
+    [JsonPropertyName("payment_installment_id")]
     public int PaymentInstallmentId { get; init; }
 
     /// <summary>
     /// ID del contrato
     /// </summary>
+    [JsonPropertyName("contract_id")]
     public int ContractId { get; init; }
 
     /// <summary>
     /// Número de la cuota de pago
     /// </summary>
+    [JsonPropertyName("payment_installment_number")]
     public int PaymentInstallmentNumber { get; init; }
 
     /// <summary>
     /// Fecha de vencimiento del pago (formato ISO 8601)
     /// </summary>
+    [JsonPropertyName("date_to_pay")]
     public string? DateToPay { get; init; }
 
     /// <summary>
     /// Fecha de creación (formato ISO 8601)
     /// </summary>
+    [JsonPropertyName("created_date")]
     public string? CreatedDate { get; init; }
 
     /// <summary>
     /// Fecha de pago (formato ISO 8601, puede ser null si no está pagado)
     /// </summary>
+    [JsonPropertyName("date_paid")]
     public string? DatePaid { get; init; }
 
     /// <summary>
     /// Monto de la cuota
     /// </summary>
+    [JsonPropertyName("installment_amount")]
     public decimal InstallmentAmount { get; init; }
 
     /// <summary>
     /// Nombre del estado del instalmento
     /// </summary>
+    [JsonPropertyName("installment_status_name")]
     public string InstallmentStatusName { get; init; } = string.Empty;
 }
 
 /// <summary>
-/// DTO que representa los datos de pagos e instalmentos obtenidos de Affinity API
+/// DTO que representa los datos de pagos e instalmentos obtenidos de Affinity API.
+/// La API devuelve "total", "Total_paid", "total_credit_note", "installments".
 /// </summary>
 public record PagosInstalmentosAffinityDto
 {
@@ -152,11 +162,13 @@ public record PagosInstalmentosAffinityDto
     /// <summary>
     /// Total pagado
     /// </summary>
+    [JsonPropertyName("Total_paid")]
     public decimal TotalPaid { get; init; }
 
     /// <summary>
     /// Total de notas de crédito
     /// </summary>
+    [JsonPropertyName("total_credit_note")]
     public decimal TotalCreditNote { get; init; }
 
     /// <summary>

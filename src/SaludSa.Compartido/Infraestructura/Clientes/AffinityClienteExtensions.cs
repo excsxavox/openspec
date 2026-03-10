@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
 
 namespace SaludSa.Compartido.Infraestructura.Clientes;
@@ -30,7 +31,8 @@ public static class AffinityClienteExtensions
         {
             return new ConfigureAffinityClienteOptions(
                 sp.GetRequiredService<IServicioKeyVault>(),
-                configuration);
+                configuration,
+                sp.GetRequiredService<ILoggerPort>());
         });
 
         // Registrar opciones
@@ -47,48 +49,57 @@ internal class ConfigureAffinityClienteOptions : IConfigureOptions<AffinityClien
 {
     private readonly IServicioKeyVault _keyVault;
     private readonly IConfiguration _configuration;
+    private readonly ILoggerPort _loggerEventGrid;
 
-    public ConfigureAffinityClienteOptions(IServicioKeyVault keyVault, IConfiguration configuration)
+    /// <summary>
+    /// Inicializa el configurador de opciones de Affinity.
+    /// </summary>
+    /// <param name="keyVault">Servicio de Key Vault para obtener secretos.</param>
+    /// <param name="configuration">Configuración de la aplicación.</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones.</param>
+    public ConfigureAffinityClienteOptions(
+        IServicioKeyVault keyVault,
+        IConfiguration configuration,
+        ILoggerPort loggerEventGrid)
     {
         _keyVault = keyVault ?? throw new ArgumentNullException(nameof(keyVault));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public void Configure(AffinityClienteOptions options)
     {
         // Leer los nombres de los secretos desde la configuración
-        // Por defecto usa los nombres estándar si no están configurados
         var usernameSecretName = _configuration["KeyVault:AffinityUsernameSecret"] ?? "Affinity--Username";
         var passwordSecretName = _configuration["KeyVault:AffinityPasswordSecret"] ?? "Affinity--Password";
         var baseUrlSecretName = _configuration["KeyVault:AffinityBaseUrlSecret"] ?? "Affinity--BaseUrl";
 
-        // Leer secretos directamente del Key Vault
-        var usernameSecret = _keyVault.ObtenerSecretoAsync(usernameSecretName)
-            .GetAwaiter().GetResult();
-        var passwordSecret = _keyVault.ObtenerSecretoAsync(passwordSecretName)
-            .GetAwaiter().GetResult();
-        
-        // BaseUrl puede venir del Key Vault o de la configuración directa
-        string? baseUrlSecret = null;
-        try
-        {
-            baseUrlSecret = _keyVault.ObtenerSecretoAsync(baseUrlSecretName)
-                .GetAwaiter().GetResult();
-        }
-        catch
-        {
-            // Si falla, intentar leerlo de la configuración directa
-            baseUrlSecret = _configuration["Affinity:BaseUrl"];
-        }
-        
-        // Si BaseUrl no viene del Key Vault, intentar leerlo de la configuración directa
+        // Intentar Key Vault; si falla (ej. desarrollo local sin Key Vault), usar configuración directa
+        string? usernameSecret = ObtenerSecretoOConfig(usernameSecretName, "Affinity:Username");
+        string? passwordSecret = ObtenerSecretoOConfig(passwordSecretName, "Affinity:Password");
+        string? baseUrlSecret = ObtenerSecretoOConfig(baseUrlSecretName, "Affinity:BaseUrl");
+
         if (string.IsNullOrEmpty(baseUrlSecret))
         {
             baseUrlSecret = _configuration["Affinity:BaseUrl"];
         }
-        
+
         options.Username = usernameSecret ?? string.Empty;
         options.Password = passwordSecret ?? string.Empty;
+        // BaseUrl debe incluir /api (ej: https://host:7007/api). Las rutas no incluyen "api/" (ej: user/authenticate, sales/..., CustomerSupport/...).
         options.BaseUrl = baseUrlSecret ?? string.Empty;
+    }
+
+    private string? ObtenerSecretoOConfig(string nombreSecreto, string claveConfig)
+    {
+        try
+        {
+            return _keyVault.ObtenerSecretoAsync(nombreSecreto).GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Key Vault no disponible al obtener secreto de Affinity; usando configuración directa", ex);
+            return _configuration[claveConfig];
+        }
     }
 }

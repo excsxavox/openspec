@@ -690,7 +690,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     }
 
     /// <summary>
-    /// Verifica que el rol Titular tenga prioridad sobre Contratante cuando el cliente tiene ambos roles
+    /// Verifica que cuando el cliente tiene ambos roles (Titular y Contratante) se retornen dos filas, una por rol.
     /// </summary>
     [Fact]
     public async Task EjecutarAsync_ConVentaComoTitularYContratante_DeberiaRetornarRolTitular()
@@ -717,8 +717,9 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
-        Assert.Single(resultado.Clientes);
-        Assert.Equal("Titular", resultado.Clientes[0].Rol);
+        Assert.Equal(2, resultado.Clientes.Count);
+        Assert.Contains(resultado.Clientes, c => c.Rol == "Titular");
+        Assert.Contains(resultado.Clientes, c => c.Rol == "Contratante");
     }
 
     /// <summary>

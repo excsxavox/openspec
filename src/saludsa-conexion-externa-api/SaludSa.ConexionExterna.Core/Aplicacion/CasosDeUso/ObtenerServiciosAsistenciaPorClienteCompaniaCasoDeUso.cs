@@ -13,7 +13,7 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 public class ObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso : IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso
 {
     /// <summary>Ruta y query de getAssistanceServicesByClientCompany (se concatena a la BaseUrl de CustomerSupport).</summary>
-    private const string RutaGetAssistanceServices = "api/CustomerSupport/getAssistanceServicesByClientCompany";
+    private const string RutaGetAssistanceServices = "CustomerSupport/getAssistanceServicesByClientCompany";
 
     private static readonly IReadOnlyDictionary<string, string> EncabezadoAcceptTextPlain = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {

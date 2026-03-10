@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 using Xunit;
 
 namespace SaludSa.Ventas.Api.PruebasUnitarias.PuntosFinales.Venta.v1;
@@ -30,6 +33,8 @@ public class FichaClienteControladorPruebasUnitarias
     private readonly Mock<IServicioIncidentesCustomerSupport> _mockIncidentes;
     private readonly Mock<IServicioControlCalidadCustomerSupport> _mockControlCalidad;
     private readonly Mock<IServicioCitasCustomerSupport> _mockCitas;
+    private readonly Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso> _mockObtenerIdContratoAffinity;
+    private readonly Mock<IServicioDependientes> _mockServicioDependientes;
     private readonly FichaClienteControlador _controlador;
 
     public FichaClienteControladorPruebasUnitarias()
@@ -60,10 +65,15 @@ public class FichaClienteControladorPruebasUnitarias
         _mockServiciosCustomerSupport.Setup(x => x.ControlCalidad).Returns(_mockControlCalidad.Object);
         _mockServiciosCustomerSupport.Setup(x => x.Citas).Returns(_mockCitas.Object);
 
+        _mockObtenerIdContratoAffinity = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
+        _mockServicioDependientes = new Mock<IServicioDependientes>();
+
         _controlador = new FichaClienteControlador(
             _mockLogger.Object,
             _mockCasosDeUso.Object,
-            _mockServiciosCustomerSupport.Object)
+            _mockServiciosCustomerSupport.Object,
+            _mockObtenerIdContratoAffinity.Object,
+            _mockServicioDependientes.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -77,11 +87,15 @@ public class FichaClienteControladorPruebasUnitarias
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
+        var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
+        var mockServicioDep = new Mock<IServicioDependientes>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 null!,
                 _mockCasosDeUso.Object,
-                _mockServiciosCustomerSupport.Object));
+                _mockServiciosCustomerSupport.Object,
+                mockObtenerIdContrato.Object,
+                mockServicioDep.Object));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
@@ -89,11 +103,15 @@ public class FichaClienteControladorPruebasUnitarias
     [Fact]
     public void Constructor_ConCasosDeUsoNull_DeberiaLanzarArgumentNullException()
     {
+        var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
+        var mockServicioDep = new Mock<IServicioDependientes>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 _mockLogger.Object,
                 null!,
-                _mockServiciosCustomerSupport.Object));
+                _mockServiciosCustomerSupport.Object,
+                mockObtenerIdContrato.Object,
+                mockServicioDep.Object));
 
         Assert.Equal("casosDeUso", ex.ParamName);
     }
@@ -101,11 +119,15 @@ public class FichaClienteControladorPruebasUnitarias
     [Fact]
     public void Constructor_ConServiciosCustomerSupportNull_DeberiaLanzarArgumentNullException()
     {
+        var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
+        var mockServicioDep = new Mock<IServicioDependientes>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 _mockLogger.Object,
                 _mockCasosDeUso.Object,
-                null!));
+                null!,
+                mockObtenerIdContrato.Object,
+                mockServicioDep.Object));
 
         Assert.Equal("serviciosCustomerSupport", ex.ParamName);
     }
@@ -256,11 +278,10 @@ public class FichaClienteControladorPruebasUnitarias
     #region ObtenerInfoCliente
 
     [Fact]
-    public async Task ObtenerInfoCliente_SinNumeroIdentificacionNiIdCliente_DeberiaRetornarBadRequest()
+    public async Task ObtenerInfoCliente_SinNumeroIdentificacion_DeberiaRetornarBadRequest()
     {
         var resultado = await _controlador.ObtenerInfoCliente(
             numeroIdentificacion: null,
-            idCliente: null,
             incluirOpcionesSelects: true,
             idSponsor: null,
             idVenta: null,
@@ -270,18 +291,23 @@ public class FichaClienteControladorPruebasUnitarias
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.NotNull(badRequest.Value);
         _mockConsultarInfoCliente.Verify(
-            x => x.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()),
+            x => x.EjecutarPorCedulaAsync(It.IsAny<string>(), It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
     [Fact]
-    public async Task ObtenerInfoCliente_ConIdCliente_DeberiaRetornarOk()
+    public async Task ObtenerInfoCliente_ConNumeroIdentificacionYIdSponsor_DeberiaRetornarOkConLista()
     {
+        const string cedula = "1802956159";
         var idCliente = Guid.NewGuid();
-        var respuesta = new ConsultarInfoClienteResponse();
+        var idSponsor = Guid.NewGuid();
+        var items = new List<ConsultarInfoClientePorCedulaItem>
+        {
+            new ConsultarInfoClientePorCedulaItem(idCliente, new ConsultarInfoClienteResponse())
+        };
         _mockConsultarInfoCliente
-            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(respuesta);
+            .Setup(x => x.EjecutarPorCedulaAsync(It.IsAny<string>(), It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(items);
         _mockConsultarProductosCliente
             .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarProductosClienteRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ConsultarProductosClienteResponse());
@@ -293,10 +319,8 @@ public class FichaClienteControladorPruebasUnitarias
             .Setup(x => x.EjecutarAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .Returns(Task.FromResult(tuplaFichaVacia));
 
-        var idSponsor = Guid.NewGuid();
         var resultado = await _controlador.ObtenerInfoCliente(
-            numeroIdentificacion: null,
-            idCliente,
+            cedula,
             incluirOpcionesSelects: true,
             idSponsor,
             idVenta: null,
@@ -306,8 +330,7 @@ public class FichaClienteControladorPruebasUnitarias
         var ok = Assert.IsType<OkObjectResult>(resultado);
         Assert.NotNull(ok.Value);
         _mockConsultarInfoCliente.Verify(
-            x => x.EjecutarAsync(It.Is<ConsultarInfoClienteRequest>(r => r.IdCliente == idCliente),
-                It.IsAny<CancellationToken>()),
+            x => x.EjecutarPorCedulaAsync(cedula, It.Is<ConsultarInfoClienteRequest>(r => r.NumeroIdentificacion == cedula), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -522,51 +545,67 @@ public class FichaClienteControladorPruebasUnitarias
 
     #endregion
 
-    #region ObtenerInfoCliente - casos adicionales
+    #region ObtenerPagosInstalmentosPorIdVenta
 
+    /// <summary>
+    /// Verifica que el endpoint ficha/pagos/{idVenta} no expone Identification en los dependientes (privacidad).
+    /// </summary>
     [Fact]
-    public async Task ObtenerInfoCliente_ConNumeroIdentificacion_DeberiaRetornarOk()
+    public async Task ObtenerPagosInstalmentosPorIdVenta_Exitoso_NoDeberiaExponerIdentificationEnDependientes()
     {
-        var numeroIdentificacion = "1234567890";
-        var idSponsor = Guid.NewGuid();
-        var respuesta = new ConsultarInfoClienteResponse();
-        _mockConsultarInfoCliente
-            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(respuesta);
-        _mockConsultarProductosCliente
-            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarProductosClienteRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ConsultarProductosClienteResponse());
-        _mockConsultarDatosClientePorSponsor
-            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ConsultarDatosClientePorSponsorResponse());
+        var idVenta = Guid.NewGuid();
+        const long idContratoAffinity = 1000L;
 
-        var resultado = await _controlador.ObtenerInfoCliente(
-            numeroIdentificacion,
-            idCliente: null,
-            incluirOpcionesSelects: true,
-            idSponsor,
-            idVenta: null,
-            rol: null,
-            CancellationToken.None);
+        _mockObtenerIdContratoAffinity
+            .Setup(x => x.EjecutarAsync(idVenta, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ObtenerIdContratoAffinityPorIdVentaResponse(idContratoAffinity));
+
+        _mockConsultarPagosInstalmentos
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarPagosInstalmentosRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConsultarPagosInstalmentosResponse(null));
+
+        var dependientesExternos = new List<DependienteExternoDto>
+        {
+            new()
+            {
+                Dependent_id = 1,
+                Identification = "1234567890",
+                Identification_type = "C",
+                Names = "Nombre",
+                Surnames = "Apellido",
+                Birthdate = "1990-01-15",
+                Relationship = "Hijo",
+                Gender = "M",
+                Age = 30
+            }
+        };
+        _mockServicioDependientes
+            .Setup(x => x.ObtenerDependientesAsync(idContratoAffinity.ToString(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dependientesExternos);
+
+        var resultado = await _controlador.ObtenerPagosInstalmentosPorIdVenta(idVenta, CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
-        Assert.NotNull(ok.Value);
-        _mockConsultarInfoCliente.Verify(
-            x => x.EjecutarAsync(It.Is<ConsultarInfoClienteRequest>(r => r.NumeroIdentificacion == numeroIdentificacion),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        var respuestaApi = Assert.IsType<RespuestaApi<FichaPagosPorVentaResponse>>(ok.Value);
+        Assert.NotNull(respuestaApi.Data);
+        Assert.NotNull(respuestaApi.Data.Dependientes);
+        var dependiente = Assert.Single(respuestaApi.Data.Dependientes);
+        Assert.Equal(string.Empty, dependiente.Identification);
     }
+
+    #endregion
+
+    #region ObtenerInfoCliente - casos adicionales
 
     [Fact]
     public async Task ObtenerInfoCliente_ConExcepcion_DeberiaRetornarError500()
     {
         _mockConsultarInfoCliente
-            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
+            .Setup(x => x.EjecutarPorCedulaAsync(It.IsAny<string>(), It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error de prueba"));
 
         var resultado = await _controlador.ObtenerInfoCliente(
             "1234567890",
-            idCliente: null,
             incluirOpcionesSelects: true,
             idSponsor: Guid.NewGuid(),
             idVenta: null,

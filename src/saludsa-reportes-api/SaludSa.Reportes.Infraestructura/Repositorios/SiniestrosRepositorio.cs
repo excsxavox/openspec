@@ -373,6 +373,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         return query.Where(ds => ds.EstadoSiniestro != null && valoresTrim.Any(estado => ds.EstadoSiniestro.Contains(estado)));
     }
 
+
     private static List<int> ParsearIdsInt(List<string> valores)
     {
         var lista = new List<int>();

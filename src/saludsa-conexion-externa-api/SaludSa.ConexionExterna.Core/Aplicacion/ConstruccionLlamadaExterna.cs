@@ -31,7 +31,7 @@ public static class ConstruccionLlamadaExterna
     /// Crea una solicitud GET para llamada externa con autorización Bearer.
     /// </summary>
     /// <param name="baseUrlNormalizada">URL base ya normalizada (usar <see cref="NormalizarBaseUrl"/>).</param>
-    /// <param name="rutaYQuery">Ruta y opcionalmente query (ej: "api/dependents/123" o "api/digitalization/getFileName?contract_id=456").</param>
+    /// <param name="rutaYQuery">Ruta y opcionalmente query (ej: "dependents/123" o "digitalization/getFileName?contract_id=456"). BaseUrl debe incluir /api.</param>
     /// <param name="tokenBearer">Token Bearer para el encabezado Authorization.</param>
     /// <param name="encabezadosAdicionales">Encabezados opcionales (ej: accept: text/plain).</param>
     /// <param name="timeoutSegundos">Timeout en segundos. Por defecto 30.</param>
@@ -70,7 +70,7 @@ public static class ConstruccionLlamadaExterna
     /// Crea una solicitud GET sin autorización (solo encabezados opcionales, ej: accept: text/plain).
     /// </summary>
     /// <param name="baseUrlNormalizada">URL base ya normalizada (usar <see cref="NormalizarBaseUrl"/>).</param>
-    /// <param name="rutaYQuery">Ruta y query (ej: "api/CustomerSupport/getAssistanceServicesByClientCompany?clientIdentification=4&amp;assistanceCompanyId=4").</param>
+    /// <param name="rutaYQuery">Ruta y query (ej: "CustomerSupport/getAssistanceServicesByClientCompany?clientIdentification=4&amp;assistanceCompanyId=4"). BaseUrl debe incluir /api.</param>
     /// <param name="encabezados">Encabezados opcionales (ej: accept: text/plain).</param>
     /// <param name="timeoutSegundos">Timeout en segundos. Por defecto 30.</param>
     /// <returns>Solicitud lista para enviar con <see cref="IClienteHttpExterno"/>.</returns>

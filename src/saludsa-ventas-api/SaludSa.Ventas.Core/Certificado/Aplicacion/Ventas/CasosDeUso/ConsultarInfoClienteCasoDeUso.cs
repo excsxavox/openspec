@@ -21,6 +21,12 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
 {
     private const string KeyMensaje = "Mensaje";
 
+    private static class ClavesLogging
+    {
+        public const string NumeroIdentificacion = "NumeroIdentificacion";
+        public const string IdCliente = "IdCliente";
+    }
+
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
@@ -175,12 +181,92 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", request.NumeroIdentificacion ?? "null" },
-                    { "IdCliente", request.IdCliente?.ToString() ?? "null" },
+                    { ClavesLogging.NumeroIdentificacion, request.NumeroIdentificacion ?? "null" },
+                    { ClavesLogging.IdCliente, request.IdCliente?.ToString() ?? "null" },
                     { KeyMensaje, ex.Message }
                 });
             throw;
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<List<ConsultarInfoClientePorCedulaItem>> EjecutarPorCedulaAsync(
+        string numeroIdentificacion,
+        ConsultarInfoClienteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var cedula = numeroIdentificacion?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(cedula))
+        {
+            return new List<ConsultarInfoClientePorCedulaItem>();
+        }
+
+        try
+        {
+            var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
+                new ConsultarIntervinientesFiltros(NumeroIdentificacion: cedula),
+                cancellationToken);
+
+            var catalogos = await CargarCatalogosParaInfoAsync(cancellationToken);
+            var resultados = new List<ConsultarInfoClientePorCedulaItem>();
+
+            foreach (var interviniente in intervinientes)
+            {
+                var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(interviniente.IdIntervinientes, cancellationToken);
+                if (cliente == null || !cliente.Activo)
+                {
+                    continue;
+                }
+
+                var contactos = await ObtenerContactosAsync(cliente.IdClientes, cancellationToken);
+                var direcciones = await ObtenerDireccionesAsync(cliente.IdClientes, cancellationToken);
+                var infoCliente = InfoClienteDominioHelper.ConstruirInfoClienteDominio(interviniente, cliente, contactos, direcciones);
+
+                var respuesta = await ConstruirRespuestaDesdeInfoClienteAsync(infoCliente, request, catalogos, cancellationToken);
+                resultados.Add(new ConsultarInfoClientePorCedulaItem(cliente.IdClientes, respuesta));
+            }
+
+            return resultados;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar información del cliente por cédula",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClavesLogging.NumeroIdentificacion, numeroIdentificacion ?? string.Empty },
+                    { KeyMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Construye la respuesta de info cliente a partir del dominio ya cargado (evita duplicar lógica de EjecutarAsync).
+    /// </summary>
+    private async Task<ConsultarInfoClienteResponse> ConstruirRespuestaDesdeInfoClienteAsync(
+        InfoClienteDominio infoCliente,
+        ConsultarInfoClienteRequest request,
+        InfoClienteCatalogosHelper.CatalogosParaInfo catalogos,
+        CancellationToken cancellationToken)
+    {
+        var datosGenerales = InfoClienteMapeoHelper.MapearDatosGeneralesDesdeMapas(infoCliente, catalogos);
+        var opcionesSelects = request.IncluirOpcionesSelects
+            ? InfoClienteMapeoHelper.ConstruirOpcionesSelectsDesdeCatalogos(catalogos)
+            : null;
+        var datosContacto = await ObtenerDatosContactoAsync(infoCliente, request.IdVenta, request.Rol, catalogos.MapaTiposContacto, cancellationToken);
+
+        return new ConsultarInfoClienteResponse
+        {
+            DatosGenerales = datosGenerales,
+            DatosContacto = datosContacto,
+            DireccionDomicilio = InfoClienteMapeoHelper.MapearDireccionADto(infoCliente.DireccionDomicilio),
+            DireccionLaboral = InfoClienteMapeoHelper.MapearDireccionADto(infoCliente.DireccionLaboral),
+            DatosPorSponsor = new List<ClientePorSponsorDto>(),
+            Sponsors = new List<SponsorConPlanesDto>(),
+            OpcionesSelects = opcionesSelects
+        };
     }
 
     /// <summary>
@@ -213,8 +299,8 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
-                    { "IdCliente", idCliente?.ToString() ?? "null" },
+                    { ClavesLogging.NumeroIdentificacion, numeroIdentificacion ?? "null" },
+                    { ClavesLogging.IdCliente, idCliente?.ToString() ?? "null" },
                     { KeyMensaje, ex.Message }
                 });
             throw;
@@ -430,7 +516,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 "Error al obtener datos por sponsor",
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion },
+                    { ClavesLogging.NumeroIdentificacion, numeroIdentificacion },
                     { KeyMensaje, ex.Message }
                 });
             return new List<ClientePorSponsorDto>();
