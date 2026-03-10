@@ -1,4 +1,5 @@
 using Moq;
+using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Repositorios;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
