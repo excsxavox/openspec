@@ -84,14 +84,14 @@ public class ReportesMappingProfilesPruebasUnitarias
 
     #region ReporteSiniestrosMappingProfile
 
-    [Fact(Skip = "ReporteSiniestrosMappingProfile tiene miembros no mapeados (ValorDeducible, ValorPendientePago) y conversor sin source para NumDiasAseguradora; corregir en el perfil y quitar Skip.")]
+    [Fact]
     public void ReporteSiniestrosMappingProfile_Configuracion_DeberiaSerValida()
     {
         var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteSiniestrosMappingProfile>());
         config.AssertConfigurationIsValid();
     }
 
-    [Fact(Skip = "ReporteSiniestrosMappingProfile tiene miembros no mapeados (ValorDeducible, ValorPendientePago) y conversor sin source para NumDiasAseguradora; corregir en el perfil y quitar Skip.")]
+    [Fact]
     public void ReporteSiniestrosMappingProfile_DetalleSiniestroAMapeo_DeberiaMapearPropiedadesClave()
     {
         var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteSiniestrosMappingProfile>());
