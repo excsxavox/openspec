@@ -73,8 +73,8 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
 
         if (venta != null)
         {
-            productoEspecificaciones = await ConstruirProductoEspecificacionesAsync(venta, producto, contratante, cancellationToken);
-            bienAsegurado = await ConstruirBienAseguradoAsync(venta, contratante, cancellationToken);
+            productoEspecificaciones = await ConstruirProductoEspecificacionesAsync(venta, producto, cancellationToken);
+            bienAsegurado = await ConstruirBienAseguradoAsync(venta, cancellationToken);
         }
         else if (producto != null)
         {
@@ -123,7 +123,6 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
     private async Task<ProductoEspecificacionesDto?> ConstruirProductoEspecificacionesAsync(
         Venta venta,
         InformacionProductoDto? producto,
-        InformacionContratanteDto? contratante,
         CancellationToken cancellationToken)
     {
         var (_, _, tipoEstructura) = await _obtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, cancellationToken);
@@ -175,7 +174,6 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
 
     private async Task<BienAseguradoDto?> ConstruirBienAseguradoAsync(
         Venta venta,
-        InformacionContratanteDto? contratante,
         CancellationToken cancellationToken)
     {
         var inmueble = await _inmuebleRepositorio.ObtenerPorIdVentasAsync(venta.IdVentas, cancellationToken);

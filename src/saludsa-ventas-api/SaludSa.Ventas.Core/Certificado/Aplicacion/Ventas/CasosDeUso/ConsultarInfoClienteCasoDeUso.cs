@@ -145,7 +145,6 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
 
             var catalogos = await CargarCatalogosParaInfoAsync(cancellationToken);
 
-            // Los sponsors y datos por sponsor no se obtienen ni rellenan en este endpoint;
             // el front debe usar GET .../ficha-cliente/sponsors y GET .../ficha-cliente/datos-por-sponsor por separado.
 
             // Mapear datos generales y opciones desde mapas en memoria (sin nuevas llamadas a catálogos)

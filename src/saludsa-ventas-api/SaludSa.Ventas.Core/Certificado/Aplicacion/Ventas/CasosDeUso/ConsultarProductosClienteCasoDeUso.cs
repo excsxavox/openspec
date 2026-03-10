@@ -125,148 +125,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     return CrearCopiaRespuesta(respuestaCache);
                 }
 
-                var sw = Stopwatch.StartNew();
-
-                // Obtener productos desde los repositorios (ventas del cliente, luego se filtran solo COMPLETADO en memoria)
-                var productosDominio = await ObtenerProductosAsync(
-                    request.NumeroIdentificacion,
-                    request.IdCliente,
-                    request.SoloActivos,
-                    cancellationToken);
-
-                _loggerEventGrid.Info(
-                    "ProductosCliente [tiempo] ObtenerProductosAsync",
-                    new Dictionary<string, string> { { "ms", sw.ElapsedMilliseconds.ToString() } });
-
-                var listaProductos = productosDominio.ToList();
-
-                // Catálogos de planes y dependientes en paralelo para reducir tiempo total
-                var tCatalogos = sw.ElapsedMilliseconds;
-                var tareaCatalogos = ObtenerCatalogosPlanesPorCompaniaAsync(listaProductos, cancellationToken);
-                var certificadosDistintos = listaProductos
-                    .Where(p => !string.IsNullOrWhiteSpace(p.NumeroCertificado))
-                    .Select(p => p.NumeroCertificado!.Trim())
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-                var idsContratoDistintos = listaProductos
-                    .Where(p => p.IdContratoAffinity.HasValue && p.IdContratoAffinity.Value > 0)
-                    .Select(p => p.IdContratoAffinity!.Value)
-                    .Distinct()
-                    .ToList();
-                var tareaDependientesCert = CargarDependientesPorCertificadoAsync(certificadosDistintos, cancellationToken);
-                var tareaDependientesContrato = CargarDependientesPorContratoAsync(idsContratoDistintos, cancellationToken);
-
-                await Task.WhenAll(tareaCatalogos, tareaDependientesCert, tareaDependientesContrato);
-
-                _loggerEventGrid.Info(
-                    "ProductosCliente [tiempo] CatalogosYDependientes",
-                    new Dictionary<string, string> { { "ms", (sw.ElapsedMilliseconds - tCatalogos).ToString() } });
-
-                var catalogosPorCompania = await tareaCatalogos;
-                var dependientesPorCertificado = await tareaDependientesCert;
-                var dependientesPorContrato = await tareaDependientesContrato;
-
-                // Obtener nombres de sponsors (compañías) para agrupar productos en la UI
-                var idsCompaniaDistintos = listaProductos.Select(p => p.IdCompania).Distinct().ToList();
-                var tareasNombresSponsor = idsCompaniaDistintos.Select(async idCompania =>
-                {
-                    var resultado = await _servicioCompania.ObtenerNombreCompaniaAsync(idCompania, cancellationToken);
-                    var nombre = resultado.EsExitoso && !string.IsNullOrWhiteSpace(resultado.Valor)
-                        ? resultado.Valor!.Trim()
-                        : $"Sponsor {idCompania.ToString().Substring(0, 8)}";
-                    return (idCompania, nombre);
-                });
-                var nombresPorCompania = (await Task.WhenAll(tareasNombresSponsor))
-                    .ToDictionary(x => x.idCompania, x => x.nombre);
-
-                // Transformar a DTOs de aplicación
-                var tMapeo = sw.ElapsedMilliseconds;
-                var productosDto = new List<ProductoClienteDto>();
-
-                foreach (var producto in listaProductos)
-                {
-                    var planesDict = catalogosPorCompania.GetValueOrDefault(producto.IdCompania)
-                        ?? new Dictionary<int, PlanCompletoInfo>();
-                    var nombrePlan = MappingHelper.ObtenerNombrePlan(producto.IdPlan, planesDict)
-                        ?? $"Plan {producto.IdPlan}";
-
-                    var rol = DeterminarRol(producto);
-
-                    var fechaCoberturaDesde = FormatearFecha(producto.FechaVenta ?? producto.FechaCreacion);
-                    var fechaCoberturaHasta = producto.CoberturaHasta.HasValue
-                        ? FormatearFecha(producto.CoberturaHasta)
-                        : CalcularFechaCoberturaHasta(
-                            producto.FechaCreacion,
-                            producto.IdCatPeriodicidadPago);
-
-                    var dependientes = ObtenerDependientesParaProducto(
-                        producto,
-                        dependientesPorCertificado,
-                        dependientesPorContrato);
-
-                    var nombreSponsor = nombresPorCompania.GetValueOrDefault(producto.IdCompania)
-                        ?? $"Sponsor {producto.IdCompania.ToString().Substring(0, 8)}";
-
-                    // Respuesta reducida: solo datos de la ficha (id venta, nombre, rol, poliza, certificado, fechas, tarifa, dependientes). Pagos se consultan por separado vía ficha-cliente/pagos.
-                    // Cuando IdContratoAffinity es null se envía "" y IdPoliza "" para que el front muestre "No registrado".
-                    var productoDto = new ProductoClienteDto
-                    {
-                        Id = producto.IdVenta.ToString(),
-                        Nombre = nombrePlan,
-                        IdPoliza = producto.IdContratoAffinity.HasValue ? producto.IdContratoAffinity.Value.ToString() : string.Empty,
-                        Certificado = producto.NumeroCertificado ?? string.Empty,
-                        IdContratoAffinity = producto.IdContratoAffinity.HasValue ? producto.IdContratoAffinity.Value.ToString() : string.Empty,
-                        Tarifa = FormatearTarifa(producto.Monto),
-                        FechaCoberturaDesde = fechaCoberturaDesde,
-                        FechaCoberturaHasta = fechaCoberturaHasta,
-                        FechaVenta = FormatearFecha(producto.FechaVenta ?? producto.FechaCreacion),
-                        Activo = producto.Activo,
-                        Estado = ObtenerEstadoTexto(producto.IdCatEstado, producto.EstadoAffinity, producto.Activo),
-                        Rol = rol,
-                        Dependientes = dependientes,
-                        Pagos = null,
-                        EstadoAffinity = producto.EstadoAffinity,
-                        IdSponsor = producto.IdCompania.ToString(),
-                        NombreSponsor = nombreSponsor
-                    };
-
-                    productosDto.Add(productoDto);
-                }
-
-                _loggerEventGrid.Info(
-                    "ProductosCliente [tiempo] MapeoDTOs",
-                    new Dictionary<string, string> { { "ms", (sw.ElapsedMilliseconds - tMapeo).ToString() } });
-
-                var respuesta = new ConsultarProductosClienteResponse
-                {
-                    Productos = productosDto,
-                    TotalRegistros = productosDto.Count
-                };
-
-                _loggerEventGrid.Info(
-                    "ProductosCliente [tiempo] Total",
-                    new Dictionary<string, string> { { "ms", sw.ElapsedMilliseconds.ToString() } });
-
-                // Guardar en cache con tiempo de expiración
-                var opcionesCache = new MemoryCacheEntryOptions
-                {
-                    AbsoluteExpirationRelativeToNow = TiempoExpiracionProductos,
-                    SlidingExpiration = TimeSpan.FromMinutes(2), // Renovar si se accede dentro de 2 minutos
-                    Priority = CacheItemPriority.Normal
-                };
-
-                _cache.Set(claveCache, respuesta, opcionesCache);
-
-                _loggerEventGrid.Info(
-                    "Productos guardados en cache",
-                    new Dictionary<string, string>
-                    {
-                        { ClaveLogClaveCache, claveCache },
-                        { "TotalProductos", respuesta.TotalRegistros.ToString() },
-                        { "TiempoExpiracion", TiempoExpiracionProductos.ToString() }
-                    });
-
-                return respuesta;
+                return await CalcularProductosYGuardarEnCacheAsync(claveCache, request, cancellationToken);
             }
             finally
             {
@@ -279,6 +138,158 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             _loggerEventGrid.Error("Error al consultar productos del cliente", ex);
             throw new ErrorOperacionException("Error al consultar productos del cliente", ex);
         }
+    }
+
+    /// <summary>
+    /// Calcula los productos del cliente desde repositorios, mapea a DTOs y guarda el resultado en cache.
+    /// </summary>
+    private async Task<ConsultarProductosClienteResponse> CalcularProductosYGuardarEnCacheAsync(
+        string claveCache,
+        ConsultarProductosClienteRequest request,
+        CancellationToken cancellationToken)
+    {
+        var sw = Stopwatch.StartNew();
+
+        // Obtener productos desde los repositorios (ventas del cliente, luego se filtran solo COMPLETADO en memoria)
+        var productosDominio = await ObtenerProductosAsync(
+            request.NumeroIdentificacion,
+            request.IdCliente,
+            request.SoloActivos,
+            cancellationToken);
+
+        _loggerEventGrid.Info(
+            "ProductosCliente [tiempo] ObtenerProductosAsync",
+            new Dictionary<string, string> { { "ms", sw.ElapsedMilliseconds.ToString() } });
+
+        var listaProductos = productosDominio.ToList();
+
+        // Catálogos de planes y dependientes en paralelo para reducir tiempo total
+        var tCatalogos = sw.ElapsedMilliseconds;
+        var tareaCatalogos = ObtenerCatalogosPlanesPorCompaniaAsync(listaProductos, cancellationToken);
+        var certificadosDistintos = listaProductos
+            .Where(p => !string.IsNullOrWhiteSpace(p.NumeroCertificado))
+            .Select(p => p.NumeroCertificado!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var idsContratoDistintos = listaProductos
+            .Where(p => p.IdContratoAffinity.HasValue && p.IdContratoAffinity.Value > 0)
+            .Select(p => p.IdContratoAffinity!.Value)
+            .Distinct()
+            .ToList();
+        var tareaDependientesCert = CargarDependientesPorCertificadoAsync(certificadosDistintos, cancellationToken);
+        var tareaDependientesContrato = CargarDependientesPorContratoAsync(idsContratoDistintos, cancellationToken);
+
+        await Task.WhenAll(tareaCatalogos, tareaDependientesCert, tareaDependientesContrato);
+
+        _loggerEventGrid.Info(
+            "ProductosCliente [tiempo] CatalogosYDependientes",
+            new Dictionary<string, string> { { "ms", (sw.ElapsedMilliseconds - tCatalogos).ToString() } });
+
+        var catalogosPorCompania = await tareaCatalogos;
+        var dependientesPorCertificado = await tareaDependientesCert;
+        var dependientesPorContrato = await tareaDependientesContrato;
+
+        // Obtener nombres de sponsors (compañías) para agrupar productos en la UI
+        var idsCompaniaDistintos = listaProductos.Select(p => p.IdCompania).Distinct().ToList();
+        var tareasNombresSponsor = idsCompaniaDistintos.Select(async idCompania =>
+        {
+            var resultado = await _servicioCompania.ObtenerNombreCompaniaAsync(idCompania, cancellationToken);
+            var nombre = resultado.EsExitoso && !string.IsNullOrWhiteSpace(resultado.Valor)
+                ? resultado.Valor!.Trim()
+                : $"Sponsor {idCompania.ToString().Substring(0, 8)}";
+            return (idCompania, nombre);
+        });
+        var nombresPorCompania = (await Task.WhenAll(tareasNombresSponsor))
+            .ToDictionary(x => x.idCompania, x => x.nombre);
+
+        // Transformar a DTOs de aplicación
+        var tMapeo = sw.ElapsedMilliseconds;
+        var productosDto = new List<ProductoClienteDto>();
+
+        foreach (var producto in listaProductos)
+        {
+            var planesDict = catalogosPorCompania.GetValueOrDefault(producto.IdCompania)
+                ?? new Dictionary<int, PlanCompletoInfo>();
+            var nombrePlan = MappingHelper.ObtenerNombrePlan(producto.IdPlan, planesDict)
+                ?? $"Plan {producto.IdPlan}";
+
+            var rol = DeterminarRol(producto);
+
+            var fechaCoberturaDesde = FormatearFecha(producto.FechaVenta ?? producto.FechaCreacion);
+            var fechaCoberturaHasta = producto.CoberturaHasta.HasValue
+                ? FormatearFecha(producto.CoberturaHasta)
+                : CalcularFechaCoberturaHasta(
+                    producto.FechaCreacion,
+                    producto.IdCatPeriodicidadPago);
+
+            var dependientes = ObtenerDependientesParaProducto(
+                producto,
+                dependientesPorCertificado,
+                dependientesPorContrato);
+
+            var nombreSponsor = nombresPorCompania.GetValueOrDefault(producto.IdCompania)
+                ?? $"Sponsor {producto.IdCompania.ToString().Substring(0, 8)}";
+
+            // Respuesta reducida: solo datos de la ficha (id venta, nombre, rol, poliza, certificado, fechas, tarifa, dependientes). Pagos se consultan por separado vía ficha-cliente/pagos.
+            // Cuando IdContratoAffinity es null se envía "" y IdPoliza "" para que el front muestre "No registrado".
+            var productoDto = new ProductoClienteDto
+            {
+                Id = producto.IdVenta.ToString(),
+                Nombre = nombrePlan,
+                IdPoliza = producto.IdContratoAffinity.HasValue ? producto.IdContratoAffinity.Value.ToString() : string.Empty,
+                Certificado = producto.NumeroCertificado ?? string.Empty,
+                IdContratoAffinity = producto.IdContratoAffinity.HasValue ? producto.IdContratoAffinity.Value.ToString() : string.Empty,
+                Tarifa = FormatearTarifa(producto.Monto),
+                FechaCoberturaDesde = fechaCoberturaDesde,
+                FechaCoberturaHasta = fechaCoberturaHasta,
+                FechaVenta = FormatearFecha(producto.FechaVenta ?? producto.FechaCreacion),
+                Activo = producto.Activo,
+                Estado = ObtenerEstadoTexto(producto.IdCatEstado, producto.EstadoAffinity, producto.Activo),
+                Rol = rol,
+                Dependientes = dependientes,
+                Pagos = null,
+                EstadoAffinity = producto.EstadoAffinity,
+                IdSponsor = producto.IdCompania.ToString(),
+                NombreSponsor = nombreSponsor
+            };
+
+            productosDto.Add(productoDto);
+        }
+
+        _loggerEventGrid.Info(
+            "ProductosCliente [tiempo] MapeoDTOs",
+            new Dictionary<string, string> { { "ms", (sw.ElapsedMilliseconds - tMapeo).ToString() } });
+
+        var respuesta = new ConsultarProductosClienteResponse
+        {
+            Productos = productosDto,
+            TotalRegistros = productosDto.Count
+        };
+
+        _loggerEventGrid.Info(
+            "ProductosCliente [tiempo] Total",
+            new Dictionary<string, string> { { "ms", sw.ElapsedMilliseconds.ToString() } });
+
+        // Guardar en cache con tiempo de expiración
+        var opcionesCache = new MemoryCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = TiempoExpiracionProductos,
+            SlidingExpiration = TimeSpan.FromMinutes(2), // Renovar si se accede dentro de 2 minutos
+            Priority = CacheItemPriority.Normal
+        };
+
+        _cache.Set(claveCache, respuesta, opcionesCache);
+
+        _loggerEventGrid.Info(
+            "Productos guardados en cache",
+            new Dictionary<string, string>
+            {
+                { ClaveLogClaveCache, claveCache },
+                { "TotalProductos", respuesta.TotalRegistros.ToString() },
+                { "TiempoExpiracion", TiempoExpiracionProductos.ToString() }
+            });
+
+        return respuesta;
     }
 
     /// <summary>
@@ -385,7 +396,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     /// </summary>
     private List<ProductoClienteDominio> ConstruirProductosDesdeVentasConDocumento(
         IEnumerable<VentaConDocumentoPrincipal> ventasConDoc,
-        IReadOnlySet<Guid> idsClientesSet)
+        HashSet<Guid> idsClientesSet)
     {
         var productos = new List<ProductoClienteDominio>();
 
