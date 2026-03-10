@@ -607,6 +607,66 @@ public class FichaClienteControlador : ControllerBase
     }
 
     /// <summary>
+    /// Obtiene la contraparte según el rol del cliente: si es titular devuelve el contratante de la venta;
+    /// si es contratante devuelve la lista de titulares de las ventas asignadas.
+    /// </summary>
+    /// <param name="idCliente">ID del cliente (titular o contratante).</param>
+    /// <param name="rol">Rol: "titular" o "contratante".</param>
+    /// <param name="idVenta">ID de venta opcional; cuando rol es titular, si se envía se usa esta venta para obtener el contratante.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    [HttpGet("contrapartes")]
+    [ProducesResponseType(typeof(RespuestaApi<ConsultarContrapartesFichaResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerContrapartesFicha(
+        [FromQuery] Guid idCliente,
+        [FromQuery] string rol,
+        [FromQuery] Guid? idVenta = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (idCliente == Guid.Empty)
+            {
+                return this.BadRequest("El idCliente es requerido.");
+            }
+
+            var rolTrim = rol?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(rolTrim))
+            {
+                return this.BadRequest("El rol es requerido (titular o contratante).");
+            }
+
+            if (!string.Equals(rolTrim, "titular", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(rolTrim, "contratante", StringComparison.OrdinalIgnoreCase))
+            {
+                return this.BadRequest("El rol debe ser 'titular' o 'contratante'.");
+            }
+
+            var request = new ConsultarContrapartesFichaRequest
+            {
+                IdCliente = idCliente,
+                Rol = rolTrim,
+                IdVenta = idVenta
+            };
+            var respuesta = await _casosDeUso.ConsultarContrapartesFicha.EjecutarAsync(request, cancellationToken);
+            return this.Ok(respuesta, "Contrapartes obtenidas exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener contrapartes de ficha",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdCliente, idCliente.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener contrapartes");
+        }
+    }
+
+    /// <summary>
     /// Construye la lista de sponsors con planes desde los productos del cliente.
     /// En el controlador para evitar dependencia circular con IConsultarProductosClienteCasoDeUso.
     /// </summary>
