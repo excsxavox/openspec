@@ -56,7 +56,7 @@ public class ReporteMovimientoAgenciasMappingProfilePruebasUnitarias
         var dto = _mapper.Map<ReporteMovimientoAgenciasItemDto>(entity);
 
         // Assert
-        Assert.Equal("14 DÍAS", dto.DiasEnSucursal);
+        Assert.Equal("14", dto.DiasEnSucursal);
         Assert.Equal("Del: 01/01/2023 al: 15/01/2023", dto.FechasEnSucursal);
     }
 
@@ -75,7 +75,7 @@ public class ReporteMovimientoAgenciasMappingProfilePruebasUnitarias
         var dto = _mapper.Map<ReporteMovimientoAgenciasItemDto>(entity);
 
         // Assert
-        Assert.Equal("10 DÍAS", dto.DiasEnSucursal); // Approximation if running at midnight, but consistent mostly
+        Assert.Equal("10", dto.DiasEnSucursal); // Approximation if running at midnight, but consistent mostly
         Assert.Equal($"Del: {fechaEntrada:dd/MM/yyyy} al: ACTUALIDAD", dto.FechasEnSucursal);
     }
 

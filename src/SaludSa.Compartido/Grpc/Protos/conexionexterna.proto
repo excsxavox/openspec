@@ -49,9 +49,11 @@ service ConexionExternaGrpc {
   rpc CrearSolicitudAsistenciaCustomerSupport (CrearSolicitudAsistenciaCustomerSupportRequest) returns (CrearSolicitudAsistenciaCustomerSupportResponse);
 }
 
-// Solicitud para obtener dependientes
+// Solicitud para obtener dependientes (Affinity API: GET /api/dependents/{contract_id})
+// Se puede usar numero_certificado o contract_id; si ambos vienen, se prioriza contract_id.
 message ObtenerDependientesRequest {
   string numero_certificado = 1;
+  int32 contract_id = 2;
 }
 
 // Respuesta con lista de dependientes
