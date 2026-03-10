@@ -199,7 +199,7 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
         _mockClienteHttpExterno
             .Setup(c => c.EjecutarAsync(
                 It.Is<LlamadaExternaRequest>(r =>
-                    r.Url.Contains("api/dependents") &&
+                    r.Url.Contains("dependents") &&
                     r.Url.Contains(numeroCertificado) &&
                     r.Metodo == "GET" &&
                     r.Encabezados != null &&
@@ -413,7 +413,7 @@ public class ObtenerDependientesAffinityCasoDeUsoPruebasUnitarias
 
         _mockClienteHttpExterno.Verify(
             c => c.EjecutarAsync(
-                It.Is<LlamadaExternaRequest>(r => r.Url == $"{baseUrl}/api/dependents/{numeroCertificado}"),
+                It.Is<LlamadaExternaRequest>(r => r.Url == $"{baseUrl}/dependents/{numeroCertificado}"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
