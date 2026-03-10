@@ -73,8 +73,13 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         worksheet.ShowGridLines = false;
 
         // Determinar layout según tipo de ventas
-        var esVentasCompletadas = ventasList.Count > 0 &&
-            ventasList.All(v => string.Equals(v.IdCatEstado, "COMPLETADO", StringComparison.OrdinalIgnoreCase));
+        // Si el título indica "Ventas Realizadas" (export con idCatEstado=COMPLETADO), usar layout con Estado, Tipo de Venta y Monto Pago.
+        // No basar solo en IdCatEstado del DTO porque puede ser GUID del catálogo, no el código "COMPLETADO".
+        var tituloIndicaRealizadas = !string.IsNullOrWhiteSpace(tituloReporte) &&
+            tituloReporte.Trim().IndexOf("Realizadas", StringComparison.OrdinalIgnoreCase) >= 0;
+        var esVentasCompletadas = ventasList.Count > 0 && (
+            tituloIndicaRealizadas ||
+            ventasList.All(v => string.Equals(v.IdCatEstado, "COMPLETADO", StringComparison.OrdinalIgnoreCase)));
 
         string[] encabezados;
         if (esVentasCompletadas)

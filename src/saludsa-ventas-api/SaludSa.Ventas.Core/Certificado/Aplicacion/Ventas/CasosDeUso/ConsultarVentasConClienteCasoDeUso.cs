@@ -21,7 +21,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     /// <summary>
     /// Código del catálogo tipo de venta para resolver IdCatalogoDetalles (GUID) a descripción.
     /// </summary>
-    private const string CodigoCatalogoTipoVenta = "tipoVenta";
+    private const string CodigoCatalogoTipoVenta = "CLASIFICACION_TIPO_VENTA";
 
     /// <summary>
     /// Código del catálogo estado de venta para resolver IdCatEstado (GUID o código) a descripción.
