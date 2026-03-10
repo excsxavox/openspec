@@ -97,6 +97,13 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
         };
     }
 
+    /// <summary>
+    /// Resuelve la venta a usar: por id si se proporciona y pertenece al cliente, o la más reciente completada del cliente.
+    /// </summary>
+    /// <param name="idCliente">Identificador del cliente.</param>
+    /// <param name="idVenta">Identificador opcional de la venta.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>La venta encontrada o null si no hay ninguna.</returns>
     private async Task<Venta?> ResolverVentaAsync(Guid idCliente, Guid? idVenta, CancellationToken cancellationToken)
     {
         if (idVenta.HasValue && idVenta.Value != Guid.Empty)
@@ -120,6 +127,13 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
         return ventas.OrderByDescending(v => v.FechaVenta ?? v.FechaCreacion).FirstOrDefault();
     }
 
+    /// <summary>
+    /// Construye el DTO de especificaciones del producto (nombre producto/plan, tipo estructura, giro, representante legal, bienes asegurados).
+    /// </summary>
+    /// <param name="venta">Venta de la que se obtienen los datos.</param>
+    /// <param name="producto">Información de producto ya resuelta, o null.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Especificaciones del producto o null.</returns>
     private async Task<ProductoEspecificacionesDto?> ConstruirProductoEspecificacionesAsync(
         Venta venta,
         InformacionProductoDto? producto,
@@ -172,6 +186,12 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
         };
     }
 
+    /// <summary>
+    /// Construye el DTO del bien asegurado (ciudad, dirección, material, representante legal) a partir del inmueble de la venta.
+    /// </summary>
+    /// <param name="venta">Venta de la que se obtiene el inmueble.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Datos del bien asegurado o null si no hay inmueble.</returns>
     private async Task<BienAseguradoDto?> ConstruirBienAseguradoAsync(
         Venta venta,
         CancellationToken cancellationToken)
@@ -203,6 +223,12 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
         };
     }
 
+    /// <summary>
+    /// Obtiene el interviniente titular asociado a la venta (cliente titular → interviniente).
+    /// </summary>
+    /// <param name="venta">Venta con el identificador del cliente titular.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Interviniente titular o null si no existe.</returns>
     private async Task<Interviniente?> ObtenerIntervinienteTitularAsync(Venta venta, CancellationToken cancellationToken)
     {
         if (venta.IdClienteTipoTitular == Guid.Empty)
@@ -219,6 +245,11 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
         return await _intervinienteRepositorio.ObtenerPorIdAsync(cliente.IdIntervinientes, cancellationToken);
     }
 
+    /// <summary>
+    /// Construye la cadena de representante legal: identificación y nombre (o razón social) del interviniente.
+    /// </summary>
+    /// <param name="interviniente">Interviniente del que se obtienen datos.</param>
+    /// <returns>Texto con identificación y nombre o razón social.</returns>
     private static string ConstruirRepresentanteLegal(Interviniente interviniente)
     {
         var identificacion = interviniente.NumeroIdentificacion ?? string.Empty;

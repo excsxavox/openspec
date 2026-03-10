@@ -200,23 +200,7 @@ public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinity
 
         try
         {
-            string token;
-            try
-            {
-                token = await _affinityCliente.AutenticarAsync(cancellationToken);
-            }
-            catch (Exception authEx)
-            {
-                _logger.Error(
-                    "Error al autenticar con Affinity para obtener dependientes por contrato",
-                    authEx,
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CONTRACT_ID, contractId.ToString() },
-                        { CLAVE_LOG_MENSAJE, authEx.Message }
-                    });
-                return new List<DependienteAffinityDto>();
-            }
+            var token = await _affinityCliente.AutenticarAsync(cancellationToken);
 
             var baseUrl = _opcionesAffinity.Value.BaseUrl;
             if (string.IsNullOrWhiteSpace(baseUrl))
