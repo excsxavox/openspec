@@ -13,7 +13,7 @@ public class FichaPagosPorVentaResponsePruebasUnitarias
         var pagos = new PagosInstalmentosDto
         {
             Total = 100m,
-            TotalPagado = 80m
+            TotalPaid = 80m
         };
         var dependientes = new List<DependienteDto>
         {
