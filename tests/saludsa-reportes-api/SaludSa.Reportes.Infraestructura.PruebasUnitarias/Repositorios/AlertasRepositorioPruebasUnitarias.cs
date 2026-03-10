@@ -66,7 +66,7 @@ public class AlertasRepositorioPruebasUnitarias
 
         _mockLogger.Verify(
             l => l.Error(
-                "Error al obtener filtros",
+                "Error al obtener filtros de Alertas",
                 excepcion,
                 It.Is<Dictionary<string, string>>(d => d.ContainsKey("Mensaje"))),
             Times.Once);
@@ -112,7 +112,7 @@ public class AlertasRepositorioPruebasUnitarias
 
         _mockLogger.Verify(
             l => l.Error(
-                "Error al consultar Reventas",
+                "Error al consultar Re-ventas",
                 excepcion,
                 It.Is<Dictionary<string, string>>(d => d.ContainsKey("Mensaje"))),
             Times.Once);
@@ -141,7 +141,7 @@ public class AlertasRepositorioPruebasUnitarias
 
         _mockLogger.Verify(
             l => l.Error(
-                "Error al consultar Reventas para exportar",
+                "Error al consultar Re-ventas para exportar",
                 excepcion,
                 It.Is<Dictionary<string, string>>(d => d.ContainsKey("Mensaje"))),
             Times.Once);
@@ -194,7 +194,7 @@ public class AlertasRepositorioPruebasUnitarias
 
         _mockLogger.Verify(
             l => l.Error(
-                "Error al consultar Cancelaciones Cuota 01",
+                "Error al consultar Cancelaciones Cuota 0-1",
                 excepcion,
                 It.Is<Dictionary<string, string>>(d => d.ContainsKey("Mensaje"))),
             Times.Once);
@@ -223,7 +223,7 @@ public class AlertasRepositorioPruebasUnitarias
 
         _mockLogger.Verify(
             l => l.Error(
-                "Error al consultar Cancelaciones Cuota 01 para exportar",
+                "Error al consultar Cancelaciones Cuota 0-1 para exportar",
                 excepcion,
                 It.Is<Dictionary<string, string>>(d => d.ContainsKey("Mensaje"))),
             Times.Once);
@@ -276,7 +276,7 @@ public class AlertasRepositorioPruebasUnitarias
 
         _mockLogger.Verify(
             l => l.Error(
-                "Error al consultar Cancelaciones Vendedor",
+                "Error al consultar Cancelaciones por Vendedor",
                 excepcion,
                 It.Is<Dictionary<string, string>>(d => d.ContainsKey("Mensaje"))),
             Times.Once);
@@ -305,7 +305,7 @@ public class AlertasRepositorioPruebasUnitarias
 
         _mockLogger.Verify(
             l => l.Error(
-                "Error al consultar Cancelaciones Vendedor para exportar",
+                "Error al consultar Cancelaciones por Vendedor para exportar",
                 excepcion,
                 It.Is<Dictionary<string, string>>(d => d.ContainsKey("Mensaje"))),
             Times.Once);
