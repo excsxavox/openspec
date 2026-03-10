@@ -46,7 +46,7 @@ public record ConsultarInfoClienteRequest
 public record ConsultarInfoClientePorCedulaItem(Guid IdCliente, ConsultarInfoClienteResponse Info);
 
 /// <summary>
-/// Respuesta del endpoint info cuando se consulta solo por cédula: lista de informaciones, una por cada cliente encontrado con esa cédula.
+/// Respuesta del endpoint info: lista de ítems con IdCliente e información del cliente (para que el front agrupe por sponsor).
 /// </summary>
-/// <param name="Resultados">Lista de informaciones completas del cliente (una por cada IdCliente con esa cédula).</param>
-public record ConsultarInfoClientePorCedulaResponse(List<ConsultarInfoClienteResponse> Resultados);
+/// <param name="Resultados">Lista de (IdCliente, Info), una por cada cliente solicitado o encontrado por cédula.</param>
+public record ConsultarInfoClientePorCedulaResponse(List<ConsultarInfoClientePorCedulaItem> Resultados);

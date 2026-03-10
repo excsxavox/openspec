@@ -420,31 +420,33 @@ public class FichaClienteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene información completa del cliente por cédula. Busca todos los intervinientes con esa cédula y devuelve una ficha por cada cliente encontrado.
+    /// Obtiene información completa del cliente. Si se envía idClientes (desde sponsors), devuelve un ítem por cada idCliente con IdCliente e info para que el front agrupe por sponsor. Si no, busca por cédula y devuelve un ítem por cada cliente con esa cédula.
     /// </summary>
     /// <param name="numeroIdentificacion">Número de identificación (cédula) del cliente (requerido).</param>
+    /// <param name="idClientes">IDs de cliente (desde GET sponsors). Si se envía, se devuelve un ítem por cada id con IdCliente e info.</param>
     /// <param name="incluirOpcionesSelects">Incluir opciones de selects (catálogos) en la respuesta (default: true).</param>
     /// <param name="idSponsor">ID de sponsor opcional para filtrar. Si no se envía, se usa la compañía del usuario (token).</param>
     /// <param name="idVenta">ID de venta opcional para resolver producto/contratante/titular/facturación por venta.</param>
-    /// <param name="rol">Rol (Titular/Contratante) para contactos.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>Lista de informaciones del cliente, una por cada cliente con esa cédula.</returns>
+    /// <returns>Lista de ítems (IdCliente, Info), una por cada cliente.</returns>
     [HttpGet("info")]
     [ProducesResponseType(typeof(RespuestaApi<ConsultarInfoClientePorCedulaResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerInfoCliente(
         [FromQuery] string? numeroIdentificacion = null,
+        [FromQuery] List<Guid>? idClientes = null,
         [FromQuery] bool incluirOpcionesSelects = true,
         [FromQuery] Guid? idSponsor = null,
         [FromQuery] Guid? idVenta = null,
-        [FromQuery] string? rol = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
             var cedula = numeroIdentificacion?.Trim() ?? string.Empty;
-            _loggerEventGrid.Info("Consulta de información completa del cliente por cédula", new Dictionary<string, string>
+            var tieneIdClientes = idClientes != null && idClientes.Count > 0;
+
+            _loggerEventGrid.Info("Consulta de información completa del cliente", new Dictionary<string, string>
             {
                 { ClaveLogAccion, "ObtenerInfoCliente" },
                 { ClaveLogNumeroIdentificacion, cedula },
@@ -452,9 +454,9 @@ public class FichaClienteControlador : ControllerBase
                 { ClaveLogIdSponsor, idSponsor?.ToString() ?? "null" }
             });
 
-            if (string.IsNullOrEmpty(cedula))
+            if (string.IsNullOrEmpty(cedula) && !tieneIdClientes)
             {
-                return this.BadRequest("El parámetro numeroIdentificacion (cédula) es requerido.");
+                return this.BadRequest("Debe proporcionar numeroIdentificacion o idClientes.");
             }
 
             var idCompania = User.ObtenerIdCompania();
@@ -465,39 +467,63 @@ public class FichaClienteControlador : ControllerBase
                 return this.BadRequest("Se requiere idSponsor en la consulta o autenticación con IdCompania en el token.");
             }
 
-            var request = new ConsultarInfoClienteRequest
+            var resultados = new List<ConsultarInfoClientePorCedulaItem>();
+
+            if (tieneIdClientes)
             {
-                NumeroIdentificacion = cedula,
-                IdCliente = null,
-                IncluirOpcionesSelects = incluirOpcionesSelects,
-                IdSponsor = idSponsorFiltro,
-                IdVenta = idVenta,
-                Rol = rol
-            };
-
-            var items = await _casosDeUso.ConsultarInfoCliente.EjecutarPorCedulaAsync(cedula, request, cancellationToken);
-            var resultados = new List<ConsultarInfoClienteResponse>();
-
-            foreach (var item in items)
-            {
-                var sponsors = await ConstruirSponsorsDesdeProductosAsync(
-                    null,
-                    item.IdCliente,
-                    idSponsorFiltro,
-                    cancellationToken);
-
-                var (infoProducto, infoContratante, infoTitular, datosFacturacion) = await _casosDeUso.ObtenerFichaVentaCliente.EjecutarAsync(
-                    item.IdCliente, idVenta, cancellationToken);
-
-                var respuestaEnriquecida = item.Info with
+                // Solo info cliente e interviniente (datos generales, contacto, direcciones). Sin sponsors ni ficha venta para evitar demora.
+                // Secuencial para no compartir el mismo DbContext entre tareas (evita "A second operation was started on this context instance").
+                foreach (var idCliente in idClientes!)
                 {
-                    Sponsors = sponsors,
-                    InformacionProducto = infoProducto,
-                    InformacionContratante = infoContratante,
-                    InformacionTitular = infoTitular,
-                    DatosFacturacion = datosFacturacion
+                    var request = new ConsultarInfoClienteRequest
+                    {
+                        NumeroIdentificacion = string.IsNullOrEmpty(cedula) ? null : cedula,
+                        IdCliente = idCliente,
+                        IncluirOpcionesSelects = incluirOpcionesSelects,
+                        IdSponsor = idSponsorFiltro,
+                        IdVenta = idVenta,
+                        Rol = null
+                    };
+
+                    var respuesta = await _casosDeUso.ConsultarInfoCliente.EjecutarAsync(request, cancellationToken);
+                    resultados.Add(new ConsultarInfoClientePorCedulaItem(idCliente, respuesta));
+                }
+            }
+            else
+            {
+                var request = new ConsultarInfoClienteRequest
+                {
+                    NumeroIdentificacion = cedula,
+                    IdCliente = null,
+                    IncluirOpcionesSelects = incluirOpcionesSelects,
+                    IdSponsor = idSponsorFiltro,
+                    IdVenta = idVenta,
+                    Rol = null
                 };
-                resultados.Add(respuestaEnriquecida);
+
+                var items = await _casosDeUso.ConsultarInfoCliente.EjecutarPorCedulaAsync(cedula, request, cancellationToken);
+
+                foreach (var item in items)
+                {
+                    var sponsors = await ConstruirSponsorsDesdeProductosAsync(
+                        null,
+                        item.IdCliente,
+                        idSponsorFiltro,
+                        cancellationToken);
+
+                    var (infoProducto, infoContratante, infoTitular, datosFacturacion) = await _casosDeUso.ObtenerFichaVentaCliente.EjecutarAsync(
+                        item.IdCliente, idVenta, cancellationToken);
+
+                    var respuestaEnriquecida = item.Info with
+                    {
+                        Sponsors = sponsors,
+                        InformacionProducto = infoProducto,
+                        InformacionContratante = infoContratante,
+                        InformacionTitular = infoTitular,
+                        DatosFacturacion = datosFacturacion
+                    };
+                    resultados.Add(new ConsultarInfoClientePorCedulaItem(item.IdCliente, respuestaEnriquecida));
+                }
             }
 
             var respuestaPorCedula = new ConsultarInfoClientePorCedulaResponse(resultados);

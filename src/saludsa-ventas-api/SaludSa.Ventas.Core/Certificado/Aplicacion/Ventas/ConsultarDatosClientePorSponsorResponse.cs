@@ -106,4 +106,10 @@ public record SponsorSimpleDto
     /// Total numérico (titular + contratante)
     /// </summary>
     public int Total { get; init; }
+
+    /// <summary>
+    /// ID del cliente (IdClientes) asociado a este sponsor para la persona consultada.
+    /// Permite al front navegar o cargar datos por sponsor usando un único idCliente.
+    /// </summary>
+    public Guid? IdCliente { get; init; }
 }

@@ -91,13 +91,27 @@ public class ConsultarSponsorsPorClienteCasoDeUso : IConsultarSponsorsPorCliente
             var contratante = ventasSponsor.Count(v => idsClientesSet.Contains(v.IdClienteTipoContratante));
             var nombre = nombresPorCompania.GetValueOrDefault(idCompania)
                 ?? $"Sponsor {idCompania.ToString().Substring(0, 8)}";
+
+            // IdCliente: desde ventas (titular o contratante) o desde cliente con interviniente en esta compañía
+            var idClienteFromVenta = ventasSponsor
+                .Select(v => idsClientesSet.Contains(v.IdClienteTipoTitular) ? (Guid?)v.IdClienteTipoTitular : null)
+                .FirstOrDefault(id => id.HasValue) ?? ventasSponsor
+                .Select(v => idsClientesSet.Contains(v.IdClienteTipoContratante) ? (Guid?)v.IdClienteTipoContratante : null)
+                .FirstOrDefault(id => id.HasValue);
+            var idClienteFromInterviniente = clientesConInterviniente
+                .Where(c => c?.Interviniente != null && c.Interviniente.IdCompania == idCompania)
+                .Select(c => c!.IdClientes)
+                .FirstOrDefault();
+            var idCliente = idClienteFromVenta ?? (idClienteFromInterviniente != Guid.Empty ? idClienteFromInterviniente : (Guid?)null);
+
             return new SponsorSimpleDto
             {
                 Id = idCompania.ToString(),
                 Nombre = nombre,
                 Titular = titular,
                 Contratante = contratante,
-                Total = titular + contratante
+                Total = titular + contratante,
+                IdCliente = idCliente is { } g && g != Guid.Empty ? g : null
             };
         }).ToList();
 
