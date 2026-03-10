@@ -378,10 +378,6 @@ public class FichaClienteControlador : ControllerBase
             var dependientesExternos = await _servicioDependientes.ObtenerDependientesAsync(
                 idContratoAffinity.ToString(),
                 cancellationToken);
-            var dependientesJson = JsonSerializer.Serialize(dependientesExternos);
-            if (dependientesJson.Length > 2000)
-                dependientesJson = string.Concat(dependientesJson.AsSpan(0, 2000), "...");
-
             var dependientes = dependientesExternos
                 .Select(d => new DependienteDto
                 {
