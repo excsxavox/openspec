@@ -20,7 +20,7 @@ namespace Reportes.Infraestructura.Repositorios;
 public class AlertasRepositorio : IAlertasRepositorio
 {
     private const string ClaveLogMensaje = "Mensaje";
-    private const string MensajeRequestCamposRequeridos = "El request debe tener todos los campos requeridos especificados";
+    private const string MensajeRequestCamposRequeridos = "El request debe tener los campos requeridos especificados";
 
     /// <summary>
     /// Valores de CATEGORIA_CANCELACION usados en la agregación (misma lógica que el proveedor).
@@ -1013,7 +1013,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// 1. Filtra pagos del período por FECHA_PAGO
     /// 2. Agrupa por ID_CLIENTE_PLAN_PRODUCTO y FECHA_PAGO para contar
     /// 3. Formatea fechas como "dd/MM/yyyy (cantidad)" y las concatena
-    /// 4. Agrupa todo por ID_CLIENTE_PLAN_PRODUCTO usando MAX y SUM(MONTO)
+    /// 4. Agrupa por ID_CLIENTE_PLAN_PRODUCTO usando MAX y SUM(MONTO)
     /// 5. Hace LEFT JOIN con las fechas formateadas
     /// </summary>
     private static async Task<List<ReporteAlertasDevolucionesItemDto>> ConstruirQueryDevoluciones(
@@ -1053,7 +1053,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             })
             .ToDictionary(x => x.IdClientePlanProducto!.Value, x => x.FechasDevolucion);
 
-        // Paso 4: Agrupar todo por ID_CLIENTE_PLAN_PRODUCTO usando MAX y SUM(MONTO) (contratos)
+        // Paso 4: Agrupar por ID_CLIENTE_PLAN_PRODUCTO usando MAX y SUM(MONTO) (contratos)
         var contratosAgrupados = await pagosPeriodo
             .Where(x => x.IdClientePlanProducto != null)
             .GroupBy(x => x.IdClientePlanProducto!.Value)
