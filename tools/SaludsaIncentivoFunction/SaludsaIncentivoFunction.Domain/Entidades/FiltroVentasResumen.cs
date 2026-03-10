@@ -5,53 +5,34 @@ namespace SaludSa.IncentivoFunction.Domain.Entidades;
 /// </summary>
 public class FiltroVentasResumen
 {
-    public Guid      IdCompania    { get; }
-    public DateTime  FechaInicio   { get; }
-    public DateTime  FechaFin      { get; }
-    public Guid?     IdVendedor    { get; }
+    public Guid     IdCompania  { get; }
+    public DateTime FechaInicio { get; }
+    public DateTime FechaFin    { get; }
+    public Guid?    IdVendedor  { get; }
 
     /// <summary>
-    /// Valor del parámetro de incentivo (Incentivos.IncentivoParametros.Valor). Opcional.
+    /// Lista de parámetros de incentivo para filtrar (opcional).
+    /// Cada elemento agrupa Valor, Parametro, TipoParametro y CalculoExtra.
     /// </summary>
-    public string?   Valor         { get; }
-
-    /// <summary>
-    /// Nombre del parámetro de incentivo (Incentivos.IncentivoParametros.Parametro). Opcional.
-    /// </summary>
-    public string?   Parametro     { get; }
-
-    /// <summary>
-    /// Tipo del parámetro de incentivo (Incentivos.IncentivoParametros.TipoParametro). Opcional.
-    /// </summary>
-    public string?   TipoParametro { get; }
-
-    /// <summary>
-    /// Información de cálculo extra (Incentivos.IncentivoParametros.CalculoExtra). Opcional.
-    /// </summary>
-    public string?   CalculoExtra  { get; }
+    public IReadOnlyList<ParametroIncentivoFiltro> Parametros { get; }
 
     public FiltroVentasResumen(
-        Guid      idCompania,
-        DateTime  fechaInicio,
-        DateTime  fechaFin,
-        Guid?     idVendedor    = null,
-        string?   valor         = null,
-        string?   parametro     = null,
-        string?   tipoParametro = null,
-        string?   calculoExtra  = null)
+        Guid     idCompania,
+        DateTime fechaInicio,
+        DateTime fechaFin,
+        Guid?    idVendedor = null,
+        IEnumerable<ParametroIncentivoFiltro>? parametros = null)
     {
         if (idCompania == Guid.Empty)
             throw new ArgumentException("IdCompania es requerido.", nameof(idCompania));
         if (fechaInicio >= fechaFin)
             throw new ArgumentException("FechaInicio debe ser anterior a FechaFin.");
 
-        IdCompania    = idCompania;
-        FechaInicio   = fechaInicio;
-        FechaFin      = fechaFin;
-        IdVendedor    = idVendedor;
-        Valor         = valor;
-        Parametro     = parametro;
-        TipoParametro = tipoParametro;
-        CalculoExtra  = calculoExtra;
+        IdCompania  = idCompania;
+        FechaInicio = fechaInicio;
+        FechaFin    = fechaFin;
+        IdVendedor  = idVendedor;
+        Parametros  = parametros?.ToList().AsReadOnly()
+                      ?? Array.Empty<ParametroIncentivoFiltro>();
     }
 }
