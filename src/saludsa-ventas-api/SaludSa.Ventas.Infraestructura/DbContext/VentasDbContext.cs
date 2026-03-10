@@ -94,7 +94,7 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         public DbSet<ClienteDireccion> ClienteDirecciones { get; set; }
 
         // Entidades del esquema Incentivo
-        public DbSet<ApiIncentivo> ApiIncentivos { get; set; }
+        public DbSet<Api> Apis { get; set; }
         public DbSet<Incentivo> Incentivos { get; set; }
         public DbSet<Regla> Reglas { get; set; }
         public DbSet<IncentivoApiRegla> IncentivoApiReglas { get; set; }

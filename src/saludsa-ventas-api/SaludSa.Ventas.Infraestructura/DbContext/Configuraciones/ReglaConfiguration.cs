@@ -18,9 +18,6 @@ public class ReglaConfiguration : IEntityTypeConfiguration<Regla>
         builder.Property(r => r.IdRegla)
                .ValueGeneratedNever();
 
-        builder.Property(r => r.IdApi)
-               .IsRequired();
-
         builder.Property(r => r.ParametrosEntrada)
                .HasColumnType("nvarchar(max)")
                .IsRequired(false);
@@ -28,11 +25,6 @@ public class ReglaConfiguration : IEntityTypeConfiguration<Regla>
         builder.Property(r => r.ParametrosSalida)
                .HasColumnType("nvarchar(max)")
                .IsRequired(false);
-
-        builder.HasOne<ApiIncentivo>()
-               .WithMany()
-               .HasForeignKey(r => r.IdApi)
-               .OnDelete(DeleteBehavior.Restrict);
 
         builder.ConfigureAuditoria();
     }

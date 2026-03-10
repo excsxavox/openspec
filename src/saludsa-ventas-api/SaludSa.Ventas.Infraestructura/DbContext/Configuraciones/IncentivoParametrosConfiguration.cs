@@ -21,9 +21,6 @@ public class IncentivoParametrosConfiguration : IEntityTypeConfiguration<Incenti
         builder.Property(i => i.IdIncentivo)
                .IsRequired();
 
-        builder.Property(i => i.IdTipoIncentivo)
-               .IsRequired();
-
         builder.Property(i => i.Descripcion)
                .HasMaxLength(500)
                .IsRequired(false);
@@ -33,11 +30,15 @@ public class IncentivoParametrosConfiguration : IEntityTypeConfiguration<Incenti
                .IsRequired();
 
         builder.Property(i => i.Valor)
-               .HasPrecision(18, 4)
-               .IsRequired();
+               .HasMaxLength(500)
+               .IsRequired(false);
 
-        builder.Property(i => i.ParametroRegla)
-               .HasColumnType("nvarchar(max)")
+        builder.Property(i => i.Parametro)
+               .HasMaxLength(200)
+               .IsRequired(false);
+
+        builder.Property(i => i.TipoParametro)
+               .HasMaxLength(50)
                .IsRequired(false);
 
         builder.Property(i => i.CalculoExtra)

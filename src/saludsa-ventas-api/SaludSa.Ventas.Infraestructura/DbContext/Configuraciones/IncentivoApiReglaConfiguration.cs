@@ -32,7 +32,7 @@ public class IncentivoApiReglaConfiguration : IEntityTypeConfiguration<Incentivo
                .HasForeignKey(r => r.IdIncentivo)
                .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne<ApiIncentivo>()
+        builder.HasOne<Api>()
                .WithMany()
                .HasForeignKey(r => r.IdApi)
                .OnDelete(DeleteBehavior.Restrict);

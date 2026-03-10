@@ -92,5 +92,6 @@ test_grpc/*
 CoverageReport/*
 plantillas_descargadas
 ImagenesCertificado
-incentivos/
+incentivos_doc/
 catalogos/
+incentivos/

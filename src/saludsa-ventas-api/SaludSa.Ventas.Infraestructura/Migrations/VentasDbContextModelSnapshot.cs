@@ -840,7 +840,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.ToTable("MetodosPago", "Clientes");
                 });
 
-            modelBuilder.Entity("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.ApiIncentivo", b =>
+            modelBuilder.Entity("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.Api", b =>
                 {
                     b.Property<Guid>("IdApi")
                         .HasColumnType("uniqueidentifier");
@@ -913,13 +913,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("IdApi")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid>("IdIncentivoApiRegla")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("IdRegla")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ParametroApi")
@@ -948,11 +942,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
                     b.HasKey("IdApiReglaEntrada");
 
-                    b.HasIndex("IdApi");
-
                     b.HasIndex("IdIncentivoApiRegla");
-
-                    b.HasIndex("IdRegla");
 
                     b.ToTable("ApiReglaEntrada", "Incentivos");
                 });
@@ -985,11 +975,8 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("IdCompania")
-                        .HasColumnType("int");
-
-                    b.Property<int>("IdTipoIncentivo")
-                        .HasColumnType("int");
+                    b.Property<Guid>("IdCompania")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("UsuarioCreacion")
                         .IsRequired()
@@ -1092,11 +1079,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<Guid>("IdIncentivo")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("IdTipoIncentivo")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ParametroRegla")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<string>("Parametro")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<Guid?>("RelacionId")
                         .HasColumnType("uniqueidentifier");
@@ -1105,6 +1090,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TipoParametro")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("UsuarioCreacion")
                         .IsRequired()
@@ -1120,9 +1109,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<decimal>("Valor")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
+                    b.Property<string>("Valor")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<DateOnly>("VigenciaDesde")
                         .HasColumnType("date");
@@ -1156,9 +1145,6 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("IdApi")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("ParametrosEntrada")
                         .HasColumnType("nvarchar(max)");
 
@@ -1180,8 +1166,6 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("IdRegla");
-
-                    b.HasIndex("IdApi");
 
                     b.ToTable("Regla", "Incentivos");
                 });
@@ -1320,28 +1304,16 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
             modelBuilder.Entity("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.ApiReglaEntrada", b =>
                 {
-                    b.HasOne("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.ApiIncentivo", null)
-                        .WithMany()
-                        .HasForeignKey("IdApi")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.IncentivoApiRegla", null)
                         .WithMany()
                         .HasForeignKey("IdIncentivoApiRegla")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.Regla", null)
-                        .WithMany()
-                        .HasForeignKey("IdRegla")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
             modelBuilder.Entity("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.IncentivoApiRegla", b =>
                 {
-                    b.HasOne("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.ApiIncentivo", null)
+                    b.HasOne("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.Api", null)
                         .WithMany()
                         .HasForeignKey("IdApi")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1365,15 +1337,6 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.HasOne("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.Incentivo", null)
                         .WithMany()
                         .HasForeignKey("IdIncentivo")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.Regla", b =>
-                {
-                    b.HasOne("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.ApiIncentivo", null)
-                        .WithMany()
-                        .HasForeignKey("IdApi")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -5,11 +5,9 @@ namespace SaludSa.Ventas.Core.Incentivo.Dominio.Entidades;
 /// <summary>
 /// Entidad que representa un incentivo del esquema Incentivo.Incentivo
 /// </summary>
-public class Incentivo : EntidadAuditable
+public class Incentivo : EntidadAuditableConCompania
 {
     public Guid    IdIncentivo     { get; private set; }
-    public int     IdTipoIncentivo { get; private set; }
-    public int     IdCompania      { get; private set; }
     public string  Codigo          { get; private set; } = string.Empty;
     public string? Descripcion     { get; private set; }
 
@@ -19,20 +17,21 @@ public class Incentivo : EntidadAuditable
     /// <summary>
     /// Constructor para crear un nuevo incentivo
     /// </summary>
-    public Incentivo(int idTipoIncentivo, int idCompania, string codigo,
+    /// <param name="idCompania">Identificador de la compañía (tenant de negocio)</param>
+    /// <param name="codigo">Código del incentivo</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
+    /// <param name="descripcion">Descripción opcional</param>
+    public Incentivo(Guid idCompania, string codigo,
         string usuarioAuditoria, string? descripcion = null)
     {
-        if (idTipoIncentivo <= 0)
-            throw new ArgumentException("El IdTipoIncentivo debe ser mayor a cero", nameof(idTipoIncentivo));
-        if (idCompania <= 0)
-            throw new ArgumentException("El IdCompania debe ser mayor a cero", nameof(idCompania));
+        if (idCompania == Guid.Empty)
+            throw new ArgumentException("El IdCompania no puede ser un Guid vacío", nameof(idCompania));
         ArgumentException.ThrowIfNullOrWhiteSpace(codigo);
 
-        IdIncentivo     = Guid.NewGuid();
-        IdTipoIncentivo = idTipoIncentivo;
-        IdCompania      = idCompania;
-        Codigo          = codigo.Trim();
-        Descripcion     = descripcion?.Trim();
+        IdIncentivo = Guid.NewGuid();
+        EstablecerCompania(idCompania);
+        Codigo      = codigo.Trim();
+        Descripcion = descripcion?.Trim();
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -40,19 +39,20 @@ public class Incentivo : EntidadAuditable
     /// <summary>
     /// Actualiza los datos del incentivo
     /// </summary>
-    public void Actualizar(int idTipoIncentivo, int idCompania, string codigo,
+    /// <param name="idCompania">Identificador de la compañía (tenant de negocio)</param>
+    /// <param name="codigo">Código del incentivo</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la modificación</param>
+    /// <param name="descripcion">Descripción opcional</param>
+    public void Actualizar(Guid idCompania, string codigo,
         string usuarioAuditoria, string? descripcion = null)
     {
-        if (idTipoIncentivo <= 0)
-            throw new ArgumentException("El IdTipoIncentivo debe ser mayor a cero", nameof(idTipoIncentivo));
-        if (idCompania <= 0)
-            throw new ArgumentException("El IdCompania debe ser mayor a cero", nameof(idCompania));
+        if (idCompania == Guid.Empty)
+            throw new ArgumentException("El IdCompania no puede ser un Guid vacío", nameof(idCompania));
         ArgumentException.ThrowIfNullOrWhiteSpace(codigo);
 
-        IdTipoIncentivo = idTipoIncentivo;
-        IdCompania      = idCompania;
-        Codigo          = codigo.Trim();
-        Descripcion     = descripcion?.Trim();
+        EstablecerCompania(idCompania);
+        Codigo      = codigo.Trim();
+        Descripcion = descripcion?.Trim();
 
         MarcarModificacion(usuarioAuditoria);
     }

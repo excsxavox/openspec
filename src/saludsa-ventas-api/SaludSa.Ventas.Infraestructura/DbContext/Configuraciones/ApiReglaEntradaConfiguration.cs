@@ -21,12 +21,6 @@ public class ApiReglaEntradaConfiguration : IEntityTypeConfiguration<ApiReglaEnt
         builder.Property(a => a.IdIncentivoApiRegla)
                .IsRequired();
 
-        builder.Property(a => a.IdApi)
-               .IsRequired();
-
-        builder.Property(a => a.IdRegla)
-               .IsRequired();
-
         builder.Property(a => a.ParametroApi)
                .HasMaxLength(200)
                .IsRequired();
@@ -38,16 +32,6 @@ public class ApiReglaEntradaConfiguration : IEntityTypeConfiguration<ApiReglaEnt
         builder.HasOne<IncentivoApiRegla>()
                .WithMany()
                .HasForeignKey(a => a.IdIncentivoApiRegla)
-               .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne<ApiIncentivo>()
-               .WithMany()
-               .HasForeignKey(a => a.IdApi)
-               .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne<Regla>()
-               .WithMany()
-               .HasForeignKey(a => a.IdRegla)
                .OnDelete(DeleteBehavior.Restrict);
 
         builder.ConfigureAuditoria();

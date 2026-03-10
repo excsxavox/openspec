@@ -18,9 +18,6 @@ public class IncentivoConfiguration : IEntityTypeConfiguration<Incentivo>
         builder.Property(i => i.IdIncentivo)
                .ValueGeneratedNever();
 
-        builder.Property(i => i.IdTipoIncentivo)
-               .IsRequired();
-
         builder.Property(i => i.IdCompania)
                .IsRequired();
 

@@ -7,9 +7,11 @@ namespace SaludSa.Ventas.Core.Incentivo.Dominio.Entidades;
 /// </summary>
 public class Regla : EntidadAuditable
 {
+    /// <summary>Identificador único de la regla</summary>
     public Guid    IdRegla           { get; private set; }
-    public Guid    IdApi             { get; private set; }
+    /// <summary>Parámetros de entrada (ej. JSON)</summary>
     public string? ParametrosEntrada { get; private set; }
+    /// <summary>Parámetros de salida (ej. JSON)</summary>
     public string? ParametrosSalida  { get; private set; }
 
     // Constructor privado para Entity Framework
@@ -18,14 +20,13 @@ public class Regla : EntidadAuditable
     /// <summary>
     /// Constructor para crear una nueva regla de incentivo
     /// </summary>
-    public Regla(Guid idApi, string usuarioAuditoria,
+    /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
+    /// <param name="parametrosEntrada">Parámetros de entrada opcionales</param>
+    /// <param name="parametrosSalida">Parámetros de salida opcionales</param>
+    public Regla(string usuarioAuditoria,
         string? parametrosEntrada = null, string? parametrosSalida = null)
     {
-        if (idApi == Guid.Empty)
-            throw new ArgumentException("El IdApi no puede ser un Guid vacío", nameof(idApi));
-
         IdRegla           = Guid.NewGuid();
-        IdApi             = idApi;
         ParametrosEntrada = parametrosEntrada;
         ParametrosSalida  = parametrosSalida;
 
@@ -35,13 +36,12 @@ public class Regla : EntidadAuditable
     /// <summary>
     /// Actualiza los datos de la regla
     /// </summary>
-    public void Actualizar(Guid idApi, string usuarioAuditoria,
+    /// <param name="usuarioAuditoria">Usuario que realiza la modificación</param>
+    /// <param name="parametrosEntrada">Parámetros de entrada opcionales</param>
+    /// <param name="parametrosSalida">Parámetros de salida opcionales</param>
+    public void Actualizar(string usuarioAuditoria,
         string? parametrosEntrada = null, string? parametrosSalida = null)
     {
-        if (idApi == Guid.Empty)
-            throw new ArgumentException("El IdApi no puede ser un Guid vacío", nameof(idApi));
-
-        IdApi             = idApi;
         ParametrosEntrada = parametrosEntrada;
         ParametrosSalida  = parametrosSalida;
 

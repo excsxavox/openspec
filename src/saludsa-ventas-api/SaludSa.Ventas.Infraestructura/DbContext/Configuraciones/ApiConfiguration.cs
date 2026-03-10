@@ -5,11 +5,12 @@ using SaludSa.Ventas.Core.Incentivo.Dominio.Entidades;
 namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
 /// <summary>
-/// Configuración de Entity Framework para la entidad ApiIncentivo
+/// Configuración de Entity Framework para la entidad Api (esquema Incentivo.Api)
 /// </summary>
-public class ApiIncentivoConfiguration : IEntityTypeConfiguration<ApiIncentivo>
+public class ApiConfiguration : IEntityTypeConfiguration<Api>
 {
-    public void Configure(EntityTypeBuilder<ApiIncentivo> builder)
+    /// <inheritdoc />
+    public void Configure(EntityTypeBuilder<Api> builder)
     {
         builder.ToTable("Api", "Incentivos");
 

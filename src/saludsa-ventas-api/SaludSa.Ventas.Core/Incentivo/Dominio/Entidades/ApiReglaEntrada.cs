@@ -8,12 +8,14 @@ namespace SaludSa.Ventas.Core.Incentivo.Dominio.Entidades;
 /// </summary>
 public class ApiReglaEntrada : EntidadAuditable
 {
-    public Guid   IdApiReglaEntrada    { get; private set; }
-    public Guid   IdIncentivoApiRegla  { get; private set; }
-    public Guid   IdApi                { get; private set; }
-    public Guid   IdRegla              { get; private set; }
-    public string ParametroApi         { get; private set; } = string.Empty;
-    public string ParametroRegla       { get; private set; } = string.Empty;
+    /// <summary>Identificador único de la entrada API-Regla</summary>
+    public Guid   IdApiReglaEntrada   { get; private set; }
+    /// <summary>Identificador de la relación Incentivo-Api-Regla</summary>
+    public Guid   IdIncentivoApiRegla { get; private set; }
+    /// <summary>Nombre del parámetro en la API</summary>
+    public string ParametroApi        { get; private set; } = string.Empty;
+    /// <summary>Nombre del parámetro en la regla</summary>
+    public string ParametroRegla      { get; private set; } = string.Empty;
 
     // Constructor privado para Entity Framework
     private ApiReglaEntrada() { }
@@ -21,22 +23,20 @@ public class ApiReglaEntrada : EntidadAuditable
     /// <summary>
     /// Constructor para crear una nueva entrada de parámetros API-Regla
     /// </summary>
-    public ApiReglaEntrada(Guid idIncentivoApiRegla, Guid idApi, Guid idRegla,
+    /// <param name="idIncentivoApiRegla">Identificador de la relación Incentivo-Api-Regla</param>
+    /// <param name="parametroApi">Nombre del parámetro en la API</param>
+    /// <param name="parametroRegla">Nombre del parámetro en la regla</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
+    public ApiReglaEntrada(Guid idIncentivoApiRegla,
         string parametroApi, string parametroRegla, string usuarioAuditoria)
     {
         if (idIncentivoApiRegla == Guid.Empty)
             throw new ArgumentException("El IdIncentivoApiRegla no puede ser un Guid vacío", nameof(idIncentivoApiRegla));
-        if (idApi == Guid.Empty)
-            throw new ArgumentException("El IdApi no puede ser un Guid vacío", nameof(idApi));
-        if (idRegla == Guid.Empty)
-            throw new ArgumentException("El IdRegla no puede ser un Guid vacío", nameof(idRegla));
         ArgumentException.ThrowIfNullOrWhiteSpace(parametroApi);
         ArgumentException.ThrowIfNullOrWhiteSpace(parametroRegla);
 
         IdApiReglaEntrada   = Guid.NewGuid();
         IdIncentivoApiRegla = idIncentivoApiRegla;
-        IdApi               = idApi;
-        IdRegla             = idRegla;
         ParametroApi        = parametroApi.Trim();
         ParametroRegla      = parametroRegla.Trim();
 
@@ -46,21 +46,19 @@ public class ApiReglaEntrada : EntidadAuditable
     /// <summary>
     /// Actualiza los parámetros de la entrada API-Regla
     /// </summary>
-    public void Actualizar(Guid idIncentivoApiRegla, Guid idApi, Guid idRegla,
+    /// <param name="idIncentivoApiRegla">Identificador de la relación Incentivo-Api-Regla</param>
+    /// <param name="parametroApi">Nombre del parámetro en la API</param>
+    /// <param name="parametroRegla">Nombre del parámetro en la regla</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la modificación</param>
+    public void Actualizar(Guid idIncentivoApiRegla,
         string parametroApi, string parametroRegla, string usuarioAuditoria)
     {
         if (idIncentivoApiRegla == Guid.Empty)
             throw new ArgumentException("El IdIncentivoApiRegla no puede ser un Guid vacío", nameof(idIncentivoApiRegla));
-        if (idApi == Guid.Empty)
-            throw new ArgumentException("El IdApi no puede ser un Guid vacío", nameof(idApi));
-        if (idRegla == Guid.Empty)
-            throw new ArgumentException("El IdRegla no puede ser un Guid vacío", nameof(idRegla));
         ArgumentException.ThrowIfNullOrWhiteSpace(parametroApi);
         ArgumentException.ThrowIfNullOrWhiteSpace(parametroRegla);
 
         IdIncentivoApiRegla = idIncentivoApiRegla;
-        IdApi               = idApi;
-        IdRegla             = idRegla;
         ParametroApi        = parametroApi.Trim();
         ParametroRegla      = parametroRegla.Trim();
 
