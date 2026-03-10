@@ -35,10 +35,10 @@ public class ReporteSiniestrosMappingProfile : Profile
                 NumeroLiquidacion: src.NumeroLiquidacion,
                 FechaEntregaDocumentos: Formato.DateTimeToString(src.FechaEntregaDocumentos),
                 ValorSiniestro: src.ValorSiniestro,
-                ValorDeducible: src.Deducible,
+                ValorDeducible: null, // Se mapea con ForMember
                 ValorAPagar: src.ValorAPagar,
                 ValorPagado: src.ValorPagado,
-                ValorPendientePago: src.ValorPendienteDePago,
+                ValorPendientePago: null, // Se mapea con ForMember
                 EstadoSiniestro: src.EstadoSiniestro,
                 FechaUltimoPago: Formato.DateTimeToString(src.FechaUltimoPago),
                 NumDiasAseguradora: null, // Se mapea con ForMember
