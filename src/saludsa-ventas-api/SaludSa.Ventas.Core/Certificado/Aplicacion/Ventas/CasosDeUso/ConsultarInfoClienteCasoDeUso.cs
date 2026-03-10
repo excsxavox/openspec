@@ -21,6 +21,12 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
 {
     private const string KeyMensaje = "Mensaje";
 
+    private static class ClavesLogging
+    {
+        public const string NumeroIdentificacion = "NumeroIdentificacion";
+        public const string IdCliente = "IdCliente";
+    }
+
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
@@ -175,8 +181,8 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", request.NumeroIdentificacion ?? "null" },
-                    { "IdCliente", request.IdCliente?.ToString() ?? "null" },
+                    { ClavesLogging.NumeroIdentificacion, request.NumeroIdentificacion ?? "null" },
+                    { ClavesLogging.IdCliente, request.IdCliente?.ToString() ?? "null" },
                     { KeyMensaje, ex.Message }
                 });
             throw;
@@ -229,7 +235,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion ?? string.Empty },
+                    { ClavesLogging.NumeroIdentificacion, numeroIdentificacion ?? string.Empty },
                     { KeyMensaje, ex.Message }
                 });
             throw;
@@ -293,8 +299,8 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
-                    { "IdCliente", idCliente?.ToString() ?? "null" },
+                    { ClavesLogging.NumeroIdentificacion, numeroIdentificacion ?? "null" },
+                    { ClavesLogging.IdCliente, idCliente?.ToString() ?? "null" },
                     { KeyMensaje, ex.Message }
                 });
             throw;
@@ -510,7 +516,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 "Error al obtener datos por sponsor",
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion },
+                    { ClavesLogging.NumeroIdentificacion, numeroIdentificacion },
                     { KeyMensaje, ex.Message }
                 });
             return new List<ClientePorSponsorDto>();
