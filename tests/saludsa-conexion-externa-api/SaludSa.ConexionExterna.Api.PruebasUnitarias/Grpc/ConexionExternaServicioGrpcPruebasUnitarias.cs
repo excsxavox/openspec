@@ -351,7 +351,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         dynamic resultado = await _servicioGrpc.ObtenerDependientes((dynamic)request, context);
 
         Assert.False(resultado.Exito);
-        Assert.Contains("requerido", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("requiere", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(resultado.Dependientes);
     }
 
@@ -364,7 +364,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         dynamic resultado = await _servicioGrpc.ObtenerDependientes((dynamic)request, context);
 
         Assert.False(resultado.Exito);
-        Assert.Contains("requerido", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("requiere", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
