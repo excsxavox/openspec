@@ -5,6 +5,8 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Proveedores.Aplicacion.Puertos;
+using static SaludSa.Ventas.Core.Proveedores.Domain.Enum;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Proveedor.v1;
 
@@ -18,9 +20,10 @@ public class ConsultarProveedorControlador : ControllerBase
 {
     private const string MensajeParametrosRequeridos = "clientIdentification y assistanceCompanyId son requeridos";
     private const string MensajeSolicitudAsistenciaRequerida = "contract_id, request_type_id y user_id son requeridos y deben ser mayores a 0";
+    private const string MensajeIdUsuarioAffinityRequerida = "El idAffinity es requerido";
 
     private readonly IServicioServiciosAsistenciaPorClienteCompania _servicioServiciosAsistencia;
-    private readonly IServicioCrearSolicitudAsistenciaCustomerSupport _servicioCrearSolicitudAsistencia;
+    private readonly ICrearSolicitudAsistenciaCasoDeUso _crearSolicitudAsistenciaCasoDeUso;
     private readonly IConsultarDatosClienteProveedorCasoDeUso _consultarDatosClienteProveedorCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -28,17 +31,17 @@ public class ConsultarProveedorControlador : ControllerBase
     /// Inicializa una nueva instancia del controlador de consulta de proveedor (servicios de asistencia).
     /// </summary>
     /// <param name="servicioServiciosAsistencia">Servicio que obtiene los servicios de asistencia por cliente y compañía vía gRPC.</param>
-    /// <param name="servicioCrearSolicitudAsistencia">Servicio que crea una solicitud de asistencia en CustomerSupport vía gRPC.</param>
+    /// <param name="crearSolicitudAsistenciaCasoDeUso">Caso de uso para crear una solicitud de asistencia en CustomerSupport.</param>
     /// <param name="consultarDatosClienteProveedorCasoDeUso">Caso de uso para consultar datos básicos del cliente desde Ventas.</param>
     /// <param name="loggerEventGrid">Logger para eventos y excepciones.</param>
     public ConsultarProveedorControlador(
         IServicioServiciosAsistenciaPorClienteCompania servicioServiciosAsistencia,
-        IServicioCrearSolicitudAsistenciaCustomerSupport servicioCrearSolicitudAsistencia,
+        ICrearSolicitudAsistenciaCasoDeUso crearSolicitudAsistenciaCasoDeUso,
         IConsultarDatosClienteProveedorCasoDeUso consultarDatosClienteProveedorCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
         _servicioServiciosAsistencia = servicioServiciosAsistencia ?? throw new ArgumentNullException(nameof(servicioServiciosAsistencia));
-        _servicioCrearSolicitudAsistencia = servicioCrearSolicitudAsistencia ?? throw new ArgumentNullException(nameof(servicioCrearSolicitudAsistencia));
+        _crearSolicitudAsistenciaCasoDeUso = crearSolicitudAsistenciaCasoDeUso ?? throw new ArgumentNullException(nameof(crearSolicitudAsistenciaCasoDeUso));
         _consultarDatosClienteProveedorCasoDeUso = consultarDatosClienteProveedorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDatosClienteProveedorCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
@@ -109,17 +112,19 @@ public class ConsultarProveedorControlador : ControllerBase
         [FromBody] CrearSolicitudAsistenciaRequest? body,
         CancellationToken cancellationToken = default)
     {
-        if (body is null || body.ContractId <= 0 || body.RequestTypeId <= 0 || body.UserId <= 0)
-        {
+        if (body is null || (int)body.RequestTypeId <= 0 || body.ContractId <= 0)
             return BadRequest(MensajeSolicitudAsistenciaRequerida);
-        }
+
+        var idUsuarioAffinity = User.ObtenerIdAffinity();
+        if (idUsuarioAffinity is null)
+            return BadRequest(MensajeIdUsuarioAffinityRequerida);
 
         try
         {
-            var resultado = await _servicioCrearSolicitudAsistencia.CrearSolicitudAsistenciaAsync(
+            var resultado = await _crearSolicitudAsistenciaCasoDeUso.EjecutarAsync(
                 body.ContractId,
                 body.RequestTypeId,
-                body.UserId,
+                (int)idUsuarioAffinity.Value,
                 cancellationToken);
 
             if (resultado is null)
@@ -127,7 +132,18 @@ public class ConsultarProveedorControlador : ControllerBase
                 return StatusCode(StatusCodes.Status502BadGateway, "No se pudo crear la solicitud de asistencia en el servicio de conexión externa.");
             }
 
-            return this.Ok(resultado, "Solicitud de asistencia procesada.");
+            var mensaje = body.RequestTypeId switch
+            {
+                TipoAsistencia.ConfirmarConsulta => "Consulta confirmada",
+                TipoAsistencia.ConfirmarAsistencia => "Asistencia confirmada",
+                _ => "Solicitud procesada"
+            };
+
+            return this.Ok(resultado, mensaje);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
@@ -168,9 +184,9 @@ public class ConsultarProveedorControlador : ControllerBase
                 cancellationToken);
 
             if (resultado is null)
-{
-    return NotFound("No se encontraron datos para el número de identificación proporcionado.");
-}
+            {
+                return NotFound("No se encontraron datos para el número de identificación proporcionado.");
+            }
 
             return this.Ok(resultado, "Datos de cliente obtenidos exitosamente.");
         }
