@@ -83,8 +83,9 @@ internal class ConfigureAffinityClienteOptions : IConfigureOptions<AffinityClien
         {
             return _keyVault.ObtenerSecretoAsync(nombreSecreto).GetAwaiter().GetResult();
         }
-        catch
+        catch (Exception)
         {
+            // Si Key Vault no está disponible (por ejemplo, entorno local), usar configuración directa.
             return _configuration[claveConfig];
         }
     }

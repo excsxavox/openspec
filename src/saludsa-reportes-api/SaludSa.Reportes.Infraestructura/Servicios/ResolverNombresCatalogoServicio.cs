@@ -104,6 +104,14 @@ public class ResolverNombresCatalogoServicio : IResolverNombresCatalogoServicio
             ?? BuscarPorOrden(detallesActivos, idTrim);
     }
 
+    /// <summary>
+    /// Obtiene el valor de visualización de un detalle de catálogo.
+    /// </summary>
+    /// <param name="detalle">Detalle de catálogo del cual se quiere obtener el texto legible.</param>
+    /// <returns>
+    /// Valor de visualización a usar en reportes: si <paramref name="detalle"/> es nulo se devuelve null;
+    /// si el campo <c>Valor</c> está vacío o en blanco, se devuelve el código; en caso contrario, el valor recortado.
+    /// </returns>
     private static string? ObtenerValorDisplay(CatalogoDetalleDto? detalle)
     {
         if (detalle == null)

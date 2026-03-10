@@ -57,9 +57,9 @@ internal class ConfigureCustomerSupportClienteOptions : IConfigureOptions<Custom
         {
             baseUrl = _keyVault.ObtenerSecretoAsync(baseUrlSecretName).GetAwaiter().GetResult();
         }
-        catch
+        catch (Exception)
         {
-            // Si falla Key Vault, intentar configuración directa
+            // Si Key Vault no está disponible (por ejemplo, entorno local), usar configuración directa.
             baseUrl = _configuration["CustomerSupport:BaseUrl"];
         }
 
@@ -75,8 +75,9 @@ internal class ConfigureCustomerSupportClienteOptions : IConfigureOptions<Custom
                 var affinityBaseSecretName = _configuration["KeyVault:AffinityBaseUrlSecret"] ?? "Affinity--BaseUrl";
                 baseUrl = _keyVault.ObtenerSecretoAsync(affinityBaseSecretName).GetAwaiter().GetResult();
             }
-            catch
+            catch (Exception)
             {
+                // Si también falla el secreto de Affinity, usar configuración local como último recurso.
                 baseUrl = _configuration["Affinity:BaseUrl"];
             }
         }

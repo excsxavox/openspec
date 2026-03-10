@@ -353,7 +353,6 @@ public class FichaClienteControlador : ControllerBase
     {
         try
         {
-            Console.WriteLine($"[ficha/pagos] Request idVenta={idVenta}");
             if (idVenta == Guid.Empty)
             {
                 return this.BadRequest("El idVenta es requerido y no puede ser vacío.");
@@ -367,8 +366,6 @@ public class FichaClienteControlador : ControllerBase
 
             var idContratoAffinity = respuestaContrato.IdContratoAffinity.Value;
 
-            Console.WriteLine($"[ficha/pagos] IdVenta={idVenta} -> IdContratoAffinity={idContratoAffinity}");
-
             var requestPagos = new ConsultarPagosInstalmentosRequest(idContratoAffinity);
             var respuestaPagos = await _casosDeUso.ConsultarPagosInstalmentos.EjecutarAsync(requestPagos, cancellationToken);
 
@@ -377,8 +374,6 @@ public class FichaClienteControlador : ControllerBase
             var pagosJson = JsonSerializer.Serialize(respuestaPagos);
             if (pagosJson.Length > 2000)
                 pagosJson = string.Concat(pagosJson.AsSpan(0, 2000), "...");
-            Console.WriteLine($"[ficha/pagos] API ConsultarPagosInstalmentos (gRPC): PagosEsNull={pagosEsNull}, InstallmentsCount={instalmentosCount}");
-            Console.WriteLine($"[ficha/pagos] RespuestaPagos (JSON): {pagosJson}");
 
             var dependientesExternos = await _servicioDependientes.ObtenerDependientesAsync(
                 idContratoAffinity.ToString(),
@@ -386,8 +381,6 @@ public class FichaClienteControlador : ControllerBase
             var dependientesJson = JsonSerializer.Serialize(dependientesExternos);
             if (dependientesJson.Length > 2000)
                 dependientesJson = string.Concat(dependientesJson.AsSpan(0, 2000), "...");
-            Console.WriteLine($"[ficha/pagos] API Dependientes (HTTP): Count={dependientesExternos.Count}");
-            Console.WriteLine($"[ficha/pagos] RespuestaDependientes (JSON): {dependientesJson}");
 
             var dependientes = dependientesExternos
                 .Select(d => new DependienteDto
@@ -411,8 +404,6 @@ public class FichaClienteControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ficha/pagos] ERROR idVenta={idVenta}: {ex.Message}");
-            Console.WriteLine($"[ficha/pagos] StackTrace: {ex.StackTrace}");
             _loggerEventGrid.Error(
                 "Error al obtener pagos e instalmentos por idVenta",
                 ex,
