@@ -1080,10 +1080,20 @@ public class AlertasRepositorioPruebasUnitarias
 
     /// <summary>
     /// Crea datos de prueba para AlertaVentaRepetida que incluyen ventas repetidas del mismo cliente y plan.
+    /// Las fechas están dentro del rango 01/02/2024 - 13/02/2024 para que pasen los filtros de las pruebas.
     /// </summary>
     private static List<AlertaVentaRepetida> CrearDatosPruebaReventas()
     {
-        var fechaBase = new DateTime(2024, 2, 5, 10, 30, 0);
+        // Fechas dentro del rango del filtro: FechaDesde = 01/02/2024, FechaHasta = 13/02/2024
+        var fechaPrimeraVentaCliente1001 = new DateTime(2024, 2, 2, 10, 0, 0); // 02/02/2024 - Primera venta
+        var fechaSegundaVentaCliente1001 = new DateTime(2024, 2, 5, 14, 0, 0); // 05/02/2024 - Reventa
+        var fechaTerceraVentaCliente1001 = new DateTime(2024, 2, 8, 16, 0, 0); // 08/02/2024 - Reventa
+        
+        var fechaPrimeraVentaCliente1002 = new DateTime(2024, 2, 3, 11, 0, 0); // 03/02/2024 - Primera venta
+        var fechaSegundaVentaCliente1002 = new DateTime(2024, 2, 6, 15, 0, 0); // 06/02/2024 - Reventa
+        
+        var fechaVentaCliente1003 = new DateTime(2024, 2, 4, 12, 0, 0); // 04/02/2024 - Solo una venta
+        
         return new List<AlertaVentaRepetida>
         {
             // Cliente 1001, Plan Detalle 2001 - Primera venta (NO debe aparecer como reventa)
@@ -1097,7 +1107,7 @@ public class AlertasRepositorioPruebasUnitarias
                 Producto = "Producto A",
                 IdentificacionTitular = "1234567890",
                 NombreTitular = "Juan Pérez",
-                FechaVenta = fechaBase.AddDays(-10), // Primera venta
+                FechaVenta = fechaPrimeraVentaCliente1001,
                 IdVendedor = 10,
                 IdentificacionVendedor = "V001",
                 NombreVendedor = "Vendedor 1",
@@ -1108,7 +1118,7 @@ public class AlertasRepositorioPruebasUnitarias
                 IdGrupoProducto = 1,
                 GrupoProducto = "Grupo A",
                 Estado = "Activo",
-                FechaCarga = fechaBase.AddDays(-10)
+                FechaCarga = fechaPrimeraVentaCliente1001
             },
             // Cliente 1001, Plan Detalle 2001 - Segunda venta (SÍ debe aparecer como reventa)
             new()
@@ -1121,7 +1131,7 @@ public class AlertasRepositorioPruebasUnitarias
                 Producto = "Producto A",
                 IdentificacionTitular = "1234567890",
                 NombreTitular = "Juan Pérez",
-                FechaVenta = fechaBase.AddDays(-5), // Reventa
+                FechaVenta = fechaSegundaVentaCliente1001,
                 IdVendedor = 11,
                 IdentificacionVendedor = "V002",
                 NombreVendedor = "Vendedor 2",
@@ -1132,7 +1142,7 @@ public class AlertasRepositorioPruebasUnitarias
                 IdGrupoProducto = 1,
                 GrupoProducto = "Grupo A",
                 Estado = "Activo",
-                FechaCarga = fechaBase.AddDays(-5)
+                FechaCarga = fechaSegundaVentaCliente1001
             },
             // Cliente 1001, Plan Detalle 2001 - Tercera venta (SÍ debe aparecer como reventa)
             new()
@@ -1145,7 +1155,7 @@ public class AlertasRepositorioPruebasUnitarias
                 Producto = "Producto A",
                 IdentificacionTitular = "1234567890",
                 NombreTitular = "Juan Pérez",
-                FechaVenta = fechaBase.AddDays(-2), // Reventa
+                FechaVenta = fechaTerceraVentaCliente1001,
                 IdVendedor = 12,
                 IdentificacionVendedor = "V003",
                 NombreVendedor = "Vendedor 3",
@@ -1156,7 +1166,7 @@ public class AlertasRepositorioPruebasUnitarias
                 IdGrupoProducto = 1,
                 GrupoProducto = "Grupo A",
                 Estado = "Activo",
-                FechaCarga = fechaBase.AddDays(-2)
+                FechaCarga = fechaTerceraVentaCliente1001
             },
             // Cliente 1002, Plan Detalle 2002 - Primera venta (NO debe aparecer como reventa)
             new()
@@ -1169,7 +1179,7 @@ public class AlertasRepositorioPruebasUnitarias
                 Producto = "Producto B",
                 IdentificacionTitular = "0987654321",
                 NombreTitular = "María González",
-                FechaVenta = fechaBase.AddDays(-8), // Primera venta
+                FechaVenta = fechaPrimeraVentaCliente1002,
                 IdVendedor = 10,
                 IdentificacionVendedor = "V001",
                 NombreVendedor = "Vendedor 1",
@@ -1180,7 +1190,7 @@ public class AlertasRepositorioPruebasUnitarias
                 IdGrupoProducto = 2,
                 GrupoProducto = "Grupo B",
                 Estado = "Activo",
-                FechaCarga = fechaBase.AddDays(-8)
+                FechaCarga = fechaPrimeraVentaCliente1002
             },
             // Cliente 1002, Plan Detalle 2002 - Segunda venta (SÍ debe aparecer como reventa)
             new()
@@ -1193,7 +1203,7 @@ public class AlertasRepositorioPruebasUnitarias
                 Producto = "Producto B",
                 IdentificacionTitular = "0987654321",
                 NombreTitular = "María González",
-                FechaVenta = fechaBase.AddDays(-3), // Reventa
+                FechaVenta = fechaSegundaVentaCliente1002,
                 IdVendedor = 11,
                 IdentificacionVendedor = "V002",
                 NombreVendedor = "Vendedor 2",
@@ -1204,7 +1214,7 @@ public class AlertasRepositorioPruebasUnitarias
                 IdGrupoProducto = 2,
                 GrupoProducto = "Grupo B",
                 Estado = "Activo",
-                FechaCarga = fechaBase.AddDays(-3)
+                FechaCarga = fechaSegundaVentaCliente1002
             },
             // Cliente 1003, Plan Detalle 2003 - Solo una venta (NO debe aparecer como reventa)
             new()
@@ -1217,7 +1227,7 @@ public class AlertasRepositorioPruebasUnitarias
                 Producto = "Producto C",
                 IdentificacionTitular = "1122334455",
                 NombreTitular = "Carlos Rodríguez",
-                FechaVenta = fechaBase.AddDays(-7), // Solo una venta
+                FechaVenta = fechaVentaCliente1003,
                 IdVendedor = 12,
                 IdentificacionVendedor = "V003",
                 NombreVendedor = "Vendedor 3",
@@ -1228,7 +1238,7 @@ public class AlertasRepositorioPruebasUnitarias
                 IdGrupoProducto = 1,
                 GrupoProducto = "Grupo A",
                 Estado = "Activo",
-                FechaCarga = fechaBase.AddDays(-7)
+                FechaCarga = fechaVentaCliente1003
             }
         };
     }
@@ -1271,8 +1281,8 @@ public class AlertasRepositorioPruebasUnitarias
         Assert.Equal(2, reventasCliente1001.Count);
         
         // Verificar que las reventas del cliente 1001 tienen fechas posteriores a la primera venta
-        // La primera venta es fechaBase.AddDays(-10), las reventas son -5 y -2
-        var fechaPrimeraVentaCliente1001 = new DateTime(2024, 2, 5, 10, 30, 0).AddDays(-10);
+        // La primera venta es 02/02/2024, las reventas son 05/02/2024 y 08/02/2024
+        var fechaPrimeraVentaCliente1001 = new DateTime(2024, 2, 2, 10, 0, 0);
         Assert.All(reventasCliente1001, r =>
         {
             Assert.NotNull(r.FechaVenta);
@@ -1286,8 +1296,8 @@ public class AlertasRepositorioPruebasUnitarias
         Assert.Equal(1, reventasCliente1002.Count);
         
         // Verificar que la reventa del cliente 1002 tiene fecha posterior a la primera venta
-        // La primera venta es fechaBase.AddDays(-8), la reventa es -3
-        var fechaPrimeraVentaCliente1002 = new DateTime(2024, 2, 5, 10, 30, 0).AddDays(-8);
+        // La primera venta es 03/02/2024, la reventa es 06/02/2024
+        var fechaPrimeraVentaCliente1002 = new DateTime(2024, 2, 3, 11, 0, 0);
         Assert.All(reventasCliente1002, r =>
         {
             Assert.NotNull(r.FechaVenta);
