@@ -285,11 +285,11 @@ public class FichaClienteControladorPruebasUnitarias
     {
         var resultado = await _controlador.ObtenerInfoCliente(
             numeroIdentificacion: null,
+            idClientes: null,
             incluirOpcionesSelects: true,
             idSponsor: null,
             idVenta: null,
-            rol: null,
-            CancellationToken.None);
+            cancellationToken: CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.NotNull(badRequest.Value);
@@ -324,11 +324,11 @@ public class FichaClienteControladorPruebasUnitarias
 
         var resultado = await _controlador.ObtenerInfoCliente(
             cedula,
+            idClientes: null,
             incluirOpcionesSelects: true,
-            idSponsor,
+            idSponsor: idSponsor,
             idVenta: null,
-            rol: null,
-            CancellationToken.None);
+            cancellationToken: CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
         Assert.NotNull(ok.Value);
@@ -609,11 +609,11 @@ public class FichaClienteControladorPruebasUnitarias
 
         var resultado = await _controlador.ObtenerInfoCliente(
             "1234567890",
+            idClientes: null,
             incluirOpcionesSelects: true,
             idSponsor: Guid.NewGuid(),
             idVenta: null,
-            rol: null,
-            CancellationToken.None);
+            cancellationToken: CancellationToken.None);
 
         var objectResult = Assert.IsType<ObjectResult>(resultado);
         Assert.Equal(500, objectResult.StatusCode);
