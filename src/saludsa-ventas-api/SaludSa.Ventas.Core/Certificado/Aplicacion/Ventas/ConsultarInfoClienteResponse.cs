@@ -125,6 +125,8 @@ public record InformacionContratanteDto
     public bool EsTarjeta { get; init; }
     /// <summary>Indica si el medio de pago es número de cuenta bancaria (ahorros, corriente, digital).</summary>
     public bool EsNumeroCuenta { get; init; }
+    /// <summary>Correo electrónico del contratante (desde interviniente).</summary>
+    public string Email { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -150,6 +152,8 @@ public record InformacionTitularDto
     public string TipoCuenta { get; init; } = string.Empty;
     public bool EsTarjeta { get; init; }
     public bool EsNumeroCuenta { get; init; }
+    /// <summary>Correo electrónico del titular (desde interviniente).</summary>
+    public string Email { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -186,6 +190,8 @@ public record DatosGeneralesDto
     public string IdPaisOrigen { get; init; } = string.Empty;
     public string PaisOrigen { get; init; } = string.Empty;
     public string NumeroHijos { get; init; } = "0";
+    /// <summary>Correo electrónico del cliente (desde interviniente o contactos).</summary>
+    public string Correo { get; init; } = string.Empty;
 }
 
 /// <summary>
