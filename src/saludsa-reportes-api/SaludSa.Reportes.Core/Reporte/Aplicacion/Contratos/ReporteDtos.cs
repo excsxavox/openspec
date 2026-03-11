@@ -1547,6 +1547,7 @@ public record ReporteDigitalizacionFiltrosRequest(
 /// <summary>
 /// Request para consultar Reporte de Digitalización (solo filtros, sin paginación).
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// Los filtros de zonificación (region, zona, agencia, asesor) deben enviarse dentro de filtrosDinamicos.
 /// </summary>
 public record ReporteDigitalizacionConsultaRequest(
     string FechaHasta,
@@ -1560,6 +1561,7 @@ public record ReporteDigitalizacionConsultaRequest(
 
 /// <summary>
 /// Request para exportar Reporte de Digitalización.
+/// Los filtros de zonificación (region, zona, agencia, asesor) deben enviarse dentro de filtrosDinamicos.
 /// </summary>
 public record ReporteDigitalizacionExportarRequest(
     string FechaHasta,

@@ -142,4 +142,87 @@ public class ResolverNombresFiltrosServicioPruebasUnitarias
         Assert.Single(resultado);
         Assert.Equal("Zona 1, Zona 2", resultado["zona"]);
     }
+
+    [Fact]
+    public async Task ResolverNombresZonificacionAsync_ConClaveAsesor_DeberiaRetornarIdSinResolver()
+    {
+        var filtros = new Dictionary<string, string>
+        {
+            { "asesor", "guid-asesor-id" }
+        };
+
+        var resultado = await _servicio.ResolverNombresZonificacionAsync(filtros, CancellationToken.None);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        Assert.Equal("guid-asesor-id", resultado["asesor"]);
+        _mockUsuariosGrpcClient.Verify(
+            c => c.ObtenerNombreLugarPorIdAffinityAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ResolverNombresZonificacionAsync_ConErrorGrpc_DeberiaRetornarIdOriginal()
+    {
+        var filtros = new Dictionary<string, string>
+        {
+            { "region", "144" }
+        };
+
+        _mockUsuariosGrpcClient
+            .Setup(c => c.ObtenerNombreLugarPorIdAffinityAsync(144, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error gRPC"));
+
+        var resultado = await _servicio.ResolverNombresZonificacionAsync(filtros, CancellationToken.None);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        Assert.Equal("144", resultado["region"]);
+    }
+
+    [Fact]
+    public async Task ResolverNombresZonificacionAsync_ConMultiplesFiltrosIncluyendoAsesor_DeberiaResolverSoloLosValidos()
+    {
+        var filtros = new Dictionary<string, string>
+        {
+            { "region", "144" },
+            { "zona", "193" },
+            { "agencia", "657" },
+            { "asesor", "guid-asesor-id" }
+        };
+
+        _mockUsuariosGrpcClient
+            .Setup(c => c.ObtenerNombreLugarPorIdAffinityAsync(144, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("Región Costa");
+        _mockUsuariosGrpcClient
+            .Setup(c => c.ObtenerNombreLugarPorIdAffinityAsync(193, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("Norte Este");
+        _mockUsuariosGrpcClient
+            .Setup(c => c.ObtenerNombreLugarPorIdAffinityAsync(657, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("Agencia Ceibos");
+
+        var resultado = await _servicio.ResolverNombresZonificacionAsync(filtros, CancellationToken.None);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(4, resultado.Count);
+        Assert.Equal("Región Costa", resultado["region"]);
+        Assert.Equal("Norte Este", resultado["zona"]);
+        Assert.Equal("Agencia Ceibos", resultado["agencia"]);
+        Assert.Equal("guid-asesor-id", resultado["asesor"]);
+    }
+
+    [Fact]
+    public async Task ResolverNombresVendedoresAsync_ConErrorGrpc_DeberiaRetornarIdOriginal()
+    {
+        var idsAffinity = "2128";
+
+        _mockUsuariosGrpcClient
+            .Setup(c => c.ObtenerNombreUsuarioPorIdAffinityAsync(2128, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error gRPC"));
+
+        var resultado = await _servicio.ResolverNombresVendedoresAsync(idsAffinity, CancellationToken.None);
+
+        Assert.NotNull(resultado);
+        Assert.Equal("2128", resultado);
+    }
 }

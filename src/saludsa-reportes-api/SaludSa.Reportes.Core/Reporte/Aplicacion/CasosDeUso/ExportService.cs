@@ -372,7 +372,18 @@ public class ExportService : IExportService
 
         // Zonificación: SIEMPRE resolver desde IDs (filtros) vía Usuarios gRPC para mostrar Región, Zona, Agencia, etc. con nombres
         var filtrosConClaves = ExtraerFiltrosZonificacionConClaves(filtros);
-        var filtrosZonificacion = await ResolverFiltrosZonificacionAsync(filtrosConClaves, seleccionadoTodos, cancellationToken);
+        IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion;
+        try
+        {
+            filtrosZonificacion = await ResolverFiltrosZonificacionAsync(filtrosConClaves, seleccionadoTodos, cancellationToken);
+        }
+        catch
+        {
+            // Si falla la resolución vía gRPC, usar los valores originales sin resolver
+            filtrosZonificacion = filtrosConClaves
+                .Select(x => (x.Etiqueta, x.Valor))
+                .ToList();
+        }
         var listaFiltrosZonificacion = filtrosZonificacion.ToList();
 
         // Extraer "perfiles" y agregarlo justo antes de la zonificación
@@ -381,9 +392,9 @@ public class ExportService : IExportService
         // Extraer "vendedores": resolver por IdAffinity en Usuarios si vienen IDs; agregar a la lista para el Excel
         await AgregarFiltroVendedoresAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
 
-        // Extraer "grupo de estado" y "transacción": primero Grupo de Estado, después Transacción (orden en cabecera Excel)
-        await AgregarFiltroTransaccionAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+        // Extraer "grupo de estado" y "transacción": resolver IDs por catálogo si vienen como códigos
         await AgregarFiltroGrupoEstadoAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+        await AgregarFiltroTransaccionAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
 
         // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres (solo si no es "Todos")
         if (!EsTodos(grupoProductos))
@@ -533,9 +544,9 @@ public class ExportService : IExportService
     private const string CodigoCatalogoGrupoEstado = "ESTADOS_CONTRATO_RESUMIDO";
 
     /// <summary>
-    /// Código del catálogo para estado/transacción de siniestro. El front envía un int (IdAffinity); se resuelve por CodigoAffinity en el detalle.
+    /// Código del catálogo para tipos de transacción.
     /// </summary>
-    private const string CodigoCatalogoTransaccion = "ESTADO_TRANSACCION_SINIESTRO";
+    private const string CodigoCatalogoTransaccion = "TIPO_TRANSACCION";
 
     /// <summary>
     /// Extrae el filtro de grupo de estado y lo agrega a la lista para mostrar en cabecera del Excel.
@@ -796,6 +807,7 @@ public class ExportService : IExportService
             "agencia" => "Agencia",
             "provincia" => "Provincia",
             "ciudad" => "Ciudad",
+            "asesor" => "Asesor",
             _ => FormatearNombrePropiedad(clave)
         };
     }
@@ -812,7 +824,7 @@ public class ExportService : IExportService
     /// </summary>
     private static readonly HashSet<string> ClavesZonificacion = new(StringComparer.OrdinalIgnoreCase)
     {
-        "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad"
+        "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad", "asesor"
     };
 
     /// <summary>
@@ -991,6 +1003,18 @@ public class ExportService : IExportService
             TipoReporte.LiquidacionDistribucionPrimas => new ReporteLiquidacionDistribucionPrimas(
                 titulo,
                 datos.Cast<Reportes.Aplicacion.DTOs.ReporteLiquidacionDistribucionPrimasItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.Digitalizacion => new ReporteDigitalizacion(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteDigitalizacionItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.Requerimientos => new ReporteRequerimientos(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteRequerimientosItemDto>().ToList(),
                 logo,
                 fechaDesde,
                 fechaHasta),

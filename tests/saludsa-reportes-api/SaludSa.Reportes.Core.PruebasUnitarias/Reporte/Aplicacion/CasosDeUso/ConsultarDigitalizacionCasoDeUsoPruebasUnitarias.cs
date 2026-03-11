@@ -3,6 +3,7 @@ using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 
 namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
 
@@ -98,7 +99,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaEnvolverEnInvalidOperationException()
+    public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaEnvolverEnErrorOperacionException()
     {
         var request = CrearRequestValido();
         var excepcion = new InvalidOperationException("Error de conexión");
@@ -111,7 +112,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _casoDeUso.EjecutarAsync(request, 1, 25));
 
         Assert.Contains("Error al consultar digitalización", ex.Message);
@@ -119,7 +120,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConCancellationTokenCancelado_DeberiaLanzarInvalidOperationException()
+    public async Task EjecutarAsync_ConCancellationTokenCancelado_DeberiaLanzarErrorOperacionException()
     {
         var request = CrearRequestValido();
         var cancellationToken = new CancellationToken(true);
@@ -132,11 +133,106 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new OperationCanceledException());
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _casoDeUso.EjecutarAsync(request, 1, 25, cancellationToken));
 
         Assert.Contains("Error al consultar digitalización", ex.Message);
         Assert.IsType<OperationCanceledException>(ex.InnerException);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConFiltrosZonificacion_DeberiaPasarFiltrosAlRepositorio()
+    {
+        var request = new ReporteDigitalizacionConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Productos: null,
+            Planes: null,
+            Sponsors: null,
+            Estado: null,
+            IdentificacionTitular: null,
+            Region: new List<string> { "144" },
+            Zona: new List<string> { "193" },
+            Agencia: new List<string> { "657" },
+            Asesor: new List<string> { "guid-asesor-id" });
+        
+        var datos = CrearDatosDigitalizacion();
+        const int totalRegistros = 50;
+        const int pagina = 1;
+        const int tamanoPagina = 25;
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarDigitalizacionAsync(
+                It.Is<ReporteDigitalizacionConsultaRequest>(req => 
+                    req.Region != null && req.Region.Contains("144") &&
+                    req.Zona != null && req.Zona.Contains("193") &&
+                    req.Agencia != null && req.Agencia.Contains("657") &&
+                    req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((datos, totalRegistros));
+
+        var resultado = await _casoDeUso.EjecutarAsync(request, pagina, tamanoPagina);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(datos, resultado.Datos);
+        Assert.Equal(totalRegistros, resultado.TotalRegistros);
+        _mockRepositorio.Verify(
+            r => r.ConsultarDigitalizacionAsync(
+                It.Is<ReporteDigitalizacionConsultaRequest>(req => 
+                    req.Region != null && req.Region.Contains("144") &&
+                    req.Zona != null && req.Zona.Contains("193") &&
+                    req.Agencia != null && req.Agencia.Contains("657") &&
+                    req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
+                pagina,
+                tamanoPagina,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_SinPaginacionConFiltrosZonificacion_DeberiaPasarFiltrosAlRepositorioExportar()
+    {
+        var request = new ReporteDigitalizacionConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Productos: null,
+            Planes: null,
+            Sponsors: null,
+            Estado: null,
+            IdentificacionTitular: null,
+            Region: new List<string> { "144" },
+            Zona: new List<string> { "193" },
+            Agencia: new List<string> { "657" },
+            Asesor: new List<string> { "guid-asesor-id" });
+        
+        var datos = CrearDatosDigitalizacion();
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarDigitalizacionParaExportarAsync(
+                It.Is<ReporteDigitalizacionExportarRequest>(req => 
+                    req.Region != null && req.Region.Contains("144") &&
+                    req.Zona != null && req.Zona.Contains("193") &&
+                    req.Agencia != null && req.Agencia.Contains("657") &&
+                    req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(datos);
+
+        var resultado = await _casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(datos, resultado.Datos);
+        Assert.False(resultado.EsPaginada);
+        _mockRepositorio.Verify(
+            r => r.ConsultarDigitalizacionParaExportarAsync(
+                It.Is<ReporteDigitalizacionExportarRequest>(req => 
+                    req.Region != null && req.Region.Contains("144") &&
+                    req.Zona != null && req.Zona.Contains("193") &&
+                    req.Agencia != null && req.Agencia.Contains("657") &&
+                    req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     private static ReporteDigitalizacionConsultaRequest CrearRequestValido()

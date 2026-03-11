@@ -64,8 +64,11 @@ public class ReportesDbContext : DbContext
     // Resultado del query de Liquidación Mensual por Producto (keyless, solo FromSqlRaw)
     public DbSet<LiquidacionMensualProductoRow> LiquidacionMensualProducto { get; set; }
 
-    // Resultado del query de Liquidación Distribución de Primas (keyless, solo FromSqlRaw)
+    // Resultado del query de Liquidación Distribución de Primas (keyless, para resultados de GroupBy)
     public DbSet<LiquidacionDistribucionPrimasRow> LiquidacionDistribucionPrimas { get; set; }
+
+    // Entidad para la tabla sl_rp_liquidacion_distribucion_primas (consulta vía LINQ/EF)
+    public DbSet<LiquidacionDistribucionPrima> LiquidacionDistribucionPrimasBase { get; set; }
 
     private const string ColumnaIdJson = "ID_JSON";
     private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
@@ -844,9 +847,16 @@ public class ReportesDbContext : DbContext
             entity.HasNoKey();
         });
 
-        // Configurar la entidad LiquidacionDistribucionPrimasRow (keyless, solo para FromSqlRaw)
+        // Configurar la entidad LiquidacionDistribucionPrimasRow (keyless, para resultados de GroupBy)
         modelBuilder.Entity<LiquidacionDistribucionPrimasRow>(entity =>
         {
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionDistribucionPrima (tabla sl_rp_liquidacion_distribucion_primas; consulta vía LINQ/EF)
+        modelBuilder.Entity<LiquidacionDistribucionPrima>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_distribucion_primas");
             entity.HasNoKey();
         });
     }

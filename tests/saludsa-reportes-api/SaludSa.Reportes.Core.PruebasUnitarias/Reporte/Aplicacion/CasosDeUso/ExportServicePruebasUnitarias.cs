@@ -527,4 +527,123 @@ public class ExportServicePruebasUnitarias
         Assert.NotNull(grupoProductosRecibido);
         Assert.NotEqual("Todos", grupoProductosRecibido);
     }
+
+    /// <summary>
+    /// Verifica que los filtros de zonificación (region, zona, agencia, asesor) se extraen correctamente para digitalización.
+    /// </summary>
+    [Fact]
+    public async Task ExportAsync_DigitalizacionConFiltrosZonificacion_DeberiaExtraerYResolverFiltros()
+    {
+        IReadOnlyList<(string Etiqueta, string Valor)>? filtrosZonificacionRecibidos = null;
+        var mockProvider = new Mock<IReporteDataProvider<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>>();
+        mockProvider.Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteDigitalizacionExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ReporteDigitalizacionItemDto>());
+
+        var mockBuilder = new Mock<IReporteBuilder>();
+        mockBuilder.Setup(b => b.SetFiltrosProductosYZonificacion(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<IReadOnlyList<(string Etiqueta, string Valor)>?>()))
+            .Callback<string?, string?, string?, IReadOnlyList<(string Etiqueta, string Valor)>?>((_, _, _, fz) => filtrosZonificacionRecibidos = fz);
+        mockBuilder.Setup(b => b.Build()).Returns([1, 2, 3]);
+
+        var mockResolver = new Mock<IResolverNombresFiltrosServicio>();
+        mockResolver.Setup(r => r.ResolverNombresZonificacionAsync(It.IsAny<IReadOnlyDictionary<string, string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, string>
+            {
+                { "region", "Región Costa" },
+                { "zona", "Norte Este" },
+                { "agencia", "Agencia Ceibos" }
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton(mockProvider.Object);
+        services.AddSingleton(Mock.Of<IObtenerDatosSponsorParaReporteServicio>());
+        services.AddSingleton(mockBuilder.Object);
+        services.AddSingleton(Mock.Of<IExportStrategy>());
+        services.AddSingleton(sp => new ExportStrategyFactory(sp));
+        services.AddSingleton(mockResolver.Object);
+        var serviceProvider = services.BuildServiceProvider();
+
+        var mockConfiguration = new Mock<IConfiguration>();
+        var filtrosJson = """
+            {
+                "fechaHasta": "31/12/2025",
+                "fechaDesde": "01/01/2025",
+                "region": ["144"],
+                "zona": ["193"],
+                "agencia": ["657"],
+                "asesor": ["guid-asesor-id"]
+            }
+            """;
+        using var doc = JsonDocument.Parse(filtrosJson);
+        var request = new ExportarReporteRequest(ExportType.Excel, "REPORTE DE DIGITALIZACIÓN", "test.xlsx", doc.RootElement.Clone());
+
+        var servicio = new ExportService(serviceProvider, mockConfiguration.Object, null);
+        await servicio.ExportAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(TipoReporte.Digitalizacion, request);
+
+        Assert.NotNull(filtrosZonificacionRecibidos);
+        Assert.True(filtrosZonificacionRecibidos.Count >= 3);
+        var regionFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Región", StringComparison.OrdinalIgnoreCase));
+        var zonaFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Zona", StringComparison.OrdinalIgnoreCase));
+        var agenciaFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Agencia", StringComparison.OrdinalIgnoreCase));
+        var asesorFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Asesor", StringComparison.OrdinalIgnoreCase));
+        
+        Assert.NotEqual(default((string, string)), regionFiltro);
+        Assert.NotEqual(default((string, string)), zonaFiltro);
+        Assert.NotEqual(default((string, string)), agenciaFiltro);
+        Assert.NotEqual(default((string, string)), asesorFiltro);
+    }
+
+    /// <summary>
+    /// Verifica que cuando falla la resolución de zonificación vía gRPC, se continúa con los valores originales.
+    /// </summary>
+    [Fact]
+    public async Task ExportAsync_DigitalizacionConErrorEnResolucionZonificacion_DeberiaContinuarConValoresOriginales()
+    {
+        IReadOnlyList<(string Etiqueta, string Valor)>? filtrosZonificacionRecibidos = null;
+        var mockProvider = new Mock<IReporteDataProvider<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>>();
+        mockProvider.Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteDigitalizacionExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ReporteDigitalizacionItemDto>());
+
+        var mockBuilder = new Mock<IReporteBuilder>();
+        mockBuilder.Setup(b => b.SetFiltrosProductosYZonificacion(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<IReadOnlyList<(string Etiqueta, string Valor)>?>()))
+            .Callback<string?, string?, string?, IReadOnlyList<(string Etiqueta, string Valor)>?>((_, _, _, fz) => filtrosZonificacionRecibidos = fz);
+        mockBuilder.Setup(b => b.Build()).Returns([1, 2, 3]);
+
+        var mockResolver = new Mock<IResolverNombresFiltrosServicio>();
+        mockResolver.Setup(r => r.ResolverNombresZonificacionAsync(It.IsAny<IReadOnlyDictionary<string, string>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error gRPC"));
+
+        var services = new ServiceCollection();
+        services.AddSingleton(mockProvider.Object);
+        services.AddSingleton(Mock.Of<IObtenerDatosSponsorParaReporteServicio>());
+        services.AddSingleton(mockBuilder.Object);
+        services.AddSingleton(Mock.Of<IExportStrategy>());
+        services.AddSingleton(sp => new ExportStrategyFactory(sp));
+        services.AddSingleton(mockResolver.Object);
+        var serviceProvider = services.BuildServiceProvider();
+
+        var mockConfiguration = new Mock<IConfiguration>();
+        var filtrosJson = """
+            {
+                "fechaHasta": "31/12/2025",
+                "region": ["144"],
+                "zona": ["193"]
+            }
+            """;
+        using var doc = JsonDocument.Parse(filtrosJson);
+        var request = new ExportarReporteRequest(ExportType.Excel, "REPORTE DE DIGITALIZACIÓN", "test.xlsx", doc.RootElement.Clone());
+
+        var servicio = new ExportService(serviceProvider, mockConfiguration.Object, null);
+        await servicio.ExportAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(TipoReporte.Digitalizacion, request);
+
+        // Debe continuar con los valores originales aunque falle la resolución
+        Assert.NotNull(filtrosZonificacionRecibidos);
+        var regionFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Región", StringComparison.OrdinalIgnoreCase));
+        var zonaFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Zona", StringComparison.OrdinalIgnoreCase));
+        
+        Assert.NotEqual(default((string, string)), regionFiltro);
+        Assert.NotEqual(default((string, string)), zonaFiltro);
+        // Los valores deben ser los IDs originales ya que falló la resolución
+        Assert.Contains("144", regionFiltro.Valor);
+        Assert.Contains("193", zonaFiltro.Valor);
+    }
 }
