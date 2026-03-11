@@ -73,7 +73,12 @@ public class FnGraphQL
                 var varDict = JsonSerializer.Deserialize<Dictionary<string, object?>>(
                     vars.GetRawText(), _jsonOptions);
                 if (varDict is not null)
-                    requestBuilder.SetVariableValues(varDict);
+                {
+                    var varsDesnormalizados = varDict.ToDictionary(
+                        kvp => kvp.Key,
+                        kvp => kvp.Value is JsonElement je ? DesempacarJsonElement(je) : kvp.Value);
+                    requestBuilder.SetVariableValues(varsDesnormalizados);
+                }
             }
 
             // Ejecutar y serializar respuesta
@@ -106,6 +111,21 @@ public class FnGraphQL
         await response.WriteStringAsync(mensaje);
         return response;
     }
+
+    private static object? DesempacarJsonElement(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.String  => element.GetString(),
+        JsonValueKind.Number  => element.TryGetInt64(out var l) ? l : element.GetDouble(),
+        JsonValueKind.True    => true,
+        JsonValueKind.False   => false,
+        JsonValueKind.Null    => null,
+        JsonValueKind.Array   => element.EnumerateArray()
+                                        .Select(DesempacarJsonElement)
+                                        .ToList(),
+        JsonValueKind.Object  => element.EnumerateObject()
+                                        .ToDictionary(p => p.Name, p => DesempacarJsonElement(p.Value)),
+        _                     => element.GetRawText()
+    };
 }
 
 /// <summary>
