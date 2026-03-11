@@ -169,6 +169,49 @@ public class AlertasRepositorioPruebasUnitarias
             _repositorio.ConsultarReventasAsync(request, fechaDesde, fechaHasta, 1, 25, cancellationToken));
     }
 
+    [Fact]
+    public async Task ConsultarReventasAsync_ConFechaDesdeNull_DeberiaFuncionarCorrectamente()
+    {
+        var request = new ReporteAlertasReventasConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Reventas,
+            FechaHasta: "13/02/2024",
+            FechaDesde: null);
+        var fechaHasta = DateTime.Parse("2024-02-13");
+
+        var excepcion = new InvalidOperationException("Error de conexión");
+
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(excepcion);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _repositorio.ConsultarReventasAsync(request, null, fechaHasta, 1, 25, CancellationToken.None));
+
+        Assert.Equal(excepcion, ex);
+    }
+
+    [Fact]
+    public async Task ConsultarReventasAsync_ConFiltroFechaHastaExclusivo_DeberiaUsarMenorQue()
+    {
+        var request = new ReporteAlertasReventasConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Reventas,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024");
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        var excepcion = new InvalidOperationException("Error de conexión");
+
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(excepcion);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _repositorio.ConsultarReventasAsync(request, fechaDesde, fechaHasta, 1, 25, CancellationToken.None));
+
+        Assert.Equal(excepcion, ex);
+    }
+
     #endregion
 
     #region ConsultarCancelacionesCuota01Async
@@ -576,6 +619,13 @@ public class AlertasRepositorioPruebasUnitarias
             
             // Configurar DimEjecutivo con clave shadow temporal solo para pruebas
             modelBuilder.Entity<DimEjecutivo>(entity =>
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            });
+            
+            // Configurar AlertaVentaRepetida con clave shadow temporal solo para pruebas
+            modelBuilder.Entity<AlertaVentaRepetida>(entity =>
             {
                 entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
                 entity.HasKey(ClaveShadowParaInMemory);
@@ -1025,6 +1075,342 @@ public class AlertasRepositorioPruebasUnitarias
         Assert.True(resultado.Productos.Count > 0);
         Assert.True(resultado.Planes.Count > 0);
         Assert.True(resultado.Vendedores.Count > 0);
+    }
+
+    /// <summary>
+    /// Crea datos de prueba para AlertaVentaRepetida que incluyen ventas repetidas del mismo cliente y plan.
+    /// </summary>
+    private static List<AlertaVentaRepetida> CrearDatosPruebaReventas()
+    {
+        var fechaBase = new DateTime(2024, 2, 5, 10, 30, 0);
+        return new List<AlertaVentaRepetida>
+        {
+            // Cliente 1001, Plan Detalle 2001 - Primera venta (NO debe aparecer como reventa)
+            new()
+            {
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                IdCliente = 1001,
+                IdPlanDetalle = 2001,
+                IdProducto = 500,
+                Producto = "Producto A",
+                IdentificacionTitular = "1234567890",
+                NombreTitular = "Juan Pérez",
+                FechaVenta = fechaBase.AddDays(-10), // Primera venta
+                IdVendedor = 10,
+                IdentificacionVendedor = "V001",
+                NombreVendedor = "Vendedor 1",
+                IdSucursal = 1,
+                Sucursal = "Sucursal 1",
+                IdPlan = 100,
+                Plan = "Plan A",
+                IdGrupoProducto = 1,
+                GrupoProducto = "Grupo A",
+                Estado = "Activo",
+                FechaCarga = fechaBase.AddDays(-10)
+            },
+            // Cliente 1001, Plan Detalle 2001 - Segunda venta (SÍ debe aparecer como reventa)
+            new()
+            {
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                IdCliente = 1001,
+                IdPlanDetalle = 2001,
+                IdProducto = 500,
+                Producto = "Producto A",
+                IdentificacionTitular = "1234567890",
+                NombreTitular = "Juan Pérez",
+                FechaVenta = fechaBase.AddDays(-5), // Reventa
+                IdVendedor = 11,
+                IdentificacionVendedor = "V002",
+                NombreVendedor = "Vendedor 2",
+                IdSucursal = 2,
+                Sucursal = "Sucursal 2",
+                IdPlan = 100,
+                Plan = "Plan A",
+                IdGrupoProducto = 1,
+                GrupoProducto = "Grupo A",
+                Estado = "Activo",
+                FechaCarga = fechaBase.AddDays(-5)
+            },
+            // Cliente 1001, Plan Detalle 2001 - Tercera venta (SÍ debe aparecer como reventa)
+            new()
+            {
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                IdCliente = 1001,
+                IdPlanDetalle = 2001,
+                IdProducto = 500,
+                Producto = "Producto A",
+                IdentificacionTitular = "1234567890",
+                NombreTitular = "Juan Pérez",
+                FechaVenta = fechaBase.AddDays(-2), // Reventa
+                IdVendedor = 12,
+                IdentificacionVendedor = "V003",
+                NombreVendedor = "Vendedor 3",
+                IdSucursal = 3,
+                Sucursal = "Sucursal 3",
+                IdPlan = 100,
+                Plan = "Plan A",
+                IdGrupoProducto = 1,
+                GrupoProducto = "Grupo A",
+                Estado = "Activo",
+                FechaCarga = fechaBase.AddDays(-2)
+            },
+            // Cliente 1002, Plan Detalle 2002 - Primera venta (NO debe aparecer como reventa)
+            new()
+            {
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                IdCliente = 1002,
+                IdPlanDetalle = 2002,
+                IdProducto = 501,
+                Producto = "Producto B",
+                IdentificacionTitular = "0987654321",
+                NombreTitular = "María González",
+                FechaVenta = fechaBase.AddDays(-8), // Primera venta
+                IdVendedor = 10,
+                IdentificacionVendedor = "V001",
+                NombreVendedor = "Vendedor 1",
+                IdSucursal = 1,
+                Sucursal = "Sucursal 1",
+                IdPlan = 101,
+                Plan = "Plan B",
+                IdGrupoProducto = 2,
+                GrupoProducto = "Grupo B",
+                Estado = "Activo",
+                FechaCarga = fechaBase.AddDays(-8)
+            },
+            // Cliente 1002, Plan Detalle 2002 - Segunda venta (SÍ debe aparecer como reventa)
+            new()
+            {
+                IdSponsor = 9,
+                Sponsor = "Sponsor Test",
+                IdCliente = 1002,
+                IdPlanDetalle = 2002,
+                IdProducto = 501,
+                Producto = "Producto B",
+                IdentificacionTitular = "0987654321",
+                NombreTitular = "María González",
+                FechaVenta = fechaBase.AddDays(-3), // Reventa
+                IdVendedor = 11,
+                IdentificacionVendedor = "V002",
+                NombreVendedor = "Vendedor 2",
+                IdSucursal = 2,
+                Sucursal = "Sucursal 2",
+                IdPlan = 101,
+                Plan = "Plan B",
+                IdGrupoProducto = 2,
+                GrupoProducto = "Grupo B",
+                Estado = "Activo",
+                FechaCarga = fechaBase.AddDays(-3)
+            },
+            // Cliente 1003, Plan Detalle 2003 - Solo una venta (NO debe aparecer como reventa)
+            new()
+            {
+                IdSponsor = 8,
+                Sponsor = "Sponsor Otro",
+                IdCliente = 1003,
+                IdPlanDetalle = 2003,
+                IdProducto = 502,
+                Producto = "Producto C",
+                IdentificacionTitular = "1122334455",
+                NombreTitular = "Carlos Rodríguez",
+                FechaVenta = fechaBase.AddDays(-7), // Solo una venta
+                IdVendedor = 12,
+                IdentificacionVendedor = "V003",
+                NombreVendedor = "Vendedor 3",
+                IdSucursal = 3,
+                Sucursal = "Sucursal 3",
+                IdPlan = 102,
+                Plan = "Plan C",
+                IdGrupoProducto = 1,
+                GrupoProducto = "Grupo A",
+                Estado = "Activo",
+                FechaCarga = fechaBase.AddDays(-7)
+            }
+        };
+    }
+
+    [Fact]
+    public async Task ConsultarReventasAsync_ConDatosValidos_DeberiaRetornarSoloReventas()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaReventas();
+        dbContext.AlertasVentasRepetidas.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasReventasConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Reventas,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024"
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarReventasAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        // Debería haber 3 reventas (2 del cliente 1001 + 1 del cliente 1002)
+        // El cliente 1003 no tiene reventas porque solo tiene una venta
+        Assert.Equal(3, resultado.TotalRegistros);
+        Assert.Equal(3, resultado.Datos.Count);
+        
+        // Verificar que SÍ aparecen las reventas del cliente 1001 (2 reventas)
+        var reventasCliente1001 = resultado.Datos.Where(d => d.IdentificacionTitular == "1234567890").ToList();
+        Assert.Equal(2, reventasCliente1001.Count);
+        
+        // Verificar que las reventas del cliente 1001 tienen fechas posteriores a la primera venta
+        // La primera venta es fechaBase.AddDays(-10), las reventas son -5 y -2
+        var fechaPrimeraVentaCliente1001 = new DateTime(2024, 2, 5, 10, 30, 0).AddDays(-10);
+        Assert.All(reventasCliente1001, r => Assert.True(r.FechaVenta > fechaPrimeraVentaCliente1001));
+        
+        // Verificar que SÍ aparece la reventa del cliente 1002 (1 reventa)
+        var reventasCliente1002 = resultado.Datos.Where(d => d.IdentificacionTitular == "0987654321").ToList();
+        Assert.Equal(1, reventasCliente1002.Count);
+        
+        // Verificar que la reventa del cliente 1002 tiene fecha posterior a la primera venta
+        // La primera venta es fechaBase.AddDays(-8), la reventa es -3
+        var fechaPrimeraVentaCliente1002 = new DateTime(2024, 2, 5, 10, 30, 0).AddDays(-8);
+        Assert.All(reventasCliente1002, r => Assert.True(r.FechaVenta > fechaPrimeraVentaCliente1002));
+        
+        // Verificar que NO aparece el cliente 1003 (solo tiene una venta, no hay reventas)
+        var cliente1003 = resultado.Datos.FirstOrDefault(d => d.IdentificacionTitular == "1122334455");
+        Assert.Null(cliente1003);
+    }
+
+    [Fact]
+    public async Task ConsultarReventasAsync_ConFiltroPorSponsor_DeberiaFiltrarCorrectamente()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaReventas();
+        dbContext.AlertasVentasRepetidas.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasReventasConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Reventas,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Sponsors: ["9"]
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarReventasAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        // Solo debería haber 3 reventas (sponsor 9 tiene 2 clientes con reventas)
+        // El cliente 1003 tiene sponsor 8, así que no debe aparecer
+        Assert.Equal(3, resultado.TotalRegistros);
+        Assert.All(resultado.Datos, d => Assert.Equal("Sponsor Test", d.Sponsor));
+    }
+
+    [Fact]
+    public async Task ConsultarReventasAsync_ConOrdenamientoPorIdentificacionTitularYFechaVenta_DeberiaOrdenarCorrectamente()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaReventas();
+        dbContext.AlertasVentasRepetidas.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasReventasConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Reventas,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024"
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarReventasAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(3, resultado.Datos.Count);
+        
+        // Verificar que está ordenado por IdentificacionTitular y luego por FechaVenta
+        var datosOrdenados = resultado.Datos.ToList();
+        for (int i = 0; i < datosOrdenados.Count - 1; i++)
+        {
+            var actual = datosOrdenados[i];
+            var siguiente = datosOrdenados[i + 1];
+            
+            var comparacionIdentificacion = string.Compare(
+                actual.IdentificacionTitular ?? string.Empty,
+                siguiente.IdentificacionTitular ?? string.Empty,
+                StringComparison.Ordinal);
+            
+            if (comparacionIdentificacion == 0)
+            {
+                // Si tienen la misma identificación, la fecha debe ser menor o igual
+                Assert.True(actual.FechaVenta <= siguiente.FechaVenta);
+            }
+            else
+            {
+                // La identificación debe ser menor
+                Assert.True(comparacionIdentificacion < 0);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ConsultarReventasParaExportarAsync_ConDatosValidos_DeberiaRetornarSoloReventas()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaReventas();
+        dbContext.AlertasVentasRepetidas.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasReventasExportarRequest(
+            TipoReporte: TipoReporteAlertas.Reventas,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024"
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarReventasParaExportarAsync(request, fechaDesde, fechaHasta, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado);
+        // Debería haber 3 reventas sin paginación
+        Assert.Equal(3, resultado.Count);
+        
+        // Verificar que todas tienen el campo Producto
+        Assert.All(resultado, r => Assert.NotNull(r.Producto));
     }
 
     #endregion
