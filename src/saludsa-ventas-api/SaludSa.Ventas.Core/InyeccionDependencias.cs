@@ -72,6 +72,8 @@ public static class InyeccionDependencias
         services.AddScoped<IConsultarClientesListadoCasoDeUso, ConsultarClientesListadoCasoDeUso>();
         services.AddScoped<IConsultarSponsorsPorClienteCasoDeUso, ConsultarSponsorsPorClienteCasoDeUso>();
         services.AddScoped<IObtenerFichaVentaClienteCasoDeUso, ObtenerFichaVentaClienteCasoDeUso>();
+        services.AddScoped<IObtenerDetalleVentaFichaClienteCasoDeUso, ObtenerDetalleVentaFichaClienteCasoDeUso>();
+        services.AddScoped<IConsultarContrapartesFichaCasoDeUso, ConsultarContrapartesFichaCasoDeUso>();
         services.AddScoped<ObtenerVentaCasoDeUso>();
         services.AddScoped<ObtenerVentaCompletaPorIdCasoDeUso>();
         services.AddScoped<CrearVentaCasoDeUso>();
@@ -153,6 +155,7 @@ public static class InyeccionDependencias
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
         services.AddScoped<IConsultarDigitalizacionCasoDeUso, ConsultarDigitalizacionCasoDeUso>();
         services.AddScoped<IObtenerNombreArchivoPorIdVentaCasoDeUso, ObtenerNombreArchivoPorIdVentaCasoDeUso>();
+        services.AddScoped<IObtenerIdContratoAffinityPorIdVentaCasoDeUso, ObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
 
         // Casos de uso de Ventas Affinity (registro directo en Affinity)
         services.AddScoped<IRegistrarPersonaAffinityCasoDeUso, RegistrarPersonaAffinityCasoDeUso>();

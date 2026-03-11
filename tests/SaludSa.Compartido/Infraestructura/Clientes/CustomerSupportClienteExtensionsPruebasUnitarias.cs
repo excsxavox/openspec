@@ -2,8 +2,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
-using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Compartido.Infraestructura.Clientes;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.KeyVault;
 
 namespace SaludSa.Compartido.PruebasUnitarias.Infraestructura.Clientes;
 
@@ -21,6 +22,7 @@ public class CustomerSupportClienteExtensionsPruebasUnitarias
             .Setup(k => k.ObtenerSecretoAsync(It.IsAny<string>()))
             .ReturnsAsync("https://customer-support.test");
         services.AddSingleton(mockKeyVault.Object);
+        services.AddSingleton(new Mock<ILoggerPort>().Object);
         var config = new ConfigurationBuilder().Build();
 
         var result = services.AgregarCustomerSupportCliente(config);
@@ -40,6 +42,7 @@ public class CustomerSupportClienteExtensionsPruebasUnitarias
             .Setup(k => k.ObtenerSecretoAsync(It.IsAny<string>()))
             .ThrowsAsync(new InvalidOperationException("Key Vault no disponible"));
         services.AddSingleton(mockKeyVault.Object);
+        services.AddSingleton(new Mock<ILoggerPort>().Object);
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -63,6 +66,7 @@ public class CustomerSupportClienteExtensionsPruebasUnitarias
             .Setup(k => k.ObtenerSecretoAsync(It.IsAny<string>()))
             .ReturnsAsync("");
         services.AddSingleton(mockKeyVault.Object);
+        services.AddSingleton(new Mock<ILoggerPort>().Object);
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -86,6 +90,7 @@ public class CustomerSupportClienteExtensionsPruebasUnitarias
             .Setup(k => k.ObtenerSecretoAsync("MiSecreto--BaseUrl"))
             .ReturnsAsync("https://custom-secret.test");
         services.AddSingleton(mockKeyVault.Object);
+        services.AddSingleton(new Mock<ILoggerPort>().Object);
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {

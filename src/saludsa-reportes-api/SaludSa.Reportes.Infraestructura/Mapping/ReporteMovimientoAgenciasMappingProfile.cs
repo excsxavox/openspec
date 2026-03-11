@@ -29,7 +29,7 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
                 {
                     var fechaFin = src.FechaSalida ?? DateTime.Now;
                     var dias = (int)(fechaFin - src.FechaEntrada.Value).TotalDays;
-                    dest.DiasEnSucursal = $"{dias} DÍAS";
+                    dest.DiasEnSucursal = dias.ToString();
 
                     var fechaSalidaStr = src.FechaSalida.HasValue ? src.FechaSalida.Value.ToString("dd/MM/yyyy") : "ACTUALIDAD";
                     dest.FechasEnSucursal = $"Del: {src.FechaEntrada.Value:dd/MM/yyyy} al: {fechaSalidaStr}";

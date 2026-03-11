@@ -1417,7 +1417,11 @@ public record ReporteSiniestrosFiltrosRequest(
     List<string>? Planes = null,
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
-    List<string>? EstadoSiniestro = null
+    List<string>? EstadoSiniestro = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("transaccion")]
+    List<string>? Transaccion = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -1433,8 +1437,10 @@ public record ReporteSiniestrosConsultaRequest(
     List<string>? Planes = null,
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
-    List<string>? EstadoSiniestro = null
-) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro);
+    List<string>? EstadoSiniestro = null,
+    List<string>? Transaccion = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, Transaccion, SeleccionadoTodos);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Siniestros
@@ -1516,8 +1522,10 @@ public record ReporteSiniestrosExportarRequest(
     List<string>? Planes = null,
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
-    List<string>? EstadoSiniestro = null
-) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro);
+    List<string>? EstadoSiniestro = null,
+    List<string>? Transaccion = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, Transaccion, SeleccionadoTodos);
 
 #endregion
 
@@ -1681,7 +1689,8 @@ public record ReporteRequerimientosFiltrosRequest(
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
     List<string>? Sponsors = null,
-    string? NombreOIdentificacionSolicitante = null
+    string? Usuario = null,
+    string? TipoUsuario = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -1694,8 +1703,9 @@ public record ReporteRequerimientosConsultaRequest(
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
     List<string>? Sponsors = null,
-    string? NombreOIdentificacionSolicitante = null
-) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors, NombreOIdentificacionSolicitante);
+    string? Usuario = null,
+    string? TipoUsuario = null
+) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors, Usuario, TipoUsuario);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Requerimientos
@@ -1748,8 +1758,9 @@ public record ReporteRequerimientosExportarRequest(
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
     List<string>? Sponsors = null,
-    string? NombreOIdentificacionSolicitante = null
-) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors, NombreOIdentificacionSolicitante);
+    string? Usuario = null,
+    string? TipoUsuario = null
+) : ReporteRequerimientosFiltrosRequest(FechaHasta, FechaDesde, Estados, TiposSolicitud, Sponsors, Usuario, TipoUsuario);
 
 #endregion
 

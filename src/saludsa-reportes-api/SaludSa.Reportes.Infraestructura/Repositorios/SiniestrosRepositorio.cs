@@ -137,6 +137,8 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             IdentificacionTitular = request.IdentificacionTitular,
             NombreTitular = request.NombreTitular,
             EstadoSiniestro = request.EstadoSiniestro,
+            Transaccion = request.Transaccion,
+            SeleccionadoTodos = request.SeleccionadoTodos,
             FiltrosDinamicos = request.FiltrosDinamicos
         };
     }
@@ -157,6 +159,8 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             IdentificacionTitular = request.IdentificacionTitular,
             NombreTitular = request.NombreTitular,
             EstadoSiniestro = request.EstadoSiniestro,
+            Transaccion = request.Transaccion,
+            SeleccionadoTodos = request.SeleccionadoTodos,
             FiltrosDinamicos = request.FiltrosDinamicos
         };
     }
@@ -189,6 +193,8 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         public string? IdentificacionTitular { get; set; }
         public string? NombreTitular { get; set; }
         public List<string>? EstadoSiniestro { get; set; }
+        public List<string>? Transaccion { get; set; }
+        public List<string>? SeleccionadoTodos { get; set; }
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
     }
 
@@ -220,11 +226,12 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         query = AplicarFiltroFechaSiniestros(query, fechaDesde, fechaHasta);
         query = AplicarFiltroSponsorsSiniestros(query, filtros.Sponsors);
         query = AplicarFiltroGruposProductoSiniestros(query, filtros.GruposProducto);
-        query = AplicarFiltroProductosSiniestros(query, filtros.Productos);
-        query = AplicarFiltroPlanesSiniestros(query, filtros.Planes);
+        query = AplicarFiltroProductosSiniestros(query, filtros.Productos, filtros.SeleccionadoTodos);
+        query = AplicarFiltroPlanesSiniestros(query, filtros.Planes, filtros.SeleccionadoTodos);
         query = AplicarFiltroIdentificacionTitularSiniestros(query, filtros.IdentificacionTitular);
         query = AplicarFiltroNombreTitularSiniestros(query, filtros.NombreTitular);
         query = AplicarFiltroEstadoSiniestros(query, filtros.EstadoSiniestro);
+        query = AplicarFiltroTransaccionSiniestros(query, filtros.Transaccion, filtros.SeleccionadoTodos);
         query = AplicarFiltrosDinamicosSiniestros(query, filtros.FiltrosDinamicos);
 
         return query;
@@ -296,15 +303,20 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
     private static IQueryable<DetalleSiniestro> AplicarFiltroProductosSiniestros(
         IQueryable<DetalleSiniestro> query,
-        List<string>? productos)
+        List<string>? productos,
+        List<string>? seleccionadoTodos)
     {
-        // Los productos vienen como strings, no como IDs en este caso
-        // Se filtra por el nombre del producto
-        if (productos == null || productos.Count == 0)
+        if (productos == null || productos.Count == 0 || (seleccionadoTodos != null && seleccionadoTodos.Contains("productos")))
             return query;
 
         var productosValidos = productos.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
         if (productosValidos.Count == 0)
+            return query;
+
+        // Si los productos son numéricos, se asume que son IDs del catálogo y no nombres. 
+        // El reporte filtra por el nombre (texto).
+        var idsValidos = ParsearIdsInt(productosValidos);
+        if (idsValidos.Count == productosValidos.Count)
             return query;
 
         return query.Where(ds => ds.Producto != null && productosValidos.Contains(ds.Producto));
@@ -312,13 +324,19 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
     private static IQueryable<DetalleSiniestro> AplicarFiltroPlanesSiniestros(
         IQueryable<DetalleSiniestro> query,
-        List<string>? planes)
+        List<string>? planes,
+        List<string>? seleccionadoTodos)
     {
-        if (planes == null || planes.Count == 0)
+        if (planes == null || planes.Count == 0 || (seleccionadoTodos != null && seleccionadoTodos.Contains("planes")))
             return query;
 
         var planesValidos = planes.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
         if (planesValidos.Count == 0)
+            return query;
+
+        // Si los planes son numéricos, se asume que son IDs del catálogo y no nombres.
+        var idsValidos = ParsearIdsInt(planesValidos);
+        if (idsValidos.Count == planesValidos.Count)
             return query;
 
         return query.Where(ds => ds.Plan != null && planesValidos.Contains(ds.Plan));
@@ -372,6 +390,38 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         // Si no son numéricos, filtrar por ESTADO_SINIESTRO (texto/descripción)
         return query.Where(ds => ds.EstadoSiniestro != null && valoresTrim.Any(estado => ds.EstadoSiniestro.Contains(estado)));
     }
+
+    /// <summary>
+    /// Aplica el filtro de transacción por ID_ESTADO_SINIESTRO.
+    /// El frontend envía en el campo JSON "transaccion" los codigoAffinity del catálogo ESTADO_TRANSACCION_SINIESTRO,
+    /// que corresponden a los IDs numéricos de la columna ID_ESTADO_SINIESTRO de la BD.
+    /// </summary>
+    private static IQueryable<DetalleSiniestro> AplicarFiltroTransaccionSiniestros(
+        IQueryable<DetalleSiniestro> query,
+        List<string>? transaccion,
+        List<string>? seleccionadoTodos)
+    {
+        if (transaccion == null || transaccion.Count == 0 || (seleccionadoTodos != null && seleccionadoTodos.Contains("transaccion")))
+            return query;
+
+        var valoresTrim = transaccion
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Select(t => t.Trim())
+            .ToList();
+        if (valoresTrim.Count == 0)
+            return query;
+
+        // Los codigoAffinity del catálogo son numéricos y corresponden a ID_ESTADO_SINIESTRO.
+        // La columna en BD puede contener múltiples IDs separados por coma (ej. "3,2").
+        var idsValidos = ParsearIdsInt(valoresTrim);
+        if (idsValidos.Count == 0)
+            return query;
+
+        var idsComoString = idsValidos.Select(i => i.ToString()).ToList();
+        return query.Where(ds => ds.IdEstadoSiniestro != null && idsComoString.Any(id =>
+            ("," + ds.IdEstadoSiniestro + ",").Contains("," + id + ",")));
+    }
+
 
     private static List<int> ParsearIdsInt(List<string> valores)
     {

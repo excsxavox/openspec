@@ -23,6 +23,9 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     private const string ClaveCacheMapaCiudades = "FichaCliente:MapaCiudades";
     private static readonly TimeSpan TtlMapaCiudades = TimeSpan.FromMinutes(10);
     private const string RolSinRol = "Sin rol";
+    private const string RolTitularContratante = "Titular, Contratante";
+    private const string RolTitular = "Titular";
+    private const string RolContratante = "Contratante";
 
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IVentaRepositorio _ventaRepositorio;
@@ -81,9 +84,19 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
 
             var tareaNombresSponsors = ObtenerNombresSponsorsAsync(idsCompaniasUnicos, cancellationToken);
             var tareaMapaCiudades = ObtenerMapaCiudadesAsync(cancellationToken);
-            await Task.WhenAll(tareaNombresSponsors, tareaMapaCiudades);
-            var nombresSponsorsDict = await tareaNombresSponsors;
-            var mapaCiudades = await tareaMapaCiudades;
+            var idsContratantes = clientes
+                .Where(c => EsRolContratante(rolPorCliente.GetValueOrDefault(c.IdClientes, RolSinRol)))
+                .Select(c => c.IdClientes)
+                .Distinct()
+                .ToList();
+            var tareaTitulares = idsContratantes.Count > 0
+                ? _clienteRepositorio.ObtenerTitularesAsociadosPorContratantesAsync(idsContratantes, cancellationToken)
+                : Task.FromResult<IReadOnlyDictionary<Guid, List<Cliente.Dominio.Entidades.Cliente>>>(new Dictionary<Guid, List<Cliente.Dominio.Entidades.Cliente>>());
+
+            await Task.WhenAll(tareaNombresSponsors, tareaMapaCiudades, tareaTitulares);
+            var nombresSponsorsDict = await tareaNombresSponsors ?? new Dictionary<Guid, string>();
+            var mapaCiudades = await tareaMapaCiudades ?? new Dictionary<string, string>();
+            var titularesPorContratante = await tareaTitulares ?? new Dictionary<Guid, List<Cliente.Dominio.Entidades.Cliente>>();
 
             var clientesListado = await ConstruirClientesListadoAsync(
                 clientes,
@@ -91,6 +104,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 rolPorCliente,
                 nombresSponsorsDict,
                 mapaCiudades,
+                titularesPorContratante,
                 request);
 
             return new ConsultarClientesListadoResponse
@@ -223,47 +237,97 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
 
     /// <summary>
     /// Construye la lista de clientes listado aplicando filtros.
-    /// Agrupa por (Identificador, IdSponsor) para que la misma cédula en distinta compañía se trate como independiente:
-    /// 5 contratantes con la misma cédula y diferente IdCompania devuelven 5 registros.
+    /// Si un cliente tiene ambos roles (Titular y Contratante), se generan dos filas: una por cada rol.
+    /// Agrupa por (Identificador, IdSponsor, Rol) para evitar duplicados manteniendo filas separadas por rol.
     /// </summary>
     /// <param name="mapaCiudades">Mapa código/GUID ciudad -> nombre, cargado una vez para evitar N+1 al resolver ubicaciones.</param>
+    /// <param name="titularesPorContratante">Titulares asociados por IdCliente contratante (para rellenar TitularesAsociados).</param>
     private static async Task<List<ClienteListadoDto>> ConstruirClientesListadoAsync(
         List<Cliente.Dominio.Entidades.Cliente> clientes,
         Dictionary<Guid, Interviniente> intervinientesDict,
         Dictionary<Guid, string> rolPorCliente,
         Dictionary<Guid, string> nombresSponsorsDict,
         IReadOnlyDictionary<string, string> mapaCiudades,
+        IReadOnlyDictionary<Guid, List<Cliente.Dominio.Entidades.Cliente>> titularesPorContratante,
         ConsultarClientesListadoRequest request)
     {
         var clientesActivos = clientes.Where(c => c.Activo).ToList();
-        var tareasDto = clientesActivos.Select(cliente =>
-            ConstruirClienteListadoDtoAsync(
-                cliente,
-                intervinientesDict,
-                rolPorCliente,
-                nombresSponsorsDict,
-                mapaCiudades,
-                request));
+        var tareasDto = new List<Task<ClienteListadoDto?>>();
+        foreach (var cliente in clientesActivos)
+        {
+            var rolCompleto = rolPorCliente.GetValueOrDefault(cliente.IdClientes, RolSinRol);
+            if (rolCompleto == RolSinRol)
+            {
+                continue;
+            }
+
+            var interviniente = intervinientesDict.GetValueOrDefault(cliente.IdIntervinientes);
+            var tipoIdentificador = interviniente != null ? ObtenerTipoIdentificador(interviniente.IdCatTipoIdentificacion) : null;
+            var esEmpresa = EsTipoIdentificadorSinRol(tipoIdentificador);
+
+            if (esEmpresa)
+            {
+                // Empresas: una sola fila sin rol (ni Titular ni Contratante).
+                tareasDto.Add(ConstruirClienteListadoDtoAsync(
+                    cliente,
+                    intervinientesDict,
+                    string.Empty,
+                    nombresSponsorsDict,
+                    mapaCiudades,
+                    titularesPorContratante,
+                    request));
+            }
+            else
+            {
+                foreach (var rolParaFila in ObtenerRolesParaFilasSeparadas(rolCompleto))
+                {
+                    tareasDto.Add(ConstruirClienteListadoDtoAsync(
+                        cliente,
+                        intervinientesDict,
+                        rolParaFila,
+                        nombresSponsorsDict,
+                        mapaCiudades,
+                        titularesPorContratante,
+                        request));
+                }
+            }
+        }
+
         var resultadosDto = await Task.WhenAll(tareasDto);
         var clientesListado = resultadosDto.Where(dto => dto != null).Cast<ClienteListadoDto>().ToList();
 
         return clientesListado
-            .GroupBy(c => (Identificador: c.Identificador?.Trim() ?? string.Empty, IdSponsor: c.IdSponsor?.Trim() ?? string.Empty))
-            .Select(g => g.Last())
+            .GroupBy(c => (Identificador: c.Identificador?.Trim() ?? string.Empty, IdSponsor: c.IdSponsor?.Trim() ?? string.Empty, Rol: c.Rol ?? string.Empty))
+            .Select(g => g.First())
             .ToList();
     }
 
     /// <summary>
-    /// Construye un DTO de cliente listado aplicando filtros
+    /// Devuelve los roles a mostrar como filas separadas (una fila "Titular" y otra "Contratante" si aplica).
     /// </summary>
+    private static string[] ObtenerRolesParaFilasSeparadas(string rolCompleto)
+    {
+        if (rolCompleto == RolTitularContratante)
+        {
+            return new[] { RolTitular, RolContratante };
+        }
+
+        return new[] { rolCompleto };
+    }
+
+    /// <summary>
+    /// Construye un DTO de cliente listado para una fila con el rol indicado.
+    /// </summary>
+    /// <param name="rolParaFila">Rol a mostrar en esta fila (Titular o Contratante).</param>
     /// <param name="mapaCiudades">Mapa código/GUID ciudad -> nombre; evita llamadas repetidas al catálogo.</param>
-    /// <param name="rolPorCliente">Rol (Titular/Contratante/Sin rol) por IdCliente.</param>
+    /// <param name="titularesPorContratante">Titulares asociados por IdCliente contratante.</param>
     private static Task<ClienteListadoDto?> ConstruirClienteListadoDtoAsync(
         Cliente.Dominio.Entidades.Cliente cliente,
         Dictionary<Guid, Interviniente> intervinientesDict,
-        Dictionary<Guid, string> rolPorCliente,
+        string rolParaFila,
         Dictionary<Guid, string> nombresSponsorsDict,
         IReadOnlyDictionary<string, string> mapaCiudades,
+        IReadOnlyDictionary<Guid, List<Cliente.Dominio.Entidades.Cliente>> titularesPorContratante,
         ConsultarClientesListadoRequest request)
     {
         var interviniente = intervinientesDict.GetValueOrDefault(cliente.IdIntervinientes);
@@ -271,12 +335,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         {
             return Task.FromResult<ClienteListadoDto?>(null);
         }
-        var rol = rolPorCliente.GetValueOrDefault(cliente.IdClientes, RolSinRol);
-        // No incluir clientes sin rol en el listado de Ficha de Cliente
-        if (rol == RolSinRol)
-        {
-            return Task.FromResult<ClienteListadoDto?>(null);
-        }
+
         var idSponsor = interviniente.IdCompania;
         var nombreSponsor = nombresSponsorsDict.GetValueOrDefault(idSponsor) ?? $"Sponsor {idSponsor.ToString().Substring(0, 8)}";
         if (request.IdSponsor.HasValue && idSponsor != request.IdSponsor.Value)
@@ -287,10 +346,24 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         var ubicacion = ResolverNombreCiudadDesdeMapa(interviniente.IdCatCiudad, mapaCiudades);
         var idUbicacion = !string.IsNullOrWhiteSpace(interviniente.IdCatCiudad) ? interviniente.IdCatCiudad : string.Empty;
         var tipoIdentificador = ObtenerTipoIdentificador(interviniente.IdCatTipoIdentificacion);
-        var rolFinal = EsTipoIdentificadorSinRol(tipoIdentificador) ? string.Empty : rol;
+        // Empresas (tipo identificador sin rol, p. ej. RUC): rol vacío. Personas: Titular o Contratante.
+        var rolFinal = EsTipoIdentificadorSinRol(tipoIdentificador) ? string.Empty : rolParaFila;
         var iniciales = CalcularIniciales(interviniente);
+
+        IReadOnlyList<TitularListadoDto>? titularesAsociados = null;
+        if (rolParaFila == RolContratante && titularesPorContratante != null && titularesPorContratante.TryGetValue(cliente.IdClientes, out var titulares) && titulares != null && titulares.Count > 0)
+        {
+            titularesAsociados = titulares
+                .Select(t => new TitularListadoDto(
+                    t.IdClientes.ToString(),
+                    t.Interviniente != null ? ConstruirNombreCompleto(t.Interviniente) : "Sin nombre"))
+                .ToList();
+        }
+
+        var idClienteStr = cliente.IdClientes.ToString();
+
         return Task.FromResult<ClienteListadoDto?>(new ClienteListadoDto(
-            Id: cliente.IdClientes.ToString(),
+            Id: idClienteStr,
             Nombre: nombreCompleto,
             Identificador: interviniente.NumeroIdentificacion ?? string.Empty,
             TipoIdentificador: tipoIdentificador,
@@ -300,12 +373,14 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             Iniciales: iniciales,
             IdSponsor: idSponsor.ToString(),
             NombreSponsor: nombreSponsor,
-            Activo: cliente.Activo
+            Activo: cliente.Activo,
+            TitularesAsociados: titularesAsociados
         ));
     }
 
     /// <summary>
-    /// Obtiene rol (Titular/Contratante/Sin rol) e IDs de compañía por cliente usando consulta ligera (solo columnas necesarias).
+    /// Obtiene rol (Titular/Contratante/Sin rol) e IDs de compañía por cliente desde ventas.
+    /// El rol lo define la venta: IdClienteTipoContratante e IdClienteTipoTitular en Ventas relacionan cada IdCliente con su rol en esa venta.
     /// </summary>
     private async Task<(Dictionary<Guid, string> RolPorCliente, List<Guid> IdsCompaniasUnicos)> ObtenerRolYCompaniasPorClientesAsync(
         List<Guid> idsClientes,
@@ -341,13 +416,17 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             var esTitular = g.Any(m => m.EsTitular);
             var esContratante = g.Any(m => m.EsContratante);
             string rol;
-            if (esTitular)
+            if (esTitular && esContratante)
             {
-                rol = "Titular";
+                rol = RolTitularContratante;
+            }
+            else if (esTitular)
+            {
+                rol = RolTitular;
             }
             else if (esContratante)
             {
-                rol = "Contratante";
+                rol = RolContratante;
             }
             else
             {
@@ -519,6 +598,14 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     private static bool EsTipoIdentificadorSinRol(string? tipoIdentificador)
     {
         return string.Equals(tipoIdentificador, TipoIdentificadorSinRolGuid, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Indica si el rol incluye Contratante (Contratante o Titular, Contratante).
+    /// </summary>
+    private static bool EsRolContratante(string? rol)
+    {
+        return rol == RolContratante || rol == RolTitularContratante;
     }
 
     private static string ObtenerTipoIdentificador(string idCatTipoIdentificacion)

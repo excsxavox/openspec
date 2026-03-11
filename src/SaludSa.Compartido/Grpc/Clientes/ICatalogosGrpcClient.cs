@@ -104,6 +104,11 @@ public interface ICatalogosGrpcClient
         long planId,
         long paymentTypeId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un detalle de catálogo por IdCatalogoDetalles. DatosJson contiene el JSON del detalle (Valor, IdCatalogoDetallePadre, etc.) o vacío si no existe.
+    /// </summary>
+    Task<CatalogoRespuestaDto> ObtenerCatalogoDetallePorIdAsync(Guid idCatalogoDetalles, CancellationToken cancellationToken = default);
 }
 
 

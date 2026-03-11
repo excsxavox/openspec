@@ -21,7 +21,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     /// <summary>
     /// Código del catálogo tipo de venta para resolver IdCatalogoDetalles (GUID) a descripción.
     /// </summary>
-    private const string CodigoCatalogoTipoVenta = "tipoVenta";
+    private const string CodigoCatalogoTipoVenta = "CLASIFICACION_TIPO_VENTA";
 
     /// <summary>
     /// Código del catálogo estado de venta para resolver IdCatEstado (GUID o código) a descripción.
@@ -375,10 +375,11 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
         var tipoCuentaPorVenta = await ObtenerTipoCuentaPorVentaAsync(ventas, cancellationToken);
         var tipoVentaPorIdCatalogo = await ObtenerDiccionarioTipoVentaAsync(cancellationToken);
-        var (estadoPorIdCatalogo, estadoPorCodigo) = await ObtenerDiccionariosEstadoVentaAsync(cancellationToken);
+        var (estadoPorIdCatalogo, estadoPorCodigo, estadoPorIdValorPadre, estadoPorCodigoAffinity) = await ObtenerDiccionariosEstadoVentaAsync(cancellationToken);
+        var estadoPorIdDetalleDirecto = await ObtenerEstadoPorIdDetalleDirectoAsync(ventas, cancellationToken);
 
         var resolucion = new DiccionariosResolucion(
-            tipoCuentaPorVenta, tipoVentaPorIdCatalogo, estadoPorIdCatalogo, estadoPorCodigo);
+            tipoCuentaPorVenta, tipoVentaPorIdCatalogo, estadoPorIdCatalogo, estadoPorCodigo, estadoPorIdValorPadre, estadoPorCodigoAffinity, estadoPorIdDetalleDirecto);
 
         return MapearVentasIndividuales(
             ventas,
@@ -538,9 +539,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
             var (idCatTipoMetodoPago, tipoDeCuenta) = resolucion.TipoCuentaPorVenta.TryGetValue(venta.IdVentas, out var tc) ? tc : (null, null);
             var (idCatTipoVenta, tipoDeVenta) = ResolverTipoVenta(venta.IdCatTipoVenta, resolucion.TipoVentaPorIdCatalogo);
-            var estadoResuelto = ResolverEstado(venta.IdCatEstado, resolucion.EstadoPorIdCatalogo, resolucion.EstadoPorCodigo);
-            // Preferir EstadoAffinity (valor de Affinity para la tabla) cuando exista; si no, usar resolución por catálogo.
-            var estado = !string.IsNullOrWhiteSpace(venta.EstadoAffinity) ? venta.EstadoAffinity : estadoResuelto;
+            // Estado solo desde EstadoAffinity (detalle directo + catálogo). Sin fallback a IdCatEstado.
+            var estadoResueltoAffinity = ResolverEstado(venta.EstadoAffinity, resolucion.EstadoPorIdDetalleDirecto, resolucion.EstadoPorIdCatalogo, resolucion.EstadoPorCodigo, resolucion.EstadoPorIdValorPadre, resolucion.EstadoPorCodigoAffinity);
+            var estado = estadoResueltoAffinity ?? venta.EstadoAffinity;
 
             var datosCatalogo = new DatosCatalogoVenta(
                 idCatTipoMetodoPago, tipoDeCuenta, idCatTipoVenta, tipoDeVenta, estado);
@@ -637,9 +638,10 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     }
 
     /// <summary>
-    /// Obtiene los diccionarios para resolver estado de venta desde el catálogo (por GUID y por código).
+    /// Obtiene los diccionarios para resolver estado de venta desde el catálogo (por GUID, por código, por valor del padre y por CodigoAffinity).
+    /// PorCodigoAffinity permite resolver el GUID de Affinity cuando no coincide con IdCatalogoDetalles en BD.
     /// </summary>
-    private async Task<(IReadOnlyDictionary<Guid, string> PorIdCatalogo, IReadOnlyDictionary<string, string> PorCodigo)> ObtenerDiccionariosEstadoVentaAsync(
+    private async Task<(IReadOnlyDictionary<Guid, string> PorIdCatalogo, IReadOnlyDictionary<string, string> PorCodigo, IReadOnlyDictionary<Guid, string> PorIdValorPadre, IReadOnlyDictionary<Guid, string> PorCodigoAffinity)> ObtenerDiccionariosEstadoVentaAsync(
         CancellationToken cancellationToken)
     {
         var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync(
@@ -648,7 +650,11 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
         if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
         {
-            return (new Dictionary<Guid, string>(), new Dictionary<string, string>());
+            LoggingHelper.LogWarning(_loggerEventGrid,
+                "Estado: catálogo ESTADO no disponible o sin variables; no se resolverá EstadoAffinity",
+                ("CodigoCatalogo", CodigoCatalogoEstadoVenta),
+                ("VariablesCount", (catalogo?.Variables?.Count ?? 0).ToString()));
+            return (new Dictionary<Guid, string>(), new Dictionary<string, string>(), new Dictionary<Guid, string>(), new Dictionary<Guid, string>());
         }
 
         var porId = catalogo.Variables
@@ -659,16 +665,98 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             .Where(v => v.EstaActiva && !string.IsNullOrWhiteSpace(v.CodigoVariable))
             .ToDictionary(v => v.CodigoVariable.Trim().ToUpperInvariant(), v => v.Descripcion, StringComparer.OrdinalIgnoreCase);
 
-        return (porId, porCodigo);
+        var porIdValorPadre = new Dictionary<Guid, string>();
+        var porCodigoAffinity = new Dictionary<Guid, string>();
+        var variablesActivas = catalogo.Variables.Where(v => v.EstaActiva && v.IdCatalogoDetalles.HasValue).ToList();
+        foreach (var v in variablesActivas.Where(v => v.IdCatalogoDetallePadre.HasValue))
+        {
+            var padre = variablesActivas.FirstOrDefault(p => p.IdCatalogoDetalles == v.IdCatalogoDetallePadre);
+            if (padre != null && !string.IsNullOrEmpty(padre.Descripcion))
+            {
+                porIdValorPadre[v.IdCatalogoDetalles!.Value] = padre.Descripcion;
+            }
+        }
+        foreach (var v in variablesActivas.Where(v => !string.IsNullOrWhiteSpace(v.CodigoAffinity) && Guid.TryParse(v.CodigoAffinity!.Trim(), out _)))
+        {
+            var guidAffinity = Guid.Parse(v.CodigoAffinity!.Trim());
+            var descripcion = v.IdCatalogoDetallePadre.HasValue
+                ? (variablesActivas.FirstOrDefault(p => p.IdCatalogoDetalles == v.IdCatalogoDetallePadre)?.Descripcion ?? v.Descripcion)
+                : v.Descripcion;
+            if (!string.IsNullOrEmpty(descripcion))
+            {
+                porCodigoAffinity[guidAffinity] = descripcion;
+            }
+        }
+
+        var muestraPadre = string.Join("; ", porIdValorPadre.Take(5).Select(kv => $"{kv.Key:N}={kv.Value}"));
+        var muestraAffinity = string.Join("; ", porCodigoAffinity.Take(5).Select(kv => $"{kv.Key:N}={kv.Value}"));
+        LoggingHelper.LogInfo(_loggerEventGrid,
+            "Estado: catálogo ESTADO cargado para resolución de EstadoAffinity",
+            ("PorIdCatalogo", porId.Count.ToString()),
+            ("PorCodigo", porCodigo.Count.ToString()),
+            ("PorIdValorPadre", porIdValorPadre.Count.ToString()),
+            ("PorCodigoAffinity", porCodigoAffinity.Count.ToString()),
+            ("MuestraPorIdValorPadre", muestraPadre),
+            ("MuestraPorCodigoAffinity", muestraAffinity));
+
+        return (porId, porCodigo, porIdValorPadre, porCodigoAffinity);
     }
 
     /// <summary>
-    /// Resuelve IdCatEstado (GUID o código) a descripción usando el catálogo o fallback estático.
+    /// Obtiene el diccionario EstadoAffinity (GUID) → Valor llamando al servicio de detalle dos veces por cada GUID:
+    /// primera llamada con el GUID (EstadoAffinity), segunda con IdCatalogoDetallePadre si existe; el Valor mostrado es el del padre.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> ObtenerEstadoPorIdDetalleDirectoAsync(
+        List<EntidadesVenta.Venta> ventas,
+        CancellationToken cancellationToken)
+    {
+        var guidsUnicos = ventas
+            .Select(v => v.EstadoAffinity)
+            .Where(s => !string.IsNullOrWhiteSpace(s) && Guid.TryParse(s!.Trim(), out _))
+            .Select(s => Guid.Parse(s!.Trim()))
+            .Distinct()
+            .ToList();
+
+        var dict = new Dictionary<Guid, string>();
+        foreach (var guid in guidsUnicos)
+        {
+            var detalle = await _servicioCatalogos.ObtenerDetalleCatalogoPorIdAsync(guid, cancellationToken);
+            if (detalle == null)
+            {
+                continue;
+            }
+
+            string valorMostrar;
+            if (detalle.Value.IdCatalogoDetallePadre is { } idPadre)
+            {
+                var padre = await _servicioCatalogos.ObtenerDetalleCatalogoPorIdAsync(idPadre, cancellationToken);
+                valorMostrar = padre?.Valor ?? detalle.Value.Valor;
+            }
+            else
+            {
+                valorMostrar = detalle.Value.Valor;
+            }
+
+            if (!string.IsNullOrEmpty(valorMostrar))
+            {
+                dict[guid] = valorMostrar;
+            }
+        }
+
+        return dict;
+    }
+
+    /// <summary>
+    /// Resuelve IdCatEstado o EstadoAffinity (GUID o código) a descripción.
+    /// Para GUID: primero detalle directo (dos llamadas), luego valor del padre en catálogo, IdCatalogoDetalles, CodigoAffinity.
     /// </summary>
     private static string? ResolverEstado(
         string? idCatEstado,
+        IReadOnlyDictionary<Guid, string> estadoPorIdDetalleDirecto,
         IReadOnlyDictionary<Guid, string> estadoPorIdCatalogo,
-        IReadOnlyDictionary<string, string> estadoPorCodigo)
+        IReadOnlyDictionary<string, string> estadoPorCodigo,
+        IReadOnlyDictionary<Guid, string> estadoPorIdValorPadre,
+        IReadOnlyDictionary<Guid, string> estadoPorCodigoAffinity)
     {
         if (string.IsNullOrWhiteSpace(idCatEstado))
         {
@@ -677,9 +765,27 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
         var valor = idCatEstado.Trim();
 
-        if (Guid.TryParse(valor, out var guid) && estadoPorIdCatalogo.TryGetValue(guid, out var descPorGuid))
+        if (Guid.TryParse(valor, out var guid))
         {
-            return descPorGuid;
+            if (estadoPorIdDetalleDirecto.TryGetValue(guid, out var descDetalleDirecto))
+            {
+                return descDetalleDirecto;
+            }
+
+            if (estadoPorIdValorPadre.TryGetValue(guid, out var descPadre))
+            {
+                return descPadre;
+            }
+
+            if (estadoPorIdCatalogo.TryGetValue(guid, out var descPorGuid))
+            {
+                return descPorGuid;
+            }
+
+            if (estadoPorCodigoAffinity.TryGetValue(guid, out var descPorAffinity))
+            {
+                return descPorAffinity;
+            }
         }
 
         var codigoUpper = valor.ToUpperInvariant();
@@ -844,7 +950,10 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         Dictionary<Guid, (string? IdCatTipoMetodoPago, string? TipoDeCuenta)> TipoCuentaPorVenta,
         IReadOnlyDictionary<Guid, string> TipoVentaPorIdCatalogo,
         IReadOnlyDictionary<Guid, string> EstadoPorIdCatalogo,
-        IReadOnlyDictionary<string, string> EstadoPorCodigo);
+        IReadOnlyDictionary<string, string> EstadoPorCodigo,
+        IReadOnlyDictionary<Guid, string> EstadoPorIdValorPadre,
+        IReadOnlyDictionary<Guid, string> EstadoPorCodigoAffinity,
+        IReadOnlyDictionary<Guid, string> EstadoPorIdDetalleDirecto);
 
     /// <summary>
     /// Mapea una venta individual agregando información de clientes, vendedores, catálogos, zonas y lugares

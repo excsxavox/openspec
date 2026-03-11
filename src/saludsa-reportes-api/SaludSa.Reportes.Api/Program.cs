@@ -6,6 +6,7 @@ using SaludSa.Compartido.Infraestructura.Autorizacion;
 using Reportes.Api.Servicios;
 using Reportes.Aplicacion;
 using Reportes.Aplicacion.Contratos;
+using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura;
 using Reportes.Infraestructura.Servicios;
 using Microsoft.OpenApi.Models;
@@ -61,6 +62,12 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:BlobStorageUrl"]))
     builder.Services.AgregarClienteGrpcBlobStorage(builder.Configuration);
 else
     builder.Services.AddScoped<IBlobStorageGrpcClient, BlobStorageGrpcClientStub>();
+
+if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:CatalogosUrl"]))
+{
+    builder.Services.AgregarClienteGrpcCatalogos(builder.Configuration);
+    builder.Services.AddScoped<IResolverNombresCatalogoServicio, ResolverNombresCatalogoServicio>();
+}
 
 // Autenticación JWT (igual que Usuarios, Perfil, Ventas: token en cada petición para auditoría y [Authorize])
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);

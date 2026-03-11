@@ -69,6 +69,13 @@ public interface IClienteRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene los titulares asociados a cada contratante en ventas activas (IdClienteTipoTitular distinto de IdClienteTipoContratante).
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, List<Entidades.Cliente>>> ObtenerTitularesAsociadosPorContratantesAsync(
+        IReadOnlyList<Guid> idsContratantes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Consulta IDs de clientes para listado ficha cliente con flujo Intervinientes → Clientes → Ventas.
     /// Primero filtra intervinientes (IdCompania, Busqueda), luego clientes activos, luego restringe a ventas completadas del sponsor.
     /// </summary>
