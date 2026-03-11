@@ -51,22 +51,30 @@ public class MotorReglasClienteAdapter : IMotorReglasCliente
         var code = string.IsNullOrWhiteSpace(_opciones.Code) ? "Nexsa" : _opciones.Code;
         var url = $"{_opciones.BaseUrl.TrimEnd('/')}/api/ExecuteStage?code={Uri.EscapeDataString(code)}";
 
-        var ventas = (double)ParametrosReglaHelper.ObtenerDecimal(request.ParametrosRegla, "ventas");
-
-        var body = new MotorReglasExecuteStageRequestBody
+        string bodyJson;
+        if (!string.IsNullOrWhiteSpace(request.DataJson))
         {
-            VentasNexsa = new List<VentaNexsaItem>
+            bodyJson = request.DataJson;
+        }
+        else
+        {
+            var ventas = (double)ParametrosReglaHelper.ObtenerDecimal(request.ParametrosRegla, "ventas");
+            var body = new MotorReglasExecuteStageRequestBody
             {
-                new VentaNexsaItem
+                VentasNexsa = new List<VentaNexsaItem>
                 {
-                    CodigoProductoNexsa = _opciones.CodigoProductoNexsaPorDefecto,
-                    PrecioVentaNexsa = ventas,
-                    PrimeraCuotaPagadaNexsa = _opciones.PrimeraCuotaPagadaNexsaPorDefecto,
-                    VentaDigitalizadaNexsa = _opciones.VentaDigitalizadaNexsaPorDefecto,
-                    VentaFinalizadaNexsa = _opciones.VentaFinalizadaNexsaPorDefecto
+                    new VentaNexsaItem
+                    {
+                        CodigoProductoNexsa = _opciones.CodigoProductoNexsaPorDefecto,
+                        PrecioVentaNexsa = ventas,
+                        PrimeraCuotaPagadaNexsa = _opciones.PrimeraCuotaPagadaNexsaPorDefecto,
+                        VentaDigitalizadaNexsa = _opciones.VentaDigitalizadaNexsaPorDefecto,
+                        VentaFinalizadaNexsa = _opciones.VentaFinalizadaNexsaPorDefecto
+                    }
                 }
-            }
-        };
+            };
+            bodyJson = JsonSerializer.Serialize(body, new JsonSerializerOptions { PropertyNamingPolicy = null });
+        }
 
         using var requestMessage = new HttpRequestMessage(HttpMethod.Post, url);
 
@@ -81,7 +89,6 @@ public class MotorReglasClienteAdapter : IMotorReglasCliente
                 "Bearer", _opciones.BearerToken);
         }
 
-        var bodyJson = JsonSerializer.Serialize(body, new JsonSerializerOptions { PropertyNamingPolicy = null });
         requestMessage.Content = new StringContent(bodyJson, Encoding.UTF8, "application/json");
 
         var response = await httpClient.SendAsync(requestMessage, cancellationToken).ConfigureAwait(false);
@@ -90,31 +97,19 @@ public class MotorReglasClienteAdapter : IMotorReglasCliente
         var responseJson = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         var incentivo = ExtraerIncentivoDeJson(responseJson);
 
-        return new CalcularIncentivoReglaRespuesta { Incentivo = incentivo };
+        return new CalcularIncentivoReglaRespuesta
+        {
+            Incentivo = incentivo,
+            ResultadoJson = responseJson ?? "{}"
+        };
     }
 
     /// <summary>
-    /// Cálculo local POC: mayor nivel donde ventas >= meta, incentivo = ventas * ganancia de ese nivel.
+    /// Cálculo local cuando BaseUrl está vacía: se devuelve incentivo 0 y resultado vacío.
     /// </summary>
     private static CalcularIncentivoReglaRespuesta CalcularLocalStub(CalcularIncentivoReglaRequest request)
     {
-        if (request.Validaciones == null || request.Validaciones.Count == 0)
-            return new CalcularIncentivoReglaRespuesta { Incentivo = 0 };
-
-        var ventas = ParametrosReglaHelper.ObtenerDecimal(request.ParametrosRegla, "ventas");
-        var ordenadas = request.Validaciones.OrderBy(v => v.Meta).ToList();
-        ValidacionReglaDto? nivelAplicable = null;
-
-        foreach (var v in ordenadas)
-        {
-            if (ventas >= v.Meta)
-                nivelAplicable = v;
-        }
-
-        if (nivelAplicable == null)
-            return new CalcularIncentivoReglaRespuesta { Incentivo = 0 };
-
-        return new CalcularIncentivoReglaRespuesta { Incentivo = ventas * nivelAplicable.Ganancia };
+        return new CalcularIncentivoReglaRespuesta { Incentivo = 0, ResultadoJson = "{}" };
     }
 
     /// <summary>

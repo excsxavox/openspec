@@ -970,15 +970,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
             {
                 ParametrosRegla = request.ParametrosRegla.ToDictionary(
                     kvp => kvp.Key,
-                    kvp => (object?)kvp.Value),
-                Validaciones = request.Validaciones
-                    .Select(v => new ValidacionReglaDto
-                    {
-                        Meta = (decimal)v.Meta,
-                        Ganancia = (decimal)v.Ganancia,
-                        Nivel = v.Nivel
-                    })
-                    .ToList()
+                    kvp => (object?)kvp.Value)
             };
 
             var respuesta = await _calcularIncentivoPorReglaCasoDeUso

@@ -11,6 +11,12 @@ public class ParametrizacionIncentivoDto
     /// <summary>Ruta de la API/Function (ej. api/resumen-incentivos)</summary>
     public string ApiRuta { get; set; } = string.Empty;
 
+    /// <summary>Tipo de API: query, mutation u otro</summary>
+    public string ApiTipo { get; set; } = string.Empty;
+
+    /// <summary>Query o mutation GraphQL (cuando ApiTipo es query/mutation)</summary>
+    public string? ApiQuery { get; set; }
+
     /// <summary>Nombres de parámetros de entrada de la API, separados por coma</summary>
     public string ApiParametrosEntrada { get; set; } = string.Empty;
 

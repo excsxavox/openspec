@@ -12,39 +12,24 @@ public class CalcularIncentivoReglaRequest
     public Dictionary<string, object?> ParametrosRegla { get; set; } = new();
 
     /// <summary>
-    /// Lista de validaciones por nivel (meta mínima, ganancia por venta, nivel).
+    /// Cuerpo JSON a enviar tal cual al API del Motor de Reglas (objeto data).
+    /// Si está definido, se usa como body de la petición HTTP en lugar de armar un body desde ParametrosRegla.
     /// </summary>
-    public List<ValidacionReglaDto> Validaciones { get; set; } = new();
+    public string? DataJson { get; set; }
 }
 
 /// <summary>
-/// Validación por nivel para el cálculo del incentivo.
-/// </summary>
-public class ValidacionReglaDto
-{
-    /// <summary>
-    /// Meta mínima de ventas para aplicar esta ganancia.
-    /// </summary>
-    public decimal Meta { get; set; }
-
-    /// <summary>
-    /// Ganancia (valor por venta) si se cumple la meta.
-    /// </summary>
-    public decimal Ganancia { get; set; }
-
-    /// <summary>
-    /// Nivel de la regla (ej. "Nivel 0", "Nivel 1", "Nivel 2").
-    /// </summary>
-    public string Nivel { get; set; } = string.Empty;
-}
-
-/// <summary>
-/// Respuesta con el incentivo calculado por el Motor de Reglas (o cálculo local POC).
+/// Respuesta del Motor de Reglas: resultado crudo del API y/o incentivo calculado.
 /// </summary>
 public class CalcularIncentivoReglaRespuesta
 {
     /// <summary>
-    /// Valor del incentivo calculado.
+    /// Valor del incentivo calculado (stub local o extraído del resultado).
     /// </summary>
     public decimal Incentivo { get; set; }
+
+    /// <summary>
+    /// Respuesta del API tal cual (JSON). Se devuelve tal cual al llamador gRPC.
+    /// </summary>
+    public string ResultadoJson { get; set; } = "{}";
 }

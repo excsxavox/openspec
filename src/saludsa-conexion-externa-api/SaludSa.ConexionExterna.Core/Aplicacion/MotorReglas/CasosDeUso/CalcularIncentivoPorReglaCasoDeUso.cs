@@ -12,7 +12,6 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.CasosDeUso;
 public class CalcularIncentivoPorReglaCasoDeUso : ICalcularIncentivoPorReglaCasoDeUso
 {
     private const string CLAVE_LOG_VENTAS = "Ventas";
-    private const string CLAVE_LOG_VALIDACIONES = "ValidacionesCount";
     private const string CLAVE_LOG_INCENTIVO = "Incentivo";
 
     private readonly IMotorReglasCliente _motorReglasCliente;
@@ -42,11 +41,7 @@ public class CalcularIncentivoPorReglaCasoDeUso : ICalcularIncentivoPorReglaCaso
 
         _logger.Info(
             "[Incentivos] CalcularIncentivoPorReglaCasoDeUso: ejecutando cálculo",
-            new Dictionary<string, string>
-            {
-                { CLAVE_LOG_VENTAS, ventas.ToString() },
-                { CLAVE_LOG_VALIDACIONES, (solicitud.Validaciones?.Count ?? 0).ToString() }
-            });
+            new Dictionary<string, string> { { CLAVE_LOG_VENTAS, ventas.ToString() } });
 
         var respuesta = await _motorReglasCliente
             .CalcularAsync(solicitud, cancellationToken)

@@ -865,6 +865,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<string>("ParametrosSalida")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Query")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Ruta")
                         .IsRequired()
                         .HasMaxLength(500)

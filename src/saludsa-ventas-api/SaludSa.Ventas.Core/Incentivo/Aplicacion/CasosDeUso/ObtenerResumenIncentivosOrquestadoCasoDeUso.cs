@@ -2,6 +2,7 @@ using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using System.Text.Json;
 
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
@@ -41,10 +42,7 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
         ResumenIncentivosOrquestadoRequest solicitud,
         CancellationToken cancellationToken = default)
     {
-        if (solicitud == null)
-        {
-            throw new ArgumentNullException(nameof(solicitud));
-        }
+        ArgumentNullException.ThrowIfNull(solicitud);
 
         try
         {
@@ -64,9 +62,15 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
                 throw new EntidadNoEncontradaException("Incentivo", solicitud.CodigoIncentivo);
             }
 
-            var bodyApi = ArmarBodyApi(solicitud, parametrizacion);
+            var contexto = ArmarContexto(solicitud, parametrizacion);
             var registrosApi = await _resumenFunctionCliente
-                .ObtenerResumenAsync(parametrizacion.ApiRuta, bodyApi, cancellationToken)
+                .ObtenerResumenAsync(
+                    parametrizacion.ApiRuta,
+                    contexto,
+                    parametrizacion.ApiParametrosEntrada,
+                    parametrizacion.ApiQuery,
+                    parametrizacion.ApiTipo,
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             var parametrosParaRegla = ConstruirParametrosPorTipo(parametrizacion.Parametros, TipoRegla);
@@ -94,10 +98,6 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
 
             return resultado;
         }
-        catch (EntidadNoEncontradaException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
             _loggerPort.Error("Error al obtener resumen de incentivos orquestado", ex);
@@ -106,21 +106,22 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
     }
 
     /// <summary>
-    /// Construye el body de entrada para la API: usuario, perfil, fecha, companiaId y lista "parametros" (Tipo API) desde BD.
+    /// Construye el contexto genérico (diccionario) de entrada para la API/GraphQL:
+    /// claves según convención (CompaniaId, Fecha, Usuario, Perfil, Parametros).
     /// </summary>
-    private static ResumenIncentivosApiRequestBody ArmarBodyApi(
+    private static IReadOnlyDictionary<string, object?> ArmarContexto(
         ResumenIncentivosOrquestadoRequest solicitud,
         ParametrizacionIncentivoDto parametrizacion)
     {
         var parametrosApi = ConstruirParametrosPorTipo(parametrizacion.Parametros, TipoApi);
 
-        return new ResumenIncentivosApiRequestBody
+        return new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
         {
-            Usuario = solicitud.Usuario,
-            Perfil = solicitud.Perfil,
-            Fecha = solicitud.Fecha.ToString("O"),
-            CompaniaId = solicitud.CompaniaId,
-            Parametros = parametrosApi.ToList()
+            ["CompaniaId"] = solicitud.CompaniaId,
+            ["Fecha"] = solicitud.Fecha.ToString("O"),
+            ["Usuario"] = solicitud.Usuario,
+            ["Perfil"] = solicitud.Perfil,
+            ["Parametros"] = parametrosApi.ToList()
         };
     }
 

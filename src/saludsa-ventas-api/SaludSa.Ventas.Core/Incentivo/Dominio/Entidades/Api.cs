@@ -17,6 +17,8 @@ public class Api : EntidadAuditable
     public string? ParametrosEntrada { get; private set; }
     /// <summary>Parámetros de salida</summary>
     public string? ParametrosSalida  { get; private set; }
+    /// <summary>Query o mutation GraphQL (cuando Tipo es query/mutation)</summary>
+    public string? Query             { get; private set; }
 
     // Constructor privado para Entity Framework
     private Api() { }
@@ -29,8 +31,9 @@ public class Api : EntidadAuditable
     /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
     /// <param name="parametrosEntrada">Parámetros de entrada opcionales</param>
     /// <param name="parametrosSalida">Parámetros de salida opcionales</param>
+    /// <param name="query">Query o mutation GraphQL (opcional)</param>
     public Api(string ruta, string tipo, string usuarioAuditoria,
-        string? parametrosEntrada = null, string? parametrosSalida = null)
+        string? parametrosEntrada = null, string? parametrosSalida = null, string? query = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ruta);
         ArgumentException.ThrowIfNullOrWhiteSpace(tipo);
@@ -40,6 +43,7 @@ public class Api : EntidadAuditable
         Tipo              = tipo.Trim();
         ParametrosEntrada = parametrosEntrada;
         ParametrosSalida  = parametrosSalida;
+        Query             = query;
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -48,7 +52,7 @@ public class Api : EntidadAuditable
     /// Actualiza los datos de la API
     /// </summary>
     public void Actualizar(string ruta, string tipo, string usuarioAuditoria,
-        string? parametrosEntrada = null, string? parametrosSalida = null)
+        string? parametrosEntrada = null, string? parametrosSalida = null, string? query = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ruta);
         ArgumentException.ThrowIfNullOrWhiteSpace(tipo);
@@ -57,6 +61,7 @@ public class Api : EntidadAuditable
         Tipo              = tipo.Trim();
         ParametrosEntrada = parametrosEntrada;
         ParametrosSalida  = parametrosSalida;
+        Query             = query;
 
         MarcarModificacion(usuarioAuditoria);
     }

@@ -11,7 +11,7 @@ namespace SaludSa.Ventas.Infraestructura.Incentivos;
 
 /// <summary>
 /// Cliente gRPC para consumir el Motor de Reglas (Conexión Externa) y calcular incentivo por regla.
-/// Envía el body como JSON genérico (parametrosRegla, parametros) y recibe resultado_json.
+/// Envía el body como JSON (parametrosRegla, parametros); el gRPC lo reenvía tal cual al API del Motor de Reglas.
 /// </summary>
 public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
 {
@@ -45,16 +45,11 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
 
         try
         {
+            var parametrosComoObjeto = ConstruirParametrosComoObjeto(solicitud.Parametros);
             var payload = new
             {
                 parametrosRegla = solicitud.ParametrosRegla,
-                parametros = solicitud.Parametros.Select(p => new
-                {
-                    valor = p.Valor,
-                    parametro = p.Parametro,
-                    tipoParametro = p.TipoParametro,
-                    calculoExtra = p.CalculoExtra
-                }).ToList()
+                parametros = parametrosComoObjeto
             };
 
             var bodyJson = JsonSerializer.Serialize(payload, OpcionesJson);
@@ -92,6 +87,41 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
             _loggerPort.Error("Error inesperado al llamar al motor de reglas de incentivos", ex);
             throw new ErrorOperacionException("Error inesperado al calcular incentivo por regla", ex);
         }
+    }
+
+    /// <summary>
+    /// Construye un diccionario donde la clave es el nombre del parámetro y el valor es el valor parseado según TipoParametro.
+    /// </summary>
+    private static Dictionary<string, object?> ConstruirParametrosComoObjeto(IReadOnlyList<ParametroItemDto> parametros)
+    {
+        var dict = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in parametros)
+        {
+            var clave = p.Parametro ?? string.Empty;
+            if (string.IsNullOrEmpty(clave))
+                continue;
+            dict[clave] = ParsearValorPorTipo(p.Valor, p.TipoParametro);
+        }
+        return dict;
+    }
+
+    private static object? ParsearValorPorTipo(string? valor, string? tipoParametro)
+    {
+        if (valor == null)
+            return null;
+        var tipo = (tipoParametro ?? "string").Trim();
+        if (string.IsNullOrEmpty(tipo))
+            return valor;
+
+        return tipo.ToUpperInvariant() switch
+        {
+            "INT" or "INT32" => int.TryParse(valor, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var i) ? i : valor,
+            "LONG" or "INT64" => long.TryParse(valor, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var l) ? l : valor,
+            "DECIMAL" => decimal.TryParse(valor, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : valor,
+            "DOUBLE" => double.TryParse(valor, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var db) ? db : valor,
+            "BOOL" or "BOOLEAN" => bool.TryParse(valor, out var b) ? b : valor,
+            _ => valor
+        };
     }
 
     private static IReadOnlyDictionary<string, object?> ParsearResultadoJson(string resultadoJson)

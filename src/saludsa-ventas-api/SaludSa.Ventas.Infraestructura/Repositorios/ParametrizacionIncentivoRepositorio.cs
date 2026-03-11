@@ -72,6 +72,8 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     {
                         x.IdIncentivoApiRegla,
                         Ruta = x.Api.Ruta,
+                        Tipo = x.Api.Tipo,
+                        Query = x.Api.Query,
                         ParametrosEntrada = x.Api.ParametrosEntrada ?? string.Empty,
                         ParametrosSalida = x.Api.ParametrosSalida ?? string.Empty,
                         ReglaParametrosSalida = regla.ParametrosSalida ?? string.Empty
@@ -120,6 +122,8 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
             {
                 IdIncentivo = incentivo.IdIncentivo,
                 ApiRuta = iar.Ruta,
+                ApiTipo = iar.Tipo,
+                ApiQuery = iar.Query,
                 ApiParametrosEntrada = iar.ParametrosEntrada,
                 ApiParametrosSalida = iar.ParametrosSalida,
                 ReglaParametrosSalida = iar.ReglaParametrosSalida,

@@ -35,6 +35,10 @@ public class ApiConfiguration : IEntityTypeConfiguration<Api>
                .HasColumnType("nvarchar(max)")
                .IsRequired(false);
 
+        builder.Property(a => a.Query)
+               .HasColumnType("nvarchar(max)")
+               .IsRequired(false);
+
         builder.ConfigureAuditoria();
     }
 }

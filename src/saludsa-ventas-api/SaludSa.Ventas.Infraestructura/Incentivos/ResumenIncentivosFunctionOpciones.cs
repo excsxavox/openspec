@@ -19,6 +19,9 @@ public class ResumenIncentivosFunctionOpciones
     /// <summary>Timeout en segundos para la llamada HTTP</summary>
     public int TimeoutSeconds { get; set; } = 90;
 
+    /// <summary>Ruta relativa del endpoint GraphQL (ej. api/graphql). Se usa cuando la API está parametrizada como tipo query/mutation.</summary>
+    public string GraphqlRuta { get; set; } = "api/graphql";
+
     /// <summary>URL base cuando no hay Key Vault ni BaseUrl configurados (Function en local).</summary>
     public const string BaseUrlFallbackLocalhost = "http://localhost:7071";
 }

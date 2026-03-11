@@ -430,16 +430,20 @@ public static class InyeccionDependencias
         services.Configure<CalcularIncentivoReglaClienteOpciones>(
             configuration.GetSection(CalcularIncentivoReglaClienteOpciones.Seccion));
         var timeoutResumen = configuration.GetValue<int>("Incentivos:ResumenFunction:TimeoutSeconds", 90);
+        services.AddScoped<IConstruirVariablesGraphQL, ConstruirVariablesGraphQL>();
+        services.AddHttpClient<IGraphQLCliente, GraphQLCliente>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
+        });
         services.AddHttpClient<IResumenIncentivosFunctionCliente, ResumenIncentivosFunctionCliente>(client =>
         {
             client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
         });
-        services.AddGrpcClient<SaludSa.Compartido.Grpc.MotorReglas.MotorReglasGrpc.MotorReglasGrpcClient>((sp, options) =>
-        {
-            var opts = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<CalcularIncentivoReglaClienteOpciones>>().Value;
-            if (!string.IsNullOrWhiteSpace(opts.BaseUrl))
-                options.Address = new Uri(opts.BaseUrl.TrimEnd('/'));
-        });
+        var motorReglasGrpcUrl = (configuration["gRPC:ConexionExternaUrl"])?.Trim();
+        if (string.IsNullOrWhiteSpace(motorReglasGrpcUrl))
+            throw new InvalidOperationException(
+                "Debe configurar la URL del Motor de Reglas (gRPC). Agregue 'Incentivos:ConexionExterna:BaseUrl' o 'gRPC:ConexionExternaUrl' en appsettings.");
+        services.AgregarClienteGrpcMotorReglas(motorReglasGrpcUrl.TrimEnd('/'));
         services.AddScoped<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
 
