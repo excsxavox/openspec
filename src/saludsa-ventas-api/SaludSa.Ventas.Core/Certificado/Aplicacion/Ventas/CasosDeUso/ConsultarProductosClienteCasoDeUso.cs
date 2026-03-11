@@ -197,6 +197,22 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         var nombresPorCompania = (await Task.WhenAll(tareasNombresSponsor))
             .ToDictionary(x => x.idCompania, x => x.nombre);
 
+        // Resolver estado desde catálogo ESTADOS_CONTRATO. EstadoAffinity en BD puede ser GUID (IdCatalogoDetalles) o CodigoAffinity (número).
+        var detallesPorId = await ObtenerDetallesEstadosContratoPorIdAsync(cancellationToken);
+        var codigosAffinityUnicos = listaProductos
+            .Select(p => p.EstadoAffinity)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct()
+            .ToList();
+        var noSonGuid = codigosAffinityUnicos.Where(c => !Guid.TryParse(c, out _)).ToList();
+        var tareasDetalle = noSonGuid.Select(cod =>
+            _servicioCatalogos.ObtenerDetalleEstadoContratoPorCodigoAffinityAsync(cod!, cancellationToken));
+        var detallesPorCodigo = await Task.WhenAll(tareasDetalle);
+        var detallePorCodigoAffinity = noSonGuid
+            .Zip(detallesPorCodigo, (cod, det) => (cod: cod!, det))
+            .Where(x => x.cod != null)
+            .ToDictionary(x => x.cod, x => x.det, StringComparer.OrdinalIgnoreCase);
+
         // Transformar a DTOs de aplicación
         var tMapeo = sw.ElapsedMilliseconds;
         var productosDto = new List<ProductoClienteDto>();
@@ -222,6 +238,13 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             var nombreSponsor = nombresPorCompania.GetValueOrDefault(producto.IdCompania)
                 ?? $"Sponsor {producto.IdCompania.ToString().Substring(0, 8)}";
 
+            var (estadoTexto, estadoCatalogo) = ObtenerEstadoYCatalogoDesdeAffinity(
+                producto.IdCatEstado,
+                producto.EstadoAffinity,
+                producto.Activo,
+                detallesPorId,
+                detallePorCodigoAffinity);
+
             // Respuesta reducida: solo datos de la ficha (id venta, nombre, rol, poliza, certificado, fechas, tarifa, dependientes). Pagos se consultan por separado vía ficha-cliente/pagos.
             // Cuando IdContratoAffinity es null se envía "" y IdPoliza "" para que el front muestre "No registrado".
             var productoDto = new ProductoClienteDto
@@ -236,11 +259,12 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 FechaCoberturaHasta = fechaCoberturaHasta,
                 FechaVenta = FormatearFecha(producto.FechaVenta ?? producto.FechaCreacion),
                 Activo = producto.Activo,
-                Estado = ObtenerEstadoTexto(producto.IdCatEstado, producto.EstadoAffinity, producto.Activo),
+                Estado = estadoTexto,
+                EstadoCatalogo = estadoCatalogo ?? string.Empty,
                 Rol = rol,
                 Dependientes = dependientes,
                 Pagos = null,
-                EstadoAffinity = producto.EstadoAffinity,
+                EstadoAffinity = producto.EstadoAffinity ?? string.Empty,
                 IdSponsor = producto.IdCompania.ToString(),
                 NombreSponsor = nombreSponsor
             };
@@ -716,6 +740,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             FechaVenta = p.FechaVenta,
             Activo = p.Activo,
             Estado = p.Estado,
+            EstadoCatalogo = p.EstadoCatalogo,
             Rol = p.Rol,
             EstadoAffinity = p.EstadoAffinity,
             IdSponsor = p.IdSponsor,
@@ -781,6 +806,69 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     }
 
     /// <summary>
+    /// Obtiene los detalles del catálogo ESTADOS_CONTRATO indexados por IdCatalogoDetalles (GUID)
+    /// para resolver estado cuando EstadoAffinity en BD es un GUID.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, DetalleEstadoContratoConPadre>> ObtenerDetallesEstadosContratoPorIdAsync(
+        CancellationToken cancellationToken)
+    {
+        const string codigoCatalogo = "ESTADOS_CONTRATO";
+        var detalles = await _servicioCatalogos.ObtenerDetallesEstadosContratoConPadreAsync(codigoCatalogo, cancellationToken);
+        if (detalles == null || detalles.Count == 0)
+        {
+            return new Dictionary<Guid, DetalleEstadoContratoConPadre>();
+        }
+
+        return detalles
+            .Where(d => d.IdCatalogoDetalles != Guid.Empty)
+            .ToDictionary(d => d.IdCatalogoDetalles, d => d);
+    }
+
+    /// <summary>
+    /// Obtiene el estado y el valor del catálogo para mostrar en UI a partir del catálogo ESTADOS_CONTRATO.
+    /// EstadoAffinity puede ser GUID (IdCatalogoDetalles) o CodigoAffinity (número). Si el detalle incluye "ACTIVO"
+    /// el estado es Activo; en caso contrario Inactivo y se devuelve el valor del catálogo para mostrarlo en rojo.
+    /// </summary>
+    private static (string Estado, string? EstadoCatalogo) ObtenerEstadoYCatalogoDesdeAffinity(
+        string idCatEstado,
+        string? estadoAffinity,
+        bool activo,
+        IReadOnlyDictionary<Guid, DetalleEstadoContratoConPadre> detallesPorId,
+        IReadOnlyDictionary<string, DetalleEstadoContratoPorCodigoAffinity?> detallePorCodigoAffinity)
+    {
+        string? valorCatalogo = null;
+
+        if (!string.IsNullOrWhiteSpace(estadoAffinity))
+        {
+            if (Guid.TryParse(estadoAffinity, out var idCatalogo) &&
+                detallesPorId.TryGetValue(idCatalogo, out var detallePorId))
+            {
+                valorCatalogo = (detallePorId.Valor ?? detallePorId.Codigo ?? string.Empty).Trim();
+            }
+            else if (detallePorCodigoAffinity.TryGetValue(estadoAffinity, out var detallePorCodigo) &&
+                detallePorCodigo != null)
+            {
+                valorCatalogo = (detallePorCodigo.Valor ?? detallePorCodigo.Codigo ?? string.Empty).Trim();
+            }
+        }
+
+        if (!string.IsNullOrEmpty(valorCatalogo))
+        {
+            var contieneActivo = valorCatalogo.ToUpperInvariant().Contains("ACTIVO", StringComparison.Ordinal);
+            if (contieneActivo)
+            {
+                return ("Activo", null);
+            }
+
+            return ("Inactivo", valorCatalogo);
+        }
+
+        var estadoTexto = ObtenerEstadoTexto(idCatEstado, estadoAffinity, activo);
+        var estadoCatalogoFallback = estadoTexto is "Cancelado" or "Anulado" ? estadoTexto : null;
+        return (estadoTexto, estadoCatalogoFallback);
+    }
+
+    /// <summary>
     /// Obtiene el texto del estado del producto para mostrar en UI: Activo, Cancelado, Anulado o Inactivo.
     /// Usa IdCatEstado y EstadoAffinity de la venta para detectar cancelación/anulación.
     /// </summary>
@@ -789,12 +877,12 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         var estadoUpper = (idCatEstado ?? string.Empty).Trim().ToUpperInvariant();
         var affinityUpper = (estadoAffinity ?? string.Empty).Trim().ToUpperInvariant();
 
-        if (estadoUpper.Contains("CANCELAD") || affinityUpper.Contains("CANCELACION") || affinityUpper.Contains("CANCELAD"))
+        if (estadoUpper.Contains("CANCELAD", StringComparison.Ordinal) || affinityUpper.Contains("CANCELACION", StringComparison.Ordinal) || affinityUpper.Contains("CANCELAD", StringComparison.Ordinal))
         {
             return "Cancelado";
         }
 
-        if (estadoUpper.Contains("ANULAD") || affinityUpper.Contains("ANULAD"))
+        if (estadoUpper.Contains("ANULAD", StringComparison.Ordinal) || affinityUpper.Contains("ANULAD", StringComparison.Ordinal))
         {
             return "Anulado";
         }

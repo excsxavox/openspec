@@ -44,6 +44,9 @@ public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
         builder.Property(c => c.IdAffinity)
                .IsRequired(false);
 
+        builder.Property(c => c.IdVentas)
+               .IsRequired(false);
+
         builder.ConfigureAuditoria();
 
         // Índice único compuesto: IdClientes + Identificacion
@@ -51,6 +54,10 @@ public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
         builder.HasIndex(c => new { c.IdClientes, c.Identificacion })
                .IsUnique()
                .HasDatabaseName("IX_Contactos_IdClientes_Identificacion");
+
+        // IdVentas es solo columna de referencia (sin FK); índice para búsquedas
+        builder.HasIndex(c => c.IdVentas)
+               .HasDatabaseName("IX_Contactos_IdVentas");
 
         // Relación con Cliente (ya configurada en ClienteConfiguration)
     }
