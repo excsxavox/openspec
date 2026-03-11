@@ -108,7 +108,7 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
     /// según título o IdCatEstado COMPLETADO.
     /// </summary>
     private static (string[] Encabezados, bool EsVentasCompletadas) ObtenerEncabezadosYEsVentasCompletadas(
-        IReadOnlyList<VentaConClienteDto> ventasList,
+        List<VentaConClienteDto> ventasList,
         string? tituloReporte)
     {
         var tituloIndicaRealizadas = !string.IsNullOrWhiteSpace(tituloReporte) &&
