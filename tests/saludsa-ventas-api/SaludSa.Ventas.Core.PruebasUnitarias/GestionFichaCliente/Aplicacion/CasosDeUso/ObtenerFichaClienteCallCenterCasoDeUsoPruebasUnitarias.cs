@@ -1,6 +1,8 @@
 using Moq;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
+using IntervinienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
@@ -13,11 +15,13 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.GestionFichaCliente.Aplicacion.Ca
 /// </summary>
 public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
 {
+    private readonly Mock<IIntervinienteRepositorio> _mockIntervinienteRepositorio;
     private readonly Mock<IClienteRepositorio> _mockClienteRepositorio;
     private readonly List<IFichaClienteCallCenterManejador> _manejadores;
 
     public ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias()
     {
+        _mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
         _mockClienteRepositorio = new Mock<IClienteRepositorio>();
         _manejadores = new List<IFichaClienteCallCenterManejador>();
     }
@@ -25,6 +29,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     private ObtenerFichaClienteCallCenterCasoDeUso CrearCasoDeUso()
     {
         return new ObtenerFichaClienteCallCenterCasoDeUso(
+            _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
             _manejadores);
     }
@@ -32,19 +37,27 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     /// <summary>
     /// Crea un cliente con IdAffinity para usar en pruebas.
     /// </summary>
-    private static SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente CrearClienteConIdAffinity(int idAffinity)
+    private static ClienteEntity CrearClienteConIdAffinity(int idAffinity)
     {
-        var config = new SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente.ClienteConfiguracion { IdAffinity = idAffinity };
-        return new SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente(Guid.NewGuid(), config, "test");
+        var config = new ClienteEntity.ClienteConfiguracion { IdAffinity = idAffinity };
+        return new ClienteEntity(Guid.NewGuid(), config, "test");
     }
 
     #region Constructor
 
     [Fact]
+    public void Constructor_ConIntervinienteRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtenerFichaClienteCallCenterCasoDeUso(null!, _mockClienteRepositorio.Object, _manejadores));
+        Assert.Equal("intervinienteRepositorio", ex.ParamName);
+    }
+
+    [Fact]
     public void Constructor_ConClienteRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerFichaClienteCallCenterCasoDeUso(null!, _manejadores));
+            new ObtenerFichaClienteCallCenterCasoDeUso(_mockIntervinienteRepositorio.Object, null!, _manejadores));
         Assert.Equal("clienteRepositorio", ex.ParamName);
     }
 
@@ -52,7 +65,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     public void Constructor_ConManejadoresNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerFichaClienteCallCenterCasoDeUso(_mockClienteRepositorio.Object, null!));
+            new ObtenerFichaClienteCallCenterCasoDeUso(_mockIntervinienteRepositorio.Object, _mockClienteRepositorio.Object, null!));
         Assert.Equal("manejadores", ex.ParamName);
     }
 
@@ -61,70 +74,126 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     #region EjecutarAsync
 
     [Fact]
-    public async Task EjecutarAsync_ClienteNoEncontrado_DeberiaRetornarRespuestaConItemsVacios()
+    public async Task EjecutarAsync_CedulaVacia_DeberiaRetornarResultadosVacios()
     {
-        var idCliente = Guid.NewGuid();
-        _mockClienteRepositorio
-            .Setup(r => r.ObtenerPorIdAsync(idCliente, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente?)null);
-
         var casoDeUso = CrearCasoDeUso();
-        var request = new FichaClienteCallCenterRequest(idCliente);
+        var request = new FichaClienteCallCenterRequest("   ");
 
         var resultado = await casoDeUso.EjecutarAsync(request);
 
-        Assert.NotNull(resultado);
-        Assert.NotNull(resultado.Items);
-        Assert.Empty(resultado.Items);
+        Assert.NotNull(resultado.Resultados);
+        Assert.Empty(resultado.Resultados);
+        _mockIntervinienteRepositorio.Verify(
+            r => r.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ClienteSinIdAffinity_DeberiaRetornarRespuestaConItemsVacios()
+    public async Task EjecutarAsync_SinIntervinientesConEsaCedula_DeberiaRetornarResultadosVacios()
     {
-        var idCliente = Guid.NewGuid();
-        var config = new SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente.ClienteConfiguracion { IdAffinity = null };
-        var cliente = new SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente(Guid.NewGuid(), config, "test");
-        _mockClienteRepositorio
-            .Setup(r => r.ObtenerPorIdAsync(idCliente, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(cliente);
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente>());
 
         var casoDeUso = CrearCasoDeUso();
-        var request = new FichaClienteCallCenterRequest(idCliente);
+        var request = new FichaClienteCallCenterRequest("1802956159");
 
         var resultado = await casoDeUso.EjecutarAsync(request);
 
-        Assert.NotNull(resultado);
-        Assert.NotNull(resultado.Items);
-        Assert.Empty(resultado.Items);
+        Assert.NotNull(resultado.Resultados);
+        Assert.Empty(resultado.Resultados);
+    }
+
+    private static IntervinienteEntity CrearInterviniente(string numeroIdentificacion = "1802956159")
+    {
+        var datos = new DatosInterviniente(
+            IdCompania: Guid.NewGuid(),
+            IdCatTipoIdentificacion: "C",
+            NumeroIdentificacion: numeroIdentificacion,
+            Nombres: "Nombre",
+            Apellidos: "Apellido",
+            IdCatProvincia: null,
+            IdCatCiudad: null,
+            Direccion: "Calle 1");
+        return new IntervinienteEntity(datos, "test");
     }
 
     [Fact]
-    public async Task EjecutarAsync_ClienteConIdAffinity_SinManejadores_DeberiaRetornarRespuestaConItemsVacios()
+    public async Task EjecutarAsync_IntervinienteSinClienteConIdAffinity_DeberiaOmitirEseInterviniente()
     {
-        var idCliente = Guid.NewGuid();
+        var interviniente = CrearInterviniente();
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<IntervinienteEntity> { interviniente });
+        _mockClienteRepositorio
+            .Setup(r => r.ObtenerPorIdIntervinienteAsync(interviniente.IdIntervinientes, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ClienteEntity?)null);
+
+        var casoDeUso = CrearCasoDeUso();
+        var request = new FichaClienteCallCenterRequest("1802956159");
+
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado.Resultados);
+        Assert.Empty(resultado.Resultados);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ClienteSinIdAffinity_DeberiaOmitirEseCliente()
+    {
+        var interviniente = CrearInterviniente();
+        var clienteSinAffinity = new ClienteEntity(Guid.NewGuid(), new ClienteEntity.ClienteConfiguracion { IdAffinity = null }, "test");
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<IntervinienteEntity> { interviniente });
+        _mockClienteRepositorio
+            .Setup(r => r.ObtenerPorIdIntervinienteAsync(interviniente.IdIntervinientes, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(clienteSinAffinity);
+
+        var casoDeUso = CrearCasoDeUso();
+        var request = new FichaClienteCallCenterRequest("1802956159");
+
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado.Resultados);
+        Assert.Empty(resultado.Resultados);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_UnIntervinienteConIdAffinity_SinManejadores_DeberiaRetornarUnaFichaConItemsVacios()
+    {
+        var interviniente = CrearInterviniente();
         var cliente = CrearClienteConIdAffinity(456);
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente> { interviniente });
         _mockClienteRepositorio
-            .Setup(r => r.ObtenerPorIdAsync(idCliente, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObtenerPorIdIntervinienteAsync(interviniente.IdIntervinientes, It.IsAny<CancellationToken>()))
             .ReturnsAsync(cliente);
 
         var casoDeUso = CrearCasoDeUso();
-        var request = new FichaClienteCallCenterRequest(idCliente);
+        var request = new FichaClienteCallCenterRequest("1802956159");
 
         var resultado = await casoDeUso.EjecutarAsync(request);
 
-        Assert.NotNull(resultado);
-        Assert.NotNull(resultado.Items);
-        Assert.Empty(resultado.Items);
+        Assert.NotNull(resultado.Resultados);
+        var ficha = Assert.Single(resultado.Resultados);
+        Assert.NotNull(ficha.Items);
+        Assert.Empty(ficha.Items);
+        Assert.Equal("456", ficha.CodigoAffinity);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ClienteConIdAffinity_ConManejadores_DeberiaInvocarManejadoresYRetornarItems()
+    public async Task EjecutarAsync_UnIntervinienteConIdAffinity_ConManejadores_DeberiaInvocarManejadoresYRetornarUnaFicha()
     {
-        var idCliente = Guid.NewGuid();
         const int idAffinity = 789;
+        var interviniente = CrearInterviniente();
         var cliente = CrearClienteConIdAffinity(idAffinity);
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<IntervinienteEntity> { interviniente });
         _mockClienteRepositorio
-            .Setup(r => r.ObtenerPorIdAsync(idCliente, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObtenerPorIdIntervinienteAsync(interviniente.IdIntervinientes, It.IsAny<CancellationToken>()))
             .ReturnsAsync(cliente);
 
         var item1 = new FichaClienteCallCenterItem("tipo1", new { a = 1 });
@@ -141,21 +210,57 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
         _manejadores.Add(mockManejador2.Object);
 
         var casoDeUso = CrearCasoDeUso();
-        var request = new FichaClienteCallCenterRequest(idCliente);
+        var request = new FichaClienteCallCenterRequest("1802956159");
 
         var resultado = await casoDeUso.EjecutarAsync(request);
 
-        Assert.NotNull(resultado);
-        Assert.NotNull(resultado.Items);
-        Assert.Equal(2, resultado.Items.Count);
-        Assert.Equal("tipo1", resultado.Items[0].Tipo);
-        Assert.Equal("tipo2", resultado.Items[1].Tipo);
+        Assert.NotNull(resultado.Resultados);
+        var ficha = Assert.Single(resultado.Resultados);
+        Assert.Equal(2, ficha.Items.Count);
+        Assert.Equal("tipo1", ficha.Items[0].Tipo);
+        Assert.Equal("tipo2", ficha.Items[1].Tipo);
         mockManejador1.Verify(
             m => m.ObtenerItemAsync(idAffinity.ToString(), It.IsAny<CancellationToken>()),
             Times.Once);
         mockManejador2.Verify(
             m => m.ObtenerItemAsync(idAffinity.ToString(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_CincoIntervinientesConIdAffinity_DeberiaRetornarCincoFichasYLlamarExternalCincoVeces()
+    {
+        const int idAffinityBase = 100;
+        var intervinientes = new List<IntervinienteEntity>();
+        for (int i = 0; i < 5; i++)
+        {
+            var interviniente = CrearInterviniente();
+            intervinientes.Add(interviniente);
+            var cli = CrearClienteConIdAffinity(idAffinityBase + i);
+            _mockClienteRepositorio
+                .Setup(r => r.ObtenerPorIdIntervinienteAsync(interviniente.IdIntervinientes, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(cli);
+        }
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(intervinientes);
+
+        var mockManejador = new Mock<IFichaClienteCallCenterManejador>();
+        mockManejador
+            .Setup(m => m.ObtenerItemAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FichaClienteCallCenterItem("tipo", new { }));
+        _manejadores.Add(mockManejador.Object);
+
+        var casoDeUso = CrearCasoDeUso();
+        var request = new FichaClienteCallCenterRequest("1802956159");
+
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado.Resultados);
+        Assert.Equal(5, resultado.Resultados.Count);
+        mockManejador.Verify(
+            m => m.ObtenerItemAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(5));
     }
 
     #endregion

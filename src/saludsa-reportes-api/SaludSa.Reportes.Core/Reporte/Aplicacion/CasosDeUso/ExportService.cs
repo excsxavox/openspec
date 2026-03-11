@@ -59,6 +59,11 @@ public class ExportService : IExportService
         public const string PLAN_PASCAL = "Plan";
         public const string PLANES = "planes";
         public const string PLANES_PASCAL = "Planes";
+        /// <summary>Clave del filtro grupo de estado (estados/categorías de estado).</summary>
+        public const string GRUPO_ESTADO = "grupoEstado";
+        public const string GRUPOS_ESTADO = "gruposEstado";
+        /// <summary>Clave del filtro tipo de transacción.</summary>
+        public const string TRANSACCION = "transaccion";
     }
 
     private readonly IServiceProvider _serviceProvider;
@@ -376,6 +381,10 @@ public class ExportService : IExportService
         // Extraer "vendedores": resolver por IdAffinity en Usuarios si vienen IDs; agregar a la lista para el Excel
         await AgregarFiltroVendedoresAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
 
+        // Extraer "grupo de estado" y "transacción": primero Grupo de Estado, después Transacción (orden en cabecera Excel)
+        await AgregarFiltroTransaccionAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+        await AgregarFiltroGrupoEstadoAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+
         // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres (solo si no es "Todos")
         if (!EsTodos(grupoProductos))
         {
@@ -515,6 +524,101 @@ public class ExportService : IExportService
         if (vendedores != null)
         {
             listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores));
+        }
+    }
+
+    /// <summary>
+    /// Código del catálogo para grupos de estado (estados resumidos).
+    /// </summary>
+    private const string CodigoCatalogoGrupoEstado = "ESTADOS_CONTRATO_RESUMIDO";
+
+    /// <summary>
+    /// Código del catálogo para estado/transacción de siniestro. El front envía un int (IdAffinity); se resuelve por CodigoAffinity en el detalle.
+    /// </summary>
+    private const string CodigoCatalogoTransaccion = "ESTADO_TRANSACCION_SINIESTRO";
+
+    /// <summary>
+    /// Extrae el filtro de grupo de estado y lo agrega a la lista para mostrar en cabecera del Excel.
+    /// Prioridad: filtrosNombres.gruposEstado o filtrosNombres.grupoEstado; si no, resuelve IDs por catálogo.
+    /// Si está en seleccionadoTodos, muestra "Todos".
+    /// </summary>
+    private async Task AgregarFiltroGrupoEstadoAZonificacionAsync(
+        System.Text.Json.JsonElement filtros,
+        HashSet<string> seleccionadoTodos,
+        List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
+        CancellationToken cancellationToken)
+    {
+        string? grupoEstado = null;
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) &&
+            fn.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            grupoEstado = BuscarNombreEnFiltrosNombres(fn, ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO);
+        }
+
+        if (grupoEstado == null)
+        {
+            var rawValor = BuscarYNormalizarValor(filtros, new[] { ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO });
+            if (!string.IsNullOrWhiteSpace(rawValor))
+            {
+                var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
+                grupoEstado = resolver != null
+                    ? await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoGrupoEstado, rawValor, null, cancellationToken).ConfigureAwait(false)
+                    : rawValor;
+            }
+        }
+
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO))
+        {
+            grupoEstado = ValorFiltroTodos;
+        }
+
+        if (grupoEstado != null)
+        {
+            listaFiltrosZonificacion.Insert(0, ("Grupo de Estado", grupoEstado));
+        }
+    }
+
+    /// <summary>
+    /// Extrae el filtro de transacción y lo agrega a la lista para mostrar en cabecera del Excel.
+    /// Prioridad: filtrosNombres.transaccion; si no, resuelve IDs por catálogo TIPO_TRANSACCION.
+    /// Si está en seleccionadoTodos, muestra "Todos".
+    /// </summary>
+    private async Task AgregarFiltroTransaccionAZonificacionAsync(
+        System.Text.Json.JsonElement filtros,
+        HashSet<string> seleccionadoTodos,
+        List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
+        CancellationToken cancellationToken)
+    {
+        string? transaccion = null;
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) &&
+            fn.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            fn.TryGetProperty(ClavesFiltros.TRANSACCION, out var tfn) &&
+            tfn.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            transaccion = NormalizarValorFiltro(tfn);
+        }
+
+        if (transaccion == null && filtros.TryGetProperty(ClavesFiltros.TRANSACCION, out var tel) &&
+            tel.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            var rawValor = NormalizarValorFiltro(tel);
+            if (!string.IsNullOrWhiteSpace(rawValor))
+            {
+                var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
+                transaccion = resolver != null
+                    ? await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, rawValor, null, cancellationToken).ConfigureAwait(false)
+                    : rawValor;
+            }
+        }
+
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.TRANSACCION))
+        {
+            transaccion = ValorFiltroTodos;
+        }
+
+        if (transaccion != null)
+        {
+            listaFiltrosZonificacion.Insert(0, ("Transacción", transaccion));
         }
     }
 
@@ -724,7 +828,8 @@ public class ExportService : IExportService
             "fechaDesde", "fechaHasta", "tipoFecha", ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS,
             ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", ClavesFiltros.VENDEDORES, "tipoReporte", "tipoCancelacion",
             "zonificacion", "zonificaciones", "filtrosDinamicos", ClavesFiltros.FILTROS_NOMBRES,
-            "estado"  // No mostrar en Excel al descargar: el usuario no quiere ver el filtro Estado en el reporte exportado
+            "estado",  // No mostrar en Excel al descargar: el usuario no quiere ver el filtro Estado en el reporte exportado
+            ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO, ClavesFiltros.TRANSACCION  // Extraídos y mostrados explícitamente con etiquetas "Grupo de Estado" y "Transacción"
         };
 
         foreach (var prop in elemento.EnumerateObject())

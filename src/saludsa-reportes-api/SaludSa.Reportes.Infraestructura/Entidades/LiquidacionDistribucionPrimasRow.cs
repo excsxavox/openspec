@@ -3,16 +3,13 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace Reportes.Infraestructura.Entidades;
 
 /// <summary>
-/// Fila de la tabla sl_rp_liquidacion_cabecera_resumen.
-/// Se usa como base del reporte de Liquidación Resumen (join con pagos mensuales y totales devoluciones).
+/// Fila de resultado del query de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas con GROUP BY).
+/// Entidad keyless solo para FromSqlRaw.
 /// </summary>
-public class LiquidacionCabeceraResumen
+public class LiquidacionDistribucionPrimasRow
 {
     [Column("FECHA_ANIO_MES")]
     public string? FechaAnioMes { get; set; }
-
-    [Column("ID_SPONSOR")]
-    public short? IdSponsor { get; set; }
 
     [Column("ID_PLAN_PRODUCTO")]
     public int? IdPlanProducto { get; set; }
@@ -20,14 +17,9 @@ public class LiquidacionCabeceraResumen
     [Column("SPONSOR")]
     public string? Sponsor { get; set; }
 
-    [Column("PRODUCTO")]
-    public string? Producto { get; set; }
-
-    [Column("PLANES_VENDIDO")]
-    public long? PlanesVendido { get; set; }
-
-    [Column("COBROS_REALIZADOS")]
-    public long? CobrosRealizados { get; set; }
+    /// <summary>SUM(MONTO_ASIGNADO); en Fabric puede ser decimal o bigint.</summary>
+    [Column("MONTO_TOTAL")]
+    public decimal? MontoTotal { get; set; }
 
     [Column("ID_JSON")]
     public string? IdJson { get; set; }

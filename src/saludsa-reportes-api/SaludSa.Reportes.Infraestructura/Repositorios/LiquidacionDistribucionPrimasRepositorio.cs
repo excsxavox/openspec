@@ -10,19 +10,38 @@ using SaludSa.Compartido.Logging.Abstractions;
 namespace Reportes.Infraestructura.Repositorios;
 
 /// <summary>
-/// Implementación del repositorio de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas).
-/// Usa Entity Framework (LINQ) con GroupBy sobre la entidad mapeada; ya no usa FromSqlRaw.
+/// Implementación del repositorio de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas con GROUP BY).
 /// </summary>
 public class LiquidacionDistribucionPrimasRepositorio : ILiquidacionDistribucionPrimasRepositorio
 {
+    private const string SqlBase = @"
+SELECT
+  FECHA_ANIO_MES,
+  ID_PLAN_PRODUCTO,
+  SPONSOR,
+  SUM(MONTO_ASIGNADO) AS MONTO_TOTAL,
+  ID_JSON,
+  DESCRIPCION_JSON
+FROM sl_rp_liquidacion_distribucion_primas
+WHERE FECHA_ANIO_MES = {0}
+GROUP BY FECHA_ANIO_MES, ID_PLAN_PRODUCTO, SPONSOR, ID_JSON, DESCRIPCION_JSON
+ORDER BY MONTO_TOTAL DESC";
+
+    private const string SqlCount = @"
+SELECT COUNT(0) AS [Value]
+FROM (
+  SELECT FECHA_ANIO_MES, ID_PLAN_PRODUCTO, SPONSOR, ID_JSON, DESCRIPCION_JSON
+  FROM sl_rp_liquidacion_distribucion_primas
+  WHERE FECHA_ANIO_MES = {0}
+  GROUP BY FECHA_ANIO_MES, ID_PLAN_PRODUCTO, SPONSOR, ID_JSON, DESCRIPCION_JSON
+) t";
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Inicializa el repositorio con la factoría de contexto y el logger.
     /// </summary>
-    /// <param name="dbContextFactory">Factoría del contexto de base de datos</param>
-    /// <param name="loggerEventGrid">Logger para eventos y excepciones</param>
     public LiquidacionDistribucionPrimasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILoggerPort loggerEventGrid)
@@ -44,35 +63,17 @@ public class LiquidacionDistribucionPrimasRepositorio : ILiquidacionDistribucion
             var fechaAnioMes = request.FechaAnioMes ?? string.Empty;
             var offset = (pagina - 1) * tamanoPagina;
 
-            var queryAgrupada = context.LiquidacionDistribucionPrimas
+            var sqlPaginado = SqlBase + " OFFSET {1} ROWS FETCH NEXT {2} ROWS ONLY";
+            var resultados = await context.Set<LiquidacionDistribucionPrimasRow>()
+                .FromSqlRaw(sqlPaginado, fechaAnioMes, offset, tamanoPagina)
                 .AsNoTracking()
-                .Where(r => r.FechaAnioMes == fechaAnioMes)
-                .GroupBy(r => new
-                {
-                    r.FechaAnioMes,
-                    r.IdPlanProducto,
-                    r.Sponsor,
-                    r.IdJson,
-                    r.DescripcionJson
-                })
-                .Select(g => new ReporteLiquidacionDistribucionPrimasItemDto
-                {
-                    FechaAnioMes = g.Key.FechaAnioMes,
-                    IdPlanProducto = g.Key.IdPlanProducto,
-                    Sponsor = g.Key.Sponsor,
-                    MontoTotal = g.Sum(x => x.MontoAsignado),
-                    IdJson = g.Key.IdJson,
-                    DescripcionJson = g.Key.DescripcionJson
-                });
-
-            var totalRegistros = await queryAgrupada.CountAsync(cancellationToken);
-
-            var datos = await queryAgrupada
-                .OrderByDescending(x => x.MontoTotal)
-                .Skip(offset)
-                .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
+            var totalRegistros = await context.Database
+                .SqlQueryRaw<int>(SqlCount, fechaAnioMes)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var datos = resultados.Select(MapearAItemDto).ToList();
             return (datos, totalRegistros);
         }
         catch (Exception ex)
@@ -92,35 +93,30 @@ public class LiquidacionDistribucionPrimasRepositorio : ILiquidacionDistribucion
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
             var fechaAnioMes = request.FechaAnioMes ?? string.Empty;
 
-            var resultados = await context.LiquidacionDistribucionPrimas
+            var resultados = await context.Set<LiquidacionDistribucionPrimasRow>()
+                .FromSqlRaw(SqlBase, fechaAnioMes)
                 .AsNoTracking()
-                .Where(r => r.FechaAnioMes == fechaAnioMes)
-                .GroupBy(r => new
-                {
-                    r.FechaAnioMes,
-                    r.IdPlanProducto,
-                    r.Sponsor,
-                    r.IdJson,
-                    r.DescripcionJson
-                })
-                .Select(g => new ReporteLiquidacionDistribucionPrimasItemDto
-                {
-                    FechaAnioMes = g.Key.FechaAnioMes,
-                    IdPlanProducto = g.Key.IdPlanProducto,
-                    Sponsor = g.Key.Sponsor,
-                    MontoTotal = g.Sum(x => x.MontoAsignado),
-                    IdJson = g.Key.IdJson,
-                    DescripcionJson = g.Key.DescripcionJson
-                })
-                .OrderByDescending(x => x.MontoTotal)
                 .ToListAsync(cancellationToken);
 
-            return resultados;
+            return resultados.Select(MapearAItemDto).ToList();
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al exportar liquidación distribución primas", ex);
             throw new ErrorOperacionException("Error al exportar liquidación distribución primas", ex);
         }
+    }
+
+    private static ReporteLiquidacionDistribucionPrimasItemDto MapearAItemDto(LiquidacionDistribucionPrimasRow r)
+    {
+        return new ReporteLiquidacionDistribucionPrimasItemDto
+        {
+            FechaAnioMes = r.FechaAnioMes,
+            IdPlanProducto = r.IdPlanProducto,
+            Sponsor = r.Sponsor,
+            MontoTotal = r.MontoTotal,
+            IdJson = r.IdJson,
+            DescripcionJson = r.DescripcionJson
+        };
     }
 }

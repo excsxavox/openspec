@@ -35,7 +35,7 @@ public class AffinityClienteAdapter : IAffinityClientePort
             PropertyNameCaseInsensitive = true
         };
 
-        // Configurar BaseAddress desde opciones
+        // Configurar BaseAddress desde opciones (igual que Ventas: URL base con trailing slash)
         if (string.IsNullOrWhiteSpace(_opciones.BaseUrl))
         {
             throw new InvalidOperationException(
@@ -43,7 +43,12 @@ public class AffinityClienteAdapter : IAffinityClientePort
                 "Debe venir de Key Vault: Affinity--BaseUrl");
         }
 
-        _httpClient.BaseAddress = new Uri(_opciones.BaseUrl);
+        var baseUrlNormalizada = _opciones.BaseUrl.TrimEnd();
+        if (baseUrlNormalizada.Length > 0 && !baseUrlNormalizada.EndsWith('/'))
+        {
+            baseUrlNormalizada += '/';
+        }
+        _httpClient.BaseAddress = new Uri(baseUrlNormalizada, UriKind.Absolute);
     }
 
     /// <summary>
@@ -62,7 +67,9 @@ public class AffinityClienteAdapter : IAffinityClientePort
             Encoding.UTF8,
             "application/json");
 
-        var url = $"{_httpClient.BaseAddress}{AffinityEndpoints.Authenticate}";
+        // BaseAddress termina en /; path sin barra inicial para evitar 7007//user/authenticate (404)
+        var path = AffinityEndpoints.Authenticate.TrimStart('/');
+        var url = $"{_httpClient.BaseAddress}{path}";
         var respuesta = await _httpClient.PostAsync(url, content, cancellationToken);
         
         var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
@@ -72,7 +79,11 @@ public class AffinityClienteAdapter : IAffinityClientePort
             var mensajeError = $"Error al autenticar en Affinity. Status: {respuesta.StatusCode}";
             if (!string.IsNullOrEmpty(contenidoRespuesta))
             {
-                mensajeError += $", Respuesta: {contenidoRespuesta}";
+                mensajeError += $". Respuesta del API: {contenidoRespuesta}";
+            }
+            if ((int)respuesta.StatusCode == 400 && string.IsNullOrEmpty(_opciones.Username))
+            {
+                mensajeError += " (Comprueba Affinity:Username y Affinity:Password en configuración o user-secrets.)";
             }
             throw new InvalidOperationException(mensajeError);
         }
@@ -98,7 +109,7 @@ public class AffinityClienteAdapter : IAffinityClientePort
     /// </summary>
     public async Task<string> GetAsync(string endpoint, CancellationToken cancellationToken = default)
     {
-        var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
+        var fullUrl = $"{_httpClient.BaseAddress}{endpoint.TrimStart('/')}";
 
         // Asegurar autenticación
         if (_token == null)
@@ -141,7 +152,7 @@ public class AffinityClienteAdapter : IAffinityClientePort
         string jsonBody,
         CancellationToken cancellationToken = default)
     {
-        var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
+        var fullUrl = $"{_httpClient.BaseAddress}{endpoint.TrimStart('/')}";
 
         // Asegurar autenticación
         if (_token == null)

@@ -13,7 +13,7 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 public class ObtenerIncidentesCustomerSupportCasoDeUso : IObtenerIncidentesCustomerSupportCasoDeUso
 {
     /// <summary>Ruta del endpoint de incidentes (se concatena a la BaseUrl de CustomerSupport).</summary>
-    private const string RUTA_INCIDENTES = "api/CustomerSupport/incident";
+    private const string RUTA_INCIDENTES = "CustomerSupport/incident";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;

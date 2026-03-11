@@ -6,13 +6,33 @@ namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 public interface IServicioDependientes
 {
     /// <summary>
-    /// Obtiene los dependientes de un contrato desde la API externa
+    /// Obtiene los dependientes de un contrato desde la API externa (por número de certificado).
     /// </summary>
     /// <param name="numeroCertificado">Número de certificado del documento</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de dependientes o lista vacía si no hay dependientes o hay error</returns>
     Task<List<DependienteExternoDto>> ObtenerDependientesAsync(
         string numeroCertificado,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los dependientes de un contrato desde la API externa por ID de contrato Affinity.
+    /// </summary>
+    /// <param name="idContratoAffinity">ID del contrato en Affinity (IdContratoAffinity)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de dependientes o lista vacía si no hay dependientes o hay error</returns>
+    Task<List<DependienteExternoDto>> ObtenerDependientesPorContratoAsync(
+        int idContratoAffinity,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los dependientes por IdAffinity del cliente (Clientes.IdAffinity / client_id en Affinity).
+    /// </summary>
+    /// <param name="idAffinityCliente">ID del cliente en Affinity (Clientes.IdAffinity)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de dependientes o lista vacía si no hay dependientes o hay error</returns>
+    Task<List<DependienteExternoDto>> ObtenerDependientesPorClienteAffinityAsync(
+        int idAffinityCliente,
         CancellationToken cancellationToken = default);
 }
 

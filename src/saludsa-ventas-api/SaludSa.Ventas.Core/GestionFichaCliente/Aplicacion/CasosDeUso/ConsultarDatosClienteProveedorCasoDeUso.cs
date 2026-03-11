@@ -88,14 +88,14 @@ public class ConsultarDatosClienteProveedorCasoDeUso : IConsultarDatosClientePro
             if (contactoPrincipal is null)
             {
                 return new DatosClienteProveedorResponse(
-                    $"{interviniente.Nombres} {interviniente.Nombres}",
+                    $"{interviniente.Nombres} {interviniente.Apellidos}",
                     interviniente.NumeroIdentificacion ?? string.Empty,
                     interviniente.CorreoElectronico,
                     interviniente.Telefono);
             }
 
             return new DatosClienteProveedorResponse(
-                $"{interviniente.Nombres ?? string.Empty} {interviniente.Nombres ?? string.Empty}",
+                $"{interviniente.Nombres ?? string.Empty} {interviniente.Apellidos ?? string.Empty}",
                 interviniente.NumeroIdentificacion ?? string.Empty,
                 contactoPrincipal.Correo,
                 contactoPrincipal.Telefonos);
