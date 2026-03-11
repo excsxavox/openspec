@@ -729,9 +729,10 @@ public class ReporteVentasControlador : ReporteBaseControlador
                 return new BadRequestObjectResult(RespuestaApi.Error(400, "filtro.fechaHasta es requerido.", (List<string>?)null));
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // No es estructura nueva o no es JSON válido; se deja que el orquestador valide
+            LoggerEventGrid.Error(
+                "Error al validar fecha hasta en exportación de digitalización", ex);
         }
 
         return null;
