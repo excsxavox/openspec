@@ -74,10 +74,21 @@ public class SiniestrosRepositorioPruebasUnitarias
         Assert.Equal(1, resultSponsor.TotalRegistros);
         Assert.Equal("S2", resultSponsor.Datos[0].NumeroSiniestro);
 
-        // Test Product Filter (Numeric ID - should skip)
+        // Test Product Filter (Numeric string - should NOT skip anymore)
+        // With current data (JUAN/MARIA), filtering by "123" should return 0
         var requestProdId = new ReporteSiniestrosConsultaRequest(Productos: new List<string> { "123" });
         var resultProdId = await repositorio.ConsultarSiniestrosAsync(requestProdId, 1, 10);
-        Assert.Equal(2, resultProdId.TotalRegistros); // Returns all
+        Assert.Equal(0, resultProdId.TotalRegistros); 
+
+        // Test with a numeric-named product
+        using (var context = new ReportesDbContext(options))
+        {
+            context.DetalleSiniestros.Add(new DetalleSiniestro { NumeroSiniestro = "S3", Producto = "123", FechaSiniestro = DateTime.Now });
+            await context.SaveChangesAsync();
+        }
+        var resultProdNumeric = await repositorio.ConsultarSiniestrosAsync(requestProdId, 1, 10);
+        Assert.Equal(1, resultProdNumeric.TotalRegistros);
+        Assert.Equal("S3", resultProdNumeric.Datos[0].NumeroSiniestro);
     }
 
     [Fact]
