@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.Compartido.Logging.KeyVault;
@@ -126,10 +127,21 @@ var host = new HostBuilder()
         });
 
         // ============================================
+        // CLIENTE gRPC - CONEXIÓN EXTERNA (Motor de Reglas)
+        // ============================================
+        var conexionExternaGrpcUrl = configuration["gRPC:ConexionExternaUrl"];
+        if (!string.IsNullOrWhiteSpace(conexionExternaGrpcUrl))
+        {
+            services.AgregarClienteGrpcConexionExterna(conexionExternaGrpcUrl);
+            services.AddScoped<ICalcularReglaIncentivoPort, CalcularReglaIncentivoGrpcAdaptador>();
+        }
+
+        // ============================================
         // CASOS DE USO
         // ============================================
         services.AddScoped<IConsultarIncentivosUseCase, ConsultarIncentivosUseCase>();
         services.AddScoped<IConsultarVentasResumenUseCase, ConsultarVentasResumenUseCase>();
+        services.AddScoped<ICalcularReglaIncentivoUseCase, CalcularReglaIncentivoUseCase>();
 
         // ============================================
         // GRAPHQL (HotChocolate)

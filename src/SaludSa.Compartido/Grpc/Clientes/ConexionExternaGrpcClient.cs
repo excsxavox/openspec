@@ -677,4 +677,42 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
             throw new ErrorOperacionException("Error inesperado al obtener complaint desde Conexion Externa.", ex);
         }
     }
+
+    /// <inheritdoc />
+    public async Task<CalcularReglaIncentivoResponse> CalcularReglaIncentivoAsync(
+        Dictionary<string, string> parametrosRegla,
+        IEnumerable<ValidacionReglaItemDto> validaciones,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new CalcularReglaIncentivoRequest();
+            foreach (var kvp in parametrosRegla)
+            {
+                request.ParametrosRegla[kvp.Key] = kvp.Value;
+            }
+            request.Validaciones.AddRange(validaciones);
+
+            return await _cliente.CalcularReglaIncentivoAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al calcular regla incentivo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            throw new ErrorOperacionException("Error al calcular regla incentivo desde Conexion Externa (gRPC).", ex);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al calcular regla incentivo desde gRPC",
+                ex,
+                new Dictionary<string, string>());
+            throw new ErrorOperacionException("Error inesperado al calcular regla incentivo desde Conexion Externa.", ex);
+        }
+    }
 }

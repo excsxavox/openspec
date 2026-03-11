@@ -174,4 +174,17 @@ public interface IConexionExternaGrpcClient
     Task<ObtenerComplaintCustomerSupportResponse> ObtenerComplaintCustomerSupportAsync(
         string id,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Calcula el incentivo aplicando la regla del Motor de Reglas (ventas y validaciones meta/ganancia/nivel).
+    /// Si el Motor de Reglas externo no está configurado en conexion-externa-api, se usa cálculo local POC.
+    /// </summary>
+    /// <param name="parametrosRegla">Parámetros de la regla (ej. "ventas" -> "25")</param>
+    /// <param name="validaciones">Validaciones por nivel con meta, ganancia y nombre de nivel</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con exito, mensaje e incentivo calculado</returns>
+    Task<CalcularReglaIncentivoResponse> CalcularReglaIncentivoAsync(
+        Dictionary<string, string> parametrosRegla,
+        IEnumerable<ValidacionReglaItemDto> validaciones,
+        CancellationToken cancellationToken = default);
 }

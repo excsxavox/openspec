@@ -32,7 +32,8 @@ public class FiltroVentasResumen
         FechaInicio = fechaInicio;
         FechaFin    = fechaFin;
         IdVendedor  = idVendedor;
-        Parametros  = parametros?.ToList().AsReadOnly()
-                      ?? Array.Empty<ParametroIncentivoFiltro>();
+        Parametros  = parametros != null
+                      ? parametros.ToList().AsReadOnly()
+                      : (IReadOnlyList<ParametroIncentivoFiltro>)Array.Empty<ParametroIncentivoFiltro>();
     }
 }

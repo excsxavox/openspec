@@ -47,6 +47,9 @@ service ConexionExternaGrpc {
 
   // Crea una solicitud de asistencia en CustomerSupport API (POST api/CustomerSupport/assistanceRequest)
   rpc CrearSolicitudAsistenciaCustomerSupport (CrearSolicitudAsistenciaCustomerSupportRequest) returns (CrearSolicitudAsistenciaCustomerSupportResponse);
+
+  // Calcula el incentivo aplicando la regla del Motor de Reglas (ventas y validaciones meta/ganancia/nivel)
+  rpc CalcularReglaIncentivo (CalcularReglaIncentivoRequest) returns (CalcularReglaIncentivoResponse);
 }
 
 // Solicitud para obtener dependientes (Affinity API: GET /api/dependents/{contract_id} o por certificado o por client_id).
@@ -420,4 +423,26 @@ message CrearSolicitudAsistenciaCustomerSupportResponse {
   bool exito = 1;
   string mensaje = 2;
   string contenido = 3;
+}
+
+// Solicitud para calcular el incentivo mediante el Motor de Reglas
+message CalcularReglaIncentivoRequest {
+  // Parámetros de la regla (ej. "ventas" -> valor numérico como string)
+  map<string, string> parametros_regla = 1;
+  // Lista de validaciones por nivel (meta mínima, ganancia, nivel)
+  repeated ValidacionReglaItemDto validaciones = 2;
+}
+
+// DTO para cada validación de la regla (nivel con meta y ganancia)
+message ValidacionReglaItemDto {
+  double meta = 1;
+  double ganancia = 2;
+  string nivel = 3;
+}
+
+// Respuesta con el incentivo calculado por el Motor de Reglas
+message CalcularReglaIncentivoResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  double incentivo = 3;
 }

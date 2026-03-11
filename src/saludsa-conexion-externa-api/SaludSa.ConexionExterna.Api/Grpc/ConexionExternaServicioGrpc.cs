@@ -34,6 +34,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     private readonly IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso _obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso;
     private readonly ICrearSolicitudAsistenciaCustomerSupportCasoDeUso _crearSolicitudAsistenciaCustomerSupportCasoDeUso;
     private readonly IObtenerComplaintCustomerSupportCasoDeUso _obtenerComplaintCustomerSupportCasoDeUso;
+    private readonly ICalcularIncentivoPorReglaCasoDeUso _calcularIncentivoPorReglaCasoDeUso;
     private readonly ILoggerPort _logger;
 
     private static readonly JsonSerializerOptions OpcionesJsonDigitalizacion = new()
@@ -60,6 +61,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso,
         ICrearSolicitudAsistenciaCustomerSupportCasoDeUso crearSolicitudAsistenciaCustomerSupportCasoDeUso,
         IObtenerComplaintCustomerSupportCasoDeUso obtenerComplaintCustomerSupportCasoDeUso,
+        ICalcularIncentivoPorReglaCasoDeUso calcularIncentivoPorReglaCasoDeUso,
         ILoggerPort logger)
     {
         _obtenerDependientesCasoDeUso = obtenerDependientesCasoDeUso ??
@@ -90,6 +92,8 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
             throw new ArgumentNullException(nameof(crearSolicitudAsistenciaCustomerSupportCasoDeUso));
         _obtenerComplaintCustomerSupportCasoDeUso = obtenerComplaintCustomerSupportCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerComplaintCustomerSupportCasoDeUso));
+        _calcularIncentivoPorReglaCasoDeUso = calcularIncentivoPorReglaCasoDeUso ??
+            throw new ArgumentNullException(nameof(calcularIncentivoPorReglaCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -949,6 +953,56 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
             });
         }
         return response;
+    }
+
+    /// <summary>
+    /// Calcula el incentivo aplicando la regla del Motor de Reglas (o cálculo local si BaseUrl está vacía).
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.CalcularReglaIncentivoResponse> CalcularReglaIncentivo(
+        SaludSa.Compartido.Grpc.ConexionExterna.CalcularReglaIncentivoRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var solicitud = new SaludSa.ConexionExterna.Core.Aplicacion.Contratos.CalcularIncentivoReglaRequest
+            {
+                ParametrosRegla = request.ParametrosRegla.ToDictionary(
+                    kvp => kvp.Key,
+                    kvp => (object?)kvp.Value),
+                Validaciones = request.Validaciones
+                    .Select(v => new SaludSa.ConexionExterna.Core.Aplicacion.Contratos.ValidacionReglaDto
+                    {
+                        Meta = (decimal)v.Meta,
+                        Ganancia = (decimal)v.Ganancia,
+                        Nivel = v.Nivel
+                    })
+                    .ToList()
+            };
+
+            var respuesta = await _calcularIncentivoPorReglaCasoDeUso
+                .EjecutarAsync(solicitud, context.CancellationToken)
+                .ConfigureAwait(false);
+
+            return new SaludSa.Compartido.Grpc.ConexionExterna.CalcularReglaIncentivoResponse
+            {
+                Exito = true,
+                Mensaje = "Incentivo calculado correctamente.",
+                Incentivo = (double)respuesta.Incentivo
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "[Incentivos] Error al calcular regla incentivo en gRPC",
+                ex,
+                new Dictionary<string, string>());
+            return new SaludSa.Compartido.Grpc.ConexionExterna.CalcularReglaIncentivoResponse
+            {
+                Exito = false,
+                Mensaje = "Error al calcular el incentivo.",
+                Incentivo = 0
+            };
+        }
     }
 #pragma warning restore CS0436
 }

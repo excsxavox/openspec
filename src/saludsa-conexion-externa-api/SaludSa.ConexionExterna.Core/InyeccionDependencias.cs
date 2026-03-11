@@ -31,6 +31,7 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerWelcomeCampaignCustomerSupportCasoDeUso, ObtenerWelcomeCampaignCustomerSupportCasoDeUso>();
         services.AddScoped<IObtenerComplaintCustomerSupportCasoDeUso, ObtenerComplaintCustomerSupportCasoDeUso>();
         services.AddScoped<ICrearSolicitudAsistenciaCustomerSupportCasoDeUso, CrearSolicitudAsistenciaCustomerSupportCasoDeUso>();
+        services.AddScoped<ICalcularIncentivoPorReglaCasoDeUso, CalcularIncentivoPorReglaCasoDeUso>();
         return services;
     }
 }
