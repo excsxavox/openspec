@@ -1417,7 +1417,11 @@ public record ReporteSiniestrosFiltrosRequest(
     List<string>? Planes = null,
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
-    List<string>? EstadoSiniestro = null
+    List<string>? EstadoSiniestro = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("transaccion")]
+    List<string>? Transaccion = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -1433,8 +1437,10 @@ public record ReporteSiniestrosConsultaRequest(
     List<string>? Planes = null,
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
-    List<string>? EstadoSiniestro = null
-) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro);
+    List<string>? EstadoSiniestro = null,
+    List<string>? Transaccion = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, Transaccion, SeleccionadoTodos);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Siniestros
@@ -1516,8 +1522,10 @@ public record ReporteSiniestrosExportarRequest(
     List<string>? Planes = null,
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
-    List<string>? EstadoSiniestro = null
-) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro);
+    List<string>? EstadoSiniestro = null,
+    List<string>? Transaccion = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, Transaccion, SeleccionadoTodos);
 
 #endregion
 

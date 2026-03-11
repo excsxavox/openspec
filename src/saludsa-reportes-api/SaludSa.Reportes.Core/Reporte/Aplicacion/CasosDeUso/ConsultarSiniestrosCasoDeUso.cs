@@ -99,7 +99,9 @@ public class ConsultarSiniestrosCasoDeUso
                     Planes: request.Planes,
                     IdentificacionTitular: request.IdentificacionTitular,
                     NombreTitular: request.NombreTitular,
-                    EstadoSiniestro: request.EstadoSiniestro
+                    EstadoSiniestro: request.EstadoSiniestro,
+                    Transaccion: request.Transaccion,
+                    SeleccionadoTodos: request.SeleccionadoTodos
                 );
 
                 var datos = await _repositorio.ConsultarSiniestrosParaExportarAsync(
