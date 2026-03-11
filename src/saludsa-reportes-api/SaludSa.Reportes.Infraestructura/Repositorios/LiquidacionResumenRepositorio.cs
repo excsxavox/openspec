@@ -54,7 +54,7 @@ WHERE c.FECHA_ANIO_MES = {0}
 ORDER BY c.FECHA_ANIO_MES";
 
     private const string SqlCount = @"
-SELECT COUNT(*) AS [Value]
+SELECT COUNT(0) AS [Value]
 FROM sl_rp_liquidacion_cabecera_resumen c
 LEFT JOIN
 (
