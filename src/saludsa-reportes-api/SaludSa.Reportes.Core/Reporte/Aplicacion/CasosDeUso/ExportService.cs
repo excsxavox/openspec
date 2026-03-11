@@ -609,7 +609,7 @@ public class ExportService : IExportService
     /// <summary>
     /// Código del catálogo para grupos de estado (estados resumidos).
     /// </summary>
-    private const string CodigoCatalogoGrupoEstado = "ESTADOS_CONTRATO_RESUMIDO";
+    private const string CodigoCatalogoGrupoEstado = "GRUPO_ESTADO_SINIESTRO";
 
     /// <summary>
     /// Código del catálogo para tipos de transacción.
