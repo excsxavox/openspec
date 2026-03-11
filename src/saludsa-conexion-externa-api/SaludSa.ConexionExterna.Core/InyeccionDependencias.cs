@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.CasosDeUso;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Puertos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 
 namespace SaludSa.ConexionExterna.Core;

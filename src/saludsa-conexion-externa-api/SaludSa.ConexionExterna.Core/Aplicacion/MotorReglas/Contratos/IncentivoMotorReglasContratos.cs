@@ -1,4 +1,4 @@
-namespace SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
+namespace SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Contratos;
 
 /// <summary>
 /// Solicitud para calcular el incentivo mediante el Motor de Reglas.

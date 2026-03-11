@@ -434,7 +434,13 @@ public static class InyeccionDependencias
         {
             client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
         });
-        services.AddHttpClient<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
+        services.AddGrpcClient<SaludSa.Compartido.Grpc.MotorReglas.MotorReglasGrpc.MotorReglasGrpcClient>((sp, options) =>
+        {
+            var opts = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<CalcularIncentivoReglaClienteOpciones>>().Value;
+            if (!string.IsNullOrWhiteSpace(opts.BaseUrl))
+                options.Address = new Uri(opts.BaseUrl.TrimEnd('/'));
+        });
+        services.AddScoped<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
 
         // Registrar servicios de Digitalización

@@ -1,9 +1,9 @@
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
-using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Contratos;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Puertos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Util;
 
-namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
+namespace SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.CasosDeUso;
 
 /// <summary>
 /// Caso de uso que envía parámetros y validaciones al Motor de Reglas y devuelve el incentivo calculado.

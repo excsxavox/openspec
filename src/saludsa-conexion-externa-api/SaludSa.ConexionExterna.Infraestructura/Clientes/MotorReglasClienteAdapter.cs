@@ -3,8 +3,8 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using SaludSa.ConexionExterna.Core.Aplicacion.Config;
-using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
-using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Contratos;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Puertos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Util;
 
 namespace SaludSa.ConexionExterna.Infraestructura.Clientes;

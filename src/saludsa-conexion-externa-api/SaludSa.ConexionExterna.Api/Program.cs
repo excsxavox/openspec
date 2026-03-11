@@ -80,6 +80,7 @@ app.UseCors("PermitirTodo");
 
 // Mapear servicios gRPC (antes de MapControllers)
 app.MapGrpcService<SaludSa.ConexionExterna.Api.Grpc.ConexionExternaServicioGrpc>();
+app.MapGrpcService<SaludSa.ConexionExterna.Api.Grpc.MotorReglasServicioGrpc>();
 
 if (app.Environment.IsDevelopment())
 {

@@ -2,6 +2,8 @@ using System.Text.Json;
 using Grpc.Core;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Contratos;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Puertos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 // No importar el namespace SaludSa.Compartido.Grpc.ConexionExterna para evitar conflictos
 // El compilador usará automáticamente los tipos generados localmente (servidor) cuando se compila el .proto con GrpcServices="Server"
@@ -956,7 +958,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     }
 
     /// <summary>
-    /// Calcula el incentivo aplicando la regla del Motor de Reglas (o cálculo local si BaseUrl está vacía).
+    /// Calcula el incentivo aplicando la regla del Motor de Reglas. Delegado en dominio MotorReglas (compatibilidad Function).
     /// </summary>
     public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.CalcularReglaIncentivoResponse> CalcularReglaIncentivo(
         SaludSa.Compartido.Grpc.ConexionExterna.CalcularReglaIncentivoRequest request,
@@ -964,13 +966,13 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     {
         try
         {
-            var solicitud = new SaludSa.ConexionExterna.Core.Aplicacion.Contratos.CalcularIncentivoReglaRequest
+            var solicitud = new CalcularIncentivoReglaRequest
             {
                 ParametrosRegla = request.ParametrosRegla.ToDictionary(
                     kvp => kvp.Key,
                     kvp => (object?)kvp.Value),
                 Validaciones = request.Validaciones
-                    .Select(v => new SaludSa.ConexionExterna.Core.Aplicacion.Contratos.ValidacionReglaDto
+                    .Select(v => new ValidacionReglaDto
                     {
                         Meta = (decimal)v.Meta,
                         Ganancia = (decimal)v.Ganancia,

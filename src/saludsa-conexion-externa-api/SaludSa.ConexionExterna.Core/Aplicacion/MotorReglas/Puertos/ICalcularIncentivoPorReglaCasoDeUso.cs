@@ -1,6 +1,6 @@
-using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Contratos;
 
-namespace SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
+namespace SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Puertos;
 
 /// <summary>
 /// Puerto de entrada para calcular el incentivo aplicando la regla del Motor de Reglas.
