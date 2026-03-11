@@ -3,6 +3,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
@@ -20,6 +21,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IDependenciasAdicionalesEnriquecerCertificado _dependenciasAdicionales;
     private readonly IDependenciasServiciosEnriquecimientoCertificado _serviciosEnriquecimiento;
+    private readonly IServicioCatalogos _servicioCatalogos;
 
     /// <summary>
     /// Inicializa una nueva instancia del caso de uso para enriquecer un request de certificado desde una venta con registro en Affinity
@@ -31,6 +33,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     /// <param name="loggerEventGrid">Logger para registrar excepciones</param>
     /// <param name="dependenciasAdicionales">Dependencias adicionales necesarias para el enriquecimiento</param>
     /// <param name="serviciosEnriquecimiento">Servicios agrupados de obtención de datos para el enriquecimiento (agencia, catálogo, intervinientes)</param>
+    /// <param name="servicioCatalogos">Servicio de catálogos para resolver contract_status_id de Affinity al GUID de CatalogoDetalle (ESTADOS_CONTRATO)</param>
     public EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso(
         IDependenciasRepositoriosCertificado repositorios,
         IDependenciasServiciosObtencionDatos serviciosObtencionDatos,
@@ -38,7 +41,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         IConstruccionRequestServicio construccionRequestServicio,
         ILoggerPort loggerEventGrid,
         IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales,
-        IDependenciasServiciosEnriquecimientoCertificado serviciosEnriquecimiento)
+        IDependenciasServiciosEnriquecimientoCertificado serviciosEnriquecimiento,
+        IServicioCatalogos servicioCatalogos)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
@@ -47,6 +51,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _dependenciasAdicionales = dependenciasAdicionales ?? throw new ArgumentNullException(nameof(dependenciasAdicionales));
         _serviciosEnriquecimiento = serviciosEnriquecimiento ?? throw new ArgumentNullException(nameof(serviciosEnriquecimiento));
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
     }
 
     /// <inheritdoc />
@@ -370,7 +375,9 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Guarda el id de contrato y el id de estado Affinity (contract_status_id) en la venta cuando están presentes.
+    /// Guarda el id de contrato y el estado (como GUID de CatalogoDetalle) en la venta cuando están presentes.
+    /// Resuelve el contract_status_id de Affinity en el catálogo ESTADOS_CONTRATO (IdCatalogo 57C3F2FB-3749-4A30-AA5E-DF03709C9164 / código 'ESTADOS_CONTRATO')
+    /// y persiste el IdCatalogoDetalles (GUID) en EstadoAffinity.
     /// </summary>
     private async Task GuardarIdContratoAffinitySiAplicaAsync(
         Guid idVentas,
@@ -389,9 +396,27 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             venta.IdContratoAffinity = idContratoAffinity.Value;
 
         if (idEstadoAffinity.HasValue)
-            venta.EstadoAffinity = idEstadoAffinity.Value.ToString();
+        {
+            var estadoGuid = await ResolverEstadoAffinityAGuidCatalogoDetalleAsync(idEstadoAffinity.Value, cancellationToken);
+            venta.EstadoAffinity = estadoGuid ?? idEstadoAffinity.Value.ToString();
+        }
 
         await _repositorios.VentaRepositorio.ActualizarAsync(venta, cancellationToken);
+    }
+
+    /// <summary>
+    /// Resuelve el contract_status_id de Affinity al IdCatalogoDetalles (GUID) del catálogo ESTADOS_CONTRATO.
+    /// Busca por CodigoAffinity en el catálogo con código 'ESTADOS_CONTRATO' (IdCatalogo 57C3F2FB-3749-4A30-AA5E-DF03709C9164).
+    /// </summary>
+    /// <returns>GUID del detalle como string, o null si no se encuentra en el catálogo.</returns>
+    private async Task<string?> ResolverEstadoAffinityAGuidCatalogoDetalleAsync(
+        int contractStatusIdAffinity,
+        CancellationToken cancellationToken)
+    {
+        var detalle = await _servicioCatalogos.ObtenerDetalleEstadoContratoPorCodigoAffinityAsync(
+            contractStatusIdAffinity.ToString(),
+            cancellationToken);
+        return detalle != null ? detalle.IdCatalogoDetalles.ToString() : null;
     }
 
     /// <summary>
