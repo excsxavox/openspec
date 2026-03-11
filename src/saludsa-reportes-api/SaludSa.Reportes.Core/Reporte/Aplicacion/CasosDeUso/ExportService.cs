@@ -241,6 +241,12 @@ public class ExportService : IExportService
         });
         builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, filtrosZonificacion);
 
+        // Si es Detalle de Pagos, consultar y agregar totales antes de la tabla
+        if (tipoReporte == TipoReporte.DetallePagos)
+        {
+            await AgregarTotalesDetallePagosAsync(builder, request, cancellationToken);
+        }
+
         // Procesar columnas dinámicas si el tipo de reporte lo requiere
         ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
 
@@ -250,6 +256,55 @@ public class ExportService : IExportService
         }
 
         return builder.Build();
+    }
+
+    /// <summary>
+    /// Consulta y agrega los totales del Reporte de Detalle de Pagos al builder antes de la tabla.
+    /// </summary>
+    /// <param name="builder">Builder del reporte</param>
+    /// <param name="request">Request de exportación</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    private async Task AgregarTotalesDetallePagosAsync(
+        IReporteBuilder builder,
+        ExportarReporteRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Deserializar filtros como ReporteDetallePagosExportarRequest
+            var filtrosExportar = DeserializarFiltros<Reportes.Aplicacion.DTOs.ReporteDetallePagosExportarRequest>(request.Filtros);
+
+            // Convertir a ReporteDetallePagosConsultaRequest para el caso de uso
+            var consultaRequest = new Reportes.Aplicacion.DTOs.ReporteDetallePagosConsultaRequest(
+                filtrosExportar.FechaHasta,
+                filtrosExportar.FechaDesde,
+                filtrosExportar.TipoReporte,
+                filtrosExportar.Sponsors,
+                filtrosExportar.Perfiles,
+                filtrosExportar.NombreUsuario,
+                filtrosExportar.SeleccionadoTodos,
+                filtrosExportar.Zona,
+                filtrosExportar.Sucursal,
+                filtrosExportar.Agencia,
+                filtrosExportar.GruposProducto)
+            {
+                FiltrosDinamicos = filtrosExportar.FiltrosDinamicos
+            };
+
+            // Obtener el caso de uso desde el service provider
+            var casoDeUsoTotales = _serviceProvider.GetRequiredService<ConsultarTotalesDetallePagosCasoDeUso>();
+
+            // Consultar totales
+            var totales = await casoDeUsoTotales.EjecutarAsync(consultaRequest, cancellationToken);
+
+            // Agregar totales al builder
+            builder.AddTotalesDetallePagos(totales);
+        }
+        catch (Exception ex)
+        {
+            _logger?.Error("Error al consultar totales de detalle de pagos para exportación", ex);
+            // Continuar sin totales si hay error (no fallar toda la exportación)
+        }
     }
 
     /// <summary>
