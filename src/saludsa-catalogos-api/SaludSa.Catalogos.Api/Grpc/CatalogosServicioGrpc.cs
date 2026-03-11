@@ -438,6 +438,55 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }
+
+    /// <summary>
+    /// Obtiene un detalle de catálogo por IdCatalogoDetalles.
+    /// </summary>
+    public override async Task<ObtenerCatalogoDetallePorIdRespuesta> ObtenerCatalogoDetallePorId(
+        ObtenerCatalogoDetallePorIdSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.IdCatalogoDetalles) || !Guid.TryParse(request.IdCatalogoDetalles, out var id))
+            {
+                return new ObtenerCatalogoDetallePorIdRespuesta
+                {
+                    Exito = false,
+                    Mensaje = "IdCatalogoDetalles debe ser un GUID válido"
+                };
+            }
+
+            var resultado = await _casosDeUso.ObtenerCatalogoDetallePorId.EjecutarAsync(id, context.CancellationToken);
+            if (!resultado.EsExitoso)
+            {
+                return new ObtenerCatalogoDetallePorIdRespuesta
+                {
+                    Exito = false,
+                    Mensaje = resultado.Error ?? "Error al obtener el detalle"
+                };
+            }
+
+            var datosJson = resultado.Valor != null
+                ? JsonSerializer.Serialize(resultado.Valor, JsonOptionsCamelCase)
+                : string.Empty;
+
+            return new ObtenerCatalogoDetallePorIdRespuesta
+            {
+                Exito = true,
+                Mensaje = resultado.Valor != null ? "Detalle obtenido" : "Detalle no encontrado",
+                DatosJson = datosJson
+            };
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener detalle por id gRPC",
+                ex,
+                new Dictionary<string, string> { { "IdCatalogoDetalles", request.IdCatalogoDetalles ?? string.Empty } });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
+        }
+    }
 }
 
 

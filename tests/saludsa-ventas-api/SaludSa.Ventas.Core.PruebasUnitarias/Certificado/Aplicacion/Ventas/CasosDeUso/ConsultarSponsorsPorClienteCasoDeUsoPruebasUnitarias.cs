@@ -6,7 +6,6 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using Xunit;
 using ClienteEntidad = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using Venta = SaludSa.Ventas.Core.Certificado.Entidades.Venta;

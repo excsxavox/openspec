@@ -381,9 +381,9 @@ public class ExportService : IExportService
         // Extraer "vendedores": resolver por IdAffinity en Usuarios si vienen IDs; agregar a la lista para el Excel
         await AgregarFiltroVendedoresAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
 
-        // Extraer "grupo de estado" y "transacción": resolver IDs por catálogo si vienen como códigos
-        await AgregarFiltroGrupoEstadoAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+        // Extraer "grupo de estado" y "transacción": primero Grupo de Estado, después Transacción (orden en cabecera Excel)
         await AgregarFiltroTransaccionAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+        await AgregarFiltroGrupoEstadoAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
 
         // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres (solo si no es "Todos")
         if (!EsTodos(grupoProductos))
@@ -533,9 +533,9 @@ public class ExportService : IExportService
     private const string CodigoCatalogoGrupoEstado = "ESTADOS_CONTRATO_RESUMIDO";
 
     /// <summary>
-    /// Código del catálogo para tipos de transacción.
+    /// Código del catálogo para estado/transacción de siniestro. El front envía un int (IdAffinity); se resuelve por CodigoAffinity en el detalle.
     /// </summary>
-    private const string CodigoCatalogoTransaccion = "TIPO_TRANSACCION";
+    private const string CodigoCatalogoTransaccion = "ESTADO_TRANSACCION_SINIESTRO";
 
     /// <summary>
     /// Extrae el filtro de grupo de estado y lo agrega a la lista para mostrar en cabecera del Excel.

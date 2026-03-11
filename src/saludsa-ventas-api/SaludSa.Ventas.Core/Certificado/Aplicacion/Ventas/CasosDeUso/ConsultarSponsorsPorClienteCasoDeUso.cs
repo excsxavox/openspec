@@ -4,6 +4,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using ClienteEntidad = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using Venta = SaludSa.Ventas.Core.Certificado.Entidades.Venta;

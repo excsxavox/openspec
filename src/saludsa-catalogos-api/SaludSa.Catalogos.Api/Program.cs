@@ -270,14 +270,19 @@ static void ConfigurarGrpc(WebApplicationBuilder builder)
 
     // Registrar dependencias agrupadas para CatalogosServicioGrpc (reduce parámetros del constructor)
     builder.Services.AddScoped<DependenciasCasosDeUsoCatalogos>(sp =>
-        new DependenciasCasosDeUsoCatalogos(
+    {
+        var catalogosDetalle = new DependenciasCatalogosDetalle(
+            sp.GetRequiredService<IObtenerCatalogoDetallesCasoDeUso>(),
+            sp.GetRequiredService<IObtenerCatalogoDetallePorIdCasoDeUso>());
+        return new DependenciasCasosDeUsoCatalogos(
             sp.GetRequiredService<IPrecargarCatalogosCasoDeUso>(),
             sp.GetRequiredService<IObtenerCatalogoPorClaveGrpcCasoDeUso>(),
-            sp.GetRequiredService<IObtenerCatalogoDetallesCasoDeUso>(),
+            catalogosDetalle,
             sp.GetRequiredService<IObtenerPlanesConPreciosCasoDeUso>(),
             sp.GetRequiredService<IRegistrarPersonaCasoDeUso>(),
             sp.GetRequiredService<IRegistrarPropiedadCasoDeUso>(),
-            sp.GetRequiredService<IObtenerPlantillasCertificadoCasoDeUso>()));
+            sp.GetRequiredService<IObtenerPlantillasCertificadoCasoDeUso>());
+    });
 }
 
 static void ConfigurarServiciosPrecarga(WebApplicationBuilder builder)

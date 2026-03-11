@@ -352,6 +352,21 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
             throw new RpcException(ex.Status, ex.Message);
         }
     }
+
+    /// <inheritdoc />
+    public async Task<CatalogoRespuestaDto> ObtenerCatalogoDetallePorIdAsync(Guid idCatalogoDetalles, CancellationToken cancellationToken = default)
+    {
+        var solicitud = new ObtenerCatalogoDetallePorIdSolicitud
+        {
+            IdCatalogoDetalles = idCatalogoDetalles.ToString()
+        };
+        var respuesta = await _cliente.ObtenerCatalogoDetallePorIdAsync(solicitud, cancellationToken: cancellationToken);
+        return new CatalogoRespuestaDto(
+            Exito: respuesta.Exito,
+            Mensaje: respuesta.Mensaje,
+            DatosJson: respuesta.DatosJson,
+            TotalRegistros: string.IsNullOrEmpty(respuesta.DatosJson) ? 0 : 1);
+    }
 }
 
 
