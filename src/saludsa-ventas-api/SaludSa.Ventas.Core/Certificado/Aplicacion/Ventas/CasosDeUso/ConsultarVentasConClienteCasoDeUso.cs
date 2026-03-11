@@ -542,13 +542,6 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             // Estado solo desde EstadoAffinity (detalle directo + catálogo). Sin fallback a IdCatEstado.
             var estadoResueltoAffinity = ResolverEstado(venta.EstadoAffinity, resolucion.EstadoPorIdDetalleDirecto, resolucion.EstadoPorIdCatalogo, resolucion.EstadoPorCodigo, resolucion.EstadoPorIdValorPadre, resolucion.EstadoPorCodigoAffinity);
             var estado = estadoResueltoAffinity ?? venta.EstadoAffinity;
-            if (!string.IsNullOrWhiteSpace(venta.EstadoAffinity))
-            {
-                if (estadoResueltoAffinity != null)
-                    Console.WriteLine($"[Estado] IdVentas={venta.IdVentas}, EstadoAffinity={venta.EstadoAffinity}, Resuelto={estadoResueltoAffinity}, EstadoFinal={estado}");
-                else
-                    Console.WriteLine($"[Estado] NO RESUELTO IdVentas={venta.IdVentas}, EstadoAffinity={venta.EstadoAffinity}, EstadoFinal={estado ?? "(null)"}");
-            }
 
             var datosCatalogo = new DatosCatalogoVenta(
                 idCatTipoMetodoPago, tipoDeCuenta, idCatTipoVenta, tipoDeVenta, estado);
@@ -657,7 +650,6 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
         if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
         {
-            Console.WriteLine($"[Estado] Catálogo ESTADO no disponible o sin variables. VariablesCount={catalogo?.Variables?.Count ?? 0}. No se resolverá EstadoAffinity.");
             LoggingHelper.LogWarning(_loggerEventGrid,
                 "Estado: catálogo ESTADO no disponible o sin variables; no se resolverá EstadoAffinity",
                 ("CodigoCatalogo", CodigoCatalogoEstadoVenta),
@@ -698,7 +690,6 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
         var muestraPadre = string.Join("; ", porIdValorPadre.Take(5).Select(kv => $"{kv.Key:N}={kv.Value}"));
         var muestraAffinity = string.Join("; ", porCodigoAffinity.Take(5).Select(kv => $"{kv.Key:N}={kv.Value}"));
-        Console.WriteLine($"[Estado] Catálogo ESTADO cargado: PorIdCatalogo={porId.Count}, PorCodigo={porCodigo.Count}, PorIdValorPadre={porIdValorPadre.Count}, PorCodigoAffinity={porCodigoAffinity.Count}. Muestra Affinity: {muestraAffinity}");
         LoggingHelper.LogInfo(_loggerEventGrid,
             "Estado: catálogo ESTADO cargado para resolución de EstadoAffinity",
             ("PorIdCatalogo", porId.Count.ToString()),

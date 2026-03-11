@@ -4,6 +4,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using Venta = SaludSa.Ventas.Core.Certificado.Entidades.Venta;
 
@@ -50,11 +51,29 @@ public class ConsultarSponsorsPorClienteCasoDeUso : IConsultarSponsorsPorCliente
         }
 
         var idsClientesSet = idsClientes.ToHashSet();
-        var idsCompania = new HashSet<Guid>();
+        var (idsCompania, clientesConInterviniente, ventas) = await RecolectarIdsCompaniaYVentasAsync(
+            idsClientes, cancellationToken).ConfigureAwait(false);
 
+        if (idsCompania.Count == 0)
+        {
+            return new ConsultarSponsorsPorClienteResponse { Sponsors = new List<SponsorSimpleDto>() };
+        }
+
+        var nombresPorCompania = await ObtenerNombresPorCompaniaAsync(idsCompania, cancellationToken).ConfigureAwait(false);
+        var sponsors = ConstruirListaSponsors(
+            idsCompania, ventas, idsClientesSet, clientesConInterviniente, nombresPorCompania);
+
+        return new ConsultarSponsorsPorClienteResponse { Sponsors = sponsors };
+    }
+
+    private async Task<(HashSet<Guid> IdsCompania, IReadOnlyList<ClienteEntity> ClientesConInterviniente, IReadOnlyList<Venta> Ventas)> RecolectarIdsCompaniaYVentasAsync(
+        List<Guid> idsClientes,
+        CancellationToken cancellationToken)
+    {
+        var idsCompania = new HashSet<Guid>();
         var clientesConInterviniente = await _clienteRepositorio.ObtenerPorIdsConIntervinienteAsync(
-            idsClientes,
-            cancellationToken).ConfigureAwait(false);
+            idsClientes, cancellationToken).ConfigureAwait(false);
+
         foreach (var c in clientesConInterviniente)
         {
             if (c?.Interviniente != null)
@@ -71,38 +90,37 @@ public class ConsultarSponsorsPorClienteCasoDeUso : IConsultarSponsorsPorCliente
             idsCompania.Add(v.IdCompania);
         }
 
-        if (idsCompania.Count == 0)
-        {
-            return new ConsultarSponsorsPorClienteResponse { Sponsors = new List<SponsorSimpleDto>() };
-        }
+        return (idsCompania, clientesConInterviniente, ventas);
+    }
 
+    private async Task<IReadOnlyDictionary<Guid, string>> ObtenerNombresPorCompaniaAsync(
+        HashSet<Guid> idsCompania,
+        CancellationToken cancellationToken)
+    {
         var tareasNombres = idsCompania.Select(async idCompania =>
         {
             var nombre = await ObtenerNombreSponsorAsync(idCompania, cancellationToken);
             return (idCompania, nombre);
         });
-        var nombresPorCompania = (await Task.WhenAll(tareasNombres))
-            .ToDictionary(x => x.idCompania, x => x.nombre);
+        return (await Task.WhenAll(tareasNombres)).ToDictionary(x => x.idCompania, x => x.nombre);
+    }
 
-        var sponsors = idsCompania.Select(idCompania =>
+    private static List<SponsorSimpleDto> ConstruirListaSponsors(
+        HashSet<Guid> idsCompania,
+        IReadOnlyList<Venta> ventas,
+        HashSet<Guid> idsClientesSet,
+        IReadOnlyList<ClienteEntity> clientesConInterviniente,
+        IReadOnlyDictionary<Guid, string> nombresPorCompania)
+    {
+        return idsCompania.Select(idCompania =>
         {
             var ventasSponsor = ventas.Where(v => v.IdCompania == idCompania).ToList();
             var titular = ventasSponsor.Count(v => idsClientesSet.Contains(v.IdClienteTipoTitular));
             var contratante = ventasSponsor.Count(v => idsClientesSet.Contains(v.IdClienteTipoContratante));
             var nombre = nombresPorCompania.GetValueOrDefault(idCompania)
                 ?? $"Sponsor {idCompania.ToString().Substring(0, 8)}";
-
-            // IdCliente: desde ventas (titular o contratante) o desde cliente con interviniente en esta compañía
-            var idClienteFromVenta = ventasSponsor
-                .Select(v => idsClientesSet.Contains(v.IdClienteTipoTitular) ? (Guid?)v.IdClienteTipoTitular : null)
-                .FirstOrDefault(id => id.HasValue) ?? ventasSponsor
-                .Select(v => idsClientesSet.Contains(v.IdClienteTipoContratante) ? (Guid?)v.IdClienteTipoContratante : null)
-                .FirstOrDefault(id => id.HasValue);
-            var idClienteFromInterviniente = clientesConInterviniente
-                .Where(c => c?.Interviniente != null && c.Interviniente.IdCompania == idCompania)
-                .Select(c => c!.IdClientes)
-                .FirstOrDefault();
-            var idCliente = idClienteFromVenta ?? (idClienteFromInterviniente != Guid.Empty ? idClienteFromInterviniente : (Guid?)null);
+            var idCliente = ResolverIdClienteParaSponsor(
+                idCompania, ventasSponsor, idsClientesSet, clientesConInterviniente);
 
             return new SponsorSimpleDto
             {
@@ -114,8 +132,24 @@ public class ConsultarSponsorsPorClienteCasoDeUso : IConsultarSponsorsPorCliente
                 IdCliente = idCliente is { } g && g != Guid.Empty ? g : null
             };
         }).ToList();
+    }
 
-        return new ConsultarSponsorsPorClienteResponse { Sponsors = sponsors };
+    private static Guid? ResolverIdClienteParaSponsor(
+        Guid idCompania,
+        List<Venta> ventasSponsor,
+        HashSet<Guid> idsClientesSet,
+        IReadOnlyList<ClienteEntity> clientesConInterviniente)
+    {
+        var idClienteFromVenta = ventasSponsor
+            .Select(v => idsClientesSet.Contains(v.IdClienteTipoTitular) ? (Guid?)v.IdClienteTipoTitular : null)
+            .FirstOrDefault(id => id.HasValue) ?? ventasSponsor
+            .Select(v => idsClientesSet.Contains(v.IdClienteTipoContratante) ? (Guid?)v.IdClienteTipoContratante : null)
+            .FirstOrDefault(id => id.HasValue);
+        var idClienteFromInterviniente = clientesConInterviniente
+            .Where(c => c?.Interviniente != null && c.Interviniente.IdCompania == idCompania)
+            .Select(c => c!.IdClientes)
+            .FirstOrDefault();
+        return idClienteFromVenta ?? (idClienteFromInterviniente != Guid.Empty ? idClienteFromInterviniente : (Guid?)null);
     }
 
     /// <summary>

@@ -55,40 +55,14 @@ public class ServicioCatalogos : IServicioCatalogos
                 return null;
             }
 
-            if (string.Equals(codigo, "ESTADO", StringComparison.OrdinalIgnoreCase) && datos.Detalles != null)
-            {
-                const string guidBuscado = "A85018DE-5352-4698-94B9-75ADFBD1BB7C";
-                var guidBuscadoParsed = Guid.Parse(guidBuscado);
-                var estaEnDetalles = datos.Detalles.Any(d => d.IdCatalogoDetalles == guidBuscadoParsed);
-                Console.WriteLine($"[Ventas Catalogo ESTADO] Recibidos {datos.Detalles.Count} detalles. ¿GUID {guidBuscado} está? {estaEnDetalles}");
-                foreach (var d in datos.Detalles.Take(25))
-                {
-                    Console.WriteLine($"[Ventas Catalogo ESTADO] Id={d.IdCatalogoDetalles}, Valor={d.Valor}, IdCatalogoDetallePadre={d.IdCatalogoDetallePadre?.ToString() ?? "null"}");
-                }
-                if (datos.Detalles.Count > 25)
-                    Console.WriteLine($"[Ventas Catalogo ESTADO] ... y {datos.Detalles.Count - 25} más.");
-            }
-
             return ConstruirCatalogoCompleto(datos);
-        }
-        catch (JsonException ex)
-        {
-            LogErrorJson(codigo, ex);
-            return null;
-        }
-        catch (InvalidOperationException ex)
-        {
-            LogErrorOperacion(codigo, ex);
-            return null;
-        }
-        catch (RpcException ex)
-        {
-            LogErrorGrpc(codigo, ex);
-            return null;
         }
         catch (Exception ex)
         {
-            LogErrorInesperado(codigo, ex);
+            _loggerEventGrid.Error(
+                "Error al obtener catálogo completo",
+                ex,
+                new Dictionary<string, string> { { ClaveLogCodigo, codigo } });
             return null;
         }
     }
@@ -112,8 +86,12 @@ public class ServicioCatalogos : IServicioCatalogos
 
             return (detalle.Valor ?? string.Empty, detalle.IdCatalogoDetallePadre);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _loggerEventGrid.Error(
+                "Error al obtener detalle de catálogo por id",
+                ex,
+                new Dictionary<string, string> { { "IdCatalogoDetalles", idCatalogoDetalles.ToString() } });
             return null;
         }
     }

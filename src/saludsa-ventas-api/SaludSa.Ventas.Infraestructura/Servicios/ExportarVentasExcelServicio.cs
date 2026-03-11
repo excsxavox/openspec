@@ -67,45 +67,79 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         CancellationToken cancellationToken = default)
     {
         var ventasList = ventas.ToList();
+        var (encabezados, esVentasCompletadas) = ObtenerEncabezadosYEsVentasCompletadas(ventasList, tituloReporte);
 
         using var workbook = new XLWorkbook();
         var worksheet = workbook.Worksheets.Add(NombreHoja);
         worksheet.ShowGridLines = false;
 
-        // Determinar layout según tipo de ventas
-        // Si el título indica "Ventas Realizadas" (export con idCatEstado=COMPLETADO), usar layout con Estado, Tipo de Venta y Monto Pago.
-        // No basar solo en IdCatEstado del DTO porque puede ser GUID del catálogo, no el código "COMPLETADO".
+        var ultimaColumna = ExcelEstilosReportesHelper.ColumnaInicioContenido + encabezados.Length - 1;
+        var titulo = string.IsNullOrWhiteSpace(tituloReporte) ? TituloReportePorDefecto : tituloReporte.Trim();
+
+        var filaActual = EscribirCabeceraReporte(worksheet, ultimaColumna, titulo);
+
+        var (filaCabeceraFin, filaDespuesCabecera) = AplicarSeccionFiltros(worksheet, filaActual, filtrosAplicados, ultimaColumna);
+        filaActual = filaDespuesCabecera;
+
+        worksheet.Row(filaActual).Height = 10;
+        filaActual++;
+
+        var filaEncabezados = filaActual;
+        AgregarEncabezadosConEstiloReportes(worksheet, filaEncabezados, encabezados);
+        worksheet.Row(filaEncabezados).Height = 20;
+        filaActual++;
+
+        var ultimaFilaDatos = EscribirFilasVentas(worksheet, ventasList, esVentasCompletadas, encabezados.Length, ref filaActual);
+
+        AplicarCierreTabla(worksheet, filaEncabezados, ultimaFilaDatos, ultimaColumna, filaCabeceraFin, ventasList.Count);
+
+        worksheet.Columns().AdjustToContents();
+        AjustarAnchoColumnaLogo(worksheet);
+
+        var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        stream.Position = 0;
+
+        return Task.FromResult<Stream>(stream);
+    }
+
+    /// <summary>
+    /// Determina los encabezados y si el layout es "ventas realizadas" (Estado, Tipo de Venta, Monto Pago)
+    /// según título o IdCatEstado COMPLETADO.
+    /// </summary>
+    private static (string[] Encabezados, bool EsVentasCompletadas) ObtenerEncabezadosYEsVentasCompletadas(
+        IReadOnlyList<VentaConClienteDto> ventasList,
+        string? tituloReporte)
+    {
         var tituloIndicaRealizadas = !string.IsNullOrWhiteSpace(tituloReporte) &&
-            tituloReporte.Trim().IndexOf("Realizadas", StringComparison.OrdinalIgnoreCase) >= 0;
+            tituloReporte!.Trim().Contains("Realizadas", StringComparison.OrdinalIgnoreCase);
         var esVentasCompletadas = ventasList.Count > 0 && (
             tituloIndicaRealizadas ||
             ventasList.All(v => string.Equals(v.IdCatEstado, "COMPLETADO", StringComparison.OrdinalIgnoreCase)));
 
-        string[] encabezados;
         if (esVentasCompletadas)
         {
-            encabezados = new[]
+            return (new[]
             {
                 "Sucursal", "Producto", "Plan", "Fecha", "ID Vendedor", "Nombre Vendedor",
                 "ID Asegurado", "Nombre Asegurado", "Estado", "Tipo de Venta", "Monto Pago"
-            };
+            }, true);
         }
-        else
+
+        return (new[]
         {
-            // Ventas pendientes: solo estos encabezados (sin Estado, Tipo de Venta, Monto Pago)
-            encabezados = new[]
-            {
-                "Grupo de producto", "Producto", "Plan", "Fecha", "Sucursal", "ID Vendedor",
-                "Nombre Vendedor", "ID Cliente", "Nombre Cliente"
-            };
-        }
+            "Grupo de producto", "Producto", "Plan", "Fecha", "Sucursal", "ID Vendedor",
+            "Nombre Vendedor", "ID Cliente", "Nombre Cliente"
+        }, false);
+    }
 
-        var ultimaColumna = ExcelEstilosReportesHelper.ColumnaInicioContenido + encabezados.Length - 1;
-        var titulo = string.IsNullOrWhiteSpace(tituloReporte) ? TituloReportePorDefecto : tituloReporte.Trim();
+    /// <summary>
+    /// Escribe título y logo; devuelve la fila actual tras la fila del logo.
+    /// </summary>
+    private int EscribirCabeceraReporte(IXLWorksheet worksheet, int ultimaColumna, string titulo)
+    {
+        var filaActual = FilaCabeceraInicio;
 
-        int filaActual = FilaCabeceraInicio;
-
-        // Header: Título del reporte (fila 2, merge desde col B hasta última columna de tabla) — igual que reportes
         var tituloCell = worksheet.Cell(filaActual, ExcelEstilosReportesHelper.ColumnaInicioContenido);
         tituloCell.Value = titulo;
         tituloCell.Style.Font.FontName = FuenteRoboto;
@@ -121,34 +155,42 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         rangoTitulo.Merge();
 
         filaActual++;
-
-        // Fila 3: Logo en columna C (3C) — altura fija 48,6 pt para el logo
-        var filaLogo = filaActual;
         const double alturaFilaLogoSegunReporte = 48.6;
-        worksheet.Row(filaLogo).Height = alturaFilaLogoSegunReporte;
-        AgregarLogoEnCelda(worksheet, filaLogo);
+        worksheet.Row(filaActual).Height = alturaFilaLogoSegunReporte;
+        AgregarLogoEnCelda(worksheet, filaActual);
         filaActual++;
+        return filaActual;
+    }
 
-        // Sección "Filtros aplicados" — usa lógica compartida de reportes (SaludSa.ExcelReportes)
+    /// <summary>
+    /// Agrega la sección "Filtros aplicados" si hay filtros; devuelve (filaCabeceraFin, fila actual para continuar).
+    /// </summary>
+    private static (int FilaCabeceraFin, int FilaActual) AplicarSeccionFiltros(
+        IXLWorksheet worksheet,
+        int filaActual,
+        IReadOnlyDictionary<string, string>? filtrosAplicados,
+        int ultimaColumna)
+    {
         var filaCabeceraFin = filaActual - 1;
         if (filtrosAplicados != null && filtrosAplicados.Count > 0)
         {
             filaCabeceraFin = ExcelEstilosReportesHelper.AgregarFiltrosAplicados(worksheet, filaActual, filtrosAplicados, ultimaColumna);
-            filaActual = filaCabeceraFin + 2; // +1 para pasar la última fila de filtros, +1 para espacio
+            filaActual = filaCabeceraFin + 2;
         }
 
-        // Espacio antes de la tabla
-        worksheet.Row(filaActual).Height = 10;
-        filaActual++;
+        return (filaCabeceraFin, filaActual);
+    }
 
-        var filaEncabezados = filaActual;
-
-        // Encabezados de tabla (desde columna B)
-        AgregarEncabezadosConEstiloReportes(worksheet, filaEncabezados, encabezados);
-        worksheet.Row(filaEncabezados).Height = 20;
-        filaActual++;
-
-        // Escribir datos (desde columna B)
+    /// <summary>
+    /// Escribe las filas de ventas y aplica bordes; devuelve la última fila con datos.
+    /// </summary>
+    private static int EscribirFilasVentas(
+        IXLWorksheet worksheet,
+        IReadOnlyList<VentaConClienteDto> ventasList,
+        bool esVentasCompletadas,
+        int cantidadColumnas,
+        ref int filaActual)
+    {
         foreach (var venta in ventasList)
         {
             if (esVentasCompletadas)
@@ -159,38 +201,45 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
             {
                 EscribirFilaVentaEstandar(worksheet, filaActual, venta);
             }
-            AplicarBordesFila(worksheet, filaActual, encabezados.Length);
+            AplicarBordesFila(worksheet, filaActual, cantidadColumnas);
             filaActual++;
         }
 
-        var ultimaFilaDatos = filaActual - 1;
+        return filaActual - 1;
+    }
 
-        // Borde que encierra el header (título + filtros) — usa lógica compartida de reportes
+    /// <summary>
+    /// Aplica borde al header y autofiltros a la tabla si hay datos.
+    /// </summary>
+    private static void AplicarCierreTabla(
+        IXLWorksheet worksheet,
+        int filaEncabezados,
+        int ultimaFilaDatos,
+        int ultimaColumna,
+        int filaCabeceraFin,
+        int cantidadVentas)
+    {
         if (filaCabeceraFin >= FilaCabeceraInicio)
         {
             ExcelEstilosReportesHelper.AplicarBordeHeader(worksheet, FilaCabeceraInicio, filaCabeceraFin, ultimaColumna);
         }
 
-        // Aplicar autofiltros
-        if (ventasList.Count > 0 && filaEncabezados <= ultimaFilaDatos)
+        if (cantidadVentas > 0 && filaEncabezados <= ultimaFilaDatos)
         {
             var rangoTabla = worksheet.Range(filaEncabezados, ExcelEstilosReportesHelper.ColumnaInicioContenido, ultimaFilaDatos, ultimaColumna);
             rangoTabla.SetAutoFilter();
         }
+    }
 
-        worksheet.Columns().AdjustToContents();
-
-        // Columna C (logo): ancho mínimo para que el logo se vea correctamente — igual que Reportes
+    /// <summary>
+    /// Ajusta el ancho de la columna del logo al mínimo si es necesario.
+    /// </summary>
+    private static void AjustarAnchoColumnaLogo(IXLWorksheet worksheet)
+    {
         if (worksheet.Column(ColumnaLogo).Width < AnchoMinimoColumnaLogo)
         {
             worksheet.Column(ColumnaLogo).Width = AnchoMinimoColumnaLogo;
         }
-
-        var stream = new MemoryStream();
-        workbook.SaveAs(stream);
-        stream.Position = 0;
-
-        return Task.FromResult<Stream>(stream);
     }
 
     /// <summary>
