@@ -530,7 +530,7 @@ public class ExportService : IExportService
     /// <summary>
     /// Código del catálogo para grupos de estado (estados resumidos).
     /// </summary>
-    private const string CodigoCatalogoGrupoEstado = "ESTADOS_CONTRATO_RESUMIDO";
+    private const string CodigoCatalogoGrupoEstado = "GRUPO_ESTADO_SINIESTRO";
 
     /// <summary>
     /// Código del catálogo para estado/transacción de siniestro. El front envía un int (IdAffinity); se resuelve por CodigoAffinity en el detalle.
