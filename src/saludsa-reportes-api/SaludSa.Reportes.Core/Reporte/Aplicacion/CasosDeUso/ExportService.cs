@@ -554,6 +554,7 @@ public class ExportService : IExportService
     /// <summary>
     /// Extrae el filtro de vendedores, resuelve nombres por IdAffinity en Usuarios si vienen IDs,
     /// y lo agrega a la lista de filtros para que se muestre en la cabecera del Excel.
+    /// Si está en seleccionadoTodos o el filtro viene vacío/null, muestra "Todos".
     /// </summary>
     private async Task AgregarFiltroVendedoresAZonificacionAsync(
         System.Text.Json.JsonElement filtros,
@@ -561,6 +562,7 @@ public class ExportService : IExportService
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
         CancellationToken cancellationToken)
     {
+        // Verificar si está explícitamente en seleccionadoTodos
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES))
         {
             listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
@@ -568,15 +570,21 @@ public class ExportService : IExportService
         }
 
         string? vendedores = null;
+        bool tieneFiltroVendedores = false;
+
+        // Intentar obtener desde filtrosNombres primero
         if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fnVendedores) &&
             fnVendedores.ValueKind == System.Text.Json.JsonValueKind.Object &&
             fnVendedores.TryGetProperty(ClavesFiltros.VENDEDORES, out var vfn) &&
             vfn.ValueKind != System.Text.Json.JsonValueKind.Null)
         {
+            tieneFiltroVendedores = true;
             vendedores = NormalizarValorFiltro(fnVendedores.GetProperty(ClavesFiltros.VENDEDORES));
         }
+        // Si no está en filtrosNombres, intentar desde la raíz
         else if (filtros.TryGetProperty(ClavesFiltros.VENDEDORES, out var vel) && vel.ValueKind != System.Text.Json.JsonValueKind.Null)
         {
+            tieneFiltroVendedores = true;
             var rawVendedores = NormalizarValorFiltro(vel);
             if (!string.IsNullOrWhiteSpace(rawVendedores))
             {
@@ -587,10 +595,15 @@ public class ExportService : IExportService
             }
         }
 
-        if (vendedores != null)
+        // Si no hay filtro de vendedores o está vacío, mostrar "Todos"
+        if (!tieneFiltroVendedores || string.IsNullOrWhiteSpace(vendedores))
         {
-            listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores));
+            listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
+            return;
         }
+
+        // Si hay filtro válido, agregarlo
+        listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores));
     }
 
     /// <summary>
