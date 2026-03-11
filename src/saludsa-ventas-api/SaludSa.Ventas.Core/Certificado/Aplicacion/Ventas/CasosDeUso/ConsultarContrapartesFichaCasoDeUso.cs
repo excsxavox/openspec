@@ -1,4 +1,3 @@
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -20,7 +19,6 @@ public class ConsultarContrapartesFichaCasoDeUso : IConsultarContrapartesFichaCa
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IObtenerFichaVentaClienteCasoDeUso _obtenerFichaVentaCliente;
     private readonly IServicioCatalogos _servicioCatalogos;
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ConsultarContrapartesFichaCasoDeUso"/>.
@@ -28,13 +26,11 @@ public class ConsultarContrapartesFichaCasoDeUso : IConsultarContrapartesFichaCa
     public ConsultarContrapartesFichaCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IObtenerFichaVentaClienteCasoDeUso obtenerFichaVentaCliente,
-        IServicioCatalogos servicioCatalogos,
-        ILoggerPort loggerEventGrid)
+        IServicioCatalogos servicioCatalogos)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _obtenerFichaVentaCliente = obtenerFichaVentaCliente ?? throw new ArgumentNullException(nameof(obtenerFichaVentaCliente));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -112,7 +108,7 @@ public class ConsultarContrapartesFichaCasoDeUso : IConsultarContrapartesFichaCa
         }
         else
         {
-            venta = ventasDondeEsTitular.First();
+            venta = ventasDondeEsTitular[0];
         }
 
         if (venta.IdClienteTipoContratante == Guid.Empty)

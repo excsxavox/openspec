@@ -519,14 +519,7 @@ public class FichaClienteControlador : ControllerBase
                 }
             }
 
-            // Catálogos (opcionesSelects) una sola vez en la raíz; quitar de cada ítem para no repetir.
-            var opcionesSelects = resultados.Count > 0 && incluirOpcionesSelects
-                ? resultados[0].Info.OpcionesSelects
-                : null;
-            var resultadosSinOpcionesEnItem = resultados
-                .Select(r => new ConsultarInfoClientePorCedulaItem(r.IdCliente, r.Info with { OpcionesSelects = null }))
-                .ToList();
-            var respuestaPorCedula = new ConsultarInfoClientePorCedulaResponse(resultadosSinOpcionesEnItem, opcionesSelects);
+            var respuestaPorCedula = ConstruirRespuestaInfoCliente(resultados, incluirOpcionesSelects);
             return this.Ok(respuestaPorCedula, "Información del cliente obtenida exitosamente");
         }
         catch (Exception ex)
@@ -542,6 +535,22 @@ public class FichaClienteControlador : ControllerBase
 
             return this.ErrorDesdeExcepcion(ex, "Error al obtener información del cliente");
         }
+    }
+
+    /// <summary>
+    /// Construye la respuesta de información de cliente con opciones de selects en la raíz (sin repetir en cada ítem).
+    /// </summary>
+    private static ConsultarInfoClientePorCedulaResponse ConstruirRespuestaInfoCliente(
+        List<ConsultarInfoClientePorCedulaItem> resultados,
+        bool incluirOpcionesSelects)
+    {
+        var opcionesSelects = resultados.Count > 0 && incluirOpcionesSelects
+            ? resultados[0].Info.OpcionesSelects
+            : null;
+        var resultadosSinOpcionesEnItem = resultados
+            .Select(r => new ConsultarInfoClientePorCedulaItem(r.IdCliente, r.Info with { OpcionesSelects = null }))
+            .ToList();
+        return new ConsultarInfoClientePorCedulaResponse(resultadosSinOpcionesEnItem, opcionesSelects);
     }
 
     /// <summary>
