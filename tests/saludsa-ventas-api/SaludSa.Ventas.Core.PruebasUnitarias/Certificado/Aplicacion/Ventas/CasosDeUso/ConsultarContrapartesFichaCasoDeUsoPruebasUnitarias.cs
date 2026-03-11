@@ -1,5 +1,4 @@
 using Moq;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
@@ -20,26 +19,22 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
     private readonly Mock<IVentaRepositorio> _mockVentaRepositorio;
     private readonly Mock<IObtenerFichaVentaClienteCasoDeUso> _mockObtenerFichaVentaCliente;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
-    private readonly Mock<ILoggerPort> _mockLogger;
 
     public ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias()
     {
         _mockVentaRepositorio = new Mock<IVentaRepositorio>();
         _mockObtenerFichaVentaCliente = new Mock<IObtenerFichaVentaClienteCasoDeUso>();
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
-        _mockLogger = new Mock<ILoggerPort>();
     }
 
     private static ConsultarContrapartesFichaCasoDeUso CrearCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IObtenerFichaVentaClienteCasoDeUso obtenerFichaVentaCliente,
-        IServicioCatalogos servicioCatalogos,
-        ILoggerPort logger) =>
+        IServicioCatalogos servicioCatalogos) =>
         new ConsultarContrapartesFichaCasoDeUso(
             ventaRepositorio,
             obtenerFichaVentaCliente,
-            servicioCatalogos,
-            logger);
+            servicioCatalogos);
 
     #region Constructor
 
@@ -50,8 +45,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
             CrearCasoDeUso(
                 null!,
                 _mockObtenerFichaVentaCliente.Object,
-                _mockServicioCatalogos.Object,
-                _mockLogger.Object));
+                _mockServicioCatalogos.Object));
         Assert.Equal("ventaRepositorio", ex.ParamName);
     }
 
@@ -62,8 +56,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
             CrearCasoDeUso(
                 _mockVentaRepositorio.Object,
                 null!,
-                _mockServicioCatalogos.Object,
-                _mockLogger.Object));
+                _mockServicioCatalogos.Object));
         Assert.Equal("obtenerFichaVentaCliente", ex.ParamName);
     }
 
@@ -74,21 +67,8 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
             CrearCasoDeUso(
                 _mockVentaRepositorio.Object,
                 _mockObtenerFichaVentaCliente.Object,
-                null!,
-                _mockLogger.Object));
-        Assert.Equal("servicioCatalogos", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            CrearCasoDeUso(
-                _mockVentaRepositorio.Object,
-                _mockObtenerFichaVentaCliente.Object,
-                _mockServicioCatalogos.Object,
                 null!));
-        Assert.Equal("loggerEventGrid", ex.ParamName);
+        Assert.Equal("servicioCatalogos", ex.ParamName);
     }
 
     #endregion
@@ -101,8 +81,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockObtenerFichaVentaCliente.Object,
-            _mockServicioCatalogos.Object,
-            _mockLogger.Object);
+            _mockServicioCatalogos.Object);
 
         var request = new ConsultarContrapartesFichaRequest
         {
@@ -135,8 +114,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockObtenerFichaVentaCliente.Object,
-            _mockServicioCatalogos.Object,
-            _mockLogger.Object);
+            _mockServicioCatalogos.Object);
 
         var request = new ConsultarContrapartesFichaRequest
         {
@@ -174,8 +152,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockObtenerFichaVentaCliente.Object,
-            _mockServicioCatalogos.Object,
-            _mockLogger.Object);
+            _mockServicioCatalogos.Object);
 
         var request = new ConsultarContrapartesFichaRequest
         {
@@ -205,8 +182,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockObtenerFichaVentaCliente.Object,
-            _mockServicioCatalogos.Object,
-            _mockLogger.Object);
+            _mockServicioCatalogos.Object);
 
         var request = new ConsultarContrapartesFichaRequest
         {
@@ -255,8 +231,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockObtenerFichaVentaCliente.Object,
-            _mockServicioCatalogos.Object,
-            _mockLogger.Object);
+            _mockServicioCatalogos.Object);
 
         var request = new ConsultarContrapartesFichaRequest
         {
@@ -306,8 +281,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockObtenerFichaVentaCliente.Object,
-            _mockServicioCatalogos.Object,
-            _mockLogger.Object);
+            _mockServicioCatalogos.Object);
 
         var request = new ConsultarContrapartesFichaRequest
         {
@@ -349,8 +323,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockObtenerFichaVentaCliente.Object,
-            _mockServicioCatalogos.Object,
-            _mockLogger.Object);
+            _mockServicioCatalogos.Object);
 
         var request = new ConsultarContrapartesFichaRequest
         {
@@ -417,8 +390,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockObtenerFichaVentaCliente.Object,
-            _mockServicioCatalogos.Object,
-            _mockLogger.Object);
+            _mockServicioCatalogos.Object);
 
         var request = new ConsultarContrapartesFichaRequest
         {
@@ -476,8 +448,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockObtenerFichaVentaCliente.Object,
-            _mockServicioCatalogos.Object,
-            _mockLogger.Object);
+            _mockServicioCatalogos.Object);
 
         var request = new ConsultarContrapartesFichaRequest
         {
