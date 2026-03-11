@@ -55,6 +55,20 @@ public class ServicioCatalogos : IServicioCatalogos
                 return null;
             }
 
+            if (string.Equals(codigo, "ESTADO", StringComparison.OrdinalIgnoreCase) && datos.Detalles != null)
+            {
+                const string guidBuscado = "A85018DE-5352-4698-94B9-75ADFBD1BB7C";
+                var guidBuscadoParsed = Guid.Parse(guidBuscado);
+                var estaEnDetalles = datos.Detalles.Any(d => d.IdCatalogoDetalles == guidBuscadoParsed);
+                Console.WriteLine($"[Ventas Catalogo ESTADO] Recibidos {datos.Detalles.Count} detalles. ¿GUID {guidBuscado} está? {estaEnDetalles}");
+                foreach (var d in datos.Detalles.Take(25))
+                {
+                    Console.WriteLine($"[Ventas Catalogo ESTADO] Id={d.IdCatalogoDetalles}, Valor={d.Valor}, IdCatalogoDetallePadre={d.IdCatalogoDetallePadre?.ToString() ?? "null"}");
+                }
+                if (datos.Detalles.Count > 25)
+                    Console.WriteLine($"[Ventas Catalogo ESTADO] ... y {datos.Detalles.Count - 25} más.");
+            }
+
             return ConstruirCatalogoCompleto(datos);
         }
         catch (JsonException ex)
@@ -75,6 +89,31 @@ public class ServicioCatalogos : IServicioCatalogos
         catch (Exception ex)
         {
             LogErrorInesperado(codigo, ex);
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<(string Valor, Guid? IdCatalogoDetallePadre)?> ObtenerDetalleCatalogoPorIdAsync(Guid idCatalogoDetalles, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuesta = await _catalogosGrpcClient.ObtenerCatalogoDetallePorIdAsync(idCatalogoDetalles, cancellationToken);
+            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
+            {
+                return null;
+            }
+
+            var detalle = System.Text.Json.JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoDetalleDto>(respuesta.DatosJson, JsonOptions);
+            if (detalle == null)
+            {
+                return null;
+            }
+
+            return (detalle.Valor ?? string.Empty, detalle.IdCatalogoDetallePadre);
+        }
+        catch (Exception)
+        {
             return null;
         }
     }
@@ -450,7 +489,9 @@ public class ServicioCatalogos : IServicioCatalogos
                     IdCatalogoDetalles = d.IdCatalogoDetalles,
                     Descripcion = d.Valor,
                     Orden = d.Orden,
-                    EstaActiva = d.Activo
+                    EstaActiva = d.Activo,
+                    IdCatalogoDetallePadre = d.IdCatalogoDetallePadre,
+                    CodigoAffinity = d.CodigoAffinity
                 })
                 .ToList() ?? new List<CatalogoVariable>()
         };

@@ -274,6 +274,7 @@ static void ConfigurarGrpc(WebApplicationBuilder builder)
             sp.GetRequiredService<IPrecargarCatalogosCasoDeUso>(),
             sp.GetRequiredService<IObtenerCatalogoPorClaveGrpcCasoDeUso>(),
             sp.GetRequiredService<IObtenerCatalogoDetallesCasoDeUso>(),
+            sp.GetRequiredService<IObtenerCatalogoDetallePorIdCasoDeUso>(),
             sp.GetRequiredService<IObtenerPlanesConPreciosCasoDeUso>(),
             sp.GetRequiredService<IRegistrarPersonaCasoDeUso>(),
             sp.GetRequiredService<IRegistrarPropiedadCasoDeUso>(),

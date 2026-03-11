@@ -249,6 +249,7 @@ public class VentaRepositorio : IVentaRepositorio
                 .Where(v => v.Activo)
                 .Select(v => v.IdCompania)
                 .Distinct()
+                .OrderBy(id => id)
                 .Take(10)
                 .ToListAsync(cancellationToken);
             _ = idCompaniasEnBD.Contains(filtros.IdCompania.Value);
