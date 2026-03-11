@@ -114,10 +114,10 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         var fechaVence = venta.CoberturaHasta;
         var venceFormateado = fechaVence.HasValue ? FormatearFecha(fechaVence.Value) : string.Empty;
 
-        var (nombreVendedor, zonaVendedor) = await ObtenerNombreVendedorYZonaAsync(venta, cancellationToken);
-        var (grupoProducto, producto, plan, coverages, assistanceServices) = await ObtenerNombresYEnlacesPlanAsync(venta, cancellationToken);
+        var (nombreVendedor, idLugar, nombreLugar) = await ObtenerDatosVendedorAsync(venta, cancellationToken);
+        var (_, _, _, coverages, assistanceServices) = await ObtenerNombresYEnlacesPlanAsync(venta, cancellationToken);
 
-        return new InformacionProductoDto
+        var ventaDto = new InformacionVentaDto
         {
             IdVenta = venta.IdVentas,
             Poliza = GenerarIdPoliza(venta.IdVentas),
@@ -131,14 +131,28 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             GraciaDias = venta.CoberturaMesGracia.HasValue ? $"{venta.CoberturaMesGracia} días" : string.Empty,
             Tarifa = venta.Monto.ToString("F2", CultureInfo.InvariantCulture),
             Moneda = MonedaDefault,
-            SinDocumentacion = documentos.Count == 0,
-            NombreVendedor = nombreVendedor,
-            ZonaVendedor = zonaVendedor,
-            GrupoProducto = grupoProducto,
-            Producto = producto,
-            Plan = plan,
             Coverages = coverages,
             AssistanceServices = assistanceServices
+        };
+
+        var vendedorDto = new InformacionVendedorDto
+        {
+            IdVendedor = venta.IdVendedor,
+            NombreVendedor = nombreVendedor,
+            IdLugar = idLugar,
+            NombreLugar = nombreLugar
+        };
+
+        var documentacionDto = new InformacionDocumentacionDto
+        {
+            SinDocumentacion = documentos.Count == 0
+        };
+
+        return new InformacionProductoDto
+        {
+            Venta = ventaDto,
+            Vendedor = vendedorDto,
+            Documentacion = documentacionDto
         };
     }
 
@@ -176,15 +190,17 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     }
 
     /// <summary>
-    /// Obtiene el nombre del vendedor y el nombre de la zona desde el servicio de usuarios (gRPC).
-    /// Ante fallo del servicio retorna cadenas vacías para no afectar el resto de la ficha.
+    /// Obtiene el nombre del vendedor desde la tabla Usuarios (por IdVendedor) y el IdLugar/nombre del lugar desde la venta y tabla Lugares:
+    /// IdLugar = Venta.IdLugar; nombre del lugar se consulta vía servicio de usuarios (tabla Lugares). Si no existen en las tablas se devuelven vacíos.
     /// </summary>
-    private async Task<(string NombreVendedor, string ZonaVendedor)> ObtenerNombreVendedorYZonaAsync(Venta venta, CancellationToken cancellationToken)
+    private async Task<(string NombreVendedor, Guid IdLugar, string NombreLugar)> ObtenerDatosVendedorAsync(Venta venta, CancellationToken cancellationToken)
     {
         var nombreVendedor = string.Empty;
-        var zonaVendedor = string.Empty;
+        var idLugar = venta.IdLugar;
+        var nombreLugar = string.Empty;
         var idCompania = (Guid?)venta.IdCompania;
 
+        // Nombre del vendedor: tabla Usuarios por IdVendedor
         if (venta.IdVendedor != Guid.Empty)
         {
             try
@@ -204,23 +220,24 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             }
         }
 
-        if (venta.IdJerarquiaZona != Guid.Empty)
+        // Nombre del lugar: tabla Lugares por Venta.IdLugar (vía servicio de usuarios)
+        if (venta.IdLugar != Guid.Empty)
         {
             try
             {
-                var nombreZona = await _servicioUsuarios.ObtenerNombreZonaAsync(
-                    venta.IdJerarquiaZona,
+                var nombre = await _servicioUsuarios.ObtenerNombreLugarAsync(
+                    venta.IdLugar,
                     idCompania,
                     cancellationToken).ConfigureAwait(false);
-                zonaVendedor = nombreZona ?? string.Empty;
+                nombreLugar = nombre ?? string.Empty;
             }
             catch (Exception ex)
             {
-                _loggerEventGrid.Error("Error al obtener nombre de zona desde servicio de usuarios; se retorna vacío para no fallar la ficha.", ex, new Dictionary<string, string> { { "IdJerarquiaZona", venta.IdJerarquiaZona.ToString() } });
+                _loggerEventGrid.Error("Error al obtener nombre del lugar desde servicio de usuarios (Lugares); se retorna vacío para no fallar la ficha.", ex, new Dictionary<string, string> { { "IdLugar", venta.IdLugar.ToString() } });
             }
         }
 
-        return (nombreVendedor, zonaVendedor);
+        return (nombreVendedor, idLugar, nombreLugar);
     }
 
     private async Task<InformacionContratanteDto?> ConstruirInformacionContratanteAsync(Venta venta, CancellationToken cancellationToken)
@@ -278,7 +295,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             EstadoCivil = estadoCivil ?? string.Empty,
             TipoCuenta = tipoCuentaTexto,
             EsTarjeta = esTarjeta,
-            EsNumeroCuenta = esNumeroCuenta
+            EsNumeroCuenta = esNumeroCuenta,
+            Email = interviniente.CorreoElectronico ?? string.Empty
         };
     }
 
@@ -337,7 +355,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             EstadoCivil = estadoCivil ?? string.Empty,
             TipoCuenta = tipoCuentaTexto,
             EsTarjeta = esTarjeta,
-            EsNumeroCuenta = esNumeroCuenta
+            EsNumeroCuenta = esNumeroCuenta,
+            Email = interviniente.CorreoElectronico ?? string.Empty
         };
     }
 

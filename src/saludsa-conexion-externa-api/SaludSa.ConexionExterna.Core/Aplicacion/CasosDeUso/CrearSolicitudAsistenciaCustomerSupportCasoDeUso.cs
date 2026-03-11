@@ -13,7 +13,7 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 /// </summary>
 public class CrearSolicitudAsistenciaCustomerSupportCasoDeUso : ICrearSolicitudAsistenciaCustomerSupportCasoDeUso
 {
-    private const string RutaAssistanceRequest = "api/CustomerSupport/assistanceRequest";
+    private const string RutaAssistanceRequest = "CustomerSupport/assistanceRequest";
     private const string ContentTypeJsonPatch = "application/json-patch+json";
 
     private static readonly IReadOnlyDictionary<string, string> EncabezadoAcceptTextPlain = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

@@ -13,6 +13,11 @@ public interface IServicioCatalogos
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene un detalle de catálogo por IdCatalogoDetalles. Devuelve (Valor, IdCatalogoDetallePadre) o null si no existe.
+    /// </summary>
+    Task<(string Valor, Guid? IdCatalogoDetallePadre)?> ObtenerDetalleCatalogoPorIdAsync(Guid idCatalogoDetalles, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene el IdCatalogoDetalles (GUID) de una variable por su código dentro de un catálogo.
     /// Resuelve ej. "COMPLETADO" en catálogo "estadoVenta" -> GUID correspondiente.
     /// </summary>
@@ -188,6 +193,16 @@ public record CatalogoVariable
     /// Indica si está activa
     /// </summary>
     public bool EstaActiva { get; init; }
+
+    /// <summary>
+    /// ID del detalle padre en el catálogo (si este detalle es hijo).
+    /// </summary>
+    public Guid? IdCatalogoDetallePadre { get; init; }
+
+    /// <summary>
+    /// Código o GUID de Affinity asociado al detalle (para resolver EstadoAffinity cuando no coincide con IdCatalogoDetalles).
+    /// </summary>
+    public string? CodigoAffinity { get; init; }
 }
 
 /// <summary>

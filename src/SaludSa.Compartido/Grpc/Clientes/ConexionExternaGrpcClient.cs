@@ -73,6 +73,79 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
     }
 
     /// <inheritdoc />
+    public async Task<ObtenerDependientesResponse> ObtenerDependientesPorContratoAsync(
+        int contractId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerDependientesRequest
+            {
+                NumeroCertificado = string.Empty,
+                ContractId = contractId
+            };
+            return await _cliente.ObtenerDependientesAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener dependientes por contrato",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CONTRACT_ID, contractId.ToString() },
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            throw new ErrorOperacionException("Error al obtener dependientes por contrato desde Conexion Externa (gRPC).", ex);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener dependientes por contrato desde gRPC",
+                ex,
+                new Dictionary<string, string> { { CLAVE_LOG_CONTRACT_ID, contractId.ToString() } });
+            throw new ErrorOperacionException("Error inesperado al obtener dependientes por contrato desde Conexion Externa.", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ObtenerDependientesResponse> ObtenerDependientesPorClienteAsync(
+        int clientIdAffinity,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerDependientesRequest
+            {
+                NumeroCertificado = string.Empty,
+                ContractId = 0,
+                ClientId = clientIdAffinity
+            };
+            return await _cliente.ObtenerDependientesAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener dependientes por cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientIdAffinity.ToString() },
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            throw new ErrorOperacionException("Error al obtener dependientes por cliente desde Conexion Externa (gRPC).", ex);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener dependientes por cliente desde gRPC",
+                ex,
+                new Dictionary<string, string> { { CLAVE_LOG_CLIENT_ID, clientIdAffinity.ToString() } });
+            throw new ErrorOperacionException("Error inesperado al obtener dependientes por cliente desde Conexion Externa.", ex);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<ObtenerPagosInstalmentosResponse> ObtenerPagosInstalmentosAsync(
         string idContrato,
         CancellationToken cancellationToken = default)

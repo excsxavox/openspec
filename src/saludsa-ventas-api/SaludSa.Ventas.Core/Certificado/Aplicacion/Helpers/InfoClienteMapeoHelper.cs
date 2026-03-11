@@ -40,7 +40,8 @@ public static class InfoClienteMapeoHelper
             FechaFallecimiento = string.Empty,
             IdPaisOrigen = info.IdCatNacionalidad ?? string.Empty,
             PaisOrigen = paisOrigen ?? string.Empty,
-            NumeroHijos = "0"
+            NumeroHijos = "0",
+            Correo = info.CorreoElectronico ?? string.Empty
         };
     }
 

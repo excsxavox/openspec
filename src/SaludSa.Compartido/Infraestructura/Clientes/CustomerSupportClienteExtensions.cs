@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
 
 namespace SaludSa.Compartido.Infraestructura.Clientes;
@@ -23,7 +24,8 @@ public static class CustomerSupportClienteExtensions
         services.AddSingleton<IConfigureOptions<CustomerSupportClienteOptions>>(sp =>
             new ConfigureCustomerSupportClienteOptions(
                 sp.GetRequiredService<IServicioKeyVault>(),
-                configuration));
+                configuration,
+                sp.GetRequiredService<ILoggerPort>()));
 
         services.Configure<CustomerSupportClienteOptions>(_ => { });
         return services;
@@ -37,14 +39,22 @@ internal class ConfigureCustomerSupportClienteOptions : IConfigureOptions<Custom
 {
     private readonly IServicioKeyVault _keyVault;
     private readonly IConfiguration _configuration;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Crea el configurador
+    /// Crea el configurador de opciones de CustomerSupport.
     /// </summary>
-    public ConfigureCustomerSupportClienteOptions(IServicioKeyVault keyVault, IConfiguration configuration)
+    /// <param name="keyVault">Servicio de Key Vault para obtener secretos.</param>
+    /// <param name="configuration">Configuración de la aplicación.</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones.</param>
+    public ConfigureCustomerSupportClienteOptions(
+        IServicioKeyVault keyVault,
+        IConfiguration configuration,
+        ILoggerPort loggerEventGrid)
     {
         _keyVault = keyVault ?? throw new ArgumentNullException(nameof(keyVault));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -57,15 +67,29 @@ internal class ConfigureCustomerSupportClienteOptions : IConfigureOptions<Custom
         {
             baseUrl = _keyVault.ObtenerSecretoAsync(baseUrlSecretName).GetAwaiter().GetResult();
         }
-        catch
+        catch (Exception ex)
         {
-            // Si falla Key Vault, intentar configuración directa
+            _loggerEventGrid.Error("Key Vault no disponible al obtener secreto de CustomerSupport; usando configuración directa", ex);
             baseUrl = _configuration["CustomerSupport:BaseUrl"];
         }
 
         if (string.IsNullOrEmpty(baseUrl))
         {
             baseUrl = _configuration["CustomerSupport:BaseUrl"];
+        }
+        // Una sola base: usar Affinity--BaseUrl (Key Vault) si CustomerSupport no tiene.
+        if (string.IsNullOrEmpty(baseUrl))
+        {
+            try
+            {
+                var affinityBaseSecretName = _configuration["KeyVault:AffinityBaseUrlSecret"] ?? "Affinity--BaseUrl";
+                baseUrl = _keyVault.ObtenerSecretoAsync(affinityBaseSecretName).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error("Key Vault no disponible al obtener secreto de Affinity para CustomerSupport; usando configuración directa", ex);
+                baseUrl = _configuration["Affinity:BaseUrl"];
+            }
         }
 
         options.BaseUrl = baseUrl ?? string.Empty;

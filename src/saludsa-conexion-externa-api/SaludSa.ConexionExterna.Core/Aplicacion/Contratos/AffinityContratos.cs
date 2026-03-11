@@ -3,130 +3,154 @@ using System.Text.Json.Serialization;
 namespace SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 
 /// <summary>
-/// DTO que representa un dependiente obtenido de Affinity API
+/// DTO que representa un dependiente obtenido de Affinity API.
+/// Nombres de propiedad con JsonPropertyName para aceptar snake_case de la API ({ "dependent_id", "identification_type", ... }).
 /// </summary>
 public record DependienteAffinityDto
 {
     /// <summary>
     /// ID del dependiente
     /// </summary>
+    [JsonPropertyName("dependent_id")]
     public int Dependent_id { get; init; }
 
     /// <summary>
     /// Número de identificación
     /// </summary>
+    [JsonPropertyName("identification")]
     public string Identification { get; init; } = string.Empty;
 
     /// <summary>
     /// Tipo de documento de identificación
     /// </summary>
+    [JsonPropertyName("identification_type")]
     public string Identification_type { get; init; } = string.Empty;
 
     /// <summary>
     /// Nombres del dependiente
     /// </summary>
+    [JsonPropertyName("names")]
     public string Names { get; init; } = string.Empty;
 
     /// <summary>
     /// Apellidos del dependiente
     /// </summary>
+    [JsonPropertyName("surnames")]
     public string Surnames { get; init; } = string.Empty;
 
     /// <summary>
     /// Fecha de nacimiento (formato ISO 8601 o "dd-MM-yyyy")
     /// </summary>
+    [JsonPropertyName("birthdate")]
     public string? Birthdate { get; init; }
 
     /// <summary>
     /// Parentesco con el titular (Hijo/a, Cónyuge, etc.)
     /// </summary>
+    [JsonPropertyName("relationship")]
     public string Relationship { get; init; } = string.Empty;
 
     /// <summary>
     /// Género del dependiente
     /// </summary>
+    [JsonPropertyName("gender")]
     public string Gender { get; init; } = string.Empty;
 
     /// <summary>
     /// Edad del dependiente
     /// </summary>
+    [JsonPropertyName("age")]
     public int Age { get; init; }
 }
 
 /// <summary>
-/// DTO que representa la respuesta completa de la API de dependientes de Affinity
+/// DTO que representa la respuesta completa de la API de dependientes de Affinity ({ "status", "data", "error", "message" }).
 /// </summary>
 public record DependientesAffinityRespuesta
 {
     /// <summary>
     /// Indica si la operación fue exitosa
     /// </summary>
+    [JsonPropertyName("status")]
     public bool Status { get; init; }
 
     /// <summary>
     /// Lista de dependientes
     /// </summary>
+    [JsonPropertyName("data")]
     public List<DependienteAffinityDto>? Data { get; init; }
 
     /// <summary>
     /// Información de error si existe
     /// </summary>
+    [JsonPropertyName("error")]
     public ErrorInfoDto? Error { get; init; }
 
     /// <summary>
     /// Mensaje de la respuesta
     /// </summary>
+    [JsonPropertyName("message")]
     public string? Message { get; init; }
 }
 
 /// <summary>
-/// DTO que representa un instalmento (cuota de pago) obtenido de Affinity API
+/// DTO que representa un instalmento (cuota de pago) obtenido de Affinity API.
+/// La API devuelve snake_case (payment_installment_id, date_to_pay, etc.).
 /// </summary>
 public record InstalmentoAffinityDto
 {
     /// <summary>
     /// ID del instalmento de pago
     /// </summary>
+    [JsonPropertyName("payment_installment_id")]
     public int PaymentInstallmentId { get; init; }
 
     /// <summary>
     /// ID del contrato
     /// </summary>
+    [JsonPropertyName("contract_id")]
     public int ContractId { get; init; }
 
     /// <summary>
     /// Número de la cuota de pago
     /// </summary>
+    [JsonPropertyName("payment_installment_number")]
     public int PaymentInstallmentNumber { get; init; }
 
     /// <summary>
     /// Fecha de vencimiento del pago (formato ISO 8601)
     /// </summary>
+    [JsonPropertyName("date_to_pay")]
     public string? DateToPay { get; init; }
 
     /// <summary>
     /// Fecha de creación (formato ISO 8601)
     /// </summary>
+    [JsonPropertyName("created_date")]
     public string? CreatedDate { get; init; }
 
     /// <summary>
     /// Fecha de pago (formato ISO 8601, puede ser null si no está pagado)
     /// </summary>
+    [JsonPropertyName("date_paid")]
     public string? DatePaid { get; init; }
 
     /// <summary>
     /// Monto de la cuota
     /// </summary>
+    [JsonPropertyName("installment_amount")]
     public decimal InstallmentAmount { get; init; }
 
     /// <summary>
     /// Nombre del estado del instalmento
     /// </summary>
+    [JsonPropertyName("installment_status_name")]
     public string InstallmentStatusName { get; init; } = string.Empty;
 }
 
 /// <summary>
-/// DTO que representa los datos de pagos e instalmentos obtenidos de Affinity API
+/// DTO que representa los datos de pagos e instalmentos obtenidos de Affinity API.
+/// La API devuelve "total", "Total_paid", "total_credit_note", "installments".
 /// </summary>
 public record PagosInstalmentosAffinityDto
 {
@@ -138,11 +162,13 @@ public record PagosInstalmentosAffinityDto
     /// <summary>
     /// Total pagado
     /// </summary>
+    [JsonPropertyName("Total_paid")]
     public decimal TotalPaid { get; init; }
 
     /// <summary>
     /// Total de notas de crédito
     /// </summary>
+    [JsonPropertyName("total_credit_note")]
     public decimal TotalCreditNote { get; init; }
 
     /// <summary>

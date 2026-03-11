@@ -19,6 +19,11 @@ description: Documenta automáticamente clases, interfaces, métodos, propiedade
 - ✅ Enums públicos
 - ✅ Estructuras públicas
 
+## Elementos con documentación recomendada (no obligatoria)
+
+- Métodos privados: **priorizar documentarlos**; documentar por defecto y omitir solo cuando sea trivial o redundante.
+- Propiedades privadas, campos privados y demás miembros privados: misma prioridad — documentar cuando ayude a entender el código; no es obligatorio.
+
 ## Formato de Documentación XML
 
 ### Clases e Interfaces
@@ -259,7 +264,7 @@ public interface IValidadorCorreoServicio
 
 ## Notas Importantes
 
-- **NO documentar**: Métodos privados, propiedades privadas, campos privados (a menos que sea crítico para entender el código)
+- **Miembros privados**: Priorizar documentar (sobre todo métodos privados). No es obligatorio; omitir solo cuando sea trivial o redundante.
 - **SÍ documentar**: Todo lo público, incluso si parece obvio
 - **Consistencia**: Si una clase tiene documentación, todas sus clases relacionadas también deben tenerla
 - **Actualización**: Si se modifica un método, actualizar su documentación si cambia su comportamiento
