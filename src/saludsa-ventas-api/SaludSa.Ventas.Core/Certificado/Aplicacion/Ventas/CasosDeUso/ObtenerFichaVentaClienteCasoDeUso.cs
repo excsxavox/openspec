@@ -295,7 +295,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             EstadoCivil = estadoCivil ?? string.Empty,
             TipoCuenta = tipoCuentaTexto,
             EsTarjeta = esTarjeta,
-            EsNumeroCuenta = esNumeroCuenta
+            EsNumeroCuenta = esNumeroCuenta,
+            Email = interviniente.CorreoElectronico ?? string.Empty
         };
     }
 
@@ -354,7 +355,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             EstadoCivil = estadoCivil ?? string.Empty,
             TipoCuenta = tipoCuentaTexto,
             EsTarjeta = esTarjeta,
-            EsNumeroCuenta = esNumeroCuenta
+            EsNumeroCuenta = esNumeroCuenta,
+            Email = interviniente.CorreoElectronico ?? string.Empty
         };
     }
 

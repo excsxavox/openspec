@@ -8,8 +8,8 @@ namespace SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso que obtiene la ficha cliente call center por cédula: busca todos los intervinientes con esa cédula,
-/// por cada uno obtiene el cliente (IdAffinity) y ejecuta la cadena de manejadores (cada uno llama a la API externa con client_id = IdAffinity).
-/// Si hay N intervinientes con esa cédula se realizan N conjuntos de llamadas al external.
+/// obtiene el IdAffinity de cada uno y ejecuta la cadena de manejadores una sola vez por IdAffinity distinto.
+/// Si varios intervinientes comparten el mismo IdAffinity, solo se ejecuta una vez para ese IdAffinity.
 /// </summary>
 public class ObtenerFichaClienteCallCenterCasoDeUso : IObtenerFichaClienteCallCenterCasoDeUso
 {
@@ -50,17 +50,20 @@ public class ObtenerFichaClienteCallCenterCasoDeUso : IObtenerFichaClienteCallCe
                 new ConsultarIntervinientesFiltros(NumeroIdentificacion: numeroIdentificacion),
                 cancellationToken);
 
-            var resultados = new List<FichaClienteCallCenterRespuesta>();
-
+            var idsAffinityDistintos = new HashSet<int>();
             foreach (var interviniente in intervinientes)
             {
                 var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(interviniente.IdIntervinientes, cancellationToken);
-                if (cliente == null || !cliente.IdAffinity.HasValue)
+                if (cliente?.IdAffinity != null)
                 {
-                    continue;
+                    idsAffinityDistintos.Add(cliente.IdAffinity.Value);
                 }
+            }
 
-                var idAffinity = cliente.IdAffinity.Value.ToString();
+            var resultados = new List<FichaClienteCallCenterRespuesta>();
+            foreach (var idAffinityValor in idsAffinityDistintos)
+            {
+                var idAffinity = idAffinityValor.ToString();
                 var items = new List<FichaClienteCallCenterItem>();
 
                 foreach (var manejador in _manejadores)
