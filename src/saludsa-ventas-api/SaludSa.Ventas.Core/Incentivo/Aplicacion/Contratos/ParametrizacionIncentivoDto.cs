@@ -26,6 +26,12 @@ public class ParametrizacionIncentivoDto
     /// <summary>JSON con parámetros de salida de la regla (ej. {"incentivo": "number"})</summary>
     public string ReglaParametrosSalida { get; set; } = string.Empty;
 
+    /// <summary>Valor para el header x-stageCode en el Motor de Reglas (desde Regla.XStageCode)</summary>
+    public string? XStageCode { get; set; }
+
+    /// <summary>Valor para el header x-plan en el Motor de Reglas (desde Regla.XPlan)</summary>
+    public string? XPlan { get; set; }
+
     /// <summary>Mapeo entre parámetros de la API y parámetros de la regla</summary>
     public List<MapeoApiReglaDto> MapeoApiRegla { get; set; } = new();
 

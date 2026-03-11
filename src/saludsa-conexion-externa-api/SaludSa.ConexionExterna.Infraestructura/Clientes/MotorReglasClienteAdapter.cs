@@ -78,10 +78,15 @@ public class MotorReglasClienteAdapter : IMotorReglasCliente
 
         using var requestMessage = new HttpRequestMessage(HttpMethod.Post, url);
 
-        requestMessage.Headers.Add(
-            "x-plan",
-            $"{{\"plan\":{{\"codigo\":\"{_opciones.PlanCodigo}\",\"version\":{_opciones.PlanVersion}}}}}");
-        requestMessage.Headers.Add("x-stageCode", _opciones.StageCode);
+        var xPlan = !string.IsNullOrWhiteSpace(request.XPlan)
+            ? request.XPlan
+            : $"{{\"plan\":{{\"codigo\":\"{_opciones.PlanCodigo}\",\"version\":{_opciones.PlanVersion}}}}}";
+        var xStageCode = !string.IsNullOrWhiteSpace(request.XStageCode)
+            ? request.XStageCode
+            : _opciones.StageCode;
+
+        requestMessage.Headers.Add("x-plan", xPlan);
+        requestMessage.Headers.Add("x-stageCode", xStageCode ?? string.Empty);
 
         if (!string.IsNullOrWhiteSpace(_opciones.BearerToken))
         {

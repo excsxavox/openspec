@@ -53,7 +53,12 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
             };
 
             var bodyJson = JsonSerializer.Serialize(payload, OpcionesJson);
-            var request = new CalcularReglaIncentivoRequest { BodyJson = bodyJson };
+            var request = new CalcularReglaIncentivoRequest
+            {
+                BodyJson = bodyJson,
+                XStageCode = solicitud.XStageCode ?? string.Empty,
+                XPlan = solicitud.XPlan ?? string.Empty
+            };
 
             var response = await _motorReglasClient
                 .CalcularReglaIncentivoAsync(request, cancellationToken: cancellationToken)

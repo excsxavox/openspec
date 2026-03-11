@@ -26,6 +26,16 @@ public class ReglaConfiguration : IEntityTypeConfiguration<Regla>
                .HasColumnType("nvarchar(max)")
                .IsRequired(false);
 
+        builder.Property(r => r.XStageCode)
+               .HasColumnType("nvarchar(500)")
+               .HasMaxLength(500)
+               .IsRequired(false);
+
+        builder.Property(r => r.XPlan)
+               .HasColumnType("nvarchar(500)")
+               .HasMaxLength(500)
+               .IsRequired(false);
+
         builder.ConfigureAuditoria();
     }
 }

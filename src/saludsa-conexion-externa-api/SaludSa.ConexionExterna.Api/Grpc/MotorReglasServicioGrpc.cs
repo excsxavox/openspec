@@ -44,7 +44,9 @@ public class MotorReglasServicioGrpc : SaludSa.Compartido.Grpc.MotorReglas.Motor
 
             var solicitud = new CalcularIncentivoReglaRequest
             {
-                DataJson = request.BodyJson
+                DataJson = request.BodyJson,
+                XStageCode = request.XStageCode,
+                XPlan = request.XPlan
             };
             var respuesta = await _calcularIncentivoPorReglaCasoDeUso
                 .EjecutarAsync(solicitud, context.CancellationToken)

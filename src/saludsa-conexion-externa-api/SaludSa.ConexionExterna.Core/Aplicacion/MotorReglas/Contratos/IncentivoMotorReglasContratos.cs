@@ -16,6 +16,12 @@ public class CalcularIncentivoReglaRequest
     /// Si está definido, se usa como body de la petición HTTP en lugar de armar un body desde ParametrosRegla.
     /// </summary>
     public string? DataJson { get; set; }
+
+    /// <summary>Valor para el header x-stageCode (prioridad sobre opciones).</summary>
+    public string? XStageCode { get; set; }
+
+    /// <summary>Valor para el header x-plan (prioridad sobre opciones).</summary>
+    public string? XPlan { get; set; }
 }
 
 /// <summary>

@@ -76,7 +76,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                         Query = x.Api.Query,
                         ParametrosEntrada = x.Api.ParametrosEntrada ?? string.Empty,
                         ParametrosSalida = x.Api.ParametrosSalida ?? string.Empty,
-                        ReglaParametrosSalida = regla.ParametrosSalida ?? string.Empty
+                        ReglaParametrosSalida = regla.ParametrosSalida ?? string.Empty,
+                        XStageCode = regla.XStageCode,
+                        XPlan = regla.XPlan
                     })
                 .FirstOrDefaultAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -127,6 +129,8 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 ApiParametrosEntrada = iar.ParametrosEntrada,
                 ApiParametrosSalida = iar.ParametrosSalida,
                 ReglaParametrosSalida = iar.ReglaParametrosSalida,
+                XStageCode = iar.XStageCode,
+                XPlan = iar.XPlan,
                 MapeoApiRegla = mapeos,
                 Parametros = parametros
             };

@@ -13,6 +13,10 @@ public class Regla : EntidadAuditable
     public string? ParametrosEntrada { get; private set; }
     /// <summary>Parámetros de salida (ej. JSON)</summary>
     public string? ParametrosSalida  { get; private set; }
+    /// <summary>Valor para el header x-stageCode en el Motor de Reglas</summary>
+    public string? XStageCode { get; private set; }
+    /// <summary>Valor para el header x-plan en el Motor de Reglas</summary>
+    public string? XPlan { get; private set; }
 
     // Constructor privado para Entity Framework
     private Regla() { }

@@ -10,4 +10,10 @@ public class CalcularReglaRequest
 
     /// <summary>Lista de parámetros (Tipo REGLA) con Valor, Parametro, TipoParametro, CalculoExtra</summary>
     public IReadOnlyList<ParametroItemDto> Parametros { get; set; } = new List<ParametroItemDto>();
+
+    /// <summary>Valor para el header x-stageCode en el Motor de Reglas</summary>
+    public string? XStageCode { get; set; }
+
+    /// <summary>Valor para el header x-plan en el Motor de Reglas</summary>
+    public string? XPlan { get; set; }
 }
