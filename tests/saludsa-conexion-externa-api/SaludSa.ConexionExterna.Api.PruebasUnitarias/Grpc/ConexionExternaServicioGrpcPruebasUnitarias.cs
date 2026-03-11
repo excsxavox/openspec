@@ -351,7 +351,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         dynamic resultado = await _servicioGrpc.ObtenerDependientes((dynamic)request, context);
 
         Assert.False(resultado.Exito);
-        Assert.Contains("requerido", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("requiere", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(resultado.Dependientes);
     }
 
@@ -364,7 +364,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         dynamic resultado = await _servicioGrpc.ObtenerDependientes((dynamic)request, context);
 
         Assert.False(resultado.Exito);
-        Assert.Contains("requerido", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("requiere", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -438,8 +438,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(s => s.Contains("Error en gRPC ObtenerDependientes")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -546,8 +545,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(s => s.Contains("Error en gRPC ObtenerPagosInstalmentos")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -743,8 +741,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(s => s.Contains("Error en gRPC ObtenerProductosRequerimiento")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 
@@ -958,8 +955,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(s => s.Contains("Error en gRPC GenerarRequerimiento")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 

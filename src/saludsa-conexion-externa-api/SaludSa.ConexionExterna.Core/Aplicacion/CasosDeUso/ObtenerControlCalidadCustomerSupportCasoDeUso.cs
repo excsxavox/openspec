@@ -13,7 +13,7 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCalidadCustomerSupportCasoDeUso
 {
     /// <summary>Ruta del endpoint de control de calidad (se concatena a la BaseUrl de CustomerSupport).</summary>
-    private const string RUTA_CONTROL_CALIDAD = "api/CustomerSupport/qualityControl";
+    private const string RUTA_CONTROL_CALIDAD = "CustomerSupport/qualityControl";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;

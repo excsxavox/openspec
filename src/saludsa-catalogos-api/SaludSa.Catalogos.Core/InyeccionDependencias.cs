@@ -30,6 +30,7 @@ public static class InyeccionDependencias
         services.AddScoped<IActualizarCatalogoCasoDeUso, ActualizarCatalogoCasoDeUso>();
         services.AddScoped<IEliminarCatalogoCasoDeUso, EliminarCatalogoCasoDeUso>();
         services.AddScoped<IObtenerCatalogoDetallesCasoDeUso, ObtenerCatalogoDetallesCasoDeUso>();
+        services.AddScoped<IObtenerCatalogoDetallePorIdCasoDeUso, ObtenerCatalogoDetallePorIdCasoDeUso>();
 
         // Casos de uso CRUD - Catálogos Detalles
         services.AddScoped<ICrearCatalogoDetalleCasoDeUso, CrearCatalogoDetalleCasoDeUso>();

@@ -14,11 +14,6 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerPagosInstalmentosAffinityCasoDeUso : IObtenerPagosInstalmentosAffinityCasoDeUso
 {
-    private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
-    private const string CLAVE_LOG_MENSAJE = "Mensaje";
-    private const string CLAVE_LOG_STATUS_CODE = "StatusCode";
-    private const string CLAVE_LOG_STATUS = "Status";
-
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<AffinityClienteOptions> _opcionesAffinity;
     private readonly IAffinityClientePort _affinityCliente;
@@ -54,12 +49,6 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUso : IObtenerPagosInstalment
     {
         if (string.IsNullOrWhiteSpace(idContrato))
         {
-            _logger.Warning(
-                "Se intentó consultar pagos con ID de contrato vacío",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_CONTRATO, "null o vacío" }
-                });
             return null;
         }
 
@@ -73,14 +62,7 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUso : IObtenerPagosInstalment
             }
             catch (Exception authEx)
             {
-                _logger.Error(
-                    "Error al autenticar con Affinity para obtener pagos",
-                    authEx,
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_ID_CONTRATO, idContrato },
-                        { CLAVE_LOG_MENSAJE, authEx.Message }
-                    });
+                _logger.Error("Error al autenticar con Affinity para obtener pagos", authEx);
                 return null;
             }
 
@@ -93,19 +75,13 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUso : IObtenerPagosInstalment
             }
 
             var baseNormalizada = ConstruccionLlamadaExterna.NormalizarBaseUrl(baseUrl);
+            var encabezadosAdicionales = new Dictionary<string, string> { { "accept", "text/plain" } };
             var request = ConstruccionLlamadaExterna.CrearRequestGetConBearer(
-                baseNormalizada, $"api/sales/PaymentInstallments/{idContrato}", token);
+                baseNormalizada, $"sales/PaymentInstallments/{idContrato}", token, encabezadosAdicionales);
             var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);
 
-            // Validar código de estado
             if (respuesta.CodigoEstado == 404)
             {
-                _logger.Info(
-                    "No se encontraron pagos para el contrato",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_ID_CONTRATO, idContrato }
-                    });
                 return null;
             }
 
@@ -114,14 +90,6 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUso : IObtenerPagosInstalment
 
             if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
             {
-                _logger.Warning(
-                    "Error al consultar pagos desde Affinity",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_ID_CONTRATO, idContrato },
-                        { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
-                        { CLAVE_LOG_MENSAJE, contenidoString }
-                    });
                 return null;
             }
             var respuestaWrapper = JsonSerializer.Deserialize<PagosInstalmentosAffinityRespuesta>(
@@ -129,29 +97,8 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUso : IObtenerPagosInstalment
                 JsonOptions);
 
             // Validar que la respuesta sea exitosa
-            if (respuestaWrapper == null)
+            if (respuestaWrapper == null || !respuestaWrapper.Status)
             {
-                _logger.Warning(
-                    "Respuesta nula al consultar pagos desde Affinity",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_ID_CONTRATO, idContrato }
-                    });
-                return null;
-            }
-
-            // Si status es false, loguear el error y retornar null
-            if (!respuestaWrapper.Status)
-            {
-                var errorMessage = respuestaWrapper.Error?.Message ?? respuestaWrapper.Message ?? "Error desconocido";
-                _logger.Warning(
-                    "Affinity retornó status false al consultar pagos",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_ID_CONTRATO, idContrato },
-                        { CLAVE_LOG_STATUS, respuestaWrapper.Status.ToString() },
-                        { CLAVE_LOG_MENSAJE, errorMessage }
-                    });
                 return null;
             }
 
@@ -160,26 +107,12 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUso : IObtenerPagosInstalment
         }
         catch (JsonException ex)
         {
-            _logger.Error(
-                "Error al deserializar respuesta de pagos desde Affinity",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_CONTRATO, idContrato },
-                    { CLAVE_LOG_MENSAJE, ex.Message }
-                });
+            _logger.Error("Error al deserializar respuesta de pagos desde Affinity", ex);
             return null;
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error inesperado al consultar pagos desde Affinity",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_CONTRATO, idContrato },
-                    { CLAVE_LOG_MENSAJE, ex.Message }
-                });
+            _logger.Error("Error inesperado al consultar pagos desde Affinity", ex);
             return null;
         }
     }

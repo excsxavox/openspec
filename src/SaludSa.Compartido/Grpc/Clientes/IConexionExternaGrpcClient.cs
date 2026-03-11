@@ -8,13 +8,33 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 public interface IConexionExternaGrpcClient
 {
     /// <summary>
-    /// Obtiene los dependientes de un contrato desde Affinity API
+    /// Obtiene los dependientes de un contrato desde Affinity API (por número de certificado).
     /// </summary>
     /// <param name="numeroCertificado">Número de certificado del documento</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta gRPC con lista de dependientes</returns>
     Task<ObtenerDependientesResponse> ObtenerDependientesAsync(
         string numeroCertificado,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los dependientes de un contrato desde Affinity API por ID de contrato (IdContratoAffinity).
+    /// </summary>
+    /// <param name="contractId">ID del contrato en Affinity</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con lista de dependientes</returns>
+    Task<ObtenerDependientesResponse> ObtenerDependientesPorContratoAsync(
+        int contractId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los dependientes por IdAffinity del cliente (Clientes.IdAffinity / client_id en Affinity).
+    /// </summary>
+    /// <param name="clientIdAffinity">ID del cliente en Affinity</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con lista de dependientes</returns>
+    Task<ObtenerDependientesResponse> ObtenerDependientesPorClienteAsync(
+        int clientIdAffinity,
         CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -1,7 +1,8 @@
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
-/// DTO que representa un cliente en listados con información resumida
+/// DTO que representa un cliente en listados con información resumida.
+/// Cuando el mismo cliente aparece como Titular y Contratante hay dos filas (mismo Id, distinto Rol).
 /// </summary>
 public record ClienteListadoDto(
     /// <summary>
@@ -57,5 +58,10 @@ public record ClienteListadoDto(
     /// <summary>
     /// Indica si el cliente está activo
     /// </summary>
-    bool Activo
+    bool Activo,
+
+    /// <summary>
+    /// Titulares asociados en ventas cuando el cliente es contratante. Vacío si no es contratante o no tiene titulares distintos.
+    /// </summary>
+    IReadOnlyList<TitularListadoDto>? TitularesAsociados = null
 );

@@ -57,24 +57,41 @@ public class ServicioCatalogos : IServicioCatalogos
 
             return ConstruirCatalogoCompleto(datos);
         }
-        catch (JsonException ex)
+        catch (Exception ex)
         {
-            LogErrorJson(codigo, ex);
+            _loggerEventGrid.Error(
+                "Error al obtener catálogo completo",
+                ex,
+                new Dictionary<string, string> { { ClaveLogCodigo, codigo } });
             return null;
         }
-        catch (InvalidOperationException ex)
+    }
+
+    /// <inheritdoc />
+    public async Task<(string Valor, Guid? IdCatalogoDetallePadre)?> ObtenerDetalleCatalogoPorIdAsync(Guid idCatalogoDetalles, CancellationToken cancellationToken = default)
+    {
+        try
         {
-            LogErrorOperacion(codigo, ex);
-            return null;
-        }
-        catch (RpcException ex)
-        {
-            LogErrorGrpc(codigo, ex);
-            return null;
+            var respuesta = await _catalogosGrpcClient.ObtenerCatalogoDetallePorIdAsync(idCatalogoDetalles, cancellationToken);
+            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
+            {
+                return null;
+            }
+
+            var detalle = System.Text.Json.JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoDetalleDto>(respuesta.DatosJson, JsonOptions);
+            if (detalle == null)
+            {
+                return null;
+            }
+
+            return (detalle.Valor ?? string.Empty, detalle.IdCatalogoDetallePadre);
         }
         catch (Exception ex)
         {
-            LogErrorInesperado(codigo, ex);
+            _loggerEventGrid.Error(
+                "Error al obtener detalle de catálogo por id",
+                ex,
+                new Dictionary<string, string> { { "IdCatalogoDetalles", idCatalogoDetalles.ToString() } });
             return null;
         }
     }
@@ -450,7 +467,9 @@ public class ServicioCatalogos : IServicioCatalogos
                     IdCatalogoDetalles = d.IdCatalogoDetalles,
                     Descripcion = d.Valor,
                     Orden = d.Orden,
-                    EstaActiva = d.Activo
+                    EstaActiva = d.Activo,
+                    IdCatalogoDetallePadre = d.IdCatalogoDetallePadre,
+                    CodigoAffinity = d.CodigoAffinity
                 })
                 .ToList() ?? new List<CatalogoVariable>()
         };

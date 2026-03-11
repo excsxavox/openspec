@@ -151,7 +151,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
         _mockClienteHttpExterno
             .Setup(c => c.EjecutarAsync(
                 It.Is<LlamadaExternaRequest>(r =>
-                    r.Url.Contains("api/CustomerSupport/cancellation") &&
+                    r.Url.Contains("CustomerSupport/cancellation") &&
                     r.Url.Contains($"client_id={clientId}") &&
                     r.Metodo == "GET" &&
                     r.Encabezados != null &&
@@ -368,7 +368,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
 
         _mockClienteHttpExterno.Verify(
             c => c.EjecutarAsync(
-                It.Is<LlamadaExternaRequest>(r => r.Url.StartsWith($"{urlConfigurada}/api/CustomerSupport/cancellation")),
+                It.Is<LlamadaExternaRequest>(r => r.Url.StartsWith($"{urlConfigurada}/CustomerSupport/cancellation")),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -418,7 +418,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
 
         _mockClienteHttpExterno.Verify(
             c => c.EjecutarAsync(
-                It.Is<LlamadaExternaRequest>(r => r.Url == $"{baseUrl}/api/CustomerSupport/cancellation?client_id={clientId}"),
+                It.Is<LlamadaExternaRequest>(r => r.Url == $"{baseUrl}/CustomerSupport/cancellation?client_id={clientId}"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

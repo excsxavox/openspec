@@ -40,9 +40,24 @@ public record ConsultarInfoClienteResponse
 }
 
 /// <summary>
-/// Información del producto/venta para la ficha (póliza, estado, certificado, vigencia, tarifa, vendedor y zona).
+/// Información del producto/venta para la ficha, separada por tema: venta, vendedor y documentación.
 /// </summary>
 public record InformacionProductoDto
+{
+    /// <summary>Datos de la venta: póliza, estado, certificado, vigencia, tarifa, producto/plan.</summary>
+    public InformacionVentaDto Venta { get; init; } = new();
+
+    /// <summary>Datos del vendedor: nombre y zona.</summary>
+    public InformacionVendedorDto Vendedor { get; init; } = new();
+
+    /// <summary>Datos de documentación: si tiene o no documentación asociada.</summary>
+    public InformacionDocumentacionDto Documentacion { get; init; } = new();
+}
+
+/// <summary>
+/// Información de la venta (póliza, estado, certificado, fechas, período, tarifa, coberturas).
+/// </summary>
+public record InformacionVentaDto
 {
     public Guid IdVenta { get; init; }
     public string Poliza { get; init; } = string.Empty;
@@ -50,36 +65,38 @@ public record InformacionProductoDto
     public string Certificado { get; init; } = string.Empty;
     public string FechaCreacion { get; init; } = string.Empty;
     public string FechaVenta { get; init; } = string.Empty;
-    /// <summary>Fecha de vencimiento de cobertura (Ventas.CoberturaHasta). Se envía al front como "Vence".</summary>
     public string FechaVence { get; init; } = string.Empty;
-    /// <summary>Vencimiento de cobertura (mismo valor que FechaVence). Nombre expuesto al front para el campo "Vence".</summary>
     public string Vence { get; init; } = string.Empty;
     public string Periodo { get; init; } = string.Empty;
     public string GraciaDias { get; init; } = string.Empty;
     public string Tarifa { get; init; } = string.Empty;
     public string Moneda { get; init; } = "USD";
-    public bool SinDocumentacion { get; init; } = true;
-
-    /// <summary>Nombre del vendedor de la venta (desde servicio de usuarios).</summary>
-    public string NombreVendedor { get; init; } = string.Empty;
-
-    /// <summary>Nombre de la zona del vendedor (jerarquía de zona, desde servicio de usuarios).</summary>
-    public string ZonaVendedor { get; init; } = string.Empty;
-
-    /// <summary>Nombre del grupo de producto (desde catálogo de planes).</summary>
-    public string GrupoProducto { get; init; } = string.Empty;
-
-    /// <summary>Nombre del producto (desde catálogo de planes).</summary>
-    public string Producto { get; init; } = string.Empty;
-
-    /// <summary>Nombre del plan (desde catálogo de planes).</summary>
-    public string Plan { get; init; } = string.Empty;
-
-    /// <summary>URL o ruta de coberturas del plan (ej: /servialamo/FA/coberturas.html).</summary>
     public string? Coverages { get; init; }
-
-    /// <summary>URL o ruta de servicios de asistencia del plan (ej: /servialamo/FA/asistencias.htm).</summary>
     public string? AssistanceServices { get; init; }
+}
+
+/// <summary>
+/// Información del vendedor de la venta: IdVendedor (nombre desde tabla Usuarios), IdLugar de la venta (nombre desde tabla Lugares vía servicio de usuarios).
+/// Si no existen en las tablas correspondientes se devuelven vacíos.
+/// </summary>
+public record InformacionVendedorDto
+{
+    /// <summary>ID del vendedor (IdVendedor de la venta).</summary>
+    public Guid IdVendedor { get; init; }
+    /// <summary>Nombre del vendedor desde tabla Usuarios (por IdVendedor). Vacío si no existe.</summary>
+    public string NombreVendedor { get; init; } = string.Empty;
+    /// <summary>ID del lugar de la venta (Venta.IdLugar). Guid.Empty si no tiene.</summary>
+    public Guid IdLugar { get; init; }
+    /// <summary>Nombre del lugar desde tabla Lugares (por Venta.IdLugar, vía servicio de usuarios). Vacío si no existe.</summary>
+    public string NombreLugar { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// Información de documentación asociada a la venta (si tiene o no documentación).
+/// </summary>
+public record InformacionDocumentacionDto
+{
+    public bool SinDocumentacion { get; init; } = true;
 }
 
 /// <summary>
@@ -108,6 +125,8 @@ public record InformacionContratanteDto
     public bool EsTarjeta { get; init; }
     /// <summary>Indica si el medio de pago es número de cuenta bancaria (ahorros, corriente, digital).</summary>
     public bool EsNumeroCuenta { get; init; }
+    /// <summary>Correo electrónico del contratante (desde interviniente).</summary>
+    public string Email { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -133,6 +152,8 @@ public record InformacionTitularDto
     public string TipoCuenta { get; init; } = string.Empty;
     public bool EsTarjeta { get; init; }
     public bool EsNumeroCuenta { get; init; }
+    /// <summary>Correo electrónico del titular (desde interviniente).</summary>
+    public string Email { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -169,6 +190,8 @@ public record DatosGeneralesDto
     public string IdPaisOrigen { get; init; } = string.Empty;
     public string PaisOrigen { get; init; } = string.Empty;
     public string NumeroHijos { get; init; } = "0";
+    /// <summary>Correo electrónico del cliente (desde interviniente o contactos).</summary>
+    public string Correo { get; init; } = string.Empty;
 }
 
 /// <summary>
