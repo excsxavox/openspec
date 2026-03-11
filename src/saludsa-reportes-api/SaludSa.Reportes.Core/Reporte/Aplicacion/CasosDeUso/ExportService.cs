@@ -432,9 +432,18 @@ public class ExportService : IExportService
         {
             filtrosZonificacion = await ResolverFiltrosZonificacionAsync(filtrosConClaves, seleccionadoTodos, cancellationToken);
         }
-        catch
+        catch (Exception ex)
         {
-            // Si falla la resolución vía gRPC, usar los valores originales sin resolver
+            // Si falla la resolución vía gRPC (problemas de conexión, timeout, etc.), usar los valores originales sin resolver
+            _logger?.Error(
+                "Error al resolver nombres de filtros de zonificación vía gRPC. Se usarán los valores originales sin resolver.",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message },
+                    { "FiltrosConClaves", filtrosConClaves.Count.ToString() }
+                });
+            
             filtrosZonificacion = filtrosConClaves
                 .Select(x => (x.Etiqueta, x.Valor))
                 .ToList();
