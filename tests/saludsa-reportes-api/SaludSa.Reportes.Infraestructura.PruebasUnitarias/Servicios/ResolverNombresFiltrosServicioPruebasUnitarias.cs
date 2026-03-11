@@ -2,6 +2,7 @@ using Moq;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Servicios;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 
@@ -11,21 +12,34 @@ namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 public class ResolverNombresFiltrosServicioPruebasUnitarias
 {
     private readonly Mock<IUsuariosGrpcClient> _mockUsuariosGrpcClient;
+    private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
     private readonly ResolverNombresFiltrosServicio _servicio;
 
     public ResolverNombresFiltrosServicioPruebasUnitarias()
     {
         _mockUsuariosGrpcClient = new Mock<IUsuariosGrpcClient>();
-        _servicio = new ResolverNombresFiltrosServicio(_mockUsuariosGrpcClient.Object);
+        _mockLoggerEventGrid = new Mock<ILoggerPort>();
+        _servicio = new ResolverNombresFiltrosServicio(_mockUsuariosGrpcClient.Object, _mockLoggerEventGrid.Object);
     }
 
     [Fact]
     public void Constructor_ConUsuariosGrpcClientNull_DeberiaLanzarArgumentNullException()
     {
+        var mockLogger = new Mock<ILoggerPort>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ResolverNombresFiltrosServicio(null!));
+            new ResolverNombresFiltrosServicio(null!, mockLogger.Object));
 
         Assert.Equal("usuariosGrpcClient", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerEventGridNull_DeberiaLanzarArgumentNullException()
+    {
+        var mockUsuariosGrpcClient = new Mock<IUsuariosGrpcClient>();
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ResolverNombresFiltrosServicio(mockUsuariosGrpcClient.Object, null!));
+
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
