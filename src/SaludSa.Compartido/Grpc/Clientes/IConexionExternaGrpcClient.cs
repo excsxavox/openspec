@@ -28,6 +28,16 @@ public interface IConexionExternaGrpcClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene los dependientes por IdAffinity del cliente (Clientes.IdAffinity / client_id en Affinity).
+    /// </summary>
+    /// <param name="clientIdAffinity">ID del cliente en Affinity</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con lista de dependientes</returns>
+    Task<ObtenerDependientesResponse> ObtenerDependientesPorClienteAsync(
+        int clientIdAffinity,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene los pagos e instalmentos de un contrato desde Affinity API
     /// </summary>
     /// <param name="idContrato">ID del contrato (número de contrato)</param>

@@ -24,6 +24,16 @@ public interface IServicioDependientes
     Task<List<DependienteExternoDto>> ObtenerDependientesPorContratoAsync(
         int idContratoAffinity,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los dependientes por IdAffinity del cliente (Clientes.IdAffinity / client_id en Affinity).
+    /// </summary>
+    /// <param name="idAffinityCliente">ID del cliente en Affinity (Clientes.IdAffinity)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de dependientes o lista vacía si no hay dependientes o hay error</returns>
+    Task<List<DependienteExternoDto>> ObtenerDependientesPorClienteAffinityAsync(
+        int idAffinityCliente,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>
