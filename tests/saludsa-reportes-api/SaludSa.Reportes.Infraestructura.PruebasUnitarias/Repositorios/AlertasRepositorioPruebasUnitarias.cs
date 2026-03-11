@@ -7,6 +7,7 @@ using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Repositorios;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities.Fecha;
 
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Repositorios;
 
@@ -1272,7 +1273,13 @@ public class AlertasRepositorioPruebasUnitarias
         // Verificar que las reventas del cliente 1001 tienen fechas posteriores a la primera venta
         // La primera venta es fechaBase.AddDays(-10), las reventas son -5 y -2
         var fechaPrimeraVentaCliente1001 = new DateTime(2024, 2, 5, 10, 30, 0).AddDays(-10);
-        Assert.All(reventasCliente1001, r => Assert.True(r.FechaVenta > fechaPrimeraVentaCliente1001));
+        Assert.All(reventasCliente1001, r =>
+        {
+            Assert.NotNull(r.FechaVenta);
+            var fechaVenta = Formato.StringToDateTime(r.FechaVenta!);
+            Assert.NotNull(fechaVenta);
+            Assert.True(fechaVenta.Value > fechaPrimeraVentaCliente1001);
+        });
         
         // Verificar que SÍ aparece la reventa del cliente 1002 (1 reventa)
         var reventasCliente1002 = resultado.Datos.Where(d => d.IdentificacionTitular == "0987654321").ToList();
@@ -1281,7 +1288,13 @@ public class AlertasRepositorioPruebasUnitarias
         // Verificar que la reventa del cliente 1002 tiene fecha posterior a la primera venta
         // La primera venta es fechaBase.AddDays(-8), la reventa es -3
         var fechaPrimeraVentaCliente1002 = new DateTime(2024, 2, 5, 10, 30, 0).AddDays(-8);
-        Assert.All(reventasCliente1002, r => Assert.True(r.FechaVenta > fechaPrimeraVentaCliente1002));
+        Assert.All(reventasCliente1002, r =>
+        {
+            Assert.NotNull(r.FechaVenta);
+            var fechaVenta = Formato.StringToDateTime(r.FechaVenta!);
+            Assert.NotNull(fechaVenta);
+            Assert.True(fechaVenta.Value > fechaPrimeraVentaCliente1002);
+        });
         
         // Verificar que NO aparece el cliente 1003 (solo tiene una venta, no hay reventas)
         var cliente1003 = resultado.Datos.FirstOrDefault(d => d.IdentificacionTitular == "1122334455");
@@ -1320,7 +1333,9 @@ public class AlertasRepositorioPruebasUnitarias
         // Solo debería haber 3 reventas (sponsor 9 tiene 2 clientes con reventas)
         // El cliente 1003 tiene sponsor 8, así que no debe aparecer
         Assert.Equal(3, resultado.TotalRegistros);
-        Assert.All(resultado.Datos, d => Assert.Equal("Sponsor Test", d.Sponsor));
+        // Verificar que todos los resultados pertenecen a los clientes esperados (1001 y 1002, ambos con sponsor 9)
+        var identificacionesEsperadas = new[] { "1234567890", "0987654321" };
+        Assert.All(resultado.Datos, d => Assert.Contains(d.IdentificacionTitular, identificacionesEsperadas));
     }
 
     [Fact]
@@ -1368,7 +1383,13 @@ public class AlertasRepositorioPruebasUnitarias
             if (comparacionIdentificacion == 0)
             {
                 // Si tienen la misma identificación, la fecha debe ser menor o igual
-                Assert.True(actual.FechaVenta <= siguiente.FechaVenta);
+                Assert.NotNull(actual.FechaVenta);
+                Assert.NotNull(siguiente.FechaVenta);
+                var fechaActual = Formato.StringToDateTime(actual.FechaVenta!);
+                var fechaSiguiente = Formato.StringToDateTime(siguiente.FechaVenta!);
+                Assert.NotNull(fechaActual);
+                Assert.NotNull(fechaSiguiente);
+                Assert.True(fechaActual.Value <= fechaSiguiente.Value);
             }
             else
             {
