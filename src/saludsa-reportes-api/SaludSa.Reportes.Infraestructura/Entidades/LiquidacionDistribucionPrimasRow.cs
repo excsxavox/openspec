@@ -4,7 +4,7 @@ namespace Reportes.Infraestructura.Entidades;
 
 /// <summary>
 /// Fila de resultado del query de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas con GROUP BY).
-/// Entidad keyless solo para FromSqlRaw.
+/// Usada para mapear el resultado de consultas LINQ con GroupBy.
 /// </summary>
 public class LiquidacionDistribucionPrimasRow
 {

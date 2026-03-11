@@ -58,6 +58,12 @@ public interface IReporteBuilder
     void AddMensajeSinDatos(string mensaje);
 
     /// <summary>
+    /// Agrega la sección de totales del Reporte de Detalle de Pagos después de los filtros y antes de la tabla de detalle.
+    /// </summary>
+    /// <param name="totales">DTO con los totales agregados del reporte</param>
+    void AddTotalesDetallePagos(Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesDto totales);
+
+    /// <summary>
     /// Construye y retorna el documento final
     /// </summary>
     /// <returns>Documento en bytes</returns>

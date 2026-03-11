@@ -487,8 +487,10 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
 
     private static ReporteCasosDeUsoDigitalizacion CrearMockDigitalizacion()
     {
-        var mockConsultar = new Mock<ConsultarDigitalizacionCasoDeUso>(new Mock<IDigitalizacionRepositorio>().Object);
-        return new ReporteCasosDeUsoDigitalizacion(mockConsultar.Object);
+        var mockRepositorio = new Mock<IDigitalizacionRepositorio>();
+        var mockLogger = new Mock<ILoggerPort>();
+        var casoDeUso = new ConsultarDigitalizacionCasoDeUso(mockRepositorio.Object, mockLogger.Object);
+        return new ReporteCasosDeUsoDigitalizacion(casoDeUso);
     }
 
     private static ReporteCasosDeUsoRequerimientos CrearMockRequerimientos()

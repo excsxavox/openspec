@@ -296,15 +296,17 @@ public class AlertasRepositorio : IAlertasRepositorio
             var totalRegistros = await queryBase.CountAsync(cancellationToken);
             
             // Obtener datos con DescripcionJson para procesar zonificación
+            // Ordenar por IdentificacionTitular y FechaVenta como en el SQL
             var datosConJson = await queryBase
-                .OrderByDescending(x => x.FechaVenta)
+                .OrderBy(x => x.IdentificacionTitular ?? string.Empty)
+                .ThenBy(x => x.FechaVenta)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
                 .Select(x => new { 
                     Dto = new ReporteAlertasReventasItemDto
                     {
                         GrupoProducto = x.GrupoProducto,
-                        Producto = null, // No disponible en la tabla
+                        Producto = x.Producto,
                         Plan = x.Plan,
                         IdentificacionTitular = x.IdentificacionTitular,
                         NombreTitular = x.NombreTitular,
@@ -369,13 +371,15 @@ public class AlertasRepositorio : IAlertasRepositorio
             var queryBase = ConstruirQueryReventas(context, consultaRequest, fechaDesde, fechaHasta);
             
             // Obtener datos con DescripcionJson para procesar zonificación
+            // Ordenar por IdentificacionTitular y FechaVenta como en el SQL
             var datosConJson = await queryBase
-                .OrderByDescending(x => x.FechaVenta)
+                .OrderBy(x => x.IdentificacionTitular ?? string.Empty)
+                .ThenBy(x => x.FechaVenta)
                 .Select(x => new { 
                     Dto = new ReporteAlertasReventasItemDto
                     {
                         GrupoProducto = x.GrupoProducto,
-                        Producto = null, // No disponible en la tabla
+                        Producto = x.Producto,
                         Plan = x.Plan,
                         IdentificacionTitular = x.IdentificacionTitular,
                         NombreTitular = x.NombreTitular,
@@ -414,28 +418,62 @@ public class AlertasRepositorio : IAlertasRepositorio
         DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        var query = context.AlertasVentasRepetidas.AsNoTracking().AsQueryable();
+        // Paso 1: Filtrar contratos del período (equivalente a contratos_periodo CTE)
+        var contratosPeriodo = context.AlertasVentasRepetidas.AsNoTracking().AsQueryable();
 
-        // Aplicar filtros de fecha
+        // Aplicar filtros de fecha (usando < fechaHasta como en el SQL)
         if (fechaDesde.HasValue)
-            query = query.Where(x => x.FechaVenta >= fechaDesde.Value);
-        query = query.Where(x => x.FechaVenta <= fechaHasta);
+        {
+            contratosPeriodo = contratosPeriodo.Where(x => x.FechaVenta >= fechaDesde.Value);
+        }
+        contratosPeriodo = contratosPeriodo.Where(x => x.FechaVenta < fechaHasta);
 
         // Aplicar filtros usando helpers
         var sponsorIds = ParsearFiltrosShort(request.Sponsors);
         if (sponsorIds.Count > 0)
-            query = query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
+            contratosPeriodo = contratosPeriodo.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
 
         var grupoIds = ParsearFiltrosShort(request.GruposProducto);
         if (grupoIds.Count > 0)
-            query = query.Where(x => x.IdGrupoProducto != null && grupoIds.Contains(x.IdGrupoProducto.Value));
+            contratosPeriodo = contratosPeriodo.Where(x => x.IdGrupoProducto != null && grupoIds.Contains(x.IdGrupoProducto.Value));
 
         var planIds = ParsearFiltrosInt(request.Planes);
         if (planIds.Count > 0)
-            query = query.Where(x => x.IdPlan != null && planIds.Contains(x.IdPlan.Value));
+            contratosPeriodo = contratosPeriodo.Where(x => x.IdPlan != null && planIds.Contains(x.IdPlan.Value));
 
         // Aplicar filtros dinámicos de zonificación
-        query = AplicarFiltrosDinamicos(query, request.FiltrosDinamicos, x => x.IdJson);
+        contratosPeriodo = AplicarFiltrosDinamicos(contratosPeriodo, request.FiltrosDinamicos, x => x.IdJson);
+
+        // Paso 2: Identificar repetidos agrupando por ID_CLIENTE e ID_PLAN_DETALLE (equivalente a repetidos CTE)
+        // Usamos una subconsulta para identificar los pares (IdCliente, IdPlanDetalle) que aparecen más de una vez
+        var repetidosQuery = contratosPeriodo
+            .Where(x => x.IdCliente != null && x.IdPlanDetalle != null)
+            .GroupBy(x => new { x.IdCliente, x.IdPlanDetalle })
+            .Where(g => g.Count() > 1)
+            .Select(g => new { g.Key.IdCliente, g.Key.IdPlanDetalle });
+
+        // Paso 3: Identificar la primera fecha de venta para cada grupo de repetidos
+        // Esta será la fecha mínima que marca el inicio del grupo
+        var primeraFechaPorGrupo = contratosPeriodo
+            .Where(x => x.IdCliente != null && x.IdPlanDetalle != null && x.FechaVenta != null)
+            .Where(x => repetidosQuery.Any(r => r.IdCliente == x.IdCliente && r.IdPlanDetalle == x.IdPlanDetalle))
+            .GroupBy(x => new { x.IdCliente, x.IdPlanDetalle })
+            .Select(g => new 
+            { 
+                g.Key.IdCliente, 
+                g.Key.IdPlanDetalle, 
+                PrimeraFechaVenta = g.Min(x => x.FechaVenta!.Value)
+            });
+
+        // Paso 4: Filtrar solo las reventas (excluir las ventas que tienen la primera fecha del grupo)
+        // Una reventa es una venta que pertenece a un grupo de repetidos y tiene fecha MAYOR que la primera fecha
+        var query = contratosPeriodo
+            .Where(x => x.IdCliente != null && x.IdPlanDetalle != null && x.FechaVenta != null)
+            .Where(x => repetidosQuery.Any(r => r.IdCliente == x.IdCliente && r.IdPlanDetalle == x.IdPlanDetalle))
+            .Where(x => primeraFechaPorGrupo.Any(p => 
+                p.IdCliente == x.IdCliente && 
+                p.IdPlanDetalle == x.IdPlanDetalle && 
+                x.FechaVenta!.Value > p.PrimeraFechaVenta));
 
         return query;
     }
