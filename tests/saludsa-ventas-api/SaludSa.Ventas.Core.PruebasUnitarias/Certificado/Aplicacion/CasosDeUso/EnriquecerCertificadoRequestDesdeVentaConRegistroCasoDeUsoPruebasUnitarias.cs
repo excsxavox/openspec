@@ -36,6 +36,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
         _mockDependenciasAdicionales = new Mock<IDependenciasAdicionalesEnriquecerCertificado>();
         _mockServiciosEnriquecimiento = new Mock<IDependenciasServiciosEnriquecimientoCertificado>();
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
+        _mockDependenciasAdicionales.Setup(d => d.ServicioCatalogos).Returns(_mockServicioCatalogos.Object);
     }
 
     #region Constructor
@@ -48,8 +49,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
                 null!, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
                 _mockConstruccionRequest.Object, _mockLogger.Object,
                 _mockDependenciasAdicionales.Object,
-                _mockServiciosEnriquecimiento.Object,
-                _mockServicioCatalogos.Object));
+                _mockServiciosEnriquecimiento.Object));
         Assert.Equal("repositorios", ex.ParamName);
     }
 
@@ -61,8 +61,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
                 _mockRepositorios.Object, null!, _mockRegistroAffinity.Object,
                 _mockConstruccionRequest.Object, _mockLogger.Object,
                 _mockDependenciasAdicionales.Object,
-                _mockServiciosEnriquecimiento.Object,
-                _mockServicioCatalogos.Object));
+                _mockServiciosEnriquecimiento.Object));
         Assert.Equal("serviciosObtencionDatos", ex.ParamName);
     }
 
@@ -74,8 +73,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
                 _mockRepositorios.Object, _mockServiciosObtencion.Object, null!,
                 _mockConstruccionRequest.Object, _mockLogger.Object,
                 _mockDependenciasAdicionales.Object,
-                _mockServiciosEnriquecimiento.Object,
-                _mockServicioCatalogos.Object));
+                _mockServiciosEnriquecimiento.Object));
         Assert.Equal("registroAffinityServicio", ex.ParamName);
     }
 
@@ -87,8 +85,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
                 _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
                 null!, _mockLogger.Object,
                 _mockDependenciasAdicionales.Object,
-                _mockServiciosEnriquecimiento.Object,
-                _mockServicioCatalogos.Object));
+                _mockServiciosEnriquecimiento.Object));
         Assert.Equal("construccionRequestServicio", ex.ParamName);
     }
 
@@ -100,8 +97,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
                 _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
                 _mockConstruccionRequest.Object, null!,
                 _mockDependenciasAdicionales.Object,
-                _mockServiciosEnriquecimiento.Object,
-                _mockServicioCatalogos.Object));
+                _mockServiciosEnriquecimiento.Object));
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
@@ -113,8 +109,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
                 _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
                 _mockConstruccionRequest.Object, _mockLogger.Object,
                 null!,
-                _mockServiciosEnriquecimiento.Object,
-                _mockServicioCatalogos.Object));
+                _mockServiciosEnriquecimiento.Object));
         Assert.Equal("dependenciasAdicionales", ex.ParamName);
     }
 
@@ -126,22 +121,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
                 _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
                 _mockConstruccionRequest.Object, _mockLogger.Object,
                 _mockDependenciasAdicionales.Object,
-                null!,
-                _mockServicioCatalogos.Object));
-        Assert.Equal("serviciosEnriquecimiento", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConServicioCatalogosNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso(
-                _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
-                _mockConstruccionRequest.Object, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object,
-                _mockServiciosEnriquecimiento.Object,
                 null!));
-        Assert.Equal("servicioCatalogos", ex.ParamName);
+        Assert.Equal("serviciosEnriquecimiento", ex.ParamName);
     }
 
     #endregion
@@ -157,8 +138,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
             _mockConstruccionRequest.Object,
             _mockLogger.Object,
             _mockDependenciasAdicionales.Object,
-            _mockServiciosEnriquecimiento.Object,
-            _mockServicioCatalogos.Object);
+            _mockServiciosEnriquecimiento.Object);
     }
 
     [Fact]

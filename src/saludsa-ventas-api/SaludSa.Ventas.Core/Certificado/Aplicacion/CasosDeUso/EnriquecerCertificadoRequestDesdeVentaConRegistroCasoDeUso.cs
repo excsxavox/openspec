@@ -21,7 +21,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IDependenciasAdicionalesEnriquecerCertificado _dependenciasAdicionales;
     private readonly IDependenciasServiciosEnriquecimientoCertificado _serviciosEnriquecimiento;
-    private readonly IServicioCatalogos _servicioCatalogos;
 
     /// <summary>
     /// Inicializa una nueva instancia del caso de uso para enriquecer un request de certificado desde una venta con registro en Affinity
@@ -31,9 +30,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     /// <param name="registroAffinityServicio">Servicio para registrar en Affinity según tipo de plan</param>
     /// <param name="construccionRequestServicio">Servicio para construir el request enriquecido</param>
     /// <param name="loggerEventGrid">Logger para registrar excepciones</param>
-    /// <param name="dependenciasAdicionales">Dependencias adicionales necesarias para el enriquecimiento</param>
+    /// <param name="dependenciasAdicionales">Dependencias adicionales necesarias para el enriquecimiento (incluye ServicioCatalogos para resolver contract_status_id de Affinity)</param>
     /// <param name="serviciosEnriquecimiento">Servicios agrupados de obtención de datos para el enriquecimiento (agencia, catálogo, intervinientes)</param>
-    /// <param name="servicioCatalogos">Servicio de catálogos para resolver contract_status_id de Affinity al GUID de CatalogoDetalle (ESTADOS_CONTRATO)</param>
     public EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso(
         IDependenciasRepositoriosCertificado repositorios,
         IDependenciasServiciosObtencionDatos serviciosObtencionDatos,
@@ -41,8 +39,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         IConstruccionRequestServicio construccionRequestServicio,
         ILoggerPort loggerEventGrid,
         IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales,
-        IDependenciasServiciosEnriquecimientoCertificado serviciosEnriquecimiento,
-        IServicioCatalogos servicioCatalogos)
+        IDependenciasServiciosEnriquecimientoCertificado serviciosEnriquecimiento)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
@@ -51,7 +48,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _dependenciasAdicionales = dependenciasAdicionales ?? throw new ArgumentNullException(nameof(dependenciasAdicionales));
         _serviciosEnriquecimiento = serviciosEnriquecimiento ?? throw new ArgumentNullException(nameof(serviciosEnriquecimiento));
-        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
     }
 
     /// <inheritdoc />
@@ -413,7 +409,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         int contractStatusIdAffinity,
         CancellationToken cancellationToken)
     {
-        var detalle = await _servicioCatalogos.ObtenerDetalleEstadoContratoPorCodigoAffinityAsync(
+        var detalle = await _dependenciasAdicionales.ServicioCatalogos.ObtenerDetalleEstadoContratoPorCodigoAffinityAsync(
             contractStatusIdAffinity.ToString(),
             cancellationToken);
         return detalle != null ? detalle.IdCatalogoDetalles.ToString() : null;
