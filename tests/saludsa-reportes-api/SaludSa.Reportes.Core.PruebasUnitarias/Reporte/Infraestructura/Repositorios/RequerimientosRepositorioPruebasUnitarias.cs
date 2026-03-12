@@ -949,5 +949,144 @@ public class RequerimientosRepositorioPruebasUnitarias
         Assert.Equal(5, resultado.TotalRegistros);
     }
 
+    [Fact]
+    public async Task ConsultarRequerimientosAsync_ConRegistrosDuplicados_DeberiaDeduplicarCorrectamente()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var mapper = CrearMapper();
+        var datos = CrearDatosPrueba();
+        
+        // Agregar un registro duplicado (mismos valores en campos clave)
+        var registroDuplicado = new DetalleRequerimiento
+        {
+            Solicitud = 1001,
+            TipoSolicitud = "Tipo A",
+            Estado = "Pendiente",
+            IdEstado = 1,
+            IdTipoEvento = 3,
+            IdSolicitante = 5001,
+            IdentificacionSolicitante = "1234567890",
+            NombreSolicitante = "Juan Pérez",
+            TelefonoSolicitante = "0991234567",
+            RelacionTitular = "Titular",
+            IdSponsor = 9,
+            Sponsor = "Sponsor Test",
+            FechaNotificacionRequerimiento = new DateTime(2024, 2, 5, 10, 30, 0),
+            IdGestorSolicitud = 10,
+            GestorSolicitud = "Gestor Test",
+            Observacion = "Observación 1",
+            ObservacionFechaUsuario = "01/02/2024"
+        };
+        
+        datos.Add(registroDuplicado);
+        dbContext.DetalleRequerimientos.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
+        var request = new ReporteRequerimientosConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024"
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarRequerimientosAsync(request, 1, 10);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        // Debería deduplicar: 5 registros originales + 1 duplicado = 5 únicos
+        Assert.Equal(5, resultado.TotalRegistros);
+        Assert.Equal(5, resultado.Datos.Count);
+        
+        // Verificar que no hay duplicados por Solicitud
+        var solicitudesUnicas = resultado.Datos.Select(d => d.Solicitud).Distinct().ToList();
+        Assert.Equal(5, solicitudesUnicas.Count);
+    }
+
+    [Fact]
+    public async Task ConsultarRequerimientosParaExportarAsync_ConRegistrosDuplicados_DeberiaDeduplicarCorrectamente()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var mapper = CrearMapper();
+        var datos = CrearDatosPrueba();
+        
+        // Agregar dos registros duplicados
+        var registroDuplicado1 = new DetalleRequerimiento
+        {
+            Solicitud = 1002,
+            TipoSolicitud = "Tipo B",
+            Estado = "Completado",
+            IdEstado = 2,
+            IdTipoEvento = 4,
+            IdSolicitante = 5002,
+            IdentificacionSolicitante = "0987654321",
+            NombreSolicitante = "María González",
+            TelefonoSolicitante = "0997654321",
+            RelacionTitular = "Beneficiario",
+            IdSponsor = 9,
+            Sponsor = "Sponsor Test",
+            FechaNotificacionRequerimiento = new DateTime(2024, 2, 6, 10, 30, 0),
+            IdGestorSolicitud = 11,
+            GestorSolicitud = "Gestor Test 2",
+            Observacion = "Observación 2",
+            ObservacionFechaUsuario = "02/02/2024"
+        };
+        
+        var registroDuplicado2 = new DetalleRequerimiento
+        {
+            Solicitud = 1002,
+            TipoSolicitud = "Tipo B",
+            Estado = "Completado",
+            IdEstado = 2,
+            IdTipoEvento = 4,
+            IdSolicitante = 5002,
+            IdentificacionSolicitante = "0987654321",
+            NombreSolicitante = "María González",
+            TelefonoSolicitante = "0997654321",
+            RelacionTitular = "Beneficiario",
+            IdSponsor = 9,
+            Sponsor = "Sponsor Test",
+            FechaNotificacionRequerimiento = new DateTime(2024, 2, 6, 10, 30, 0),
+            IdGestorSolicitud = 11,
+            GestorSolicitud = "Gestor Test 2",
+            Observacion = "Observación 2",
+            ObservacionFechaUsuario = "02/02/2024"
+        };
+        
+        datos.Add(registroDuplicado1);
+        datos.Add(registroDuplicado2);
+        dbContext.DetalleRequerimientos.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
+        var request = new ReporteRequerimientosExportarRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024"
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarRequerimientosParaExportarAsync(request);
+
+        // Assert
+        Assert.NotNull(resultado);
+        // Debería deduplicar: 5 registros originales + 2 duplicados = 5 únicos
+        Assert.Equal(5, resultado.Count);
+        
+        // Verificar que no hay duplicados por Solicitud
+        var solicitudesUnicas = resultado.Select(d => d.Solicitud).Distinct().ToList();
+        Assert.Equal(5, solicitudesUnicas.Count);
+    }
+
     #endregion
 }
