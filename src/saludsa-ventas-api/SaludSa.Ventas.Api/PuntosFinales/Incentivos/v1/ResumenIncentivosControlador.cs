@@ -60,10 +60,6 @@ public class ResumenIncentivosControlador : VentasControladorBase
 
             return this.RespuestaDesdeRepositorio(resultado, "Reporte de incentivos consultado exitosamente");
         }
-        catch (OperationCanceledException)
-        {
-            return BadRequest("Operación cancelada.");
-        }
         catch (UnauthorizedAccessException ex)
         {
             return ManejarErrorAutorizacion(ex, "consultar reporte de incentivos");

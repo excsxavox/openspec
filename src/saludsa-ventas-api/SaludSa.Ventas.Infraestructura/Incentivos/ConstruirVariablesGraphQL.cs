@@ -1,4 +1,5 @@
 using System.Collections;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Infraestructura.Incentivos;
@@ -11,6 +12,16 @@ public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
 {
     /// <summary>Nombre de la variable que se formatea como lista camelCase para GraphQL.</summary>
     public const string NombreVariableParametros = "parametros";
+
+    private readonly ILoggerPort _logger;
+
+    /// <summary>
+    /// Inicializa el constructor de variables GraphQL.
+    /// </summary>
+    public ConstruirVariablesGraphQL(ILoggerPort logger)
+    {
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, object?> ConstruirVariables(
@@ -52,7 +63,7 @@ public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
     /// <summary>
     /// Convierte "parametros" del contexto (lista construida por el caso de uso) a formato GraphQL camelCase.
     /// </summary>
-    private static object ParametrosAFormatoGraphQL(IReadOnlyDictionary<string, object?> ctx)
+    private object ParametrosAFormatoGraphQL(IReadOnlyDictionary<string, object?> ctx)
     {
         var raw = ObtenerValor(ctx, "Parametros", NombreVariableParametros);
         if (raw == null || raw is not IEnumerable enumerable || raw is string)
@@ -73,7 +84,7 @@ public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
         return lista;
     }
 
-    private static Dictionary<string, object?>? ItemAParametroIncentivoInputCamelCase(object? item)
+    private Dictionary<string, object?>? ItemAParametroIncentivoInputCamelCase(object? item)
     {
         if (item == null)
         {
@@ -89,7 +100,7 @@ public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
         };
     }
 
-    private static string? ObtenerCampo(object item, params string[] nombres)
+    private string? ObtenerCampo(object item, params string[] nombres)
     {
         if (item is IReadOnlyDictionary<string, object?> dict)
         {
@@ -150,7 +161,7 @@ public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
         return key != null && dict.TryGetValue(key, out var val) ? val : null;
     }
 
-    private static Dictionary<string, object?>? ObjetoADiccionario(object item)
+    private Dictionary<string, object?>? ObjetoADiccionario(object item)
     {
         if (item == null)
         {
@@ -164,9 +175,9 @@ public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
             {
                 d[prop.Name] = prop.GetValue(item);
             }
-            catch
+            catch (Exception ex)
             {
-                // ignorar propiedades no legibles
+                _logger.Error("[Incentivos] Error al leer propiedad al construir variables GraphQL; se omite la propiedad.", ex);
             }
         }
 

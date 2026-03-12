@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 
@@ -14,6 +15,7 @@ public class GraphQLCliente : IGraphQLCliente
 {
     private readonly HttpClient _httpClient;
     private readonly ResumenIncentivosFunctionOpciones _opciones;
+    private readonly ILoggerPort _logger;
 
     /// <summary>
     /// Constructor del cliente GraphQL.
@@ -22,11 +24,13 @@ public class GraphQLCliente : IGraphQLCliente
         HttpClient httpClient,
         IOptions<ResumenIncentivosFunctionOpciones> opciones,
         IConfiguration configuration,
-        IServicioKeyVault servicioKeyVault)
+        IServicioKeyVault servicioKeyVault,
+        ILoggerPort logger)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         var opts = opciones?.Value ?? throw new ArgumentNullException(nameof(opciones));
         _opciones = opts;
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         var baseUrl = ResolverBaseUrl(opts, configuration, servicioKeyVault);
         if (!string.IsNullOrWhiteSpace(baseUrl))
@@ -104,7 +108,7 @@ public class GraphQLCliente : IGraphQLCliente
     /// <summary>
     /// Indica si la URL base ya incluye un path (más allá de host/puerto).
     /// </summary>
-    private static bool ContienePath(string url)
+    private bool ContienePath(string url)
     {
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -117,8 +121,9 @@ public class GraphQLCliente : IGraphQLCliente
             var path = uri.AbsolutePath.Trim('/');
             return path.Length > 0;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Error("[Incentivos] Error al parsear URL base en GraphQLCliente; se asume que no contiene path.", ex);
             return false;
         }
     }

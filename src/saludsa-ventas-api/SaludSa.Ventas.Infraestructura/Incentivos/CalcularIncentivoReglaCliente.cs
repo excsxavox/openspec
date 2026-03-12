@@ -129,7 +129,7 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
         };
     }
 
-    private static IReadOnlyDictionary<string, object?> ParsearResultadoJson(string resultadoJson)
+    private IReadOnlyDictionary<string, object?> ParsearResultadoJson(string resultadoJson)
     {
         try
         {
@@ -139,8 +139,9 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
                 dict[prop.Name] = ConvertirJsonElementAObjeto(prop.Value);
             return dict;
         }
-        catch
+        catch (Exception ex)
         {
+            _loggerPort.Error("[Incentivos] Error al parsear ResultadoJson del Motor de Reglas; se devuelve diccionario vacío.", ex);
             return new Dictionary<string, object?>();
         }
     }

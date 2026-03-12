@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
@@ -138,7 +139,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
         catch (Exception ex)
         {
             _loggerPort.Error("Error al obtener parametrización de incentivo por código", ex);
-            throw;
+            throw new ErrorOperacionException("Error al obtener parametrización de incentivo por código", ex);
         }
     }
 }

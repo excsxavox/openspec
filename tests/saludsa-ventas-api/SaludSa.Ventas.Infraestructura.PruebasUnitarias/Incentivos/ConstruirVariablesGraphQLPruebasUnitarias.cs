@@ -1,3 +1,5 @@
+using Moq;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Infraestructura.Incentivos;
 
 namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Incentivos;
@@ -7,7 +9,7 @@ namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Incentivos;
 /// </summary>
 public class ConstruirVariablesGraphQLPruebasUnitarias
 {
-    private readonly ConstruirVariablesGraphQL _sut = new();
+    private readonly ConstruirVariablesGraphQL _sut = new(Mock.Of<ILoggerPort>());
 
     [Fact]
     public void ConstruirVariables_ConContextoNull_DeberiaRetornarDiccionarioVacio()
