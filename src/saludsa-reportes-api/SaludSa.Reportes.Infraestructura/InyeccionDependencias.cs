@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Reportes.Aplicacion.Configuracion;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Dominio.Repositorios;
@@ -63,6 +64,13 @@ public static class InyeccionDependencias
 
         services.AddScoped<IVentasDesempenoRepositorio, VentasDesempenoRepositorio>();
 
+        // Power BI Embedding
+        services.Configure<PowerBiOpciones>(configuration.GetSection(PowerBiOpciones.SeccionNombre));
+        services.AddScoped<IPowerBiEmbedServicio, PowerBiEmbedServicio>();
+
+        // Registrar implementación de auditoría HTTP
+        services.AddScoped<IObtenerContextoHttpParaAuditoria, ObtenerContextoHttpParaAuditoriaServicio>();
+
         // DbContext para descargas (SQL Server transaccional; opcional si no hay conexión)
         ConfigurarReportesDescargasDbContext(services, configuration);
         
@@ -71,7 +79,6 @@ public static class InyeccionDependencias
         services.AddScoped<IReporteBuilder, ExcelReporteBuilder>();  // Era "ExceslReporteBuilder"
 
         // Registrar orquestador de exportación (se resuelve después de ConfigurarLoggingEventGrid)
-        services.AddScoped<IObtenerContextoHttpParaAuditoria, ObtenerContextoHttpParaAuditoriaServicio>();
         services.AddScoped<IRegistradorAuditoriaExportacion>(sp =>
         {
             var auditoria = sp.GetRequiredService<IAuditoriaPort>();

@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Compartido.Infraestructura.Autenticacion;
@@ -16,13 +18,16 @@ public class AutenticacionJwtMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly AutorizacionPermisosOptions _opcionesAutorizacion;
 
     public AutenticacionJwtMiddleware(
         RequestDelegate next,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        IOptions<AutorizacionPermisosOptions> opcionesAutorizacion)
     {
         _next = next;
         _loggerEventGrid = loggerEventGrid;
+        _opcionesAutorizacion = opcionesAutorizacion?.Value ?? new AutorizacionPermisosOptions();
     }
 
     public async Task InvokeAsync(HttpContext context, IServicioValidacionToken servicioValidacion)
@@ -175,7 +180,7 @@ public class AutenticacionJwtMiddleware
         }
     }
 
-    private static bool EsRutaPublica(string path)
+    private bool EsRutaPublica(string path)
     {
         // Caso especial: raíz exacta
         if (path == "/")
@@ -194,7 +199,7 @@ public class AutenticacionJwtMiddleware
             return true;
         }
 
-        // Rutas que NO requieren autenticación
+        // Rutas que NO requieren autenticación (hardcodeadas por defecto)
         var rutasPublicas = new[]
         {
             "/health",
@@ -216,7 +221,14 @@ public class AutenticacionJwtMiddleware
             "/api/autenticacion/v1/salud"
         };
 
-        return rutasPublicas.Any(ruta => path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase));
+        if (rutasPublicas.Any(ruta => path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase)))
+            return true;
+
+        // Rutas públicas configuradas en appsettings (Autorizacion:RutasPublicas)
+        var rutasConfiguradas = _opcionesAutorizacion.RutasPublicas ?? new List<string>();
+        return rutasConfiguradas.Any(ruta =>
+            !string.IsNullOrWhiteSpace(ruta) &&
+            path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase));
     }
 }
 
