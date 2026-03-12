@@ -248,7 +248,9 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     // Métodos privados auxiliares
 
     /// <summary>
-    /// Construye la query base para consultar cuotas cobradas aplicando todos los filtros
+    /// Construye la query base para consultar cuotas cobradas aplicando todos los filtros.
+    /// IMPORTANTE: La consulta incluye TODOS los registros independientemente del valor de CuotasCobradas
+    /// (incluye registros con 0, 1 o más cuotas cobradas). No se aplica ningún filtro sobre el campo CuotasCobradas.
     /// </summary>
     /// <param name="context">Contexto de base de datos</param>
     /// <param name="request">Criterios de la consulta</param>
@@ -284,6 +286,10 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 c.FechaCoberturaHasta != null &&
                 c.FechaCoberturaHasta.Value <= fechaHasta);
         }
+
+        // NOTA: No se aplica ningún filtro sobre CuotasCobradas para incluir todos los registros
+        // (0, 1 o más cuotas cobradas). Si la tabla solo contiene registros con 0 cuotas cobradas,
+        // el problema está en la fuente de datos, no en esta consulta.
 
         // Aplicar filtros
         query = AplicarFiltroSponsorsCuotas(query, request.Sponsors);
