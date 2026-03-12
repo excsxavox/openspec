@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 using SaludSa.ConexionExterna.Core.Aplicacion.Config;
 using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Puertos;
-using SaludSa.ConexionExterna.Core.Aplicacion.Util;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.ConexionExterna.Infraestructura.Clientes;
 
@@ -14,20 +14,25 @@ namespace SaludSa.ConexionExterna.Infraestructura.Clientes;
 /// </summary>
 public class MotorReglasClienteAdapter : IMotorReglasCliente
 {
+    private const string JSON_OBJETO_VACIO = "{}";
+
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly MotorReglasClienteOptions _opciones;
+    private readonly ILoggerPort _logger;
 
     /// <summary>
-    /// Inicializa el adaptador con la factoría HTTP y las opciones de configuración.
+    /// Inicializa el adaptador con la factoría HTTP, las opciones de configuración y el logger.
     /// </summary>
     public MotorReglasClienteAdapter(
         IHttpClientFactory httpClientFactory,
-        IOptions<MotorReglasClienteOptions> opciones)
+        IOptions<MotorReglasClienteOptions> opciones,
+        ILoggerPort logger)
     {
         _httpClientFactory = httpClientFactory
             ?? throw new ArgumentNullException(nameof(httpClientFactory));
         _opciones = opciones?.Value
             ?? throw new ArgumentNullException(nameof(opciones));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <inheritdoc />
@@ -37,7 +42,7 @@ public class MotorReglasClienteAdapter : IMotorReglasCliente
     {
         if (string.IsNullOrWhiteSpace(_opciones.BaseUrl))
         {
-            return CalcularLocalStub(request);
+            return CalcularLocalStub();
         }
 
         return await CalcularConMotorExternoAsync(request, cancellationToken).ConfigureAwait(false);
@@ -47,34 +52,15 @@ public class MotorReglasClienteAdapter : IMotorReglasCliente
         CalcularIncentivoReglaRequest request,
         CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(request.DataJson))
+        {
+            throw new InvalidOperationException(
+                "DataJson es requerido para llamar al Motor de Reglas. El contexto (body JSON) debe enviarse desde el llamador.");
+        }
+
         var httpClient = _httpClientFactory.CreateClient("MotorReglas");
         var code = string.IsNullOrWhiteSpace(_opciones.Code) ? "Nexsa" : _opciones.Code;
         var url = $"{_opciones.BaseUrl.TrimEnd('/')}/api/ExecuteStage?code={Uri.EscapeDataString(code)}";
-
-        string bodyJson;
-        if (!string.IsNullOrWhiteSpace(request.DataJson))
-        {
-            bodyJson = request.DataJson;
-        }
-        else
-        {
-            var ventas = (double)ParametrosReglaHelper.ObtenerDecimal(request.ParametrosRegla, "ventas");
-            var body = new MotorReglasExecuteStageRequestBody
-            {
-                VentasNexsa = new List<VentaNexsaItem>
-                {
-                    new VentaNexsaItem
-                    {
-                        CodigoProductoNexsa = _opciones.CodigoProductoNexsaPorDefecto,
-                        PrecioVentaNexsa = ventas,
-                        PrimeraCuotaPagadaNexsa = _opciones.PrimeraCuotaPagadaNexsaPorDefecto,
-                        VentaDigitalizadaNexsa = _opciones.VentaDigitalizadaNexsaPorDefecto,
-                        VentaFinalizadaNexsa = _opciones.VentaFinalizadaNexsaPorDefecto
-                    }
-                }
-            };
-            bodyJson = JsonSerializer.Serialize(body, new JsonSerializerOptions { PropertyNamingPolicy = null });
-        }
 
         using var requestMessage = new HttpRequestMessage(HttpMethod.Post, url);
 
@@ -94,19 +80,17 @@ public class MotorReglasClienteAdapter : IMotorReglasCliente
                 "Bearer", _opciones.BearerToken);
         }
 
-        requestMessage.Content = new StringContent(bodyJson, Encoding.UTF8, "application/json");
+        requestMessage.Content = new StringContent(request.DataJson, Encoding.UTF8, "application/json");
 
         var response = await httpClient.SendAsync(requestMessage, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
 
         var responseJson = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         var resultadoJson = ExtraerSoloDatosDeRespuesta(responseJson);
-        var incentivo = ExtraerIncentivoDeJson(resultadoJson);
 
         return new CalcularIncentivoReglaRespuesta
         {
-            Incentivo = incentivo,
-            ResultadoJson = resultadoJson ?? "{}"
+            ResultadoJson = resultadoJson ?? JSON_OBJETO_VACIO
         };
     }
 
@@ -114,9 +98,9 @@ public class MotorReglasClienteAdapter : IMotorReglasCliente
     /// Extrae solo el contenido de "Datos" de la respuesta del Motor de Reglas (variable).
     /// Si no existe "Datos", devuelve el JSON completo.
     /// </summary>
-    private static string ExtraerSoloDatosDeRespuesta(string? responseJson)
+    private string ExtraerSoloDatosDeRespuesta(string? responseJson)
     {
-        if (string.IsNullOrWhiteSpace(responseJson)) return "{}";
+        if (string.IsNullOrWhiteSpace(responseJson)) return JSON_OBJETO_VACIO;
         try
         {
             using var doc = JsonDocument.Parse(responseJson);
@@ -126,83 +110,18 @@ public class MotorReglasClienteAdapter : IMotorReglasCliente
             if (root.TryGetProperty("Datos", out var datos) && datos.ValueKind == JsonValueKind.Object)
                 return datos.GetRawText();
         }
-        catch
+        catch (Exception ex)
         {
-            // si falla el parseo, devolver original
+            _logger.Error("[MotorReglas] Error al parsear respuesta JSON al extraer Datos; se devuelve respuesta original.", ex);
         }
         return responseJson;
     }
 
     /// <summary>
-    /// Cálculo local cuando BaseUrl está vacía: se devuelve incentivo 0 y resultado vacío.
+    /// Respuesta vacía cuando BaseUrl no está configurada (ej. entorno local sin Motor de Reglas).
     /// </summary>
-    private static CalcularIncentivoReglaRespuesta CalcularLocalStub(CalcularIncentivoReglaRequest request)
+    private static CalcularIncentivoReglaRespuesta CalcularLocalStub()
     {
-        return new CalcularIncentivoReglaRespuesta { Incentivo = 0, ResultadoJson = "{}" };
-    }
-
-    /// <summary>
-    /// Extrae el valor numérico del incentivo/comisión del JSON de respuesta del Motor.
-    /// Busca en propiedades: Comision, TotalComision, Incentivo, Total, Result.
-    /// </summary>
-    private static decimal ExtraerIncentivoDeJson(string json)
-    {
-        if (string.IsNullOrWhiteSpace(json)) return 0;
-
-        using var doc = JsonDocument.Parse(json);
-        return ExtraerPrimerDecimal(doc.RootElement);
-    }
-
-    private static decimal ExtraerPrimerDecimal(JsonElement element)
-    {
-        if (element.ValueKind == JsonValueKind.Number && element.TryGetDecimal(out var d))
-            return d;
-
-        if (element.ValueKind == JsonValueKind.Object)
-        {
-            foreach (var prop in new[] { "Comision", "TotalComision", "Incentivo", "Total", "Result" })
-            {
-                if (element.TryGetProperty(prop, out var p) && p.TryGetDecimal(out var v))
-                    return v;
-            }
-            foreach (var prop in element.EnumerateObject())
-            {
-                var v = ExtraerPrimerDecimal(prop.Value);
-                if (v != 0) return v;
-            }
-        }
-
-        if (element.ValueKind == JsonValueKind.Array && element.GetArrayLength() > 0)
-        {
-            var v = ExtraerPrimerDecimal(element[0]);
-            if (v != 0) return v;
-        }
-
-        return 0;
-    }
-
-    // Clases internas para serializar el body del Motor de Reglas
-    private sealed class MotorReglasExecuteStageRequestBody
-    {
-        [System.Text.Json.Serialization.JsonPropertyName("VentasNexsa")]
-        public List<VentaNexsaItem> VentasNexsa { get; set; } = new();
-    }
-
-    private sealed class VentaNexsaItem
-    {
-        [System.Text.Json.Serialization.JsonPropertyName("CodigoProductoNexsa")]
-        public string CodigoProductoNexsa { get; set; } = "FP";
-
-        [System.Text.Json.Serialization.JsonPropertyName("precioVentaNexsa")]
-        public double PrecioVentaNexsa { get; set; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("PrimeraCuotaPagadaNexsa")]
-        public bool PrimeraCuotaPagadaNexsa { get; set; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("VentaDigitalizadaNexsa")]
-        public bool VentaDigitalizadaNexsa { get; set; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("VentaFinalizadaNexsa")]
-        public bool VentaFinalizadaNexsa { get; set; }
+        return new CalcularIncentivoReglaRespuesta { ResultadoJson = JSON_OBJETO_VACIO };
     }
 }
