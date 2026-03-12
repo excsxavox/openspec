@@ -332,6 +332,8 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                     .Where(n => !string.IsNullOrWhiteSpace(n))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
+                var nombreSponsorUnico = nombresSponsors.Count == 1 ? nombresSponsors[0] : null;
+                var nombreSponsorColapsado = !string.IsNullOrWhiteSpace(nombreSponsorUnico) ? nombreSponsorUnico : "Todos";
                 return new ClienteListadoDto(
                     elegido.Id,
                     elegido.Nombre,
@@ -342,7 +344,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                     elegido.Rol,
                     elegido.Iniciales,
                     IdSponsor: string.Empty,
-                    NombreSponsor: "Todos",
+                    NombreSponsor: nombreSponsorColapsado,
                     elegido.Activo,
                     elegido.TitularesAsociados,
                     NombresSponsors: nombresSponsors.Count > 0 ? nombresSponsors : null);
