@@ -163,6 +163,11 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
 
         var listaProductos = productosDominio.ToList();
 
+        if (request.IdSponsor is { } idSponsorFiltro && idSponsorFiltro != Guid.Empty)
+        {
+            listaProductos = listaProductos.Where(p => p.IdCompania == idSponsorFiltro).ToList();
+        }
+
         // Catálogos de planes y dependientes (solo por IdContratoAffinity; si no hay contrato no se hace petición).
         // Dependientes se obtienen por el mismo canal que fichacliente-callcenter: Ventas API (Bearer) → IConexionExternaGrpcClient → Conexión Externa → Affinity GET api/dependents/{contract_id}.
         var tCatalogos = sw.ElapsedMilliseconds;
@@ -794,7 +799,11 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
 
         var soloActivos = request.SoloActivos ? "_activos" : "_todos";
 
-        return $"{PrefijoCacheProductos}{identificador}{soloActivos}";
+        var idSponsor = request.IdSponsor.HasValue && request.IdSponsor.Value != Guid.Empty
+            ? $"_{request.IdSponsor.Value.ToString().ToLowerInvariant()}"
+            : string.Empty;
+
+        return $"{PrefijoCacheProductos}{identificador}{soloActivos}{idSponsor}";
     }
 
     /// <summary>
