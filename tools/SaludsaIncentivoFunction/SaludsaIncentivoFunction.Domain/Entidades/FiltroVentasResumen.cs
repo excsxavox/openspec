@@ -8,7 +8,16 @@ public class FiltroVentasResumen
     public Guid     IdCompania  { get; }
     public DateTime FechaInicio { get; }
     public DateTime FechaFin    { get; }
-    public Guid?    IdVendedor  { get; }
+
+    /// <summary>
+    /// Lista de identificadores de vendedores para filtrar (opcional). WHERE IdVendedor IN (IdsVendedores).
+    /// </summary>
+    public IReadOnlyList<Guid>? IdsVendedores { get; }
+
+    /// <summary>
+    /// Lista de identificadores de lugares para filtrar (opcional). WHERE IdLugar IN (IdsLugares).
+    /// </summary>
+    public IReadOnlyList<Guid>? IdsLugares { get; }
 
     /// <summary>
     /// Lista de parámetros de incentivo para filtrar (opcional).
@@ -16,11 +25,21 @@ public class FiltroVentasResumen
     /// </summary>
     public IReadOnlyList<ParametroIncentivoFiltro> Parametros { get; }
 
+    /// <summary>
+    /// Crea un filtro de ventas resumen.
+    /// </summary>
+    /// <param name="idCompania">Identificador de la compañía.</param>
+    /// <param name="fechaInicio">Inicio del período (inclusive).</param>
+    /// <param name="fechaFin">Fin del período (exclusive).</param>
+    /// <param name="idsVendedores">Lista de vendedores para filtrar (opcional).</param>
+    /// <param name="idsLugares">Lista de lugares para filtrar (opcional).</param>
+    /// <param name="parametros">Parámetros de incentivo para filtrar (opcional).</param>
     public FiltroVentasResumen(
         Guid     idCompania,
         DateTime fechaInicio,
         DateTime fechaFin,
-        Guid?    idVendedor = null,
+        IEnumerable<Guid>? idsVendedores = null,
+        IEnumerable<Guid>? idsLugares = null,
         IEnumerable<ParametroIncentivoFiltro>? parametros = null)
     {
         if (idCompania == Guid.Empty)
@@ -28,12 +47,13 @@ public class FiltroVentasResumen
         if (fechaInicio >= fechaFin)
             throw new ArgumentException("FechaInicio debe ser anterior a FechaFin.");
 
-        IdCompania  = idCompania;
-        FechaInicio = fechaInicio;
-        FechaFin    = fechaFin;
-        IdVendedor  = idVendedor;
-        Parametros  = parametros != null
-                      ? parametros.ToList().AsReadOnly()
-                      : (IReadOnlyList<ParametroIncentivoFiltro>)Array.Empty<ParametroIncentivoFiltro>();
+        IdCompania   = idCompania;
+        FechaInicio  = fechaInicio;
+        FechaFin     = fechaFin;
+        IdsVendedores = idsVendedores != null ? idsVendedores.Where(x => x != Guid.Empty).ToList().AsReadOnly() : null;
+        IdsLugares   = idsLugares != null ? idsLugares.Where(x => x != Guid.Empty).ToList().AsReadOnly() : null;
+        Parametros   = parametros != null
+                       ? parametros.ToList().AsReadOnly()
+                       : (IReadOnlyList<ParametroIncentivoFiltro>)Array.Empty<ParametroIncentivoFiltro>();
     }
 }

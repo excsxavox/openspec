@@ -183,6 +183,7 @@ public static class InyeccionDependencias
 
         // Casos de uso de Incentivos (orquestador resumen API + Motor de Reglas)
         services.AddScoped<IObtenerResumenIncentivosOrquestadoCasoDeUso, ObtenerResumenIncentivosOrquestadoCasoDeUso>();
+        services.AddScoped<IConsultarReporteIncentivosCasoDeUso, ConsultarReporteIncentivosCasoDeUso>();
 
         // Registrar dependencias agrupadas para ConsultarProductosClienteCasoDeUso
         services.AddScoped<Certificado.Aplicacion.Dependencias.RepositoriosProductosCliente>(sp =>

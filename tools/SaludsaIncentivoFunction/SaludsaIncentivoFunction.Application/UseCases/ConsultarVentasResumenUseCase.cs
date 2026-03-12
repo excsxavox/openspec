@@ -26,8 +26,9 @@ public class ConsultarVentasResumenUseCase : IConsultarVentasResumenUseCase
         CancellationToken   cancellationToken = default)
     {
         _logger.LogInformation(
-            "Consultando resumen ventas IdCompania={IdCompania} Período={Inicio:yyyy-MM-dd}/{Fin:yyyy-MM-dd} IdVendedor={IdVendedor}",
-            filtro.IdCompania, filtro.FechaInicio, filtro.FechaFin, filtro.IdVendedor?.ToString() ?? "todos");
+            "Consultando resumen ventas IdCompania={IdCompania} Período={Inicio:yyyy-MM-dd}/{Fin:yyyy-MM-dd} IdsVendedores={Count} IdsLugares={LugaresCount}",
+            filtro.IdCompania, filtro.FechaInicio, filtro.FechaFin,
+            filtro.IdsVendedores?.Count ?? 0, filtro.IdsLugares?.Count ?? 0);
 
         return await _port.ConsultarResumenAsync(filtro, cancellationToken);
     }

@@ -12,8 +12,7 @@ public class VentasQuery
 {
     /// <summary>
     /// Resumen de ventas agrupado por año, mes y vendedor.
-    /// El parámetro idVendedor es opcional; si se omite devuelve todos los vendedores.
-    /// El parámetro parametros es opcional; permite filtrar por una lista de parámetros de incentivo.
+    /// Filtros opcionales: idVendedores (WHERE IN) e idLugares (WHERE IN).
     /// </summary>
     [GraphQLDescription("Resumen de ventas agrupado por año, mes y vendedor.")]
     public async Task<IEnumerable<VentaResumenInfo>> GetVentasResumen(
@@ -21,7 +20,8 @@ public class VentasQuery
         [GraphQLDescription("Identificador de la compañía (Guid).")] Guid idCompania,
         [GraphQLDescription("Inicio del período (inclusive). Ej: 2024-10-01T00:00:00Z")] DateTime fechaInicio,
         [GraphQLDescription("Fin del período (exclusive). Ej: 2024-12-01T00:00:00Z")] DateTime fechaFin,
-        [GraphQLDescription("Filtrar por vendedor (opcional).")] Guid? idVendedor,
+        [GraphQLDescription("Filtrar por lista de vendedores (opcional). WHERE IdVendedor IN (idVendedores).")] List<Guid>? idVendedores,
+        [GraphQLDescription("Filtrar por lista de lugares (opcional). WHERE IdLugar IN (idLugares).")] List<Guid>? idLugares,
         [GraphQLDescription("Lista de parámetros de incentivo para filtrar (opcional).")] List<ParametroIncentivoInput>? parametros,
         CancellationToken cancellationToken)
     {
@@ -30,7 +30,7 @@ public class VentasQuery
 
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
-            idVendedor, parametrosDominio);
+            idVendedores, idLugares, parametrosDominio);
 
         return await useCase.EjecutarAsync(filtro, cancellationToken);
     }

@@ -39,6 +39,11 @@ public class VentasConsultaAdaptador : IVentasConsultaPort
 
         await using var context = new VentasConsultaDbContext(dbOptions);
 
+        // Filtro por vendedor: WHERE IdVendedor IN (IdsVendedores) si la lista tiene elementos
+        var idsVendedoresSet = filtro.IdsVendedores != null && filtro.IdsVendedores.Count > 0
+            ? filtro.IdsVendedores.ToHashSet()
+            : null;
+
         // Consulta EF: solo columnas necesarias; agrupación granular y STRING_AGG equivalente en memoria
         var query = context.Ventas.AsNoTracking()
             .Where(v => v.IdCompania == filtro.IdCompania
@@ -46,7 +51,8 @@ public class VentasConsultaAdaptador : IVentasConsultaPort
                 && v.FechaVenta.HasValue
                 && v.FechaVenta.Value >= filtro.FechaInicio
                 && v.FechaVenta.Value < filtro.FechaFin
-                && (!filtro.IdVendedor.HasValue || v.IdVendedor == filtro.IdVendedor.Value))
+                && (idsVendedoresSet == null || idsVendedoresSet.Contains(v.IdVendedor))
+                && (filtro.IdsLugares == null || filtro.IdsLugares.Count == 0 || filtro.IdsLugares.Contains(v.IdLugar)))
             .Select(v => new
             {
                 Anio = v.FechaVenta!.Value.Year,
