@@ -100,13 +100,37 @@ public class MotorReglasClienteAdapter : IMotorReglasCliente
         response.EnsureSuccessStatusCode();
 
         var responseJson = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        var incentivo = ExtraerIncentivoDeJson(responseJson);
+        var resultadoJson = ExtraerSoloDatosDeRespuesta(responseJson);
+        var incentivo = ExtraerIncentivoDeJson(resultadoJson);
 
         return new CalcularIncentivoReglaRespuesta
         {
             Incentivo = incentivo,
-            ResultadoJson = responseJson ?? "{}"
+            ResultadoJson = resultadoJson ?? "{}"
         };
+    }
+
+    /// <summary>
+    /// Extrae solo el contenido de "Datos" de la respuesta del Motor de Reglas (variable).
+    /// Si no existe "Datos", devuelve el JSON completo.
+    /// </summary>
+    private static string ExtraerSoloDatosDeRespuesta(string? responseJson)
+    {
+        if (string.IsNullOrWhiteSpace(responseJson)) return "{}";
+        try
+        {
+            using var doc = JsonDocument.Parse(responseJson);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return responseJson;
+            if (root.TryGetProperty("Datos", out var datos) && datos.ValueKind == JsonValueKind.Object)
+                return datos.GetRawText();
+        }
+        catch
+        {
+            // si falla el parseo, devolver original
+        }
+        return responseJson;
     }
 
     /// <summary>
