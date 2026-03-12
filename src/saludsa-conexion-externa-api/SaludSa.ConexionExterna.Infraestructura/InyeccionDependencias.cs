@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.ConexionExterna.Core.Aplicacion.Config;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Puertos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 using SaludSa.ConexionExterna.Infraestructura.Clientes;
 
@@ -19,7 +21,10 @@ public static class InyeccionDependencias
             client.DefaultRequestHeaders.Add("User-Agent", "SaludSa-ConexionExterna/1.0");
         });
 
+        services.AddHttpClient("MotorReglas");
+
         services.AddScoped<IClienteHttpExterno, ClienteHttpExternoServicio>();
+        services.AddScoped<IMotorReglasCliente, MotorReglasClienteAdapter>();
         return services;
     }
 }

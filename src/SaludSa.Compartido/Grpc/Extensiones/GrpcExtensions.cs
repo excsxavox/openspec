@@ -16,6 +16,7 @@ using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Grpc.Permisos;
 using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Compartido.Grpc.Descargas;
+using SaludSa.Compartido.Grpc.MotorReglas;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -124,6 +125,32 @@ public static class GrpcExtensions
         {
             AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
         }
+    }
+
+    /// <summary>
+    /// Registra un cliente gRPC con la URL indicada: valida la URL, habilita HTTP/2 sin TLS si aplica y configura el canal.
+    /// </summary>
+    /// <typeparam name="TClient">Tipo del cliente gRPC generado por protobuf</typeparam>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="grpcUrl">URL base del servicio gRPC</param>
+    /// <param name="nombreServicioParaError">Nombre del servicio para el mensaje de error si la URL es inválida</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    private static IServiceCollection RegistrarClienteGrpcConUrl<TClient>(
+        this IServiceCollection services,
+        string grpcUrl,
+        string nombreServicioParaError)
+        where TClient : class
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new ArgumentNullException(nameof(grpcUrl),
+                $"La URL del servicio gRPC de {nombreServicioParaError} es requerida");
+        }
+
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+        services.AddGrpcClient<TClient>(options => options.Address = new Uri(grpcUrl))
+            .ConfigureChannel(options => ConfigurarCanalGrpc(options, grpcUrl));
+        return services;
     }
 
     /// <summary>
@@ -450,28 +477,22 @@ public static class GrpcExtensions
         this IServiceCollection services,
         string grpcUrl)
     {
-        if (string.IsNullOrWhiteSpace(grpcUrl))
-        {
-            throw new ArgumentNullException(nameof(grpcUrl),
-                "La URL del servicio gRPC de Conexi?n Externa es requerida");
-        }
-
-        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
-
-        // Registrar el cliente gRPC generado por protobuf
-        services.AddGrpcClient<ConexionExternaGrpc.ConexionExternaGrpcClient>(options =>
-        {
-            options.Address = new Uri(grpcUrl);
-        })
-        .ConfigureChannel(options =>
-        {
-            ConfigurarCanalGrpc(options, grpcUrl);
-        });
-
-        // Registrar el wrapper/cliente amigable
+        services.RegistrarClienteGrpcConUrl<ConexionExternaGrpc.ConexionExternaGrpcClient>(grpcUrl, "Conexión Externa");
         services.AddScoped<IConexionExternaGrpcClient, ConexionExternaGrpcClient>();
-
         return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC del Motor de Reglas (mismo host que Conexión Externa).
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC (ej: http://localhost:7012)</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcMotorReglas(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        return services.RegistrarClienteGrpcConUrl<MotorReglasGrpc.MotorReglasGrpcClient>(grpcUrl, "Motor de Reglas");
     }
 
     /// <summary>
