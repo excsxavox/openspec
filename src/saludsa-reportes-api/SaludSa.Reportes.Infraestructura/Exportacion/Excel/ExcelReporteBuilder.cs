@@ -61,6 +61,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     private string? _filtroPlan;
     private IReadOnlyList<(string Etiqueta, string Valor)>? _filtrosZonificacion;
     private byte[]? _logoSponsor;
+    private Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesDto? _totalesDetallePagos;
     private readonly ILoggerPort? _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly IConfiguration _configuration;
@@ -259,11 +260,18 @@ public class ExcelReporteBuilder : IReporteBuilder
         // Fila 5 en adelante: Filtros de productos y zonificación (se expanden dinámicamente)
         int ultimaFilaFiltros = AgregarFiltrosEnFila5();
         
-        // Calcular dinámicamente dónde termina el header (incluye filtros)
-        _filaCabeceraFin = ultimaFilaFiltros;
+        // Si hay totales de Detalle de Pagos, agregarlos después de los filtros
+        int ultimaFilaAntesTabla = ultimaFilaFiltros;
+        if (_totalesDetallePagos != null)
+        {
+            ultimaFilaAntesTabla = AgregarTotalesDetallePagos(ultimaFilaFiltros + 1);
+        }
         
-        // Dejar una fila vacía después de los filtros
-        int filaEspacio = ultimaFilaFiltros + 1;
+        // Calcular dinámicamente dónde termina el header (incluye filtros y totales si existen)
+        _filaCabeceraFin = ultimaFilaAntesTabla;
+        
+        // Dejar una fila vacía después de los filtros/totales
+        int filaEspacio = ultimaFilaAntesTabla + 1;
         _worksheet.Row(filaEspacio).Height = 10; // Fila vacía con altura mínima
         
         // La tabla comienza después del espacio (dinámicamente, no fijo en fila 7)
@@ -991,6 +999,77 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
+    /// Agrega la sección de totales del Reporte de Detalle de Pagos después de los filtros.
+    /// Formato: "Total N° de cobros período: 36200 Valor: $567137.74"
+    /// </summary>
+    /// <param name="filaInicio">Fila donde comenzar a agregar los totales</param>
+    /// <returns>Última fila utilizada para los totales</returns>
+    private int AgregarTotalesDetallePagos(int filaInicio)
+    {
+        if (_totalesDetallePagos == null)
+        {
+            return filaInicio - 1;
+        }
+
+        const int columnaTotales = ColumnaInicioContenido; // Columna B
+        int filaActual = filaInicio;
+        const int alturaFilaTotales = 20;
+
+        // Formatear valores monetarios
+        string FormatearValor(decimal valor) => $"${valor:N2}";
+
+        // Total N° de cobros período
+        var textoCobrosPeriodo = $"Total N° de cobros período: {_totalesDetallePagos.TotalCobrosPeriodoCantidad} Valor: {FormatearValor(_totalesDetallePagos.TotalCobrosPeriodoValor)}";
+        AgregarTotalVertical(filaActual++, columnaTotales, textoCobrosPeriodo);
+
+        // Total N° de cobros cuentas
+        var textoCobrosCuentas = $"Total N° de cobros cuentas: {_totalesDetallePagos.TotalCobrosCuentasCantidad} Valor: {FormatearValor(_totalesDetallePagos.TotalCobrosCuentasValor)}";
+        AgregarTotalVertical(filaActual++, columnaTotales, textoCobrosCuentas);
+
+        // Total N° de cobros tarjetas
+        var textoCobrosTarjetas = $"Total N° de cobros tarjetas: {_totalesDetallePagos.TotalCobrosTarjetasCantidad} Valor: {FormatearValor(_totalesDetallePagos.TotalCobrosTarjetasValor)}";
+        AgregarTotalVertical(filaActual++, columnaTotales, textoCobrosTarjetas);
+
+        // Total impuestos
+        var textoImpuestos = $"Total impuestos: {_totalesDetallePagos.TotalImpuestosCantidad} Valor: {FormatearValor(_totalesDetallePagos.TotalImpuestosValor)}";
+        AgregarTotalVertical(filaActual++, columnaTotales, textoImpuestos);
+
+        // Prima total tarjetas
+        var textoPrimaTarjetas = $"Prima total tarjetas: {FormatearValor(_totalesDetallePagos.PrimaTotalTarjetasValor)}";
+        AgregarTotalVertical(filaActual++, columnaTotales, textoPrimaTarjetas);
+
+        // Total devoluciones N° de cobros
+        var textoDevoluciones = $"Total devoluciones N° de cobros: {_totalesDetallePagos.TotalDevolucionesCantidad} Valor: {FormatearValor(_totalesDetallePagos.TotalDevolucionesValor)}";
+        AgregarTotalVertical(filaActual++, columnaTotales, textoDevoluciones);
+
+        // Aplicar altura a todas las filas de totales
+        int ultimaFilaUsada = filaActual - 1;
+        for (int fila = filaInicio; fila <= ultimaFilaUsada; fila++)
+        {
+            _worksheet.Row(fila).Height = alturaFilaTotales;
+        }
+
+        return ultimaFilaUsada;
+    }
+
+    /// <summary>
+    /// Agrega un total individual en la fila y columna especificadas.
+    /// </summary>
+    /// <param name="fila">Fila donde se agregará el total</param>
+    /// <param name="columna">Columna donde se agregará el total</param>
+    /// <param name="texto">Texto completo del total (ej: "Total N° de cobros período: 36200 Valor: $567137.74")</param>
+    private void AgregarTotalVertical(int fila, int columna, string texto)
+    {
+        var totalCell = _worksheet.Cell(fila, columna);
+        totalCell.Value = texto;
+        totalCell.Style.Font.FontName = FuenteRoboto;
+        totalCell.Style.Font.FontSize = 11;
+        totalCell.Style.Font.Bold = true;
+        totalCell.Style.Font.FontColor = _colorCabeceraReporte;
+        totalCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+    }
+
+    /// <summary>
     /// Formatea el nombre del filtro para mostrarlo de manera legible.
     /// Convierte camelCase a formato legible (ej: "fechaDesde" -> "Fecha Desde").
     /// </summary>
@@ -1029,6 +1108,15 @@ public class ExcelReporteBuilder : IReporteBuilder
         _worksheet.Range(_filaActual, ColumnaInicioContenido, _filaActual, columnaFin).Merge();
         
         _filaActual++;
+    }
+
+    /// <summary>
+    /// Agrega la sección de totales del Reporte de Detalle de Pagos después de los filtros y antes de la tabla de detalle.
+    /// </summary>
+    /// <param name="totales">DTO con los totales agregados del reporte</param>
+    public void AddTotalesDetallePagos(Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesDto totales)
+    {
+        _totalesDetallePagos = totales;
     }
 
     /// <summary>

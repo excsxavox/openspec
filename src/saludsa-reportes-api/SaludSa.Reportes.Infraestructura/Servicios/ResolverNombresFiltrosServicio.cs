@@ -1,5 +1,7 @@
+using Grpc.Core;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Infraestructura.Servicios;
 
@@ -10,6 +12,7 @@ namespace Reportes.Infraestructura.Servicios;
 public class ResolverNombresFiltrosServicio : IResolverNombresFiltrosServicio
 {
     private readonly IUsuariosGrpcClient _usuariosGrpcClient;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Claves de zonificación que se resuelven consultando la tabla Lugares por IdAffinity.
@@ -24,9 +27,11 @@ public class ResolverNombresFiltrosServicio : IResolverNombresFiltrosServicio
     /// Constructor del servicio de resolución de nombres.
     /// </summary>
     /// <param name="usuariosGrpcClient">Cliente gRPC de Usuarios para consultar Lugares y Zonas.</param>
-    public ResolverNombresFiltrosServicio(IUsuariosGrpcClient usuariosGrpcClient)
+    /// <param name="loggerEventGrid">Logger para EventGrid (registro de excepciones).</param>
+    public ResolverNombresFiltrosServicio(IUsuariosGrpcClient usuariosGrpcClient, ILoggerPort loggerEventGrid)
     {
         _usuariosGrpcClient = usuariosGrpcClient ?? throw new ArgumentNullException(nameof(usuariosGrpcClient));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -46,34 +51,65 @@ public class ResolverNombresFiltrosServicio : IResolverNombresFiltrosServicio
             if (string.IsNullOrWhiteSpace(idStr))
                 continue;
 
-            // Soportar valores separados por coma (ej: "650, 651")
-            var ids = idStr.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var nombres = new List<string>();
-
-            foreach (var idPart in ids)
+            // Si la clave no está en la lista de claves que se resuelven vía gRPC, usar el valor original
+            if (!ClavesZonificacion.Contains(clave))
             {
-                if (string.IsNullOrWhiteSpace(idPart))
-                    continue;
-
-                if (!int.TryParse(idPart, out var idAffinity) || idAffinity <= 0)
-                {
-                    nombres.Add(idPart);
-                    continue;
-                }
-
-                string? nombre = null;
-                if (ClavesZonificacion.Contains(clave))
-                {
-                    nombre = await _usuariosGrpcClient.ObtenerNombreLugarPorIdAffinityAsync(idAffinity, cancellationToken);
-                }
-
-                nombres.Add(!string.IsNullOrWhiteSpace(nombre) ? nombre : idPart);
+                resultado[clave] = idStr;
+                continue;
             }
 
-            resultado[clave] = nombres.Count > 0 ? string.Join(", ", nombres) : idStr;
+            var nombresResueltos = await ResolverNombresParaClaveAsync(idStr, cancellationToken);
+            resultado[clave] = nombresResueltos ?? idStr;
         }
 
         return resultado;
+    }
+
+    /// <summary>
+    /// Resuelve los nombres para una clave de zonificación que puede contener múltiples IDs separados por coma.
+    /// </summary>
+    private async Task<string?> ResolverNombresParaClaveAsync(string idStr, CancellationToken cancellationToken)
+    {
+        var ids = idStr.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var nombres = new List<string>();
+
+        foreach (var idPart in ids)
+        {
+            if (string.IsNullOrWhiteSpace(idPart))
+                continue;
+
+            if (!int.TryParse(idPart, out var idAffinity) || idAffinity <= 0)
+            {
+                nombres.Add(idPart);
+                continue;
+            }
+
+            var nombre = await ResolverNombreLugarPorIdAffinityAsync(idAffinity, cancellationToken);
+            nombres.Add(!string.IsNullOrWhiteSpace(nombre) ? nombre : idPart);
+        }
+
+        return nombres.Count > 0 ? string.Join(", ", nombres) : null;
+    }
+
+    /// <summary>
+    /// Resuelve el nombre de un lugar por su IdAffinity vía gRPC.
+    /// </summary>
+    private async Task<string?> ResolverNombreLugarPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _usuariosGrpcClient.ObtenerNombreLugarPorIdAffinityAsync(idAffinity, cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error($"Error al resolver nombre de lugar por IdAffinity {idAffinity} vía gRPC", ex);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error($"Error inesperado al resolver nombre de lugar por IdAffinity {idAffinity} vía gRPC", ex);
+            return null;
+        }
     }
 
     /// <inheritdoc />
@@ -96,10 +132,31 @@ public class ResolverNombresFiltrosServicio : IResolverNombresFiltrosServicio
                 continue;
             }
 
-            var nombre = await _usuariosGrpcClient.ObtenerNombreUsuarioPorIdAffinityAsync(idAffinity, cancellationToken);
+            var nombre = await ResolverNombreUsuarioPorIdAffinityAsync(idAffinity, cancellationToken);
             nombres.Add(!string.IsNullOrWhiteSpace(nombre) ? nombre : idPart);
         }
 
         return nombres.Count > 0 ? string.Join(", ", nombres) : idsAffinityComoString;
+    }
+
+    /// <summary>
+    /// Resuelve el nombre de un usuario por su IdAffinity vía gRPC.
+    /// </summary>
+    private async Task<string?> ResolverNombreUsuarioPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _usuariosGrpcClient.ObtenerNombreUsuarioPorIdAffinityAsync(idAffinity, cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error($"Error al resolver nombre de usuario por IdAffinity {idAffinity} vía gRPC", ex);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error($"Error inesperado al resolver nombre de usuario por IdAffinity {idAffinity} vía gRPC", ex);
+            return null;
+        }
     }
 }
