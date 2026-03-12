@@ -2735,7 +2735,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"estado\": null,\n  \"identificacionTitular\": null\n}",
+							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"productos\": [\"500\"],\n  \"planes\": [\"100\"],\n  \"sponsors\": [\"9\"],\n  \"estado\": \"ACTIVO\",\n  \"identificacionTitular\": \"1234567890\",\n  \"filtrosDinamicos\": {\n    \"region\": [\"144\"],\n    \"zona\": [\"193\"],\n    \"agencia\": [\"657\"],\n    \"asesor\": [\"10\"],\n    \"documentos\": \"certificado\",\n    \"gProducto\": \"1\"\n  }\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2765,7 +2765,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Digitalización con paginación.\n\n**Request (ReporteDigitalizacionConsultaRequest):**\n- `fechaHasta` (obligatorio): Fecha fin del rango (ej: dd/MM/yyyy)\n- `fechaDesde` (opcional): Fecha inicio del rango\n- `productos`, `planes`, `sponsors` (opcionales): Listas de códigos/IDs\n- `estado` (opcional): Estado de digitalización\n- `identificacionTitular` (opcional): Búsqueda por identificación\n\n**Query:** `pagina`, `tamanoPagina` opcionales. Sin ellos se retornan todos los registros.\n\n**10 Campos del reporte:** NUM. CERTIFICADO, IDENTIFICACIÓN TITULAR, NOMBRE TITULAR, FECHA DIGITALIZACIÓN, FECHA VENTA, ESTADO, SPONSOR, SUCURSAL, PRODUCTO, PLAN."
+						"description": "Consulta el Reporte de Digitalización con paginación.\n\n**Request (ReporteDigitalizacionConsultaRequest):**\n- `fechaHasta` (obligatorio): Fecha fin del rango (ej: dd/MM/yyyy)\n- `fechaDesde` (opcional): Fecha inicio del rango\n- `productos`, `planes`, `sponsors` (opcionales): Listas de códigos/IDs\n- `estado` (opcional): Estado de digitalización\n- `identificacionTitular` (opcional): Búsqueda por identificación\n- `filtrosDinamicos` (opcional): Diccionario con filtros de zonificación:\n  - `region`: Lista de IDs de región\n  - `zona`: Lista de IDs de zona\n  - `agencia`: Lista de IDs de agencia\n  - `asesor`: Lista de IDs de asesor\n  - `documentos`: Tipo de documento\n  - `gProducto`: Grupo de producto\n\n**Query:** `pagina`, `tamanoPagina` opcionales. Sin ellos se retornan todos los registros.\n\n**10 Campos del reporte:** NUM. CERTIFICADO, IDENTIFICACIÓN TITULAR, NOMBRE TITULAR, FECHA DIGITALIZACIÓN, FECHA VENTA, ESTADO, SPONSOR, SUCURSAL, PRODUCTO, PLAN."
 					},
 					"response": []
 				},
@@ -2792,7 +2792,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"estado\": null,\n  \"identificacionTitular\": null\n}",
+							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"estado\": null,\n  \"identificacionTitular\": null,\n  \"filtrosDinamicos\": {}\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2812,7 +2812,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte de Digitalización sin paginación (retorna todos los registros).\n\n**Request (ReporteDigitalizacionConsultaRequest):** fechaHasta (obligatorio), fechaDesde, productos, planes, sponsors, estado, identificacionTitular (todos opcionales). Sin query pagina/tamanoPagina se retornan todos los registros. Para volúmenes grandes use el endpoint de exportación."
+						"description": "Consulta el Reporte de Digitalización sin paginación (retorna todos los registros).\n\n**Request (ReporteDigitalizacionConsultaRequest):** fechaHasta (obligatorio), fechaDesde, productos, planes, sponsors, estado, identificacionTitular (todos opcionales). Los filtros de zonificación (region, zona, agencia, asesor) deben enviarse dentro de `filtrosDinamicos`. Sin query pagina/tamanoPagina se retornan todos los registros. Para volúmenes grandes use el endpoint de exportación."
 					},
 					"response": []
 				},
@@ -2839,7 +2839,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"productos\": [\"PLAN_BASICO\"],\n  \"planes\": [\"PLATA\"],\n  \"sponsors\": [\"9\"],\n  \"estado\": null,\n  \"identificacionTitular\": \"1234567890\"\n}",
+							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"productos\": [\"PLAN_BASICO\"],\n  \"planes\": [\"PLATA\"],\n  \"sponsors\": [\"9\"],\n  \"estado\": null,\n  \"identificacionTitular\": \"1234567890\",\n  \"filtrosDinamicos\": {\n    \"region\": [\"144\"],\n    \"zona\": [\"193\"],\n    \"agencia\": [\"657\"],\n    \"asesor\": [\"guid-asesor-id\"]\n  }\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2869,7 +2869,7 @@
 								}
 							]
 						},
-						"description": "Consulta con filtros opcionales (ReporteDigitalizacionConsultaRequest). Ejemplo: fechaHasta, fechaDesde, productos, planes, sponsors (listas), estado, identificacionTitular. Reemplace con valores reales del sistema."
+						"description": "Consulta con filtros opcionales (ReporteDigitalizacionConsultaRequest). Ejemplo: fechaHasta, fechaDesde, productos, planes, sponsors (listas), estado, identificacionTitular. Los filtros de zonificación (region, zona, agencia, asesor) deben enviarse dentro de `filtrosDinamicos` como listas de IDs. Reemplace con valores reales del sistema."
 					},
 					"response": []
 				},
@@ -2896,7 +2896,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaHasta\": \"04/03/2026\",\n  \"fechaDesde\": \"04/03/2026\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": [\"8\"],\n  \"estado\": null,\n  \"identificacionTitular\": null\n}",
+							"raw": "{\n  \"fechaHasta\": \"04/03/2026\",\n  \"fechaDesde\": \"04/03/2026\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": [\"8\"],\n  \"estado\": null,\n  \"identificacionTitular\": null,\n  \"filtrosDinamicos\": {}\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2926,7 +2926,7 @@
 								}
 							]
 						},
-						"description": "Consulta con ReporteDigitalizacionConsultaRequest: solo fechas y sponsors. Resto de filtros opcionales (productos, planes, estado, identificacionTitular)."
+						"description": "Consulta con ReporteDigitalizacionConsultaRequest: solo fechas y sponsors. Resto de filtros opcionales (productos, planes, estado, identificacionTitular). Los filtros de zonificación (region, zona, agencia, asesor) deben enviarse dentro de `filtrosDinamicos`."
 					},
 					"response": []
 				},
@@ -2953,7 +2953,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DIGITALIZACIÓN\",\n  \"nombreArchivo\": \"RptDigitalizacion_BancoInternacional_aleon_19122025_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"fechaHasta\": \"31/12/2025\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"productos\": [\"PLAN_BASICO\"],\n    \"planes\": [\"PLATA\"],\n    \"sponsors\": [\"9\"],\n    \"estado\": null,\n    \"identificacionTitular\": null\n  },\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DIGITALIZACIÓN\",\n  \"nombreArchivo\": \"RptDigitalizacion_BancoInternacional_aleon_19122025_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"fechaHasta\": \"31/12/2025\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"productos\": [\"PLAN_BASICO\"],\n    \"planes\": [\"PLATA\"],\n    \"sponsors\": [\"9\"],\n    \"estado\": null,\n    \"identificacionTitular\": null,\n    \"filtrosDinamicos\": {\n      \"region\": [\"144\"],\n      \"zona\": [\"193\"],\n      \"agencia\": [\"657\"],\n      \"asesor\": [\"guid-asesor-id\"]\n    }\n  },\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2973,7 +2973,7 @@
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte de Digitalización a Excel.\n\n**Request (ExportarReporteRequest):** tipoExportacion, nombreReporte, nombreArchivo, sponsorId (opcional), columnMappings (opcional).\n\n**filtros** debe ser un objeto ReporteDigitalizacionExportarRequest:\n- fechaHasta (obligatorio), fechaDesde (opcional)\n- productos, planes, sponsors (opcionales, listas)\n- estado, identificacionTitular (opcionales)\n\n**Campos exportados:** NUM. CERTIFICADO, IDENTIFICACIÓN TITULAR, NOMBRE TITULAR, FECHA DIGITALIZACIÓN, FECHA VENTA, ESTADO, SPONSOR, SUCURSAL, PRODUCTO, PLAN."
+						"description": "Exporta el Reporte de Digitalización a Excel.\n\n**Request (ExportarReporteRequest):** tipoExportacion, nombreReporte, nombreArchivo, sponsorId (opcional), columnMappings (opcional).\n\n**filtros** debe ser un objeto ReporteDigitalizacionExportarRequest:\n- fechaHasta (obligatorio), fechaDesde (opcional)\n- productos, planes, sponsors (opcionales, listas)\n- estado, identificacionTitular (opcionales)\n- filtrosDinamicos (opcional): Diccionario con filtros de zonificación:\n  - region: Lista de IDs de región\n  - zona: Lista de IDs de zona\n  - agencia: Lista de IDs de agencia\n  - asesor: Lista de IDs de asesor\n  - documentos: Tipo de documento\n  - gProducto: Grupo de producto\n\n**Campos exportados:** NUM. CERTIFICADO, IDENTIFICACIÓN TITULAR, NOMBRE TITULAR, FECHA DIGITALIZACIÓN, FECHA VENTA, ESTADO, SPONSOR, SUCURSAL, PRODUCTO, PLAN."
 					},
 					"response": []
 				},
@@ -3000,7 +3000,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DIGITALIZACIÓN\",\n  \"nombreArchivo\": \"RptDigitalizacion_001.xlsx\",\n  \"sponsorId\": \"8\",\n  \"filtros\": {\n    \"fechaHasta\": \"04/03/2026\",\n    \"fechaDesde\": \"04/03/2026\",\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": [\"8\"],\n    \"estado\": null,\n    \"identificacionTitular\": null\n  },\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DIGITALIZACIÓN\",\n  \"nombreArchivo\": \"RptDigitalizacion_001.xlsx\",\n  \"sponsorId\": \"8\",\n  \"filtros\": {\n    \"fechaHasta\": \"04/03/2026\",\n    \"fechaDesde\": \"04/03/2026\",\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": [\"8\"],\n    \"estado\": null,\n    \"identificacionTitular\": null,\n    \"filtrosDinamicos\": {}\n  },\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3020,12 +3020,12 @@
 								"exportar"
 							]
 						},
-						"description": "Exportar con filtros estándar (ReporteDigitalizacionExportarRequest): fechaHasta obligatorio; fechaDesde, productos, planes, sponsors, estado, identificacionTitular opcionales."
+						"description": "Exportar con filtros estándar (ReporteDigitalizacionExportarRequest): fechaHasta obligatorio; fechaDesde, productos, planes, sponsors, estado, identificacionTitular opcionales. Los filtros de zonificación (region, zona, agencia, asesor) deben enviarse dentro de `filtrosDinamicos`."
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints del Reporte de Digitalización.\n\n**Consulta:** POST body = ReporteDigitalizacionConsultaRequest (fechaHasta obligatorio; fechaDesde, productos, planes, sponsors, estado, identificacionTitular opcionales). Query opcional: pagina, tamanoPagina.\n\n**Exportación:** POST body = ExportarReporteRequest; filtros = ReporteDigitalizacionExportarRequest (mismos campos que consulta).\n\n**Campos del reporte:** NUM. CERTIFICADO, IDENTIFICACIÓN TITULAR, NOMBRE TITULAR, FECHA DIGITALIZACIÓN, FECHA VENTA, ESTADO, SPONSOR, SUCURSAL, PRODUCTO, PLAN."
+			"description": "Endpoints del Reporte de Digitalización.\n\n**Consulta:** POST body = ReporteDigitalizacionConsultaRequest (fechaHasta obligatorio; fechaDesde, productos, planes, sponsors, estado, identificacionTitular opcionales). Los filtros de zonificación deben enviarse dentro de `filtrosDinamicos`. Query opcional: pagina, tamanoPagina.\n\n**Exportación:** POST body = ExportarReporteRequest; filtros = ReporteDigitalizacionExportarRequest (mismos campos que consulta). Los filtros de zonificación deben enviarse dentro de `filtrosDinamicos`.\n\n**Filtros dinámicos de zonificación:** Deben enviarse dentro de `filtrosDinamicos`:\n- region: Lista de IDs de región\n- zona: Lista de IDs de zona\n- agencia: Lista de IDs de agencia\n- asesor: Lista de IDs de asesor\n- documentos: Tipo de documento\n- gProducto: Grupo de producto\n\n**Campos del reporte:** NUM. CERTIFICADO, IDENTIFICACIÓN TITULAR, NOMBRE TITULAR, FECHA DIGITALIZACIÓN, FECHA VENTA, ESTADO, SPONSOR, SUCURSAL, PRODUCTO, PLAN."
 		},
 		{
 			"name": "Reporte de Requerimientos",
