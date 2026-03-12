@@ -90,10 +90,7 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
                     .CalcularAsync(solicitudRegla, cancellationToken)
                     .ConfigureAwait(false);
 
-                var item = ConstruirItemDesdeRecord(
-                    registro,
-                    parametrizacion.ApiParametrosSalida,
-                    respuestaRegla.Resultado);
+                var item = ConstruirItemDesdeRecord(registro, respuestaRegla.Resultado);
                 resultado.Add(item);
             }
 
@@ -167,24 +164,18 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
     }
 
     /// <summary>
-    /// Construye el item de respuesta combinando claves del registro API y del resultado de la regla.
+    /// Construye el item de respuesta con el registro completo de la consulta (API) más el resultado de la regla.
+    /// Primero se copian todas las claves del registro; luego se agregan o sobrescriben con las de la regla.
     /// </summary>
     private static IReadOnlyDictionary<string, object?> ConstruirItemDesdeRecord(
         IReadOnlyDictionary<string, object?> registro,
-        string apiParametrosSalida,
         IReadOnlyDictionary<string, object?> resultadoRegla)
     {
-        var nombresSalida = apiParametrosSalida
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var item = new Dictionary<string, object?>();
+        var item = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var nombre in nombresSalida)
+        foreach (var kv in registro)
         {
-            var clave = nombre.Trim();
-            if (!string.IsNullOrEmpty(clave) && registro.TryGetValue(clave, out var valor))
-            {
-                item[clave] = valor;
-            }
+            item[kv.Key] = kv.Value;
         }
 
         foreach (var kv in resultadoRegla)
