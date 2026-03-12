@@ -58,6 +58,9 @@ public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
         builder.Property(d => d.IdContratoAffinity)
                .IsRequired(false);
 
+        builder.Property(d => d.IdAffinity)
+               .IsRequired(false);
+
         builder.Property(d => d.CodigoDigitalizacion)
                .HasColumnName("CodigoDigitalizacion")
                .HasMaxLength(200)
@@ -70,6 +73,10 @@ public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
         builder.HasIndex(d => new { d.IdVentas, d.NumeroCertificado })
                .HasDatabaseName("IX_Documentos_IdVentas_NumeroCertificado")
                .HasFilter("[NumeroCertificado] IS NOT NULL");
+
+        builder.HasIndex(d => d.IdAffinity)
+               .HasDatabaseName("IX_Documentos_IdAffinity")
+               .HasFilter("[IdAffinity] IS NOT NULL");
 
         // Relación con Venta
         builder.HasOne(d => d.Venta)

@@ -16,6 +16,11 @@ public class ClienteDireccion : EntidadAuditable
     public string Sector { get; private set; } = string.Empty;
     public string? Referencia { get; private set; }
 
+    /// <summary>
+    /// Identificador del cliente/dirección en el sistema Affinity (nullable).
+    /// </summary>
+    public int? IdAffinity { get; private set; }
+
     // Navegación
     public Cliente Cliente { get; private set; } = null!;
 
