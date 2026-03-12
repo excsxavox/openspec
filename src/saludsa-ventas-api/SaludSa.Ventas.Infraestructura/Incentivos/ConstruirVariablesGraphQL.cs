@@ -5,23 +5,12 @@ namespace SaludSa.Ventas.Infraestructura.Incentivos;
 
 /// <summary>
 /// Construye las variables GraphQL a partir de parametrosEntrada y contexto.
-/// Todas las APIs GraphQL reciben siempre el parámetro "parametros" en formato ParametroIncentivoInput (camelCase);
-/// el resto de variables se resuelven desde el contexto.
+/// Resolución dinámica por clave; "parametros" se formatea a lista ParametroIncentivoInput (camelCase) desde el contexto (construida por el caso de uso).
 /// </summary>
 public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
 {
-    /// <summary>Nombre de la variable que se envía siempre a todas las APIs GraphQL (lista ParametroIncentivoInput).</summary>
+    /// <summary>Nombre de la variable que se formatea como lista camelCase para GraphQL.</summary>
     public const string NombreVariableParametros = "parametros";
-
-    private static readonly IReadOnlyDictionary<string, Func<IReadOnlyDictionary<string, object?>, object?>> Resolvers =
-        new Dictionary<string, Func<IReadOnlyDictionary<string, object?>, object?>>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["idCompania"] = ResolverIdCompania,
-            ["fechaInicio"] = ResolverFechaInicio,
-            ["fechaFin"] = ResolverFechaFin,
-            ["idVendedor"] = ResolverIdVendedor,
-            [NombreVariableParametros] = ParametrosAFormatoGraphQL
-        };
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, object?> ConstruirVariables(
@@ -47,9 +36,9 @@ public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
             }
 
             var clave = nombre.Trim();
-            if (Resolvers.TryGetValue(clave, out var resolver))
+            if (string.Equals(clave, NombreVariableParametros, StringComparison.OrdinalIgnoreCase))
             {
-                resultado[clave] = resolver(contexto);
+                resultado[clave] = ParametrosAFormatoGraphQL(contexto);
             }
             else if (ObtenerDelContexto(contexto, clave, out var valor))
             {
@@ -61,8 +50,7 @@ public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
     }
 
     /// <summary>
-    /// Único punto de conversión de "parametros" para GraphQL: lista con forma ParametroIncentivoInput (camelCase).
-    /// Todas las APIs GraphQL reciben esta variable con la misma estructura (Valor, Parametro, TipoParametro, CalculoExtra → valor, parametro, tipoParametro, calculoExtra).
+    /// Convierte "parametros" del contexto (lista construida por el caso de uso) a formato GraphQL camelCase.
     /// </summary>
     private static object ParametrosAFormatoGraphQL(IReadOnlyDictionary<string, object?> ctx)
     {
@@ -111,98 +99,6 @@ public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
 
         var props = ObjetoADiccionario(item);
         return props != null ? ObtenerValorDeDict(props, nombres)?.ToString() : null;
-    }
-
-    private static object? ResolverIdCompania(IReadOnlyDictionary<string, object?> ctx)
-    {
-        var raw = ObtenerValor(ctx, "CompaniaId", "idCompania");
-        if (raw == null)
-        {
-            return Guid.Empty;
-        }
-
-        if (raw is Guid g)
-        {
-            return g;
-        }
-
-        var s = raw.ToString();
-        return Guid.TryParse(s, out var parsed) ? parsed : Guid.Empty;
-    }
-
-    private static object? ResolverFechaInicio(IReadOnlyDictionary<string, object?> ctx)
-    {
-        var (inicio, _) = ObtenerRangoMensual(ctx);
-        return inicio;
-    }
-
-    private static object? ResolverFechaFin(IReadOnlyDictionary<string, object?> ctx)
-    {
-        var (_, fin) = ObtenerRangoMensual(ctx);
-        return fin;
-    }
-
-    private static (DateTime inicio, DateTime fin) ObtenerRangoMensual(IReadOnlyDictionary<string, object?> ctx)
-    {
-        var raw = ObtenerValor(ctx, "Fecha", "fecha");
-        var dt = DateTime.UtcNow;
-        if (raw != null)
-        {
-            if (raw is DateTime d)
-            {
-                dt = d.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(d, DateTimeKind.Utc) : d.ToUniversalTime();
-            }
-            else if (raw is string s && DateTime.TryParse(s, null, System.Globalization.DateTimeStyles.RoundtripKind, out var parsed))
-            {
-                dt = parsed.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(parsed, DateTimeKind.Utc) : parsed.ToUniversalTime();
-            }
-        }
-
-        var inicio = new DateTime(dt.Year, dt.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var fin = inicio.AddMonths(1);
-        return (inicio, fin);
-    }
-
-    private static object? ResolverIdVendedor(IReadOnlyDictionary<string, object?> ctx)
-    {
-        var directo = ObtenerValor(ctx, "idVendedor", "IdVendedor");
-        if (directo != null)
-        {
-            if (directo is Guid gu)
-            {
-                return gu;
-            }
-            if (Guid.TryParse(directo.ToString(), out var g))
-            {
-                return g;
-            }
-        }
-
-        var parametros = ObtenerValor(ctx, "Parametros", "parametros");
-        if (parametros is IEnumerable enumerable)
-        {
-            foreach (var item in enumerable)
-            {
-                if (item is not IReadOnlyDictionary<string, object?> dict)
-                {
-                    continue;
-                }
-
-                var param = ObtenerValorDeDict(dict, "Parametro", "parametro");
-                if (!string.Equals(param?.ToString(), "idVendedor", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                var valor = ObtenerValorDeDict(dict, "Valor", "valor");
-                if (valor != null && Guid.TryParse(valor.ToString(), out var v))
-                {
-                    return v;
-                }
-            }
-        }
-
-        return null;
     }
 
     private static bool ObtenerDelContexto(IReadOnlyDictionary<string, object?> ctx, string clave, out object? valor)

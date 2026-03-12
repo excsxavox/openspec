@@ -2,7 +2,6 @@ using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
-using System.Text.Json;
 
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
@@ -46,8 +45,8 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
 
         try
         {
-            var idCompania = Guid.TryParse(solicitud.CompaniaId, out var g) ? g : (Guid?)null;
-            var fechaVigencia = DateOnly.FromDateTime(solicitud.Fecha);
+            var idCompania = Guid.TryParse(solicitud.IdCompania, out var g) ? g : (Guid?)null;
+            var fechaVigencia = DateOnly.FromDateTime(DateTime.UtcNow);
 
             var parametrizacion = await _parametrizacionRepositorio
                 .ObtenerPorCodigoAsync(
@@ -62,7 +61,7 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
                 throw new EntidadNoEncontradaException("Incentivo", solicitud.CodigoIncentivo);
             }
 
-            var contexto = ArmarContexto(solicitud, parametrizacion);
+            var contexto = ConstruirContextoParaApi(solicitud.Contexto, parametrizacion);
             var registrosApi = await _resumenFunctionCliente
                 .ObtenerResumenAsync(
                     parametrizacion.ApiRuta,
@@ -108,23 +107,25 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
     }
 
     /// <summary>
-    /// Construye el contexto genérico (diccionario) de entrada para la API/GraphQL:
-    /// claves según convención (CompaniaId, Fecha, Usuario, Perfil, Parametros).
+    /// Construye el contexto para la API/GraphQL: contexto del request más Parametros (tipo API) desde parametrización.
     /// </summary>
-    private static IReadOnlyDictionary<string, object?> ArmarContexto(
-        ResumenIncentivosOrquestadoRequest solicitud,
+    private static IReadOnlyDictionary<string, object?> ConstruirContextoParaApi(
+        IReadOnlyDictionary<string, object?>? contextoRequest,
         ParametrizacionIncentivoDto parametrizacion)
     {
         var parametrosApi = ConstruirParametrosPorTipo(parametrizacion.Parametros, TipoApi);
+        var resultado = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
 
-        return new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        if (contextoRequest != null)
         {
-            ["CompaniaId"] = solicitud.CompaniaId,
-            ["Fecha"] = solicitud.Fecha.ToString("O"),
-            ["Usuario"] = solicitud.Usuario,
-            ["Perfil"] = solicitud.Perfil,
-            ["Parametros"] = parametrosApi.ToList()
-        };
+            foreach (var kv in contextoRequest)
+            {
+                resultado[kv.Key] = kv.Value;
+            }
+        }
+
+        resultado["Parametros"] = parametrosApi.ToList();
+        return resultado;
     }
 
     /// <summary>

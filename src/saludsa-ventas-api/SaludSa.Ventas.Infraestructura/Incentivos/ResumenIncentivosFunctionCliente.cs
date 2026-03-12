@@ -21,7 +21,6 @@ public class ResumenIncentivosFunctionCliente : IResumenIncentivosFunctionClient
     private readonly IGraphQLCliente _graphQLCliente;
     private readonly IConstruirVariablesGraphQL _construirVariables;
     private readonly ILoggerPort _loggerPort;
-    private readonly ResumenIncentivosFunctionOpciones _opciones;
 
     /// <summary>
     /// Constructor del cliente de la Function de resumen de incentivos.
@@ -41,7 +40,6 @@ public class ResumenIncentivosFunctionCliente : IResumenIncentivosFunctionClient
         _loggerPort = loggerPort ?? throw new ArgumentNullException(nameof(loggerPort));
 
         var opts = opciones?.Value ?? throw new ArgumentNullException(nameof(opciones));
-        _opciones = opts;
         var baseUrl = ResolverBaseUrl(opts, configuration, servicioKeyVault);
 
         if (!string.IsNullOrWhiteSpace(baseUrl))
