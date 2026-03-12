@@ -586,7 +586,6 @@ public class ExportService : IExportService
         }
 
         string? vendedores = null;
-        bool tieneFiltroVendedores = false;
 
         // Intentar obtener desde filtrosNombres primero
         if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fnVendedores) &&
@@ -594,13 +593,11 @@ public class ExportService : IExportService
             fnVendedores.TryGetProperty(ClavesFiltros.VENDEDORES, out var vfn) &&
             vfn.ValueKind != System.Text.Json.JsonValueKind.Null)
         {
-            tieneFiltroVendedores = true;
             vendedores = NormalizarValorFiltro(fnVendedores.GetProperty(ClavesFiltros.VENDEDORES));
         }
         // Si no está en filtrosNombres, intentar desde la raíz
         else if (filtros.TryGetProperty(ClavesFiltros.VENDEDORES, out var vel) && vel.ValueKind != System.Text.Json.JsonValueKind.Null)
         {
-            tieneFiltroVendedores = true;
             var rawVendedores = NormalizarValorFiltro(vel);
             if (!string.IsNullOrWhiteSpace(rawVendedores))
             {
@@ -611,15 +608,10 @@ public class ExportService : IExportService
             }
         }
 
-        // Si no hay filtro de vendedores o está vacío, mostrar "Todos"
-        if (!tieneFiltroVendedores || string.IsNullOrWhiteSpace(vendedores))
+        if (vendedores != null)
         {
-            listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
-            return;
+            listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores));
         }
-
-        // Si hay filtro válido, agregarlo
-        listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores));
     }
 
     /// <summary>
