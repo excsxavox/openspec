@@ -313,11 +313,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         if (productosValidos.Count == 0)
             return query;
 
-        // Si los productos son numéricos, se asume que son IDs del catálogo y no nombres. 
         // El reporte filtra por el nombre (texto).
-        var idsValidos = ParsearIdsInt(productosValidos);
-        if (idsValidos.Count == productosValidos.Count)
-            return query;
 
         return query.Where(ds => ds.Producto != null && productosValidos.Contains(ds.Producto));
     }
@@ -334,10 +330,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         if (planesValidos.Count == 0)
             return query;
 
-        // Si los planes son numéricos, se asume que son IDs del catálogo y no nombres.
-        var idsValidos = ParsearIdsInt(planesValidos);
-        if (idsValidos.Count == planesValidos.Count)
-            return query;
+        // El reporte filtra por el nombre (texto).
 
         return query.Where(ds => ds.Plan != null && planesValidos.Contains(ds.Plan));
     }

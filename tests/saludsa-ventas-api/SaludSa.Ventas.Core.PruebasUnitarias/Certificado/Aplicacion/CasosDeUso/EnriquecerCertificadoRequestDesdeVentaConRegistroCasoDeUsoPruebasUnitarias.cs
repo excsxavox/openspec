@@ -24,6 +24,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly Mock<IDependenciasAdicionalesEnriquecerCertificado> _mockDependenciasAdicionales;
     private readonly Mock<IDependenciasServiciosEnriquecimientoCertificado> _mockServiciosEnriquecimiento;
+    private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
 
     public EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUnitarias()
     {
@@ -34,6 +35,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
         _mockLogger = new Mock<ILoggerPort>();
         _mockDependenciasAdicionales = new Mock<IDependenciasAdicionalesEnriquecerCertificado>();
         _mockServiciosEnriquecimiento = new Mock<IDependenciasServiciosEnriquecimientoCertificado>();
+        _mockServicioCatalogos = new Mock<IServicioCatalogos>();
+        _mockDependenciasAdicionales.Setup(d => d.ServicioCatalogos).Returns(_mockServicioCatalogos.Object);
     }
 
     #region Constructor
@@ -243,8 +246,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
             .Setup(s => s.ObtenerDatosClienteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(datosTitular);
 
-        var mockServicioCatalogos = new Mock<IServicioCatalogos>();
-        mockServicioCatalogos
+        _mockServicioCatalogos
             .Setup(s => s.ObtenerPlanPorIdAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((PlanDetalle?)null);
 
@@ -317,7 +319,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
         _mockServiciosObtencion.Setup(s => s.ObtencionDatosPlanServicio).Returns(mockObtencionPlan.Object);
         _mockServiciosObtencion.Setup(s => s.ObtencionDatosClienteServicio).Returns(mockObtencionCliente.Object);
         _mockServiciosObtencion.Setup(s => s.ObtencionMetodosPagoServicio).Returns(mockObtencionMetodosPago.Object);
-        _mockDependenciasAdicionales.Setup(d => d.ServicioCatalogos).Returns(mockServicioCatalogos.Object);
         _mockDependenciasAdicionales.Setup(d => d.RepositorioFactory).Returns(mockRepositorioFactory.Object);
         _mockServiciosEnriquecimiento.Setup(s => s.ObtencionDatosAgenciaAsesor).Returns(mockObtencionAgenciaAsesor.Object);
         _mockServiciosEnriquecimiento.Setup(s => s.ObtencionDatosIntervinientes).Returns(mockObtencionIntervinientes.Object);
