@@ -19,7 +19,7 @@ public class Contacto : EntidadAuditable
     /// <summary>
     /// Clave foránea opcional a la venta asociada (esquema Ventas.Ventas).
     /// </summary>
-    public Guid? IdVentas { get; private set; }
+    public Guid? IdVentas { get; }
 
     // Navegación
     public Cliente Cliente { get; private set; } = null!;

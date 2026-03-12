@@ -210,8 +210,8 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         var detallesPorCodigo = await Task.WhenAll(tareasDetalle);
         var detallePorCodigoAffinity = noSonGuid
             .Zip(detallesPorCodigo, (cod, det) => (cod: cod!, det))
-            .Where(x => x.cod != null)
-            .ToDictionary(x => x.cod, x => x.det, StringComparer.OrdinalIgnoreCase);
+            .Where(x => x.cod != null && x.det != null)
+            .ToDictionary(x => x.cod, x => x.det!, StringComparer.OrdinalIgnoreCase);
 
         // Transformar a DTOs de aplicación
         var tMapeo = sw.ElapsedMilliseconds;
@@ -834,7 +834,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         string? estadoAffinity,
         bool activo,
         IReadOnlyDictionary<Guid, DetalleEstadoContratoConPadre> detallesPorId,
-        IReadOnlyDictionary<string, DetalleEstadoContratoPorCodigoAffinity?> detallePorCodigoAffinity)
+        Dictionary<string, DetalleEstadoContratoPorCodigoAffinity> detallePorCodigoAffinity)
     {
         string? valorCatalogo = null;
 
@@ -845,8 +845,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             {
                 valorCatalogo = (detallePorId.Valor ?? detallePorId.Codigo ?? string.Empty).Trim();
             }
-            else if (detallePorCodigoAffinity.TryGetValue(estadoAffinity, out var detallePorCodigo) &&
-                detallePorCodigo != null)
+            else if (detallePorCodigoAffinity.TryGetValue(estadoAffinity, out var detallePorCodigo))
             {
                 valorCatalogo = (detallePorCodigo.Valor ?? detallePorCodigo.Codigo ?? string.Empty).Trim();
             }
