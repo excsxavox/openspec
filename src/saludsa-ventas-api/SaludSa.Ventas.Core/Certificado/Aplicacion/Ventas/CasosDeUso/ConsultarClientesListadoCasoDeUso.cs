@@ -258,98 +258,110 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         ConsultarClientesListadoRequest request)
     {
         var clientesActivos = clientes.Where(c => c.Activo).ToList();
-        var tareasDto = new List<Task<ClienteListadoDto?>>();
-        foreach (var cliente in clientesActivos)
-        {
-            var rolCompleto = rolPorCliente.GetValueOrDefault(cliente.IdClientes, RolSinRol);
-            if (rolCompleto == RolSinRol)
-            {
-                continue;
-            }
-
-            var interviniente = intervinientesDict.GetValueOrDefault(cliente.IdIntervinientes);
-            var tipoIdentificador = interviniente != null ? ObtenerTipoIdentificador(interviniente.IdCatTipoIdentificacion) : null;
-            var esEmpresa = EsTipoIdentificadorSinRol(tipoIdentificador);
-
-            if (esEmpresa)
-            {
-                // Empresas: una sola fila sin rol (ni Titular ni Contratante).
-                tareasDto.Add(ConstruirClienteListadoDtoAsync(
-                    cliente,
-                    intervinientesDict,
-                    string.Empty,
-                    nombresSponsorsDict,
-                    mapaCiudades,
-                    titularesPorContratante,
-                    request));
-            }
-            else
-            {
-                foreach (var rolParaFila in ObtenerRolesParaFilasSeparadas(rolCompleto))
-                {
-                    tareasDto.Add(ConstruirClienteListadoDtoAsync(
-                        cliente,
-                        intervinientesDict,
-                        rolParaFila,
-                        nombresSponsorsDict,
-                        mapaCiudades,
-                        titularesPorContratante,
-                        request));
-                }
-            }
-        }
+        var tareasDto = clientesActivos
+            .SelectMany(c => ObtenerTareasDtoParaCliente(c, intervinientesDict, rolPorCliente, nombresSponsorsDict, mapaCiudades, titularesPorContratante, request))
+            .ToList();
 
         var resultadosDto = await Task.WhenAll(tareasDto);
         var clientesListado = resultadosDto.Where(dto => dto != null).Cast<ClienteListadoDto>().ToList();
 
-        if (request.IdSponsor.HasValue)
+        return request.IdSponsor.HasValue
+            ? ColapsarListadoConIdSponsor(clientesListado)
+            : ColapsarListadoSinIdSponsor(clientesListado);
+    }
+
+    /// <summary>
+    /// Devuelve las tareas para construir los DTOs de listado de un cliente (una para empresa, varias por rol si es persona).
+    /// </summary>
+    private static IEnumerable<Task<ClienteListadoDto?>> ObtenerTareasDtoParaCliente(
+        Cliente.Dominio.Entidades.Cliente cliente,
+        Dictionary<Guid, Interviniente> intervinientesDict,
+        Dictionary<Guid, string> rolPorCliente,
+        Dictionary<Guid, string> nombresSponsorsDict,
+        IReadOnlyDictionary<string, string> mapaCiudades,
+        IReadOnlyDictionary<Guid, List<Cliente.Dominio.Entidades.Cliente>> titularesPorContratante,
+        ConsultarClientesListadoRequest request)
+    {
+        var rolCompleto = rolPorCliente.GetValueOrDefault(cliente.IdClientes, RolSinRol);
+        if (rolCompleto == RolSinRol)
         {
-            // Con IdSponsor: una fila por (identificador, sponsor), priorizando Titular.
-            return clientesListado
-                .GroupBy(c => (Identificador: c.Identificador?.Trim() ?? string.Empty, IdSponsor: c.IdSponsor?.Trim() ?? string.Empty))
-                .Select(g =>
-                {
-                    var conTitular = g.FirstOrDefault(c => c.Rol == RolTitular);
-                    return conTitular ?? g.First();
-                })
-                .ToList();
+            yield break;
         }
 
-        // Sin IdSponsor (ej. digitalización): una sola fila por persona; clave = identificador normalizado (o Id si no hay identificador).
-        var clavePersona = (ClienteListadoDto c) =>
+        var interviniente = intervinientesDict.GetValueOrDefault(cliente.IdIntervinientes);
+        var tipoIdentificador = interviniente != null ? ObtenerTipoIdentificador(interviniente.IdCatTipoIdentificacion) : null;
+        var esEmpresa = EsTipoIdentificadorSinRol(tipoIdentificador);
+
+        if (esEmpresa)
         {
-            var id = (c.Identificador ?? string.Empty).Trim();
-            return string.IsNullOrEmpty(id) ? c.Id ?? string.Empty : id;
-        };
+            yield return ConstruirClienteListadoDtoAsync(cliente, intervinientesDict, string.Empty, nombresSponsorsDict, mapaCiudades, titularesPorContratante, request);
+            yield break;
+        }
+
+        foreach (var rolParaFila in ObtenerRolesParaFilasSeparadas(rolCompleto))
+        {
+            yield return ConstruirClienteListadoDtoAsync(cliente, intervinientesDict, rolParaFila, nombresSponsorsDict, mapaCiudades, titularesPorContratante, request);
+        }
+    }
+
+    /// <summary>
+    /// Colapsa el listado con IdSponsor: una fila por (identificador, sponsor), priorizando Titular.
+    /// </summary>
+    private static List<ClienteListadoDto> ColapsarListadoConIdSponsor(List<ClienteListadoDto> clientesListado)
+    {
         return clientesListado
-            .GroupBy(clavePersona, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(c => (Identificador: c.Identificador?.Trim() ?? string.Empty, IdSponsor: c.IdSponsor?.Trim() ?? string.Empty))
             .Select(g =>
             {
                 var conTitular = g.FirstOrDefault(c => c.Rol == RolTitular);
-                var elegido = conTitular ?? g.First();
-                var nombresSponsors = g
-                    .Select(c => c.NombreSponsor)
-                    .Where(n => !string.IsNullOrWhiteSpace(n))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-                var nombreSponsorUnico = nombresSponsors.Count == 1 ? nombresSponsors[0] : null;
-                var nombreSponsorColapsado = !string.IsNullOrWhiteSpace(nombreSponsorUnico) ? nombreSponsorUnico : "Todos";
-                return new ClienteListadoDto(
-                    elegido.Id,
-                    elegido.Nombre,
-                    elegido.Identificador,
-                    elegido.TipoIdentificador,
-                    elegido.Ubicacion,
-                    elegido.IdUbicacion,
-                    elegido.Rol,
-                    elegido.Iniciales,
-                    IdSponsor: string.Empty,
-                    NombreSponsor: nombreSponsorColapsado,
-                    elegido.Activo,
-                    elegido.TitularesAsociados,
-                    NombresSponsors: nombresSponsors.Count > 0 ? nombresSponsors : null);
+                return conTitular ?? g.First();
             })
             .ToList();
+    }
+
+    /// <summary>
+    /// Colapsa el listado sin IdSponsor: una sola fila por persona; clave = identificador normalizado (o Id si no hay identificador).
+    /// </summary>
+    private static List<ClienteListadoDto> ColapsarListadoSinIdSponsor(List<ClienteListadoDto> clientesListado)
+    {
+        return clientesListado
+            .GroupBy(ClavePersonaParaColapso, StringComparer.OrdinalIgnoreCase)
+            .Select(g => CrearDtoColapsado(g))
+            .ToList();
+    }
+
+    private static string ClavePersonaParaColapso(ClienteListadoDto c)
+    {
+        var id = (c.Identificador ?? string.Empty).Trim();
+        return string.IsNullOrEmpty(id) ? c.Id ?? string.Empty : id;
+    }
+
+    private static ClienteListadoDto CrearDtoColapsado(IGrouping<string, ClienteListadoDto> g)
+    {
+        var conTitular = g.FirstOrDefault(c => c.Rol == RolTitular);
+        var elegido = conTitular ?? g.First();
+        var nombresSponsors = g
+            .Select(c => c.NombreSponsor)
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var nombreSponsorColapsado = nombresSponsors.Count == 1 && !string.IsNullOrWhiteSpace(nombresSponsors[0])
+            ? nombresSponsors[0]
+            : "Todos";
+        return new ClienteListadoDto(
+            elegido.Id,
+            elegido.Nombre,
+            elegido.Identificador,
+            elegido.TipoIdentificador,
+            elegido.Ubicacion,
+            elegido.IdUbicacion,
+            elegido.Rol,
+            elegido.Iniciales,
+            IdSponsor: string.Empty,
+            NombreSponsor: nombreSponsorColapsado,
+            elegido.Activo,
+            elegido.TitularesAsociados,
+            NombresSponsors: nombresSponsors.Count > 0 ? nombresSponsors : null);
     }
 
     /// <summary>
