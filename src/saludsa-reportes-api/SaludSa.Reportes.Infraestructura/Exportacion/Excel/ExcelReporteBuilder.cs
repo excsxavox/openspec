@@ -933,12 +933,18 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         if (!esGrupoProductosTodos)
         {
-            if (_filtroProductos != null)
+            bool esProductosTodos = !string.IsNullOrWhiteSpace(_filtroProductos) &&
+                                    _filtroProductos.Equals("Todos", StringComparison.OrdinalIgnoreCase);
+                                    
+            if (_filtroProductos != null && !esProductosTodos)
             {
                 AgregarFiltroVertical(filaActual++, columnaFiltros, "Producto:", _filtroProductos);
             }
 
-            if (_filtroPlan != null)
+            bool esPlanTodos = !string.IsNullOrWhiteSpace(_filtroPlan) &&
+                               _filtroPlan.Equals("Todos", StringComparison.OrdinalIgnoreCase);
+
+            if (_filtroPlan != null && !esPlanTodos)
             {
                 AgregarFiltroVertical(filaActual++, columnaFiltros, "Plan:", _filtroPlan);
             }

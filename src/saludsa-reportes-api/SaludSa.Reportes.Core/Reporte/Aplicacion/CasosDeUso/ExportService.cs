@@ -64,6 +64,8 @@ public class ExportService : IExportService
         public const string GRUPOS_ESTADO = "gruposEstado";
         /// <summary>Clave del filtro tipo de transacción.</summary>
         public const string TRANSACCION = "transaccion";
+        /// <summary>Clave del filtro estado siniestro (usado en el request de Siniestros para la transacción).</summary>
+        public const string ESTADO_SINIESTRO = "estadoSiniestro";
     }
 
     private readonly IServiceProvider _serviceProvider;
@@ -233,7 +235,7 @@ public class ExportService : IExportService
             { "TipoReporte", tipoReporte.ToString() },
             { "Paso", "4a_AntesExtraerFiltrosProductos" }
         });
-        var (grupoProductos, productos, plan, filtrosZonificacion) = await ExtraerFiltrosProductosYZonificacionAsync(request.Filtros, cancellationToken);
+        var (grupoProductos, productos, plan, filtrosZonificacion) = await ExtraerFiltrosProductosYZonificacionAsync(tipoReporte, request.Filtros, cancellationToken);
         _logger?.Info($"Filtros extraídos para {tipoReporte}", new Dictionary<string, string>
         {
             { "TipoReporte", tipoReporte.ToString() },
@@ -330,7 +332,7 @@ public class ExportService : IExportService
     /// Los filtros de zonificación retornan (NombreFiltro, Valor) para mostrar ej. "Agencia: Sucursal Centro" en lugar de "650".
     /// Respeta la jerarquía: si grupoProductos es "Todos", no retorna productos ni plan.
     /// </summary>
-    private async Task<(string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion)> ExtraerFiltrosProductosYZonificacionAsync(System.Text.Json.JsonElement filtros, CancellationToken cancellationToken)
+    private async Task<(string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion)> ExtraerFiltrosProductosYZonificacionAsync(TipoReporte tipoReporte, System.Text.Json.JsonElement filtros, CancellationToken cancellationToken)
     {
         if (filtros.ValueKind != System.Text.Json.JsonValueKind.Object)
         {
@@ -379,7 +381,7 @@ public class ExportService : IExportService
         AgregarFiltroPerfilesAZonificacion(filtros, seleccionadoTodos, listaFiltrosZonificacion);
 
         // Extraer "vendedores": resolver por IdAffinity en Usuarios si vienen IDs; agregar a la lista para el Excel
-        await AgregarFiltroVendedoresAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+        await AgregarFiltroVendedoresAZonificacionAsync(tipoReporte, filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
 
         // Extraer "grupo de estado" y "transacción": primero Grupo de Estado, después Transacción (orden en cabecera Excel)
         await AgregarFiltroTransaccionAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
@@ -490,11 +492,17 @@ public class ExportService : IExportService
     /// y lo agrega a la lista de filtros para que se muestre en la cabecera del Excel.
     /// </summary>
     private async Task AgregarFiltroVendedoresAZonificacionAsync(
+        TipoReporte tipoReporte,
         System.Text.Json.JsonElement filtros,
         HashSet<string> seleccionadoTodos,
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
         CancellationToken cancellationToken)
     {
+        if (tipoReporte == TipoReporte.Siniestros)
+        {
+            return;
+        }
+
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES))
         {
             listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
@@ -598,20 +606,33 @@ public class ExportService : IExportService
             transaccion = NormalizarValorFiltro(tfn);
         }
 
-        if (transaccion == null && filtros.TryGetProperty(ClavesFiltros.TRANSACCION, out var tel) &&
-            tel.ValueKind != System.Text.Json.JsonValueKind.Null)
+        if (transaccion == null)
         {
-            var rawValor = NormalizarValorFiltro(tel);
-            if (!string.IsNullOrWhiteSpace(rawValor))
+            if (filtros.TryGetProperty(ClavesFiltros.TRANSACCION, out var tel) && tel.ValueKind != System.Text.Json.JsonValueKind.Null)
             {
-                var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
-                transaccion = resolver != null
-                    ? await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, rawValor, null, cancellationToken).ConfigureAwait(false)
-                    : rawValor;
+                var rawValor = NormalizarValorFiltro(tel);
+                if (!string.IsNullOrWhiteSpace(rawValor))
+                {
+                    var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
+                    transaccion = resolver != null
+                        ? await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, rawValor, null, cancellationToken).ConfigureAwait(false)
+                        : rawValor;
+                }
+            }
+            else if (filtros.TryGetProperty(ClavesFiltros.ESTADO_SINIESTRO, out var esel) && esel.ValueKind != System.Text.Json.JsonValueKind.Null)
+            {
+                var rawValor = NormalizarValorFiltro(esel);
+                if (!string.IsNullOrWhiteSpace(rawValor))
+                {
+                    var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
+                    transaccion = resolver != null
+                        ? await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, rawValor, null, cancellationToken).ConfigureAwait(false)
+                        : rawValor;
+                }
             }
         }
 
-        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.TRANSACCION))
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO))
         {
             transaccion = ValorFiltroTodos;
         }
@@ -829,7 +850,7 @@ public class ExportService : IExportService
             ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", ClavesFiltros.VENDEDORES, "tipoReporte", "tipoCancelacion",
             "zonificacion", "zonificaciones", "filtrosDinamicos", ClavesFiltros.FILTROS_NOMBRES,
             "estado",  // No mostrar en Excel al descargar: el usuario no quiere ver el filtro Estado en el reporte exportado
-            ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO, ClavesFiltros.TRANSACCION  // Extraídos y mostrados explícitamente con etiquetas "Grupo de Estado" y "Transacción"
+            ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO, ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO  // Extraídos y mostrados explícitamente con etiquetas "Grupo de Estado" y "Transacción"
         };
 
         foreach (var prop in elemento.EnumerateObject())
