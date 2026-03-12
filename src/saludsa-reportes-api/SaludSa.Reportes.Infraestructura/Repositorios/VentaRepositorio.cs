@@ -299,20 +299,27 @@ public class VentaRepositorio : IVentaRepositorio
     }
 
     /// <summary>
-    /// Filtra por identificación de vendedor; si la lista es null o vacía no aplica filtro.
+    /// Filtra por IDs de vendedor; si la lista es null, vacía o contiene solo valores no numéricos, no aplica filtro.
+    /// Los valores se parsean como short (ID_VENDEDOR) para coincidir con otros reportes.
+    /// Si vendedores está en "todos" (lista vacía o valores no numéricos), se ignora el filtro y se retornan todos los registros.
     /// </summary>
     private static IQueryable<DetalleVenta> AplicarFiltroVendedoresVentas(
         IQueryable<DetalleVenta> query,
         List<string>? vendedores)
     {
+        // Si la lista es null o vacía, no aplicar filtro (equivalente a "todos")
         if (vendedores == null || vendedores.Count == 0)
             return query;
 
-        var itemsValidos = vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-        if (itemsValidos.Count == 0)
+        // Parsear solo valores numéricos válidos como shorts
+        var idsVendedores = ParsearIdsShort(vendedores);
+        
+        // Si después de parsear no hay IDs válidos (ej: solo venían strings como "todos"), no aplicar filtro
+        if (idsVendedores.Count == 0)
             return query;
 
-        return query.Where(dv => dv.IdentificacionVendedor != null && itemsValidos.Contains(dv.IdentificacionVendedor));
+        // Aplicar filtro solo si hay IDs válidos
+        return query.Where(dv => dv.IdVendedor != null && idsVendedores.Contains(dv.IdVendedor.Value));
     }
 
     /// <summary>

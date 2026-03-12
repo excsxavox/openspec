@@ -287,6 +287,75 @@ public class ReporteVentasControladorPruebasUnitarias
             It.IsAny<Dictionary<string, string>>()), Times.Once);
     }
 
+    [Fact]
+    public async Task ConsultarReporteDigitalizacion_ConFiltrosZonificacion_DeberiaPasarFiltrosAlEjecutor()
+    {
+        var mockLogger = new Mock<ILoggerPort>();
+        var casosDeUso = CrearCasosDeUsoConMocks();
+        var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
+        var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
+        var respuestaEsperada = new OkObjectResult(new object());
+        mockEjecutorConsulta.Setup(e => e.EjecutarAsync(
+                It.IsAny<ReporteDigitalizacionConsultaRequest>(),
+                It.IsAny<Func<ReporteDigitalizacionConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteDigitalizacionItemDto>>>>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuestaEsperada);
+
+        var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
+        var exportService = CrearExportServiceMinimo();
+
+        var controlador = CrearControlador(
+            mockLogger.Object,
+            casosDeUso,
+            mockEjecutorExport.Object,
+            mockEjecutorConsulta.Object,
+            mockRegistrador.Object,
+            exportService);
+
+        var request = new ReporteDigitalizacionConsultaRequest(
+            FechaHasta: "31/12/2025",
+            FechaDesde: "01/01/2025",
+            Productos: null,
+            Planes: null,
+            Sponsors: null,
+            Estado: null,
+            IdentificacionTitular: null)
+        {
+            FiltrosDinamicos = new Dictionary<string, JsonElement>
+            {
+                ["region"] = JsonSerializer.SerializeToElement(new List<string> { "144" }),
+                ["zona"] = JsonSerializer.SerializeToElement(new List<string> { "193" }),
+                ["agencia"] = JsonSerializer.SerializeToElement(new List<string> { "657" }),
+                ["asesor"] = JsonSerializer.SerializeToElement(new List<string> { "guid-asesor-id" })
+            }
+        };
+
+        var resultado = await controlador.ConsultarReporteDigitalizacion(request, 1, 25, CancellationToken.None);
+
+        Assert.Same(respuestaEsperada, resultado);
+        mockEjecutorConsulta.Verify(e => e.EjecutarAsync(
+            It.Is<ReporteDigitalizacionConsultaRequest>(req => 
+                req.FiltrosDinamicos != null &&
+                req.FiltrosDinamicos.ContainsKey("region") &&
+                req.FiltrosDinamicos["region"].Deserialize<List<string>>()!.Contains("144") &&
+                req.FiltrosDinamicos.ContainsKey("zona") &&
+                req.FiltrosDinamicos["zona"].Deserialize<List<string>>()!.Contains("193") &&
+                req.FiltrosDinamicos.ContainsKey("agencia") &&
+                req.FiltrosDinamicos["agencia"].Deserialize<List<string>>()!.Contains("657") &&
+                req.FiltrosDinamicos.ContainsKey("asesor") &&
+                req.FiltrosDinamicos["asesor"].Deserialize<List<string>>()!.Contains("guid-asesor-id")),
+            It.IsAny<Func<ReporteDigitalizacionConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteDigitalizacionItemDto>>>>(),
+            It.IsAny<string>(),
+            It.IsAny<string>(),
+            1,
+            25,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     #endregion
 
     #region Reporte de Detalle de Pagos
@@ -674,6 +743,73 @@ public class ReporteVentasControladorPruebasUnitarias
             "Error al exportar reporte de digitalización",
             It.IsAny<Exception>(),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ExportarReporteDigitalizacion_ConFiltrosZonificacion_DeberiaPasarFiltrosAlEjecutor()
+    {
+        var mockLogger = new Mock<ILoggerPort>();
+        var casosDeUso = CrearCasosDeUsoConMocks();
+        var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
+        var respuestaEsperada = new FileContentResult([1, 2, 3], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        mockEjecutorExport.Setup(e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
+                It.IsAny<ExportarReporteRequest>(),
+                TipoReporte.Digitalizacion,
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuestaEsperada);
+
+        var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
+        var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
+        var exportService = CrearExportServiceMinimo();
+
+        var controlador = CrearControlador(
+            mockLogger.Object,
+            casosDeUso,
+            mockEjecutorExport.Object,
+            mockEjecutorConsulta.Object,
+            mockRegistrador.Object,
+            exportService);
+
+        var filtros = new ReporteDigitalizacionExportarRequest(
+            FechaHasta: "31/12/2025",
+            FechaDesde: "01/01/2025",
+            Productos: null,
+            Planes: null,
+            Sponsors: null,
+            Estado: null,
+            IdentificacionTitular: null)
+        {
+            FiltrosDinamicos = new Dictionary<string, JsonElement>
+            {
+                ["region"] = JsonSerializer.SerializeToElement(new List<string> { "144" }),
+                ["zona"] = JsonSerializer.SerializeToElement(new List<string> { "193" }),
+                ["agencia"] = JsonSerializer.SerializeToElement(new List<string> { "657" }),
+                ["asesor"] = JsonSerializer.SerializeToElement(new List<string> { "guid-asesor-id" })
+            }
+        };
+
+        var request = new ExportarReporteRequest(
+            ExportType.Excel,
+            "digitalización",
+            "reporte.xlsx",
+            JsonSerializer.SerializeToElement(filtros));
+
+        var resultado = await controlador.ExportarReporteDigitalizacion(request, CancellationToken.None);
+
+        Assert.Same(respuestaEsperada, resultado);
+        mockEjecutorExport.Verify(e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
+            It.Is<ExportarReporteRequest>(req => 
+                req.Filtros.ValueKind == JsonValueKind.Object &&
+                req.Filtros.GetRawText().Contains("\"region\"") &&
+                req.Filtros.GetRawText().Contains("\"zona\"") &&
+                req.Filtros.GetRawText().Contains("\"agencia\"") &&
+                req.Filtros.GetRawText().Contains("\"asesor\"")),
+            TipoReporte.Digitalizacion,
+            It.IsAny<string>(),
+            It.IsAny<string>(),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     #endregion

@@ -11,31 +11,10 @@ namespace Reportes.Infraestructura.Repositorios;
 
 /// <summary>
 /// Implementación del repositorio de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas con GROUP BY).
+/// Usa Entity Framework (LINQ) sobre la entidad mapeada.
 /// </summary>
 public class LiquidacionDistribucionPrimasRepositorio : ILiquidacionDistribucionPrimasRepositorio
 {
-    private const string SqlBase = @"
-SELECT
-  FECHA_ANIO_MES,
-  ID_PLAN_PRODUCTO,
-  SPONSOR,
-  SUM(MONTO_ASIGNADO) AS MONTO_TOTAL,
-  ID_JSON,
-  DESCRIPCION_JSON
-FROM sl_rp_liquidacion_distribucion_primas
-WHERE FECHA_ANIO_MES = {0}
-GROUP BY FECHA_ANIO_MES, ID_PLAN_PRODUCTO, SPONSOR, ID_JSON, DESCRIPCION_JSON
-ORDER BY MONTO_TOTAL DESC";
-
-    private const string SqlCount = @"
-SELECT COUNT(0) AS [Value]
-FROM (
-  SELECT FECHA_ANIO_MES, ID_PLAN_PRODUCTO, SPONSOR, ID_JSON, DESCRIPCION_JSON
-  FROM sl_rp_liquidacion_distribucion_primas
-  WHERE FECHA_ANIO_MES = {0}
-  GROUP BY FECHA_ANIO_MES, ID_PLAN_PRODUCTO, SPONSOR, ID_JSON, DESCRIPCION_JSON
-) t";
-
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -61,17 +40,35 @@ FROM (
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
             var fechaAnioMes = request.FechaAnioMes ?? string.Empty;
-            var offset = (pagina - 1) * tamanoPagina;
 
-            var sqlPaginado = SqlBase + " OFFSET {1} ROWS FETCH NEXT {2} ROWS ONLY";
-            var resultados = await context.Set<LiquidacionDistribucionPrimasRow>()
-                .FromSqlRaw(sqlPaginado, fechaAnioMes, offset, tamanoPagina)
+            var query = context.LiquidacionDistribucionPrimasBase
                 .AsNoTracking()
-                .ToListAsync(cancellationToken);
+                .Where(r => r.FechaAnioMes == fechaAnioMes)
+                .GroupBy(r => new
+                {
+                    r.FechaAnioMes,
+                    r.IdPlanProducto,
+                    r.Sponsor,
+                    r.IdJson,
+                    r.DescripcionJson
+                })
+                .Select(g => new LiquidacionDistribucionPrimasRow
+                {
+                    FechaAnioMes = g.Key.FechaAnioMes,
+                    IdPlanProducto = g.Key.IdPlanProducto,
+                    Sponsor = g.Key.Sponsor,
+                    MontoTotal = g.Sum(x => x.MontoAsignado),
+                    IdJson = g.Key.IdJson,
+                    DescripcionJson = g.Key.DescripcionJson
+                })
+                .OrderByDescending(r => r.MontoTotal);
 
-            var totalRegistros = await context.Database
-                .SqlQueryRaw<int>(SqlCount, fechaAnioMes)
-                .FirstOrDefaultAsync(cancellationToken);
+            var totalRegistros = await query.CountAsync(cancellationToken);
+
+            var resultados = await query
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
 
             var datos = resultados.Select(MapearAItemDto).ToList();
             return (datos, totalRegistros);
@@ -93,9 +90,27 @@ FROM (
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
             var fechaAnioMes = request.FechaAnioMes ?? string.Empty;
 
-            var resultados = await context.Set<LiquidacionDistribucionPrimasRow>()
-                .FromSqlRaw(SqlBase, fechaAnioMes)
+            var resultados = await context.LiquidacionDistribucionPrimasBase
                 .AsNoTracking()
+                .Where(r => r.FechaAnioMes == fechaAnioMes)
+                .GroupBy(r => new
+                {
+                    r.FechaAnioMes,
+                    r.IdPlanProducto,
+                    r.Sponsor,
+                    r.IdJson,
+                    r.DescripcionJson
+                })
+                .Select(g => new LiquidacionDistribucionPrimasRow
+                {
+                    FechaAnioMes = g.Key.FechaAnioMes,
+                    IdPlanProducto = g.Key.IdPlanProducto,
+                    Sponsor = g.Key.Sponsor,
+                    MontoTotal = g.Sum(x => x.MontoAsignado),
+                    IdJson = g.Key.IdJson,
+                    DescripcionJson = g.Key.DescripcionJson
+                })
+                .OrderByDescending(r => r.MontoTotal)
                 .ToListAsync(cancellationToken);
 
             return resultados.Select(MapearAItemDto).ToList();

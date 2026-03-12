@@ -37,6 +37,18 @@ public class AlertaVentaRepetida
     [Column("GRUPO_PRODUCTO")]
     public string? GrupoProducto { get; set; }
 
+    [Column("ID_PRODUCTO")]
+    public int? IdProducto { get; set; }
+
+    [Column("PRODUCTO")]
+    public string? Producto { get; set; }
+
+    [Column("ID_PLAN_DETALLE")]
+    public int? IdPlanDetalle { get; set; }
+
+    [Column("ID_CLIENTE")]
+    public int? IdCliente { get; set; }
+
     [Column("IDENTIFICACION_TITULAR")]
     public string? IdentificacionTitular { get; set; }
 
@@ -55,11 +67,17 @@ public class AlertaVentaRepetida
     [Column("CUOTAS_COBRADAS")]
     public long? CuotasCobradas { get; set; }
 
+    [Column("ID_VENDEDOR")]
+    public int? IdVendedor { get; set; }
+
     [Column("IDENTIFICACION_VENDEDOR")]
     public string? IdentificacionVendedor { get; set; }
 
     [Column("NOMBRE_VENDEDOR")]
     public string? NombreVendedor { get; set; }
+
+    [Column("ID_SUCURSAL")]
+    public int? IdSucursal { get; set; }
 
     [Column("SUCURSAL")]
     public string? Sucursal { get; set; }
