@@ -1,0 +1,20 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'incentivo-function-ci'
+      trigger:
+        branches:
+          include:
+            - master
+extends:
+  template: ../templates/cd-function.yml
+  parameters:
+    serviceName: 'Incentivo Function'
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    functionAppProd: 'fn-incentivo-nexsa'
+    environmentProd: 'fn-incentivo-nexsa'
+    enableProd: true
