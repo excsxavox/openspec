@@ -237,8 +237,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
 
     /// <summary>
     /// Construye la lista de clientes listado aplicando filtros.
-    /// Si un cliente tiene ambos roles (Titular y Contratante), se generan dos filas: una por cada rol.
-    /// Agrupa por (Identificador, IdSponsor, Rol) para evitar duplicados manteniendo filas separadas por rol.
+    /// Si una misma persona (identificador + sponsor) tiene ambos roles (Titular y Contratante), se muestra una sola fila priorizando el rol Titular.
     /// </summary>
     /// <param name="mapaCiudades">Mapa código/GUID ciudad -> nombre, cargado una vez para evitar N+1 al resolver ubicaciones.</param>
     /// <param name="titularesPorContratante">Titulares asociados por IdCliente contratante (para rellenar TitularesAsociados).</param>
@@ -296,9 +295,14 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         var resultadosDto = await Task.WhenAll(tareasDto);
         var clientesListado = resultadosDto.Where(dto => dto != null).Cast<ClienteListadoDto>().ToList();
 
+        // Misma persona (identificador + sponsor) puede aparecer como Titular y Contratante: una sola fila por persona/sponsor, priorizando Titular.
         return clientesListado
-            .GroupBy(c => (Identificador: c.Identificador?.Trim() ?? string.Empty, IdSponsor: c.IdSponsor?.Trim() ?? string.Empty, Rol: c.Rol ?? string.Empty))
-            .Select(g => g.First())
+            .GroupBy(c => (Identificador: c.Identificador?.Trim() ?? string.Empty, IdSponsor: c.IdSponsor?.Trim() ?? string.Empty))
+            .Select(g =>
+            {
+                var conTitular = g.FirstOrDefault(c => c.Rol == RolTitular);
+                return conTitular ?? g.First();
+            })
             .ToList();
     }
 
