@@ -694,7 +694,7 @@ public class ExportService : IExportService
         }
     }
 
-    private string? ObtenerNombreTransaccionPrecalculado(System.Text.Json.JsonElement filtros)
+    private static string? ObtenerNombreTransaccionPrecalculado(System.Text.Json.JsonElement filtros)
     {
         if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) &&
             fn.ValueKind == System.Text.Json.JsonValueKind.Object &&
