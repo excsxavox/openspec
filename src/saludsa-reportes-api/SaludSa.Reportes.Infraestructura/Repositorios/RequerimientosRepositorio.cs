@@ -57,16 +57,34 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         };
         var query = AplicarFiltrosRequerimientos(context, filtros);
 
-        // Optimización: Usar helper centralizado para COUNT optimizado
-        var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
-
-        var resultados = await query
+        // Materializar y deduplicar antes de paginar para obtener el conteo correcto
+        // La tabla no tiene clave primaria, por lo que pueden existir duplicados
+        var todosLosResultados = await query
             .OrderByDescending(r => r.FechaNotificacionRequerimiento)
-            .Skip((pagina - 1) * tamanoPagina)
-            .Take(tamanoPagina)
             .ToListAsync(cancellationToken);
 
-        var datos = _mapper.Map<List<ReporteRequerimientosItemDto>>(resultados);
+        // Deduplicar registros basándose en campos que identifican únicamente un requerimiento
+        var resultadosDeduplicados = todosLosResultados
+            .DistinctBy(r => new
+            {
+                r.Solicitud,
+                r.IdTipoEvento,
+                r.FechaNotificacionRequerimiento,
+                r.IdSolicitante,
+                r.IdEstado,
+                r.Observacion
+            })
+            .ToList();
+
+        var totalRegistros = resultadosDeduplicados.Count;
+
+        // Aplicar paginación después de deduplicar
+        var resultadosPaginados = resultadosDeduplicados
+            .Skip((pagina - 1) * tamanoPagina)
+            .Take(tamanoPagina)
+            .ToList();
+
+        var datos = _mapper.Map<List<ReporteRequerimientosItemDto>>(resultadosPaginados);
 
         return (datos, totalRegistros);
     }
@@ -97,7 +115,21 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
             .OrderByDescending(r => r.FechaNotificacionRequerimiento)
             .ToListAsync(cancellationToken);
 
-        var datos = _mapper.Map<List<ReporteRequerimientosItemDto>>(resultados);
+        // Deduplicar registros basándose en campos que identifican únicamente un requerimiento
+        // La tabla no tiene clave primaria, por lo que pueden existir duplicados
+        var resultadosDeduplicados = resultados
+            .DistinctBy(r => new
+            {
+                r.Solicitud,
+                r.IdTipoEvento,
+                r.FechaNotificacionRequerimiento,
+                r.IdSolicitante,
+                r.IdEstado,
+                r.Observacion
+            })
+            .ToList();
+
+        var datos = _mapper.Map<List<ReporteRequerimientosItemDto>>(resultadosDeduplicados);
 
         return datos;
     }

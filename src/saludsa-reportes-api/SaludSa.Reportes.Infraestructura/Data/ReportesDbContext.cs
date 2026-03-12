@@ -762,6 +762,24 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.FechaCarga)
                 .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
+
+            // Configuración de campos de vendedor
+            entity.Property(e => e.IdentificacionVendedor)
+                .HasColumnName("IDENTIFICACION_VENDEDOR")
+                .HasColumnType(TipoNvarcharMax);
+
+            entity.Property(e => e.NombreVendedor)
+                .HasColumnName("NOMBRE_VENDEDOR")
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración de campos de documentos digitalizados
+            entity.Property(e => e.DocumentoDigitalizado)
+                .HasColumnName("DOCUMENTO_DIGITALIZADO")
+                .HasColumnType(TipoNvarcharMax);
+
+            entity.Property(e => e.NumeroDocumento)
+                .HasColumnName("NUMERO_DOCUMENTO")
+                .HasColumnType("bigint");
         });
 
         // Configurar la entidad DetalleRequerimiento (Reporte de Requerimientos)
