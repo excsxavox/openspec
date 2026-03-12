@@ -73,6 +73,12 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:UsuariosUrl
         services.AgregarClienteGrpcUsuarios(configuration);
 
+        // Cliente gRPC Perfil (nombre de perfil por usuario para reporte incentivos). Si no está configurado, se usa stub.
+        if (!string.IsNullOrWhiteSpace(configuration["gRPC:PerfilUrl"]))
+            services.AgregarClienteGrpcPerfil(configuration);
+        else
+            services.AddScoped<SaludSa.Compartido.Aplicacion.Abstracciones.IObtenerNombrePerfilPorUsuario, ObtenerNombrePerfilPorUsuarioStub>();
+
         // Cliente gRPC para consumir el microservicio de Blob Storage
         // Usa la configuración compartida: gRPC:BlobStorageUrl
         services.AgregarClienteGrpcBlobStorage(configuration);

@@ -1,3 +1,4 @@
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
@@ -7,24 +8,31 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso que consulta el reporte de incentivos: resuelve filtros, llama al orquestador,
-/// aplica paginación y devuelve la respuesta lista para el controlador.
+/// enriquece con datos de vendedores y lugares (gRPC Usuarios/Perfil), aplica paginación y devuelve la respuesta.
 /// </summary>
 public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCasoDeUso
 {
+    private const string ClaveIdVendedor = "idVendedor";
+    private const string ClaveIdLugaresConcatenados = "idLugaresConcatenados";
+
     private readonly IObtenerResumenIncentivosOrquestadoCasoDeUso _orquestador;
     private readonly IServicioUsuarios _servicioUsuarios;
+    private readonly IObtenerNombrePerfilPorUsuario _obtenerNombrePerfilPorUsuario;
 
     /// <summary>
     /// Constructor del caso de uso de reporte de incentivos.
     /// </summary>
     /// <param name="orquestador">Caso de uso orquestador de incentivos.</param>
-    /// <param name="servicioUsuarios">Servicio para expandir lugares con hijos (gRPC Usuarios).</param>
+    /// <param name="servicioUsuarios">Servicio para expandir lugares con hijos y obtener nombres (gRPC Usuarios).</param>
+    /// <param name="obtenerNombrePerfilPorUsuario">Servicio para obtener nombre del perfil del vendedor (gRPC Perfil o stub si no está configurado).</param>
     public ConsultarReporteIncentivosCasoDeUso(
         IObtenerResumenIncentivosOrquestadoCasoDeUso orquestador,
-        IServicioUsuarios servicioUsuarios)
+        IServicioUsuarios servicioUsuarios,
+        IObtenerNombrePerfilPorUsuario obtenerNombrePerfilPorUsuario)
     {
         _orquestador = orquestador ?? throw new ArgumentNullException(nameof(orquestador));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
+        _obtenerNombrePerfilPorUsuario = obtenerNombrePerfilPorUsuario ?? throw new ArgumentNullException(nameof(obtenerNombrePerfilPorUsuario));
     }
 
     /// <inheritdoc />
@@ -44,10 +52,122 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
             .ConfigureAwait(false);
 
         var datosComoDict = listaCompleta
-            .Select(d => new Dictionary<string, object?>(d))
+            .Select(d => new Dictionary<string, object?>(d, StringComparer.OrdinalIgnoreCase))
             .ToList();
 
+        var idCompania = Guid.TryParse(companiaId, out var g) ? g : (Guid?)null;
+        await EnriquecerConDatosVendedoresYLugaresAsync(datosComoDict, idCompania, cancellationToken)
+            .ConfigureAwait(false);
+
         return AplicarPaginacion(datosComoDict, contexto);
+    }
+
+    /// <summary>
+    /// Extrae todos los idVendedor e idLugar distintos de la lista, llama a gRPC (Usuarios/Perfil) y agrega nombre, identificación, perfil y nombres de lugares a cada ítem.
+    /// </summary>
+    private async Task EnriquecerConDatosVendedoresYLugaresAsync(
+        List<Dictionary<string, object?>> items,
+        Guid? idCompania,
+        CancellationToken cancellationToken)
+    {
+        if (items.Count == 0)
+            return;
+
+        var idsVendedores = ExtraerIdsDistintosDeItems(items, ClaveIdVendedor);
+        var idsLugares = ExtraerIdsLugaresDistintosDeItems(items, ClaveIdLugaresConcatenados);
+
+        var usuariosTask = idsVendedores.Count > 0
+            ? _servicioUsuarios.ObtenerInformacionUsuariosAsync(idsVendedores, idCompania, cancellationToken)
+            : Task.FromResult(new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>());
+        var lugaresTask = idsLugares.Count > 0
+            ? _servicioUsuarios.ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken)
+            : Task.FromResult(new Dictionary<Guid, string>());
+
+        await Task.WhenAll(usuariosTask, lugaresTask).ConfigureAwait(false);
+        var usuariosDict = await usuariosTask.ConfigureAwait(false);
+        var lugaresDict = await lugaresTask.ConfigureAwait(false);
+
+        var perfilesDict = new Dictionary<Guid, string?>();
+        if (idsVendedores.Count > 0)
+        {
+            var tareasPerfil = idsVendedores.Select(async id =>
+            {
+                var nombre = await _obtenerNombrePerfilPorUsuario.ObtenerNombrePerfilAsync(id, cancellationToken).ConfigureAwait(false);
+                return (id, nombre);
+            });
+            var resultadosPerfil = await Task.WhenAll(tareasPerfil).ConfigureAwait(false);
+            foreach (var (id, nombre) in resultadosPerfil)
+                perfilesDict[id] = nombre;
+        }
+
+        foreach (var item in items)
+        {
+            var idVendedor = ObtenerGuidDeItem(item, ClaveIdVendedor);
+            if (idVendedor.HasValue && usuariosDict.TryGetValue(idVendedor.Value, out var usuario))
+            {
+                item["nombreVendedor"] = usuario.NombreCompleto;
+                item["identificacionVendedor"] = usuario.NumeroIdentificacion;
+            }
+            if (idVendedor.HasValue && perfilesDict.TryGetValue(idVendedor.Value, out var nombrePerfil))
+                item["nombrePerfil"] = nombrePerfil;
+
+            var idsLugaresItem = ObtenerIdsLugaresDeItem(item, ClaveIdLugaresConcatenados);
+            if (idsLugaresItem.Count > 0)
+            {
+                var nombres = idsLugaresItem
+                    .Select(id => lugaresDict.TryGetValue(id, out var n) ? n : null)
+                    .Where(n => !string.IsNullOrEmpty(n))
+                    .ToList();
+                item["nombresLugaresConcatenados"] = nombres.Count > 0 ? string.Join(", ", nombres) : null;
+            }
+        }
+    }
+
+    private static HashSet<Guid> ExtraerIdsDistintosDeItems(IEnumerable<Dictionary<string, object?>> items, string clave)
+    {
+        var set = new HashSet<Guid>();
+        foreach (var item in items)
+        {
+            var guid = ObtenerGuidDeItem(item, clave);
+            if (guid.HasValue && guid.Value != Guid.Empty)
+                set.Add(guid.Value);
+        }
+        return set;
+    }
+
+    private static HashSet<Guid> ExtraerIdsLugaresDistintosDeItems(IEnumerable<Dictionary<string, object?>> items, string clave)
+    {
+        var set = new HashSet<Guid>();
+        foreach (var item in items)
+        {
+            var ids = ObtenerIdsLugaresDeItem(item, clave);
+            foreach (var id in ids)
+                if (id != Guid.Empty)
+                    set.Add(id);
+        }
+        return set;
+    }
+
+    private static Guid? ObtenerGuidDeItem(IReadOnlyDictionary<string, object?> item, string clave)
+    {
+        if (!item.TryGetValue(clave, out var valor) || valor == null)
+            return null;
+        if (valor is Guid g)
+            return g;
+        if (valor is string s && Guid.TryParse(s, out var parsed))
+            return parsed;
+        return null;
+    }
+
+    private static List<Guid> ObtenerIdsLugaresDeItem(IReadOnlyDictionary<string, object?> item, string clave)
+    {
+        if (!item.TryGetValue(clave, out var valor) || valor == null || valor is not string s || string.IsNullOrWhiteSpace(s))
+            return new List<Guid>();
+        var list = new List<Guid>();
+        foreach (var parte in s.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            if (Guid.TryParse(parte, out var g))
+                list.Add(g);
+        return list;
     }
 
     /// <summary>

@@ -257,8 +257,7 @@ public class AutorizacionPermisosMiddleware
             "/index.html",
             "/swagger.json",
             "/_framework",
-            "/_vs",
-            "/api/ventas/v1/incentivos/resumen-orquestado"
+            "/_vs"
         };
         return rutasPublicasPorDefecto.Any(ruta => path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase));
     }
