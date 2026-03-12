@@ -83,10 +83,6 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
             _loggerPort.Error("Error gRPC al llamar al Motor de Reglas de incentivos", ex);
             throw new ErrorOperacionException("Error al llamar al motor de reglas de incentivos", ex);
         }
-        catch (ErrorOperacionException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
             _loggerPort.Error("Error inesperado al llamar al motor de reglas de incentivos", ex);
