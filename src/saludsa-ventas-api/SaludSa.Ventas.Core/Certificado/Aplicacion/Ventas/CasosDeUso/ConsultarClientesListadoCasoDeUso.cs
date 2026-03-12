@@ -107,10 +107,17 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 titularesPorContratante,
                 request);
 
+            var listaFinal = clientesListado ?? new List<ClienteListadoDto>();
+            var totalParaPaginado = totalRegistros;
+            if (!request.IdSponsor.HasValue && listaFinal.Count > 0)
+            {
+                totalParaPaginado = listaFinal.Count;
+            }
+
             return new ConsultarClientesListadoResponse
             {
-                Clientes = clientesListado ?? new List<ClienteListadoDto>(),
-                TotalRegistros = totalRegistros,
+                Clientes = listaFinal,
+                TotalRegistros = totalParaPaginado,
                 Pagina = paginaNormalizada,
                 TamanoPagina = tamanoPaginaNormalizado
             };
@@ -295,13 +302,50 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         var resultadosDto = await Task.WhenAll(tareasDto);
         var clientesListado = resultadosDto.Where(dto => dto != null).Cast<ClienteListadoDto>().ToList();
 
-        // Misma persona (identificador + sponsor) puede aparecer como Titular y Contratante: una sola fila por persona/sponsor, priorizando Titular.
+        if (request.IdSponsor.HasValue)
+        {
+            // Con IdSponsor: una fila por (identificador, sponsor), priorizando Titular.
+            return clientesListado
+                .GroupBy(c => (Identificador: c.Identificador?.Trim() ?? string.Empty, IdSponsor: c.IdSponsor?.Trim() ?? string.Empty))
+                .Select(g =>
+                {
+                    var conTitular = g.FirstOrDefault(c => c.Rol == RolTitular);
+                    return conTitular ?? g.First();
+                })
+                .ToList();
+        }
+
+        // Sin IdSponsor (ej. digitalización): una sola fila por persona; clave = identificador normalizado (o Id si no hay identificador).
+        var clavePersona = (ClienteListadoDto c) =>
+        {
+            var id = (c.Identificador ?? string.Empty).Trim();
+            return string.IsNullOrEmpty(id) ? c.Id ?? string.Empty : id;
+        };
         return clientesListado
-            .GroupBy(c => (Identificador: c.Identificador?.Trim() ?? string.Empty, IdSponsor: c.IdSponsor?.Trim() ?? string.Empty))
+            .GroupBy(clavePersona, StringComparer.OrdinalIgnoreCase)
             .Select(g =>
             {
                 var conTitular = g.FirstOrDefault(c => c.Rol == RolTitular);
-                return conTitular ?? g.First();
+                var elegido = conTitular ?? g.First();
+                var nombresSponsors = g
+                    .Select(c => c.NombreSponsor)
+                    .Where(n => !string.IsNullOrWhiteSpace(n))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                return new ClienteListadoDto(
+                    elegido.Id,
+                    elegido.Nombre,
+                    elegido.Identificador,
+                    elegido.TipoIdentificador,
+                    elegido.Ubicacion,
+                    elegido.IdUbicacion,
+                    elegido.Rol,
+                    elegido.Iniciales,
+                    IdSponsor: string.Empty,
+                    NombreSponsor: "Todos",
+                    elegido.Activo,
+                    elegido.TitularesAsociados,
+                    NombresSponsors: nombresSponsors.Count > 0 ? nombresSponsors : null);
             })
             .ToList();
     }
