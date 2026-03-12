@@ -458,9 +458,10 @@ public class ExportService : IExportService
         // Extraer "vendedores": resolver por IdAffinity en Usuarios si vienen IDs; agregar a la lista para el Excel
         await AgregarFiltroVendedoresAZonificacionAsync(tipoReporte, filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
 
-        // Extraer "grupo de estado" y "transacción": resolver IDs por catálogo si vienen como códigos
-        await AgregarFiltroGrupoEstadoAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+        // Extraer "transacción" y "grupo de estado": resolver IDs por catálogo si vienen como códigos
+        // Se insertan usando Insert(0, ...) por lo cual el último en insertarse quedará más arriba en Excel.
         await AgregarFiltroTransaccionAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+        await AgregarFiltroGrupoEstadoAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
 
         // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres (solo si no es "Todos")
         if (!EsTodos(grupoProductos))
