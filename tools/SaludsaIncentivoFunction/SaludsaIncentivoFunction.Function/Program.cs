@@ -110,9 +110,9 @@ var host = new HostBuilder()
         // ============================================
         services.AddSingleton<IIncentivoPort>(sp =>
         {
-            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-            var logger   = sp.GetRequiredService<ILogger<IncentivoAdaptador>>();
-            return new IncentivoAdaptador(keyVault, ventasConnectionSecret, logger);
+            var keyVault   = sp.GetRequiredService<IServicioKeyVault>();
+            var loggerPort = sp.GetRequiredService<ILoggerPort>();
+            return new IncentivoAdaptador(keyVault, ventasConnectionSecret, loggerPort);
         });
 
         // ============================================
@@ -120,9 +120,9 @@ var host = new HostBuilder()
         // ============================================
         services.AddSingleton<IVentasConsultaPort>(sp =>
         {
-            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-            var logger   = sp.GetRequiredService<ILogger<VentasConsultaAdaptador>>();
-            return new VentasConsultaAdaptador(keyVault, ventasConnectionSecret, logger);
+            var keyVault    = sp.GetRequiredService<IServicioKeyVault>();
+            var loggerPort  = sp.GetRequiredService<ILoggerPort>();
+            return new VentasConsultaAdaptador(keyVault, ventasConnectionSecret, loggerPort);
         });
 
         // ============================================

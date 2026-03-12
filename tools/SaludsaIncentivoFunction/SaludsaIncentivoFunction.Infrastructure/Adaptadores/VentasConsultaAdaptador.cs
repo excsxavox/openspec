@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.IncentivoFunction.Domain.Entidades;
 using SaludSa.IncentivoFunction.Domain.Puertos;
@@ -9,73 +9,146 @@ using SaludSa.IncentivoFunction.Infrastructure.Entidades;
 namespace SaludSa.IncentivoFunction.Infrastructure.Adaptadores;
 
 /// <summary>
-/// Adaptador de salida que consulta ventas mediante LINQ sobre EF Core.
-/// Obtiene la cadena de conexión desde Azure Key Vault en cada solicitud (con caché).
+/// Adaptador que consulta ventas con EF: agrupación granular (año, mes, vendedor, plan, grupo, producto) en memoria,
+/// aplica factor por IdPlan desde parametros (Parametro = IdPlan, Valor = multiplicador) y agrupa final por año, mes, vendedor.
 /// </summary>
 public class VentasConsultaAdaptador : IVentasConsultaPort
 {
-    private readonly IServicioKeyVault                _servicioKeyVault;
-    private readonly string                           _nombreSecreto;
-    private readonly ILogger<VentasConsultaAdaptador> _logger;
+    private readonly IServicioKeyVault _servicioKeyVault;
+    private readonly string _nombreSecreto;
+    private readonly ILoggerPort _loggerPort;
 
     public VentasConsultaAdaptador(
-        IServicioKeyVault                servicioKeyVault,
-        string                           nombreSecreto,
-        ILogger<VentasConsultaAdaptador> logger)
+        IServicioKeyVault servicioKeyVault,
+        string nombreSecreto,
+        ILoggerPort loggerPort)
     {
         _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
-        _nombreSecreto    = nombreSecreto    ?? throw new ArgumentNullException(nameof(nombreSecreto));
-        _logger           = logger           ?? throw new ArgumentNullException(nameof(logger));
+        _nombreSecreto = nombreSecreto ?? throw new ArgumentNullException(nameof(nombreSecreto));
+        _loggerPort = loggerPort ?? throw new ArgumentNullException(nameof(loggerPort));
     }
 
     public async Task<IEnumerable<VentaResumenInfo>> ConsultarResumenAsync(
         FiltroVentasResumen filtro,
         CancellationToken   cancellationToken = default)
     {
-        // La cadena de conexión se cachea en IServicioKeyVault (300 s por defecto)
         var cadenaConexion = await _servicioKeyVault.ObtenerSecretoAsync(_nombreSecreto);
-
         var dbOptions = new DbContextOptionsBuilder<VentasConsultaDbContext>()
             .UseSqlServer(cadenaConexion)
             .Options;
 
         await using var context = new VentasConsultaDbContext(dbOptions);
 
-        // ── Construcción de la query LINQ ───────────────────────────────────────
-        // EF Core traduce .Year / .Month a YEAR() / MONTH() en SQL Server
-        // y GROUP BY a GROUP BY, con COUNT(1) para g.Count()
-        IQueryable<VentaLectura> query = context.Ventas
-            .AsNoTracking()
+        // Consulta EF: solo columnas necesarias; agrupación granular y STRING_AGG equivalente en memoria
+        var query = context.Ventas.AsNoTracking()
             .Where(v => v.IdCompania == filtro.IdCompania
-                     && v.Activo
-                     && v.FechaVenta >= filtro.FechaInicio
-                     && v.FechaVenta <  filtro.FechaFin);
-
-        if (filtro.IdVendedor.HasValue)
-            query = query.Where(v => v.IdVendedor == filtro.IdVendedor.Value);
-
-        var resultado = await query
-            .GroupBy(v => new
+                && v.Activo
+                && v.FechaVenta.HasValue
+                && v.FechaVenta.Value >= filtro.FechaInicio
+                && v.FechaVenta.Value < filtro.FechaFin
+                && (!filtro.IdVendedor.HasValue || v.IdVendedor == filtro.IdVendedor.Value))
+            .Select(v => new
             {
-                Anio       = v.FechaVenta!.Value.Year,
-                Mes        = v.FechaVenta.Value.Month,
-                v.IdVendedor
+                Anio = v.FechaVenta!.Value.Year,
+                Mes = v.FechaVenta!.Value.Month,
+                v.IdVendedor,
+                v.IdPlan,
+                v.IdGrupoProducto,
+                v.IdProducto,
+                v.IdLugar
+            });
+
+        var datos = await query.ToListAsync(cancellationToken);
+
+        // Primera agrupación en memoria: por Anio, Mes, IdVendedor, IdPlan, IdGrupoProducto, IdProducto
+        var granular = datos
+            .GroupBy(x => new { x.Anio, x.Mes, x.IdVendedor, x.IdPlan, x.IdGrupoProducto, x.IdProducto })
+            .Select(g => new VentaResumenGranularRow
+            {
+                Anio = g.Key.Anio,
+                Mes = g.Key.Mes,
+                IdVendedor = g.Key.IdVendedor,
+                IdPlan = g.Key.IdPlan,
+                IdGrupoProducto = g.Key.IdGrupoProducto,
+                IdProducto = g.Key.IdProducto,
+                Ventas = g.Count(),
+                IdLugaresAgg = string.Join(",", g.Select(r => r.IdLugar).Distinct())
             })
+            .ToList();
+
+        // Factor por IdPlan: parametros con Parametro = IdPlan (string), Valor = multiplicador
+        var factorPorIdPlan = ConstruirFactorPorIdPlan(filtro.Parametros);
+
+        // Segunda agrupación: por Anio, Mes, IdVendedor → TotalVentas = SUM(Ventas * factor), IdLugaresConcatenados
+        var resultado = AgruparPorVendedorMesAnio(granular, factorPorIdPlan);
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Construye diccionario IdPlan (string) -> factor. Parametro = IdPlan, Valor = multiplicador.
+    /// </summary>
+    private static IReadOnlyDictionary<string, int> ConstruirFactorPorIdPlan(IReadOnlyList<ParametroIncentivoFiltro> parametros)
+    {
+        var dict = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (parametros == null) return dict;
+        foreach (var p in parametros)
+        {
+            if (string.IsNullOrWhiteSpace(p.Parametro) || string.IsNullOrWhiteSpace(p.Valor)) continue;
+            if (int.TryParse(p.Valor.Trim(), out var factor) && factor > 0)
+                dict[p.Parametro.Trim()] = factor;
+        }
+        return dict;
+    }
+
+    private static List<VentaResumenInfo> AgruparPorVendedorMesAnio(
+        List<VentaResumenGranularRow> granular,
+        IReadOnlyDictionary<string, int> factorPorIdPlan)
+    {
+        var grupos = granular
+            .Select(r =>
+            {
+                var factor = factorPorIdPlan.TryGetValue(r.IdPlan.ToString(), out var n) ? n : 1;
+                return new
+                {
+                    r.Anio,
+                    r.Mes,
+                    r.IdVendedor,
+                    VentasPonderadas = r.Ventas * factor,
+                    r.IdLugaresAgg
+                };
+            })
+            .GroupBy(x => new { x.Anio, x.Mes, x.IdVendedor })
             .Select(g => new VentaResumenInfo
             {
-                Anio        = g.Key.Anio,
-                Mes         = g.Key.Mes,
-                IdVendedor  = g.Key.IdVendedor,
-                TotalVentas = g.Count()
+                Anio = g.Key.Anio,
+                Mes = g.Key.Mes,
+                IdVendedor = g.Key.IdVendedor,
+                TotalVentas = g.Sum(x => x.VentasPonderadas),
+                IdLugaresConcatenados = UnirIdLugares(g.Select(x => x.IdLugaresAgg).Where(s => !string.IsNullOrEmpty(s)))
             })
             .OrderBy(r => r.Anio)
             .ThenBy(r => r.Mes)
-            .ToListAsync(cancellationToken);
+            .ToList();
 
-        _logger.LogInformation(
-            "Resumen ventas: {Total} grupos obtenidos para IdCompania={IdCompania}",
-            resultado.Count, filtro.IdCompania);
+        return grupos;
+    }
 
-        return resultado;
+    /// <summary>
+    /// Concatena y unifica IdLugares de varios segmentos (separados por coma).
+    /// </summary>
+    private static string? UnirIdLugares(IEnumerable<string?> segmentos)
+    {
+        var list = new List<string>();
+        foreach (var s in segmentos)
+        {
+            if (string.IsNullOrWhiteSpace(s)) continue;
+            foreach (var id in s!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!string.IsNullOrEmpty(id)) list.Add(id);
+            }
+        }
+        if (list.Count == 0) return null;
+        return string.Join(",", list.Distinct(StringComparer.OrdinalIgnoreCase));
     }
 }
