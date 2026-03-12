@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludsaIncentivoFunction.In
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludsaIncentivoFunction.Application.PruebasUnitarias", "..\..\tests\saludsa-incentivo-function\SaludsaIncentivoFunction.Application.PruebasUnitarias\SaludsaIncentivoFunction.Application.PruebasUnitarias.csproj", "{E5F6A7B8-C9D0-1234-EF01-234567890105}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludsaIncentivoFunction.Function.PruebasUnitarias", "..\..\tests\saludsa-incentivo-function\SaludsaIncentivoFunction.Function.PruebasUnitarias\SaludsaIncentivoFunction.Function.PruebasUnitarias.csproj", "{F6A7B8C9-D0E1-2345-F012-345678901206}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -39,5 +41,9 @@ Global
 		{E5F6A7B8-C9D0-1234-EF01-234567890105}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E5F6A7B8-C9D0-1234-EF01-234567890105}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E5F6A7B8-C9D0-1234-EF01-234567890105}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F6A7B8C9-D0E1-2345-F012-345678901206}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F6A7B8C9-D0E1-2345-F012-345678901206}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F6A7B8C9-D0E1-2345-F012-345678901206}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F6A7B8C9-D0E1-2345-F012-345678901206}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
