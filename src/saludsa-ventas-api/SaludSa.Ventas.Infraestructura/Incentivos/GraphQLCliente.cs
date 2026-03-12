@@ -30,7 +30,7 @@ public class GraphQLCliente : IGraphQLCliente
         var opts = opciones?.Value ?? throw new ArgumentNullException(nameof(opciones));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-        var baseUrl = ResolverBaseUrl(opts, configuration, servicioKeyVault);
+        var baseUrl = ResumenIncentivosClienteCompartido.ResolverBaseUrl(opts, configuration, servicioKeyVault);
         if (!string.IsNullOrWhiteSpace(baseUrl))
         {
             var url = baseUrl.TrimEnd('/');
@@ -64,7 +64,7 @@ public class GraphQLCliente : IGraphQLCliente
         };
 
         using var contenido = new StringContent(
-            JsonSerializer.Serialize(payload, OpcionesJson),
+            JsonSerializer.Serialize(payload, ResumenIncentivosClienteCompartido.OpcionesJson),
             Encoding.UTF8,
             "application/json");
 
@@ -76,38 +76,6 @@ public class GraphQLCliente : IGraphQLCliente
 
         respuesta.EnsureSuccessStatusCode();
         return await respuesta.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    private static string ResolverBaseUrl(
-        ResumenIncentivosFunctionOpciones opts,
-        IConfiguration configuration,
-        IServicioKeyVault servicioKeyVault)
-    {
-        if (!string.IsNullOrWhiteSpace(opts.BaseUrl))
-        {
-            return opts.BaseUrl;
-        }
-
-        var urlDesdeConfig = configuration[ResumenIncentivosFunctionOpciones.FunctionsBaseUrlConfigKey]?.Trim();
-        if (!string.IsNullOrWhiteSpace(urlDesdeConfig) && Uri.TryCreate(urlDesdeConfig, UriKind.Absolute, out var uriConfig) && uriConfig.Scheme.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-        {
-            return urlDesdeConfig;
-        }
-
-        var nombreSecreto = configuration[ResumenIncentivosFunctionOpciones.KeyVaultBaseUrlSecretConfigKey];
-        if (!string.IsNullOrWhiteSpace(nombreSecreto))
-        {
-            var urlDesdeKeyVault = servicioKeyVault.ObtenerSecretoONuloAsync(nombreSecreto)
-                .GetAwaiter()
-                .GetResult();
-            if (!string.IsNullOrWhiteSpace(urlDesdeKeyVault))
-            {
-                return urlDesdeKeyVault;
-            }
-        }
-
-        throw new InvalidOperationException(
-            "No está configurada la URL base de la Function de resumen de incentivos. Configure Incentivos:ResumenFunction:BaseUrl, Functions:ResumenIncentivosFunctionBaseUrl o KeyVault:ResumenIncentivosFunctionBaseUrlSecret.");
     }
 
     /// <summary>
@@ -132,10 +100,4 @@ public class GraphQLCliente : IGraphQLCliente
             return false;
         }
     }
-
-    private static readonly JsonSerializerOptions OpcionesJson = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true
-    };
 }

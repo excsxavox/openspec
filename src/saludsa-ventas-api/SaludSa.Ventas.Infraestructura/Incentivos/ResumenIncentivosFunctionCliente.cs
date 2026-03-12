@@ -23,6 +23,10 @@ public partial class ResumenIncentivosFunctionCliente : IResumenIncentivosFuncti
     [GeneratedRegex(@"\{\s*(\w+)\s*\(")]
     private static partial Regex NombreCampoDeQueryRegex();
 
+    private const string MensajeErrorLlamarApi = "Error al llamar a la API de resumen de incentivos";
+    private const string MensajeTimeoutApi = "Timeout al llamar a la API de resumen de incentivos";
+    private const string MensajeErrorInesperadoResumen = "Error inesperado al obtener resumen de incentivos";
+
     private readonly HttpClient _httpClient;
     private readonly IGraphQLCliente _graphQLCliente;
     private readonly IConstruirVariablesGraphQL _construirVariables;
@@ -46,7 +50,7 @@ public partial class ResumenIncentivosFunctionCliente : IResumenIncentivosFuncti
         _loggerPort = loggerPort ?? throw new ArgumentNullException(nameof(loggerPort));
 
         var opts = opciones?.Value ?? throw new ArgumentNullException(nameof(opciones));
-        var baseUrl = ResolverBaseUrl(opts, configuration, servicioKeyVault);
+        var baseUrl = ResumenIncentivosClienteCompartido.ResolverBaseUrl(opts, configuration, servicioKeyVault);
 
         if (!string.IsNullOrWhiteSpace(baseUrl))
         {
@@ -63,52 +67,6 @@ public partial class ResumenIncentivosFunctionCliente : IResumenIncentivosFuncti
             _httpClient.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
         }
     }
-
-    private static string ResolverBaseUrl(
-        ResumenIncentivosFunctionOpciones opts,
-        IConfiguration configuration,
-        IServicioKeyVault servicioKeyVault)
-    {
-        if (!string.IsNullOrWhiteSpace(opts.BaseUrl))
-        {
-            return opts.BaseUrl;
-        }
-
-        // Config normal (ej. Functions:ResumenIncentivosFunctionBaseUrl en appsettings.Development.json)
-        var urlDesdeConfig = configuration[ResumenIncentivosFunctionOpciones.FunctionsBaseUrlConfigKey]?.Trim();
-        if (!string.IsNullOrWhiteSpace(urlDesdeConfig) && Uri.TryCreate(urlDesdeConfig, UriKind.Absolute, out var uriConfig) && uriConfig.Scheme.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-        {
-            return urlDesdeConfig;
-        }
-
-        // Key Vault: nombre del secreto (ej. fn-incentivo-nexsa-dev); el valor del secreto debe ser la URL base completa.
-        var nombreSecreto = configuration[ResumenIncentivosFunctionOpciones.KeyVaultBaseUrlSecretConfigKey];
-        if (!string.IsNullOrWhiteSpace(nombreSecreto))
-        {
-            var urlDesdeKeyVault = servicioKeyVault.ObtenerSecretoONuloAsync(nombreSecreto.Trim())
-                .GetAwaiter()
-                .GetResult();
-            var url = urlDesdeKeyVault?.Trim();
-            if (!string.IsNullOrWhiteSpace(url))
-            {
-                if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !uri.Scheme.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidOperationException(
-                        $"El secreto de Key Vault '{nombreSecreto.Trim()}' debe contener una URL absoluta. Valor actual no es una URI válida.");
-                }
-                return url;
-            }
-        }
-
-        throw new InvalidOperationException(
-            "No está configurada la URL base de la Function de resumen de incentivos. Configure Incentivos:ResumenFunction:BaseUrl, Functions:ResumenIncentivosFunctionBaseUrl o KeyVault:ResumenIncentivosFunctionBaseUrlSecret.");
-    }
-
-    private static readonly JsonSerializerOptions OpcionesJson = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true
-    };
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ObtenerResumenAsync(
@@ -172,33 +130,19 @@ public partial class ResumenIncentivosFunctionCliente : IResumenIncentivosFuncti
                 return new List<IReadOnlyDictionary<string, object?>>();
             }
 
-            var lista = new List<IReadOnlyDictionary<string, object?>>();
-            foreach (var elemento in resultadoElement.EnumerateArray())
-            {
-                var dict = new Dictionary<string, object?>();
-                foreach (var prop in elemento.EnumerateObject())
-                {
-                    dict[prop.Name] = ConvertirJsonElementAObjeto(prop.Value);
-                }
-                lista.Add(dict);
-            }
-
-            return lista;
+            return ConvertirArrayJsonAListaDeDiccionarios(resultadoElement);
         }
         catch (HttpRequestException ex)
         {
-            _loggerPort.Error("Error de HTTP al llamar al endpoint GraphQL de resumen de incentivos", ex);
-            throw new ErrorOperacionException("Error al llamar a la API de resumen de incentivos", ex);
+            throw LoguearYCrearErrorResumen("Error de HTTP al llamar al endpoint GraphQL de resumen de incentivos", MensajeErrorLlamarApi, ex);
         }
         catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
         {
-            _loggerPort.Error("Timeout al llamar al endpoint GraphQL de resumen de incentivos", ex);
-            throw new ErrorOperacionException("Timeout al llamar a la API de resumen de incentivos", ex);
+            throw LoguearYCrearErrorResumen("Timeout al llamar al endpoint GraphQL de resumen de incentivos", MensajeTimeoutApi, ex);
         }
         catch (Exception ex) when (ex is not ErrorOperacionException)
         {
-            _loggerPort.Error("Error inesperado al llamar al endpoint GraphQL de resumen de incentivos", ex);
-            throw new ErrorOperacionException("Error inesperado al obtener resumen de incentivos", ex);
+            throw LoguearYCrearErrorResumen("Error inesperado al llamar al endpoint GraphQL de resumen de incentivos", MensajeErrorInesperadoResumen, ex);
         }
     }
 
@@ -211,7 +155,7 @@ public partial class ResumenIncentivosFunctionCliente : IResumenIncentivosFuncti
         {
             var rutaNormalizada = ruta.TrimStart('/');
             using var contenido = new StringContent(
-                JsonSerializer.Serialize(contexto, OpcionesJson),
+                JsonSerializer.Serialize(contexto, ResumenIncentivosClienteCompartido.OpcionesJson),
                 Encoding.UTF8,
                 "application/json");
 
@@ -228,33 +172,19 @@ public partial class ResumenIncentivosFunctionCliente : IResumenIncentivosFuncti
                 return new List<IReadOnlyDictionary<string, object?>>();
             }
 
-            var lista = new List<IReadOnlyDictionary<string, object?>>();
-            foreach (var elemento in doc.RootElement.EnumerateArray())
-            {
-                var dict = new Dictionary<string, object?>();
-                foreach (var prop in elemento.EnumerateObject())
-                {
-                    dict[prop.Name] = ConvertirJsonElementAObjeto(prop.Value);
-                }
-                lista.Add(dict);
-            }
-
-            return lista;
+            return ConvertirArrayJsonAListaDeDiccionarios(doc.RootElement);
         }
         catch (HttpRequestException ex)
         {
-            _loggerPort.Error("Error de HTTP al llamar a la Function de resumen de incentivos", ex);
-            throw new ErrorOperacionException("Error al llamar a la API de resumen de incentivos", ex);
+            throw LoguearYCrearErrorResumen("Error de HTTP al llamar a la Function de resumen de incentivos", MensajeErrorLlamarApi, ex);
         }
         catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
         {
-            _loggerPort.Error("Timeout al llamar a la Function de resumen de incentivos", ex);
-            throw new ErrorOperacionException("Timeout al llamar a la API de resumen de incentivos", ex);
+            throw LoguearYCrearErrorResumen("Timeout al llamar a la Function de resumen de incentivos", MensajeTimeoutApi, ex);
         }
         catch (Exception ex) when (ex is not ErrorOperacionException)
         {
-            _loggerPort.Error("Error inesperado al llamar a la Function de resumen de incentivos", ex);
-            throw new ErrorOperacionException("Error inesperado al obtener resumen de incentivos", ex);
+            throw LoguearYCrearErrorResumen("Error inesperado al llamar a la Function de resumen de incentivos", MensajeErrorInesperadoResumen, ex);
         }
     }
 
@@ -278,6 +208,35 @@ public partial class ResumenIncentivosFunctionCliente : IResumenIncentivosFuncti
         // Tras el primer '{' de la operación, el siguiente identificador es el nombre del campo (ej. ventasResumen).
         var match = NombreCampoDeQueryRegex().Match(queryGraphQL);
         return match.Success ? match.Groups[1].Value : string.Empty;
+    }
+
+    /// <summary>
+    /// Convierte un <see cref="JsonElement"/> de tipo array en una lista de diccionarios nombre-valor.
+    /// </summary>
+    private static IReadOnlyList<IReadOnlyDictionary<string, object?>> ConvertirArrayJsonAListaDeDiccionarios(JsonElement arrayElement)
+    {
+        var lista = new List<IReadOnlyDictionary<string, object?>>();
+        foreach (var elemento in arrayElement.EnumerateArray())
+        {
+            var dict = new Dictionary<string, object?>();
+            foreach (var prop in elemento.EnumerateObject())
+            {
+                dict[prop.Name] = ConvertirJsonElementAObjeto(prop.Value);
+            }
+
+            lista.Add(dict);
+        }
+
+        return lista;
+    }
+
+    /// <summary>
+    /// Registra el error y devuelve una <see cref="ErrorOperacionException"/> para que el llamador la lance.
+    /// </summary>
+    private ErrorOperacionException LoguearYCrearErrorResumen(string mensajeLog, string mensajeExcepcion, Exception ex)
+    {
+        _loggerPort.Error(mensajeLog, ex);
+        return new ErrorOperacionException(mensajeExcepcion, ex);
     }
 
     private static object? ConvertirJsonElementAObjeto(JsonElement element)
