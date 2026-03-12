@@ -48,6 +48,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     private const string FuenteCalibri = "Calibri";
     private const string FormatoFecha = "dd/MM/yyyy";
     private const string FormatoDecimal = "#,##0.00";
+    private const string ValorFiltroTodos = "Todos";
     /// <summary>Ancho mínimo de la columna C (valores de filtros) para que se vea lo que quepa; el resto visible al hacer clic.</summary>
     private const double AnchoMinimoColumnaValoresFiltros = 45;
     /// <summary>Ancho fijo del logo en píxeles (5 cm ≈ 190 px a 96 DPI). La altura se ajusta automáticamente para mantener proporción.</summary>
@@ -931,7 +932,7 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         // Verificar si grupoProductos es "Todos" para aplicar jerarquía
         bool esGrupoProductosTodos = !string.IsNullOrWhiteSpace(_filtroGrupoProductos) &&
-                                     _filtroGrupoProductos.Equals("Todos", StringComparison.OrdinalIgnoreCase);
+                                     _filtroGrupoProductos.Equals(ValorFiltroTodos, StringComparison.OrdinalIgnoreCase);
 
         // UNA SOLA COLUMNA: Solo agregar filtros que vengan en la solicitud (valor no null)
         if (_filtroGrupoProductos != null)
@@ -942,7 +943,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         if (!esGrupoProductosTodos)
         {
             bool esProductosTodos = !string.IsNullOrWhiteSpace(_filtroProductos) &&
-                                    _filtroProductos.Equals("Todos", StringComparison.OrdinalIgnoreCase);
+                                    _filtroProductos.Equals(ValorFiltroTodos, StringComparison.OrdinalIgnoreCase);
                                     
             if (_filtroProductos != null && !esProductosTodos)
             {
@@ -950,7 +951,7 @@ public class ExcelReporteBuilder : IReporteBuilder
             }
 
             bool esPlanTodos = !string.IsNullOrWhiteSpace(_filtroPlan) &&
-                               _filtroPlan.Equals("Todos", StringComparison.OrdinalIgnoreCase);
+                               _filtroPlan.Equals(ValorFiltroTodos, StringComparison.OrdinalIgnoreCase);
 
             if (_filtroPlan != null && !esPlanTodos)
             {

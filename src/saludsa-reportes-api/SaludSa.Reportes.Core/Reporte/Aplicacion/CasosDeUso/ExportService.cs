@@ -676,39 +676,11 @@ public class ExportService : IExportService
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
         CancellationToken cancellationToken)
     {
-        string? transaccion = null;
-        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) &&
-            fn.ValueKind == System.Text.Json.JsonValueKind.Object &&
-            fn.TryGetProperty(ClavesFiltros.TRANSACCION, out var tfn) &&
-            tfn.ValueKind != System.Text.Json.JsonValueKind.Null)
-        {
-            transaccion = NormalizarValorFiltro(tfn);
-        }
+        string? transaccion = ObtenerNombreTransaccionPrecalculado(filtros);
 
         if (transaccion == null)
         {
-            if (filtros.TryGetProperty(ClavesFiltros.TRANSACCION, out var tel) && tel.ValueKind != System.Text.Json.JsonValueKind.Null)
-            {
-                var rawValor = NormalizarValorFiltro(tel);
-                if (!string.IsNullOrWhiteSpace(rawValor))
-                {
-                    var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
-                    transaccion = resolver != null
-                        ? await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, rawValor, null, cancellationToken).ConfigureAwait(false)
-                        : rawValor;
-                }
-            }
-            else if (filtros.TryGetProperty(ClavesFiltros.ESTADO_SINIESTRO, out var esel) && esel.ValueKind != System.Text.Json.JsonValueKind.Null)
-            {
-                var rawValor = NormalizarValorFiltro(esel);
-                if (!string.IsNullOrWhiteSpace(rawValor))
-                {
-                    var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
-                    transaccion = resolver != null
-                        ? await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, rawValor, null, cancellationToken).ConfigureAwait(false)
-                        : rawValor;
-                }
-            }
+            transaccion = await ResolverTransaccionDesdeCatalogosAsync(filtros, cancellationToken);
         }
 
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO))
@@ -720,6 +692,35 @@ public class ExportService : IExportService
         {
             listaFiltrosZonificacion.Insert(0, ("Transacción", transaccion));
         }
+    }
+
+    private string? ObtenerNombreTransaccionPrecalculado(System.Text.Json.JsonElement filtros)
+    {
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) &&
+            fn.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            fn.TryGetProperty(ClavesFiltros.TRANSACCION, out var tfn) &&
+            tfn.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            return NormalizarValorFiltro(tfn);
+        }
+        return null;
+    }
+
+    private async Task<string?> ResolverTransaccionDesdeCatalogosAsync(
+        System.Text.Json.JsonElement filtros,
+        CancellationToken cancellationToken)
+    {
+        var rawValor = BuscarYNormalizarValor(filtros, new[] { ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO });
+        
+        if (string.IsNullOrWhiteSpace(rawValor))
+        {
+            return null;
+        }
+
+        var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
+        return resolver != null
+            ? await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, rawValor, null, cancellationToken).ConfigureAwait(false)
+            : rawValor;
     }
 
     /// <summary>
