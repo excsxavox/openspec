@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.IncentivoFunction.Application.Puertos;
 using SaludSa.IncentivoFunction.Domain.Entidades;
 using SaludSa.IncentivoFunction.Domain.Puertos;
@@ -11,25 +10,24 @@ namespace SaludSa.IncentivoFunction.Application.UseCases;
 public class ConsultarIncentivosUseCase : IConsultarIncentivosUseCase
 {
     private readonly IIncentivoPort _incentivoPort;
-    private readonly ILogger<ConsultarIncentivosUseCase> _logger;
 
-    public ConsultarIncentivosUseCase(
-        IIncentivoPort incentivoPort,
-        ILogger<ConsultarIncentivosUseCase> logger)
+    /// <summary>
+    /// Inicializa el caso de uso.
+    /// </summary>
+    public ConsultarIncentivosUseCase(IIncentivoPort incentivoPort)
     {
         _incentivoPort = incentivoPort ?? throw new ArgumentNullException(nameof(incentivoPort));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
+    /// <inheritdoc />
     public async Task<IEnumerable<IncentivoInfo>> EjecutarAsync(int idCompania, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Consultando incentivos activos para IdCompania={IdCompania}", idCompania);
         return await _incentivoPort.ObtenerIncentivosActivosAsync(idCompania, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<IncentivoInfo?> ObtenerPorIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Consultando incentivo Id={Id}", id);
         return await _incentivoPort.ObtenerPorIdAsync(id, cancellationToken);
     }
 }

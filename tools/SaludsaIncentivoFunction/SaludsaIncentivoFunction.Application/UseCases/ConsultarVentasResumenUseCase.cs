@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.IncentivoFunction.Application.Puertos;
 using SaludSa.IncentivoFunction.Domain.Entidades;
 using SaludSa.IncentivoFunction.Domain.Puertos;
@@ -10,26 +9,21 @@ namespace SaludSa.IncentivoFunction.Application.UseCases;
 /// </summary>
 public class ConsultarVentasResumenUseCase : IConsultarVentasResumenUseCase
 {
-    private readonly IVentasConsultaPort                  _port;
-    private readonly ILogger<ConsultarVentasResumenUseCase> _logger;
+    private readonly IVentasConsultaPort _port;
 
-    public ConsultarVentasResumenUseCase(
-        IVentasConsultaPort                  port,
-        ILogger<ConsultarVentasResumenUseCase> logger)
+    /// <summary>
+    /// Inicializa el caso de uso.
+    /// </summary>
+    public ConsultarVentasResumenUseCase(IVentasConsultaPort port)
     {
-        _port   = port   ?? throw new ArgumentNullException(nameof(port));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _port = port ?? throw new ArgumentNullException(nameof(port));
     }
 
+    /// <inheritdoc />
     public async Task<IEnumerable<VentaResumenInfo>> EjecutarAsync(
         FiltroVentasResumen filtro,
         CancellationToken   cancellationToken = default)
     {
-        _logger.LogInformation(
-            "Consultando resumen ventas IdCompania={IdCompania} Período={Inicio:yyyy-MM-dd}/{Fin:yyyy-MM-dd} IdsVendedores={Count} IdsLugares={LugaresCount}",
-            filtro.IdCompania, filtro.FechaInicio, filtro.FechaFin,
-            filtro.IdsVendedores?.Count ?? 0, filtro.IdsLugares?.Count ?? 0);
-
         return await _port.ConsultarResumenAsync(filtro, cancellationToken);
     }
 }

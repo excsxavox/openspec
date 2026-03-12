@@ -5,7 +5,7 @@ using HotChocolate;
 using HotChocolate.Execution;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.IncentivoFunction.Function;
 
@@ -16,14 +16,17 @@ namespace SaludSa.IncentivoFunction.Function;
 public class FnGraphQL
 {
     private readonly IRequestExecutorResolver _executorResolver;
-    private readonly ILogger<FnGraphQL>       _logger;
+    private readonly ILoggerPort _logger;
 
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
 
-    public FnGraphQL(IRequestExecutorResolver executorResolver, ILogger<FnGraphQL> logger)
+    /// <summary>
+    /// Inicializa el adaptador GraphQL.
+    /// </summary>
+    public FnGraphQL(IRequestExecutorResolver executorResolver, ILoggerPort logger)
     {
         _executorResolver = executorResolver ?? throw new ArgumentNullException(nameof(executorResolver));
-        _logger           = logger           ?? throw new ArgumentNullException(nameof(logger));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -98,7 +101,7 @@ public class FnGraphQL
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error procesando solicitud GraphQL");
+            _logger.Error("Error procesando solicitud GraphQL", ex);
             var error = request.CreateResponse(HttpStatusCode.InternalServerError);
             await error.WriteStringAsync("Error interno al procesar la solicitud GraphQL.");
             return error;

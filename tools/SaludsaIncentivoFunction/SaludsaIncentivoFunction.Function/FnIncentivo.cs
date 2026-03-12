@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.IncentivoFunction.Application.Puertos;
 
 namespace SaludSa.IncentivoFunction.Function;
@@ -13,7 +13,7 @@ namespace SaludSa.IncentivoFunction.Function;
 /// </summary>
 public class FnIncentivo
 {
-    private readonly ILogger<FnIncentivo> _logger;
+    private readonly ILoggerPort _logger;
     private readonly IConsultarIncentivosUseCase _consultarUseCase;
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
@@ -21,11 +21,12 @@ public class FnIncentivo
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    public FnIncentivo(
-        ILogger<FnIncentivo> logger,
-        IConsultarIncentivosUseCase consultarUseCase)
+    /// <summary>
+    /// Inicializa el adaptador HTTP de incentivos.
+    /// </summary>
+    public FnIncentivo(ILoggerPort logger, IConsultarIncentivosUseCase consultarUseCase)
     {
-        _logger           = logger ?? throw new ArgumentNullException(nameof(logger));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _consultarUseCase = consultarUseCase ?? throw new ArgumentNullException(nameof(consultarUseCase));
     }
 
@@ -58,7 +59,7 @@ public class FnIncentivo
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener incentivos");
+            _logger.Error("Error al obtener incentivos", ex);
             var error = request.CreateResponse(HttpStatusCode.InternalServerError);
             await error.WriteStringAsync("Error interno al procesar la solicitud.");
             return error;
@@ -100,7 +101,7 @@ public class FnIncentivo
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener incentivo Id={Id}", id);
+            _logger.Error("Error al obtener incentivo Id=" + id, ex);
             var error = request.CreateResponse(HttpStatusCode.InternalServerError);
             await error.WriteStringAsync("Error interno al procesar la solicitud.");
             return error;
