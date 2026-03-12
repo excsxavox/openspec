@@ -114,7 +114,11 @@ public class ObtenerWelcomeCampaignCustomerSupportCasoDeUso : IObtenerWelcomeCam
                 return new List<WelcomeCampaignCustomerSupportDto>();
             }
 
-            return respuestaWrapper.Data ?? new List<WelcomeCampaignCustomerSupportDto>();
+            var lista = respuestaWrapper.Data ?? respuestaWrapper.Registros ?? new List<WelcomeCampaignCustomerSupportDto>();
+            var preview = contenidoString.Length > 300 ? contenidoString[..300] + "..." : contenidoString;
+            var primerType = lista.Count > 0 ? (lista[0].Type ?? "(null)") : "N/A";
+            Console.WriteLine($"[WelcomeCampaign] Antes de rellenar: lista.Count={lista.Count}, primer Type='{primerType}', contenidoJson (primeros 300 chars)={preview}");
+            return RellenarTypeYEmailDesdeJsonSiFaltan(contenidoString, lista);
         }
         catch (JsonException ex)
         {
@@ -128,5 +132,133 @@ public class ObtenerWelcomeCampaignCustomerSupportCasoDeUso : IObtenerWelcomeCam
                 "Error inesperado al consultar welcomeCampaign desde CustomerSupport.",
                 ex);
         }
+    }
+
+    /// <summary>
+    /// Si algún registro tiene Type o Email vacíos, intenta rellenarlos leyendo del JSON crudo de la API
+    /// (por si la deserialización no mapea correctamente "type" / "email").
+    /// </summary>
+    private static List<WelcomeCampaignCustomerSupportDto> RellenarTypeYEmailDesdeJsonSiFaltan(
+        string contenidoJson,
+        List<WelcomeCampaignCustomerSupportDto> lista)
+    {
+        if (lista.Count == 0)
+        {
+            return lista;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(contenidoJson);
+            var root = doc.RootElement;
+            Console.WriteLine($"[WelcomeCampaign] Root.ValueKind={root.ValueKind}");
+
+            if (!TryGetDataArray(root, out var arr))
+            {
+                Console.WriteLine("[WelcomeCampaign] TryGetDataArray=false, no se encontró array en data/registros/raíz. Devolviendo lista sin rellenar.");
+                return lista;
+            }
+
+            var arrLen = arr.GetArrayLength();
+            Console.WriteLine($"[WelcomeCampaign] Array encontrado, longitud={arrLen}, lista.Count={lista.Count}");
+
+            if (arrLen != lista.Count)
+            {
+                Console.WriteLine($"[WelcomeCampaign] Longitud distinta (arr={arrLen}, lista={lista.Count}). Devolviendo lista sin rellenar.");
+                return lista;
+            }
+
+            var resultado = new List<WelcomeCampaignCustomerSupportDto>(lista.Count);
+            for (var i = 0; i < lista.Count; i++)
+            {
+                var dto = lista[i];
+                var needType = string.IsNullOrWhiteSpace(dto.Type);
+                var needEmail = dto.Email == null || (dto.Email != null && string.IsNullOrWhiteSpace(dto.Email));
+                if (!needType && !needEmail)
+                {
+                    resultado.Add(dto);
+                    continue;
+                }
+
+                var el = arr[i];
+                var rawType = GetStringFromElementIgnoreCase(el, "type");
+                var rawEmail = GetStringFromElementIgnoreCase(el, "email");
+                Console.WriteLine($"[WelcomeCampaign] Índice {i}: rawType='{rawType ?? "(null)"}', rawEmail='{rawEmail ?? "(null)"}', needType={needType}, needEmail={needEmail}");
+
+                resultado.Add(dto with
+                {
+                    Type = needType ? (rawType ?? dto.Type) : dto.Type,
+                    Email = needEmail ? (rawEmail ?? dto.Email) : dto.Email
+                });
+            }
+
+            Console.WriteLine($"[WelcomeCampaign] Después de rellenar: primer Type='{resultado[0].Type ?? "(null)"}'");
+            return resultado;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[WelcomeCampaign] Excepción en RellenarTypeYEmailDesdeJsonSiFaltan: {ex.Message}");
+            return lista;
+        }
+    }
+
+    /// <summary>Obtiene el array de ítems desde la raíz (array directo), "data" o "registros", soportando un nivel de anidación.</summary>
+    private static bool TryGetDataArray(JsonElement root, out JsonElement arr)
+    {
+        arr = default;
+        if (root.ValueKind == JsonValueKind.Array)
+        {
+            arr = root;
+            return true;
+        }
+
+        if (root.TryGetProperty("data", out var dataProp))
+        {
+            if (dataProp.ValueKind == JsonValueKind.Array)
+            {
+                arr = dataProp;
+                return true;
+            }
+            if (dataProp.ValueKind == JsonValueKind.Object && dataProp.TryGetProperty("data", out var inner) && inner.ValueKind == JsonValueKind.Array)
+            {
+                arr = inner;
+                return true;
+            }
+            if (dataProp.ValueKind == JsonValueKind.Object && dataProp.TryGetProperty("registros", out var regs) && regs.ValueKind == JsonValueKind.Array)
+            {
+                arr = regs;
+                return true;
+            }
+        }
+
+        if (root.TryGetProperty("registros", out var registros) && registros.ValueKind == JsonValueKind.Array)
+        {
+            arr = registros;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Lee una propiedad string de un JsonElement por nombre ignorando mayúsculas/minúsculas.</summary>
+    private static string? GetStringFromElementIgnoreCase(JsonElement el, string propertyName)
+    {
+        foreach (var prop in el.EnumerateObject())
+        {
+            if (!prop.Name.Equals(propertyName, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (prop.Value.ValueKind == JsonValueKind.Null || prop.Value.ValueKind == JsonValueKind.Undefined)
+            {
+                return null;
+            }
+
+            var s = prop.Value.GetString();
+            return string.IsNullOrWhiteSpace(s) ? null : s;
+        }
+
+        return null;
     }
 }

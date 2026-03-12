@@ -369,6 +369,8 @@ message WelcomeCampaignCustomerSupportDto {
   string entry_date = 6;
   string observation = 7;
   string operator_name = 8;
+  string type = 9;
+  string email = 10;
 }
 
 // Solicitud para obtener el nombre de archivo de digitalización (getFileName)
