@@ -19,5 +19,6 @@ extends:
     functionAppTest: 'fn-incentivo-nexsa-test'
     environmentDev: 'fn-incentivo-nexsa-dev'
     environmentTest: 'fn-incentivo-nexsa-test'
+    isFlexConsumption: true
     enableDev: true
     enableTest: false
