@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Compartido.Grpc.MotorReglas";
+
+package motorreglas;
+
+// Servicio gRPC del Motor de Reglas (cálculo de incentivos por regla).
+service MotorReglasGrpc {
+  // Calcula el incentivo aplicando la regla. Body genérico en JSON.
+  rpc CalcularReglaIncentivo (CalcularReglaIncentivoRequest) returns (CalcularReglaIncentivoResponse);
+}
+
+// Solicitud con body genérico serializado como JSON (parametrosRegla, parametros, validaciones, etc.).
+message CalcularReglaIncentivoRequest {
+  string body_json = 1;
+  string x_stage_code = 2;  // Valor para el header x-stageCode en el API del Motor de Reglas
+  string x_plan = 3;        // Valor para el header x-plan en el API del Motor de Reglas
+}
+
+// Respuesta con resultado genérico en JSON (ej. { "incentivo": 123.45 } o más claves).
+message CalcularReglaIncentivoResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string resultado_json = 3;
+}

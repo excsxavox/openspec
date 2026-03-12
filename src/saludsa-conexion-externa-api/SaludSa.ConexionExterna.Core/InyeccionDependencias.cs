@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.CasosDeUso;
+using SaludSa.ConexionExterna.Core.Aplicacion.MotorReglas.Puertos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 
 namespace SaludSa.ConexionExterna.Core;
@@ -31,6 +33,7 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerWelcomeCampaignCustomerSupportCasoDeUso, ObtenerWelcomeCampaignCustomerSupportCasoDeUso>();
         services.AddScoped<IObtenerComplaintCustomerSupportCasoDeUso, ObtenerComplaintCustomerSupportCasoDeUso>();
         services.AddScoped<ICrearSolicitudAsistenciaCustomerSupportCasoDeUso, CrearSolicitudAsistenciaCustomerSupportCasoDeUso>();
+        services.AddScoped<ICalcularIncentivoPorReglaCasoDeUso, CalcularIncentivoPorReglaCasoDeUso>();
         return services;
     }
 }
