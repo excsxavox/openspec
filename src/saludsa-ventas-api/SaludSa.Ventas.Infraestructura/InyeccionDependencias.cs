@@ -55,6 +55,23 @@ public static class InyeccionDependencias
     }
 
     /// <summary>
+    /// Registra el cliente gRPC de descargas de Reportes y el servicio de nombres de archivo (adaptador o stub según gRPC:ReportesUrl).
+    /// </summary>
+    private static void RegistrarClienteGrpcReportes(IServiceCollection services, IConfiguration configuration)
+    {
+        var reportesGrpcUrl = configuration["gRPC:ReportesUrl"];
+        if (!string.IsNullOrWhiteSpace(reportesGrpcUrl))
+        {
+            services.AgregarClienteGrpcDescargas(configuration);
+            services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasAdaptador>();
+        }
+        else
+        {
+            services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasStub>();
+        }
+    }
+
+    /// <summary>
     /// Registra servicios de la capa de Infraestructura
     /// </summary>
     public static IServiceCollection AgregarInfraestructuraVentas(
@@ -73,11 +90,10 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:UsuariosUrl
         services.AgregarClienteGrpcUsuarios(configuration);
 
-        // Cliente gRPC Perfil (nombre de perfil por usuario para reporte incentivos). Si no está configurado, se usa stub.
-        if (!string.IsNullOrWhiteSpace(configuration["gRPC:PerfilUrl"]))
-            services.AgregarClienteGrpcPerfil(configuration);
-        else
-            services.AddScoped<SaludSa.Compartido.Aplicacion.Abstracciones.IObtenerNombrePerfilPorUsuario, ObtenerNombrePerfilPorUsuarioStub>();
+        // Cliente gRPC Perfil (nombre de perfil por usuario para reporte incentivos). Requiere gRPC:PerfilUrl configurado.
+        if (string.IsNullOrWhiteSpace(configuration["gRPC:PerfilUrl"]))
+            throw new InvalidOperationException("No está configurada la URL del servicio gRPC de Perfil. Configure gRPC:PerfilUrl.");
+        services.AgregarClienteGrpcPerfil(configuration);
 
         // Cliente gRPC para consumir el microservicio de Blob Storage
         // Usa la configuración compartida: gRPC:BlobStorageUrl
@@ -88,17 +104,7 @@ public static class InyeccionDependencias
         services.AgregarClienteGrpcConexionExterna(configuration);
 
         // Cliente gRPC para descargas de Reportes (nombres de archivo y registro en DescargasReportes)
-        // Usa la configuración: gRPC:ReportesUrl
-        var reportesGrpcUrl = configuration["gRPC:ReportesUrl"];
-        if (!string.IsNullOrWhiteSpace(reportesGrpcUrl))
-        {
-            services.AgregarClienteGrpcDescargas(configuration);
-            services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasAdaptador>();
-        }
-        else
-        {
-            services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasStub>();
-        }
+        RegistrarClienteGrpcReportes(services, configuration);
 
         // Cliente HTTP compartido para Affinity (arquitectura hexagonal)
         // Maneja automáticamente la autenticación y obtención del token

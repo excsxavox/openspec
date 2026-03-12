@@ -63,10 +63,10 @@ public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
     /// <summary>
     /// Convierte "parametros" del contexto (lista construida por el caso de uso) a formato GraphQL camelCase.
     /// </summary>
-    private object ParametrosAFormatoGraphQL(IReadOnlyDictionary<string, object?> ctx)
+    private List<Dictionary<string, object?>> ParametrosAFormatoGraphQL(IReadOnlyDictionary<string, object?> ctx)
     {
         var raw = ObtenerValor(ctx, "Parametros", NombreVariableParametros);
-        if (raw == null || raw is not IEnumerable enumerable || raw is string)
+        if (raw is not IEnumerable enumerable || raw is string)
         {
             return new List<Dictionary<string, object?>>();
         }

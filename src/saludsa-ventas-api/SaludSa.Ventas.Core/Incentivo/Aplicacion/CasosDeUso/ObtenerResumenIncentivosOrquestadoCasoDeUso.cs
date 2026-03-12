@@ -74,7 +74,7 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
 
             var parametrosParaRegla = ConstruirParametrosPorTipo(parametrizacion.Parametros, TipoRegla);
 
-            var resultado = new List<IReadOnlyDictionary<string, object?>>();
+            var resultado = new List<Dictionary<string, object?>>();
             foreach (var registro in registrosApi)
             {
                 var parametrosRegla = ArmarParametrosReglaDesdeMapeo(registro, parametrizacion.MapeoApiRegla);
@@ -106,7 +106,7 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
     /// <summary>
     /// Construye el contexto para la API/GraphQL: contexto del request más Parametros (tipo API) desde parametrización.
     /// </summary>
-    private static IReadOnlyDictionary<string, object?> ConstruirContextoParaApi(
+    private static Dictionary<string, object?> ConstruirContextoParaApi(
         IReadOnlyDictionary<string, object?>? contextoRequest,
         ParametrizacionIncentivoDto parametrizacion)
     {
@@ -128,7 +128,7 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
     /// <summary>
     /// Construye la lista de parámetros (Valor, Parametro, TipoParametro, CalculoExtra) filtrada por tipo (REGLA o API).
     /// </summary>
-    private static IReadOnlyList<ParametroItemDto> ConstruirParametrosPorTipo(
+    private static List<ParametroItemDto> ConstruirParametrosPorTipo(
         List<ParametroIncentivoDto> parametros,
         string tipo)
     {
@@ -167,7 +167,7 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
     /// Construye el item de respuesta con el registro completo de la consulta (API) más el resultado de la regla.
     /// Primero se copian todas las claves del registro; luego se agregan o sobrescriben con las de la regla.
     /// </summary>
-    private static IReadOnlyDictionary<string, object?> ConstruirItemDesdeRecord(
+    private static Dictionary<string, object?> ConstruirItemDesdeRecord(
         IReadOnlyDictionary<string, object?> registro,
         IReadOnlyDictionary<string, object?> resultadoRegla)
     {

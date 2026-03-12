@@ -76,6 +76,25 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         var idsVendedores = ExtraerIdsDistintosDeItems(items, ClaveIdVendedor);
         var idsLugares = ExtraerIdsLugaresDistintosDeItems(items, ClaveIdLugaresConcatenados);
 
+        var (usuariosDict, lugaresDict) = await ObtenerUsuariosYLugaresAsync(idsVendedores, idsLugares, idCompania, cancellationToken)
+            .ConfigureAwait(false);
+        var perfilesDict = await ObtenerPerfilesPorVendedorAsync(idsVendedores, cancellationToken).ConfigureAwait(false);
+
+        foreach (var item in items)
+            EnriquecerUnItem(item, usuariosDict, perfilesDict, lugaresDict);
+    }
+
+    /// <summary>
+    /// Obtiene en paralelo los diccionarios de usuarios y lugares desde gRPC.
+    /// </summary>
+    private async Task<(
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>,
+        Dictionary<Guid, string>)> ObtenerUsuariosYLugaresAsync(
+        HashSet<Guid> idsVendedores,
+        HashSet<Guid> idsLugares,
+        Guid? idCompania,
+        CancellationToken cancellationToken)
+    {
         var usuariosTask = idsVendedores.Count > 0
             ? _servicioUsuarios.ObtenerInformacionUsuariosAsync(idsVendedores, idCompania, cancellationToken)
             : Task.FromResult(new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>());
@@ -86,41 +105,58 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         await Task.WhenAll(usuariosTask, lugaresTask).ConfigureAwait(false);
         var usuariosDict = await usuariosTask.ConfigureAwait(false);
         var lugaresDict = await lugaresTask.ConfigureAwait(false);
+        return (usuariosDict, lugaresDict);
+    }
 
+    /// <summary>
+    /// Obtiene el nombre de perfil por cada id de vendedor desde el servicio de perfil.
+    /// </summary>
+    private async Task<Dictionary<Guid, string?>> ObtenerPerfilesPorVendedorAsync(
+        HashSet<Guid> idsVendedores,
+        CancellationToken cancellationToken)
+    {
+        if (idsVendedores.Count == 0)
+            return new Dictionary<Guid, string?>();
+
+        var tareasPerfil = idsVendedores.Select(async id =>
+        {
+            var nombre = await _obtenerNombrePerfilPorUsuario.ObtenerNombrePerfilAsync(id, cancellationToken).ConfigureAwait(false);
+            return (id, nombre);
+        });
+        var resultadosPerfil = await Task.WhenAll(tareasPerfil).ConfigureAwait(false);
         var perfilesDict = new Dictionary<Guid, string?>();
-        if (idsVendedores.Count > 0)
-        {
-            var tareasPerfil = idsVendedores.Select(async id =>
-            {
-                var nombre = await _obtenerNombrePerfilPorUsuario.ObtenerNombrePerfilAsync(id, cancellationToken).ConfigureAwait(false);
-                return (id, nombre);
-            });
-            var resultadosPerfil = await Task.WhenAll(tareasPerfil).ConfigureAwait(false);
-            foreach (var (id, nombre) in resultadosPerfil)
-                perfilesDict[id] = nombre;
-        }
+        foreach (var (id, nombre) in resultadosPerfil)
+            perfilesDict[id] = nombre;
+        return perfilesDict;
+    }
 
-        foreach (var item in items)
+    /// <summary>
+    /// Enriquece un ítem del reporte con nombre/identificación/perfil del vendedor y nombres de lugares.
+    /// </summary>
+    private static void EnriquecerUnItem(
+        Dictionary<string, object?> item,
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> usuariosDict,
+        Dictionary<Guid, string?> perfilesDict,
+        Dictionary<Guid, string> lugaresDict)
+    {
+        var idVendedor = ObtenerGuidDeItem(item, ClaveIdVendedor);
+        if (idVendedor.HasValue && usuariosDict.TryGetValue(idVendedor.Value, out var usuario))
         {
-            var idVendedor = ObtenerGuidDeItem(item, ClaveIdVendedor);
-            if (idVendedor.HasValue && usuariosDict.TryGetValue(idVendedor.Value, out var usuario))
-            {
-                item["nombreVendedor"] = usuario.NombreCompleto;
-                item["identificacionVendedor"] = usuario.NumeroIdentificacion;
-            }
-            if (idVendedor.HasValue && perfilesDict.TryGetValue(idVendedor.Value, out var nombrePerfil))
-                item["nombrePerfil"] = nombrePerfil;
-
-            var idsLugaresItem = ObtenerIdsLugaresDeItem(item, ClaveIdLugaresConcatenados);
-            if (idsLugaresItem.Count > 0)
-            {
-                var nombres = idsLugaresItem
-                    .Select(id => lugaresDict.TryGetValue(id, out var n) ? n : null)
-                    .Where(n => !string.IsNullOrEmpty(n))
-                    .ToList();
-                item["nombresLugaresConcatenados"] = nombres.Count > 0 ? string.Join(", ", nombres) : null;
-            }
+            item["nombreVendedor"] = usuario.NombreCompleto;
+            item["identificacionVendedor"] = usuario.NumeroIdentificacion;
         }
+        if (idVendedor.HasValue && perfilesDict.TryGetValue(idVendedor.Value, out var nombrePerfil))
+            item["nombrePerfil"] = nombrePerfil;
+
+        var idsLugaresItem = ObtenerIdsLugaresDeItem(item, ClaveIdLugaresConcatenados);
+        if (idsLugaresItem.Count == 0)
+            return;
+
+        var nombres = idsLugaresItem
+            .Select(id => lugaresDict.TryGetValue(id, out var n) ? n : null)
+            .Where(n => !string.IsNullOrEmpty(n))
+            .ToList();
+        item["nombresLugaresConcatenados"] = nombres.Count > 0 ? string.Join(", ", nombres) : null;
     }
 
     private static HashSet<Guid> ExtraerIdsDistintosDeItems(IEnumerable<Dictionary<string, object?>> items, string clave)
@@ -148,7 +184,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         return set;
     }
 
-    private static Guid? ObtenerGuidDeItem(IReadOnlyDictionary<string, object?> item, string clave)
+    private static Guid? ObtenerGuidDeItem(Dictionary<string, object?> item, string clave)
     {
         if (!item.TryGetValue(clave, out var valor) || valor == null)
             return null;
@@ -159,7 +195,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         return null;
     }
 
-    private static List<Guid> ObtenerIdsLugaresDeItem(IReadOnlyDictionary<string, object?> item, string clave)
+    private static List<Guid> ObtenerIdsLugaresDeItem(Dictionary<string, object?> item, string clave)
     {
         if (!item.TryGetValue(clave, out var valor) || valor == null || valor is not string s || string.IsNullOrWhiteSpace(s))
             return new List<Guid>();
@@ -202,7 +238,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
                 .ConfigureAwait(false)).ToList();
 
             if (lugaresExpandidos.Count == 0)
-                return Array.Empty<IReadOnlyDictionary<string, object?>>();
+                return new List<Dictionary<string, object?>>();
 
             var idsLugaresExpandidos = lugaresExpandidos.Select(x => x.ToString()).ToList();
             var contextoOrq = ConstruirContextoParaOrquestador(contexto, idVendedores: null, idLugares: idsLugaresExpandidos);
@@ -280,10 +316,10 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
     /// <summary>
     /// Construye el diccionario Contexto para el orquestador (fechas, idCompania, idVendedores o idLugares).
     /// </summary>
-    private static IReadOnlyDictionary<string, object?> ConstruirContextoParaOrquestador(
+    private static Dictionary<string, object?> ConstruirContextoParaOrquestador(
         ContextoReporteIncentivosDto contexto,
-        IReadOnlyList<Guid>? idVendedores,
-        IReadOnlyList<string>? idLugares)
+        List<Guid>? idVendedores,
+        List<string>? idLugares)
     {
         var dict = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
 

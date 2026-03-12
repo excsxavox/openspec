@@ -14,7 +14,6 @@ namespace SaludSa.Ventas.Infraestructura.Incentivos;
 public class GraphQLCliente : IGraphQLCliente
 {
     private readonly HttpClient _httpClient;
-    private readonly ResumenIncentivosFunctionOpciones _opciones;
     private readonly ILoggerPort _logger;
 
     /// <summary>
@@ -29,7 +28,6 @@ public class GraphQLCliente : IGraphQLCliente
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         var opts = opciones?.Value ?? throw new ArgumentNullException(nameof(opciones));
-        _opciones = opts;
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         var baseUrl = ResolverBaseUrl(opts, configuration, servicioKeyVault);
@@ -102,7 +100,8 @@ public class GraphQLCliente : IGraphQLCliente
             }
         }
 
-        return ResumenIncentivosFunctionOpciones.BaseUrlFallbackLocalhost;
+        throw new InvalidOperationException(
+            "No está configurada la URL base de la Function de resumen de incentivos. Configure Incentivos:ResumenFunction:BaseUrl o KeyVault:ResumenIncentivosFunctionBaseUrlSecret.");
     }
 
     /// <summary>

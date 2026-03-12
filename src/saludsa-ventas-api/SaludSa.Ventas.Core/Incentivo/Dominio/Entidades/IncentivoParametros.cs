@@ -3,6 +3,31 @@ using SaludSa.Compartido.Dominio.Entidades;
 namespace SaludSa.Ventas.Core.Incentivo.Dominio.Entidades;
 
 /// <summary>
+/// Datos para crear o actualizar un parámetro de incentivo (agrupa los 10 campos para cumplir S107).
+/// </summary>
+/// <param name="IdIncentivo">Identificador del incentivo</param>
+/// <param name="Tipo">Tipo REGLA | API</param>
+/// <param name="VigenciaDesde">Fecha de inicio de vigencia</param>
+/// <param name="Descripcion">Descripción opcional</param>
+/// <param name="Valor">Valor (meta/nivel o puntos)</param>
+/// <param name="Parametro">Nombre del parámetro o ID producto</param>
+/// <param name="TipoParametro">Tipo del parámetro (int, string)</param>
+/// <param name="CalculoExtra">JSON opcional</param>
+/// <param name="VigenciaHasta">Fecha fin de vigencia (null = vigente)</param>
+/// <param name="RelacionId">FK opcional a otra fila IncentivoParametros</param>
+public record DatosIncentivoParametros(
+    Guid IdIncentivo,
+    string Tipo,
+    DateOnly VigenciaDesde,
+    string? Descripcion = null,
+    string? Valor = null,
+    string? Parametro = null,
+    string? TipoParametro = null,
+    string? CalculoExtra = null,
+    DateOnly? VigenciaHasta = null,
+    Guid? RelacionId = null);
+
+/// <summary>
 /// Entidad que representa los parámetros de un incentivo del esquema Incentivo.IncentivoParametros
 /// </summary>
 public class IncentivoParametros : EntidadAuditable
@@ -36,47 +61,28 @@ public class IncentivoParametros : EntidadAuditable
     /// <summary>
     /// Constructor para crear nuevos parámetros de incentivo
     /// </summary>
-    /// <param name="idIncentivo">Identificador del incentivo</param>
-    /// <param name="tipo">Tipo REGLA | API</param>
-    /// <param name="vigenciaDesde">Fecha de inicio de vigencia</param>
+    /// <param name="datos">Datos del parámetro (idIncentivo, tipo, vigencia, descripción, valor, etc.)</param>
     /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
-    /// <param name="descripcion">Descripción opcional</param>
-    /// <param name="valor">Valor (meta/nivel o puntos)</param>
-    /// <param name="parametro">Nombre del parámetro o ID producto</param>
-    /// <param name="tipoParametro">Tipo del parámetro (int, string)</param>
-    /// <param name="calculoExtra">JSON opcional</param>
-    /// <param name="vigenciaHasta">Fecha fin de vigencia (null = vigente)</param>
-    /// <param name="relacionId">FK opcional a otra fila IncentivoParametros</param>
-    public IncentivoParametros(
-        Guid     idIncentivo,
-        string   tipo,
-        DateOnly vigenciaDesde,
-        string   usuarioAuditoria,
-        string?  descripcion    = null,
-        string?  valor          = null,
-        string?  parametro      = null,
-        string?  tipoParametro  = null,
-        string?  calculoExtra   = null,
-        DateOnly? vigenciaHasta = null,
-        Guid?    relacionId     = null)
+    public IncentivoParametros(DatosIncentivoParametros datos, string usuarioAuditoria)
     {
-        if (idIncentivo == Guid.Empty)
-            throw new ArgumentException("El IdIncentivo no puede ser un Guid vacío", nameof(idIncentivo));
-        ArgumentException.ThrowIfNullOrWhiteSpace(tipo);
-        if (vigenciaHasta.HasValue && vigenciaHasta.Value < vigenciaDesde)
-            throw new ArgumentException("La VigenciaHasta no puede ser anterior a la VigenciaDesde", nameof(vigenciaHasta));
+        ArgumentNullException.ThrowIfNull(datos);
+        if (datos.IdIncentivo == Guid.Empty)
+            throw new ArgumentException("El IdIncentivo no puede ser un Guid vacío", nameof(datos));
+        ArgumentException.ThrowIfNullOrWhiteSpace(datos.Tipo);
+        if (datos.VigenciaHasta.HasValue && datos.VigenciaHasta.Value < datos.VigenciaDesde)
+            throw new ArgumentException("La VigenciaHasta no puede ser anterior a la VigenciaDesde", nameof(datos));
 
         IdIncentivoParametros = Guid.NewGuid();
-        IdIncentivo           = idIncentivo;
-        Tipo                  = tipo.Trim();
-        Valor                 = valor;
-        VigenciaDesde         = vigenciaDesde;
-        Descripcion           = descripcion?.Trim();
-        Parametro             = parametro;
-        TipoParametro         = tipoParametro;
-        CalculoExtra          = calculoExtra;
-        VigenciaHasta         = vigenciaHasta;
-        RelacionId            = relacionId;
+        IdIncentivo           = datos.IdIncentivo;
+        Tipo                  = datos.Tipo.Trim();
+        Valor                 = datos.Valor;
+        VigenciaDesde         = datos.VigenciaDesde;
+        Descripcion           = datos.Descripcion?.Trim();
+        Parametro             = datos.Parametro;
+        TipoParametro         = datos.TipoParametro;
+        CalculoExtra          = datos.CalculoExtra;
+        VigenciaHasta         = datos.VigenciaHasta;
+        RelacionId            = datos.RelacionId;
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -84,35 +90,27 @@ public class IncentivoParametros : EntidadAuditable
     /// <summary>
     /// Actualiza los parámetros del incentivo
     /// </summary>
-    public void Actualizar(
-        Guid     idIncentivo,
-        string   tipo,
-        DateOnly vigenciaDesde,
-        string   usuarioAuditoria,
-        string?  descripcion    = null,
-        string?  valor          = null,
-        string?  parametro      = null,
-        string?  tipoParametro  = null,
-        string?  calculoExtra   = null,
-        DateOnly? vigenciaHasta = null,
-        Guid?    relacionId     = null)
+    /// <param name="datos">Datos actualizados del parámetro</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la modificación</param>
+    public void Actualizar(DatosIncentivoParametros datos, string usuarioAuditoria)
     {
-        if (idIncentivo == Guid.Empty)
-            throw new ArgumentException("El IdIncentivo no puede ser un Guid vacío", nameof(idIncentivo));
-        ArgumentException.ThrowIfNullOrWhiteSpace(tipo);
-        if (vigenciaHasta.HasValue && vigenciaHasta.Value < vigenciaDesde)
-            throw new ArgumentException("La VigenciaHasta no puede ser anterior a la VigenciaDesde", nameof(vigenciaHasta));
+        ArgumentNullException.ThrowIfNull(datos);
+        if (datos.IdIncentivo == Guid.Empty)
+            throw new ArgumentException("El IdIncentivo no puede ser un Guid vacío", nameof(datos));
+        ArgumentException.ThrowIfNullOrWhiteSpace(datos.Tipo);
+        if (datos.VigenciaHasta.HasValue && datos.VigenciaHasta.Value < datos.VigenciaDesde)
+            throw new ArgumentException("La VigenciaHasta no puede ser anterior a la VigenciaDesde", nameof(datos));
 
-        IdIncentivo   = idIncentivo;
-        Tipo          = tipo.Trim();
-        Valor         = valor;
-        VigenciaDesde = vigenciaDesde;
-        Descripcion   = descripcion?.Trim();
-        Parametro     = parametro;
-        TipoParametro = tipoParametro;
-        CalculoExtra   = calculoExtra;
-        VigenciaHasta = vigenciaHasta;
-        RelacionId    = relacionId;
+        IdIncentivo   = datos.IdIncentivo;
+        Tipo          = datos.Tipo.Trim();
+        Valor         = datos.Valor;
+        VigenciaDesde = datos.VigenciaDesde;
+        Descripcion   = datos.Descripcion?.Trim();
+        Parametro     = datos.Parametro;
+        TipoParametro = datos.TipoParametro;
+        CalculoExtra  = datos.CalculoExtra;
+        VigenciaHasta = datos.VigenciaHasta;
+        RelacionId    = datos.RelacionId;
 
         MarcarModificacion(usuarioAuditoria);
     }

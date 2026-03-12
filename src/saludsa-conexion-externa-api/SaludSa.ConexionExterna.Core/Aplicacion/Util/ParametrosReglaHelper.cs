@@ -40,16 +40,22 @@ public static class ParametrosReglaHelper
             out var parsed))
             return parsed;
         if (val is JsonElement je)
-        {
-            if (je.ValueKind == JsonValueKind.Number && je.TryGetDecimal(out var jd)) return jd;
-            if (je.ValueKind == JsonValueKind.Number && je.TryGetInt64(out var jl)) return jl;
-            if (je.ValueKind == JsonValueKind.String && decimal.TryParse(
-                je.GetString(),
-                System.Globalization.NumberStyles.Number,
-                System.Globalization.CultureInfo.InvariantCulture,
-                out var js))
-                return js;
-        }
+            return JsonElementADecimal(je);
+        return 0;
+    }
+
+    private static decimal JsonElementADecimal(JsonElement je)
+    {
+        if (je.ValueKind == JsonValueKind.Number && je.TryGetDecimal(out var jd))
+            return jd;
+        if (je.ValueKind == JsonValueKind.Number && je.TryGetInt64(out var jl))
+            return jl;
+        if (je.ValueKind == JsonValueKind.String && decimal.TryParse(
+            je.GetString(),
+            System.Globalization.NumberStyles.Number,
+            System.Globalization.CultureInfo.InvariantCulture,
+            out var js))
+            return js;
         return 0;
     }
 }

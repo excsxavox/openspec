@@ -15,8 +15,14 @@ namespace SaludSa.Ventas.Infraestructura.Incentivos;
 /// Usa <see cref="IGraphQLCliente"/> e <see cref="IConstruirVariablesGraphQL"/> cuando el tipo es query/mutation;
 /// en caso contrario hace POST JSON con el contexto genérico.
 /// </summary>
-public class ResumenIncentivosFunctionCliente : IResumenIncentivosFunctionCliente
+public partial class ResumenIncentivosFunctionCliente : IResumenIncentivosFunctionCliente
 {
+    [GeneratedRegex(@"(?:query|mutation)\s+(\w+)", RegexOptions.IgnoreCase)]
+    private static partial Regex NombreOperacionRegex();
+
+    [GeneratedRegex(@"\{\s*(\w+)\s*\(")]
+    private static partial Regex NombreCampoDeQueryRegex();
+
     private readonly HttpClient _httpClient;
     private readonly IGraphQLCliente _graphQLCliente;
     private readonly IConstruirVariablesGraphQL _construirVariables;
@@ -45,7 +51,7 @@ public class ResumenIncentivosFunctionCliente : IResumenIncentivosFunctionClient
         if (!string.IsNullOrWhiteSpace(baseUrl))
         {
             var url = baseUrl.TrimEnd('/');
-            if (!url.EndsWith("/", StringComparison.Ordinal))
+            if (!url.EndsWith('/'))
             {
                 url += "/";
             }
@@ -80,7 +86,8 @@ public class ResumenIncentivosFunctionCliente : IResumenIncentivosFunctionClient
             }
         }
 
-        return ResumenIncentivosFunctionOpciones.BaseUrlFallbackLocalhost;
+        throw new InvalidOperationException(
+            "No está configurada la URL base de la Function de resumen de incentivos. Configure Incentivos:ResumenFunction:BaseUrl o KeyVault:ResumenIncentivosFunctionBaseUrlSecret.");
     }
 
     private static readonly JsonSerializerOptions OpcionesJson = new()
@@ -239,10 +246,7 @@ public class ResumenIncentivosFunctionCliente : IResumenIncentivosFunctionClient
 
     private static string ExtraerNombreOperacion(string queryGraphQL)
     {
-        var match = Regex.Match(
-            queryGraphQL,
-            @"(?:query|mutation)\s+(\w+)",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        var match = NombreOperacionRegex().Match(queryGraphQL);
         return match.Success ? match.Groups[1].Value : "GetVentasResumen";
     }
 
@@ -258,10 +262,7 @@ public class ResumenIncentivosFunctionCliente : IResumenIncentivosFunctionClient
         }
 
         // Tras el primer '{' de la operación, el siguiente identificador es el nombre del campo (ej. ventasResumen).
-        var match = Regex.Match(
-            queryGraphQL,
-            @"\{\s*(\w+)\s*\(",
-            RegexOptions.Compiled);
+        var match = NombreCampoDeQueryRegex().Match(queryGraphQL);
         return match.Success ? match.Groups[1].Value : string.Empty;
     }
 

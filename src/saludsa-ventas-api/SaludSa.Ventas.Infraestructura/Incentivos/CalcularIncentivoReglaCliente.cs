@@ -113,7 +113,11 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
         var tipo = (tipoParametro ?? "string").Trim();
         if (string.IsNullOrEmpty(tipo))
             return valor;
+        return ParsearSegunTipo(valor, tipo);
+    }
 
+    private static object? ParsearSegunTipo(string valor, string tipo)
+    {
         return tipo.ToUpperInvariant() switch
         {
             "INT" or "INT32" => int.TryParse(valor, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var i) ? i : valor,
@@ -125,7 +129,7 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
         };
     }
 
-    private IReadOnlyDictionary<string, object?> ParsearResultadoJson(string resultadoJson)
+    private Dictionary<string, object?> ParsearResultadoJson(string resultadoJson)
     {
         try
         {

@@ -14,9 +14,13 @@ public class Regla : EntidadAuditable
     /// <summary>Parámetros de salida (ej. JSON)</summary>
     public string? ParametrosSalida  { get; private set; }
     /// <summary>Valor para el header x-stageCode en el Motor de Reglas</summary>
+#pragma warning disable S1144 // Unused private types or members - Private setter required for EF Core mapping and test setup (reflection).
     public string? XStageCode { get; private set; }
+#pragma warning restore S1144
     /// <summary>Valor para el header x-plan en el Motor de Reglas</summary>
+#pragma warning disable S1144 // Unused private types or members - Private setter required for EF Core mapping and test setup (reflection).
     public string? XPlan { get; private set; }
+#pragma warning restore S1144
 
     // Constructor privado para Entity Framework
     private Regla() { }

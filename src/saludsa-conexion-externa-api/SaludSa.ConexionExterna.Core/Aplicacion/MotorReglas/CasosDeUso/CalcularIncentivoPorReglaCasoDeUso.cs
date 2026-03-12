@@ -34,8 +34,7 @@ public class CalcularIncentivoPorReglaCasoDeUso : ICalcularIncentivoPorReglaCaso
         CalcularIncentivoReglaRequest solicitud,
         CancellationToken cancellationToken = default)
     {
-        if (solicitud == null)
-            throw new ArgumentNullException(nameof(solicitud));
+        ArgumentNullException.ThrowIfNull(solicitud);
 
         var ventas = ParametrosReglaHelper.ObtenerDecimal(solicitud.ParametrosRegla, "ventas");
 
