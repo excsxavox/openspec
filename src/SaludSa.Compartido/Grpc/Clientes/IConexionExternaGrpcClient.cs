@@ -174,12 +174,4 @@ public interface IConexionExternaGrpcClient
     Task<ObtenerComplaintCustomerSupportResponse> ObtenerComplaintCustomerSupportAsync(
         string id,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Calcula el incentivo aplicando la regla del Motor de Reglas (ventas y validaciones meta/ganancia/nivel).
-    /// </summary>
-    Task<CalcularReglaIncentivoResponse> CalcularReglaIncentivoAsync(
-        Dictionary<string, string> parametrosRegla,
-        IEnumerable<ValidacionReglaItemDto> validaciones,
-        CancellationToken cancellationToken = default);
 }
