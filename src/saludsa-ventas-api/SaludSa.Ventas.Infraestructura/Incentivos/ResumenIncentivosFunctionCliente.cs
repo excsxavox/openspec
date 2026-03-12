@@ -74,20 +74,34 @@ public partial class ResumenIncentivosFunctionCliente : IResumenIncentivosFuncti
             return opts.BaseUrl;
         }
 
+        // Config normal (ej. Functions:ResumenIncentivosFunctionBaseUrl en appsettings.Development.json)
+        var urlDesdeConfig = configuration[ResumenIncentivosFunctionOpciones.FunctionsBaseUrlConfigKey]?.Trim();
+        if (!string.IsNullOrWhiteSpace(urlDesdeConfig) && Uri.TryCreate(urlDesdeConfig, UriKind.Absolute, out var uriConfig) && uriConfig.Scheme.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+        {
+            return urlDesdeConfig;
+        }
+
+        // Key Vault: nombre del secreto (ej. fn-incentivo-nexsa-dev); el valor del secreto debe ser la URL base completa.
         var nombreSecreto = configuration[ResumenIncentivosFunctionOpciones.KeyVaultBaseUrlSecretConfigKey];
         if (!string.IsNullOrWhiteSpace(nombreSecreto))
         {
-            var urlDesdeKeyVault = servicioKeyVault.ObtenerSecretoONuloAsync(nombreSecreto)
+            var urlDesdeKeyVault = servicioKeyVault.ObtenerSecretoONuloAsync(nombreSecreto.Trim())
                 .GetAwaiter()
                 .GetResult();
-            if (!string.IsNullOrWhiteSpace(urlDesdeKeyVault))
+            var url = urlDesdeKeyVault?.Trim();
+            if (!string.IsNullOrWhiteSpace(url))
             {
-                return urlDesdeKeyVault;
+                if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !uri.Scheme.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        $"El secreto de Key Vault '{nombreSecreto.Trim()}' debe contener una URL absoluta. Valor actual no es una URI válida.");
+                }
+                return url;
             }
         }
 
         throw new InvalidOperationException(
-            "No está configurada la URL base de la Function de resumen de incentivos. Configure Incentivos:ResumenFunction:BaseUrl o KeyVault:ResumenIncentivosFunctionBaseUrlSecret.");
+            "No está configurada la URL base de la Function de resumen de incentivos. Configure Incentivos:ResumenFunction:BaseUrl, Functions:ResumenIncentivosFunctionBaseUrl o KeyVault:ResumenIncentivosFunctionBaseUrlSecret.");
     }
 
     private static readonly JsonSerializerOptions OpcionesJson = new()

@@ -88,6 +88,12 @@ public class GraphQLCliente : IGraphQLCliente
             return opts.BaseUrl;
         }
 
+        var urlDesdeConfig = configuration[ResumenIncentivosFunctionOpciones.FunctionsBaseUrlConfigKey]?.Trim();
+        if (!string.IsNullOrWhiteSpace(urlDesdeConfig) && Uri.TryCreate(urlDesdeConfig, UriKind.Absolute, out var uriConfig) && uriConfig.Scheme.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+        {
+            return urlDesdeConfig;
+        }
+
         var nombreSecreto = configuration[ResumenIncentivosFunctionOpciones.KeyVaultBaseUrlSecretConfigKey];
         if (!string.IsNullOrWhiteSpace(nombreSecreto))
         {
@@ -101,7 +107,7 @@ public class GraphQLCliente : IGraphQLCliente
         }
 
         throw new InvalidOperationException(
-            "No está configurada la URL base de la Function de resumen de incentivos. Configure Incentivos:ResumenFunction:BaseUrl o KeyVault:ResumenIncentivosFunctionBaseUrlSecret.");
+            "No está configurada la URL base de la Function de resumen de incentivos. Configure Incentivos:ResumenFunction:BaseUrl, Functions:ResumenIncentivosFunctionBaseUrl o KeyVault:ResumenIncentivosFunctionBaseUrlSecret.");
     }
 
     /// <summary>
