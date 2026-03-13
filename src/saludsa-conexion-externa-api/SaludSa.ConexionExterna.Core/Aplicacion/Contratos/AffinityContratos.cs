@@ -1321,6 +1321,18 @@ public record WelcomeCampaignCustomerSupportDto
     /// </summary>
     [JsonPropertyName("operator")]
     public string Operator { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Tipo de gestión (ej. CALL CENTER, Correo electrónico)
+    /// </summary>
+    [JsonPropertyName("type")]
+    public string? Type { get; init; }
+
+    /// <summary>
+    /// Correo electrónico asociado a la gestión (puede ser null)
+    /// </summary>
+    [JsonPropertyName("email")]
+    public string? Email { get; init; }
 }
 
 /// <summary>
@@ -1339,6 +1351,12 @@ public record WelcomeCampaignCustomerSupportRespuesta
     /// </summary>
     [JsonPropertyName("data")]
     public List<WelcomeCampaignCustomerSupportDto>? Data { get; init; }
+
+    /// <summary>
+    /// Lista de gestiones (alternativa: API puede devolver "registros" en lugar de "data")
+    /// </summary>
+    [JsonPropertyName("registros")]
+    public List<WelcomeCampaignCustomerSupportDto>? Registros { get; init; }
 
     /// <summary>
     /// Información de error si existe
