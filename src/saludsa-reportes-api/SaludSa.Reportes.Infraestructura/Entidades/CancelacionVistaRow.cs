@@ -4,11 +4,10 @@ namespace Reportes.Infraestructura.Entidades;
 
 /// <summary>
 /// Fila de resultado del query de cancelaciones desde sl_rp_cancelaciones_automaticas y sl_rp_cancelaciones_retenidas.
+/// Hereda de CancelacionBase para evitar duplicación; añade propiedades con nombres DTO (Estado, CmpPlanProducto, etc.).
 /// Entidad keyless para proyección LINQ y FromSqlRaw.
-/// Las columnas AMOSTRAR, EJECUTIVO_CALL_CENTER, OBSERVACION_CANCELACION, PLAN, PRODUCTO, GRUPO_PRODUCTO, ID_PLAN
-/// se alían en el SQL para coincidir con los nombres esperados por el DTO.
 /// </summary>
-public class CancelacionVistaRow : CancelacionVistaRowBase
+public class CancelacionVistaRow : CancelacionBase
 {
     [Column("ESTADO")]
     public string? Estado { get; set; }
