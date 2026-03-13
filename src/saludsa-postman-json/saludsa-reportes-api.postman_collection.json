@@ -3222,48 +3222,6 @@
 						"description": "Exporta el Reporte de Requerimientos a Excel.\n\n**Nomenclatura del archivo:**\n`RptRequerimientos_[NombreSponsor]_[usuario]_[fechadeconsulta]_[numsecuencial].xlsx`\n\nEjemplo: `RptRequerimientos_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Estructura del Excel exportado:**\n- Encabezado con logo Nexsa y logo Sponsor (si está configurado)\n- Título del reporte: \"REPORTE DE REQUERIMIENTOS\"\n- Texto de filtros aplicados:\n  - Periodo seleccionado: {FechaDesde} - {FechaHasta}\n  - Estados: {Estados}\n  - Tipos de Solicitud: {TiposSolicitud}\n  - Sponsors: {Sponsors}\n  - Filtros de zonificación aplicados\n- Tabla con las 17 columnas del reporte\n\n**Campos exportados:**\nLos 17 campos del reporte en el orden especificado:\n1. SOLICITUD\n2. TIPO_SOLICITUD\n3. ESTADO\n4. ID_ESTADO\n5. ID_TIPO_EVENTO\n6. ID_SOLICITANTE\n7. IDENTIFICACION_SOLICITANTE\n8. NOMBRE_SOLICITANTE\n9. TELEFONO_SOLICITANTE\n10. RELACION_TITULAR\n11. ID_SPONSOR\n12. SPONSOR\n13. FECHA_NOTIFICACION_REQUERIMIENTO\n14. ID_GESTOR_SOLICITUD\n15. GESTOR_SOLICITUD\n16. OBSERVACION\n17. OBSERVACION_FECHA_USUARIO\n\n**Nota:**\nEl nombre del archivo debe ser generado por el frontend y enviado en el campo `nombreArchivo`."
 					},
 					"response": []
-				},
-				{
-					"name": "[DIAGNÓSTICO] Requerimientos - Aislar error String to Int16",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/requerimientos/diagnostico-cast",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"reportes",
-								"v1",
-								"requerimientos",
-								"diagnostico-cast"
-							]
-						},
-						"description": "[DIAGNÓSTICO] Prueba cada tabla/columna del flujo de Requerimientos para aislar el error \"Unable to cast object of type 'System.String' to type 'System.Int16'.\"\n\n**Ejecutar con POST sin body (o body vacío {}).**\n\n**Propósito:**\nIdentificar qué columna de la base de datos está devolviendo texto cuando el modelo espera un número (short).\n\n**Pruebas que ejecuta:**\n1. DetalleRequerimientos.IdGestorSolicitud\n2. DetalleRequerimientos.IdSponsor\n3. HechosContratos.IdVendedor\n4. HechosContratos.IdSponsor\n5. HechosContratos (entidad completa)\n6. DimEjecutivos.IdVendedor\n7. DimEjecutivos (entidad completa)\n\n**Respuesta:**\nLista de resultados con Estado \"OK\" o \"ERROR\" por cada prueba. Si hay ERROR, el campo Mensaje indica la excepción.\n\n**Eliminar cuando se resuelva el problema.**"
-					},
-					"response": []
 				}
 			],
 			"description": "Endpoints relacionados con el Reporte de Requerimientos.\n\n**⚠️ ENDPOINTS PÚBLICOS:** Los endpoints de consulta (`/requerimientos/consultar`) NO requieren autenticación para facilitar pruebas en Postman. El endpoint de exportación sí requiere autenticación.\n\n**Propósito:**\nProveer un listado consolidado de requerimientos que permita consultar el estado de los requerimientos notificados, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 17 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_NOTIFICACION_REQUERIMIENTO (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `estados`: Lista de IDs de estados (filtra por ID_ESTADO)\n- `tiposSolicitud`: Lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `usuario`: Filtro por nombre o identificación del solicitante\n- `tipoUsuario`: \"nombre\" o \"identificacion\" (si no se especifica, se detecta automáticamente: numérico = identificación, texto = nombre)\n\n**Filtros dinámicos de zonificación:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON):\n- `zona`: Filtro por zona\n- `sucursal`: Filtro por sucursal\n- `agencia`: Filtro por agencia\n- `region`: Filtro por región\n- `provincia`: Filtro por provincia\n- `ciudad`: Filtro por ciudad\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"

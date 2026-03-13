@@ -22,9 +22,4 @@ public interface IRequerimientosRepositorio
     Task<List<ReporteRequerimientosItemDto>> ConsultarRequerimientosParaExportarAsync(
         ReporteRequerimientosExportarRequest request,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// [DIAGNÓSTICO] Prueba cada tabla/columna del flujo para aislar el error "String to Int16".
-    /// </summary>
-    Task<object> EjecutarDiagnosticoCastAsync(CancellationToken cancellationToken = default);
 }
