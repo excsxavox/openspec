@@ -65,6 +65,8 @@ SELECT
     private const string TablaAutomaticas = "sl_rp_cancelaciones_automaticas";
     private const string TablaRetenidas = "sl_rp_cancelaciones_retenidas";
     private const string EstadoRetenido = "RETENIDO";
+    private const string FromClause = " FROM ";
+    private const string WhereClause = " WHERE ";
 
     /// <summary>
     /// Construye el SQL y parámetros para la consulta paginada.
@@ -133,19 +135,19 @@ ORDER BY FECHA_REGISTRO DESC";
 
         if (filtros.TipoCancelacion == 1)
         {
-            sb.Append(" FROM ").Append(TablaAutomaticas).Append(" WHERE ").Append(filtroFechas);
+            sb.Append(FromClause).Append(TablaAutomaticas).Append(WhereClause).Append(filtroFechas);
         }
         else if (filtros.TipoCancelacion == 2)
         {
-            sb.Append(" FROM ").Append(TablaRetenidas).Append(" WHERE ").Append(filtroFechas);
+            sb.Append(FromClause).Append(TablaRetenidas).Append(WhereClause).Append(filtroFechas);
         }
         else
         {
             prefijo = "U.";
-            sb.Append(" FROM (")
-                .Append(SelectBase).Append(" FROM ").Append(TablaAutomaticas).Append(" WHERE ").Append(filtroFechas)
+            sb.Append(FromClause).Append("(")
+                .Append(SelectBase).Append(FromClause).Append(TablaAutomaticas).Append(WhereClause).Append(filtroFechas)
                 .Append(" UNION ALL ")
-                .Append(SelectBase).Append(" FROM ").Append(TablaRetenidas).Append(" WHERE ").Append(filtroFechas)
+                .Append(SelectBase).Append(FromClause).Append(TablaRetenidas).Append(WhereClause).Append(filtroFechas)
                 .Append(") AS U WHERE 1=1");
         }
 
