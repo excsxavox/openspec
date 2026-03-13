@@ -346,7 +346,7 @@ public class ExportService : IExportService
         }
     }
 
-    private async Task<(string NuevoEstado, bool HuboModificacion)> ObtenerEstadoSiniestroTraducidoAsync(
+    private static async Task<(string NuevoEstado, bool HuboModificacion)> ObtenerEstadoSiniestroTraducidoAsync(
         string estadoSiniestro,
         IResolverNombresCatalogoServicio resolver,
         CancellationToken cancellationToken)
@@ -638,7 +638,7 @@ public class ExportService : IExportService
     /// <summary>
     /// Extrae el filtro de vendedores y originalmente lo agregaba a la lista de filtros de la cabecera.
     /// </summary>
-    private async Task AgregarFiltroVendedoresAZonificacionAsync(
+    private static async Task AgregarFiltroVendedoresAZonificacionAsync(
         TipoReporte tipoReporte,
         System.Text.Json.JsonElement filtros,
         HashSet<string> seleccionadoTodos,
