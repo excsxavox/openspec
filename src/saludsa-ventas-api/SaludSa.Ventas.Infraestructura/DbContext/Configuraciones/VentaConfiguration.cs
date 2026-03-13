@@ -139,6 +139,10 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
         builder.HasIndex(v => new { v.IdCompania, v.Activo })
                .HasDatabaseName("IX_Ventas_IdCompania_Activo");
 
+        // Índice para búsquedas por IdContratoAffinity (integración con Affinity)
+        builder.HasIndex(v => v.IdContratoAffinity)
+               .HasDatabaseName("IX_Ventas_IdContratoAffinity");
+
         // Relaciones
         builder.HasOne(v => v.VentaPadre)
                .WithMany(v => v.VentasHijas)

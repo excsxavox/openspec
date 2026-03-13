@@ -423,6 +423,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.HasIndex("IdClienteTipoTitular")
                         .HasDatabaseName("IX_Ventas_IdClienteTipoTitular");
 
+                    b.HasIndex("IdContratoAffinity")
+                        .HasDatabaseName("IX_Ventas_IdContratoAffinity");
+
                     b.HasIndex("IdVentasPadre");
 
                     b.HasIndex("IdCompania", "Activo")
