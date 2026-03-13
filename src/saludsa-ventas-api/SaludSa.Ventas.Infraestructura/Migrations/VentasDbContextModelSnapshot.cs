@@ -55,6 +55,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("IdAffinity")
+                        .HasColumnType("int");
+
                     b.Property<string>("IdCatEstadoDocumento")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -108,6 +111,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("IdDocumentos");
+
+                    b.HasIndex("IdAffinity")
+                        .HasDatabaseName("IX_Documentos_IdAffinity")
+                        .HasFilter("[IdAffinity] IS NOT NULL");
 
                     b.HasIndex("IdVentas", "NumeroCertificado")
                         .HasDatabaseName("IX_Documentos_IdVentas_NumeroCertificado")
@@ -519,6 +526,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
                     b.HasKey("IdClientes");
 
+                    b.HasIndex("IdAffinity")
+                        .HasDatabaseName("IX_Clientes_IdAffinity")
+                        .HasFilter("[IdAffinity] IS NOT NULL");
+
                     b.HasIndex("IdIntervinientes")
                         .IsUnique();
 
@@ -558,6 +569,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("IdAffinity")
+                        .HasColumnType("int");
+
                     b.Property<string>("IdCatTipoDireccion")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -595,6 +609,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("IdClienteDireccion");
+
+                    b.HasIndex("IdAffinity")
+                        .HasDatabaseName("IX_ClienteDireccion_IdAffinity")
+                        .HasFilter("[IdAffinity] IS NOT NULL");
 
                     b.HasIndex("IdClientes");
 
@@ -671,6 +689,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("IdContactos");
+
+                    b.HasIndex("IdAffinity")
+                        .HasDatabaseName("IX_Contactos_IdAffinity")
+                        .HasFilter("[IdAffinity] IS NOT NULL");
 
                     b.HasIndex("IdClientes", "Identificacion")
                         .IsUnique()
@@ -774,6 +796,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("IdIntervinientes");
+
+                    b.HasIndex("IdAffinity")
+                        .HasDatabaseName("IX_Intervinientes_IdAffinity")
+                        .HasFilter("[IdAffinity] IS NOT NULL");
 
                     b.HasIndex("Activo", "IdCompania")
                         .HasDatabaseName("IX_Intervinientes_Activo_IdCompania");
