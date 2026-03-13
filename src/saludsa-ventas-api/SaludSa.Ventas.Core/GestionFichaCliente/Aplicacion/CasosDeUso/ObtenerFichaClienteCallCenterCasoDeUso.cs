@@ -1,8 +1,10 @@
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion;
 
 namespace SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 
@@ -10,12 +12,14 @@ namespace SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 /// Caso de uso que obtiene la ficha cliente call center por cédula: busca todos los intervinientes con esa cédula,
 /// obtiene el IdAffinity de cada uno y ejecuta la cadena de manejadores una sola vez por IdAffinity distinto.
 /// Si varios intervinientes comparten el mismo IdAffinity, solo se ejecuta una vez para ese IdAffinity.
+/// Cuando el request incluye IdSponsor (usuario sponsor con compañía), se filtra la respuesta por companyId = idAffinity de esa compañía.
 /// </summary>
 public class ObtenerFichaClienteCallCenterCasoDeUso : IObtenerFichaClienteCallCenterCasoDeUso
 {
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IEnumerable<IFichaClienteCallCenterManejador> _manejadores;
+    private readonly IServicioUsuarios _servicioUsuarios;
 
     /// <summary>
     /// Inicializa el caso de uso.
@@ -23,14 +27,17 @@ public class ObtenerFichaClienteCallCenterCasoDeUso : IObtenerFichaClienteCallCe
     /// <param name="intervinienteRepositorio">Repositorio para buscar intervinientes por número de identificación.</param>
     /// <param name="clienteRepositorio">Repositorio para obtener el cliente (IdAffinity) por interviniente.</param>
     /// <param name="manejadores">Cadena de manejadores (orden: incidentes, cancelaciones, control-calidad, citas, servicio-cliente, welcome-campaign, complaint).</param>
+    /// <param name="servicioUsuarios">Servicio para obtener idAffinity de la compañía (sponsor) cuando se filtra por IdSponsor.</param>
     public ObtenerFichaClienteCallCenterCasoDeUso(
         IIntervinienteRepositorio intervinienteRepositorio,
         IClienteRepositorio clienteRepositorio,
-        IEnumerable<IFichaClienteCallCenterManejador> manejadores)
+        IEnumerable<IFichaClienteCallCenterManejador> manejadores,
+        IServicioUsuarios servicioUsuarios)
     {
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _manejadores = manejadores ?? throw new ArgumentNullException(nameof(manejadores));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
     }
 
     /// <inheritdoc />
@@ -75,7 +82,21 @@ public class ObtenerFichaClienteCallCenterCasoDeUso : IObtenerFichaClienteCallCe
                 resultados.Add(new FichaClienteCallCenterRespuesta(items, CodigoAffinity: idAffinity));
             }
 
-            return new FichaClienteCallCenterRespuestaPorCedula(resultados);
+            var respuesta = new FichaClienteCallCenterRespuestaPorCedula(resultados);
+
+            if (request.IdSponsor.HasValue)
+            {
+                var (idAffinitySponsor, encontrado) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                    request.IdSponsor.Value,
+                    cancellationToken);
+
+                if (encontrado && idAffinitySponsor.HasValue)
+                {
+                    respuesta = FichaClienteCallCenterFiltroPorCompanyId.Filtrar(respuesta, idAffinitySponsor.Value);
+                }
+            }
+
+            return respuesta;
         }
         catch (Exception ex)
         {
