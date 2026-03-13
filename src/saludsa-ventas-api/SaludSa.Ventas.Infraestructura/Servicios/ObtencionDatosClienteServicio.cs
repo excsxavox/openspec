@@ -128,12 +128,9 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
         var esIgualAIdentificacion = !string.IsNullOrWhiteSpace(interviniente.NumeroIdentificacion)
             && textoNombresApellidos.Trim().Equals(interviniente.NumeroIdentificacion.Trim(), StringComparison.Ordinal);
 
-        if (!nombresSinDefinir || !apellidosSinDefinir)
+        if ((!nombresSinDefinir || !apellidosSinDefinir) && !esSoloNumeros && !esIgualAIdentificacion && !string.IsNullOrWhiteSpace(textoNombresApellidos))
         {
-            if (!esSoloNumeros && !esIgualAIdentificacion && !string.IsNullOrWhiteSpace(textoNombresApellidos))
-            {
-                return textoNombresApellidos;
-            }
+            return textoNombresApellidos;
         }
 
         return null;

@@ -385,13 +385,13 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         var resolucion = new DiccionariosResolucion(
             tipoCuentaPorVenta, tipoVentaPorIdCatalogo, estadoPorIdCatalogo, estadoPorCodigo, estadoPorIdValorPadre, estadoPorCodigoAffinity, estadoPorIdDetalleDirecto);
 
+        var datosCliente = new DatosClienteMapeo(clientesDict, intervinientesEmpresaDict);
         return MapearVentasIndividuales(
             ventas,
             companiaSponsorDict,
             catalogosPorSponsor,
             zonificacionPorSponsor,
-            clientesDict,
-            intervinientesEmpresaDict,
+            datosCliente,
             vendedoresDict,
             resolucion);
     }
@@ -529,8 +529,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         Dictionary<Guid, long> companiaSponsorDict,
         Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)> catalogosPorSponsor,
         Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> RutasZonasDict, Dictionary<Guid, string> NombresLugaresDict)> zonificacionPorSponsor,
-        Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
-        Dictionary<Guid, string> intervinientesEmpresaDict,
+        DatosClienteMapeo datosCliente,
         Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> vendedoresDict,
         DiccionariosResolucion resolucion)
     {
@@ -553,7 +552,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 idCatTipoMetodoPago, tipoDeCuenta, idCatTipoVenta, tipoDeVenta, estado);
 
             return MapearVentaIndividual(
-                venta, clientesDict, intervinientesEmpresaDict, vendedoresDict, catalogosContext, zonificacionContext, datosCatalogo);
+                venta, datosCliente.ClientesDict, datosCliente.IntervinientesEmpresaDict, vendedoresDict, catalogosContext, zonificacionContext, datosCatalogo);
         }).ToList();
     }
 
@@ -972,6 +971,13 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         string? IdCatTipoVenta,
         string? TipoDeVenta,
         string? Estado);
+
+    /// <summary>
+    /// Agrupa los diccionarios de clientes e intervinientes usados durante el mapeo de ventas.
+    /// </summary>
+    private sealed record DatosClienteMapeo(
+        Dictionary<Guid, EntidadesCliente.Cliente> ClientesDict,
+        Dictionary<Guid, string> IntervinientesEmpresaDict);
 
     /// <summary>
     /// Agrupa los diccionarios de resolución de catálogos usados durante el mapeo de ventas.

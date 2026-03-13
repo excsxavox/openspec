@@ -254,11 +254,20 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
     {
         var identificacion = interviniente.NumeroIdentificacion ?? string.Empty;
         // Cuando es empresa (RazonSocial con valor), usar razón social; si no, nombres y apellidos
-        var nombres = !string.IsNullOrWhiteSpace(interviniente.RazonSocial)
-            ? interviniente.RazonSocial.Trim()
-            : (!string.IsNullOrWhiteSpace(interviniente.Nombres) || !string.IsNullOrWhiteSpace(interviniente.Apellidos)
-                ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
-                : string.Empty);
+        string nombres;
+        if (!string.IsNullOrWhiteSpace(interviniente.RazonSocial))
+        {
+            nombres = interviniente.RazonSocial.Trim();
+        }
+        else if (!string.IsNullOrWhiteSpace(interviniente.Nombres) || !string.IsNullOrWhiteSpace(interviniente.Apellidos))
+        {
+            nombres = $"{interviniente.Nombres} {interviniente.Apellidos}".Trim();
+        }
+        else
+        {
+            nombres = string.Empty;
+        }
+
         return string.IsNullOrWhiteSpace(nombres) ? identificacion : $"{identificacion} {nombres}";
     }
 
