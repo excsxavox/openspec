@@ -68,6 +68,10 @@ public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente
 
         builder.ConfigureAuditoria();
 
+        builder.HasIndex(p => p.IdAffinity)
+               .HasDatabaseName("IX_Intervinientes_IdAffinity")
+               .HasFilter("[IdAffinity] IS NOT NULL");
+
         // Índice no único para búsquedas por IdCompania + NumeroIdentificacion.
         builder.HasIndex(p => new { p.IdCompania, p.NumeroIdentificacion })
                .HasDatabaseName("IX_Intervinientes_IdCompania_NumeroIdentificacion");
