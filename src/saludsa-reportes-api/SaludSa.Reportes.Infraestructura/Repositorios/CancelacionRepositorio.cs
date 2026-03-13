@@ -1,5 +1,3 @@
-using System.Data;
-using System.Data.Common;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.DTOs;
@@ -8,7 +6,6 @@ using Reportes.Aplicacion.Puertos;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
-using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -16,7 +13,8 @@ using SaludSa.Compartido.Utilities.Fecha;
 namespace Reportes.Infraestructura.Repositorios;
 
 /// <summary>
-/// Implementación del repositorio de cancelaciones usando sl_rp_cancelaciones_automaticas y sl_rp_cancelaciones_retenidas.
+/// Implementación del repositorio de cancelaciones usando LINQ sobre
+/// sl_rp_cancelaciones_automaticas y sl_rp_cancelaciones_retenidas.
 /// </summary>
 public class CancelacionRepositorio : ICancelacionRepositorio
 {
@@ -54,14 +52,15 @@ public class CancelacionRepositorio : ICancelacionRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var filtros = ConstruirFiltrosConsulta(request);
-            var (sqlConteo, parametrosConteo) = CancelacionesSqlBuilder.ConstruirConsultaConteo(filtros);
+            var query = CancelacionesQueryBuilder.ConstruirQuery(context, filtros);
 
-            var totalRegistros = await EjecutarEscalarIntAsync(context, sqlConteo, parametrosConteo, cancellationToken);
+            var totalRegistros = await query.CountAsync(cancellationToken);
 
             var offset = (pagina - 1) * tamanoPagina;
-            var (sqlDatos, parametrosDatos) = CancelacionesSqlBuilder.ConstruirConsultaPaginada(filtros, offset, tamanoPagina);
-
-            var filas = await EjecutarReaderCancelacionesAsync(context, sqlDatos, parametrosDatos, cancellationToken);
+            var filas = await query
+                .Skip(offset)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
 
             var datos = _mapper.Map<List<ReporteCancelacionesItemDto>>(filas);
             await CompletarPlanCuandoVacioAsync(datos, cancellationToken);
@@ -93,9 +92,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var filtros = ConstruirFiltrosConsulta(request);
-            var (sql, parametros) = CancelacionesSqlBuilder.ConstruirConsultaExportacion(filtros);
+            var query = CancelacionesQueryBuilder.ConstruirQuery(context, filtros);
 
-            var filas = await EjecutarReaderCancelacionesAsync(context, sql, parametros, cancellationToken);
+            var filas = await query.ToListAsync(cancellationToken);
 
             var datos = _mapper.Map<List<ReporteCancelacionesItemDto>>(filas);
             await CompletarPlanCuandoVacioAsync(datos, cancellationToken);
@@ -194,153 +193,5 @@ public class CancelacionRepositorio : ICancelacionRepositorio
             .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
             .Select(short.Parse)
             .ToList();
-    }
-
-    private static async Task<int> EjecutarEscalarIntAsync(
-        ReportesDbContext context,
-        string sql,
-        object[] parametros,
-        CancellationToken cancellationToken)
-    {
-        var conn = context.Database.GetDbConnection();
-        if (conn.State != ConnectionState.Open)
-            await conn.OpenAsync(cancellationToken);
-
-        await using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        AgregarParametros(cmd, parametros);
-
-        var result = await cmd.ExecuteScalarAsync(cancellationToken);
-        return result == null || result == DBNull.Value ? 0 : Convert.ToInt32(result);
-    }
-
-    private static async Task<List<CancelacionVistaRow>> EjecutarReaderCancelacionesAsync(
-        ReportesDbContext context,
-        string sql,
-        object[] parametros,
-        CancellationToken cancellationToken)
-    {
-        var conn = context.Database.GetDbConnection();
-        if (conn.State != ConnectionState.Open)
-            await conn.OpenAsync(cancellationToken);
-
-        await using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        AgregarParametros(cmd, parametros);
-
-        var lista = new List<CancelacionVistaRow>();
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
-
-        var ordIdSponsor = reader.GetOrdinal("ID_SPONSOR");
-        var ordSponsor = reader.GetOrdinal("SPONSOR");
-        var ordIdVendedor = reader.GetOrdinal("ID_VENDEDOR");
-        var ordIdentificacionVendedor = reader.GetOrdinal("IDENTIFICACION_VENDEDOR");
-        var ordNombreVendedor = reader.GetOrdinal("NOMBRE_VENDEDOR");
-        var ordIdCliente = reader.GetOrdinal("ID_CLIENTE");
-        var ordIdentificacionTitular = reader.GetOrdinal("IDENTIFICACION_TITULAR");
-        var ordNombreTitular = reader.GetOrdinal("NOMBRE_TITULAR");
-        var ordNumeroCertificado = reader.GetOrdinal("NUMERO_CERTIFICADO");
-        var ordFechaVenta = reader.GetOrdinal("FECHA_VENTA");
-        var ordFechaCoberturaDesde = reader.GetOrdinal("FECHA_COBERTURA_DESDE");
-        var ordFechaCoberturaHasta = reader.GetOrdinal("FECHA_COBERTURA_HASTA");
-        var ordFechaRegistro = reader.GetOrdinal("FECHA_REGISTRO");
-        var ordEstado = reader.GetOrdinal("ESTADO");
-        var ordCuotasCobradas = reader.GetOrdinal("CUOTAS_COBRADAS");
-        var ordResponsableCancelacion = reader.GetOrdinal("RESPONSABLE_CANCELACION");
-        var ordMotivoCancelacion = reader.GetOrdinal("MOTIVO_CANCELACION");
-        var ordObservaciones = reader.GetOrdinal("OBSERVACIONES");
-        var ordCanal = reader.GetOrdinal("CANAL");
-        var ordIdClientePlanProducto = reader.GetOrdinal("ID_CLIENTE_PLAN_PRODUCTO");
-        var ordIdPlanProducto = reader.GetOrdinal("ID_PLAN_PRODUCTO");
-        var ordCmpPlanProducto = reader.GetOrdinal("CMP_PLAN_PRODUCTO");
-        var ordIdProducto = reader.GetOrdinal("ID_PRODUCTO");
-        var ordCmpProducto = reader.GetOrdinal("CMP_PRODUCTO");
-        var ordIdGrupoProducto = reader.GetOrdinal("ID_GRUPO_PRODUCTO");
-        var ordCmpNombreGrupoProducto = reader.GetOrdinal("CMP_NOMBRE_GRUPO_PRODUCTO");
-        var ordIdTipoCancelacion = reader.GetOrdinal("ID_TIPO_CANCELACION");
-        var ordIdJson = reader.GetOrdinal("ID_JSON");
-        var ordDescripcionJson = reader.GetOrdinal("DESCRIPCION_JSON");
-
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            lista.Add(new CancelacionVistaRow
-            {
-                IdSponsor = LeerShortNullable(reader, ordIdSponsor),
-                Sponsor = LeerString(reader, ordSponsor),
-                IdVendedor = LeerShortNullable(reader, ordIdVendedor),
-                IdentificacionVendedor = LeerString(reader, ordIdentificacionVendedor),
-                NombreVendedor = LeerString(reader, ordNombreVendedor),
-                IdCliente = LeerInt32Nullable(reader, ordIdCliente),
-                IdentificacionTitular = LeerString(reader, ordIdentificacionTitular),
-                NombreTitular = LeerString(reader, ordNombreTitular),
-                NumeroCertificado = LeerString(reader, ordNumeroCertificado),
-                FechaVenta = LeerDateTimeNullable(reader, ordFechaVenta),
-                FechaCoberturaDesde = LeerDateTimeNullable(reader, ordFechaCoberturaDesde),
-                FechaCoberturaHasta = LeerDateTimeNullable(reader, ordFechaCoberturaHasta),
-                FechaRegistro = LeerDateTimeNullable(reader, ordFechaRegistro),
-                Estado = LeerString(reader, ordEstado),
-                CuotasCobradas = LeerInt64Nullable(reader, ordCuotasCobradas),
-                ResponsableCancelacion = LeerString(reader, ordResponsableCancelacion),
-                MotivoCancelacion = LeerString(reader, ordMotivoCancelacion),
-                Observaciones = LeerString(reader, ordObservaciones),
-                Canal = LeerString(reader, ordCanal),
-                IdClientePlanProducto = LeerInt32Nullable(reader, ordIdClientePlanProducto),
-                IdPlanProducto = LeerInt32Nullable(reader, ordIdPlanProducto),
-                CmpPlanProducto = LeerString(reader, ordCmpPlanProducto),
-                IdProducto = LeerInt32Nullable(reader, ordIdProducto),
-                CmpProducto = LeerString(reader, ordCmpProducto),
-                IdGrupoProducto = LeerShortNullable(reader, ordIdGrupoProducto),
-                CmpNombreGrupoProducto = LeerString(reader, ordCmpNombreGrupoProducto),
-                IdTipoCancelacion = LeerInt32Nullable(reader, ordIdTipoCancelacion),
-                IdJson = LeerString(reader, ordIdJson),
-                DescripcionJson = LeerString(reader, ordDescripcionJson)
-            });
-        }
-
-        return lista;
-    }
-
-    private static string? LeerString(DbDataReader reader, int ordinal)
-    {
-        return reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
-    }
-
-    private static short? LeerShortNullable(DbDataReader reader, int ordinal)
-    {
-        if (reader.IsDBNull(ordinal)) return null;
-        var value = reader.GetValue(ordinal);
-        return Convert.ToInt16(value);
-    }
-
-    private static int? LeerInt32Nullable(DbDataReader reader, int ordinal)
-    {
-        if (reader.IsDBNull(ordinal)) return null;
-        var value = reader.GetValue(ordinal);
-        return Convert.ToInt32(value);
-    }
-
-    private static long? LeerInt64Nullable(DbDataReader reader, int ordinal)
-    {
-        if (reader.IsDBNull(ordinal)) return null;
-        var value = reader.GetValue(ordinal);
-        return Convert.ToInt64(value);
-    }
-
-    private static DateTime? LeerDateTimeNullable(DbDataReader reader, int ordinal)
-    {
-        if (reader.IsDBNull(ordinal)) return null;
-        return reader.GetDateTime(ordinal);
-    }
-
-    private static void AgregarParametros(DbCommand cmd, object[] parametros)
-    {
-        if (parametros == null) return;
-        for (var i = 0; i < parametros.Length; i++)
-        {
-            var p = cmd.CreateParameter();
-            p.ParameterName = "@p" + i;
-            p.Value = parametros[i] ?? DBNull.Value;
-            cmd.Parameters.Add(p);
-        }
     }
 }
