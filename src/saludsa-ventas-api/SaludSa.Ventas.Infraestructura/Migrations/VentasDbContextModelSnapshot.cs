@@ -663,6 +663,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<Guid>("IdClientes")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("IdVentas")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Identificacion")
                         .IsRequired()
                         .HasMaxLength(50)

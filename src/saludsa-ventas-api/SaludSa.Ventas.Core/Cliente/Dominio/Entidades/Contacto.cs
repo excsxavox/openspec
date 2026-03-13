@@ -16,6 +16,10 @@ public class Contacto : EntidadAuditable
     public string Correo { get; private set; } = string.Empty;
     public string Telefonos { get; private set; } = string.Empty; // Mantener por compatibilidad
     public int? IdAffinity { get; private set; }
+    /// <summary>
+    /// Clave foránea opcional a la venta asociada (esquema Ventas.Ventas).
+    /// </summary>
+    public Guid? IdVentas { get; }
 
     // Navegación
     public Cliente Cliente { get; private set; } = null!;
