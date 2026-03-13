@@ -15,7 +15,9 @@ public class ReporteDigitalizacionMappingProfile : Profile
 {
     public ReporteDigitalizacionMappingProfile()
     {
-        CreateMap<DetalleDigitalizacion, ReporteDigitalizacionItemDto>()
+        // MemberList.None evita que AssertConfigurationIsValid falle: el mapeo completo
+        // se realiza en ConstructUsing (incluye Region, Zona, Agencia desde DescripcionJson).
+        CreateMap<DetalleDigitalizacion, ReporteDigitalizacionItemDto>(MemberList.None)
             .ConstructUsing(MapearDetalleDigitalizacionADto);
     }
 

@@ -569,7 +569,6 @@ public class ExportService : IExportService
     /// Para el reporte de Cancelaciones por Vendedor, si viene un array con múltiples IDs, se trata como "Todos".
     /// </summary>
     private async Task AgregarFiltroVendedoresAZonificacionAsync(
-        TipoReporte tipoReporte,
         System.Text.Json.JsonElement filtros,
         HashSet<string> seleccionadoTodos,
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
