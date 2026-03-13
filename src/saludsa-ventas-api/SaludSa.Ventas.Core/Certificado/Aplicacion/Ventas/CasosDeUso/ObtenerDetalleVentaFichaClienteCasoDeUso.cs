@@ -253,9 +253,21 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
     private static string ConstruirRepresentanteLegal(Interviniente interviniente)
     {
         var identificacion = interviniente.NumeroIdentificacion ?? string.Empty;
-        var nombres = !string.IsNullOrWhiteSpace(interviniente.Nombres) || !string.IsNullOrWhiteSpace(interviniente.Apellidos)
-            ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
-            : interviniente.RazonSocial ?? string.Empty;
+        // Cuando es empresa (RazonSocial con valor), usar razón social; si no, nombres y apellidos
+        string nombres;
+        if (!string.IsNullOrWhiteSpace(interviniente.RazonSocial))
+        {
+            nombres = interviniente.RazonSocial.Trim();
+        }
+        else if (!string.IsNullOrWhiteSpace(interviniente.Nombres) || !string.IsNullOrWhiteSpace(interviniente.Apellidos))
+        {
+            nombres = $"{interviniente.Nombres} {interviniente.Apellidos}".Trim();
+        }
+        else
+        {
+            nombres = string.Empty;
+        }
+
         return string.IsNullOrWhiteSpace(nombres) ? identificacion : $"{identificacion} {nombres}";
     }
 
