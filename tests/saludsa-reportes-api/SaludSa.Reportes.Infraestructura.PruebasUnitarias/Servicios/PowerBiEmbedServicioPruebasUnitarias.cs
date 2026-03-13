@@ -47,9 +47,9 @@ public class PowerBiEmbedServicioPruebasUnitarias
             Scope    = scope,
             Reportes = reportes ?? new Dictionary<string, string>
             {
-                ["adm_indicadores"] = "b2e2ea7a-8fbd-4860-b27a-9f9365eb55e1",
-                ["grc_indicadores"] = "a9dfeb10-54ff-4ae7-8391-c5795f45903f",
-                ["ven_indicadores"] = "9b469aad-8d53-49a1-bc07-edee2decb7d4"
+                ["adm_indicadores"] = "PowerBi--Reporte--adm",
+                ["grc_indicadores"] = "PowerBi--Reporte--grc",
+                ["ven_indicadores"] = "PowerBi--Reporte--ven"
             }
         };
 
@@ -121,6 +121,9 @@ public class PowerBiEmbedServicioPruebasUnitarias
         mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--ClientId"))    .ReturnsAsync(ClientIdValido);
         mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--ClientSecret")).ReturnsAsync(ClientSecretValido);
         mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--WorkspaceId")) .ReturnsAsync(WorkspaceIdValido);
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--Reporte--adm")).ReturnsAsync("b2e2ea7a-8fbd-4860-b27a-9f9365eb55e1");
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--Reporte--grc")).ReturnsAsync("a9dfeb10-54ff-4ae7-8391-c5795f45903f");
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--Reporte--ven")).ReturnsAsync("9b469aad-8d53-49a1-bc07-edee2decb7d4");
         mock.Setup(kv => kv.ObtenerSecretoAsync(secretoFaltante))
             .ThrowsAsync(new KeyNotFoundException($"El secreto '{secretoFaltante}' no fue encontrado en Key Vault"));
         return mock.Object;
