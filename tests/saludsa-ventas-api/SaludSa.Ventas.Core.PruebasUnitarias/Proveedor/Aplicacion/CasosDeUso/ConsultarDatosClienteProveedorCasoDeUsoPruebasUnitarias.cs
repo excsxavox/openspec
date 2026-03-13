@@ -1,6 +1,8 @@
 using Moq;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
@@ -17,6 +19,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
     private readonly Mock<IIntervinienteRepositorio> _mockIntervinienteRepositorio;
     private readonly Mock<IClienteRepositorio> _mockClienteRepositorio;
     private readonly Mock<IContactoRepositorio> _mockContactoRepositorio;
+    private readonly Mock<IVentaRepositorio> _mockVentaRepositorio;
     private readonly Mock<ILoggerPort> _mockLogger;
 
     public ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias()
@@ -24,6 +27,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
         _mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
         _mockClienteRepositorio = new Mock<IClienteRepositorio>();
         _mockContactoRepositorio = new Mock<IContactoRepositorio>();
+        _mockVentaRepositorio = new Mock<IVentaRepositorio>();
         _mockLogger = new Mock<ILoggerPort>();
     }
 
@@ -32,6 +36,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
             _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockContactoRepositorio.Object,
+            _mockVentaRepositorio.Object,
             _mockLogger.Object);
 
     private static Interviniente CrearInterviniente(string numeroIdentificacion = "1234567890")
@@ -80,6 +85,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
                 null!,
                 _mockClienteRepositorio.Object,
                 _mockContactoRepositorio.Object,
+                _mockVentaRepositorio.Object,
                 _mockLogger.Object));
         Assert.Equal("intervinienteRepositorio", ex.ParamName);
     }
@@ -92,6 +98,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
                 _mockIntervinienteRepositorio.Object,
                 null!,
                 _mockContactoRepositorio.Object,
+                _mockVentaRepositorio.Object,
                 _mockLogger.Object));
         Assert.Equal("clienteRepositorio", ex.ParamName);
     }
@@ -104,8 +111,22 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
                 _mockIntervinienteRepositorio.Object,
                 _mockClienteRepositorio.Object,
                 null!,
+                _mockVentaRepositorio.Object,
                 _mockLogger.Object));
         Assert.Equal("contactoRepositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConVentaRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarDatosClienteProveedorCasoDeUso(
+                _mockIntervinienteRepositorio.Object,
+                _mockClienteRepositorio.Object,
+                _mockContactoRepositorio.Object,
+                null!,
+                _mockLogger.Object));
+        Assert.Equal("ventaRepositorio", ex.ParamName);
     }
 
     [Fact]
@@ -116,6 +137,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
                 _mockIntervinienteRepositorio.Object,
                 _mockClienteRepositorio.Object,
                 _mockContactoRepositorio.Object,
+                _mockVentaRepositorio.Object,
                 null!));
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
@@ -294,6 +316,171 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
 
         await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             casoDeUso.EjecutarAsync(request));
+
+        _mockLogger.Verify(
+            l => l.Error(It.IsAny<string>(), It.IsAny<Exception>()),
+            Times.Once);
+    }
+
+    #endregion
+
+    #region ObtenerContactoVentaClienteAsync
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task ObtenerContactoVentaClienteAsync_ConIdContratoAffinityInvalido_DeberiaLanzarArgumentException(long idContratoAffinity)
+    {
+        var casoDeUso = CrearCasoDeUso();
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            casoDeUso.ObtenerContactoVentaClienteAsync(idContratoAffinity));
+    }
+
+    [Fact]
+    public async Task ObtenerContactoVentaClienteAsync_CuandoVentaEsNull_DeberiaRetornarNull()
+    {
+        _mockVentaRepositorio
+            .Setup(r => r.ObtenerPorIdContratoAffinityAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Venta?)null);
+
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.ObtenerContactoVentaClienteAsync(303794);
+
+        Assert.Null(resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerContactoVentaClienteAsync_CuandoClienteEsNull_DeberiaRetornarNull()
+    {
+        var venta = new Venta
+        {
+            IdContratoAffinity = 303794,
+            IdClienteTipoTitular = Guid.NewGuid(),
+            Activo = true
+        };
+
+        _mockVentaRepositorio
+            .Setup(r => r.ObtenerPorIdContratoAffinityAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(venta);
+
+        _mockClienteRepositorio
+            .Setup(r => r.ObtenerPorIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ClienteEntidad?)null);
+
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.ObtenerContactoVentaClienteAsync(303794);
+
+        Assert.Null(resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerContactoVentaClienteAsync_CuandoClienteEstaInactivo_DeberiaRetornarNull()
+    {
+        var idCliente = Guid.NewGuid();
+        var venta = new Venta
+        {
+            IdContratoAffinity = 303794,
+            IdClienteTipoTitular = idCliente,
+            Activo = true
+        };
+        var cliente = CrearCliente(Guid.NewGuid());
+        cliente.Eliminar("test");
+
+        _mockVentaRepositorio
+            .Setup(r => r.ObtenerPorIdContratoAffinityAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(venta);
+
+        _mockClienteRepositorio
+            .Setup(r => r.ObtenerPorIdAsync(idCliente, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cliente);
+
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.ObtenerContactoVentaClienteAsync(303794);
+
+        Assert.Null(resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerContactoVentaClienteAsync_SinContactosActivos_DeberiaRetornarNull()
+    {
+        var idCliente = Guid.NewGuid();
+        var venta = new Venta
+        {
+            IdContratoAffinity = 303794,
+            IdClienteTipoTitular = idCliente,
+            Activo = true
+        };
+        var cliente = CrearCliente(Guid.NewGuid());
+
+        _mockVentaRepositorio
+            .Setup(r => r.ObtenerPorIdContratoAffinityAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(venta);
+
+        _mockClienteRepositorio
+            .Setup(r => r.ObtenerPorIdAsync(idCliente, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cliente);
+
+        _mockContactoRepositorio
+            .Setup(r => r.ConsultarTodosAsync(idCliente, It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Contacto>());
+
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.ObtenerContactoVentaClienteAsync(303794);
+
+        Assert.Null(resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerContactoVentaClienteAsync_ConContactoActivo_DeberiaRetornarContactoVentaClienteResponse()
+    {
+        var idCliente = Guid.NewGuid();
+        var venta = new Venta
+        {
+            IdContratoAffinity = 303794,
+            IdClienteTipoTitular = idCliente,
+            Activo = true
+        };
+        var cliente = CrearCliente(Guid.NewGuid());
+        var contacto = CrearContacto(idCliente);
+
+        _mockVentaRepositorio
+            .Setup(r => r.ObtenerPorIdContratoAffinityAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(venta);
+
+        _mockClienteRepositorio
+            .Setup(r => r.ObtenerPorIdAsync(idCliente, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cliente);
+
+        _mockContactoRepositorio
+            .Setup(r => r.ConsultarTodosAsync(idCliente, It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Contacto> { contacto });
+
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.ObtenerContactoVentaClienteAsync(303794);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(303794L, resultado.IdContratoAffinity);
+        Assert.Equal(contacto.Correo, resultado.Correo);
+        Assert.Equal(contacto.Telefonos, resultado.Telefonos);
+    }
+
+    [Fact]
+    public async Task ObtenerContactoVentaClienteAsync_CuandoRepositorioLanzaExcepcion_DeberiaLanzarErrorOperacionException()
+    {
+        _mockVentaRepositorio
+            .Setup(r => r.ObtenerPorIdContratoAffinityAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de base de datos"));
+
+        var casoDeUso = CrearCasoDeUso();
+
+        await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            casoDeUso.ObtenerContactoVentaClienteAsync(303794));
 
         _mockLogger.Verify(
             l => l.Error(It.IsAny<string>(), It.IsAny<Exception>()),
