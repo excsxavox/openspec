@@ -115,9 +115,6 @@ public class ObtenerWelcomeCampaignCustomerSupportCasoDeUso : IObtenerWelcomeCam
             }
 
             var lista = respuestaWrapper.Data ?? respuestaWrapper.Registros ?? new List<WelcomeCampaignCustomerSupportDto>();
-            var preview = contenidoString.Length > 300 ? contenidoString[..300] + "..." : contenidoString;
-            var primerType = lista.Count > 0 ? (lista[0].Type ?? "(null)") : "N/A";
-            Console.WriteLine($"[WelcomeCampaign] Antes de rellenar: lista.Count={lista.Count}, primer Type='{primerType}', contenidoJson (primeros 300 chars)={preview}");
             return RellenarTypeYEmailDesdeJsonSiFaltan(contenidoString, lista);
         }
         catch (JsonException ex)
@@ -151,20 +148,16 @@ public class ObtenerWelcomeCampaignCustomerSupportCasoDeUso : IObtenerWelcomeCam
         {
             using var doc = JsonDocument.Parse(contenidoJson);
             var root = doc.RootElement;
-            Console.WriteLine($"[WelcomeCampaign] Root.ValueKind={root.ValueKind}");
 
             if (!TryGetDataArray(root, out var arr))
             {
-                Console.WriteLine("[WelcomeCampaign] TryGetDataArray=false, no se encontró array en data/registros/raíz. Devolviendo lista sin rellenar.");
                 return lista;
             }
 
             var arrLen = arr.GetArrayLength();
-            Console.WriteLine($"[WelcomeCampaign] Array encontrado, longitud={arrLen}, lista.Count={lista.Count}");
 
             if (arrLen != lista.Count)
             {
-                Console.WriteLine($"[WelcomeCampaign] Longitud distinta (arr={arrLen}, lista={lista.Count}). Devolviendo lista sin rellenar.");
                 return lista;
             }
 
@@ -183,7 +176,6 @@ public class ObtenerWelcomeCampaignCustomerSupportCasoDeUso : IObtenerWelcomeCam
                 var el = arr[i];
                 var rawType = GetStringFromElementIgnoreCase(el, "type");
                 var rawEmail = GetStringFromElementIgnoreCase(el, "email");
-                Console.WriteLine($"[WelcomeCampaign] Índice {i}: rawType='{rawType ?? "(null)"}', rawEmail='{rawEmail ?? "(null)"}', needType={needType}, needEmail={needEmail}");
 
                 resultado.Add(dto with
                 {
@@ -192,12 +184,10 @@ public class ObtenerWelcomeCampaignCustomerSupportCasoDeUso : IObtenerWelcomeCam
                 });
             }
 
-            Console.WriteLine($"[WelcomeCampaign] Después de rellenar: primer Type='{resultado[0].Type ?? "(null)"}'");
             return resultado;
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"[WelcomeCampaign] Excepción en RellenarTypeYEmailDesdeJsonSiFaltan: {ex.Message}");
             return lista;
         }
     }
