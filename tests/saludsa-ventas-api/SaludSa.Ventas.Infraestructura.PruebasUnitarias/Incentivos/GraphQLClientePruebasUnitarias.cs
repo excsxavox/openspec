@@ -109,6 +109,25 @@ public class GraphQLClientePruebasUnitarias
             sut.EjecutarAsync("", "query {}", new Dictionary<string, object?>(), null, CancellationToken.None));
     }
 
+    [Fact]
+    public void Constructor_ConBaseUrlVaciaYUrlEnConfig_DeberiaUsarUrlDeConfigParaBaseAddress()
+    {
+        var opts = new ResumenIncentivosFunctionOpciones { BaseUrl = "" };
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [ResumenIncentivosFunctionOpciones.FunctionsBaseUrlConfigKey] = "https://graphql-desde-config.com"
+            })
+            .Build();
+        var keyVault = Mock.Of<IServicioKeyVault>();
+        var httpClient = new HttpClient();
+
+        var sut = new GraphQLCliente(httpClient, Options.Create(opts), config, keyVault, Mock.Of<ILoggerPort>());
+
+        Assert.NotNull(httpClient.BaseAddress);
+        Assert.Contains("graphql-desde-config.com", httpClient.BaseAddress!.ToString());
+    }
+
     /// <summary>
     /// Handler HTTP fake que devuelve un código y cuerpo configurados y guarda la última petición.
     /// </summary>

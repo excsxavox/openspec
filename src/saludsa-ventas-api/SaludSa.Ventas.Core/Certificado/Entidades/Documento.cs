@@ -22,6 +22,10 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public DateTime? FechaGeneracion { get; set; }
         public string? ReferenciaExterna { get; set; }
         public int? IdContratoAffinity { get; set; }
+        /// <summary>
+        /// Identificador en el sistema Affinity (nullable).
+        /// </summary>
+        public int? IdAffinity { get; set; }
         public string? CodigoDigitalizacion { get; set; } // Código de digitalización
 
         // Navegación

@@ -59,6 +59,10 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
 
         builder.ConfigureAuditoria();
 
+        builder.HasIndex(c => c.IdAffinity)
+               .HasDatabaseName("IX_Clientes_IdAffinity")
+               .HasFilter("[IdAffinity] IS NOT NULL");
+
         // Índice para listado de clientes: filtro Activo y orden por FechaCreacion (paginación).
         builder.HasIndex(c => new { c.Activo, c.FechaCreacion })
                .HasDatabaseName("IX_Clientes_Activo_FechaCreacion")

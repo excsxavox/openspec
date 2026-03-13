@@ -37,6 +37,9 @@ parameters:
   - name: enableProd
     type: boolean
     default: false
+  - name: isFlexConsumption
+    type: boolean
+    default: false
   - name: deploymentBranchDev
     type: string
     default: 'refs/heads/develop'
@@ -67,7 +70,10 @@ stages:
                   appType: 'functionAppLinux'
                   appName: ${{ parameters.functionAppDev }}
                   package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
-                  deploymentMethod: 'auto'
+                  ${{ if eq(parameters.isFlexConsumption, true) }}:
+                    isFlexConsumption: true
+                  ${{ if ne(parameters.isFlexConsumption, true) }}:
+                    deploymentMethod: 'auto'
 
   - ${{ if eq(parameters.enableTest, true) }}:
       - stage: Deploy_Test
@@ -92,7 +98,10 @@ stages:
                         appType: 'functionAppLinux'
                         appName: ${{ parameters.functionAppTest }}
                         package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
-                        deploymentMethod: 'auto'
+                        ${{ if eq(parameters.isFlexConsumption, true) }}:
+                          isFlexConsumption: true
+                        ${{ if ne(parameters.isFlexConsumption, true) }}:
+                          deploymentMethod: 'auto'
 
   - ${{ if eq(parameters.enableProd, true) }}:
       - stage: Deploy_Prod
@@ -117,5 +126,8 @@ stages:
                         appType: 'functionAppLinux'
                         appName: ${{ parameters.functionAppProd }}
                         package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
-                        deploymentMethod: 'auto'
+                        ${{ if eq(parameters.isFlexConsumption, true) }}:
+                          isFlexConsumption: true
+                        ${{ if ne(parameters.isFlexConsumption, true) }}:
+                          deploymentMethod: 'auto'
 

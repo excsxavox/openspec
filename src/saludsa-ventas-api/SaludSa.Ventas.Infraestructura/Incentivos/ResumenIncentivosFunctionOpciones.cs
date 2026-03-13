@@ -10,7 +10,10 @@ public class ResumenIncentivosFunctionOpciones
     /// <summary>Sección de configuración</summary>
     public const string Seccion = "Incentivos:ResumenFunction";
 
-    /// <summary>Clave de configuración con el nombre del secreto en Key Vault que contiene la URL base.</summary>
+    /// <summary>Clave de configuración con la URL base (config normal, sin Key Vault). Tiene prioridad sobre Key Vault.</summary>
+    public const string FunctionsBaseUrlConfigKey = "Functions:ResumenIncentivosFunctionBaseUrl";
+
+    /// <summary>Clave de configuración con el nombre del secreto en Key Vault que contiene la URL base (solo si no está Functions:ResumenIncentivosFunctionBaseUrl).</summary>
     public const string KeyVaultBaseUrlSecretConfigKey = "KeyVault:ResumenIncentivosFunctionBaseUrlSecret";
 
     /// <summary>URL base de la API/Function (opcional si se usa Key Vault)</summary>

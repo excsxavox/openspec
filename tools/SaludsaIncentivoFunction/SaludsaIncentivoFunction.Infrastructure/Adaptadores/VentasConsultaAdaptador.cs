@@ -91,6 +91,93 @@ public class VentasConsultaAdaptador : IVentasConsultaPort
         return resultado;
     }
 
+    /// <inheritdoc />
+    public async Task<IEnumerable<VentaResumenHunterInfo>> ConsultarResumenHunterAsync(
+        FiltroVentasResumen filtro,
+        CancellationToken   cancellationToken = default)
+    {
+        var cadenaConexion = await _servicioKeyVault.ObtenerSecretoAsync(_nombreSecreto);
+        var dbOptions = new DbContextOptionsBuilder<VentasConsultaDbContext>()
+            .UseSqlServer(cadenaConexion)
+            .Options;
+
+        await using var context = new VentasConsultaDbContext(dbOptions);
+
+        var idsVendedoresSet = filtro.IdsVendedores != null && filtro.IdsVendedores.Count > 0
+            ? filtro.IdsVendedores.ToHashSet()
+            : null;
+
+        var query = context.Ventas.AsNoTracking()
+            .Where(v => v.IdCompania == filtro.IdCompania
+                && v.Activo
+                && v.FechaVenta.HasValue
+                && v.FechaVenta.Value >= filtro.FechaInicio
+                && v.FechaVenta.Value < filtro.FechaFin
+                && (idsVendedoresSet == null || idsVendedoresSet.Contains(v.IdVendedor))
+                && (filtro.IdsLugares == null || filtro.IdsLugares.Count == 0 || filtro.IdsLugares.Contains(v.IdLugar)))
+            .Select(v => new { v.IdVendedor, v.IdPlan });
+
+        var datos = await query.ToListAsync(cancellationToken);
+
+        var (idPlanTitularSolo, idPlanTitularFamilia) = ObtenerIdPlanesHunter(filtro.Parametros);
+
+        var porVendedorPlan = datos
+            .GroupBy(x => new { x.IdVendedor, x.IdPlan })
+            .Select(g => new { g.Key.IdVendedor, g.Key.IdPlan, Cantidad = g.Count() })
+            .ToList();
+
+        var resultado = porVendedorPlan
+            .GroupBy(x => x.IdVendedor)
+            .Select(g =>
+            {
+                var ventasTitularSolo = g.Where(x => x.IdPlan == idPlanTitularSolo).Sum(x => x.Cantidad);
+                var ventasTitularFamilia = g.Where(x => x.IdPlan == idPlanTitularFamilia).Sum(x => x.Cantidad);
+                var totalVentas = g.Sum(x => x.Cantidad);
+                return new VentaResumenHunterInfo
+                {
+                    IdVendedor = g.Key,
+                    VentasTitularSolo = ventasTitularSolo,
+                    VentasTitularFamilia = ventasTitularFamilia,
+                    TotalVentas = totalVentas
+                };
+            })
+            .OrderBy(r => r.IdVendedor)
+            .ToList();
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Obtiene IdPlan Titular Solo y Titular+Familia desde parametros (Parametro = IdPlanTitularSolo / IdPlanTitularFamilia).
+    /// Si no se definen, se usa 0 (no se contará ninguna venta en esos tipos).
+    /// </summary>
+    private static (int IdPlanTitularSolo, int IdPlanTitularFamilia) ObtenerIdPlanesHunter(
+        IReadOnlyList<ParametroIncentivoFiltro>? parametros)
+    {
+        const string claveTitularSolo = "IdPlanTitularSolo";
+        const string claveTitularFamilia = "IdPlanTitularFamilia";
+
+        var idPlanTitularSolo = 0;
+        var idPlanTitularFamilia = 0;
+
+        if (parametros == null)
+            return (idPlanTitularSolo, idPlanTitularFamilia);
+
+        foreach (var p in parametros)
+        {
+            if (string.IsNullOrWhiteSpace(p.Parametro) || string.IsNullOrWhiteSpace(p.Valor))
+                continue;
+            if (!int.TryParse(p.Valor.Trim(), out var valor))
+                continue;
+            if (string.Equals(p.Parametro.Trim(), claveTitularSolo, StringComparison.OrdinalIgnoreCase))
+                idPlanTitularSolo = valor;
+            else if (string.Equals(p.Parametro.Trim(), claveTitularFamilia, StringComparison.OrdinalIgnoreCase))
+                idPlanTitularFamilia = valor;
+        }
+
+        return (idPlanTitularSolo, idPlanTitularFamilia);
+    }
+
     /// <summary>
     /// Construye diccionario IdPlan (string) -> factor. Parametro = IdPlan, Valor = multiplicador.
     /// </summary>
