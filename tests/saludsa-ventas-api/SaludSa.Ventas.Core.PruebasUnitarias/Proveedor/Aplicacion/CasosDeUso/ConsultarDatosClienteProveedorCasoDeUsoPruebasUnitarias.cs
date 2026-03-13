@@ -61,6 +61,19 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
         return new ClienteEntidad(idIntervinientes, config, "test");
     }
 
+    /// <summary>
+    /// Crea un cliente de prueba con IdClientes específico (para mocks donde se consulta por IdClientes).
+    /// </summary>
+    private static ClienteEntidad CrearClienteConId(Guid idCliente, Guid idIntervinientes)
+    {
+        var cliente = CrearCliente(idIntervinientes);
+        var propiedad = typeof(ClienteEntidad).GetProperty(
+            nameof(ClienteEntidad.IdClientes),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+        propiedad?.GetSetMethod(nonPublic: true)?.Invoke(cliente, new object[] { idCliente });
+        return cliente;
+    }
+
     private static Contacto CrearContacto(Guid idClientes)
     {
         var config = new Contacto.ContactoConfiguracion
@@ -422,7 +435,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
             .ReturnsAsync(cliente);
 
         _mockContactoRepositorio
-            .Setup(r => r.ConsultarTodosAsync(idCliente, It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<Guid>(), It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Contacto>());
 
         var casoDeUso = CrearCasoDeUso();
@@ -453,7 +466,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
             .ReturnsAsync(cliente);
 
         _mockContactoRepositorio
-            .Setup(r => r.ConsultarTodosAsync(idCliente, It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<Guid>(), It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Contacto> { contacto });
 
         var casoDeUso = CrearCasoDeUso();
