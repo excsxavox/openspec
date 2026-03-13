@@ -111,7 +111,7 @@ internal static class CancelacionesQueryBuilder
 
     private static IQueryable<CancelacionVistaRow> AplicarFiltroGrupoProducto(
         IQueryable<CancelacionVistaRow> query,
-        ICollection<int>? ids)
+        IReadOnlyList<short>? ids)
     {
         if (ids == null || ids.Count == 0)
             return query;
@@ -121,7 +121,7 @@ internal static class CancelacionesQueryBuilder
 
     private static IQueryable<CancelacionVistaRow> AplicarFiltroProducto(
         IQueryable<CancelacionVistaRow> query,
-        ICollection<int>? ids)
+        IReadOnlyList<int>? ids)
     {
         if (ids == null || ids.Count == 0)
             return query;
@@ -131,7 +131,7 @@ internal static class CancelacionesQueryBuilder
 
     private static IQueryable<CancelacionVistaRow> AplicarFiltroPlan(
         IQueryable<CancelacionVistaRow> query,
-        ICollection<int>? ids)
+        IReadOnlyList<int>? ids)
     {
         if (ids == null || ids.Count == 0)
             return query;
@@ -141,7 +141,7 @@ internal static class CancelacionesQueryBuilder
 
     private static IQueryable<CancelacionVistaRow> AplicarFiltroSponsor(
         IQueryable<CancelacionVistaRow> query,
-        ICollection<int>? ids)
+        IReadOnlyList<short>? ids)
     {
         if (ids == null || ids.Count == 0)
             return query;
@@ -151,7 +151,7 @@ internal static class CancelacionesQueryBuilder
 
     private static IQueryable<CancelacionVistaRow> AplicarFiltroVendedor(
         IQueryable<CancelacionVistaRow> query,
-        ICollection<int>? ids)
+        IReadOnlyList<short>? ids)
     {
         if (ids == null || ids.Count == 0)
             return query;
@@ -161,13 +161,14 @@ internal static class CancelacionesQueryBuilder
 
     private static IQueryable<CancelacionVistaRow> AplicarFiltroPatronesIdJson(
         IQueryable<CancelacionVistaRow> query,
-        ICollection<string>? patrones)
+        IReadOnlyList<string>? patrones)
     {
         if (patrones == null || patrones.Count == 0)
             return query;
 
         return query.Where(x => x.IdJson != null && patrones.Any(p => EF.Functions.Like(x.IdJson, p)));
     }
+
 
     private static IQueryable<CancelacionVistaRow> AplicarFiltroFechas(
         IQueryable<CancelacionVistaRow> query,
