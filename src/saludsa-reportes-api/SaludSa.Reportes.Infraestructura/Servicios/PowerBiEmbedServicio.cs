@@ -6,12 +6,14 @@ using Reportes.Aplicacion.Configuracion;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.KeyVault;
 
 namespace Reportes.Infraestructura.Servicios;
 
 /// <summary>
 /// Implementación del servicio de embed de Power BI usando Service Principal (App Owns Data).
-/// Usa las credenciales de la sección "PowerBi" (Service Principal dedicado para Power BI).
+/// Las credenciales sensibles (TenantId, ClientId, ClientSecret, WorkspaceId) se obtienen
+/// desde Key Vault usando <see cref="IServicioKeyVault"/>.
 /// </summary>
 public class PowerBiEmbedServicio : IPowerBiEmbedServicio
 {
@@ -21,29 +23,42 @@ public class PowerBiEmbedServicio : IPowerBiEmbedServicio
     private readonly string[] _powerBiScopes;
 
     /// <summary>
-    /// Inicializa el servicio con la configuración de la aplicación.
+    /// Inicializa el servicio resolviendo credenciales sensibles desde Key Vault.
     /// </summary>
-    public PowerBiEmbedServicio(ILoggerPort logger, PowerBiOpciones opciones)
+    public PowerBiEmbedServicio(ILoggerPort logger, PowerBiOpciones opciones, IServicioKeyVault keyVault)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(opciones);
+        ArgumentNullException.ThrowIfNull(keyVault);
 
-        _opciones = opciones ?? throw new ArgumentNullException(nameof(opciones));
+        _logger   = logger;
+        _opciones = opciones;
 
         if (string.IsNullOrWhiteSpace(_opciones.ApiUrl))
-            throw new InvalidOperationException("PowerBi:ApiUrl no está configurado en appsettings.json.");
+            throw new InvalidOperationException("PowerBi:ApiUrl no está configurado.");
         if (string.IsNullOrWhiteSpace(_opciones.Scope))
-            throw new InvalidOperationException("PowerBi:Scope no está configurado en appsettings.json.");
-        if (string.IsNullOrWhiteSpace(_opciones.TenantId))
-            throw new InvalidOperationException("PowerBi:TenantId no está configurado.");
-        if (string.IsNullOrWhiteSpace(_opciones.ClientId))
-            throw new InvalidOperationException("PowerBi:ClientId no está configurado.");
-        if (string.IsNullOrWhiteSpace(_opciones.ClientSecret))
-            throw new InvalidOperationException("PowerBi:ClientSecret no está configurado.");
-        if (string.IsNullOrWhiteSpace(_opciones.WorkspaceId))
-            throw new InvalidOperationException("PowerBi:WorkspaceId no está configurado.");
+            throw new InvalidOperationException("PowerBi:Scope no está configurado.");
+
+        _opciones.TenantId     = ObtenerSecreto(keyVault, "PowerBi--TenantId",     "PowerBi:TenantId");
+        _opciones.ClientId     = ObtenerSecreto(keyVault, "PowerBi--ClientId",     "PowerBi:ClientId");
+        _opciones.ClientSecret = ObtenerSecreto(keyVault, "PowerBi--ClientSecret", "PowerBi:ClientSecret");
+        _opciones.WorkspaceId  = ObtenerSecreto(keyVault, "PowerBi--WorkspaceId",  "PowerBi:WorkspaceId");
+
+        foreach (var (clave, nombreSecreto) in _opciones.Reportes)
+            _opciones.Reportes[clave] = ObtenerSecreto(keyVault, nombreSecreto, $"PowerBi:Reportes:{clave}");
 
         _powerBiApiUrl = new Uri(_opciones.ApiUrl);
         _powerBiScopes = [_opciones.Scope];
+    }
+
+    private static string ObtenerSecreto(IServicioKeyVault keyVault, string nombreSecreto, string nombreConfiguracion)
+    {
+        var valor = keyVault.ObtenerSecretoAsync(nombreSecreto).GetAwaiter().GetResult();
+
+        if (string.IsNullOrWhiteSpace(valor))
+            throw new InvalidOperationException($"{nombreConfiguracion} no está configurado en Key Vault.");
+
+        return valor;
     }
 
     /// <inheritdoc />

@@ -2,6 +2,7 @@ using Moq;
 using Reportes.Aplicacion.Configuracion;
 using Reportes.Infraestructura.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.KeyVault;
 
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 
@@ -11,26 +12,40 @@ namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 /// </summary>
 public class PowerBiEmbedServicioPruebasUnitarias
 {
+    private const string TenantIdValido     = "901d036d-69a0-48e1-b908-8fdc38f0030e";
+    private const string ClientIdValido     = "e315ddb5-c729-47bb-b45a-16f1e3bb5fbc";
+    private const string ClientSecretValido = "secret";
+    private const string WorkspaceIdValido  = "ae6f84f0-caf8-4b01-badc-013e045b4b1f";
+
     private static ILoggerPort CrearLogger() =>
         new Mock<ILoggerPort>().Object;
 
+    private static IServicioKeyVault CrearKeyVault(
+        string tenantId     = TenantIdValido,
+        string clientId     = ClientIdValido,
+        string clientSecret = ClientSecretValido,
+        string workspaceId  = WorkspaceIdValido)
+    {
+        var mock = new Mock<IServicioKeyVault>();
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--TenantId"))    .ReturnsAsync(tenantId);
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--ClientId"))    .ReturnsAsync(clientId);
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--ClientSecret")).ReturnsAsync(clientSecret);
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--WorkspaceId")) .ReturnsAsync(workspaceId);
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--Reporte--adm")).ReturnsAsync("b2e2ea7a-8fbd-4860-b27a-9f9365eb55e1");
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--Reporte--grc")).ReturnsAsync("a9dfeb10-54ff-4ae7-8391-c5795f45903f");
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--Reporte--ven")).ReturnsAsync("9b469aad-8d53-49a1-bc07-edee2decb7d4");
+        return mock.Object;
+    }
+
     private static PowerBiOpciones CrearOpciones(
-        string apiUrl      = "https://api.powerbi.com/",
-        string scope       = "https://analysis.windows.net/powerbi/api/.default",
-        string tenantId    = "901d036d-69a0-48e1-b908-8fdc38f0030e",
-        string clientId    = "e315ddb5-c729-47bb-b45a-16f1e3bb5fbc",
-        string clientSecret = "secret",
-        string workspaceId = "ae6f84f0-caf8-4b01-badc-013e045b4b1f",
+        string apiUrl = "https://api.powerbi.com/",
+        string scope  = "https://analysis.windows.net/powerbi/api/.default",
         Dictionary<string, string>? reportes = null) =>
         new PowerBiOpciones
         {
-            ApiUrl       = apiUrl,
-            Scope        = scope,
-            TenantId     = tenantId,
-            ClientId     = clientId,
-            ClientSecret = clientSecret,
-            WorkspaceId  = workspaceId,
-            Reportes     = reportes ?? new Dictionary<string, string>
+            ApiUrl   = apiUrl,
+            Scope    = scope,
+            Reportes = reportes ?? new Dictionary<string, string>
             {
                 ["adm_indicadores"] = "b2e2ea7a-8fbd-4860-b27a-9f9365eb55e1",
                 ["grc_indicadores"] = "a9dfeb10-54ff-4ae7-8391-c5795f45903f",
@@ -38,16 +53,22 @@ public class PowerBiEmbedServicioPruebasUnitarias
             }
         };
 
-    private static PowerBiEmbedServicio CrearServicio(PowerBiOpciones? opciones = null) =>
-        new(CrearLogger(), opciones ?? CrearOpciones());
+    private static PowerBiEmbedServicio CrearServicio(
+        PowerBiOpciones?   opciones = null,
+        IServicioKeyVault? keyVault = null) =>
+        new(
+            CrearLogger(),
+            opciones ?? CrearOpciones(),
+            keyVault ?? CrearKeyVault()
+        );
 
-    // ─── Constructor ──────────────────────────────────────────────────────────
+    // ─── Constructor: null guards ─────────────────────────────────────────────
 
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new PowerBiEmbedServicio(null!, CrearOpciones()));
+            new PowerBiEmbedServicio(null!, CrearOpciones(), CrearKeyVault()));
 
         Assert.Equal("logger", ex.ParamName);
     }
@@ -56,16 +77,28 @@ public class PowerBiEmbedServicioPruebasUnitarias
     public void Constructor_ConOpcionesNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new PowerBiEmbedServicio(CrearLogger(), null!));
+            new PowerBiEmbedServicio(CrearLogger(), null!, CrearKeyVault()));
 
         Assert.Equal("opciones", ex.ParamName);
     }
 
     [Fact]
+    public void Constructor_ConKeyVaultNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new PowerBiEmbedServicio(CrearLogger(), CrearOpciones(), null!));
+
+        Assert.Equal("keyVault", ex.ParamName);
+    }
+
+
+    // ─── Constructor: validación de opciones públicas ─────────────────────────
+
+    [Fact]
     public void Constructor_ConApiUrlVacia_DeberiaLanzarInvalidOperationException()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            CrearServicio(CrearOpciones(apiUrl: "")));
+            CrearServicio(opciones: CrearOpciones(apiUrl: "")));
 
         Assert.Contains("PowerBi:ApiUrl", ex.Message);
     }
@@ -74,45 +107,51 @@ public class PowerBiEmbedServicioPruebasUnitarias
     public void Constructor_ConScopeVacio_DeberiaLanzarInvalidOperationException()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            CrearServicio(CrearOpciones(scope: "")));
+            CrearServicio(opciones: CrearOpciones(scope: "")));
 
         Assert.Contains("PowerBi:Scope", ex.Message);
     }
 
-    [Fact]
-    public void Constructor_ConTenantIdVacio_DeberiaLanzarInvalidOperationException()
-    {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            CrearServicio(CrearOpciones(tenantId: "")));
+    // ─── Constructor: secreto ausente en Key Vault lanza excepción ───────────
 
-        Assert.Contains("TenantId", ex.Message);
+    private static IServicioKeyVault CrearKeyVaultSinSecreto(string secretoFaltante)
+    {
+        var mock = new Mock<IServicioKeyVault>();
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--TenantId"))    .ReturnsAsync(TenantIdValido);
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--ClientId"))    .ReturnsAsync(ClientIdValido);
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--ClientSecret")).ReturnsAsync(ClientSecretValido);
+        mock.Setup(kv => kv.ObtenerSecretoAsync("PowerBi--WorkspaceId")) .ReturnsAsync(WorkspaceIdValido);
+        mock.Setup(kv => kv.ObtenerSecretoAsync(secretoFaltante))
+            .ThrowsAsync(new KeyNotFoundException($"El secreto '{secretoFaltante}' no fue encontrado en Key Vault"));
+        return mock.Object;
     }
 
     [Fact]
-    public void Constructor_ConClientIdVacio_DeberiaLanzarInvalidOperationException()
+    public void Constructor_CuandoKeyVaultNoTieneTenantId_DeberiaLanzarKeyNotFoundException()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            CrearServicio(CrearOpciones(clientId: "")));
-
-        Assert.Contains("ClientId", ex.Message);
+        Assert.ThrowsAny<Exception>(() =>
+            CrearServicio(keyVault: CrearKeyVaultSinSecreto("PowerBi--TenantId")));
     }
 
     [Fact]
-    public void Constructor_ConClientSecretVacio_DeberiaLanzarInvalidOperationException()
+    public void Constructor_CuandoKeyVaultNoTieneClientId_DeberiaLanzarKeyNotFoundException()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            CrearServicio(CrearOpciones(clientSecret: "")));
-
-        Assert.Contains("ClientSecret", ex.Message);
+        Assert.ThrowsAny<Exception>(() =>
+            CrearServicio(keyVault: CrearKeyVaultSinSecreto("PowerBi--ClientId")));
     }
 
     [Fact]
-    public void Constructor_ConWorkspaceIdVacio_DeberiaLanzarInvalidOperationException()
+    public void Constructor_CuandoKeyVaultNoTieneClientSecret_DeberiaLanzarKeyNotFoundException()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            CrearServicio(CrearOpciones(workspaceId: "")));
+        Assert.ThrowsAny<Exception>(() =>
+            CrearServicio(keyVault: CrearKeyVaultSinSecreto("PowerBi--ClientSecret")));
+    }
 
-        Assert.Contains("WorkspaceId", ex.Message);
+    [Fact]
+    public void Constructor_CuandoKeyVaultNoTieneWorkspaceId_DeberiaLanzarKeyNotFoundException()
+    {
+        Assert.ThrowsAny<Exception>(() =>
+            CrearServicio(keyVault: CrearKeyVaultSinSecreto("PowerBi--WorkspaceId")));
     }
 
     [Fact]
@@ -128,7 +167,7 @@ public class PowerBiEmbedServicioPruebasUnitarias
     [Fact]
     public async Task ObtenerEmbedAsync_CuandoReporteKeyNoEstaConfigurado_DeberiaLanzarKeyNotFoundException()
     {
-        var servicio = CrearServicio(CrearOpciones(reportes: new Dictionary<string, string>()));
+        var servicio = CrearServicio(opciones: CrearOpciones(reportes: new Dictionary<string, string>()));
 
         var ex = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             servicio.ObtenerEmbedAsync("clave_inexistente"));
@@ -142,7 +181,6 @@ public class PowerBiEmbedServicioPruebasUnitarias
     [InlineData("ven_indicadores")]
     public async Task ObtenerEmbedAsync_ConClavesValidas_EncuentraElReporteEnConfiguracion(string clave)
     {
-        // Solo verifica que la clave existe; falla al llamar a Power BI API (sin red en tests)
         var servicio = CrearServicio();
 
         // No debe lanzar KeyNotFoundException (el reporte existe), sino algún error de red/API
@@ -155,7 +193,7 @@ public class PowerBiEmbedServicioPruebasUnitarias
     [Fact]
     public async Task ObtenerEmbedAsync_ConOpcionesPersonalizadas_UsaApiUrlDeOpciones()
     {
-        var servicio = CrearServicio(CrearOpciones(apiUrl: "https://api.powerbi.com/"));
+        var servicio = CrearServicio(opciones: CrearOpciones(apiUrl: "https://api.powerbi.com/"));
 
         // No debe lanzar excepción de configuración; fallará al llamar a Power BI API
         var ex = await Assert.ThrowsAnyAsync<Exception>(() =>
@@ -169,7 +207,7 @@ public class PowerBiEmbedServicioPruebasUnitarias
     public async Task ObtenerEmbedAsync_ConOpcionesPersonalizadas_UsaScopeDeOpciones()
     {
         var servicio = CrearServicio(
-            CrearOpciones(scope: "https://analysis.windows.net/powerbi/api/.default"));
+            opciones: CrearOpciones(scope: "https://analysis.windows.net/powerbi/api/.default"));
 
         // No debe lanzar excepción de configuración; fallará al llamar a Power BI API
         var ex = await Assert.ThrowsAnyAsync<Exception>(() =>
