@@ -190,9 +190,12 @@ public class FichaClienteControlador : ControllerBase
     /// <summary>
     /// Obtiene los sponsors (compañías) asociados a un cliente por número de identificación (cédula) o por ID (client_id).
     /// Incluye el sponsor del interviniente y los de las ventas donde el cliente participa como titular o contratante.
+    /// Cuando <paramref name="esSponsor"/> es true, se filtra por la compañía del usuario: idSponsor (query) o IdCompania del token.
     /// </summary>
     /// <param name="numeroIdentificacion">Número de identificación del cliente (cédula). Opcional si se envía idCliente.</param>
     /// <param name="idCliente">ID del cliente (IdClientes). Opcional si se envía numeroIdentificacion.</param>
+    /// <param name="esSponsor">True si el usuario es sponsor con compañía asignada y se debe devolver solo ese sponsor; false por defecto.</param>
+    /// <param name="idSponsor">ID de la compañía para filtrar. Opcional cuando esSponsor es true; si no se envía se usa IdCompania del token.</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de sponsors con Id, Nombre y estadísticas (Titular, Contratante, Total)</returns>
     [HttpGet("sponsors")]
@@ -202,6 +205,8 @@ public class FichaClienteControlador : ControllerBase
     public async Task<IActionResult> ObtenerSponsorsPorCliente(
         [FromQuery] string? numeroIdentificacion = null,
         [FromQuery] Guid? idCliente = null,
+        [FromQuery] bool esSponsor = false,
+        [FromQuery] Guid? idSponsor = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -214,17 +219,22 @@ public class FichaClienteControlador : ControllerBase
                 return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente");
             }
 
+            Guid? idSponsorFiltro = esSponsor ? (idSponsor ?? User.ObtenerIdCompania()) : null;
+
             _loggerEventGrid.Info("Consulta de sponsors por cliente", new Dictionary<string, string>
             {
                 { ClaveLogAccion, "ObtenerSponsorsPorCliente" },
                 { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
-                { ClaveLogIdCliente, idCliente?.ToString() ?? "null" }
+                { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
+                { "EsSponsor", esSponsor.ToString() },
+                { ClaveLogIdSponsor, idSponsorFiltro?.ToString() ?? "null" }
             });
 
             var request = new ConsultarSponsorsPorClienteRequest
             {
                 NumeroIdentificacion = tieneCedula ? numeroIdentificacion!.Trim() : null,
-                IdCliente = tieneIdCliente ? idCliente : null
+                IdCliente = tieneIdCliente ? idCliente : null,
+                IdSponsor = idSponsorFiltro
             };
             var respuesta = await _casosDeUso.ConsultarSponsorsPorCliente.EjecutarAsync(request, cancellationToken);
             return this.Ok(respuesta, "Sponsors obtenidos exitosamente");
@@ -246,9 +256,12 @@ public class FichaClienteControlador : ControllerBase
 
     /// <summary>
     /// Obtiene los productos (planes/pólizas) de un cliente, activos e inactivos.
+    /// Cuando esSponsor es true, filtra por la compañía del usuario (idSponsor o IdCompania del token).
     /// </summary>
     /// <param name="numeroIdentificacion">Número de identificación del cliente (opcional)</param>
     /// <param name="idCliente">ID del cliente (opcional, alternativa a numeroIdentificacion)</param>
+    /// <param name="esSponsor">True si el usuario es sponsor con compañía asignada y se debe filtrar por esa compañía; false por defecto.</param>
+    /// <param name="idSponsor">ID de la compañía para filtrar (opcional cuando esSponsor es true).</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de productos del cliente (activos e inactivos)</returns>
     [HttpGet("productos")]
@@ -258,15 +271,21 @@ public class FichaClienteControlador : ControllerBase
     public async Task<IActionResult> ObtenerProductosCliente(
         [FromQuery] string? numeroIdentificacion = null,
         [FromQuery] Guid? idCliente = null,
+        [FromQuery] bool esSponsor = false,
+        [FromQuery] Guid? idSponsor = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
+            Guid? idSponsorFiltro = esSponsor ? (idSponsor ?? User.ObtenerIdCompania()) : null;
+
             _loggerEventGrid.Info("Consulta de productos del cliente (activos e inactivos)", new Dictionary<string, string>
             {
                 { ClaveLogAccion, "ObtenerProductosCliente" },
                 { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
-                { ClaveLogIdCliente, idCliente?.ToString() ?? "null" }
+                { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
+                { "EsSponsor", esSponsor.ToString() },
+                { ClaveLogIdSponsor, idSponsorFiltro?.ToString() ?? "null" }
             });
             // Validar que al menos uno de los parámetros esté presente
             if (string.IsNullOrWhiteSpace(numeroIdentificacion) && !idCliente.HasValue)
@@ -278,7 +297,8 @@ public class FichaClienteControlador : ControllerBase
             {
                 NumeroIdentificacion = numeroIdentificacion,
                 IdCliente = idCliente,
-                SoloActivos = false
+                SoloActivos = false,
+                IdSponsor = idSponsorFiltro
             };
             // Ejecutar consulta con cache (el cache se maneja automáticamente en el caso de uso)
             // El cache evita saturación de consultas a BD y servicios externos
@@ -717,7 +737,8 @@ public class FichaClienteControlador : ControllerBase
             {
                 NumeroIdentificacion = numeroIdentificacion,
                 IdCliente = idCliente,
-                SoloActivos = false
+                SoloActivos = false,
+                IdSponsor = idSponsorFiltro
             };
 
             var productosResponse = await _casosDeUso.ConsultarProductosCliente.EjecutarAsync(productosRequest, cancellationToken);
