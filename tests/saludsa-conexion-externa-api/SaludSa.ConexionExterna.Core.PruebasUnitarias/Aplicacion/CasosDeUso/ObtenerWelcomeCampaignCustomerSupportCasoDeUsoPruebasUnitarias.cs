@@ -327,8 +327,10 @@ public class ObtenerWelcomeCampaignCustomerSupportCasoDeUsoPruebasUnitarias
         await _casoDeUso.EjecutarAsync(clientId);
 
         Assert.NotNull(requestCapturado);
-        Assert.EndsWith("/", requestCapturado.Url.TrimEnd());
+        // La URL es base + path + query; la base se normaliza con barra final (p. ej. ...test/ + CustomerSupport/welcomeCampaign?client_id=...)
+        Assert.Contains("api-customersupport.test/", requestCapturado.Url);
         Assert.Contains("welcomeCampaign", requestCapturado.Url);
+        Assert.Contains("client_id=", requestCapturado.Url);
     }
 
     private void ConfigurarTokenAffinity(string token = "token-test-123")
