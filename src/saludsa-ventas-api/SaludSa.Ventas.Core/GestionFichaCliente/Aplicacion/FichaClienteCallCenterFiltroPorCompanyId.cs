@@ -76,30 +76,56 @@ internal static class FichaClienteCallCenterFiltroPorCompanyId
                 continue;
             }
 
-            if ((key == ContenidoPascal || key == ContenidoCamel) && value is JsonValue strVal)
+            if (EsPropiedadContenido(key) && ProcesarPropiedadContenido(obj, key, value, companyIdFiltro))
             {
-                var s = strVal.GetValue<string>();
-                if (!string.IsNullOrEmpty(s) && (s.Contains(CompanyIdCamel, StringComparison.OrdinalIgnoreCase) || s.Contains(CompanyIdSnake, StringComparison.OrdinalIgnoreCase)))
-                {
-                    try
-                    {
-                        var innerNode = JsonNode.Parse(s);
-                        if (innerNode != null)
-                        {
-                            FiltrarNodoRecursivo(innerNode, companyIdFiltro);
-                            obj[key] = JsonValue.Create(innerNode.ToJsonString());
-                        }
-                    }
-                    catch
-                    {
-                        // Si no es JSON válido, no modificar.
-                    }
-                }
                 continue;
             }
 
             FiltrarNodoRecursivo(value, companyIdFiltro);
         }
+    }
+
+    private static bool EsPropiedadContenido(string key) =>
+        key == ContenidoPascal || key == ContenidoCamel;
+
+    private static bool ContenidoTieneCompanyId(string? s) =>
+        !string.IsNullOrEmpty(s) &&
+        (s.Contains(CompanyIdCamel, StringComparison.OrdinalIgnoreCase) ||
+         s.Contains(CompanyIdSnake, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Procesa la propiedad Contenido/contenido si es JSON con companyId. Devuelve true si se manejó (el caller debe continue).
+    /// </summary>
+    private static bool ProcesarPropiedadContenido(JsonObject obj, string key, JsonNode? value, int companyIdFiltro)
+    {
+        if (value is not JsonValue strVal)
+        {
+            return false;
+        }
+
+        var s = strVal.GetValue<string>();
+        if (!ContenidoTieneCompanyId(s))
+        {
+            return false;
+        }
+
+        try
+        {
+            var innerNode = JsonNode.Parse(s);
+            if (innerNode == null)
+            {
+                return true;
+            }
+
+            FiltrarNodoRecursivo(innerNode, companyIdFiltro);
+            obj[key] = JsonValue.Create(innerNode.ToJsonString());
+        }
+        catch
+        {
+            // Si no es JSON válido, no modificar.
+        }
+
+        return true;
     }
 
     private static void FiltrarArray(JsonArray arr, int companyIdFiltro)
