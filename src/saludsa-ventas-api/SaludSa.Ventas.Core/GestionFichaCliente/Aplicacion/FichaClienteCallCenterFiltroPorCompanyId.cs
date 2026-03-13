@@ -120,9 +120,11 @@ internal static class FichaClienteCallCenterFiltroPorCompanyId
             FiltrarNodoRecursivo(innerNode, companyIdFiltro);
             obj[key] = JsonValue.Create(innerNode.ToJsonString());
         }
-        catch
+        catch (JsonException ex)
         {
-            // Si no es JSON válido, no modificar.
+            throw new InvalidOperationException(
+                "Error al parsear el contenido JSON de la propiedad para filtrar por companyId.",
+                ex);
         }
 
         return true;

@@ -186,9 +186,11 @@ public class ObtenerWelcomeCampaignCustomerSupportCasoDeUso : IObtenerWelcomeCam
 
             return resultado;
         }
-        catch
+        catch (JsonException ex)
         {
-            return lista;
+            throw new InvalidOperationException(
+                "Error al parsear el JSON para rellenar Type/Email en welcomeCampaign.",
+                ex);
         }
     }
 
