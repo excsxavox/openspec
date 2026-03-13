@@ -357,8 +357,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
         var venta = new Venta
         {
             IdContratoAffinity = 303794,
-            IdClienteTipoTitular = Guid.NewGuid(),
-            Activo = true
+            IdClienteTipoTitular = Guid.NewGuid()
         };
 
         _mockVentaRepositorio
@@ -383,8 +382,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
         var venta = new Venta
         {
             IdContratoAffinity = 303794,
-            IdClienteTipoTitular = idCliente,
-            Activo = true
+            IdClienteTipoTitular = idCliente
         };
         var cliente = CrearCliente(Guid.NewGuid());
         cliente.Eliminar("test");
@@ -411,8 +409,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
         var venta = new Venta
         {
             IdContratoAffinity = 303794,
-            IdClienteTipoTitular = idCliente,
-            Activo = true
+            IdClienteTipoTitular = idCliente
         };
         var cliente = CrearCliente(Guid.NewGuid());
 
@@ -442,8 +439,7 @@ public class ConsultarDatosClienteProveedorCasoDeUsoPruebasUnitarias
         var venta = new Venta
         {
             IdContratoAffinity = 303794,
-            IdClienteTipoTitular = idCliente,
-            Activo = true
+            IdClienteTipoTitular = idCliente
         };
         var cliente = CrearCliente(Guid.NewGuid());
         var contacto = CrearContacto(idCliente);
