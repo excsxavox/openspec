@@ -30,7 +30,7 @@ public class HechoContrato
     public decimal? CmpMonto { get; set; }
 
     [Column("ID_PRIMER_PAGO")]
-    public short? IdPrimerPago { get; set; }
+    public int? IdPrimerPago { get; set; }
 
     [Column("TIPO_VENTA")]
     public string? TipoVenta { get; set; }
@@ -114,13 +114,13 @@ public class HechoContrato
     public int? IdPlanDetalle { get; set; }
 
     [Column("ID_FORMA_PAGO")]
-    public short? IdFormaPago { get; set; }
+    public int? IdFormaPago { get; set; }
 
     [Column("FORMA_PAGO")]
     public string? FormaPago { get; set; }
 
     [Column("ID_TIPO_CUENTA")]
-    public short? IdTipoCuenta { get; set; }
+    public int? IdTipoCuenta { get; set; }
 
     [Column("TIPO_CUENTA")]
     public string? TipoCuenta { get; set; }

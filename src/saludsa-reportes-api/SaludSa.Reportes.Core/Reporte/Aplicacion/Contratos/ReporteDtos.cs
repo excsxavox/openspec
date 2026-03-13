@@ -1775,7 +1775,17 @@ public record ReporteRequerimientosItemDto(
     [property: ExcelColumn(Name = "Observación", Order = 16)]
     string? Observacion,
     [property: ExcelColumn(Name = "Observación Fecha Usuario", Order = 17)]
-    string? ObservacionFechaUsuario
+    string? ObservacionFechaUsuario,
+    [property: ExcelColumn(Name = "Nombre Titular", Order = 18)]
+    string? NombreTitular = null,
+    [property: ExcelColumn(Name = "Producto", Order = 19)]
+    string? Producto = null,
+    [property: ExcelColumn(Name = "Plan", Order = 20)]
+    string? Plan = null,
+    [property: ExcelColumn(Name = "Nombre Ejecutivo", Order = 21)]
+    string? NombreEjecutivo = null,
+    [property: ExcelColumn(Name = "Cargo Ejecutivo", Order = 22)]
+    string? CargoEjecutivo = null
 );
 
 /// <summary>

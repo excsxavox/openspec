@@ -412,6 +412,21 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     }
 
     /// <summary>
+    /// [DIAGNÓSTICO] Prueba cada tabla/columna del flujo de Requerimientos para aislar el error "String to Int16".
+    /// Ejecutar con POST sin body. Eliminar cuando se resuelva el problema.
+    /// </summary>
+    [HttpPost("requerimientos/diagnostico-cast")]
+    [Tags("Reporte Requerimientos")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> DiagnosticoRequerimientosCast(
+        CancellationToken cancellationToken = default)
+    {
+        var resultado = await CasosDeUso.Requerimientos.Consultar.EjecutarDiagnosticoCastAsync(cancellationToken);
+        return this.Ok(resultado, "Diagnóstico ejecutado");
+    }
+
+    /// <summary>
     /// Exporta el Reporte de Requerimientos a Excel
     /// </summary>
     [HttpPost("requerimientos/exportar")]

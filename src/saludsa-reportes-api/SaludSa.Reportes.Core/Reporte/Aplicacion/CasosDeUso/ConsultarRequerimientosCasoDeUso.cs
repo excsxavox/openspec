@@ -95,4 +95,13 @@ public class ConsultarRequerimientosCasoDeUso
             throw new InvalidOperationException(mensajeContextual, ex);
         }
     }
+
+    /// <summary>
+    /// [DIAGNÓSTICO] Ejecuta pruebas por tabla/columna para aislar el error "String to Int16".
+    /// Eliminar cuando se resuelva el problema.
+    /// </summary>
+    public async Task<object> EjecutarDiagnosticoCastAsync(CancellationToken cancellationToken = default)
+    {
+        return await _repositorio.EjecutarDiagnosticoCastAsync(cancellationToken);
+    }
 }
