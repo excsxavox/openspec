@@ -17,4 +17,5 @@ extends:
     azureSubscriptionProd: 'Nexsa prod'
     functionAppProd: 'fn-incentivo-nexsa'
     environmentProd: 'fn-incentivo-nexsa'
+    isFlexConsumption: true
     enableProd: true

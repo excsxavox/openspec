@@ -130,6 +130,7 @@ var host = new HostBuilder()
         // ============================================
         services.AddScoped<IConsultarIncentivosUseCase, ConsultarIncentivosUseCase>();
         services.AddScoped<IConsultarVentasResumenUseCase, ConsultarVentasResumenUseCase>();
+        services.AddScoped<IConsultarVentasResumenHunterUseCase, ConsultarVentasResumenHunterUseCase>();
 
         // ============================================
         // GRAPHQL (HotChocolate)

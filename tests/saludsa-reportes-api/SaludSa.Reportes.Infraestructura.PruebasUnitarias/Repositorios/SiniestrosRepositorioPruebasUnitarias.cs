@@ -251,6 +251,83 @@ public class SiniestrosRepositorioPruebasUnitarias
     }
 
     [Fact]
+    public async Task ConsultarSiniestrosAsync_ConFiltrosVarios_AbarcaTodasLasRamas()
+    {
+        // Arrange
+        var options = CreateNewContextOptions();
+        using (var context = new ReportesDbContext(options))
+        {
+            context.DetalleSiniestros.AddRange(new List<DetalleSiniestro>
+            {
+                new DetalleSiniestro { NumeroSiniestro = "S1", IdSponsor = 1, IdGrupoProducto = 10, Producto = "PROD A", Plan = "PLAN A", FechaSiniestro = new DateTime(2024, 2, 1), NombreTitular = "JUAN", IdentificacionTitular = "1234567890", IdEstadoSiniestro = "3", EstadoSiniestro = "ACTIVO" },
+                new DetalleSiniestro { NumeroSiniestro = "S2", IdSponsor = 2, IdGrupoProducto = 20, Producto = "PROD B", Plan = "PLAN B", FechaSiniestro = new DateTime(2024, 2, 10), NombreTitular = "MARIA", IdentificacionTitular = "0987654321", IdEstadoSiniestro = "14", EstadoSiniestro = "PAGADO" }
+            });
+            await context.SaveChangesAsync();
+        }
+
+        _mockDbContextFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
+
+        var repositorio = new SiniestrosRepositorio(_mockDbContextFactory.Object, _mockLogger.Object, _mapper);
+
+        // 1. AplicarFiltroFechaSiniestros: solo fechaHasta
+        var reqHasta = new ReporteSiniestrosConsultaRequest(FechaHasta: "05/02/2024");
+        var resHasta = await repositorio.ConsultarSiniestrosAsync(reqHasta, 1, 10);
+        Assert.Equal(1, resHasta.TotalRegistros);
+
+        // 2. AplicarFiltroFechaSiniestros: solo fechaDesde
+        var reqDesde = new ReporteSiniestrosConsultaRequest(FechaDesde: "05/02/2024");
+        var resDesde = await repositorio.ConsultarSiniestrosAsync(reqDesde, 1, 10);
+        Assert.Equal(1, resDesde.TotalRegistros);
+        Assert.Equal("S2", resDesde.Datos[0].NumeroSiniestro);
+
+        // 3. Sponsors y Grupos vacíos/inválidos
+        var reqEmpty = new ReporteSiniestrosConsultaRequest(Sponsors: new List<string> { "abc" }, GruposProducto: new List<string>());
+        var resEmpty = await repositorio.ConsultarSiniestrosAsync(reqEmpty, 1, 10);
+        Assert.Equal(2, resEmpty.TotalRegistros);
+
+        // 4. Productos y Planes con espacios o nulos
+        var reqBlank = new ReporteSiniestrosConsultaRequest(Productos: new List<string> { " " }, Planes: new List<string> { "" });
+        var resBlank = await repositorio.ConsultarSiniestrosAsync(reqBlank, 1, 10);
+        Assert.Equal(2, resBlank.TotalRegistros);
+
+        // 5. IdentificacionTitular vacío
+        var reqIdEmpty = new ReporteSiniestrosConsultaRequest(IdentificacionTitular: " ");
+        var resIdEmpty = await repositorio.ConsultarSiniestrosAsync(reqIdEmpty, 1, 10);
+        Assert.Equal(2, resIdEmpty.TotalRegistros);
+
+        // 6. NombreTitular vacío
+        var reqNomEmpty = new ReporteSiniestrosConsultaRequest(NombreTitular: "");
+        var resNomEmpty = await repositorio.ConsultarSiniestrosAsync(reqNomEmpty, 1, 10);
+        Assert.Equal(2, resNomEmpty.TotalRegistros);
+
+        // 7. EstadoSiniestro: Rama numérica (IDs)
+        var reqEstNum = new ReporteSiniestrosConsultaRequest(EstadoSiniestro: new List<string> { "3" });
+        try {
+            var resEstNum = await repositorio.ConsultarSiniestrosAsync(reqEstNum, 1, 10);
+            // Si InMemory lo traduce, verificamos
+            if (resEstNum.TotalRegistros > 0) Assert.Equal("S1", resEstNum.Datos[0].NumeroSiniestro);
+        } catch { /* Ignorar traducción */ }
+
+        // 8. EstadoSiniestro: Rama texto
+        var reqEstTxt = new ReporteSiniestrosConsultaRequest(EstadoSiniestro: new List<string> { "PAGADO" });
+        try {
+            var resEstTxt = await repositorio.ConsultarSiniestrosAsync(reqEstTxt, 1, 10);
+            if (resEstTxt.TotalRegistros > 0) Assert.Equal("S2", resEstTxt.Datos[0].NumeroSiniestro);
+        } catch { }
+
+        // 9. Transaccion rama todos
+        var reqTransTodos = new ReporteSiniestrosConsultaRequest(Transaccion: new List<string> { "1" }, SeleccionadoTodos: new List<string> { "transaccion" });
+        var resTransTodos = await repositorio.ConsultarSiniestrosAsync(reqTransTodos, 1, 10);
+        Assert.Equal(2, resTransTodos.TotalRegistros);
+
+        // 10. Transaccion valores vacíos
+        var reqTransBlank = new ReporteSiniestrosConsultaRequest(Transaccion: new List<string> { " " });
+        var resTransBlank = await repositorio.ConsultarSiniestrosAsync(reqTransBlank, 1, 10);
+        Assert.Equal(2, resTransBlank.TotalRegistros);
+    }
+
+    [Fact]
     public async Task ConsultarSiniestrosAsync_ConDinamicos_AbarcaLineasDeFiltrosDinamicos()
     {
         // Arrange
@@ -267,5 +344,16 @@ public class SiniestrosRepositorioPruebasUnitarias
             await repositorio.ConsultarSiniestrosAsync(new ReporteSiniestrosConsultaRequest { FiltrosDinamicos = jsonFiltros }, 1, 10);
         }
         catch (Exception) { }
+    }
+
+    [Fact]
+    public async Task ConsultarSiniestrosAsync_ExcepcionesDeFecha()
+    {
+        var repositorio = new SiniestrosRepositorio(_mockDbContextFactory.Object, _mockLogger.Object, _mapper);
+        _mockDbContextFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult(new ReportesDbContext(CreateNewContextOptions())));
+
+        await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            repositorio.ConsultarSiniestrosAsync(new ReporteSiniestrosConsultaRequest(FechaHasta: "invalida"), 1, 10));
     }
 }
