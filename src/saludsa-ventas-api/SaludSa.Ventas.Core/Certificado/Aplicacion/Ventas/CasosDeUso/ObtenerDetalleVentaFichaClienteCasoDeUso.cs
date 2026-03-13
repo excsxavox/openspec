@@ -91,7 +91,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
             Producto = producto,
             Contratante = contratante,
             Facturacion = facturacion,
-            CoberturasBeneficios = coberturasBeneficios,
+            CoberturasBeneficios = coberturasBeneficios ?? new CoberturasBeneficiosDto(),
             ProductoEspecificaciones = productoEspecificaciones,
             BienAsegurado = bienAsegurado
         };
