@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
-using SaludSa.ConexionExterna.Core.Aplicacion;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 
