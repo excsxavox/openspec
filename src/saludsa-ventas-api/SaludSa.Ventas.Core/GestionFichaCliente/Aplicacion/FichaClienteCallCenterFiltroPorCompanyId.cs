@@ -29,7 +29,7 @@ internal static class FichaClienteCallCenterFiltroPorCompanyId
     {
         if (respuesta?.Resultados == null || respuesta.Resultados.Count == 0)
         {
-            return respuesta ?? new FichaClienteCallCenterRespuestaPorCedula(new List<FichaClienteCallCenterRespuesta>());
+            return new FichaClienteCallCenterRespuestaPorCedula(new List<FichaClienteCallCenterRespuesta>());
         }
 
         var options = opciones ?? new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
