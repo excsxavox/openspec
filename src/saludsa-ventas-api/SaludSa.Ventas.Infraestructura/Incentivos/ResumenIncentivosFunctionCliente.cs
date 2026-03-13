@@ -213,7 +213,7 @@ public partial class ResumenIncentivosFunctionCliente : IResumenIncentivosFuncti
     /// <summary>
     /// Convierte un <see cref="JsonElement"/> de tipo array en una lista de diccionarios nombre-valor.
     /// </summary>
-    private static IReadOnlyList<IReadOnlyDictionary<string, object?>> ConvertirArrayJsonAListaDeDiccionarios(JsonElement arrayElement)
+    private static List<IReadOnlyDictionary<string, object?>> ConvertirArrayJsonAListaDeDiccionarios(JsonElement arrayElement)
     {
         var lista = new List<IReadOnlyDictionary<string, object?>>();
         foreach (var elemento in arrayElement.EnumerateArray())
