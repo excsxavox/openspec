@@ -119,7 +119,7 @@ public class ObtenerEmbedTokenPowerBiCasoDeUsoPruebasUnitarias
             ReportId   = "id-abc"
         };
 
-        var html = ObtenerEmbedTokenPowerBiCasoDeUso.GenerarPaginaHtml(dto);
+        var html = _casoDeUso.GenerarPaginaHtml(dto);
 
         Assert.NotNull(html);
         Assert.Contains("<!DOCTYPE html>", html);
@@ -139,7 +139,7 @@ public class ObtenerEmbedTokenPowerBiCasoDeUsoPruebasUnitarias
             ReportId   = null
         };
 
-        var html = ObtenerEmbedTokenPowerBiCasoDeUso.GenerarPaginaHtml(dto);
+        var html = _casoDeUso.GenerarPaginaHtml(dto);
 
         Assert.NotNull(html);
         Assert.Contains("<!DOCTYPE html>", html);

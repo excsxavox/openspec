@@ -13,6 +13,7 @@ public static class InyeccionDependencias
     {
         // Registrar casos de uso
         services.AddScoped<ObtenerEmbedTokenPowerBiCasoDeUso>();
+        services.AddScoped<IObtenerEmbedTokenPowerBiCasoDeUso>(sp => sp.GetRequiredService<ObtenerEmbedTokenPowerBiCasoDeUso>());
         services.AddScoped<ConsultarVentasCasoDeUso>();
         services.AddScoped<ConsultarTotalesCasoDeUso>();
         services.AddScoped<ConsultarCancelacionesCasoDeUso>();

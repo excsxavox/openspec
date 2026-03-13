@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -16,13 +16,13 @@ namespace Reportes.Api.PuntosFinales.Reporte.v1;
 [Produces("application/json", "text/html")]
 public class ReportePowerBiControlador : ControllerBase
 {
-    private readonly ObtenerEmbedTokenPowerBiCasoDeUso _casoDeUso;
+    private readonly IObtenerEmbedTokenPowerBiCasoDeUso _casoDeUso;
     private readonly ILoggerPort _logger;
 
     /// <summary>
     /// Inicializa el controlador con el caso de uso de embed.
     /// </summary>
-    public ReportePowerBiControlador(ObtenerEmbedTokenPowerBiCasoDeUso casoDeUso, ILoggerPort logger)
+    public ReportePowerBiControlador(IObtenerEmbedTokenPowerBiCasoDeUso casoDeUso, ILoggerPort logger)
     {
         _casoDeUso = casoDeUso ?? throw new ArgumentNullException(nameof(casoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -113,7 +113,7 @@ public class ReportePowerBiControlador : ControllerBase
         try
         {
             var resultado = await _casoDeUso.EjecutarAsync(reporteKey.Trim().ToLowerInvariant(), cancellationToken);
-            var html = ObtenerEmbedTokenPowerBiCasoDeUso.GenerarPaginaHtml(resultado);
+            var html = _casoDeUso.GenerarPaginaHtml(resultado);
             return Content(html, "text/html");
         }
         catch (KeyNotFoundException ex)

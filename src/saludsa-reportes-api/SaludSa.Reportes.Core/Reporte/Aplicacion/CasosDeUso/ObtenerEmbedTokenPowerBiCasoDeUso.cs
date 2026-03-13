@@ -9,7 +9,7 @@ namespace Reportes.Aplicacion.CasosDeUso;
 /// Caso de uso para obtener el embed token de un reporte Power BI.
 /// Devuelve EmbedUrl + EmbedToken listos para usar con powerbi-client en el frontend.
 /// </summary>
-public class ObtenerEmbedTokenPowerBiCasoDeUso
+public class ObtenerEmbedTokenPowerBiCasoDeUso : IObtenerEmbedTokenPowerBiCasoDeUso
 {
     private readonly IPowerBiEmbedServicio _servicio;
 
@@ -39,7 +39,7 @@ public class ObtenerEmbedTokenPowerBiCasoDeUso
     /// </summary>
     /// <param name="dto">DTO con los datos de embed.</param>
     /// <returns>HTML completo listo para servir al navegador.</returns>
-    public static string GenerarPaginaHtml(PowerBiEmbedDto dto)
+    public string GenerarPaginaHtml(PowerBiEmbedDto dto)
     {
         var html = new StringBuilder();
 
