@@ -19,4 +19,10 @@ public record ConsultarProductosClienteRequest
     /// Solo productos activos (default: false, retorna todos)
     /// </summary>
     public bool SoloActivos { get; init; } = false;
+
+    /// <summary>
+    /// ID de la compañía (sponsor) para filtrar. Cuando el usuario es sponsor con compañía asignada,
+    /// se envía para devolver solo los productos de esa compañía. Opcional.
+    /// </summary>
+    public Guid? IdSponsor { get; init; }
 }

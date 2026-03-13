@@ -805,7 +805,9 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                     PlanName = r.PlanName ?? string.Empty,
                     EntryDate = r.EntryDate ?? string.Empty,
                     Observation = r.Observation ?? string.Empty,
-                    OperatorName = r.Operator ?? string.Empty
+                    OperatorName = r.Operator ?? string.Empty,
+                    Type = r.Type ?? string.Empty,
+                    Email = r.Email ?? string.Empty
                 }));
             }
 

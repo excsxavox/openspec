@@ -1,4 +1,5 @@
 using Moq;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
@@ -18,12 +19,14 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     private readonly Mock<IIntervinienteRepositorio> _mockIntervinienteRepositorio;
     private readonly Mock<IClienteRepositorio> _mockClienteRepositorio;
     private readonly List<IFichaClienteCallCenterManejador> _manejadores;
+    private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
 
     public ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias()
     {
         _mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
         _mockClienteRepositorio = new Mock<IClienteRepositorio>();
         _manejadores = new List<IFichaClienteCallCenterManejador>();
+        _mockServicioUsuarios = new Mock<IServicioUsuarios>();
     }
 
     private ObtenerFichaClienteCallCenterCasoDeUso CrearCasoDeUso()
@@ -31,7 +34,8 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
         return new ObtenerFichaClienteCallCenterCasoDeUso(
             _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
-            _manejadores);
+            _manejadores,
+            _mockServicioUsuarios.Object);
     }
 
     /// <summary>
@@ -49,7 +53,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     public void Constructor_ConIntervinienteRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerFichaClienteCallCenterCasoDeUso(null!, _mockClienteRepositorio.Object, _manejadores));
+            new ObtenerFichaClienteCallCenterCasoDeUso(null!, _mockClienteRepositorio.Object, _manejadores, _mockServicioUsuarios.Object));
         Assert.Equal("intervinienteRepositorio", ex.ParamName);
     }
 
@@ -57,7 +61,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     public void Constructor_ConClienteRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerFichaClienteCallCenterCasoDeUso(_mockIntervinienteRepositorio.Object, null!, _manejadores));
+            new ObtenerFichaClienteCallCenterCasoDeUso(_mockIntervinienteRepositorio.Object, null!, _manejadores, _mockServicioUsuarios.Object));
         Assert.Equal("clienteRepositorio", ex.ParamName);
     }
 
@@ -65,7 +69,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     public void Constructor_ConManejadoresNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerFichaClienteCallCenterCasoDeUso(_mockIntervinienteRepositorio.Object, _mockClienteRepositorio.Object, null!));
+            new ObtenerFichaClienteCallCenterCasoDeUso(_mockIntervinienteRepositorio.Object, _mockClienteRepositorio.Object, null!, _mockServicioUsuarios.Object));
         Assert.Equal("manejadores", ex.ParamName);
     }
 
