@@ -733,33 +733,35 @@ public class ExportService : IExportService
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
         CancellationToken cancellationToken)
     {
-        string? grupoEstado = null;
+        string? valorAResolver = null;
         if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) &&
             fn.ValueKind == System.Text.Json.JsonValueKind.Object)
         {
-            grupoEstado = BuscarNombreEnFiltrosNombres(fn, ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO);
+            valorAResolver = BuscarNombreEnFiltrosNombres(fn, ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO);
         }
 
-        if (grupoEstado == null)
+        if (string.IsNullOrWhiteSpace(valorAResolver))
         {
-            var rawValor = BuscarYNormalizarValor(filtros, new[] { ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO });
-            if (!string.IsNullOrWhiteSpace(rawValor))
+            valorAResolver = BuscarYNormalizarValor(filtros, new[] { ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO });
+        }
+
+        if (!string.IsNullOrWhiteSpace(valorAResolver))
+        {
+            var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
+            if (resolver != null)
             {
-                var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
-                grupoEstado = resolver != null
-                    ? await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoGrupoEstado, rawValor, null, cancellationToken).ConfigureAwait(false)
-                    : rawValor;
+                valorAResolver = await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoGrupoEstado, valorAResolver, null, cancellationToken).ConfigureAwait(false);
             }
         }
 
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO))
         {
-            grupoEstado = ValorFiltroTodos;
+            valorAResolver = ValorFiltroTodos;
         }
 
-        if (grupoEstado != null)
+        if (!string.IsNullOrWhiteSpace(valorAResolver))
         {
-            listaFiltrosZonificacion.Insert(0, ("Grupo de Estado", grupoEstado));
+            listaFiltrosZonificacion.Insert(0, ("Grupo de Estado", valorAResolver));
         }
     }
 
@@ -774,21 +776,26 @@ public class ExportService : IExportService
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
         CancellationToken cancellationToken)
     {
-        string? transaccion = ObtenerNombreTransaccionPrecalculado(filtros);
+        string? valorAResolver = ObtenerNombreTransaccionPrecalculado(filtros)
+            ?? BuscarYNormalizarValor(filtros, new[] { ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO });
 
-        if (transaccion == null)
+        if (!string.IsNullOrWhiteSpace(valorAResolver))
         {
-            transaccion = await ResolverTransaccionDesdeCatalogosAsync(filtros, cancellationToken);
+            var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
+            if (resolver != null)
+            {
+                valorAResolver = await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, valorAResolver, null, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO))
         {
-            transaccion = ValorFiltroTodos;
+            valorAResolver = ValorFiltroTodos;
         }
 
-        if (transaccion != null)
+        if (!string.IsNullOrWhiteSpace(valorAResolver))
         {
-            listaFiltrosZonificacion.Insert(0, ("Transacción", transaccion));
+            listaFiltrosZonificacion.Insert(0, ("Transacción", valorAResolver));
         }
     }
 
