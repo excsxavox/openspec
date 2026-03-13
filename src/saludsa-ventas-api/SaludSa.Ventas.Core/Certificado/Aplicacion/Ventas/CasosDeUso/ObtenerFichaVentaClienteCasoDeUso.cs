@@ -477,14 +477,23 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         return fecha.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Construye el nombre completo del interviniente.
+    /// Cuando es empresa (RazonSocial con valor), siempre usa la razón social y no el nombre/apellido.
+    /// </summary>
     private static string ConstruirNombresCompletos(Interviniente i)
     {
+        if (!string.IsNullOrWhiteSpace(i.RazonSocial))
+        {
+            return i.RazonSocial.Trim();
+        }
+
         if (!string.IsNullOrWhiteSpace(i.Nombres) || !string.IsNullOrWhiteSpace(i.Apellidos))
         {
             return $"{i.Nombres} {i.Apellidos}".Trim();
         }
 
-        return i.RazonSocial ?? string.Empty;
+        return string.Empty;
     }
 
     private (string? NombreBanco, string? TipoCuenta) ExtraerBancoYTipoCuenta(MetodoPagoCliente? metodoPago)

@@ -75,13 +75,20 @@ public class ObtenerDatosAdicionalesPersonaContratanteDiferenteCasoDeUso : IObte
 
     /// <summary>
     /// Obtiene los nombres completos del asegurado desde los datos del titular.
-    /// Si nombres/apellidos están vacíos o son "Sin nombre"/"Sin apellido", usa razón social como fallback.
+    /// Cuando es empresa (RazonSocial con valor), siempre usa la razón social y no el nombre/apellido.
+    /// Para persona natural, usa Nombres + Apellidos (excluyendo literales "Sin nombre"/"Sin apellido").
     /// </summary>
     private static string? ObtenerNombresCompletosAsegurado(DatosCliente datosTitular)
     {
         if (!string.IsNullOrWhiteSpace(datosTitular.NombresCompletos))
         {
             return datosTitular.NombresCompletos;
+        }
+
+        // Si es empresa (RazonSocial con valor), siempre usar la razón social
+        if (!string.IsNullOrWhiteSpace(datosTitular.RazonSocial))
+        {
+            return datosTitular.RazonSocial.Trim();
         }
 
         var nombresTitular = datosTitular.Nombres?.Trim();
@@ -94,7 +101,7 @@ public class ObtenerDatosAdicionalesPersonaContratanteDiferenteCasoDeUso : IObte
             return $"{datosTitular.Nombres} {datosTitular.Apellidos}".Trim();
         }
 
-        return datosTitular.RazonSocial;
+        return null;
     }
 
     /// <summary>

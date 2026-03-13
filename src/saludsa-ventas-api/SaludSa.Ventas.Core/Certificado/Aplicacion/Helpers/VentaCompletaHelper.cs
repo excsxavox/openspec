@@ -82,17 +82,24 @@ public static class VentaCompletaHelper
     }
 
     /// <summary>
-    /// Construye el nombre completo a partir de nombres, apellidos o razón social
+    /// Construye el nombre completo del interviniente.
+    /// Cuando es empresa (RazonSocial con valor), siempre usa la razón social y no el nombre/apellido.
+    /// Para persona natural, usa Nombres + Apellidos.
     /// </summary>
     public static string ConstruirNombreCompleto(EntidadesCliente.Interviniente interviniente)
     {
+        if (!string.IsNullOrWhiteSpace(interviniente.RazonSocial))
+        {
+            return interviniente.RazonSocial.Trim();
+        }
+
         if (!string.IsNullOrWhiteSpace(interviniente.Nombres) ||
             !string.IsNullOrWhiteSpace(interviniente.Apellidos))
         {
             return $"{interviniente.Nombres} {interviniente.Apellidos}".Trim();
         }
 
-        return interviniente.RazonSocial ?? string.Empty;
+        return string.Empty;
     }
 
     /// <summary>
