@@ -109,7 +109,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
                     b.HasKey("IdDocumentos");
 
-                    b.HasIndex("IdVentas");
+                    b.HasIndex("IdVentas", "NumeroCertificado")
+                        .HasDatabaseName("IX_Documentos_IdVentas_NumeroCertificado")
+                        .HasFilter("[NumeroCertificado] IS NOT NULL");
 
                     b.ToTable("Documentos", "Ventas");
                 });
@@ -187,14 +189,14 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("Numeracion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("NumeroCasa")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("Numeracion")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("NumeroManzana")
                         .HasMaxLength(50)
@@ -414,6 +416,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.HasIndex("IdClienteTipoTitular")
                         .HasDatabaseName("IX_Ventas_IdClienteTipoTitular");
 
+                    b.HasIndex("IdContratoAffinity")
+                        .HasDatabaseName("IX_Ventas_IdContratoAffinity");
+
                     b.HasIndex("IdVentasPadre");
 
                     b.HasIndex("IdCompania", "Activo")
@@ -519,6 +524,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
                     b.HasIndex("IdIntervinientes")
                         .IsUnique();
+
+                    b.HasIndex("Activo", "FechaCreacion")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_Clientes_Activo_FechaCreacion");
 
                     b.ToTable("Clientes", "Clientes");
                 });
@@ -768,6 +777,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("IdIntervinientes");
+
+                    b.HasIndex("Activo", "IdCompania")
+                        .HasDatabaseName("IX_Intervinientes_Activo_IdCompania");
 
                     b.HasIndex("IdCompania", "NumeroIdentificacion")
                         .HasDatabaseName("IX_Intervinientes_IdCompania_NumeroIdentificacion");
