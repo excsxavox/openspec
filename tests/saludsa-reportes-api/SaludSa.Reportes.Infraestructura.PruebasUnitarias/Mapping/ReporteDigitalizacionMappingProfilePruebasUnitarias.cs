@@ -35,7 +35,12 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
             Sponsor = "Sponsor Dig",
             Sucursal = "Sucursal Centro",
             Producto = "Producto X",
-            Plan = "Plan Estándar"
+            Plan = "Plan Estándar",
+            IdentificacionVendedor = "1234567890",
+            NombreVendedor = "Vendedor Test",
+            DocumentoDigitalizado = "DOC-001.pdf",
+            NumeroDocumento = 12345,
+            DescripcionJson = "{\"region\":\"REGION 01\",\"zona\":\"ZONA SUR\",\"agencia\":\"AGENCIA CENTRO\"}"
         };
 
         var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
@@ -52,6 +57,18 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         Assert.Equal(origen.Sucursal, resultado.Sucursal);
         Assert.Equal(origen.Producto, resultado.Producto);
         Assert.Equal(origen.Plan, resultado.Plan);
+        
+        // Verificar nuevos campos
+        Assert.Equal(origen.IdentificacionVendedor, resultado.IdentificacionVendedor);
+        Assert.Equal(origen.NombreVendedor, resultado.NombreVendedor);
+        Assert.Equal(origen.DocumentoDigitalizado, resultado.DocumentoDigitalizado);
+        Assert.Equal(origen.NumeroDocumento, resultado.NumeroDocumento);
+        Assert.Equal(origen.DescripcionJson, resultado.DescripcionJson);
+        
+        // Verificar campos extraídos del JSON
+        Assert.Equal("REGION 01", resultado.Region);
+        Assert.Equal("ZONA SUR", resultado.Zona);
+        Assert.Equal("AGENCIA CENTRO", resultado.Agencia);
     }
 
     [Fact]
@@ -73,5 +90,94 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         Assert.True(
             resultado.Plan == "Producto Sin Plan Nombre" || resultado.Plan == "PRODUCTO SIN PLAN",
             "Plan debe ser el producto normalizado o el valor original según el perfil.");
+    }
+
+    [Fact]
+    public void Mapear_DetalleDigitalizacionConCamposVendedor_DeberiaMapearCorrectamente()
+    {
+        var origen = new DetalleDigitalizacion
+        {
+            NumeroCertificado = "CERT-VEND-001",
+            IdentificacionVendedor = "9876543210",
+            NombreVendedor = "Vendedor Prueba",
+            DocumentoDigitalizado = "documento.pdf",
+            NumeroDocumento = 99999
+        };
+
+        var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(origen.IdentificacionVendedor, resultado.IdentificacionVendedor);
+        Assert.Equal(origen.NombreVendedor, resultado.NombreVendedor);
+        Assert.Equal(origen.DocumentoDigitalizado, resultado.DocumentoDigitalizado);
+        Assert.Equal(origen.NumeroDocumento, resultado.NumeroDocumento);
+    }
+
+    [Fact]
+    public void Mapear_DetalleDigitalizacionConDescripcionJsonVacio_DeberiaMapearCamposZonificacionComoNull()
+    {
+        var origen = new DetalleDigitalizacion
+        {
+            NumeroCertificado = "CERT-EMPTY-JSON",
+            DescripcionJson = null
+        };
+
+        var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
+
+        Assert.NotNull(resultado);
+        Assert.Null(resultado.Region);
+        Assert.Null(resultado.Zona);
+        Assert.Null(resultado.Agencia);
+    }
+
+    [Fact]
+    public void Mapear_DetalleDigitalizacionConDescripcionJsonInvalido_DeberiaMapearCamposZonificacionComoNull()
+    {
+        var origen = new DetalleDigitalizacion
+        {
+            NumeroCertificado = "CERT-INVALID-JSON",
+            DescripcionJson = "no es un json válido"
+        };
+
+        var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
+
+        Assert.NotNull(resultado);
+        Assert.Null(resultado.Region);
+        Assert.Null(resultado.Zona);
+        Assert.Null(resultado.Agencia);
+    }
+
+    [Fact]
+    public void Mapear_DetalleDigitalizacionConDescripcionJsonSoloRegion_DeberiaMapearSoloRegion()
+    {
+        var origen = new DetalleDigitalizacion
+        {
+            NumeroCertificado = "CERT-REGION-ONLY",
+            DescripcionJson = "{\"region\":\"REGION 02\"}"
+        };
+
+        var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
+
+        Assert.NotNull(resultado);
+        Assert.Equal("REGION 02", resultado.Region);
+        Assert.Null(resultado.Zona);
+        Assert.Null(resultado.Agencia);
+    }
+
+    [Fact]
+    public void Mapear_DetalleDigitalizacionConDescripcionJsonCompleto_DeberiaMapearTodosLosCamposZonificacion()
+    {
+        var origen = new DetalleDigitalizacion
+        {
+            NumeroCertificado = "CERT-FULL-ZONA",
+            DescripcionJson = "{\"region\":\"REGION 03\",\"zona\":\"ZONA NORTE\",\"agencia\":\"AGENCIA NORTE\"}"
+        };
+
+        var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
+
+        Assert.NotNull(resultado);
+        Assert.Equal("REGION 03", resultado.Region);
+        Assert.Equal("ZONA NORTE", resultado.Zona);
+        Assert.Equal("AGENCIA NORTE", resultado.Agencia);
     }
 }
