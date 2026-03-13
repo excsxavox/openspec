@@ -333,41 +333,52 @@ public class ExportService : IExportService
         for (int i = 0; i < siniestros.Count; i++)
         {
             var item = siniestros[i];
-            if (!string.IsNullOrWhiteSpace(item.EstadoSiniestro))
+            if (string.IsNullOrWhiteSpace(item.EstadoSiniestro))
             {
-                var valores = item.EstadoSiniestro.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                var textosResultantes = new List<string>();
-                bool huboModificacion = false;
+                continue;
+            }
 
-                foreach (var val in valores)
-                {
-                    if (int.TryParse(val, out _))
-                    {
-                        // Es un ID, intentar resolverlo
-                        var textoResultante = await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, val, null, cancellationToken);
-                        if (!string.IsNullOrWhiteSpace(textoResultante))
-                        {
-                            textosResultantes.Add(textoResultante);
-                            huboModificacion = true;
-                        }
-                        else
-                        {
-                            textosResultantes.Add(val);
-                        }
-                    }
-                    else
-                    {
-                        // No es numérico, ya es un texto
-                        textosResultantes.Add(val);
-                    }
-                }
-
-                if (huboModificacion)
-                {
-                    siniestros[i] = item with { EstadoSiniestro = string.Join(", ", textosResultantes) };
-                }
+            var (nuevoEstado, huboModificacion) = await ObtenerEstadoSiniestroTraducidoAsync(item.EstadoSiniestro, resolver, cancellationToken);
+            if (huboModificacion)
+            {
+                siniestros[i] = item with { EstadoSiniestro = nuevoEstado };
             }
         }
+    }
+
+    private async Task<(string NuevoEstado, bool HuboModificacion)> ObtenerEstadoSiniestroTraducidoAsync(
+        string estadoSiniestro,
+        IResolverNombresCatalogoServicio resolver,
+        CancellationToken cancellationToken)
+    {
+        var valores = estadoSiniestro.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var textosResultantes = new List<string>(valores.Length);
+        bool huboModificacion = false;
+
+        foreach (var val in valores)
+        {
+            if (int.TryParse(val, out _))
+            {
+                // Es un ID, intentar resolverlo
+                var textoResultante = await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, val, null, cancellationToken);
+                if (!string.IsNullOrWhiteSpace(textoResultante))
+                {
+                    textosResultantes.Add(textoResultante);
+                    huboModificacion = true;
+                }
+                else
+                {
+                    textosResultantes.Add(val);
+                }
+            }
+            else
+            {
+                // No es numérico, ya es un texto
+                textosResultantes.Add(val);
+            }
+        }
+
+        return (string.Join(", ", textosResultantes), huboModificacion);
     }
 
     /// <summary>
