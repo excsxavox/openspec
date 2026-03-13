@@ -1066,42 +1066,42 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         // Agregar filas de datos
         // Total N° de cobros período
-        AgregarFilaTotal(filaActual++, columnaConcepto, columnaCantidad, columnaValor,
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Total N° de cobros período",
             _totalesDetallePagos.TotalCobrosPeriodoCantidad.ToString(),
             FormatearValor(_totalesDetallePagos.TotalCobrosPeriodoValor),
             alturaFilaDatos);
 
         // Total N° de cobros cuentas
-        AgregarFilaTotal(filaActual++, columnaConcepto, columnaCantidad, columnaValor,
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Total N° de cobros cuentas",
             _totalesDetallePagos.TotalCobrosCuentasCantidad.ToString(),
             FormatearValor(_totalesDetallePagos.TotalCobrosCuentasValor),
             alturaFilaDatos);
 
         // Total N° de cobros tarjetas
-        AgregarFilaTotal(filaActual++, columnaConcepto, columnaCantidad, columnaValor,
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Total N° de cobros tarjetas",
             _totalesDetallePagos.TotalCobrosTarjetasCantidad.ToString(),
             FormatearValor(_totalesDetallePagos.TotalCobrosTarjetasValor),
             alturaFilaDatos);
 
         // Total impuestos
-        AgregarFilaTotal(filaActual++, columnaConcepto, columnaCantidad, columnaValor,
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Total impuestos",
             _totalesDetallePagos.TotalImpuestosCantidad.ToString(),
             FormatearValor(_totalesDetallePagos.TotalImpuestosValor),
             alturaFilaDatos);
 
         // Prima total tarjetas
-        AgregarFilaTotal(filaActual++, columnaConcepto, columnaCantidad, columnaValor,
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Prima total tarjetas",
             "-",
             FormatearValor(_totalesDetallePagos.PrimaTotalTarjetasValor),
             alturaFilaDatos);
 
         // Total devoluciones N° de cobros
-        AgregarFilaTotal(filaActual++, columnaConcepto, columnaCantidad, columnaValor,
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Total devoluciones N° de cobros",
             _totalesDetallePagos.TotalDevolucionesCantidad.ToString(),
             FormatearValor(_totalesDetallePagos.TotalDevolucionesValor),
@@ -1129,22 +1129,22 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <summary>
     /// Agrega una fila de total con formato aplicado.
     /// </summary>
-    private void AgregarFilaTotal(int fila, int columnaConcepto, int columnaCantidad, int columnaValor,
+    private void AgregarFilaTotal(int fila, (int Concepto, int Cantidad, int Valor) columnas,
         string concepto, string cantidad, string valor, int alturaFila)
     {
-        var conceptoCell = _worksheet.Cell(fila, columnaConcepto);
+        var conceptoCell = _worksheet.Cell(fila, columnas.Concepto);
         conceptoCell.Value = concepto;
         conceptoCell.Style.Font.FontName = FuenteRoboto;
         conceptoCell.Style.Font.FontSize = 10;
         conceptoCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
 
-        var cantidadCell = _worksheet.Cell(fila, columnaCantidad);
+        var cantidadCell = _worksheet.Cell(fila, columnas.Cantidad);
         cantidadCell.Value = cantidad;
         cantidadCell.Style.Font.FontName = FuenteCalibri;
         cantidadCell.Style.Font.FontSize = 10;
         cantidadCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
 
-        var valorCell = _worksheet.Cell(fila, columnaValor);
+        var valorCell = _worksheet.Cell(fila, columnas.Valor);
         valorCell.Value = valor;
         valorCell.Style.Font.FontName = FuenteCalibri;
         valorCell.Style.Font.FontSize = 10;

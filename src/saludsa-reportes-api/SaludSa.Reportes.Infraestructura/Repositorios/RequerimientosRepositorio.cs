@@ -202,7 +202,7 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     /// Obtiene datos adicionales (titular, producto, plan, ejecutivo) mediante JOINs directos en SQL
     /// Si un cliente tiene múltiples contratos, toma el más reciente (por FECHA_COBERTURA_DESDE)
     /// </summary>
-    private async Task<List<RequerimientoConDatosAdicionales>> ObtenerDatosAdicionalesAsync(
+    private static async Task<List<RequerimientoConDatosAdicionales>> ObtenerDatosAdicionalesAsync(
         ReportesDbContext context,
         List<DetalleRequerimiento> requerimientos,
         CancellationToken cancellationToken)
@@ -210,7 +210,6 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         if (requerimientos.Count == 0)
             return new List<RequerimientoConDatosAdicionales>();
 
-        // Obtener IDs únicos de clientes y sponsors
         var idsClientes = requerimientos
             .Where(r => r.IdSolicitante.HasValue && r.IdSponsor.HasValue)
             .Select(r => new { IdCliente = r.IdSolicitante!.Value, IdSponsor = r.IdSponsor!.Value })
@@ -218,113 +217,107 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
             .ToList();
 
         if (idsClientes.Count == 0)
-        {
-            // Si no hay IDs válidos, retornar solo los requerimientos sin datos adicionales
-            return requerimientos.Select(r => new RequerimientoConDatosAdicionales
-            {
-                Requerimiento = r
-            }).ToList();
-        }
+            return requerimientos.Select(r => new RequerimientoConDatosAdicionales { Requerimiento = r }).ToList();
 
-        // Extraer IDs individuales para que EF Core pueda traducir la consulta
         var idsClienteList = idsClientes.Select(id => id.IdCliente).Distinct().ToList();
         var idsSponsorList = idsClientes.Select(id => id.IdSponsor).Distinct().ToList();
-
-        // Crear un HashSet para búsqueda rápida de pares válidos
         var paresValidos = new HashSet<(int IdCliente, short IdSponsor)>(
-            idsClientes.Select(id => (id.IdCliente, id.IdSponsor))
-        );
+            idsClientes.Select(id => (id.IdCliente, id.IdSponsor)));
 
-        // Subconsulta para obtener las fechas máximas por grupo (cliente, sponsor)
+        var contratosMasRecientes = await ObtenerContratosMasRecientesAsync(
+            context, idsClienteList, idsSponsorList, paresValidos, cancellationToken);
+
+        var ejecutivosDict = await ObtenerEjecutivosPorVendedorAsync(
+            context, contratosMasRecientes, cancellationToken);
+
+        var contratosPorCliente = contratosMasRecientes
+            .GroupBy(hc => (hc.IdCliente!.Value, hc.IdSponsor!.Value))
+            .ToDictionary(g => g.Key, g => g.First());
+
+        return requerimientos
+            .Select(req => CrearRequerimientoConDatos(req, contratosPorCliente, ejecutivosDict))
+            .ToList();
+    }
+
+    private static async Task<List<HechoContrato>> ObtenerContratosMasRecientesAsync(
+        ReportesDbContext context,
+        List<int> idsClienteList,
+        List<short> idsSponsorList,
+        HashSet<(int IdCliente, short IdSponsor)> paresValidos,
+        CancellationToken cancellationToken)
+    {
         var fechasMaximasSubquery = from hc in context.HechosContratos.AsNoTracking()
                                     where hc.IdCliente != null && hc.IdSponsor != null && hc.FechaCoberturaDesde != null
                                     && idsClienteList.Contains(hc.IdCliente.Value)
                                     && idsSponsorList.Contains(hc.IdSponsor.Value)
                                     group hc by new { hc.IdCliente, hc.IdSponsor } into g
-                                    select new
-                                    {
-                                        g.Key.IdCliente,
-                                        g.Key.IdSponsor,
-                                        FechaMaxima = g.Max(x => x.FechaCoberturaDesde!.Value)
-                                    };
+                                    select new { g.Key.IdCliente, g.Key.IdSponsor, FechaMaxima = g.Max(x => x.FechaCoberturaDesde!.Value) };
 
-        // Obtener contratos que coinciden con las fechas máximas usando subconsulta anidada
-        // Esto permite que EF Core traduzca todo a SQL sin necesidad de materializar primero
-        var contratosMasRecientes = await (
+        var contratos = await (
             from hc in context.HechosContratos.AsNoTracking()
             where hc.IdCliente != null && hc.IdSponsor != null && hc.FechaCoberturaDesde != null
             && idsClienteList.Contains(hc.IdCliente.Value)
             && idsSponsorList.Contains(hc.IdSponsor.Value)
-            && fechasMaximasSubquery.Any(fm => 
-                fm.IdCliente == hc.IdCliente && 
-                fm.IdSponsor == hc.IdSponsor && 
-                fm.FechaMaxima == hc.FechaCoberturaDesde.Value)
+            && fechasMaximasSubquery.Any(fm =>
+                fm.IdCliente == hc.IdCliente && fm.IdSponsor == hc.IdSponsor && fm.FechaMaxima == hc.FechaCoberturaDesde!.Value)
             select hc
         ).ToListAsync(cancellationToken);
 
-        // Filtrar en memoria los que coinciden con los pares válidos (por si acaso)
-        contratosMasRecientes = contratosMasRecientes
+        return contratos
             .Where(hc => paresValidos.Contains((hc.IdCliente!.Value, hc.IdSponsor!.Value)))
             .GroupBy(hc => new { hc.IdCliente, hc.IdSponsor })
             .Select(g => g.OrderByDescending(x => x.FechaCoberturaDesde!.Value).First())
             .ToList();
+    }
 
-        // Obtener IDs de vendedores únicos
+    private static async Task<Dictionary<short, DimEjecutivo>> ObtenerEjecutivosPorVendedorAsync(
+        ReportesDbContext context,
+        List<HechoContrato> contratosMasRecientes,
+        CancellationToken cancellationToken)
+    {
         var idsVendedores = contratosMasRecientes
             .Where(hc => hc.IdVendedor.HasValue)
             .Select(hc => hc.IdVendedor!.Value)
             .Distinct()
             .ToList();
 
-        // Obtener información de ejecutivos mediante JOIN directo
-        var ejecutivosDict = new Dictionary<short, DimEjecutivo>();
-        if (idsVendedores.Count > 0)
+        if (idsVendedores.Count == 0)
+            return new Dictionary<short, DimEjecutivo>();
+
+        var ejecutivos = await (
+            from ej in context.DimEjecutivos.AsNoTracking()
+            where ej.IdVendedor != null && idsVendedores.Contains(ej.IdVendedor.Value)
+            select ej
+        ).ToListAsync(cancellationToken);
+
+        return ejecutivos
+            .Where(ej => ej.IdVendedor.HasValue)
+            .GroupBy(ej => ej.IdVendedor!.Value)
+            .ToDictionary(g => g.Key, g => g.Last());
+    }
+
+    private static RequerimientoConDatosAdicionales CrearRequerimientoConDatos(
+        DetalleRequerimiento req,
+        Dictionary<(int IdCliente, short IdSponsor), HechoContrato> contratosPorCliente,
+        Dictionary<short, DimEjecutivo> ejecutivosDict)
+    {
+        var contrato = req.IdSolicitante.HasValue && req.IdSponsor.HasValue
+            ? contratosPorCliente.GetValueOrDefault((req.IdSolicitante.Value, req.IdSponsor.Value))
+            : null;
+
+        DimEjecutivo? ejecutivo = null;
+        if (contrato?.IdVendedor.HasValue == true)
+            ejecutivosDict.TryGetValue(contrato.IdVendedor.Value, out ejecutivo);
+
+        return new RequerimientoConDatosAdicionales
         {
-            var ejecutivos = await (
-                from ej in context.DimEjecutivos.AsNoTracking()
-                where ej.IdVendedor != null && idsVendedores.Contains(ej.IdVendedor.Value)
-                select ej
-            ).ToListAsync(cancellationToken);
-
-            foreach (var ej in ejecutivos)
-            {
-                if (ej.IdVendedor.HasValue)
-                    ejecutivosDict[ej.IdVendedor.Value] = ej;
-            }
-        }
-
-        // Crear diccionario de contratos por cliente y sponsor
-        var contratosPorCliente = contratosMasRecientes
-            .GroupBy(hc => new { IdCliente = hc.IdCliente!.Value, IdSponsor = hc.IdSponsor!.Value })
-            .ToDictionary(
-                g => new { IdCliente = g.Key.IdCliente, IdSponsor = g.Key.IdSponsor },
-                g => g.First() // Tomar el primero si hay múltiples con la misma fecha máxima
-            );
-
-        // Construir resultados con datos adicionales
-        return requerimientos.Select(req =>
-        {
-            var contrato = req.IdSolicitante.HasValue && req.IdSponsor.HasValue
-                ? contratosPorCliente.GetValueOrDefault(
-                    new { IdCliente = req.IdSolicitante.Value, IdSponsor = req.IdSponsor.Value })
-                : null;
-
-            DimEjecutivo? ejecutivo = null;
-            if (contrato?.IdVendedor.HasValue == true)
-            {
-                ejecutivosDict.TryGetValue(contrato.IdVendedor.Value, out ejecutivo);
-            }
-
-            return new RequerimientoConDatosAdicionales
-            {
-                Requerimiento = req,
-                NombreTitular = contrato?.NombreTitular,
-                Producto = contrato?.Producto,
-                Plan = contrato?.Plan,
-                NombreEjecutivo = contrato?.NombreVendedor,
-                CargoEjecutivo = ejecutivo?.CargoEjecutivo
-            };
-        }).ToList();
+            Requerimiento = req,
+            NombreTitular = contrato?.NombreTitular,
+            Producto = contrato?.Producto,
+            Plan = contrato?.Plan,
+            NombreEjecutivo = contrato?.NombreVendedor,
+            CargoEjecutivo = ejecutivo?.CargoEjecutivo
+        };
     }
 
     /// <summary>

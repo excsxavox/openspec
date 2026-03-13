@@ -576,9 +576,7 @@ public class ExportService : IExportService
         CancellationToken cancellationToken)
     {
         if (tipoReporte == TipoReporte.Siniestros)
-        {
             return;
-        }
 
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES))
         {
@@ -586,62 +584,61 @@ public class ExportService : IExportService
             return;
         }
 
-        string? vendedores = null;
-        bool tieneFiltroVendedores = false;
-        bool esArrayConMultiplesElementos = false;
-        System.Text.Json.JsonElement? elementoVendedores = null;
+        var (tieneFiltro, esArrayMultiples, elemento, vendedoresNormalizado) = ExtraerFiltroVendedoresDesdeJson(filtros);
 
-        // Intentar obtener desde filtrosNombres primero
-        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fnVendedores) &&
-            fnVendedores.ValueKind == System.Text.Json.JsonValueKind.Object &&
-            fnVendedores.TryGetProperty(ClavesFiltros.VENDEDORES, out var vfn) &&
-            vfn.ValueKind != System.Text.Json.JsonValueKind.Null)
-        {
-            tieneFiltroVendedores = true;
-            elementoVendedores = vfn;
-            // Verificar si es un array con múltiples elementos
-            if (vfn.ValueKind == System.Text.Json.JsonValueKind.Array)
-            {
-                esArrayConMultiplesElementos = vfn.GetArrayLength() > 1;
-            }
-            vendedores = NormalizarValorFiltro(vfn);
-        }
-        // Si no está en filtrosNombres, intentar desde la raíz
-        else if (filtros.TryGetProperty(ClavesFiltros.VENDEDORES, out var vel) && vel.ValueKind != System.Text.Json.JsonValueKind.Null)
-        {
-            tieneFiltroVendedores = true;
-            elementoVendedores = vel;
-            // Verificar si es un array con múltiples elementos
-            if (vel.ValueKind == System.Text.Json.JsonValueKind.Array)
-            {
-                esArrayConMultiplesElementos = vel.GetArrayLength() > 1;
-            }
-        }
-
-        // Para Cancelaciones por Vendedor: si viene un array con múltiples elementos, tratar como "Todos"
-        if (tipoReporte == TipoReporte.AlertasCancelacionesVendedor && tieneFiltroVendedores && esArrayConMultiplesElementos)
+        if (DebeMostrarTodosVendedores(tipoReporte, tieneFiltro, esArrayMultiples))
         {
             listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
             return;
         }
 
-        // Si no se trató como "Todos", continuar con la resolución normal
-        if (tieneFiltroVendedores && elementoVendedores.HasValue)
-        {
-            var rawVendedores = NormalizarValorFiltro(elementoVendedores.Value);
-            if (!string.IsNullOrWhiteSpace(rawVendedores))
-            {
-                var resolver = _serviceProvider.GetService<IResolverNombresFiltrosServicio>();
-                vendedores = resolver != null
-                    ? await resolver.ResolverNombresVendedoresAsync(rawVendedores, cancellationToken).ConfigureAwait(false)
-                    : rawVendedores;
-            }
-        }
+        var vendedores = await ResolverNombresVendedoresAsync(
+            tieneFiltro, elemento, vendedoresNormalizado, cancellationToken);
 
         if (vendedores != null)
-        {
             listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores));
+    }
+
+    private static (bool TieneFiltro, bool EsArrayMultiples, JsonElement? Elemento, string? VendedoresNormalizado) ExtraerFiltroVendedoresDesdeJson(JsonElement filtros)
+    {
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) &&
+            fn.ValueKind == JsonValueKind.Object &&
+            fn.TryGetProperty(ClavesFiltros.VENDEDORES, out var vfn) &&
+            vfn.ValueKind != JsonValueKind.Null)
+        {
+            var esArrayMultiples = vfn.ValueKind == JsonValueKind.Array && vfn.GetArrayLength() > 1;
+            return (true, esArrayMultiples, vfn, NormalizarValorFiltro(vfn));
         }
+
+        if (filtros.TryGetProperty(ClavesFiltros.VENDEDORES, out var vel) && vel.ValueKind != JsonValueKind.Null)
+        {
+            var esArrayMultiples = vel.ValueKind == JsonValueKind.Array && vel.GetArrayLength() > 1;
+            return (true, esArrayMultiples, vel, null);
+        }
+
+        return (false, false, null, null);
+    }
+
+    private static bool DebeMostrarTodosVendedores(TipoReporte? tipoReporte, bool tieneFiltro, bool esArrayMultiples) =>
+        tipoReporte == TipoReporte.AlertasCancelacionesVendedor && tieneFiltro && esArrayMultiples;
+
+    private async Task<string?> ResolverNombresVendedoresAsync(
+        bool tieneFiltro,
+        JsonElement? elemento,
+        string? vendedoresNormalizado,
+        CancellationToken cancellationToken)
+    {
+        if (!tieneFiltro || !elemento.HasValue)
+            return vendedoresNormalizado;
+
+        var rawVendedores = NormalizarValorFiltro(elemento.Value);
+        if (string.IsNullOrWhiteSpace(rawVendedores))
+            return vendedoresNormalizado;
+
+        var resolver = _serviceProvider.GetService<IResolverNombresFiltrosServicio>();
+        return resolver != null
+            ? await resolver.ResolverNombresVendedoresAsync(rawVendedores, cancellationToken).ConfigureAwait(false)
+            : rawVendedores;
     }
 
     /// <summary>
