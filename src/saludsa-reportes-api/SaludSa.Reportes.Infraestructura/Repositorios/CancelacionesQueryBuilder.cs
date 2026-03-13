@@ -24,158 +24,16 @@ internal static class CancelacionesQueryBuilder
 
         if (filtros.TipoCancelacion == 1)
         {
-            query = AplicarFiltros(
-                context.CancelacionesAutomaticas.Select(x => new CancelacionVistaRow
-                {
-                    IdSponsor = x.IdSponsor,
-                    Sponsor = x.Sponsor,
-                    IdSucursal = x.IdSucursal,
-                    Sucursal = x.Sucursal,
-                    IdVendedor = x.IdVendedor,
-                    IdentificacionVendedor = x.IdentificacionVendedor,
-                    NombreVendedor = x.NombreVendedor,
-                    Ciudad = x.Ciudad,
-                    IdCliente = x.IdCliente,
-                    IdentificacionTitular = x.IdentificacionTitular,
-                    NombreTitular = x.NombreTitular,
-                    NumeroCertificado = x.NumeroCertificado,
-                    FechaVenta = x.FechaVenta,
-                    FechaCoberturaDesde = x.FechaCoberturaDesde,
-                    FechaCoberturaHasta = x.FechaCoberturaHasta,
-                    FechaRegistro = x.FechaRegistro,
-                    Estado = x.Amostrar,
-                    CuotasCobradas = x.CuotasCobradas,
-                    ResponsableCancelacion = x.EjecutivoCallCenter,
-                    MotivoCancelacion = x.MotivoCancelacion,
-                    Observaciones = x.ObservacionCancelacion,
-                    Canal = x.Canal,
-                    IdClientePlanProducto = x.IdClientePlanProducto,
-                    IdPlanProducto = x.IdPlan,
-                    CmpPlanProducto = x.Plan,
-                    IdProducto = x.IdProducto,
-                    CmpProducto = x.Producto,
-                    IdGrupoProducto = x.IdGrupoProducto,
-                    CmpNombreGrupoProducto = x.GrupoProducto,
-                    IdTipoCancelacion = x.IdTipoCancelacion,
-                    IdJson = x.IdJson,
-                    DescripcionJson = x.DescripcionJson
-                }),
-                filtros,
-                esUnion: false);
+            query = AplicarFiltros(MapearAVistaRow(context.CancelacionesAutomaticas), filtros, esUnion: false);
         }
         else if (filtros.TipoCancelacion == 2)
         {
-            query = AplicarFiltros(
-                context.CancelacionesRetenidas.Select(x => new CancelacionVistaRow
-                {
-                    IdSponsor = x.IdSponsor,
-                    Sponsor = x.Sponsor,
-                    IdSucursal = x.IdSucursal,
-                    Sucursal = x.Sucursal,
-                    IdVendedor = x.IdVendedor,
-                    IdentificacionVendedor = x.IdentificacionVendedor,
-                    NombreVendedor = x.NombreVendedor,
-                    Ciudad = x.Ciudad,
-                    IdCliente = x.IdCliente,
-                    IdentificacionTitular = x.IdentificacionTitular,
-                    NombreTitular = x.NombreTitular,
-                    NumeroCertificado = x.NumeroCertificado,
-                    FechaVenta = x.FechaVenta,
-                    FechaCoberturaDesde = x.FechaCoberturaDesde,
-                    FechaCoberturaHasta = x.FechaCoberturaHasta,
-                    FechaRegistro = x.FechaRegistro,
-                    Estado = x.Amostrar,
-                    CuotasCobradas = x.CuotasCobradas,
-                    ResponsableCancelacion = x.EjecutivoCallCenter,
-                    MotivoCancelacion = x.MotivoCancelacion,
-                    Observaciones = x.ObservacionCancelacion,
-                    Canal = x.Canal,
-                    IdClientePlanProducto = x.IdClientePlanProducto,
-                    IdPlanProducto = x.IdPlan,
-                    CmpPlanProducto = x.Plan,
-                    IdProducto = x.IdProducto,
-                    CmpProducto = x.Producto,
-                    IdGrupoProducto = x.IdGrupoProducto,
-                    CmpNombreGrupoProducto = x.GrupoProducto,
-                    IdTipoCancelacion = x.IdTipoCancelacion,
-                    IdJson = x.IdJson,
-                    DescripcionJson = x.DescripcionJson
-                }),
-                filtros,
-                esUnion: false);
+            query = AplicarFiltros(MapearAVistaRow(context.CancelacionesRetenidas), filtros, esUnion: false);
         }
         else
         {
-            var qAutomaticas = context.CancelacionesAutomaticas.Select(x => new CancelacionVistaRow
-            {
-                IdSponsor = x.IdSponsor,
-                Sponsor = x.Sponsor,
-                IdSucursal = x.IdSucursal,
-                Sucursal = x.Sucursal,
-                IdVendedor = x.IdVendedor,
-                IdentificacionVendedor = x.IdentificacionVendedor,
-                NombreVendedor = x.NombreVendedor,
-                Ciudad = x.Ciudad,
-                IdCliente = x.IdCliente,
-                IdentificacionTitular = x.IdentificacionTitular,
-                NombreTitular = x.NombreTitular,
-                NumeroCertificado = x.NumeroCertificado,
-                FechaVenta = x.FechaVenta,
-                FechaCoberturaDesde = x.FechaCoberturaDesde,
-                FechaCoberturaHasta = x.FechaCoberturaHasta,
-                FechaRegistro = x.FechaRegistro,
-                Estado = x.Amostrar,
-                CuotasCobradas = x.CuotasCobradas,
-                ResponsableCancelacion = x.EjecutivoCallCenter,
-                MotivoCancelacion = x.MotivoCancelacion,
-                Observaciones = x.ObservacionCancelacion,
-                Canal = x.Canal,
-                IdClientePlanProducto = x.IdClientePlanProducto,
-                IdPlanProducto = x.IdPlan,
-                CmpPlanProducto = x.Plan,
-                IdProducto = x.IdProducto,
-                CmpProducto = x.Producto,
-                IdGrupoProducto = x.IdGrupoProducto,
-                CmpNombreGrupoProducto = x.GrupoProducto,
-                IdTipoCancelacion = x.IdTipoCancelacion,
-                IdJson = x.IdJson,
-                DescripcionJson = x.DescripcionJson
-            });
-            var qRetenidas = context.CancelacionesRetenidas.Select(x => new CancelacionVistaRow
-            {
-                IdSponsor = x.IdSponsor,
-                Sponsor = x.Sponsor,
-                IdSucursal = x.IdSucursal,
-                Sucursal = x.Sucursal,
-                IdVendedor = x.IdVendedor,
-                IdentificacionVendedor = x.IdentificacionVendedor,
-                NombreVendedor = x.NombreVendedor,
-                Ciudad = x.Ciudad,
-                IdCliente = x.IdCliente,
-                IdentificacionTitular = x.IdentificacionTitular,
-                NombreTitular = x.NombreTitular,
-                NumeroCertificado = x.NumeroCertificado,
-                FechaVenta = x.FechaVenta,
-                FechaCoberturaDesde = x.FechaCoberturaDesde,
-                FechaCoberturaHasta = x.FechaCoberturaHasta,
-                FechaRegistro = x.FechaRegistro,
-                Estado = x.Amostrar,
-                CuotasCobradas = x.CuotasCobradas,
-                ResponsableCancelacion = x.EjecutivoCallCenter,
-                MotivoCancelacion = x.MotivoCancelacion,
-                Observaciones = x.ObservacionCancelacion,
-                Canal = x.Canal,
-                IdClientePlanProducto = x.IdClientePlanProducto,
-                IdPlanProducto = x.IdPlan,
-                CmpPlanProducto = x.Plan,
-                IdProducto = x.IdProducto,
-                CmpProducto = x.Producto,
-                IdGrupoProducto = x.IdGrupoProducto,
-                CmpNombreGrupoProducto = x.GrupoProducto,
-                IdTipoCancelacion = x.IdTipoCancelacion,
-                IdJson = x.IdJson,
-                DescripcionJson = x.DescripcionJson
-            });
+            var qAutomaticas = MapearAVistaRow(context.CancelacionesAutomaticas);
+            var qRetenidas = MapearAVistaRow(context.CancelacionesRetenidas);
 
             var qAutomaticasFiltrada = AplicarFiltros(qAutomaticas, filtros, esUnion: true);
             var qRetenidasFiltrada = AplicarFiltros(qRetenidas, filtros, esUnion: true);
@@ -187,38 +45,128 @@ internal static class CancelacionesQueryBuilder
         return query.OrderByDescending(x => x.FechaRegistro);
     }
 
+    /// <summary>
+    /// Mapea la entidad de cancelación (automática o retenida) a CancelacionVistaRow.
+    /// Centraliza la proyección para evitar duplicación.
+    /// </summary>
+    private static IQueryable<CancelacionVistaRow> MapearAVistaRow<TCancelacion>(
+        IQueryable<TCancelacion> source)
+        where TCancelacion : CancelacionBase
+    {
+        return source.Select(x => new CancelacionVistaRow
+        {
+            IdSponsor = x.IdSponsor,
+            Sponsor = x.Sponsor,
+            IdSucursal = x.IdSucursal,
+            Sucursal = x.Sucursal,
+            IdVendedor = x.IdVendedor,
+            IdentificacionVendedor = x.IdentificacionVendedor,
+            NombreVendedor = x.NombreVendedor,
+            Ciudad = x.Ciudad,
+            IdCliente = x.IdCliente,
+            IdentificacionTitular = x.IdentificacionTitular,
+            NombreTitular = x.NombreTitular,
+            NumeroCertificado = x.NumeroCertificado,
+            FechaVenta = x.FechaVenta,
+            FechaCoberturaDesde = x.FechaCoberturaDesde,
+            FechaCoberturaHasta = x.FechaCoberturaHasta,
+            FechaRegistro = x.FechaRegistro,
+            Estado = x.Amostrar,
+            CuotasCobradas = x.CuotasCobradas,
+            ResponsableCancelacion = x.EjecutivoCallCenter,
+            MotivoCancelacion = x.MotivoCancelacion,
+            Observaciones = x.ObservacionCancelacion,
+            Canal = x.Canal,
+            IdClientePlanProducto = x.IdClientePlanProducto,
+            IdPlanProducto = x.IdPlan,
+            CmpPlanProducto = x.Plan,
+            IdProducto = x.IdProducto,
+            CmpProducto = x.Producto,
+            IdGrupoProducto = x.IdGrupoProducto,
+            CmpNombreGrupoProducto = x.GrupoProducto,
+            IdTipoCancelacion = x.IdTipoCancelacion,
+            IdJson = x.IdJson,
+            DescripcionJson = x.DescripcionJson
+        });
+    }
+
     private static IQueryable<CancelacionVistaRow> AplicarFiltros(
         IQueryable<CancelacionVistaRow> query,
         CancelacionesFiltrosConsulta filtros,
         bool esUnion)
     {
         query = AplicarFiltroFechas(query, filtros.FechaDesde, filtros.FechaHastaExclusiva);
-
-        if (filtros.IdsGrupoProducto != null && filtros.IdsGrupoProducto.Count > 0)
-            query = query.Where(x => x.IdGrupoProducto != null && filtros.IdsGrupoProducto.Contains(x.IdGrupoProducto.Value));
-
-        if (filtros.IdsProducto != null && filtros.IdsProducto.Count > 0)
-            query = query.Where(x => x.IdProducto != null && filtros.IdsProducto.Contains(x.IdProducto.Value));
-
-        if (filtros.IdsPlan != null && filtros.IdsPlan.Count > 0)
-            query = query.Where(x => x.IdPlanProducto != null && filtros.IdsPlan.Contains(x.IdPlanProducto.Value));
-
-        if (filtros.IdsSponsor != null && filtros.IdsSponsor.Count > 0)
-            query = query.Where(x => x.IdSponsor != null && filtros.IdsSponsor.Contains(x.IdSponsor.Value));
-
-        if (filtros.IdsVendedor != null && filtros.IdsVendedor.Count > 0)
-            query = query.Where(x => x.IdVendedor != null && filtros.IdsVendedor.Contains(x.IdVendedor.Value));
-
-        if (filtros.PatronesIdJson != null && filtros.PatronesIdJson.Count > 0)
-        {
-            var patrones = filtros.PatronesIdJson;
-            query = query.Where(x => x.IdJson != null && patrones.Any(p => EF.Functions.Like(x.IdJson, p)));
-        }
+        query = AplicarFiltroGrupoProducto(query, filtros.IdsGrupoProducto);
+        query = AplicarFiltroProducto(query, filtros.IdsProducto);
+        query = AplicarFiltroPlan(query, filtros.IdsPlan);
+        query = AplicarFiltroSponsor(query, filtros.IdsSponsor);
+        query = AplicarFiltroVendedor(query, filtros.IdsVendedor);
+        query = AplicarFiltroPatronesIdJson(query, filtros.PatronesIdJson);
 
         if (!esUnion)
             query = AplicarFiltroTipoReporte(query, filtros.TipoReporte);
 
         return query;
+    }
+
+    private static IQueryable<CancelacionVistaRow> AplicarFiltroGrupoProducto(
+        IQueryable<CancelacionVistaRow> query,
+        ICollection<int>? ids)
+    {
+        if (ids == null || ids.Count == 0)
+            return query;
+
+        return query.Where(x => x.IdGrupoProducto != null && ids.Contains(x.IdGrupoProducto.Value));
+    }
+
+    private static IQueryable<CancelacionVistaRow> AplicarFiltroProducto(
+        IQueryable<CancelacionVistaRow> query,
+        ICollection<int>? ids)
+    {
+        if (ids == null || ids.Count == 0)
+            return query;
+
+        return query.Where(x => x.IdProducto != null && ids.Contains(x.IdProducto.Value));
+    }
+
+    private static IQueryable<CancelacionVistaRow> AplicarFiltroPlan(
+        IQueryable<CancelacionVistaRow> query,
+        ICollection<int>? ids)
+    {
+        if (ids == null || ids.Count == 0)
+            return query;
+
+        return query.Where(x => x.IdPlanProducto != null && ids.Contains(x.IdPlanProducto.Value));
+    }
+
+    private static IQueryable<CancelacionVistaRow> AplicarFiltroSponsor(
+        IQueryable<CancelacionVistaRow> query,
+        ICollection<int>? ids)
+    {
+        if (ids == null || ids.Count == 0)
+            return query;
+
+        return query.Where(x => x.IdSponsor != null && ids.Contains(x.IdSponsor.Value));
+    }
+
+    private static IQueryable<CancelacionVistaRow> AplicarFiltroVendedor(
+        IQueryable<CancelacionVistaRow> query,
+        ICollection<int>? ids)
+    {
+        if (ids == null || ids.Count == 0)
+            return query;
+
+        return query.Where(x => x.IdVendedor != null && ids.Contains(x.IdVendedor.Value));
+    }
+
+    private static IQueryable<CancelacionVistaRow> AplicarFiltroPatronesIdJson(
+        IQueryable<CancelacionVistaRow> query,
+        ICollection<string>? patrones)
+    {
+        if (patrones == null || patrones.Count == 0)
+            return query;
+
+        return query.Where(x => x.IdJson != null && patrones.Any(p => EF.Functions.Like(x.IdJson, p)));
     }
 
     private static IQueryable<CancelacionVistaRow> AplicarFiltroFechas(
