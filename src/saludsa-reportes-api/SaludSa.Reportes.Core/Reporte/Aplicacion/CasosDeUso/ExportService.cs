@@ -249,7 +249,14 @@ public class ExportService : IExportService
             await AgregarTotalesDetallePagosAsync(builder, request, cancellationToken);
         }
 
+        // Si es Siniestros, traducir el EstadoSiniestro (Transacción)
+        if (tipoReporte == TipoReporte.Siniestros && datos is List<Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto> siniestros)
+        {
+            await TraducirEstadoSiniestroATextoAsync(siniestros, cancellationToken);
+        }
+
         // Procesar columnas dinámicas si el tipo de reporte lo requiere
+
         ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
 
         if (datos.Count == 0)
@@ -307,6 +314,71 @@ public class ExportService : IExportService
             _logger?.Error("Error al consultar totales de detalle de pagos para exportación", ex);
             // Continuar sin totales si hay error (no fallar toda la exportación)
         }
+    }
+
+    /// <summary>
+    /// Traduce el campo EstadoSiniestro (Transacción) cambiando el ID numérico por el texto descriptivo
+    /// desde el catálogo antes de exportar.
+    /// </summary>
+    private async Task TraducirEstadoSiniestroATextoAsync(
+        List<Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto> siniestros,
+        CancellationToken cancellationToken)
+    {
+        var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
+        if (resolver == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < siniestros.Count; i++)
+        {
+            var item = siniestros[i];
+            if (string.IsNullOrWhiteSpace(item.EstadoSiniestro))
+            {
+                continue;
+            }
+
+            var (nuevoEstado, huboModificacion) = await ObtenerEstadoSiniestroTraducidoAsync(item.EstadoSiniestro, resolver, cancellationToken);
+            if (huboModificacion)
+            {
+                siniestros[i] = item with { EstadoSiniestro = nuevoEstado };
+            }
+        }
+    }
+
+    private static async Task<(string NuevoEstado, bool HuboModificacion)> ObtenerEstadoSiniestroTraducidoAsync(
+        string estadoSiniestro,
+        IResolverNombresCatalogoServicio resolver,
+        CancellationToken cancellationToken)
+    {
+        var valores = estadoSiniestro.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var textosResultantes = new List<string>(valores.Length);
+        bool huboModificacion = false;
+
+        foreach (var val in valores)
+        {
+            if (int.TryParse(val, out _))
+            {
+                // Es un ID, intentar resolverlo
+                var textoResultante = await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, val, null, cancellationToken);
+                if (!string.IsNullOrWhiteSpace(textoResultante))
+                {
+                    textosResultantes.Add(textoResultante);
+                    huboModificacion = true;
+                }
+                else
+                {
+                    textosResultantes.Add(val);
+                }
+            }
+            else
+            {
+                // No es numérico, ya es un texto
+                textosResultantes.Add(val);
+            }
+        }
+
+        return (string.Join(", ", textosResultantes), huboModificacion);
     }
 
     /// <summary>
@@ -445,7 +517,7 @@ public class ExportService : IExportService
                     { "Mensaje", ex.Message },
                     { "FiltrosConClaves", filtrosConClaves.Count.ToString() }
                 });
-            
+
             filtrosZonificacion = filtrosConClaves
                 .Select(x => (x.Etiqueta, x.Valor))
                 .ToList();
@@ -458,9 +530,10 @@ public class ExportService : IExportService
         // Extraer "vendedores": resolver por IdAffinity en Usuarios si vienen IDs; agregar a la lista para el Excel
         await AgregarFiltroVendedoresAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, tipoReporte, cancellationToken);
 
-        // Extraer "grupo de estado" y "transacción": resolver IDs por catálogo si vienen como códigos
-        await AgregarFiltroGrupoEstadoAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+        // Extraer "transacción" y "grupo de estado": resolver IDs por catálogo si vienen como códigos
+        // Se insertan usando Insert(0, ...) por lo cual el último en insertarse quedará más arriba en Excel.
         await AgregarFiltroTransaccionAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+        await AgregarFiltroGrupoEstadoAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
 
         // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres (solo si no es "Todos")
         if (!EsTodos(grupoProductos))
@@ -563,12 +636,10 @@ public class ExportService : IExportService
     }
 
     /// <summary>
-    /// Extrae el filtro de vendedores, resuelve nombres por IdAffinity en Usuarios si vienen IDs,
-    /// y lo agrega a la lista de filtros para que se muestre en la cabecera del Excel.
-    /// Si está en seleccionadoTodos o el filtro viene vacío/null, muestra "Todos".
+    /// Extrae el filtro de vendedores y originalmente lo agregaba a la lista de filtros de la cabecera.
     /// Para el reporte de Cancelaciones por Vendedor, si viene un array con múltiples IDs, se trata como "Todos".
     /// </summary>
-    private async Task AgregarFiltroVendedoresAZonificacionAsync(
+    private static async Task AgregarFiltroVendedoresAZonificacionAsync(
         System.Text.Json.JsonElement filtros,
         HashSet<string> seleccionadoTodos,
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
@@ -738,7 +809,7 @@ public class ExportService : IExportService
         CancellationToken cancellationToken)
     {
         var rawValor = BuscarYNormalizarValor(filtros, new[] { ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO });
-        
+
         if (string.IsNullOrWhiteSpace(rawValor))
         {
             return null;

@@ -1382,7 +1382,7 @@ public class ReporteMovimientoAgenciasItemDto
     [ExcelColumn(Name = "DÍAS EN SUCURSAL", Order = 5)]
     public string? DiasEnSucursal { get; set; }
 
-    [ExcelColumn(Name = "FECHAS DE SUCURSAL", Order = 6)]
+    [ExcelColumn(Name = "FECHAS EN SUCURSAL", Order = 6)]
     public string? FechasEnSucursal { get; set; }
 
     [JsonExtensionData]
