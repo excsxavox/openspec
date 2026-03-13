@@ -61,6 +61,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IServicioUsuarios _servicioUsuarios;
@@ -69,6 +70,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     public ConsultarVentasConClienteCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IClienteRepositorio clienteRepositorio,
+        IIntervinienteRepositorio intervinienteRepositorio,
         IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
         IServicioCatalogos servicioCatalogos,
         IServicioUsuarios servicioUsuarios,
@@ -76,6 +78,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
@@ -363,6 +366,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         var sponsorIdsUnicos = companiaSponsorDict.Values.Distinct().ToList();
 
         var clientesDict = await ObtenerClientesAsync(ventas, cancellationToken);
+        var intervinientesEmpresaDict = await ObtenerIntervinientesEmpresaAsync(ventas, cancellationToken);
         var idCompaniaParaUsuarios = ResolverIdCompaniaParaUsuarios(idCompaniaUsuario, idsCompaniasUnicos);
         var vendedoresDict = await ObtenerVendedoresDictAsync(ventas, idCompaniaParaUsuarios, idCompaniaUsuario, cancellationToken);
 
@@ -387,6 +391,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             catalogosPorSponsor,
             zonificacionPorSponsor,
             clientesDict,
+            intervinientesEmpresaDict,
             vendedoresDict,
             resolucion);
     }
@@ -525,6 +530,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)> catalogosPorSponsor,
         Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> RutasZonasDict, Dictionary<Guid, string> NombresLugaresDict)> zonificacionPorSponsor,
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
+        Dictionary<Guid, string> intervinientesEmpresaDict,
         Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> vendedoresDict,
         DiccionariosResolucion resolucion)
     {
@@ -547,7 +553,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 idCatTipoMetodoPago, tipoDeCuenta, idCatTipoVenta, tipoDeVenta, estado);
 
             return MapearVentaIndividual(
-                venta, clientesDict, vendedoresDict, catalogosContext, zonificacionContext, datosCatalogo);
+                venta, clientesDict, intervinientesEmpresaDict, vendedoresDict, catalogosContext, zonificacionContext, datosCatalogo);
         }).ToList();
     }
 
@@ -798,6 +804,30 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     }
 
     /// <summary>
+    /// Obtiene el diccionario IdIntervinienteEmpresa -> RazonSocial para ventas con empresa como contratante.
+    /// </summary>
+    private async Task<Dictionary<Guid, string>> ObtenerIntervinientesEmpresaAsync(
+        List<EntidadesVenta.Venta> ventas,
+        CancellationToken cancellationToken)
+    {
+        var idsIntervinienteEmpresa = ventas
+            .Where(v => v.IdIntervinienteEmpresa.HasValue && v.IdIntervinienteEmpresa.Value != Guid.Empty)
+            .Select(v => v.IdIntervinienteEmpresa!.Value)
+            .Distinct()
+            .ToList();
+
+        if (idsIntervinienteEmpresa.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        var intervinientes = await _intervinienteRepositorio.ObtenerPorIdsAsync(idsIntervinienteEmpresa, cancellationToken);
+        return intervinientes
+            .Where(i => !string.IsNullOrWhiteSpace(i.RazonSocial))
+            .ToDictionary(i => i.IdIntervinientes, i => i.RazonSocial!.Trim());
+    }
+
+    /// <summary>
     /// Obtiene los clientes únicos de las ventas
     /// </summary>
     private async Task<Dictionary<Guid, EntidadesCliente.Cliente>> ObtenerClientesAsync(
@@ -961,6 +991,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     private VentaConClienteDto MapearVentaIndividual(
         EntidadesVenta.Venta venta,
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
+        Dictionary<Guid, string> intervinientesEmpresaDict,
         Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> vendedoresDict,
         CatalogosContext catalogosContext,
         ZonificacionContext zonificacionContext,
@@ -1043,6 +1074,12 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         var fechaCreacion = venta.FechaCreacion != DateTime.MinValue && venta.FechaCreacion != default(DateTime)
             ? venta.FechaCreacion
             : null as DateTime?;
+
+        // Razón social de la empresa contratante cuando IdIntervinienteEmpresa está presente (ventas empresariales)
+        var razonSocialEmpresaContratante = venta.IdIntervinienteEmpresa.HasValue && venta.IdIntervinienteEmpresa.Value != Guid.Empty
+            && intervinientesEmpresaDict.TryGetValue(venta.IdIntervinienteEmpresa.Value, out var rsEmpresa)
+            ? rsEmpresa
+            : null;
         
         return new VentaConClienteDto(
             IdVentas: venta.IdVentas,
@@ -1077,13 +1114,15 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             Sucursal: nombreLugar, // Alias de NombreLugar para compatibilidad con el frontend
             NumeroCertificado: null,
             CantidadDocumentos: 0,
-            Escaneado: string.Empty);
+            Escaneado: string.Empty,
+            RazonSocialEmpresaContratante: razonSocialEmpresaContratante);
     }
 
 
     /// <summary>
     /// Obtiene el nombre del cliente desde el interviniente.
-    /// Para persona jurídica (datos-contratante-juridico-persona) prioriza RazonSocial cuando Nombres/Apellidos están vacíos o son literales "Sin nombre"/"Sin apellido".
+    /// Cuando es empresa (RazonSocial con valor), siempre usa la razón social y no el nombre/apellido.
+    /// Para persona natural (sin RazonSocial), usa Nombres + Apellidos.
     /// </summary>
     private static string? ObtenerNombreCliente(EntidadesCliente.Cliente? cliente)
     {
@@ -1093,29 +1132,26 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         }
 
         var interviniente = cliente.Interviniente;
+
+        // Si es empresa (RazonSocial tiene valor), siempre usar la razón social
+        if (!string.IsNullOrWhiteSpace(interviniente.RazonSocial))
+        {
+            return interviniente.RazonSocial.Trim();
+        }
+
+        // Persona natural: usar nombres y apellidos (excluyendo literales "Sin nombre"/"Sin apellido")
         var nombres = interviniente.Nombres?.Trim();
         var apellidos = interviniente.Apellidos?.Trim();
         var nombresSinDefinir = string.IsNullOrWhiteSpace(nombres) || nombres.Equals("Sin nombre", StringComparison.OrdinalIgnoreCase);
         var apellidosSinDefinir = string.IsNullOrWhiteSpace(apellidos) || apellidos.Equals("Sin apellido", StringComparison.OrdinalIgnoreCase);
-        var consideradosVacios = nombresSinDefinir && apellidosSinDefinir;
 
-        // Si es persona jurídica con nombres/apellidos vacíos o "Sin nombre"/"Sin apellido", usar razón social
-        if (consideradosVacios && !string.IsNullOrWhiteSpace(interviniente.RazonSocial))
+        if (!nombresSinDefinir || !apellidosSinDefinir)
         {
-            return interviniente.RazonSocial;
-        }
-
-        // Si es persona natural, usar nombres y apellidos (si tienen valor real)
-        if (!string.IsNullOrWhiteSpace(nombres) && !nombres.Equals("Sin nombre", StringComparison.OrdinalIgnoreCase)
-            || !string.IsNullOrWhiteSpace(apellidos) && !apellidos.Equals("Sin apellido", StringComparison.OrdinalIgnoreCase))
-        {
-            return $"{interviniente.Nombres} {interviniente.Apellidos}".Trim();
-        }
-
-        // Si es empresa, usar razón social
-        if (!string.IsNullOrWhiteSpace(interviniente.RazonSocial))
-        {
-            return interviniente.RazonSocial;
+            var nombreCompleto = $"{interviniente.Nombres} {interviniente.Apellidos}".Trim();
+            if (!string.IsNullOrWhiteSpace(nombreCompleto))
+            {
+                return nombreCompleto;
+            }
         }
 
         return null;

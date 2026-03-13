@@ -1,5 +1,6 @@
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
@@ -84,18 +85,21 @@ public class ConsultarDatosClienteProveedorCasoDeUso : IConsultarDatosClientePro
                 .OrderBy(c => c.Nombres)
                 .FirstOrDefault();
 
+            // Nombre a mostrar: cuando es empresa (RazonSocial con valor), usar razón social; si no, nombres y apellidos
+            var nombreAMostrar = IntervinienteNombreHelper.ConstruirNombreCompleto(interviniente);
+
             // Si no hay contacto, usar datos del interviniente como fallback
             if (contactoPrincipal is null)
             {
                 return new DatosClienteProveedorResponse(
-                    $"{interviniente.Nombres} {interviniente.Apellidos}",
+                    nombreAMostrar,
                     interviniente.NumeroIdentificacion ?? string.Empty,
                     interviniente.CorreoElectronico,
                     interviniente.Telefono);
             }
 
             return new DatosClienteProveedorResponse(
-                $"{interviniente.Nombres ?? string.Empty} {interviniente.Apellidos ?? string.Empty}",
+                nombreAMostrar,
                 interviniente.NumeroIdentificacion ?? string.Empty,
                 contactoPrincipal.Correo,
                 contactoPrincipal.Telefonos);

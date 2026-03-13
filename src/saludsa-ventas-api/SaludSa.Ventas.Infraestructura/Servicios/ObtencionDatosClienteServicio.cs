@@ -108,8 +108,17 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
     /// Obtiene los nombres completos del interviniente.
     /// Considera "Sin nombre"/"Sin apellido" o solo números como vacío para usar razón social.
     /// </summary>
+    /// <summary>
+    /// Obtiene el nombre a mostrar del interviniente.
+    /// Cuando es empresa (RazonSocial con valor), siempre usa la razón social y no el nombre/apellido.
+    /// </summary>
     private static string? ObtenerNombresCompletosDesdeInterviniente(Interviniente interviniente)
     {
+        if (!string.IsNullOrWhiteSpace(interviniente.RazonSocial))
+        {
+            return interviniente.RazonSocial.Trim();
+        }
+
         var nombres = interviniente.Nombres?.Trim();
         var apellidos = interviniente.Apellidos?.Trim();
         var nombresSinDefinir = string.IsNullOrWhiteSpace(nombres) || nombres.Equals("Sin nombre", StringComparison.OrdinalIgnoreCase);
@@ -118,24 +127,16 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
         var esSoloNumeros = textoNombresApellidos.Length > 0 && textoNombresApellidos.All(char.IsDigit);
         var esIgualAIdentificacion = !string.IsNullOrWhiteSpace(interviniente.NumeroIdentificacion)
             && textoNombresApellidos.Trim().Equals(interviniente.NumeroIdentificacion.Trim(), StringComparison.Ordinal);
-        var consideradosVacios = (nombresSinDefinir && apellidosSinDefinir) || esSoloNumeros || esIgualAIdentificacion;
 
-        if (consideradosVacios && !string.IsNullOrWhiteSpace(interviniente.RazonSocial))
+        if (!nombresSinDefinir || !apellidosSinDefinir)
         {
-            return interviniente.RazonSocial;
-        }
-
-        if (!string.IsNullOrWhiteSpace(interviniente.Nombres) || !string.IsNullOrWhiteSpace(interviniente.Apellidos))
-        {
-            if (esSoloNumeros || esIgualAIdentificacion)
+            if (!esSoloNumeros && !esIgualAIdentificacion && !string.IsNullOrWhiteSpace(textoNombresApellidos))
             {
-                return interviniente.RazonSocial;
+                return textoNombresApellidos;
             }
-
-            return textoNombresApellidos;
         }
 
-        return interviniente.RazonSocial;
+        return null;
     }
 
     /// <summary>
