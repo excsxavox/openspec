@@ -639,7 +639,7 @@ public class ExportService : IExportService
     /// Extrae el filtro de vendedores y originalmente lo agregaba a la lista de filtros de la cabecera.
     /// Para el reporte de Cancelaciones por Vendedor, si viene un array con múltiples IDs, se trata como "Todos".
     /// </summary>
-    private static async Task AgregarFiltroVendedoresAZonificacionAsync(
+    private async Task AgregarFiltroVendedoresAZonificacionAsync(
         System.Text.Json.JsonElement filtros,
         HashSet<string> seleccionadoTodos,
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
@@ -667,7 +667,7 @@ public class ExportService : IExportService
             tieneFiltro, elemento, vendedoresNormalizado, cancellationToken);
 
         if (vendedores != null)
-            listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores));
+            listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores!));
     }
 
     private static (bool TieneFiltro, bool EsArrayMultiples, JsonElement? Elemento, string? VendedoresNormalizado) ExtraerFiltroVendedoresDesdeJson(JsonElement filtros)
