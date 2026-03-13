@@ -879,6 +879,24 @@ public class VentaRepositorio : IVentaRepositorio
         }
     }
 
+    /// <inheritdoc />
+    public async Task<Venta?> ObtenerPorIdContratoAffinityAsync(
+        long idContratoAffinity,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _context.Ventas
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.IdContratoAffinity == idContratoAffinity && v.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener venta por IdContratoAffinity", ex);
+            throw new ErrorOperacionException("Error al obtener venta por IdContratoAffinity", ex);
+        }
+    }
+
     public async Task<Venta?> ObtenerPorIdConTrackingAsync(
         Guid idVentas,
         CancellationToken cancellationToken = default)

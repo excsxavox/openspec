@@ -235,7 +235,7 @@ public class ExportService : IExportService
             { "TipoReporte", tipoReporte.ToString() },
             { "Paso", "4a_AntesExtraerFiltrosProductos" }
         });
-        var (grupoProductos, productos, plan, filtrosZonificacion) = await ExtraerFiltrosProductosYZonificacionAsync(tipoReporte, request.Filtros, cancellationToken);
+        var (grupoProductos, productos, plan, filtrosZonificacion) = await ExtraerFiltrosProductosYZonificacionAsync(request.Filtros, tipoReporte, cancellationToken);
         _logger?.Info($"Filtros extraídos para {tipoReporte}", new Dictionary<string, string>
         {
             { "TipoReporte", tipoReporte.ToString() },
@@ -459,7 +459,7 @@ public class ExportService : IExportService
     /// Los filtros de zonificación retornan (NombreFiltro, Valor) para mostrar ej. "Agencia: Sucursal Centro" en lugar de "650".
     /// Respeta la jerarquía: si grupoProductos es "Todos", no retorna productos ni plan.
     /// </summary>
-    private async Task<(string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion)> ExtraerFiltrosProductosYZonificacionAsync(TipoReporte tipoReporte, System.Text.Json.JsonElement filtros, CancellationToken cancellationToken)
+    private async Task<(string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion)> ExtraerFiltrosProductosYZonificacionAsync(System.Text.Json.JsonElement filtros, TipoReporte? tipoReporte, CancellationToken cancellationToken)
     {
         if (filtros.ValueKind != System.Text.Json.JsonValueKind.Object)
         {
@@ -528,7 +528,7 @@ public class ExportService : IExportService
         AgregarFiltroPerfilesAZonificacion(filtros, seleccionadoTodos, listaFiltrosZonificacion);
 
         // Extraer "vendedores": resolver por IdAffinity en Usuarios si vienen IDs; agregar a la lista para el Excel
-        await AgregarFiltroVendedoresAZonificacionAsync(tipoReporte, filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+        await AgregarFiltroVendedoresAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, tipoReporte, cancellationToken);
 
         // Extraer "transacción" y "grupo de estado": resolver IDs por catálogo si vienen como códigos
         // Se insertan usando Insert(0, ...) por lo cual el último en insertarse quedará más arriba en Excel.
@@ -637,16 +637,79 @@ public class ExportService : IExportService
 
     /// <summary>
     /// Extrae el filtro de vendedores y originalmente lo agregaba a la lista de filtros de la cabecera.
+    /// Para el reporte de Cancelaciones por Vendedor, si viene un array con múltiples IDs, se trata como "Todos".
     /// </summary>
-    private static async Task AgregarFiltroVendedoresAZonificacionAsync(
-        TipoReporte tipoReporte,
+    private async Task AgregarFiltroVendedoresAZonificacionAsync(
         System.Text.Json.JsonElement filtros,
         HashSet<string> seleccionadoTodos,
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
+        TipoReporte? tipoReporte,
         CancellationToken cancellationToken)
     {
+        if (tipoReporte == TipoReporte.Siniestros)
+            return;
 
-        await Task.CompletedTask;
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES))
+        {
+            listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
+            return;
+        }
+
+        var (tieneFiltro, esArrayMultiples, elemento, vendedoresNormalizado) = ExtraerFiltroVendedoresDesdeJson(filtros);
+
+        if (DebeMostrarTodosVendedores(tipoReporte, tieneFiltro, esArrayMultiples))
+        {
+            listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
+            return;
+        }
+
+        var vendedores = await ResolverNombresVendedoresAsync(
+            tieneFiltro, elemento, vendedoresNormalizado, cancellationToken);
+
+        if (vendedores != null)
+            listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores!));
+    }
+
+    private static (bool TieneFiltro, bool EsArrayMultiples, JsonElement? Elemento, string? VendedoresNormalizado) ExtraerFiltroVendedoresDesdeJson(JsonElement filtros)
+    {
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) &&
+            fn.ValueKind == JsonValueKind.Object &&
+            fn.TryGetProperty(ClavesFiltros.VENDEDORES, out var vfn) &&
+            vfn.ValueKind != JsonValueKind.Null)
+        {
+            var esArrayMultiples = vfn.ValueKind == JsonValueKind.Array && vfn.GetArrayLength() > 1;
+            return (true, esArrayMultiples, vfn, NormalizarValorFiltro(vfn));
+        }
+
+        if (filtros.TryGetProperty(ClavesFiltros.VENDEDORES, out var vel) && vel.ValueKind != JsonValueKind.Null)
+        {
+            var esArrayMultiples = vel.ValueKind == JsonValueKind.Array && vel.GetArrayLength() > 1;
+            return (true, esArrayMultiples, vel, null);
+        }
+
+        return (false, false, null, null);
+    }
+
+    private static bool DebeMostrarTodosVendedores(TipoReporte? tipoReporte, bool tieneFiltro, bool esArrayMultiples) =>
+        tipoReporte == TipoReporte.AlertasCancelacionesVendedor && tieneFiltro && esArrayMultiples;
+
+    private async Task<string?> ResolverNombresVendedoresAsync(
+        bool tieneFiltro,
+        JsonElement? elemento,
+        string? vendedoresNormalizado,
+        CancellationToken cancellationToken)
+    {
+        if (!tieneFiltro || !elemento.HasValue)
+            return vendedoresNormalizado;
+
+        var rawVendedores = NormalizarValorFiltro(elemento.Value);
+        if (string.IsNullOrWhiteSpace(rawVendedores))
+            return vendedoresNormalizado;
+
+        var resolver = _serviceProvider.GetService<IResolverNombresFiltrosServicio>();
+        return resolver != null
+            ? await resolver.ResolverNombresVendedoresAsync(rawVendedores, cancellationToken).ConfigureAwait(false)
+            : rawVendedores;
     }
 
     /// <summary>

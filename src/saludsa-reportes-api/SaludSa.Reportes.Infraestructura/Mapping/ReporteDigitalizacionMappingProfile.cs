@@ -15,18 +15,53 @@ public class ReporteDigitalizacionMappingProfile : Profile
 {
     public ReporteDigitalizacionMappingProfile()
     {
-        CreateMap<DetalleDigitalizacion, ReporteDigitalizacionItemDto>()
-            .ConstructUsing(src => new ReporteDigitalizacionItemDto(
-                NumeroCertificado: src.NumeroCertificado,
-                IdentificacionTitular: src.IdentificacionTitular,
-                NombreTitular: src.NombreTitular,
-                FechaDigitalizacion: Formato.DateTimeToString(src.FechaDigitalizacion),
-                FechaVenta: Formato.DateTimeToString(src.FechaVenta),
-                Estado: src.Estado,
-                Sponsor: src.Sponsor,
-                Sucursal: src.Sucursal,
-                Producto: src.Producto,
-                Plan: PlanHelper.NormalizarPlanProducto(src.Plan, src.Producto)
-            ));
+        // MemberList.None evita que AssertConfigurationIsValid falle: el mapeo completo
+        // se realiza en ConstructUsing (incluye Region, Zona, Agencia desde DescripcionJson).
+        CreateMap<DetalleDigitalizacion, ReporteDigitalizacionItemDto>(MemberList.None)
+            .ConstructUsing(MapearDetalleDigitalizacionADto);
+    }
+
+    /// <summary>
+    /// Mapea DetalleDigitalizacion a ReporteDigitalizacionItemDto extrayendo campos de zonificación del JSON.
+    /// Método auxiliar estático para evitar problemas con expression trees en AutoMapper.
+    /// </summary>
+    private static ReporteDigitalizacionItemDto MapearDetalleDigitalizacionADto(DetalleDigitalizacion src, ResolutionContext context)
+    {
+        // Extraer campos de zonificación desde DESCRIPCION_JSON
+        var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(src.DescripcionJson, null);
+        string? region = null;
+        string? zona = null;
+        string? agencia = null;
+
+        if (camposDinamicos != null)
+        {
+            if (camposDinamicos.TryGetValue("region", out var reg))
+                region = reg?.ToString();
+            if (camposDinamicos.TryGetValue("zona", out var zon))
+                zona = zon?.ToString();
+            if (camposDinamicos.TryGetValue("agencia", out var age))
+                agencia = age?.ToString();
+        }
+
+        return new ReporteDigitalizacionItemDto(
+            NumeroCertificado: src.NumeroCertificado,
+            IdentificacionTitular: src.IdentificacionTitular,
+            NombreTitular: src.NombreTitular,
+            FechaDigitalizacion: Formato.DateTimeToString(src.FechaDigitalizacion),
+            FechaVenta: Formato.DateTimeToString(src.FechaVenta),
+            Estado: src.Estado,
+            Sponsor: src.Sponsor,
+            Sucursal: src.Sucursal,
+            Producto: src.Producto,
+            Plan: PlanHelper.NormalizarPlanProducto(src.Plan, src.Producto),
+            Region: region,
+            Zona: zona,
+            Agencia: agencia,
+            IdentificacionVendedor: src.IdentificacionVendedor,
+            NombreVendedor: src.NombreVendedor,
+            DocumentoDigitalizado: src.DocumentoDigitalizado,
+            NumeroDocumento: src.NumeroDocumento,
+            DescripcionJson: src.DescripcionJson
+        );
     }
 }

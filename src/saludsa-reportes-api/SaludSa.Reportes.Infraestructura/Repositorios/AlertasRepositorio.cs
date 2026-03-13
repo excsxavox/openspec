@@ -452,28 +452,11 @@ public class AlertasRepositorio : IAlertasRepositorio
             .Where(g => g.Count() > 1)
             .Select(g => new { g.Key.IdCliente, g.Key.IdPlanDetalle });
 
-        // Paso 3: Identificar la primera fecha de venta para cada grupo de repetidos
-        // Esta será la fecha mínima que marca el inicio del grupo
-        var primeraFechaPorGrupo = contratosPeriodo
-            .Where(x => x.IdCliente != null && x.IdPlanDetalle != null && x.FechaVenta != null)
-            .Where(x => repetidosQuery.Any(r => r.IdCliente == x.IdCliente && r.IdPlanDetalle == x.IdPlanDetalle))
-            .GroupBy(x => new { x.IdCliente, x.IdPlanDetalle })
-            .Select(g => new 
-            { 
-                g.Key.IdCliente, 
-                g.Key.IdPlanDetalle, 
-                PrimeraFechaVenta = g.Min(x => x.FechaVenta!.Value)
-            });
-
-        // Paso 4: Filtrar solo las reventas (excluir las ventas que tienen la primera fecha del grupo)
-        // Una reventa es una venta que pertenece a un grupo de repetidos y tiene fecha MAYOR que la primera fecha
+        // Paso 3: Filtrar solo los contratos que pertenecen a grupos repetidos (equivalente al INNER JOIN del SQL)
+        // Incluye TODAS las ventas del grupo repetido (primera venta + reventas)
         var query = contratosPeriodo
-            .Where(x => x.IdCliente != null && x.IdPlanDetalle != null && x.FechaVenta != null)
-            .Where(x => repetidosQuery.Any(r => r.IdCliente == x.IdCliente && r.IdPlanDetalle == x.IdPlanDetalle))
-            .Where(x => primeraFechaPorGrupo.Any(p => 
-                p.IdCliente == x.IdCliente && 
-                p.IdPlanDetalle == x.IdPlanDetalle && 
-                x.FechaVenta!.Value > p.PrimeraFechaVenta));
+            .Where(x => x.IdCliente != null && x.IdPlanDetalle != null)
+            .Where(x => repetidosQuery.Any(r => r.IdCliente == x.IdCliente && r.IdPlanDetalle == x.IdPlanDetalle));
 
         return query;
     }

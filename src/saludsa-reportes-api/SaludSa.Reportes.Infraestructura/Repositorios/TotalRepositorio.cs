@@ -482,8 +482,9 @@ public class TotalRepositorio : ITotalRepositorio
             if (fechaDesde.HasValue)
             {
                 // Incluir registros con CmpFechaVenta NULL o dentro del rango de fechas
-                return queryBase.Where(x => x.hechos.CmpFechaVenta == null || 
-                    (x.hechos.CmpFechaVenta >= fechaDesde.Value && x.hechos.CmpFechaVenta < fechaHastaExclusiva));
+                return queryBase.Where(x => x.hechos.CmpFechaVenta != null && 
+                    x.hechos.CmpFechaVenta >= fechaDesde.Value && 
+                    x.hechos.CmpFechaVenta < fechaHastaExclusiva);
             }
             else
             {
@@ -675,9 +676,10 @@ public class TotalRepositorio : ITotalRepositorio
         {
             if (fechaDesde.HasValue)
             {
-                // Incluir registros con CmpFechaVenta NULL o dentro del rango de fechas
-                return queryBase.Where(x => x.CmpFechaVenta == null || 
-                    (x.CmpFechaVenta >= fechaDesde.Value && x.CmpFechaVenta < fechaHastaExclusiva));
+                // Filtrar solo registros con CmpFechaVenta dentro del rango de fechas (excluir NULLs)
+                return queryBase.Where(x => x.CmpFechaVenta != null && 
+                    x.CmpFechaVenta >= fechaDesde.Value && 
+                    x.CmpFechaVenta < fechaHastaExclusiva);
             }
             else
             {

@@ -1271,42 +1271,21 @@ public class AlertasRepositorioPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado.Datos);
-        // Debería haber 3 reventas (2 del cliente 1001 + 1 del cliente 1002)
-        // El cliente 1003 no tiene reventas porque solo tiene una venta
-        Assert.Equal(3, resultado.TotalRegistros);
-        Assert.Equal(3, resultado.Datos.Count);
+        // El repositorio devuelve TODAS las ventas de grupos repetidos (primera venta + reventas)
+        // Cliente 1001: 3 ventas (1 primera + 2 reventas), Cliente 1002: 2 ventas (1 primera + 1 reventa)
+        // Cliente 1003: no aparece (solo 1 venta, no está en grupo repetido)
+        Assert.Equal(5, resultado.TotalRegistros);
+        Assert.Equal(5, resultado.Datos.Count);
         
-        // Verificar que SÍ aparecen las reventas del cliente 1001 (2 reventas)
-        var reventasCliente1001 = resultado.Datos.Where(d => d.IdentificacionTitular == "1234567890").ToList();
-        Assert.Equal(2, reventasCliente1001.Count);
+        // Verificar que aparecen las 3 ventas del cliente 1001 (primera + 2 reventas)
+        var ventasCliente1001 = resultado.Datos.Where(d => d.IdentificacionTitular == "1234567890").ToList();
+        Assert.Equal(3, ventasCliente1001.Count);
         
-        // Verificar que las reventas del cliente 1001 tienen fechas posteriores a la primera venta
-        // La primera venta es 02/02/2024, las reventas son 05/02/2024 y 08/02/2024
-        var fechaPrimeraVentaCliente1001 = new DateTime(2024, 2, 2, 10, 0, 0);
-        Assert.All(reventasCliente1001, r =>
-        {
-            Assert.NotNull(r.FechaVenta);
-            var fechaVenta = Formato.StringToDateTime(r.FechaVenta!);
-            Assert.NotNull(fechaVenta);
-            Assert.True(fechaVenta.Value > fechaPrimeraVentaCliente1001);
-        });
+        // Verificar que aparecen las 2 ventas del cliente 1002 (primera + 1 reventa)
+        var ventasCliente1002 = resultado.Datos.Where(d => d.IdentificacionTitular == "0987654321").ToList();
+        Assert.Equal(2, ventasCliente1002.Count);
         
-        // Verificar que SÍ aparece la reventa del cliente 1002 (1 reventa)
-        var reventasCliente1002 = resultado.Datos.Where(d => d.IdentificacionTitular == "0987654321").ToList();
-        Assert.Equal(1, reventasCliente1002.Count);
-        
-        // Verificar que la reventa del cliente 1002 tiene fecha posterior a la primera venta
-        // La primera venta es 03/02/2024, la reventa es 06/02/2024
-        var fechaPrimeraVentaCliente1002 = new DateTime(2024, 2, 3, 11, 0, 0);
-        Assert.All(reventasCliente1002, r =>
-        {
-            Assert.NotNull(r.FechaVenta);
-            var fechaVenta = Formato.StringToDateTime(r.FechaVenta!);
-            Assert.NotNull(fechaVenta);
-            Assert.True(fechaVenta.Value > fechaPrimeraVentaCliente1002);
-        });
-        
-        // Verificar que NO aparece el cliente 1003 (solo tiene una venta, no hay reventas)
+        // Verificar que NO aparece el cliente 1003 (solo tiene una venta, no está en grupo repetido)
         var cliente1003 = resultado.Datos.FirstOrDefault(d => d.IdentificacionTitular == "1122334455");
         Assert.Null(cliente1003);
     }
@@ -1340,9 +1319,8 @@ public class AlertasRepositorioPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado.Datos);
-        // Solo debería haber 3 reventas (sponsor 9 tiene 2 clientes con reventas)
-        // El cliente 1003 tiene sponsor 8, así que no debe aparecer
-        Assert.Equal(3, resultado.TotalRegistros);
+        // Sponsor 9 tiene clientes 1001 (3 ventas) y 1002 (2 ventas). Cliente 1003 tiene sponsor 8, no aparece
+        Assert.Equal(5, resultado.TotalRegistros);
         // Verificar que todos los resultados pertenecen a los clientes esperados (1001 y 1002, ambos con sponsor 9)
         var identificacionesEsperadas = new[] { "1234567890", "0987654321" };
         Assert.All(resultado.Datos, d => Assert.Contains(d.IdentificacionTitular, identificacionesEsperadas));
@@ -1376,7 +1354,7 @@ public class AlertasRepositorioPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado.Datos);
-        Assert.Equal(3, resultado.Datos.Count);
+        Assert.Equal(5, resultado.Datos.Count);
         
         // Verificar que está ordenado por IdentificacionTitular y luego por FechaVenta
         var datosOrdenados = resultado.Datos.ToList();
@@ -1437,8 +1415,8 @@ public class AlertasRepositorioPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        // Debería haber 3 reventas sin paginación
-        Assert.Equal(3, resultado.Count);
+        // El repositorio devuelve todas las ventas de grupos repetidos (5 registros)
+        Assert.Equal(5, resultado.Count);
         
         // Verificar que todas tienen el campo Producto
         Assert.All(resultado, r => Assert.NotNull(r.Producto));

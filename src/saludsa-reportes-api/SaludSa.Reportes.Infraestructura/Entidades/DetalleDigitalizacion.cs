@@ -90,4 +90,16 @@ public class DetalleDigitalizacion
     /// </summary>
     [NotMapped]
     public Dictionary<string, object>? JsonDictionary { get; set; }
+
+    [Column("IDENTIFICACION_VENDEDOR")]
+    public string? IdentificacionVendedor { get; set; }
+
+    [Column("NOMBRE_VENDEDOR")]
+    public string? NombreVendedor { get; set; }
+
+    [Column("DOCUMENTO_DIGITALIZADO")]
+    public string? DocumentoDigitalizado { get; set; }
+
+    [Column("NUMERO_DOCUMENTO")]
+    public long? NumeroDocumento { get; set; }
 }

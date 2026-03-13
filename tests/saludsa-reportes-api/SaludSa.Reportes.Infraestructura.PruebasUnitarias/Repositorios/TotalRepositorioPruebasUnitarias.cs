@@ -518,6 +518,157 @@ public class TotalRepositorioPruebasUnitarias
 
     #endregion
 
+    #region Filtro de Fecha - Exclusión de NULLs
+
+    [Fact]
+    public async Task ConsultarTotalesAsync_ConTipoFechaVentaYFechaDesde_DeberiaExcluirRegistrosConFechaVentaNull()
+    {
+        // Arrange
+        var request = new ReporteTotalConsultaRequest(
+            FechaDesde: "01/01/2023",
+            FechaHasta: "31/01/2023",
+            TipoFecha: TipoFecha.FechaVenta
+        );
+        var pagina = 1;
+        var tamanoPagina = 10;
+        var cancellationToken = CancellationToken.None;
+
+        var context = CrearContextoInMemory();
+        _mockDbContextFactory.Setup(f => f.CreateDbContextAsync(cancellationToken)).ReturnsAsync(context);
+
+        // Act
+        var result = await _repositorio.ConsultarTotalesAsync(request, pagina, tamanoPagina, cancellationToken);
+
+        // Assert
+        Assert.NotNull(result.Datos);
+        // El filtro ahora excluye registros con CmpFechaVenta NULL cuando hay fechaDesde
+        Assert.Empty(result.Datos);
+    }
+
+    [Fact]
+    public async Task ConsultarTotalesAsync_ConTipoFechaVentaSinFechaDesde_DeberiaExcluirRegistrosConFechaVentaNull()
+    {
+        // Arrange
+        var request = new ReporteTotalConsultaRequest(
+            FechaHasta: "31/01/2023",
+            TipoFecha: TipoFecha.FechaVenta
+        );
+        var pagina = 1;
+        var tamanoPagina = 10;
+        var cancellationToken = CancellationToken.None;
+
+        var context = CrearContextoInMemory();
+        _mockDbContextFactory.Setup(f => f.CreateDbContextAsync(cancellationToken)).ReturnsAsync(context);
+
+        // Act
+        var result = await _repositorio.ConsultarTotalesAsync(request, pagina, tamanoPagina, cancellationToken);
+
+        // Assert
+        Assert.NotNull(result.Datos);
+        // El filtro ahora excluye registros con CmpFechaVenta NULL incluso sin fechaDesde
+        Assert.Empty(result.Datos);
+    }
+
+    #endregion
+
+    #region Filtro de GrupoProducto desde Filtros Dinámicos
+
+    [Fact]
+    public async Task ConsultarTotalesAsync_ConGrupoProductoEnFiltrosDinamicos_DeberiaAplicarFiltro()
+    {
+        // Arrange
+        var filtrosDinamicos = new Dictionary<string, System.Text.Json.JsonElement>
+        {
+            { "grupoProducto", System.Text.Json.JsonSerializer.SerializeToElement(new[] { "13", "3" }) }
+        };
+
+        var request = new ReporteTotalConsultaRequest(
+            FechaHasta: "31/01/2023",
+            TipoFecha: TipoFecha.FechaVenta
+        )
+        {
+            FiltrosDinamicos = filtrosDinamicos
+        };
+        var pagina = 1;
+        var tamanoPagina = 10;
+        var cancellationToken = CancellationToken.None;
+
+        var context = CrearContextoInMemory();
+        _mockDbContextFactory.Setup(f => f.CreateDbContextAsync(cancellationToken)).ReturnsAsync(context);
+
+        // Act
+        var result = await _repositorio.ConsultarTotalesAsync(request, pagina, tamanoPagina, cancellationToken);
+
+        // Assert
+        Assert.NotNull(result.Datos);
+        Assert.Empty(result.Datos);
+    }
+
+    [Fact]
+    public async Task ConsultarTotalesAsync_ConGrupoProductoComoStringEnFiltrosDinamicos_DeberiaAplicarFiltro()
+    {
+        // Arrange
+        var filtrosDinamicos = new Dictionary<string, System.Text.Json.JsonElement>
+        {
+            { "grupoProducto", System.Text.Json.JsonSerializer.SerializeToElement("13") }
+        };
+
+        var request = new ReporteTotalConsultaRequest(
+            FechaHasta: "31/01/2023",
+            TipoFecha: TipoFecha.FechaVenta
+        )
+        {
+            FiltrosDinamicos = filtrosDinamicos
+        };
+        var pagina = 1;
+        var tamanoPagina = 10;
+        var cancellationToken = CancellationToken.None;
+
+        var context = CrearContextoInMemory();
+        _mockDbContextFactory.Setup(f => f.CreateDbContextAsync(cancellationToken)).ReturnsAsync(context);
+
+        // Act
+        var result = await _repositorio.ConsultarTotalesAsync(request, pagina, tamanoPagina, cancellationToken);
+
+        // Assert
+        Assert.NotNull(result.Datos);
+        Assert.Empty(result.Datos);
+    }
+
+    [Fact]
+    public async Task ConsultarTotalesAsync_ConGrupoProductoYRegionEnFiltrosDinamicos_DeberiaAplicarAmbosFiltros()
+    {
+        // Arrange
+        var filtrosDinamicos = new Dictionary<string, System.Text.Json.JsonElement>
+        {
+            { "grupoProducto", System.Text.Json.JsonSerializer.SerializeToElement(new[] { "13", "3" }) },
+            { "region", System.Text.Json.JsonSerializer.SerializeToElement(new[] { "763", "144" }) }
+        };
+
+        var request = new ReporteTotalConsultaRequest(
+            FechaHasta: "31/01/2023",
+            TipoFecha: TipoFecha.FechaVenta
+        )
+        {
+            FiltrosDinamicos = filtrosDinamicos
+        };
+        var pagina = 1;
+        var tamanoPagina = 10;
+        var cancellationToken = CancellationToken.None;
+
+        var context = CrearContextoInMemory();
+        _mockDbContextFactory.Setup(f => f.CreateDbContextAsync(cancellationToken)).ReturnsAsync(context);
+
+        // Act
+        var result = await _repositorio.ConsultarTotalesAsync(request, pagina, tamanoPagina, cancellationToken);
+
+        // Assert
+        Assert.NotNull(result.Datos);
+        Assert.Empty(result.Datos);
+    }
+
+    #endregion
+
     #region Exportación
 
     [Fact]
