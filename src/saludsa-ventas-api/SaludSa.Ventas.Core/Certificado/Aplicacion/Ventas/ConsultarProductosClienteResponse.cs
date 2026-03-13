@@ -98,6 +98,12 @@ public record ProductoClienteDto
     public string? EstadoAffinity { get; init; }
 
     /// <summary>
+    /// Valor del catálogo ESTADOS_CONTRATO para mostrar en rojo cuando el estado no es Activo
+    /// (ej. "CANCELACIÓN", "ANULADO"). Null o vacío cuando el estado es Activo.
+    /// </summary>
+    public string? EstadoCatalogo { get; init; }
+
+    /// <summary>
     /// ID del sponsor (compañía) al que pertenece el producto (Ventas.Ventas.IdCompania).
     /// Permite agrupar productos por sponsor en la UI (acordeón).
     /// </summary>

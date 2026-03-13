@@ -4,9 +4,11 @@ namespace SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 /// Request del endpoint ficha cliente call center.
 /// Se recibe la cédula (número de identificación) del interviniente; se buscan todos los intervinientes con esa cédula,
 /// y por cada uno se obtiene el IdAffinity del cliente para llamar a los servicios externos (una llamada por cada cliente).
+/// Cuando IdSponsor tiene valor (usuario sponsor con compañía), la respuesta se filtra por companyId = idAffinity de esa compañía (tabla companiaNegocio).
 /// </summary>
 /// <param name="NumeroIdentificacion">Número de identificación (cédula) del interviniente.</param>
-public record FichaClienteCallCenterRequest(string NumeroIdentificacion);
+/// <param name="IdSponsor">GUID de la compañía (sponsor) para filtrar por su idAffinity (companyId). Opcional.</param>
+public record FichaClienteCallCenterRequest(string NumeroIdentificacion, Guid? IdSponsor = null);
 
 /// <summary>
 /// Un ítem de la respuesta: tipo de consulta externa y datos devueltos por esa API.

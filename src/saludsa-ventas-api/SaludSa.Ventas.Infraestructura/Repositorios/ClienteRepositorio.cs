@@ -930,6 +930,7 @@ public class ClienteRepositorio : IClienteRepositorio
         }
 
         query = AplicarFiltrosCatalogo(query, filtros);
+
         return query;
     }
 
@@ -1039,7 +1040,8 @@ public class ClienteRepositorio : IClienteRepositorio
             (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToLower().Contains(textoBusqueda)) ||
             (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.ToLower().Contains(textoBusqueda)) ||
             (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
-             (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).ToLower().Contains(textoBusqueda)));
+            (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).ToLower().Contains(textoBusqueda)) ||
+            (c.Interviniente.RazonSocial != null && c.Interviniente.RazonSocial.ToLower().Contains(textoBusqueda)));
     }
 
     /// <summary>
