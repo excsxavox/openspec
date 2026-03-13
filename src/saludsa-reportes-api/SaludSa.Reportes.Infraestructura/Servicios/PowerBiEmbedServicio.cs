@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Options;
 using Microsoft.Identity.Client;
 using Microsoft.PowerBI.Api;
 using Microsoft.PowerBI.Api.Models;
@@ -17,43 +15,47 @@ namespace Reportes.Infraestructura.Servicios;
 /// </summary>
 public class PowerBiEmbedServicio : IPowerBiEmbedServicio
 {
-    private readonly IConfiguration _configuration;
     private readonly ILoggerPort _logger;
+    private readonly PowerBiOpciones _opciones;
     private readonly Uri _powerBiApiUrl;
     private readonly string[] _powerBiScopes;
 
     /// <summary>
     /// Inicializa el servicio con la configuración de la aplicación.
     /// </summary>
-    public PowerBiEmbedServicio(IConfiguration configuration, ILoggerPort logger, IOptions<PowerBiOpciones> opciones)
+    public PowerBiEmbedServicio(ILoggerPort logger, PowerBiOpciones opciones)
     {
-        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-        var powerBiOpciones = opciones?.Value ?? throw new ArgumentNullException(nameof(opciones));
+        _opciones = opciones ?? throw new ArgumentNullException(nameof(opciones));
 
-        if (string.IsNullOrWhiteSpace(powerBiOpciones.ApiUrl))
+        if (string.IsNullOrWhiteSpace(_opciones.ApiUrl))
             throw new InvalidOperationException("PowerBi:ApiUrl no está configurado en appsettings.json.");
-        if (string.IsNullOrWhiteSpace(powerBiOpciones.Scope))
+        if (string.IsNullOrWhiteSpace(_opciones.Scope))
             throw new InvalidOperationException("PowerBi:Scope no está configurado en appsettings.json.");
+        if (string.IsNullOrWhiteSpace(_opciones.TenantId))
+            throw new InvalidOperationException("PowerBi:TenantId no está configurado.");
+        if (string.IsNullOrWhiteSpace(_opciones.ClientId))
+            throw new InvalidOperationException("PowerBi:ClientId no está configurado.");
+        if (string.IsNullOrWhiteSpace(_opciones.ClientSecret))
+            throw new InvalidOperationException("PowerBi:ClientSecret no está configurado.");
+        if (string.IsNullOrWhiteSpace(_opciones.WorkspaceId))
+            throw new InvalidOperationException("PowerBi:WorkspaceId no está configurado.");
 
-        _powerBiApiUrl = new Uri(powerBiOpciones.ApiUrl);
-        _powerBiScopes = [powerBiOpciones.Scope];
+        _powerBiApiUrl = new Uri(_opciones.ApiUrl);
+        _powerBiScopes = [_opciones.Scope];
     }
 
     /// <inheritdoc />
     public async Task<PowerBiEmbedDto> ObtenerEmbedAsync(string reporteKey, CancellationToken cancellationToken = default)
     {
         // ─── 1. Leer configuración ────────────────────────────────────────────
-        var reporteIdStr = _configuration[$"PowerBi:Reportes:{reporteKey}"]
-            ?? throw new KeyNotFoundException(
+        if (_opciones.Reportes == null || !_opciones.Reportes.TryGetValue(reporteKey, out var reporteIdStr) || string.IsNullOrWhiteSpace(reporteIdStr))
+            throw new KeyNotFoundException(
                 $"Reporte '{reporteKey}' no encontrado en configuración. " +
                 $"Claves válidas: adm_indicadores, grc_indicadores, ven_indicadores.");
 
-        var workspaceIdStr = _configuration["PowerBi:WorkspaceId"]
-            ?? throw new InvalidOperationException("PowerBi:WorkspaceId no está configurado.");
-
-        var workspaceId = Guid.Parse(workspaceIdStr);
+        var workspaceId = Guid.Parse(_opciones.WorkspaceId);
         var reportId    = Guid.Parse(reporteIdStr);
 
         _logger.Info("Generando embed token",
@@ -101,17 +103,10 @@ public class PowerBiEmbedServicio : IPowerBiEmbedServicio
 
     private async Task<string> ObtenerAccessTokenAsync()
     {
-        var tenantId     = _configuration["PowerBi:TenantId"]
-            ?? throw new InvalidOperationException("PowerBi:TenantId no configurado.");
-        var clientId     = _configuration["PowerBi:ClientId"]
-            ?? throw new InvalidOperationException("PowerBi:ClientId no configurado.");
-        var clientSecret = _configuration["PowerBi:ClientSecret"]
-            ?? throw new InvalidOperationException("PowerBi:ClientSecret no configurado.");
-
         var app = ConfidentialClientApplicationBuilder
-            .Create(clientId)
-            .WithClientSecret(clientSecret)
-            .WithAuthority($"https://login.microsoftonline.com/{tenantId}")
+            .Create(_opciones.ClientId)
+            .WithClientSecret(_opciones.ClientSecret)
+            .WithAuthority($"https://login.microsoftonline.com/{_opciones.TenantId}")
             .Build();
 
         var result = await app

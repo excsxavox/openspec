@@ -64,8 +64,8 @@ public static class InyeccionDependencias
 
         services.AddScoped<IVentasDesempenoRepositorio, VentasDesempenoRepositorio>();
 
-        // Power BI Embedding
-        services.Configure<PowerBiOpciones>(configuration.GetSection(PowerBiOpciones.SeccionNombre));
+        // Power BI Embedding - credenciales sensibles desde Key Vault con fallback a configuración local
+        ConfigurarPowerBiOpciones(services, configuration);
         services.AddScoped<IPowerBiEmbedServicio, PowerBiEmbedServicio>();
 
         // Registrar implementación de auditoría HTTP
@@ -96,6 +96,44 @@ public static class InyeccionDependencias
         services.AddScoped<IExportarReporteLiquidacionCompletoServicio, ExportarReporteLiquidacionCompletoServicio>();
 
         return services;
+    }
+
+    private static void ConfigurarPowerBiOpciones(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton(sp =>
+        {
+            var seccion = configuration.GetSection(PowerBiOpciones.SeccionNombre);
+            var opciones = new PowerBiOpciones();
+            seccion.Bind(opciones);
+
+            var keyVault = sp.GetService<IServicioKeyVault>();
+
+            opciones.TenantId     = LeerSecretoConFallback(keyVault, configuration["KeyVault:PowerBiTenantId"]     ?? "PowerBi--TenantId",     seccion["TenantId"]);
+            opciones.ClientId     = LeerSecretoConFallback(keyVault, configuration["KeyVault:PowerBiClientId"]     ?? "PowerBi--ClientId",     seccion["ClientId"]);
+            opciones.ClientSecret = LeerSecretoConFallback(keyVault, configuration["KeyVault:PowerBiClientSecret"] ?? "PowerBi--ClientSecret", seccion["ClientSecret"]);
+            opciones.WorkspaceId  = LeerSecretoConFallback(keyVault, configuration["KeyVault:PowerBiWorkspaceId"]  ?? "PowerBi--WorkspaceId",  seccion["WorkspaceId"]);
+
+            return opciones;
+        });
+    }
+
+    private static string LeerSecretoConFallback(IServicioKeyVault? keyVault, string nombreSecreto, string? valorFallback)
+    {
+        if (keyVault != null)
+        {
+            try
+            {
+                var valor = keyVault.ObtenerSecretoAsync(nombreSecreto).GetAwaiter().GetResult();
+                if (!string.IsNullOrWhiteSpace(valor))
+                    return valor;
+            }
+            catch
+            {
+                // Si Key Vault no está disponible, usa el valor de configuración local
+            }
+        }
+
+        return valorFallback ?? string.Empty;
     }
 
     private static void ConfigurarReportesDescargasDbContext(IServiceCollection services, IConfiguration configuration)

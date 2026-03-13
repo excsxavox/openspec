@@ -1,11 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
-using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Compartido.Infraestructura.Autenticacion;
@@ -18,16 +17,13 @@ public class AutenticacionJwtMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly AutorizacionPermisosOptions _opcionesAutorizacion;
 
     public AutenticacionJwtMiddleware(
         RequestDelegate next,
-        ILoggerPort loggerEventGrid,
-        IOptions<AutorizacionPermisosOptions> opcionesAutorizacion)
+        ILoggerPort loggerEventGrid)
     {
         _next = next;
         _loggerEventGrid = loggerEventGrid;
-        _opcionesAutorizacion = opcionesAutorizacion?.Value ?? new AutorizacionPermisosOptions();
     }
 
     public async Task InvokeAsync(HttpContext context, IServicioValidacionToken servicioValidacion)
@@ -35,7 +31,7 @@ public class AutenticacionJwtMiddleware
         var path = context.Request.Path.Value?.ToLower() ?? "";
 
         // Rutas que NO requieren autenticación
-        if (EsRutaPublica(path))
+        if (EsRutaPublica(path) || TieneAtributoAllowAnonymous(context))
         {
             await _next(context);
             return;
@@ -180,7 +176,13 @@ public class AutenticacionJwtMiddleware
         }
     }
 
-    private bool EsRutaPublica(string path)
+    private static bool TieneAtributoAllowAnonymous(HttpContext context)
+    {
+        var endpoint = context.GetEndpoint();
+        return endpoint?.Metadata.GetMetadata<IAllowAnonymous>() != null;
+    }
+
+    private static bool EsRutaPublica(string path)
     {
         // Caso especial: raíz exacta
         if (path == "/")
@@ -199,7 +201,7 @@ public class AutenticacionJwtMiddleware
             return true;
         }
 
-        // Rutas que NO requieren autenticación (hardcodeadas por defecto)
+        // Rutas que NO requieren autenticación
         var rutasPublicas = new[]
         {
             "/health",
@@ -221,14 +223,7 @@ public class AutenticacionJwtMiddleware
             "/api/autenticacion/v1/salud"
         };
 
-        if (rutasPublicas.Any(ruta => path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase)))
-            return true;
-
-        // Rutas públicas configuradas en appsettings (Autorizacion:RutasPublicas)
-        var rutasConfiguradas = _opcionesAutorizacion.RutasPublicas ?? new List<string>();
-        return rutasConfiguradas.Any(ruta =>
-            !string.IsNullOrWhiteSpace(ruta) &&
-            path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase));
+        return rutasPublicas.Any(ruta => path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase));
     }
 }
 
