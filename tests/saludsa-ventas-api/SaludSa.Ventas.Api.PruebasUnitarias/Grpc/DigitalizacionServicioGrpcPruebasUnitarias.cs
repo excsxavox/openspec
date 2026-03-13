@@ -42,6 +42,7 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
         _consultarVentasConClienteCasoDeUso = new ConsultarVentasConClienteCasoDeUso(
             mockVentaRepositorio.Object,
             mockClienteRepositorio.Object,
+            mockIntervinienteRepositorio.Object,
             mockMetodoPagoClienteRepositorio.Object,
             mockServicioCatalogos.Object,
             mockServicioUsuarios.Object,
