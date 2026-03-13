@@ -74,6 +74,11 @@ public class ConsultarSponsorsPorClienteCasoDeUso : IConsultarSponsorsPorCliente
             clientesConInterviniente,
             nombresPorCompania)).ToList();
 
+        if (request.IdSponsor is { } idSponsorFiltro && idSponsorFiltro != Guid.Empty)
+        {
+            sponsors = sponsors.Where(s => s.Id == idSponsorFiltro.ToString()).ToList();
+        }
+
         return new ConsultarSponsorsPorClienteResponse { Sponsors = sponsors };
     }
 

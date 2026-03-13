@@ -22,9 +22,10 @@
     <ProjectReference Include="..\SaludSa.ConexionExterna.Infraestructura\SaludSa.ConexionExterna.Infraestructura.csproj" />
   </ItemGroup>
 
-  <!-- Archivo Proto para gRPC -->
+  <!-- Archivos Proto para gRPC -->
   <ItemGroup>
     <Protobuf Include="..\..\SaludSa.Compartido\Grpc\Protos\conexionexterna.proto" GrpcServices="Server" Link="Protos\conexionexterna.proto" />
+    <Protobuf Include="..\..\SaludSa.Compartido\Grpc\Protos\motorreglas.proto" GrpcServices="Server" Link="Protos\motorreglas.proto" />
   </ItemGroup>
 
 </Project>
