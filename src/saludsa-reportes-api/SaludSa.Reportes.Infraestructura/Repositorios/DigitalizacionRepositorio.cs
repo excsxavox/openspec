@@ -98,6 +98,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
 
     /// <summary>
     /// Crea la configuración de filtros desde un request de consulta o exportación.
+    /// Los filtros de zonificación deben venir dentro de filtrosDinamicos.
     /// </summary>
     private static FiltrosDigitalizacionConfig CrearFiltrosConfig(ReporteDigitalizacionFiltrosRequest request)
     {
@@ -262,6 +263,11 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     /// Delegate para métodos TryParse
     /// </summary>
     private delegate bool TryParseDelegate<T>(string value, out T result) where T : struct;
+
+    /// <summary>
+    /// Construye los filtros dinámicos combinando los campos explícitos de zonificación con los filtros dinámicos existentes.
+    /// Los campos explícitos tienen prioridad sobre los filtros dinámicos si ambos están presentes.
+    /// </summary>
 
     /// <summary>
     /// Aplica filtros dinámicos de zonificación sobre ID_JSON (patrón LIKE por cada clave del diccionario).

@@ -22,6 +22,12 @@ public class ReporteDigitalizacionDataProvider : IReporteDataProvider<ReporteDig
         _consultarDigitalizacionCasoDeUso = consultarDigitalizacionCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDigitalizacionCasoDeUso));
     }
 
+    /// <summary>
+    /// Obtiene los datos del reporte de digitalización para exportación
+    /// </summary>
+    /// <param name="request">Request con los filtros de exportación</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de items de digitalización</returns>
     public async Task<List<ReporteDigitalizacionItemDto>> ObtenerDatosAsync(
         ReporteDigitalizacionExportarRequest request,
         CancellationToken cancellationToken = default)
@@ -32,7 +38,8 @@ public class ReporteDigitalizacionDataProvider : IReporteDataProvider<ReporteDig
             Productos: request.Productos,
             Planes: request.Planes,
             Sponsors: request.Sponsors,
-            Estado: request.Estado
+            Estado: request.Estado,
+            IdentificacionTitular: request.IdentificacionTitular
         )
         {
             FiltrosDinamicos = request.FiltrosDinamicos

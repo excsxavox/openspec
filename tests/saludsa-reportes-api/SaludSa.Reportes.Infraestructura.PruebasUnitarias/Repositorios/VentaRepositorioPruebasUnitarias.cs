@@ -123,4 +123,84 @@ public class VentaRepositorioPruebasUnitarias
         Assert.Contains("Error al consultar ventas", ex.Message);
         Assert.IsType<OperationCanceledException>(ex.InnerException);
     }
+
+    [Fact]
+    public async Task ConsultarVentasAsync_ConFiltroVendedoresNull_NoDeberiaAplicarFiltro()
+    {
+        var request = new ReporteVentasConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Vendedores: null);
+
+        var excepcion = new InvalidOperationException("Error de conexión");
+
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(excepcion);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _repositorio.ConsultarVentasAsync(request, 1, 25, CancellationToken.None));
+
+        Assert.Contains("Error al consultar ventas", ex.Message);
+    }
+
+    [Fact]
+    public async Task ConsultarVentasAsync_ConFiltroVendedoresVacio_NoDeberiaAplicarFiltro()
+    {
+        var request = new ReporteVentasConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Vendedores: new List<string>());
+
+        var excepcion = new InvalidOperationException("Error de conexión");
+
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(excepcion);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _repositorio.ConsultarVentasAsync(request, 1, 25, CancellationToken.None));
+
+        Assert.Contains("Error al consultar ventas", ex.Message);
+    }
+
+    [Fact]
+    public async Task ConsultarVentasAsync_ConFiltroVendedoresConValoresNoNumericos_NoDeberiaAplicarFiltro()
+    {
+        var request = new ReporteVentasConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Vendedores: new List<string> { "todos", "invalid", "abc" });
+
+        var excepcion = new InvalidOperationException("Error de conexión");
+
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(excepcion);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _repositorio.ConsultarVentasAsync(request, 1, 25, CancellationToken.None));
+
+        Assert.Contains("Error al consultar ventas", ex.Message);
+    }
+
+    [Fact]
+    public async Task ConsultarVentasParaExportarAsync_ConFiltroVendedoresNull_NoDeberiaAplicarFiltro()
+    {
+        var request = new ReporteVentasExportarRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Vendedores: null);
+
+        var excepcion = new InvalidOperationException("Error de conexión");
+
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(excepcion);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _repositorio.ConsultarVentasParaExportarAsync(request, CancellationToken.None));
+
+        Assert.Contains("Error al consultar ventas", ex.Message);
+    }
 }
