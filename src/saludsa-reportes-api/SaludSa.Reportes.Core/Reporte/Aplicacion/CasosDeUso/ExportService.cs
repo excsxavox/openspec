@@ -517,7 +517,7 @@ public class ExportService : IExportService
                     { "Mensaje", ex.Message },
                     { "FiltrosConClaves", filtrosConClaves.Count.ToString() }
                 });
-            
+
             filtrosZonificacion = filtrosConClaves
                 .Select(x => (x.Etiqueta, x.Valor))
                 .ToList();
@@ -636,9 +636,7 @@ public class ExportService : IExportService
     }
 
     /// <summary>
-    /// Extrae el filtro de vendedores, resuelve nombres por IdAffinity en Usuarios si vienen IDs,
-    /// y lo agrega a la lista de filtros para que se muestre en la cabecera del Excel.
-    /// Si está en seleccionadoTodos o el filtro viene vacío/null, muestra "Todos".
+    /// Extrae el filtro de vendedores y originalmente lo agregaba a la lista de filtros de la cabecera.
     /// </summary>
     private async Task AgregarFiltroVendedoresAZonificacionAsync(
         TipoReporte tipoReporte,
@@ -647,44 +645,8 @@ public class ExportService : IExportService
         List<(string Etiqueta, string Valor)> listaFiltrosZonificacion,
         CancellationToken cancellationToken)
     {
-        if (tipoReporte == TipoReporte.Siniestros)
-        {
-            return;
-        }
 
-        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES))
-        {
-            listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
-            return;
-        }
-
-        string? vendedores = null;
-
-        // Intentar obtener desde filtrosNombres primero
-        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fnVendedores) &&
-            fnVendedores.ValueKind == System.Text.Json.JsonValueKind.Object &&
-            fnVendedores.TryGetProperty(ClavesFiltros.VENDEDORES, out var vfn) &&
-            vfn.ValueKind != System.Text.Json.JsonValueKind.Null)
-        {
-            vendedores = NormalizarValorFiltro(fnVendedores.GetProperty(ClavesFiltros.VENDEDORES));
-        }
-        // Si no está en filtrosNombres, intentar desde la raíz
-        else if (filtros.TryGetProperty(ClavesFiltros.VENDEDORES, out var vel) && vel.ValueKind != System.Text.Json.JsonValueKind.Null)
-        {
-            var rawVendedores = NormalizarValorFiltro(vel);
-            if (!string.IsNullOrWhiteSpace(rawVendedores))
-            {
-                var resolver = _serviceProvider.GetService<IResolverNombresFiltrosServicio>();
-                vendedores = resolver != null
-                    ? await resolver.ResolverNombresVendedoresAsync(rawVendedores, cancellationToken).ConfigureAwait(false)
-                    : rawVendedores;
-            }
-        }
-
-        if (vendedores != null)
-        {
-            listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores));
-        }
+        await Task.CompletedTask;
     }
 
     /// <summary>
@@ -784,7 +746,7 @@ public class ExportService : IExportService
         CancellationToken cancellationToken)
     {
         var rawValor = BuscarYNormalizarValor(filtros, new[] { ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO });
-        
+
         if (string.IsNullOrWhiteSpace(rawValor))
         {
             return null;
