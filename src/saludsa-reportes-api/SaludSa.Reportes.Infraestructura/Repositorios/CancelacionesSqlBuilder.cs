@@ -144,7 +144,7 @@ ORDER BY FECHA_REGISTRO DESC";
         else
         {
             prefijo = "U.";
-            sb.Append(FromClause).Append("(")
+            sb.Append(FromClause).Append('(')
                 .Append(SelectBase).Append(FromClause).Append(TablaAutomaticas).Append(WhereClause).Append(filtroFechas)
                 .Append(" UNION ALL ")
                 .Append(SelectBase).Append(FromClause).Append(TablaRetenidas).Append(WhereClause).Append(filtroFechas)
