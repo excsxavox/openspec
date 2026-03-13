@@ -31,7 +31,7 @@ public class AutenticacionJwtMiddleware
         var path = context.Request.Path.Value?.ToLower() ?? "";
 
         // Rutas que NO requieren autenticación
-        if (EsRutaPublica(path) || TieneAtributoAllowAnonymous(context))
+        if (EsRutaPublica(path))
         {
             await _next(context);
             return;
@@ -174,12 +174,6 @@ public class AutenticacionJwtMiddleware
                 "ERROR_VALIDACION_SESION");
             return false;
         }
-    }
-
-    private static bool TieneAtributoAllowAnonymous(HttpContext context)
-    {
-        var endpoint = context.GetEndpoint();
-        return endpoint?.Metadata.GetMetadata<IAllowAnonymous>() != null;
     }
 
     private static bool EsRutaPublica(string path)
