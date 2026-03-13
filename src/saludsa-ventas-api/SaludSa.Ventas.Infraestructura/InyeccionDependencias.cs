@@ -21,6 +21,8 @@ using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Infraestructura.Adaptadores;
 using SaludSa.Ventas.Infraestructura.Clientes;
+using SaludSa.Ventas.Infraestructura.Incentivos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using Microsoft.EntityFrameworkCore;
@@ -53,6 +55,23 @@ public static class InyeccionDependencias
     }
 
     /// <summary>
+    /// Registra el cliente gRPC de descargas de Reportes y el servicio de nombres de archivo (adaptador o stub según gRPC:ReportesUrl).
+    /// </summary>
+    private static void RegistrarClienteGrpcReportes(IServiceCollection services, IConfiguration configuration)
+    {
+        var reportesGrpcUrl = configuration["gRPC:ReportesUrl"];
+        if (!string.IsNullOrWhiteSpace(reportesGrpcUrl))
+        {
+            services.AgregarClienteGrpcDescargas(configuration);
+            services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasAdaptador>();
+        }
+        else
+        {
+            services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasStub>();
+        }
+    }
+
+    /// <summary>
     /// Registra servicios de la capa de Infraestructura
     /// </summary>
     public static IServiceCollection AgregarInfraestructuraVentas(
@@ -71,6 +90,11 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:UsuariosUrl
         services.AgregarClienteGrpcUsuarios(configuration);
 
+        // Cliente gRPC Perfil (nombre de perfil por usuario para reporte incentivos). Requiere gRPC:PerfilUrl configurado.
+        if (string.IsNullOrWhiteSpace(configuration["gRPC:PerfilUrl"]))
+            throw new InvalidOperationException("No está configurada la URL del servicio gRPC de Perfil. Configure gRPC:PerfilUrl.");
+        services.AgregarClienteGrpcPerfil(configuration);
+
         // Cliente gRPC para consumir el microservicio de Blob Storage
         // Usa la configuración compartida: gRPC:BlobStorageUrl
         services.AgregarClienteGrpcBlobStorage(configuration);
@@ -80,17 +104,7 @@ public static class InyeccionDependencias
         services.AgregarClienteGrpcConexionExterna(configuration);
 
         // Cliente gRPC para descargas de Reportes (nombres de archivo y registro en DescargasReportes)
-        // Usa la configuración: gRPC:ReportesUrl
-        var reportesGrpcUrl = configuration["gRPC:ReportesUrl"];
-        if (!string.IsNullOrWhiteSpace(reportesGrpcUrl))
-        {
-            services.AgregarClienteGrpcDescargas(configuration);
-            services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasAdaptador>();
-        }
-        else
-        {
-            services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasStub>();
-        }
+        RegistrarClienteGrpcReportes(services, configuration);
 
         // Cliente HTTP compartido para Affinity (arquitectura hexagonal)
         // Maneja automáticamente la autenticación y obtención del token
@@ -421,6 +435,29 @@ public static class InyeccionDependencias
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
         services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
+
+        // Incentivos: parametrización y clientes HTTP (orquestador)
+        services.Configure<ResumenIncentivosFunctionOpciones>(
+            configuration.GetSection(ResumenIncentivosFunctionOpciones.Seccion));
+        services.Configure<CalcularIncentivoReglaClienteOpciones>(
+            configuration.GetSection(CalcularIncentivoReglaClienteOpciones.Seccion));
+        var timeoutResumen = configuration.GetValue<int>("Incentivos:ResumenFunction:TimeoutSeconds", 90);
+        services.AddScoped<IConstruirVariablesGraphQL, ConstruirVariablesGraphQL>();
+        services.AddHttpClient<IGraphQLCliente, GraphQLCliente>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
+        });
+        services.AddHttpClient<IResumenIncentivosFunctionCliente, ResumenIncentivosFunctionCliente>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
+        });
+        var motorReglasGrpcUrl = (configuration["gRPC:ConexionExternaUrl"])?.Trim();
+        if (string.IsNullOrWhiteSpace(motorReglasGrpcUrl))
+            throw new InvalidOperationException(
+                "Debe configurar la URL del Motor de Reglas (gRPC). Agregue 'Incentivos:ConexionExterna:BaseUrl' o 'gRPC:ConexionExternaUrl' en appsettings.");
+        services.AgregarClienteGrpcMotorReglas(motorReglasGrpcUrl.TrimEnd('/'));
+        services.AddScoped<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
+        services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
 
         // Registrar servicios de Digitalización
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();

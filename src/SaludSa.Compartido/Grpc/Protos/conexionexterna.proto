@@ -423,3 +423,4 @@ message CrearSolicitudAsistenciaCustomerSupportResponse {
   string mensaje = 2;
   string contenido = 3;
 }
+

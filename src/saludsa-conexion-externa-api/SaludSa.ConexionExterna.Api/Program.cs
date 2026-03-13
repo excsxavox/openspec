@@ -55,6 +55,10 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AgregarNucleoConexionExterna();
 builder.Services.AgregarInfraestructuraConexionExterna();
 
+// Configurar opciones del Motor de Reglas (BaseUrl vacía = cálculo local POC)
+builder.Services.Configure<SaludSa.ConexionExterna.Core.Aplicacion.Config.MotorReglasClienteOptions>(
+    builder.Configuration.GetSection("MotorReglas"));
+
 // gRPC
 builder.Services.AddGrpc();
 builder.Services.AddGrpcReflection();
@@ -76,6 +80,7 @@ app.UseCors("PermitirTodo");
 
 // Mapear servicios gRPC (antes de MapControllers)
 app.MapGrpcService<SaludSa.ConexionExterna.Api.Grpc.ConexionExternaServicioGrpc>();
+app.MapGrpcService<SaludSa.ConexionExterna.Api.Grpc.MotorReglasServicioGrpc>();
 
 if (app.Environment.IsDevelopment())
 {

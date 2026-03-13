@@ -16,6 +16,12 @@ public class ClienteDireccion : EntidadAuditable
     public string Sector { get; private set; } = string.Empty;
     public string? Referencia { get; private set; }
 
+    /// <summary>
+    /// Identificador del cliente/dirección en el sistema Affinity (nullable).
+    /// </summary>
+#pragma warning disable S1144 // Unused private types or members - Private setter required for EF Core mapping and test setup (reflection).
+    public int? IdAffinity { get; private set; }
+#pragma warning restore S1144
     // Navegación
     public Cliente Cliente { get; private set; } = null!;
 

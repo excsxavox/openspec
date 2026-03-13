@@ -47,6 +47,9 @@ public class ClienteDireccionConfiguration : IEntityTypeConfiguration<ClienteDir
                .HasMaxLength(500)
                .IsRequired(false);
 
+        builder.Property(cd => cd.IdAffinity)
+               .IsRequired(false);
+
         builder.Property(cd => cd.Activo)
                .IsRequired()
                .HasDefaultValue(true);
@@ -77,7 +80,11 @@ public class ClienteDireccionConfiguration : IEntityTypeConfiguration<ClienteDir
                .WithMany(c => c.Direcciones)
                .HasForeignKey(cd => cd.IdClientes)
                .OnDelete(DeleteBehavior.Restrict);
-        
+
         builder.HasIndex(cd => cd.IdClientes);
+
+        builder.HasIndex(cd => cd.IdAffinity)
+               .HasDatabaseName("IX_ClienteDireccion_IdAffinity")
+               .HasFilter("[IdAffinity] IS NOT NULL");
     }
 }

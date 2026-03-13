@@ -49,6 +49,10 @@ public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
 
         builder.ConfigureAuditoria();
 
+        builder.HasIndex(c => c.IdAffinity)
+               .HasDatabaseName("IX_Contactos_IdAffinity")
+               .HasFilter("[IdAffinity] IS NOT NULL");
+
         // Índice único compuesto: IdClientes + Identificacion
         // No puede existir el mismo número de identificación para el mismo cliente
         builder.HasIndex(c => new { c.IdClientes, c.Identificacion })
