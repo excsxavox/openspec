@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Moq;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
@@ -218,5 +219,84 @@ public class ResumenIncentivosFunctionClientePruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerResumenAsync_ConTipoPostYRespuestaHttpError_DeberiaLanzarErrorOperacionException()
+    {
+        var handler = new MockHttpMessageHandler(HttpStatusCode.InternalServerError, "Error interno");
+        var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://localhost/") };
+        var cliente = CrearCliente(httpClient);
+
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            cliente.ObtenerResumenAsync(
+                "api/resumen",
+                new Dictionary<string, object?>(),
+                null,
+                null,
+                "post",
+                CancellationToken.None));
+
+        Assert.IsType<HttpRequestException>(ex.InnerException);
+        Assert.Contains("resumen de incentivos", ex.Message);
+    }
+
+    [Fact]
+    public async Task ObtenerResumenAsync_ConTipoQueryYGraphQLLanzaHttpRequestException_DeberiaLanzarErrorOperacionException()
+    {
+        _mockGraphQLCliente
+            .Setup(g => g.EjecutarAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyDictionary<string, object?>>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("Fallo de red"));
+        _mockConstruirVariables
+            .Setup(c => c.ConstruirVariables(It.IsAny<string>(), It.IsAny<IReadOnlyDictionary<string, object?>>()))
+            .Returns(new Dictionary<string, object?>());
+
+        var httpClient = new HttpClient(new MockHttpMessageHandler(HttpStatusCode.OK, "[]"));
+        var cliente = new ResumenIncentivosFunctionCliente(
+            httpClient,
+            _mockGraphQLCliente.Object,
+            _mockConstruirVariables.Object,
+            _mockOpciones.Object,
+            _mockConfiguration.Object,
+            _mockKeyVault.Object,
+            _mockLogger.Object);
+
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            cliente.ObtenerResumenAsync(
+                "api/graphql",
+                new Dictionary<string, object?>(),
+                "",
+                "query V { ventasResumen { anio } }",
+                "query",
+                CancellationToken.None));
+
+        Assert.IsType<HttpRequestException>(ex.InnerException);
+        Assert.Contains("resumen de incentivos", ex.Message);
+    }
+
+    [Fact]
+    public async Task ObtenerResumenAsync_ConTipoPostYRespuestaArrayDeVariosElementos_DeberiaDevolverTodosLosElementos()
+    {
+        var jsonArray = """[{"id":1,"nombre":"A"},{"id":2,"nombre":"B"},{"id":3,"nombre":"C"}]""";
+        var handler = new MockHttpMessageHandler(HttpStatusCode.OK, jsonArray);
+        var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://localhost/") };
+        var cliente = CrearCliente(httpClient);
+
+        var resultado = await cliente.ObtenerResumenAsync(
+            "api/resumen",
+            new Dictionary<string, object?>(),
+            null,
+            null,
+            "post",
+            CancellationToken.None);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(3, resultado.Count);
+        Assert.Equal(1m, resultado[0]["id"]);
+        Assert.Equal("A", resultado[0]["nombre"]);
+        Assert.Equal(2m, resultado[1]["id"]);
+        Assert.Equal("B", resultado[1]["nombre"]);
+        Assert.Equal(3m, resultado[2]["id"]);
+        Assert.Equal("C", resultado[2]["nombre"]);
     }
 }
