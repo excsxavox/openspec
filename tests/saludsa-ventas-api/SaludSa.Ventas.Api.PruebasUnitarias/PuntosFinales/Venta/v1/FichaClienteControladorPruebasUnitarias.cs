@@ -222,7 +222,9 @@ public class FichaClienteControladorPruebasUnitarias
         var resultado = await _controlador.ObtenerProductosCliente(
             numeroIdentificacion: null,
             idCliente: null,
-            CancellationToken.None);
+            esSponsor: false,
+            idSponsor: null,
+            cancellationToken: CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.NotNull(badRequest.Value);
@@ -243,7 +245,9 @@ public class FichaClienteControladorPruebasUnitarias
         var resultado = await _controlador.ObtenerProductosCliente(
             numeroIdentificacion: null,
             idCliente,
-            CancellationToken.None);
+            esSponsor: false,
+            idSponsor: null,
+            cancellationToken: CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
         Assert.NotNull(ok.Value);
@@ -267,7 +271,9 @@ public class FichaClienteControladorPruebasUnitarias
         await _controlador.ObtenerProductosCliente(
             numeroIdentificacion: null,
             idCliente,
-            CancellationToken.None);
+            esSponsor: false,
+            idSponsor: null,
+            cancellationToken: CancellationToken.None);
 
         _mockConsultarProductosCliente.Verify(
             x => x.EjecutarAsync(
@@ -432,7 +438,9 @@ public class FichaClienteControladorPruebasUnitarias
         var resultado = await _controlador.ObtenerProductosCliente(
             numeroIdentificacion: null,
             idCliente: null,
-            CancellationToken.None);
+            esSponsor: false,
+            idSponsor: null,
+            cancellationToken: CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.NotNull(badRequest.Value);
@@ -452,7 +460,9 @@ public class FichaClienteControladorPruebasUnitarias
         var resultado = await _controlador.ObtenerProductosCliente(
             "1234567890",
             idCliente: null,
-            CancellationToken.None);
+            esSponsor: false,
+            idSponsor: null,
+            cancellationToken: CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
         Assert.NotNull(ok.Value);
@@ -472,7 +482,9 @@ public class FichaClienteControladorPruebasUnitarias
         var resultado = await _controlador.ObtenerProductosCliente(
             "1234567890",
             idCliente: null,
-            CancellationToken.None);
+            esSponsor: false,
+            idSponsor: null,
+            cancellationToken: CancellationToken.None);
 
         var objectResult = Assert.IsType<ObjectResult>(resultado);
         Assert.Equal(500, objectResult.StatusCode);

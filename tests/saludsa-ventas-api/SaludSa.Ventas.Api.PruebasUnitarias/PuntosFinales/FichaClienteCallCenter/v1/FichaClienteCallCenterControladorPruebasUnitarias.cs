@@ -64,7 +64,9 @@ public class FichaClienteCallCenterControladorPruebasUnitarias
     {
         var resultado = await _controlador.ObtenerFichaClienteCallCenter(
             numeroIdentificacion: null,
-            CancellationToken.None);
+            esSponsor: false,
+            idSponsor: null,
+            cancellationToken: CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.NotNull(badRequest.Value);
@@ -85,7 +87,9 @@ public class FichaClienteCallCenterControladorPruebasUnitarias
 
         var resultado = await _controlador.ObtenerFichaClienteCallCenter(
             cedula,
-            CancellationToken.None);
+            esSponsor: false,
+            idSponsor: null,
+            cancellationToken: CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
         Assert.NotNull(ok.Value);
@@ -105,7 +109,9 @@ public class FichaClienteCallCenterControladorPruebasUnitarias
 
         var resultado = await _controlador.ObtenerFichaClienteCallCenter(
             "1802956159",
-            CancellationToken.None);
+            esSponsor: false,
+            idSponsor: null,
+            cancellationToken: CancellationToken.None);
 
         var objectResult = Assert.IsType<ObjectResult>(resultado);
         Assert.Equal(500, objectResult.StatusCode);

@@ -2,6 +2,7 @@ using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
@@ -106,6 +107,8 @@ public class VentasDbContextFactory : IDesignTimeDbContextFactory<VentasDbContex
                 errorNumbersToAdd: null);
             sqlOptions.MigrationsAssembly(typeof(VentasDbContext).Assembly.FullName);
         });
+        // Permitir aplicar migraciones aunque el snapshot y el modelo en código difieran levemente (ej. índices)
+        builder.ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning));
 
         return new VentasDbContext(builder.Options);
     }

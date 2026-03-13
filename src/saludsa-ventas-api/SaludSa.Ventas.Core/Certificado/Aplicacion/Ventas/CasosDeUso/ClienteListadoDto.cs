@@ -2,7 +2,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
 /// DTO que representa un cliente en listados con información resumida.
-/// Cuando el mismo cliente aparece como Titular y Contratante hay dos filas (mismo Id, distinto Rol).
+/// Con IdSponsor: una fila por (identificador, sponsor), priorizando Titular.
+/// Sin IdSponsor: una fila por persona (identificador), NombreSponsor "Todos" y NombresSponsors con la lista de sponsors.
 /// </summary>
 public record ClienteListadoDto(
     /// <summary>
@@ -63,5 +64,10 @@ public record ClienteListadoDto(
     /// <summary>
     /// Titulares asociados en ventas cuando el cliente es contratante. Vacío si no es contratante o no tiene titulares distintos.
     /// </summary>
-    IReadOnlyList<TitularListadoDto>? TitularesAsociados = null
+    IReadOnlyList<TitularListadoDto>? TitularesAsociados = null,
+
+    /// <summary>
+    /// Cuando la consulta no filtra por IdSponsor, contiene todos los nombres de sponsors con los que aparece la persona (una sola fila por persona).
+    /// </summary>
+    IReadOnlyList<string>? NombresSponsors = null
 );

@@ -690,7 +690,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     }
 
     /// <summary>
-    /// Verifica que cuando el cliente tiene ambos roles (Titular y Contratante) se retornen dos filas, una por rol.
+    /// Verifica que cuando el cliente tiene ambos roles (Titular y Contratante), sin IdSponsor se retorne una sola fila priorizando el rol Titular.
     /// </summary>
     [Fact]
     public async Task EjecutarAsync_ConVentaComoTitularYContratante_DeberiaRetornarRolTitular()
@@ -717,9 +717,8 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
-        Assert.Equal(2, resultado.Clientes.Count);
-        Assert.Contains(resultado.Clientes, c => c.Rol == "Titular");
-        Assert.Contains(resultado.Clientes, c => c.Rol == "Contratante");
+        Assert.Single(resultado.Clientes);
+        Assert.Equal("Titular", resultado.Clientes[0].Rol);
     }
 
     /// <summary>
