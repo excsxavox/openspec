@@ -7,7 +7,6 @@ using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
-using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -455,24 +454,14 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     }
 
     /// <summary>
-    /// Aplica filtros dinámicos de zonificación sobre ID_JSON (patrón LIKE por cada clave del diccionario).
+    /// La tabla sl_rp_requerimientos no tiene columna ID_JSON; los filtros dinámicos no se aplican.
+    /// Cuando la tabla incluya ID_JSON, descomentar la lógica de filtrado.
     /// </summary>
     private static IQueryable<DetalleRequerimiento> AplicarFiltrosDinamicosRequerimientos(
         IQueryable<DetalleRequerimiento> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return query;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                query = query.Where(r => r.IdJson != null && EF.Functions.Like(r.IdJson, pattern));
-            }
-        }
-
+        // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; filtros dinámicos ignorados
         return query;
     }
 
