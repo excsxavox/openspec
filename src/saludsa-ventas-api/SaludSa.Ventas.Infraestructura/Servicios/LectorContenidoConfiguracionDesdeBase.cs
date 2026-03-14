@@ -171,7 +171,7 @@ public class LectorContenidoConfiguracionDesdeBase : ILectorContenidoConfiguraci
 
     private async Task<Guid> ObtenerIdComponenteNuevaVentaAsync(CancellationToken cancellationToken)
     {
-        var codigo = _opciones.CodigoComponenteNuevaVenta ?? "nueva-venta";
+        var codigo = _opciones.CodigoComponenteNuevaVenta ?? "VENTAS";
         var request = new ObtenerComponentePorCodigoSolicitud { Codigo = codigo };
         var response = await _menuClient.ObtenerComponentePorCodigoAsync(
             request,
