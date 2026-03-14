@@ -877,15 +877,7 @@ public class ReportesDbContext : DbContext
                 .HasColumnName("ID_GESTOR_SOLICITUD")
                 .HasColumnType(TipoSmallint);
 
-            // Configuración del campo JSON dinámico (códigos para filtrado)
-            entity.Property(e => e.IdJson)
-                .HasColumnName(ColumnaIdJson)
-                .HasColumnType(TipoNvarcharMax);
-
-            // Configuración del campo JSON de descripciones (para visualización)
-            entity.Property(e => e.DescripcionJson)
-                .HasColumnName(ColumnaDescripcionJson)
-                .HasColumnType(TipoNvarcharMax);
+            // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; IdJson y DescripcionJson están [NotMapped]
 
             // Configuración explícita de campos datetime2
             entity.Property(e => e.FechaNotificacionRequerimiento)

@@ -63,20 +63,15 @@ public class DetalleRequerimiento
     public DateTime? FechaCarga { get; set; }
 
     /// <summary>
-    /// Columna JSON que contiene atributos dinámicos (región, área, sucursal, etc.) - Códigos para filtrado
+    /// La tabla sl_rp_requerimientos no incluye ID_JSON ni DESCRIPCION_JSON.
+    /// Si en el futuro se agregan estas columnas a la tabla, descomentar y configurar en ReportesDbContext.
     /// </summary>
-    [Column("ID_JSON")]
+    [NotMapped]
     public string? IdJson { get; set; }
 
     /// <summary>
-    /// Columna JSON que contiene descripciones de atributos dinámicos (región, área, sucursal, etc.) - Descripciones para visualización
-    /// </summary>
-    [Column("DESCRIPCION_JSON")]
-    public string? DescripcionJson { get; set; }
-
-    /// <summary>
-    /// Propiedad mapeada del JSON para uso en lógica de negocio (no mapeada directamente por EF como columna)
+    /// La tabla sl_rp_requerimientos no incluye DESCRIPCION_JSON.
     /// </summary>
     [NotMapped]
-    public Dictionary<string, object>? JsonDictionary { get; set; }
+    public string? DescripcionJson { get; set; }
 }
