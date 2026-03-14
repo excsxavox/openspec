@@ -16,5 +16,16 @@ public interface IConsultarDatosClienteProveedorCasoDeUso
     Task<DatosClienteProveedorResponse?> EjecutarAsync(
         ConsultarDatosClienteProveedorRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el contacto del titular de la venta asociada al IdContratoAffinity.
+    /// Equivalente al SQL: Ventas join Clientes join Contactos where IdContratoAffinity = valor.
+    /// </summary>
+    /// <param name="idContratoAffinity">Identificador del contrato en Affinity.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Contacto (Correo, Telefonos) del titular de la venta o null si no se encuentra.</returns>
+    Task<ContactoVentaClienteResponse?> ObtenerContactoVentaClienteAsync(
+        long idContratoAffinity,
+        CancellationToken cancellationToken = default);
 }
 

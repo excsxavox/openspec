@@ -53,6 +53,17 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene una venta por IdContratoAffinity (sin tracking, para consultas).
+    /// Aprovecha el índice IX_Ventas_IdContratoAffinity.
+    /// </summary>
+    /// <param name="idContratoAffinity">Identificador del contrato en Affinity.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Venta encontrada o null si no existe.</returns>
+    Task<Venta?> ObtenerPorIdContratoAffinityAsync(
+        long idContratoAffinity,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene una venta por su ID con tracking (para actualizaciones)
     /// </summary>
     Task<Venta?> ObtenerPorIdConTrackingAsync(
