@@ -16,6 +16,8 @@ public class ReportesDbContext : DbContext
 
     // Entidades para Reporte de Cancelaciones
     public DbSet<HechoCancelacion> HechosCancelaciones { get; set; }
+    public DbSet<CancelacionAutomatica> CancelacionesAutomaticas { get; set; }
+    public DbSet<CancelacionRetenida> CancelacionesRetenidas { get; set; }
 
     // Entidades para Reporte Total
     public DbSet<HechoContrato> HechosContratos { get; set; }
@@ -150,18 +152,45 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoNvarcharMax);
         });
 
-        // Configurar la entidad HechoCancelacion (Reporte de Cancelaciones)
+        // Configurar la entidad HechoCancelacion (Reporte de Cancelaciones - tabla antigua)
         modelBuilder.Entity<HechoCancelacion>(entity =>
         {
             entity.ToTable("sl_rp_hechos_cancelaciones");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
 
-            // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
                 .HasColumnName(ColumnaIdJson)
                 .HasColumnType(TipoNvarcharMax);
 
-            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+        });
+
+        // sl_rp_cancelaciones_automaticas y sl_rp_cancelaciones_retenidas (reporte LINQ)
+        modelBuilder.Entity<CancelacionAutomatica>(entity =>
+        {
+            entity.ToTable("sl_rp_cancelaciones_automaticas");
+            entity.HasNoKey();
+
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+        });
+
+        modelBuilder.Entity<CancelacionRetenida>(entity =>
+        {
+            entity.ToTable("sl_rp_cancelaciones_retenidas");
+            entity.HasNoKey();
+
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
             entity.Property(e => e.DescripcionJson)
                 .HasColumnName(ColumnaDescripcionJson)
                 .HasColumnType(TipoNvarcharMax);

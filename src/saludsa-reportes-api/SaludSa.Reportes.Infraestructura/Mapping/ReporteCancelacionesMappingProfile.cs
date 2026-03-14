@@ -8,11 +8,8 @@ namespace Reportes.Infraestructura.Mapping;
 
 /// <summary>
 /// Perfil de AutoMapper para Reporte de Cancelaciones
-/// Configura el mapeo automático de HechoCancelacion a ReporteCancelacionesItemDto
-/// 
-/// NOTA: Los nombres de las propiedades del DTO coinciden con los de la entidad,
-/// por lo que AutoMapper puede mapear automáticamente la mayoría de campos.
-/// Solo se configuran explícitamente las conversiones de tipo (DateTime? → string?).
+/// Configura el mapeo de HechoCancelacion y CancelacionVistaRow a ReporteCancelacionesItemDto
+/// (sl_rp_hechos_cancelaciones, sl_rp_cancelaciones_automaticas, sl_rp_cancelaciones_retenidas).
 /// </summary>
 public class ReporteCancelacionesMappingProfile : Profile
 {
@@ -42,6 +39,13 @@ public class ReporteCancelacionesMappingProfile : Profile
             // Nota: Las propiedades FechaDigitalizacion, FechaCoberturaDesde, FechaCoberturaHasta
             // fueron eliminadas del DTO y no se mapean.
             // DescripcionJson se mapea pero no se serializa en JSON (solo para procesamiento interno)
+
+        CreateMap<CancelacionVistaRow, ReporteCancelacionesItemDto>()
+            .AutoMapDateTimeToString()
+            .ForMember(dest => dest.CmpPlanProducto, opt => opt.MapFrom(src =>
+                PlanHelper.NormalizarPlanProducto(src.CmpPlanProducto, src.CmpProducto)))
+            .ForMember(dest => dest.DescripcionJson, opt => opt.MapFrom(src => src.DescripcionJson))
+            .IgnoreNonMatchingProperties();
     }
 }
 

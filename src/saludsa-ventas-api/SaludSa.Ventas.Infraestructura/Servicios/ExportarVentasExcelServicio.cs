@@ -122,7 +122,7 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
             return (new[]
             {
                 "Sucursal", "Producto", "Plan", "Fecha", "ID Vendedor", "Nombre Vendedor",
-                "ID Asegurado", "Nombre Asegurado", "Estado", "Tipo de Venta", "Monto Pago"
+                "ID Asegurado", "Nombre Asegurado", "Empresa", "Estado", "Tipo de Venta", "Monto Pago"
             }, true);
         }
 
@@ -291,9 +291,10 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 5).Value = venta.NombreVendedor ?? string.Empty;
         worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 6).Value = venta.Cliente?.NumeroIdentificacion ?? string.Empty;
         worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 7).Value = venta.NombreCliente ?? string.Empty;
-        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 8).Value = venta.Estado ?? string.Empty;
-        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 9).Value = venta.TipoDeVenta ?? string.Empty;
-        EscribirMonto(worksheet, fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 10, venta.MontoPago);
+        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 8).Value = venta.RazonSocialEmpresaContratante ?? string.Empty;
+        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 9).Value = venta.Estado ?? string.Empty;
+        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 10).Value = venta.TipoDeVenta ?? string.Empty;
+        EscribirMonto(worksheet, fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 11, venta.MontoPago);
     }
 
     /// <summary>
