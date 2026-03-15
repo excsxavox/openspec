@@ -323,31 +323,24 @@ public class ReporteVentasControladorPruebasUnitarias
             Planes: null,
             Sponsors: null,
             Estado: null,
-            IdentificacionTitular: null)
-        {
-            FiltrosDinamicos = new Dictionary<string, JsonElement>
-            {
-                ["region"] = JsonSerializer.SerializeToElement(new List<string> { "144" }),
-                ["zona"] = JsonSerializer.SerializeToElement(new List<string> { "193" }),
-                ["agencia"] = JsonSerializer.SerializeToElement(new List<string> { "657" }),
-                ["asesor"] = JsonSerializer.SerializeToElement(new List<string> { "guid-asesor-id" })
-            }
-        };
+            IdentificacionTitular: null,
+            Documentos: null,
+            Region: ["144"],
+            Zona: ["193"],
+            Agencia: ["657"],
+            Asesor: ["guid-asesor-id"],
+            GruposProducto: null,
+            SeleccionadoTodos: null);
 
         var resultado = await controlador.ConsultarReporteDigitalizacion(request, 1, 25, CancellationToken.None);
 
         Assert.Same(respuestaEsperada, resultado);
         mockEjecutorConsulta.Verify(e => e.EjecutarAsync(
-            It.Is<ReporteDigitalizacionConsultaRequest>(req => 
-                req.FiltrosDinamicos != null &&
-                req.FiltrosDinamicos.ContainsKey("region") &&
-                req.FiltrosDinamicos["region"].Deserialize<List<string>>()!.Contains("144") &&
-                req.FiltrosDinamicos.ContainsKey("zona") &&
-                req.FiltrosDinamicos["zona"].Deserialize<List<string>>()!.Contains("193") &&
-                req.FiltrosDinamicos.ContainsKey("agencia") &&
-                req.FiltrosDinamicos["agencia"].Deserialize<List<string>>()!.Contains("657") &&
-                req.FiltrosDinamicos.ContainsKey("asesor") &&
-                req.FiltrosDinamicos["asesor"].Deserialize<List<string>>()!.Contains("guid-asesor-id")),
+            It.Is<ReporteDigitalizacionConsultaRequest>(req =>
+                req.Region != null && req.Region.Contains("144") &&
+                req.Zona != null && req.Zona.Contains("193") &&
+                req.Agencia != null && req.Agencia.Contains("657") &&
+                req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
             It.IsAny<Func<ReporteDigitalizacionConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteDigitalizacionItemDto>>>>(),
             It.IsAny<string>(),
             It.IsAny<string>(),
@@ -779,16 +772,14 @@ public class ReporteVentasControladorPruebasUnitarias
             Planes: null,
             Sponsors: null,
             Estado: null,
-            IdentificacionTitular: null)
-        {
-            FiltrosDinamicos = new Dictionary<string, JsonElement>
-            {
-                ["region"] = JsonSerializer.SerializeToElement(new List<string> { "144" }),
-                ["zona"] = JsonSerializer.SerializeToElement(new List<string> { "193" }),
-                ["agencia"] = JsonSerializer.SerializeToElement(new List<string> { "657" }),
-                ["asesor"] = JsonSerializer.SerializeToElement(new List<string> { "guid-asesor-id" })
-            }
-        };
+            IdentificacionTitular: null,
+            Documentos: null,
+            Region: ["144"],
+            Zona: ["193"],
+            Agencia: ["657"],
+            Asesor: ["guid-asesor-id"],
+            GruposProducto: null,
+            SeleccionadoTodos: null);
 
         var request = new ExportarReporteRequest(
             ExportType.Excel,
@@ -800,12 +791,12 @@ public class ReporteVentasControladorPruebasUnitarias
 
         Assert.Same(respuestaEsperada, resultado);
         mockEjecutorExport.Verify(e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
-            It.Is<ExportarReporteRequest>(req => 
+            It.Is<ExportarReporteRequest>(req =>
                 req.Filtros.ValueKind == JsonValueKind.Object &&
-                req.Filtros.GetRawText().Contains("\"region\"") &&
-                req.Filtros.GetRawText().Contains("\"zona\"") &&
-                req.Filtros.GetRawText().Contains("\"agencia\"") &&
-                req.Filtros.GetRawText().Contains("\"asesor\"")),
+                req.Filtros.GetRawText().Contains("\"Region\"") &&
+                req.Filtros.GetRawText().Contains("\"Zona\"") &&
+                req.Filtros.GetRawText().Contains("\"Agencia\"") &&
+                req.Filtros.GetRawText().Contains("\"Asesor\"")),
             TipoReporte.Digitalizacion,
             It.IsAny<string>(),
             It.IsAny<string>(),
