@@ -26,6 +26,13 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly IDbContextFactory<VentasDbContext> _dbContextFactory;
 
+    /// <summary>
+    /// Inicializa el servicio de obtención de datos de plan
+    /// </summary>
+    /// <param name="servicioCatalogos">Servicio de catálogos para consultar planes por ID</param>
+    /// <param name="logger">Logger para eventos y errores</param>
+    /// <param name="catalogosGrpcClient">Cliente gRPC del microservicio de catálogos (planes, planes-con-precios)</param>
+    /// <param name="dbContextFactory">Factory para crear contexto de base de datos (verificación de inmuebles)</param>
     public ObtencionDatosPlanServicio(
         IServicioCatalogos servicioCatalogos,
         ILoggerPort logger,
@@ -38,6 +45,13 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
     }
 
+    /// <summary>
+    /// Obtiene el nombre del plan desde el servicio de catálogos
+    /// </summary>
+    /// <param name="idPlan">Identificador del plan</param>
+    /// <param name="idEmpresa">Identificador de la empresa (si es null retorna null)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Nombre del plan o null si no hay empresa, no se encuentra o ocurre un error</returns>
     public async Task<string?> ObtenerNombrePlanAsync(int idPlan, int? idEmpresa, CancellationToken cancellationToken = default)
     {
         if (!idEmpresa.HasValue)
@@ -64,6 +78,16 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         }
     }
 
+    /// <summary>
+    /// Determina si el plan es de tipo persona o bienes y obtiene su nombre desde el catálogo (planes-con-precios); usa fallback por inmuebles si idSponsor=9
+    /// </summary>
+    /// <param name="idSponsor">Identificador del sponsor</param>
+    /// <param name="idGrupoProducto">Identificador del grupo de producto</param>
+    /// <param name="idPlan">Identificador del plan</param>
+    /// <param name="idVentas">Identificador de la venta (para fallback por inmuebles)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla (esPersona, nombrePlan)</returns>
+    /// <exception cref="InvalidOperationException">Cuando no se puede determinar el tipo de plan y el sponsor no es 9</exception>
     public async Task<(bool esPersona, string? nombrePlan)> ObtenerTipoPlanYNombreDesdeCatalogoAsync(
         long idSponsor,
         int idGrupoProducto,
@@ -81,14 +105,14 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
                     { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                 });
-            
+
             var respuestaGrpc = await _catalogosGrpcClient.ObtenerPlanesConPreciosAsync(
                 idSponsor,
                 new List<long> { idGrupoProducto },
                 null,
                 null,
                 cancellationToken);
-            
+
             if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
             {
                 _logger.Warning(
@@ -121,33 +145,20 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
 
             return await ProcesarRespuestaPlanesConPreciosAsync(planesResponse!.Value, idSponsor, idPlan, idVentas, cancellationToken);
         }
-        catch (RpcException rpcEx)
-        {
-            _logger.Error(
-                "Error gRPC al consultar planes-con-precios",
-                rpcEx,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                    { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
-                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() }
-                });
-            
-            return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, null, idVentas, cancellationToken);
-        }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error inesperado al consultar planes-con-precios. Usando fallback",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                    { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingCore.IdPlan, idPlan.ToString() }
-                });
-            
+            var datosLog = new Dictionary<string, string>
+            {
+                { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
+                { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
+                { ClavesLoggingCore.IdPlan, idPlan.ToString() },
+                { "ExceptionType", ex.GetType().Name }
+            };
+            if (ex is RpcException rpcEx)
+            {
+                datosLog[ClavesLoggingInfra.StatusCode] = rpcEx.StatusCode.ToString();
+            }
+            _logger.Error("Error al consultar planes-con-precios. Usando fallback", ex, datosLog);
             return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, null, idVentas, cancellationToken);
         }
     }
@@ -394,6 +405,14 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         return (true, null, nombrePlan);
     }
 
+    /// <summary>
+    /// Obtiene el detail_plan_id de Affinity desde el catálogo de planes (gRPC) para el plan indicado
+    /// </summary>
+    /// <param name="idSponsor">Identificador del sponsor</param>
+    /// <param name="idGrupoProducto">Identificador del grupo de producto</param>
+    /// <param name="idPlan">Identificador del plan</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>detail_plan_id o null si no se encuentra o falla la consulta</returns>
     public async Task<int?> ObtenerDetailPlanIdDesdeCatalogoAsync(
         long idSponsor,
         int idGrupoProducto,
@@ -464,44 +483,23 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             
             return detailPlanId;
         }
-        catch (RpcException rpcEx)
-        {
-            LogErrorRpcException(rpcEx, idSponsor, idGrupoProducto, idPlan);
-            return null;
-        }
         catch (Exception ex)
         {
-            LogErrorInesperado(ex, idSponsor, idGrupoProducto, idPlan);
-            return null;
-        }
-    }
-
-    private void LogErrorRpcException(RpcException rpcEx, long idSponsor, int idGrupoProducto, int idPlan)
-    {
-        _logger.Error(
-            "Error gRPC al consultar catálogo de planes para obtener detail_plan_id",
-            rpcEx,
-            new Dictionary<string, string>
+            var datosLog = new Dictionary<string, string>
             {
                 { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                 { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
                 { ClavesLoggingCore.IdPlan, idPlan.ToString() },
-                { "StatusCode", rpcEx.StatusCode.ToString() },
-                { "Detail", rpcEx.Status.Detail ?? "null" }
-            });
-    }
-
-    private void LogErrorInesperado(Exception ex, long idSponsor, int idGrupoProducto, int idPlan)
-    {
-        _logger.Error(
-            "Error inesperado al consultar catálogo de planes para obtener detail_plan_id",
-            ex,
-            new Dictionary<string, string>
+                { "ExceptionType", ex.GetType().Name }
+            };
+            if (ex is RpcException rpcEx)
             {
-                { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                { ClavesLoggingCore.IdPlan, idPlan.ToString() }
-            });
+                datosLog["StatusCode"] = rpcEx.StatusCode.ToString();
+                datosLog["Detail"] = rpcEx.Status.Detail ?? "null";
+            }
+            _logger.Error("Error al consultar catálogo de planes para obtener detail_plan_id", ex, datosLog);
+            return null;
+        }
     }
 
     private void LogWarningDetailPlanIdNoEncontrado(string responseText, JsonElement planesResponse, long idSponsor, int idGrupoProducto, int idPlan)
@@ -681,6 +679,14 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         return null;
     }
 
+    /// <summary>
+    /// Obtiene el plan_id de Affinity (ID externo) desde planes-con-precios para el ID interno de plan indicado
+    /// </summary>
+    /// <param name="idSponsor">Identificador del sponsor</param>
+    /// <param name="idGrupoProducto">Identificador del grupo de producto</param>
+    /// <param name="idPlanInterno">Identificador interno del plan</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>plan_id de Affinity o null si no se encuentra o falla la consulta</returns>
     public async Task<int?> ObtenerPlanIdAffinityDesdeCatalogoAsync(
         long idSponsor,
         int idGrupoProducto,
@@ -750,31 +756,20 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             
             return planIdAffinity;
         }
-        catch (RpcException rpcEx)
-        {
-            _logger.Error(
-                "Error gRPC al consultar planes-con-precios para obtener plan_id de Affinity",
-                rpcEx,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                    { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingCore.IdPlan, idPlanInterno.ToString() },
-                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() }
-                });
-            return null;
-        }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error inesperado al consultar planes-con-precios para obtener plan_id de Affinity",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                    { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingCore.IdPlan, idPlanInterno.ToString() }
-                });
+            var datosLog = new Dictionary<string, string>
+            {
+                { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
+                { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
+                { ClavesLoggingCore.IdPlan, idPlanInterno.ToString() },
+                { "ExceptionType", ex.GetType().Name }
+            };
+            if (ex is RpcException rpcEx)
+            {
+                datosLog[ClavesLoggingInfra.StatusCode] = rpcEx.StatusCode.ToString();
+            }
+            _logger.Error("Error al consultar planes-con-precios para obtener plan_id de Affinity", ex, datosLog);
             return null;
         }
     }
