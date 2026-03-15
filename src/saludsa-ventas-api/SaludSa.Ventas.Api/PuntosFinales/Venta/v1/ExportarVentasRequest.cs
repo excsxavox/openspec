@@ -44,4 +44,24 @@ public record ExportarVentasRequest
     /// Filtro opcional por nombre del cliente (búsqueda parcial)
     /// </summary>
     public string? NombreCliente { get; init; }
+
+    /// <summary>
+    /// Filtro opcional por lugar (sucursal/agencia). Alineado con ConsultarVentasRequest.
+    /// </summary>
+    public Guid? IdLugar { get; init; }
+
+    /// <summary>
+    /// Si es true y se envió IdLugar, solo se muestran ventas de ese lugar.
+    /// </summary>
+    public bool? SoloEsteLugar { get; init; }
+
+    /// <summary>
+    /// Si es true, solo se muestran ventas de las zonas hijas (excluye la zona del usuario).
+    /// </summary>
+    public bool? SoloZonasHijas { get; init; }
+
+    /// <summary>
+    /// Si es true y se envió IdLugar, solo se muestran ventas de las sucursales hijas (excluye el lugar indicado).
+    /// </summary>
+    public bool? SoloLugaresHijos { get; init; }
 }

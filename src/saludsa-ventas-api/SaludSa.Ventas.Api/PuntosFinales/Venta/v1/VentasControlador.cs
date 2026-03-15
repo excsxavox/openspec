@@ -151,20 +151,39 @@ public class VentasControlador : VentasControladorBase
         Guid idCompania,
         CancellationToken cancellationToken)
     {
-        if (!request.IdLugar.HasValue || request.IdLugar.Value == Guid.Empty)
-            return (null, null);
-        if (request.SoloEsteLugar == true)
-            return (request.IdLugar, null);
-
-        var idsLugares = await _servicioUsuarios.ObtenerIdsLugaresIncluyendoHijosAsync(
-            request.IdLugar.Value,
+        return await ObtenerFiltrosLugarAsync(
+            request.IdLugar,
+            request.SoloEsteLugar,
+            request.SoloLugaresHijos,
             idCompania,
             cancellationToken);
-        if (request.SoloLugaresHijos == true)
-            return (null, idsLugares.Where(id => id != request.IdLugar!.Value).ToList());
+    }
+
+    /// <summary>
+    /// Obtiene los filtros de lugar (idLugar o idsLugares) según los parámetros y la jerarquía de lugares.
+    /// Compartido entre consulta y exportación para mantener consistencia.
+    /// </summary>
+    private async Task<(Guid? idLugarFiltro, IEnumerable<Guid>? idsLugaresFiltro)> ObtenerFiltrosLugarAsync(
+        Guid? idLugar,
+        bool? soloEsteLugar,
+        bool? soloLugaresHijos,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        if (!idLugar.HasValue || idLugar.Value == Guid.Empty)
+            return (null, null);
+        if (soloEsteLugar == true)
+            return (idLugar, null);
+
+        var idsLugares = await _servicioUsuarios.ObtenerIdsLugaresIncluyendoHijosAsync(
+            idLugar.Value,
+            idCompania,
+            cancellationToken);
+        if (soloLugaresHijos == true)
+            return (null, idsLugares.Where(id => id != idLugar!.Value).ToList());
         if (idsLugares.Count > 0)
             return (null, idsLugares);
-        return (request.IdLugar, null);
+        return (idLugar, null);
     }
 
     /// <summary>
@@ -316,24 +335,23 @@ public class VentasControlador : VentasControladorBase
         try
         {
             request ??= new ExportarVentasRequest();
-            
+
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             var idUsuario = User.ObtenerIdUsuario();
             var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
 
-            Guid? idVendedorFiltro = contextoZona.IgnorarZonificacion ? null : request.IdVendedor;
-            IEnumerable<Guid>? idsJerarquiaZonaFiltro = null;
-            if (!contextoZona.IgnorarZonificacion)
-            {
-                if (EsZonaUltimoNivelOSoloMiZona(contextoZona))
-                {
-                    idVendedorFiltro = idUsuario;
-                }
-                else if (contextoZona.IdsZonasVisibles.Count > 0)
-                {
-                    idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
-                }
-            }
+            // Usar la misma lógica de filtros que la consulta: zona/vendedor, lugar y zonificación
+            var (idVendedorFiltro, idsJerarquiaZonaFiltro) = ObtenerFiltrosZonaVendedor(contextoZona, idUsuario, request.SoloZonasHijas);
+            if (contextoZona.IgnorarZonificacion && request.IdVendedor.HasValue)
+                idVendedorFiltro = request.IdVendedor;
+
+            var (idLugarFiltro, idsLugaresFiltro) = await ObtenerFiltrosLugarAsync(
+                request.IdLugar,
+                request.SoloEsteLugar,
+                request.SoloLugaresHijos,
+                idCompania,
+                cancellationToken);
+            idsLugaresFiltro = AplicarZonificacionALugares(contextoZona, idsLugaresFiltro);
 
             var consultarRequest = new ConsultarVentasConFiltrosClienteRequest(
                 IdCompania: idCompania,
@@ -346,6 +364,8 @@ public class VentasControlador : VentasControladorBase
                 IdCliente: request.IdCliente,
                 IdPlan: request.IdPlan,
                 IdsJerarquiaZona: idsJerarquiaZonaFiltro,
+                IdLugar: idLugarFiltro,
+                IdsLugares: idsLugaresFiltro,
                 Pagina: null,
                 TamanoPagina: null);
 
@@ -438,6 +458,11 @@ public class VentasControlador : VentasControladorBase
         if (!string.IsNullOrWhiteSpace(request.NombreCliente))
         {
             filtros["Nombre de cliente"] = request.NombreCliente.Trim();
+        }
+
+        if (request.IdLugar.HasValue && request.IdLugar.Value != Guid.Empty)
+        {
+            filtros["ID lugar"] = request.IdLugar.Value.ToString();
         }
 
         return filtros.Count > 0 ? filtros : null;
