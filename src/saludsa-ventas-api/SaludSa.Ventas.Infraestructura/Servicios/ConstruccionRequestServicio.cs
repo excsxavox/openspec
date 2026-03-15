@@ -276,6 +276,9 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
     /// <returns>Objeto serializable para POST registrar propiedad</returns>
     public object ConstruirRequestRegistrarPropiedad(DatosRequestRegistrarPropiedad datos)
     {
+        if (string.IsNullOrWhiteSpace(datos.NumeroCuenta))
+            throw new InvalidOperationException("El número de cuenta es requerido");
+
         var numeracionInmueble = ObtenerNumeracionONumeroCasa(datos.Inmueble);
 
         var direccionPropiedad = string.IsNullOrWhiteSpace(datos.Direccion)
