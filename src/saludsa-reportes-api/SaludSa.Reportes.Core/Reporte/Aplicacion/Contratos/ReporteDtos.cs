@@ -1642,7 +1642,8 @@ public static class EstadoDocumentosFiltro
 
 /// <summary>
 /// Filtros comunes para consulta y exportación del Reporte de Digitalización.
-/// Estructura plana: region, zona, agencia, asesor, gruposProducto en raíz.
+/// Zonificación (region, zona, agencia) vía FiltrosDinamicos (patrón B).
+/// Asesor se filtra por ID_VENDEDOR, no por ID_JSON.
 /// seleccionadoTodos: cuando contiene "región"/"zona"/"agencia"/"grupoProducto"/"asesor" indica "todos seleccionados" y no se aplica ese filtro.
 /// </summary>
 public record ReporteDigitalizacionFiltrosRequest(
@@ -1654,10 +1655,6 @@ public record ReporteDigitalizacionFiltrosRequest(
     string? Estado = null,
     string? IdentificacionTitular = null,
     string? Documentos = null,
-    List<string>? Region = null,
-    List<string>? Zona = null,
-    List<string>? Agencia = null,
-    List<string>? Asesor = null,
     List<string>? GruposProducto = null,
     List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
@@ -1676,13 +1673,9 @@ public record ReporteDigitalizacionConsultaRequest(
     string? Estado = null,
     string? IdentificacionTitular = null,
     string? Documentos = null,
-    List<string>? Region = null,
-    List<string>? Zona = null,
-    List<string>? Agencia = null,
-    List<string>? Asesor = null,
     List<string>? GruposProducto = null,
     List<string>? SeleccionadoTodos = null
-) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular, Documentos, Region, Zona, Agencia, Asesor, GruposProducto, SeleccionadoTodos);
+) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular, Documentos, GruposProducto, SeleccionadoTodos);
 
 /// <summary>
 /// Request para exportar Reporte de Digitalización.
@@ -1696,13 +1689,9 @@ public record ReporteDigitalizacionExportarRequest(
     string? Estado = null,
     string? IdentificacionTitular = null,
     string? Documentos = null,
-    List<string>? Region = null,
-    List<string>? Zona = null,
-    List<string>? Agencia = null,
-    List<string>? Asesor = null,
     List<string>? GruposProducto = null,
     List<string>? SeleccionadoTodos = null
-) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular, Documentos, Region, Zona, Agencia, Asesor, GruposProducto, SeleccionadoTodos);
+) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular, Documentos, GruposProducto, SeleccionadoTodos);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Digitalización

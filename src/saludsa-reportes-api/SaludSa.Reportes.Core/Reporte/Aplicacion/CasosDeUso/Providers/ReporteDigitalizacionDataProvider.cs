@@ -32,8 +32,6 @@ public class ReporteDigitalizacionDataProvider : IReporteDataProvider<ReporteDig
         ReporteDigitalizacionExportarRequest request,
         CancellationToken cancellationToken = default)
     {
-        var filtrosDinamicos = ConsultarDigitalizacionCasoDeUso.ConsolidarZonificacionEnFiltrosDinamicos(request);
-
         var consultaRequest = new ReporteDigitalizacionConsultaRequest(
             FechaHasta: request.FechaHasta,
             FechaDesde: request.FechaDesde,
@@ -47,7 +45,7 @@ public class ReporteDigitalizacionDataProvider : IReporteDataProvider<ReporteDig
             SeleccionadoTodos: request.SeleccionadoTodos
         )
         {
-            FiltrosDinamicos = filtrosDinamicos
+            FiltrosDinamicos = request.FiltrosDinamicos
         };
 
         var respuesta = await _consultarDigitalizacionCasoDeUso.EjecutarAsync(

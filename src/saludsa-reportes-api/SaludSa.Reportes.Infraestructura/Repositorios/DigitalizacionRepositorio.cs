@@ -103,11 +103,13 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     private const string SeleccionadoTodosGruposProducto = "gruposproducto";
     private const string SeleccionadoTodosGrupoProducto = "grupoproducto";
 
+    private const string ClaveFiltroAsesor = "asesor";
+
     /// <summary>
     /// Crea la configuración de filtros desde un request de consulta o exportación.
-    /// FiltrosDinamicos (ID_JSON): region, zona, agencia. GruposProductoIds (ID_GRUPO_PRODUCTO): combina productos y gruposProducto.
-    /// Si seleccionadoTodos contiene "región"/"zona"/"agencia"/"gruposProducto" no se aplica ese filtro.
-    /// Los campos explícitos (Region, Zona, Agencia) tienen prioridad sobre request.FiltrosDinamicos.
+    /// Patrón B: solo FiltrosDinamicos (region, zona, agencia en ID_JSON).
+    /// Asesor se extrae de FiltrosDinamicos y se filtra por ID_VENDEDOR, no por ID_JSON.
+    /// Si seleccionadoTodos contiene "región"/"zona"/"agencia"/"gruposProducto"/"asesor" no se aplica ese filtro.
     /// </summary>
     private static FiltrosDigitalizacionConfig CrearFiltrosConfig(ReporteDigitalizacionFiltrosRequest request)
     {
@@ -121,13 +123,12 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
             ? new Dictionary<string, JsonElement>(request.FiltrosDinamicos)
             : new Dictionary<string, JsonElement>();
 
-        var regionTodos = seleccionados.Contains("región") || seleccionados.Contains("region");
-        if (request.Region?.Count > 0 && !regionTodos)
-            filtrosDinamicos["region"] = JsonSerializer.SerializeToElement(request.Region);
-        if (request.Zona?.Count > 0 && !seleccionados.Contains("zona"))
-            filtrosDinamicos["zona"] = JsonSerializer.SerializeToElement(request.Zona);
-        if (request.Agencia?.Count > 0 && !seleccionados.Contains("agencia"))
-            filtrosDinamicos["agencia"] = JsonSerializer.SerializeToElement(request.Agencia);
+        List<string>? asesor = null;
+        if (filtrosDinamicos.TryGetValue(ClaveFiltroAsesor, out var asesorElement) && !seleccionados.Contains(ClaveFiltroAsesor))
+        {
+            asesor = ExtraerListaDesdeJsonElement(asesorElement);
+            filtrosDinamicos.Remove(ClaveFiltroAsesor);
+        }
 
         var gruposProductoTodos = seleccionados.Contains(SeleccionadoTodosGruposProducto) || seleccionados.Contains(SeleccionadoTodosGrupoProducto);
         var gruposProductoIds = gruposProductoTodos ? null : CombinarIdsUnicos(request.Productos, request.GruposProducto);
@@ -139,12 +140,35 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
             GruposProductoIds = gruposProductoIds,
             Planes = request.Planes,
             Sponsors = request.Sponsors,
-            Asesor = request.Asesor?.Count > 0 && !seleccionados.Contains("asesor") ? request.Asesor : null,
+            Asesor = asesor?.Count > 0 ? asesor : null,
             Estado = request.Estado,
             IdentificacionTitular = request.IdentificacionTitular,
             Documentos = request.Documentos,
             FiltrosDinamicos = filtrosDinamicos.Count > 0 ? filtrosDinamicos : null
         };
+    }
+
+    /// <summary>
+    /// Extrae una lista de strings desde un JsonElement (string, number o array).
+    /// </summary>
+    private static List<string>? ExtraerListaDesdeJsonElement(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Null)
+            return null;
+
+        var lista = element.ValueKind switch
+        {
+            JsonValueKind.String => string.IsNullOrWhiteSpace(element.GetString()) ? null : new List<string> { element.GetString()! },
+            JsonValueKind.Number => new List<string> { element.GetInt32().ToString() },
+            JsonValueKind.Array => element.EnumerateArray()
+                .Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() : e.ValueKind == JsonValueKind.Number ? e.GetInt32().ToString() : null)
+                .OfType<string>()
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .ToList(),
+            _ => null
+        };
+
+        return lista?.Count > 0 ? lista : null;
     }
 
     /// <summary>
