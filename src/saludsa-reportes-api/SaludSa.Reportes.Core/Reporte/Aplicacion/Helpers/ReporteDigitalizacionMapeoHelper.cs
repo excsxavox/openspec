@@ -148,7 +148,7 @@ public static class ReporteDigitalizacionMapeoHelper
         var sponsorsStruct = ExtraerSponsors(requestNuevo.Busqueda);
         var estado = requestNuevo.Busqueda?.Estado;
         var identificacionTitular = requestNuevo.Busqueda?.IdentificacionTitular;
-        var zonificacion = ExtraerZonificacionFormatoBusquedaFiltro(requestNuevo.Busqueda, requestNuevo.Filtro);
+        var zonificacion = ExtraerZonificacionFormatoBusquedaFiltro(requestNuevo.Filtro);
 
         var documentos = ExtraerDocumentos(requestNuevo.Busqueda?.Documentos);
 
@@ -213,7 +213,13 @@ public static class ReporteDigitalizacionMapeoHelper
         IRequestDigitalizacionNuevo requestNuevo)
     {
         var region = requestNuevo.Region?.Count > 0 ? requestNuevo.Region : null;
-        var zona = requestNuevo.Zona?.Count > 0 ? requestNuevo.Zona : (requestNuevo.Sucursal?.Count > 0 ? requestNuevo.Sucursal : null);
+        List<string>? zona;
+        if (requestNuevo.Zona?.Count > 0)
+            zona = requestNuevo.Zona;
+        else if (requestNuevo.Sucursal?.Count > 0)
+            zona = requestNuevo.Sucursal;
+        else
+            zona = null;
         var agencia = requestNuevo.Agencia?.Count > 0 ? requestNuevo.Agencia : null;
         var asesor = requestNuevo.Asesor?.Count > 0 ? requestNuevo.Asesor : null;
         var gruposProducto = requestNuevo.GruposProducto?.Count > 0 ? requestNuevo.GruposProducto : null;
@@ -224,7 +230,6 @@ public static class ReporteDigitalizacionMapeoHelper
     /// Extrae zonificación del formato Busqueda/Filtro (Filtro tiene Region, Zona, Agencia, Asesor, GProducto como string).
     /// </summary>
     private static (List<string>? Region, List<string>? Zona, List<string>? Agencia, List<string>? Asesor, List<string>? GruposProducto) ExtraerZonificacionFormatoBusquedaFiltro(
-        BusquedaDigitalizacionDto? busqueda,
         FiltroDigitalizacionDto? filtro)
     {
         return (

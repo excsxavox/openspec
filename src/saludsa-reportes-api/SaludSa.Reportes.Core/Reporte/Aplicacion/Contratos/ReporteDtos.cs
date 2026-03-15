@@ -1595,6 +1595,15 @@ public record ReporteDigitalizacionFiltrosZonificacion(
         );
     }
 
+    private static string? ConvertirElementoAString(JsonElement e)
+    {
+        if (e.ValueKind == JsonValueKind.String)
+            return e.GetString();
+        if (e.ValueKind == JsonValueKind.Number)
+            return e.GetInt32().ToString();
+        return null;
+    }
+
     private static List<string>? ExtraerLista(Dictionary<string, JsonElement> dict, string key)
     {
         if (!dict.TryGetValue(key, out var element) || element.ValueKind == JsonValueKind.Null)
@@ -1605,7 +1614,7 @@ public record ReporteDigitalizacionFiltrosZonificacion(
             JsonValueKind.String => string.IsNullOrWhiteSpace(element.GetString()) ? null : new List<string> { element.GetString()! },
             JsonValueKind.Number => new List<string> { element.GetInt32().ToString() },
             JsonValueKind.Array => element.EnumerateArray()
-                .Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() : e.ValueKind == JsonValueKind.Number ? e.GetInt32().ToString() : null)
+                .Select(ConvertirElementoAString)
                 .OfType<string>()
                 .Where(s => !string.IsNullOrWhiteSpace(s))
                 .ToList(),
