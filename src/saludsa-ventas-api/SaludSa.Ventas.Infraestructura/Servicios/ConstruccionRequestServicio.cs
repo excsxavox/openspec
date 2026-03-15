@@ -21,18 +21,16 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
     private const string TelefonoVacioAffinity = "0";
 
     /// <summary>
-    /// Inicializa una nueva instancia del servicio de construcción de request.
-    /// </summary>
-    public ConstruccionRequestServicio()
-    {
-    }
-
-    /// <summary>
     /// Devuelve el teléfono a enviar a Affinity: el valor real o "0" si está vacío (Affinity no acepta cadena vacía).
     /// </summary>
     private static string NormalizarTelefonoParaAffinity(string? telefono) =>
         string.IsNullOrWhiteSpace(telefono) ? TelefonoVacioAffinity : telefono.Trim();
 
+    /// <summary>
+    /// Construye el request para generar certificado a partir de los datos enriquecidos de una venta (sin registro previo en Affinity)
+    /// </summary>
+    /// <param name="datos">Datos de la venta, titular, contratante, intervinientes y ubicación</param>
+    /// <returns>Request listo para el generador de certificado</returns>
     public GenerarCertificadoRequest ConstruirRequestDesdeVenta(DatosRequestEnriquecidoDesdeVenta datos)
     {
         // Determinar qué datos usar para el solicitante (contratante)
@@ -118,6 +116,11 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             GiroNegocio: datosSolicitante.GiroNegocio);
     }
 
+    /// <summary>
+    /// Construye el request para generar certificado cuando ya existe registro en Affinity (con contrato y número de póliza)
+    /// </summary>
+    /// <param name="datos">Datos del registro, venta, titular, contratante y plan</param>
+    /// <returns>Request listo para el generador de certificado</returns>
     public GenerarCertificadoRequest ConstruirRequestConRegistro(DatosRequestEnriquecidoConRegistro datos)
     {
         var numeroPoliza = datos.IdContratoAffinity?.ToString();
@@ -213,6 +216,11 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             GiroNegocio: datosSolicitante.GiroNegocio);
     }
 
+    /// <summary>
+    /// Construye el objeto anónimo (camelCase) para enviar a Catalogos/Affinity al registrar una persona (venta persona)
+    /// </summary>
+    /// <param name="datos">Datos del titular, ubicación, contacto, método de pago y opcionalmente titular cuando idTipoCliente = 2</param>
+    /// <returns>Objeto serializable para POST registrar persona</returns>
     public object ConstruirRequestRegistrarPersona(DatosRequestRegistrarPersona datos)
     {
         // Validar campos requeridos antes de construir el request
@@ -260,6 +268,12 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         };
     }
 
+    /// <summary>
+    /// Construye el objeto anónimo (camelCase) para enviar a Catalogos/Affinity al registrar una propiedad (venta propiedad)
+    /// Incluye facturacion, legalRepresentative y sucursales
+    /// </summary>
+    /// <param name="datos">Datos del titular, inmueble, facturación, ubicación y coberturas</param>
+    /// <returns>Objeto serializable para POST registrar propiedad</returns>
     public object ConstruirRequestRegistrarPropiedad(DatosRequestRegistrarPropiedad datos)
     {
         var numeracionInmueble = ObtenerNumeracionONumeroCasa(datos.Inmueble);
@@ -285,9 +299,32 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         // Limpiar número de identificación
         var numeroIdentificacionLimpio = LimpiarNumeroIdentificacion(datos.DatosTitular.NumeroIdentificacion ?? string.Empty);
 
-        var direccionFacturacion = string.IsNullOrWhiteSpace(datos.DatosFacturacion?.Direccion)
-            ? ValoresAdicionales.DireccionSinEspecificar
-            : datos.DatosFacturacion!.Direccion;
+        // facturacion siempre se envía: si hay DatosFacturacion se usa; si no, los mismos datos del contratista
+        var facturacion = datos.DatosFacturacion != null
+            ? new
+            {
+                codigoIdentificacion = datos.DatosFacturacion.CodigoIdentificacion,
+                identificacion = LimpiarNumeroIdentificacion(datos.DatosFacturacion.Identificacion),
+                nombre = datos.DatosFacturacion.Nombre,
+                apellido = datos.DatosFacturacion.Apellido,
+                ciudadId = datos.DatosFacturacion.CiudadIdAffinity,
+                direccion = string.IsNullOrWhiteSpace(datos.DatosFacturacion.Direccion) ? ValoresAdicionales.DireccionSinEspecificar : datos.DatosFacturacion.Direccion,
+                email = datos.DatosFacturacion.Email,
+                provinciaTelefonoId = datos.DatosFacturacion.ProvinciaTelefonoIdAffinity,
+                telefono = NormalizarTelefonoParaAffinity(datos.DatosFacturacion.Telefono)
+            }
+            : new
+            {
+                codigoIdentificacion = datos.CodigoIdentificacion,
+                identificacion = numeroIdentificacionLimpio,
+                nombre = datos.DatosTitular.Nombres ?? string.Empty,
+                apellido = datos.DatosTitular.Apellidos ?? string.Empty,
+                ciudadId = datos.CiudadIdAffinity,
+                direccion = string.IsNullOrWhiteSpace(datos.Direccion) ? ValoresAdicionales.DireccionSinEspecificar : datos.Direccion,
+                email = datos.Email,
+                provinciaTelefonoId = (int?)null,
+                telefono = NormalizarTelefonoParaAffinity(datos.Telefono)
+            };
 
         return new
         {
@@ -300,8 +337,8 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             detallePlanId = datos.DetailPlanIdAffinity,
             provinciaId = datos.ProvinciaIdAffinity,
             ciudadId = datos.CiudadIdAffinity,
-            tipoCuentaId = datos.TipoCuentaIdAffinity,
-            numeroCuenta = datos.NumeroCuenta ?? throw new InvalidOperationException("No se puede construir el request: el número de cuenta es requerido"),
+            tipoCuentaId = string.IsNullOrWhiteSpace(datos.NumeroCuenta) ? null : (int?)datos.TipoCuentaIdAffinity,
+            numeroCuenta = datos.NumeroCuenta,
             tieneCoberturaContenido = datos.TieneCoberturaContenido,
             tieneCoberturaEstructura = datos.TieneCoberturaEstructura,
             estructuraId = datos.EstructuraIdValor,
@@ -317,18 +354,15 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             tipoTelefonoId = 1,
             callesPrincipales = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
             numeracion = numeracionInmueble,
-            facturacion = datos.DatosFacturacion != null ? new
+            facturacion,
+            // legal_representative siempre con los mismos datos del contratista
+            legalRepresentative = new
             {
-                codigoIdentificacion = datos.DatosFacturacion.CodigoIdentificacion,
-                identificacion = LimpiarNumeroIdentificacion(datos.DatosFacturacion.Identificacion),
-                nombre = datos.DatosFacturacion.Nombre,
-                apellido = datos.DatosFacturacion.Apellido,
-                ciudadId = datos.DatosFacturacion.CiudadIdAffinity,
-                direccion = direccionFacturacion,
-                email = datos.DatosFacturacion.Email,
-                provinciaTelefonoId = datos.DatosFacturacion.ProvinciaTelefonoIdAffinity,
-                telefono = NormalizarTelefonoParaAffinity(datos.DatosFacturacion.Telefono)
-            } : (object?)null,
+                identificacion = numeroIdentificacionLimpio,
+                nombre = datos.DatosTitular.Nombres ?? string.Empty,
+                apellido = datos.DatosTitular.Apellidos ?? string.Empty,
+                email = datos.Email
+            },
             sucursales = new[] { sucursal }
         };
     }
@@ -346,6 +380,11 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         return !string.IsNullOrWhiteSpace(inmueble.NumeroCasa) ? inmueble.NumeroCasa : null;
     }
 
+    /// <summary>
+    /// Construye el texto de información adicional del inmueble (conjunto, manzana, distancia al mar, etc.)
+    /// </summary>
+    /// <param name="inmueble">Datos del inmueble</param>
+    /// <returns>Cadena con las partes unidas por "; " o null si no hay datos</returns>
     private static string? ConstruirInformacionAdicionalInmueble(Inmueble inmueble)
     {
         var partes = new List<string>();
@@ -390,41 +429,44 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             }
         }
 
-            return partes.Count > 0 ? string.Join("; ", partes) : null;
-        }
+        return partes.Count > 0 ? string.Join("; ", partes) : null;
+    }
 
-        /// <summary>
-        /// Limpia el número de identificación eliminando guiones, espacios y otros caracteres no numéricos
-        /// </summary>
-        private static string LimpiarNumeroIdentificacion(string? numeroIdentificacion)
+    /// <summary>
+    /// Limpia el número de identificación eliminando guiones, espacios y otros caracteres no numéricos
+    /// </summary>
+    private static string LimpiarNumeroIdentificacion(string? numeroIdentificacion)
+    {
+        if (string.IsNullOrWhiteSpace(numeroIdentificacion))
         {
-            if (string.IsNullOrWhiteSpace(numeroIdentificacion))
-            {
-                return string.Empty;
-            }
-
-            // Normalizar el string para eliminar caracteres Unicode ocultos
-            var normalizado = numeroIdentificacion.Normalize(System.Text.NormalizationForm.FormD);
-            
-            // Eliminar guiones, espacios, caracteres de control y otros caracteres no alfanuméricos
-            // Mantener solo números y letras (para casos como pasaportes)
-            var limpio = new string(normalizado
-                .Where(c => char.IsLetterOrDigit(c) && !char.IsControl(c))
-                .ToArray());
-            
-            // Trim adicional por si acaso
-            var resultado = limpio.Trim();
-            
-            // Log para diagnóstico si cambió
-            return resultado;
+            return string.Empty;
         }
 
-        private static string? FormatearDetalleEstructuraComoTexto(string detalleEstructuraJson)
+        // Normalizar el string para eliminar caracteres Unicode ocultos
+        var normalizado = numeroIdentificacion.Normalize(System.Text.NormalizationForm.FormD);
+
+        // Eliminar guiones, espacios, caracteres de control y otros caracteres no alfanuméricos
+        // Mantener solo números y letras (para casos como pasaportes)
+        var limpio = new string(normalizado
+            .Where(c => char.IsLetterOrDigit(c) && !char.IsControl(c))
+            .ToArray());
+
+        var resultado = limpio.Trim();
+        return resultado;
+    }
+
+    /// <summary>
+    /// Convierte el JSON de detalle de estructura a texto legible (parte: materiales; ...)
+    /// </summary>
+    /// <param name="detalleEstructuraJson">JSON del detalle de estructura del inmueble</param>
+    /// <returns>Texto formateado o null si la deserialización devuelve vacío</returns>
+    /// <exception cref="InvalidOperationException">Cuando falla la deserialización del JSON de detalle de estructura</exception>
+    private static string? FormatearDetalleEstructuraComoTexto(string detalleEstructuraJson)
     {
         try
         {
             var detalleEstructura = DetalleEstructuraHelper.Deserializar(detalleEstructuraJson);
-            
+
             if (detalleEstructura == null || detalleEstructura.Count == 0)
             {
                 return null;
@@ -439,9 +481,11 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
 
             return string.Join("; ", partesDetalle);
         }
-        catch
+        catch (Exception ex)
         {
-            return detalleEstructuraJson.Trim();
+            throw new InvalidOperationException(
+                "Error al formatear el detalle de estructura del inmueble. Verifique que el JSON sea válido.",
+                ex);
         }
     }
 
