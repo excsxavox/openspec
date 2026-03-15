@@ -1382,7 +1382,7 @@ public class ReporteMovimientoAgenciasItemDto
     [ExcelColumn(Name = "DÍAS EN SUCURSAL", Order = 5)]
     public string? DiasEnSucursal { get; set; }
 
-    [ExcelColumn(Name = "FECHAS DE SUCURSAL", Order = 6)]
+    [ExcelColumn(Name = "FECHAS EN SUCURSAL", Order = 6)]
     public string? FechasEnSucursal { get; set; }
 
     [JsonExtensionData]
@@ -1579,16 +1579,43 @@ public record ReporteDigitalizacionExportarRequest(
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteDigitalizacionItemDto(
+    [property: ExcelColumn(Name = "N° Certificado", Order = 0)]
     string? NumeroCertificado,
+    [property: ExcelColumn(Name = "Identificación Titular", Order = 0)]
     string? IdentificacionTitular,
+    [property: ExcelColumn(Name = "Nombre Titular", Order = 0)]
     string? NombreTitular,
+    [property: ExcelColumn(Name = "Fecha Digitalización", Order = 1)]
     string? FechaDigitalizacion,
+    [property: ExcelColumn(Name = "Fecha Venta", Order = 2)]
     string? FechaVenta,
+    [property: ExcelColumn(Name = "Estado", Order = 3)]
     string? Estado,
+    [property: ExcelColumn(Name = "Sponsor", Order = 4)]
     string? Sponsor,
+    [property: ExcelColumn(Name = "Sucursal", Order = 5)]
     string? Sucursal,
+    [property: ExcelColumn(Name = "Producto", Order = 6)]
     string? Producto,
-    string? Plan
+    [property: ExcelColumn(Name = "Plan", Order = 7)]
+    string? Plan,
+    [property: ExcelColumn(Name = "Región", Order = 8)]
+    string? Region = null,
+    [property: ExcelColumn(Name = "Zona", Order = 9)]
+    string? Zona = null,
+    [property: ExcelColumn(Name = "Agencia", Order = 10)]
+    string? Agencia = null,
+    [property: ExcelColumn(Name = "Identificación Vendedor", Order = 11)]
+    string? IdentificacionVendedor = null,
+    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 12)]
+    string? NombreVendedor = null,
+    [property: ExcelColumn(Name = "Documentos digitalizados", Order = 13)]
+    string? DocumentoDigitalizado = null,
+    [property: ExcelColumn(Name = "Número documentos", Order = 14)]
+    long? NumeroDocumento = null,
+    [property: System.Text.Json.Serialization.JsonIgnore]
+    [property: ExcelColumn(Hidden = true)]
+    string? DescripcionJson = null
 );
 
 /// <summary>
@@ -1748,7 +1775,17 @@ public record ReporteRequerimientosItemDto(
     [property: ExcelColumn(Name = "Observación", Order = 16)]
     string? Observacion,
     [property: ExcelColumn(Name = "Observación Fecha Usuario", Order = 17)]
-    string? ObservacionFechaUsuario
+    string? ObservacionFechaUsuario,
+    [property: ExcelColumn(Name = "Nombre Titular", Order = 18)]
+    string? NombreTitular = null,
+    [property: ExcelColumn(Name = "Producto", Order = 19)]
+    string? Producto = null,
+    [property: ExcelColumn(Name = "Plan", Order = 20)]
+    string? Plan = null,
+    [property: ExcelColumn(Name = "Nombre Ejecutivo", Order = 21)]
+    string? NombreEjecutivo = null,
+    [property: ExcelColumn(Name = "Cargo Ejecutivo", Order = 22)]
+    string? CargoEjecutivo = null
 );
 
 /// <summary>

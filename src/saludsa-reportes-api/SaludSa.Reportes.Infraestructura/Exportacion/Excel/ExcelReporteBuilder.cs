@@ -261,22 +261,26 @@ public class ExcelReporteBuilder : IReporteBuilder
         // Fila 5 en adelante: Filtros de productos y zonificación (se expanden dinámicamente)
         int ultimaFilaFiltros = AgregarFiltrosEnFila5();
         
-        // Si hay totales de Detalle de Pagos, agregarlos después de los filtros
-        int ultimaFilaAntesTabla = ultimaFilaFiltros;
+        // Calcular dinámicamente dónde termina el header (solo filtros, sin totales)
+        _filaCabeceraFin = ultimaFilaFiltros;
+        
+        // Dejar espacios después del header antes de los totales
+        int filaEspacioDespuesHeader = ultimaFilaFiltros + 1;
+        _worksheet.Row(filaEspacioDespuesHeader).Height = 15; // Espacio después del header
+        
+        // Si hay totales de Detalle de Pagos, agregarlos como tabla después del header
+        int ultimaFilaTotales = filaEspacioDespuesHeader;
         if (_totalesDetallePagos != null)
         {
-            ultimaFilaAntesTabla = AgregarTotalesDetallePagos(ultimaFilaFiltros + 1);
+            ultimaFilaTotales = AgregarTotalesDetallePagos(filaEspacioDespuesHeader + 1);
         }
         
-        // Calcular dinámicamente dónde termina el header (incluye filtros y totales si existen)
-        _filaCabeceraFin = ultimaFilaAntesTabla;
+        // Dejar espacios después de los totales antes del detalle
+        int filaEspacioDespuesTotales = ultimaFilaTotales + 1;
+        _worksheet.Row(filaEspacioDespuesTotales).Height = 15; // Espacio después de los totales
         
-        // Dejar una fila vacía después de los filtros/totales
-        int filaEspacio = ultimaFilaAntesTabla + 1;
-        _worksheet.Row(filaEspacio).Height = 10; // Fila vacía con altura mínima
-        
-        // La tabla comienza después del espacio (dinámicamente, no fijo en fila 7)
-        _filaTablaEncabezados = filaEspacio + 1;
+        // La tabla de detalle comienza después del espacio
+        _filaTablaEncabezados = filaEspacioDespuesTotales + 1;
     }
 
     /// <summary>
@@ -1011,6 +1015,11 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// </summary>
     /// <param name="filaInicio">Fila donde comenzar a agregar los totales</param>
     /// <returns>Última fila utilizada para los totales</returns>
+    /// <summary>
+    /// Agrega los totales de Detalle de Pagos como una tabla con encabezados (Concepto, Cantidad, Valor).
+    /// </summary>
+    /// <param name="filaInicio">Fila donde comienza la tabla de totales</param>
+    /// <returns>Última fila usada por la tabla de totales</returns>
     private int AgregarTotalesDetallePagos(int filaInicio)
     {
         if (_totalesDetallePagos == null)
@@ -1018,45 +1027,144 @@ public class ExcelReporteBuilder : IReporteBuilder
             return filaInicio - 1;
         }
 
-        const int columnaTotales = ColumnaInicioContenido; // Columna B
-        int filaActual = filaInicio;
-        const int alturaFilaTotales = 20;
+        const int columnaConcepto = ColumnaInicioContenido; // Columna B
+        const int columnaCantidad = ColumnaInicioContenido + 1; // Columna C
+        const int columnaValor = ColumnaInicioContenido + 2; // Columna D
+        const int alturaFilaEncabezado = 20;
+        const int alturaFilaDatos = 18;
 
         // Formatear valores monetarios
         string FormatearValor(decimal valor) => $"${valor:N2}";
 
+        int filaActual = filaInicio;
+
+        // Agregar título de la tabla de totales
+        var tituloCell = _worksheet.Cell(filaActual, columnaConcepto);
+        tituloCell.Value = "Totales";
+        tituloCell.Style.Font.FontName = FuenteRoboto;
+        tituloCell.Style.Font.Bold = true;
+        tituloCell.Style.Font.FontSize = 12;
+        tituloCell.Style.Font.FontColor = _colorCabeceraReporte;
+        _worksheet.Row(filaActual).Height = alturaFilaEncabezado;
+        filaActual++;
+
+        // Agregar encabezados de la tabla
+        var encabezadoConcepto = _worksheet.Cell(filaActual, columnaConcepto);
+        encabezadoConcepto.Value = "Concepto";
+        AplicarEstiloEncabezado(encabezadoConcepto);
+
+        var encabezadoCantidad = _worksheet.Cell(filaActual, columnaCantidad);
+        encabezadoCantidad.Value = "Cantidad";
+        AplicarEstiloEncabezado(encabezadoCantidad);
+
+        var encabezadoValor = _worksheet.Cell(filaActual, columnaValor);
+        encabezadoValor.Value = "Valor";
+        AplicarEstiloEncabezado(encabezadoValor);
+
+        _worksheet.Row(filaActual).Height = alturaFilaEncabezado;
+        filaActual++;
+
+        // Agregar filas de datos
         // Total N° de cobros período
-        var textoCobrosPeriodo = $"Total N° de cobros período: {_totalesDetallePagos.TotalCobrosPeriodoCantidad} Valor: {FormatearValor(_totalesDetallePagos.TotalCobrosPeriodoValor)}";
-        AgregarTotalVertical(filaActual++, columnaTotales, textoCobrosPeriodo);
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
+            "Total N° de cobros período",
+            _totalesDetallePagos.TotalCobrosPeriodoCantidad.ToString(),
+            FormatearValor(_totalesDetallePagos.TotalCobrosPeriodoValor),
+            alturaFilaDatos);
 
         // Total N° de cobros cuentas
-        var textoCobrosCuentas = $"Total N° de cobros cuentas: {_totalesDetallePagos.TotalCobrosCuentasCantidad} Valor: {FormatearValor(_totalesDetallePagos.TotalCobrosCuentasValor)}";
-        AgregarTotalVertical(filaActual++, columnaTotales, textoCobrosCuentas);
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
+            "Total N° de cobros cuentas",
+            _totalesDetallePagos.TotalCobrosCuentasCantidad.ToString(),
+            FormatearValor(_totalesDetallePagos.TotalCobrosCuentasValor),
+            alturaFilaDatos);
 
         // Total N° de cobros tarjetas
-        var textoCobrosTarjetas = $"Total N° de cobros tarjetas: {_totalesDetallePagos.TotalCobrosTarjetasCantidad} Valor: {FormatearValor(_totalesDetallePagos.TotalCobrosTarjetasValor)}";
-        AgregarTotalVertical(filaActual++, columnaTotales, textoCobrosTarjetas);
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
+            "Total N° de cobros tarjetas",
+            _totalesDetallePagos.TotalCobrosTarjetasCantidad.ToString(),
+            FormatearValor(_totalesDetallePagos.TotalCobrosTarjetasValor),
+            alturaFilaDatos);
 
         // Total impuestos
-        var textoImpuestos = $"Total impuestos: {_totalesDetallePagos.TotalImpuestosCantidad} Valor: {FormatearValor(_totalesDetallePagos.TotalImpuestosValor)}";
-        AgregarTotalVertical(filaActual++, columnaTotales, textoImpuestos);
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
+            "Total impuestos",
+            _totalesDetallePagos.TotalImpuestosCantidad.ToString(),
+            FormatearValor(_totalesDetallePagos.TotalImpuestosValor),
+            alturaFilaDatos);
 
         // Prima total tarjetas
-        var textoPrimaTarjetas = $"Prima total tarjetas: {FormatearValor(_totalesDetallePagos.PrimaTotalTarjetasValor)}";
-        AgregarTotalVertical(filaActual++, columnaTotales, textoPrimaTarjetas);
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
+            "Prima total tarjetas",
+            "-",
+            FormatearValor(_totalesDetallePagos.PrimaTotalTarjetasValor),
+            alturaFilaDatos);
 
         // Total devoluciones N° de cobros
-        var textoDevoluciones = $"Total devoluciones N° de cobros: {_totalesDetallePagos.TotalDevolucionesCantidad} Valor: {FormatearValor(_totalesDetallePagos.TotalDevolucionesValor)}";
-        AgregarTotalVertical(filaActual++, columnaTotales, textoDevoluciones);
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
+            "Total devoluciones N° de cobros",
+            _totalesDetallePagos.TotalDevolucionesCantidad.ToString(),
+            FormatearValor(_totalesDetallePagos.TotalDevolucionesValor),
+            alturaFilaDatos);
 
-        // Aplicar altura a todas las filas de totales
         int ultimaFilaUsada = filaActual - 1;
-        for (int fila = filaInicio; fila <= ultimaFilaUsada; fila++)
+
+        // Aplicar bordes a toda la tabla (encabezados + datos)
+        int filaEncabezados = filaInicio + 1; // Fila después del título
+        for (int fila = filaEncabezados; fila <= ultimaFilaUsada; fila++)
         {
-            _worksheet.Row(fila).Height = alturaFilaTotales;
+            for (int col = columnaConcepto; col <= columnaValor; col++)
+            {
+                var cell = _worksheet.Cell(fila, col);
+                cell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                cell.Style.Border.OutsideBorderColor = XLColor.Black;
+                cell.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+                cell.Style.Border.InsideBorderColor = XLColor.Black;
+            }
         }
 
         return ultimaFilaUsada;
+    }
+
+    /// <summary>
+    /// Agrega una fila de total con formato aplicado.
+    /// </summary>
+    private void AgregarFilaTotal(int fila, (int Concepto, int Cantidad, int Valor) columnas,
+        string concepto, string cantidad, string valor, int alturaFila)
+    {
+        var conceptoCell = _worksheet.Cell(fila, columnas.Concepto);
+        conceptoCell.Value = concepto;
+        conceptoCell.Style.Font.FontName = FuenteRoboto;
+        conceptoCell.Style.Font.FontSize = 10;
+        conceptoCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+
+        var cantidadCell = _worksheet.Cell(fila, columnas.Cantidad);
+        cantidadCell.Value = cantidad;
+        cantidadCell.Style.Font.FontName = FuenteCalibri;
+        cantidadCell.Style.Font.FontSize = 10;
+        cantidadCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+
+        var valorCell = _worksheet.Cell(fila, columnas.Valor);
+        valorCell.Value = valor;
+        valorCell.Style.Font.FontName = FuenteCalibri;
+        valorCell.Style.Font.FontSize = 10;
+        valorCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+
+        _worksheet.Row(fila).Height = alturaFila;
+    }
+
+    /// <summary>
+    /// Aplica el estilo de encabezado a una celda.
+    /// </summary>
+    private void AplicarEstiloEncabezado(IXLCell cell)
+    {
+        cell.Style.Font.FontName = FuenteRoboto;
+        cell.Style.Font.Bold = true;
+        cell.Style.Font.FontSize = 11;
+        cell.Style.Font.FontColor = _colorBlanco;
+        cell.Style.Fill.BackgroundColor = _colorCabeceraReporte;
+        cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
     }
 
     /// <summary>

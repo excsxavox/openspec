@@ -21,6 +21,7 @@ public class ConsultarProveedorControlador : ControllerBase
     private const string MensajeParametrosRequeridos = "clientIdentification y assistanceCompanyId son requeridos";
     private const string MensajeSolicitudAsistenciaRequerida = "contract_id, request_type_id y user_id son requeridos y deben ser mayores a 0";
     private const string MensajeIdUsuarioAffinityRequerida = "El idAffinity es requerido";
+    private const string MensajeContractIdRequerido = "El contract_id es requerido y debe ser mayor a 0";
 
     private readonly IServicioServiciosAsistenciaPorClienteCompania _servicioServiciosAsistencia;
     private readonly ICrearSolicitudAsistenciaCasoDeUso _crearSolicitudAsistenciaCasoDeUso;
@@ -194,6 +195,50 @@ public class ConsultarProveedorControlador : ControllerBase
         {
             _loggerEventGrid.Error("Error al obtener datos de cliente para proveedor", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener datos de cliente para proveedor.");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el contacto (correo y teléfonos) del titular de la venta asociada al IdContratoAffinity.
+    /// </summary>
+    /// <param name="contractId">ID del contrato Affinity (IdContratoAffinity de la venta).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Contacto del titular (IdContratoAffinity, Correo, Telefonos) o null si no existe.</returns>
+    /// <response code="200">Contacto obtenido exitosamente.</response>
+    /// <response code="400">El contract_id no fue proporcionado o no es válido.</response>
+    /// <response code="404">No se encontró venta o contacto para el contract_id proporcionado.</response>
+    /// <response code="500">Error interno del servidor.</response>
+    [HttpGet("contactoVentaCliente")]
+    [ProducesResponseType(typeof(RespuestaApi<ContactoVentaClienteResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerContactoVentaCliente(
+        [FromQuery(Name = "contract_id")] long? contractId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!contractId.HasValue || contractId.Value <= 0)
+        {
+            return BadRequest(MensajeContractIdRequerido);
+        }
+
+        try
+        {
+            var resultado = await _consultarDatosClienteProveedorCasoDeUso.ObtenerContactoVentaClienteAsync(
+                contractId.Value,
+                cancellationToken);
+
+            if (resultado is null)
+            {
+                return NotFound("No se encontró venta o contacto para el contract_id proporcionado.");
+            }
+
+            return this.Ok(resultado, "Contacto de venta obtenido exitosamente.");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener contacto de venta por IdContratoAffinity", ex);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener contacto de venta.");
         }
     }
 }

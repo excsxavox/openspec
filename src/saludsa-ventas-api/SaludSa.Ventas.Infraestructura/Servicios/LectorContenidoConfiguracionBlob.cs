@@ -40,9 +40,9 @@ public class ConfiguracionNuevaVentaBlobOpciones
     public const string NombreSecretoConnectionStringDefault = "AzureStorage--ConnectionString";
 
     /// <summary>
-    /// Código del componente UI de nueva venta en Menu (ej: nueva-venta). Usado cuando Origen = Blob para resolver IdComponenteUI vía gRPC Menu.
+    /// Código del componente UI de nueva venta en Menu (ej: VENTAS). Usado cuando Origen = Blob para resolver IdComponenteUI vía gRPC Menu.
     /// </summary>
-    public string CodigoComponenteNuevaVenta { get; set; } = "nueva-venta";
+    public string CodigoComponenteNuevaVenta { get; set; } = "VENTAS";
 
     /// <summary>
     /// Id de compañía por defecto cuando el usuario no está autenticado (desarrollo). Opcional.

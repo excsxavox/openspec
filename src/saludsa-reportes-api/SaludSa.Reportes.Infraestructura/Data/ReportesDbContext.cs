@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Reportes.Infraestructura.Entidades;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 
@@ -102,6 +103,20 @@ public class ReportesDbContext : DbContext
     // Nombre de la tabla de siniestros
     private const string NombreTablaDetalleSiniestros = "sl_rp_siniestros";
 
+    /// <summary>
+    /// Conversor para columnas que Fabric devuelve como string (ej. NACIONALIDAD_TITULAR, ESTADO_DIGITALIZACION).
+    /// Si el valor es numérico se parsea a short; si no, se retorna null.
+    /// </summary>
+    private static readonly ValueConverter<short?, string?> ConversorShortDesdeString = new(
+        v => v.HasValue ? v.Value.ToString() : null,
+        v => StringAShortNullable(v));
+
+    private static short? StringAShortNullable(string? v)
+    {
+        if (string.IsNullOrWhiteSpace(v)) return null;
+        return short.TryParse(v, out var val) ? (short?)val : null;
+    }
+
     public ReportesDbContext(DbContextOptions<ReportesDbContext> options)
         : base(options)
     {
@@ -199,6 +214,16 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.DescripcionJson)
                 .HasColumnName(ColumnaDescripcionJson)
                 .HasColumnType(TipoNvarcharMax);
+
+            // Fabric devuelve NACIONALIDAD_TITULAR y ESTADO_DIGITALIZACION como string; convertir a short? sin fallar
+            entity.Property(e => e.NacionalidadTitular)
+                .HasColumnName("NACIONALIDAD_TITULAR")
+                .HasColumnType("nvarchar(100)")
+                .HasConversion(ConversorShortDesdeString);
+            entity.Property(e => e.EstadoDigitalizacion)
+                .HasColumnName("ESTADO_DIGITALIZACION")
+                .HasColumnType("nvarchar(100)")
+                .HasConversion(ConversorShortDesdeString);
         });
 
         modelBuilder.Entity<HechoContratoPago>(entity =>
@@ -223,6 +248,7 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_dim_ejecutivos");
             entity.HasNoKey();
+
         });
 
         modelBuilder.Entity<DimAgencia>(entity =>
@@ -791,6 +817,24 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.FechaCarga)
                 .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
+
+            // Configuración de campos de vendedor
+            entity.Property(e => e.IdentificacionVendedor)
+                .HasColumnName("IDENTIFICACION_VENDEDOR")
+                .HasColumnType(TipoNvarcharMax);
+
+            entity.Property(e => e.NombreVendedor)
+                .HasColumnName("NOMBRE_VENDEDOR")
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración de campos de documentos digitalizados
+            entity.Property(e => e.DocumentoDigitalizado)
+                .HasColumnName("DOCUMENTO_DIGITALIZADO")
+                .HasColumnType(TipoNvarcharMax);
+
+            entity.Property(e => e.NumeroDocumento)
+                .HasColumnName("NUMERO_DOCUMENTO")
+                .HasColumnType("bigint");
         });
 
         // Configurar la entidad DetalleRequerimiento (Reporte de Requerimientos)
@@ -824,7 +868,7 @@ public class ReportesDbContext : DbContext
                 .HasColumnName("ID_SOLICITANTE")
                 .HasColumnType(TipoInt);
 
-            // Configuración explícita del tipo de columna ID_SPONSOR como smallint
+            // ID_SPONSOR = smallint, ID_GESTOR_SOLICITUD = smallint; GESTOR_SOLICITUD = varchar (nombre)
             entity.Property(e => e.IdSponsor)
                 .HasColumnName("ID_SPONSOR")
                 .HasColumnType(TipoSmallint);
@@ -833,15 +877,7 @@ public class ReportesDbContext : DbContext
                 .HasColumnName("ID_GESTOR_SOLICITUD")
                 .HasColumnType(TipoSmallint);
 
-            // Configuración del campo JSON dinámico (códigos para filtrado)
-            entity.Property(e => e.IdJson)
-                .HasColumnName(ColumnaIdJson)
-                .HasColumnType(TipoNvarcharMax);
-
-            // Configuración del campo JSON de descripciones (para visualización)
-            entity.Property(e => e.DescripcionJson)
-                .HasColumnName(ColumnaDescripcionJson)
-                .HasColumnType(TipoNvarcharMax);
+            // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; IdJson y DescripcionJson están [NotMapped]
 
             // Configuración explícita de campos datetime2
             entity.Property(e => e.FechaNotificacionRequerimiento)
