@@ -151,17 +151,15 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
             Planes: null,
             Sponsors: null,
             Estado: null,
-            IdentificacionTitular: null)
-        {
-            FiltrosDinamicos = new Dictionary<string, JsonElement>
-            {
-                ["region"] = JsonSerializer.SerializeToElement(new List<string> { "144" }),
-                ["zona"] = JsonSerializer.SerializeToElement(new List<string> { "193" }),
-                ["agencia"] = JsonSerializer.SerializeToElement(new List<string> { "657" }),
-                ["asesor"] = JsonSerializer.SerializeToElement(new List<string> { "guid-asesor-id" })
-            }
-        };
-        
+            IdentificacionTitular: null,
+            Documentos: null,
+            Region: new List<string> { "144" },
+            Zona: new List<string> { "193" },
+            Agencia: new List<string> { "657" },
+            Asesor: new List<string> { "guid-asesor-id" },
+            GruposProducto: null,
+            SeleccionadoTodos: null);
+
         var datos = CrearDatosDigitalizacion();
         const int totalRegistros = 50;
         const int pagina = 1;
@@ -169,12 +167,11 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ConsultarDigitalizacionAsync(
-                It.Is<ReporteDigitalizacionConsultaRequest>(req => 
-                    req.FiltrosDinamicos != null &&
-                    req.FiltrosDinamicos.ContainsKey("region") &&
-                    req.FiltrosDinamicos.ContainsKey("zona") &&
-                    req.FiltrosDinamicos.ContainsKey("agencia") &&
-                    req.FiltrosDinamicos.ContainsKey("asesor")),
+                It.Is<ReporteDigitalizacionConsultaRequest>(req =>
+                    req.Region != null && req.Region.Contains("144") &&
+                    req.Zona != null && req.Zona.Contains("193") &&
+                    req.Agencia != null && req.Agencia.Contains("657") &&
+                    req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<CancellationToken>()))
@@ -187,12 +184,11 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
         Assert.Equal(totalRegistros, resultado.TotalRegistros);
         _mockRepositorio.Verify(
             r => r.ConsultarDigitalizacionAsync(
-                It.Is<ReporteDigitalizacionConsultaRequest>(req => 
-                    req.FiltrosDinamicos != null &&
-                    req.FiltrosDinamicos.ContainsKey("region") &&
-                    req.FiltrosDinamicos.ContainsKey("zona") &&
-                    req.FiltrosDinamicos.ContainsKey("agencia") &&
-                    req.FiltrosDinamicos.ContainsKey("asesor")),
+                It.Is<ReporteDigitalizacionConsultaRequest>(req =>
+                    req.Region != null && req.Region.Contains("144") &&
+                    req.Zona != null && req.Zona.Contains("193") &&
+                    req.Agencia != null && req.Agencia.Contains("657") &&
+                    req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
                 pagina,
                 tamanoPagina,
                 It.IsAny<CancellationToken>()),
@@ -209,27 +205,24 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
             Planes: null,
             Sponsors: null,
             Estado: null,
-            IdentificacionTitular: null)
-        {
-            FiltrosDinamicos = new Dictionary<string, JsonElement>
-            {
-                ["region"] = JsonSerializer.SerializeToElement(new List<string> { "144" }),
-                ["zona"] = JsonSerializer.SerializeToElement(new List<string> { "193" }),
-                ["agencia"] = JsonSerializer.SerializeToElement(new List<string> { "657" }),
-                ["asesor"] = JsonSerializer.SerializeToElement(new List<string> { "guid-asesor-id" })
-            }
-        };
-        
+            IdentificacionTitular: null,
+            Documentos: null,
+            Region: new List<string> { "144" },
+            Zona: new List<string> { "193" },
+            Agencia: new List<string> { "657" },
+            Asesor: new List<string> { "guid-asesor-id" },
+            GruposProducto: null,
+            SeleccionadoTodos: null);
+
         var datos = CrearDatosDigitalizacion();
 
         _mockRepositorio
             .Setup(r => r.ConsultarDigitalizacionParaExportarAsync(
-                It.Is<ReporteDigitalizacionExportarRequest>(req => 
-                    req.FiltrosDinamicos != null &&
-                    req.FiltrosDinamicos.ContainsKey("region") &&
-                    req.FiltrosDinamicos.ContainsKey("zona") &&
-                    req.FiltrosDinamicos.ContainsKey("agencia") &&
-                    req.FiltrosDinamicos.ContainsKey("asesor")),
+                It.Is<ReporteDigitalizacionExportarRequest>(req =>
+                    req.Region != null && req.Region.Contains("144") &&
+                    req.Zona != null && req.Zona.Contains("193") &&
+                    req.Agencia != null && req.Agencia.Contains("657") &&
+                    req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(datos);
 
@@ -240,12 +233,11 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
         Assert.False(resultado.EsPaginada);
         _mockRepositorio.Verify(
             r => r.ConsultarDigitalizacionParaExportarAsync(
-                It.Is<ReporteDigitalizacionExportarRequest>(req => 
-                    req.FiltrosDinamicos != null &&
-                    req.FiltrosDinamicos.ContainsKey("region") &&
-                    req.FiltrosDinamicos.ContainsKey("zona") &&
-                    req.FiltrosDinamicos.ContainsKey("agencia") &&
-                    req.FiltrosDinamicos.ContainsKey("asesor")),
+                It.Is<ReporteDigitalizacionExportarRequest>(req =>
+                    req.Region != null && req.Region.Contains("144") &&
+                    req.Zona != null && req.Zona.Contains("193") &&
+                    req.Agencia != null && req.Agencia.Contains("657") &&
+                    req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

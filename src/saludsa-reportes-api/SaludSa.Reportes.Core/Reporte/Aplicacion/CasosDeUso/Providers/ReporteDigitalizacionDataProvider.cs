@@ -39,11 +39,15 @@ public class ReporteDigitalizacionDataProvider : IReporteDataProvider<ReporteDig
             Planes: request.Planes,
             Sponsors: request.Sponsors,
             Estado: request.Estado,
-            IdentificacionTitular: request.IdentificacionTitular
-        )
-        {
-            FiltrosDinamicos = request.FiltrosDinamicos
-        };
+            IdentificacionTitular: request.IdentificacionTitular,
+            Documentos: request.Documentos,
+            Region: request.Region,
+            Zona: request.Zona,
+            Agencia: request.Agencia,
+            Asesor: request.Asesor,
+            GruposProducto: request.GruposProducto,
+            SeleccionadoTodos: request.SeleccionadoTodos
+        );
 
         var respuesta = await _consultarDigitalizacionCasoDeUso.EjecutarAsync(
             consultaRequest,

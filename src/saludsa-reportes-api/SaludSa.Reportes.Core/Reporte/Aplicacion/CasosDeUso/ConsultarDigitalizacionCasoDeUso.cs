@@ -78,11 +78,15 @@ public class ConsultarDigitalizacionCasoDeUso
                     request.Planes,
                     request.Sponsors,
                     request.Estado,
-                    request.IdentificacionTitular
-                )
-                {
-                    FiltrosDinamicos = request.FiltrosDinamicos
-                };
+                    request.IdentificacionTitular,
+                    request.Documentos,
+                    request.Region,
+                    request.Zona,
+                    request.Agencia,
+                    request.Asesor,
+                    request.GruposProducto,
+                    request.SeleccionadoTodos
+                );
 
                 var datos = await _repositorio.ConsultarDigitalizacionParaExportarAsync(
                     requestExportar,

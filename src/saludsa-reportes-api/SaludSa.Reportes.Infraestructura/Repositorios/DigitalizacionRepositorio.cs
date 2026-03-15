@@ -10,6 +10,7 @@ using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
+using static Reportes.Aplicacion.DTOs.EstadoDocumentosFiltro;
 
 namespace Reportes.Infraestructura.Repositorios;
 
@@ -50,7 +51,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
         var resultados = await query
-            .OrderByDescending(dd => dd.FechaDigitalizacion)
+            .OrderByDescending(dd => dd.FechaVenta)
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina)
             .ToListAsync(cancellationToken);
@@ -73,7 +74,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         var query = AplicarFiltrosDigitalizacion(context, filtros);
 
         var resultados = await query
-            .OrderByDescending(dd => dd.FechaDigitalizacion)
+            .OrderByDescending(dd => dd.FechaVenta)
             .ToListAsync(cancellationToken);
 
         var datos = _mapper.Map<List<ReporteDigitalizacionItemDto>>(resultados);
@@ -88,30 +89,57 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     {
         public string? FechaDesdeStr { get; set; }
         public string FechaHastaStr { get; set; } = string.Empty;
-        public List<string>? Productos { get; set; }
+        /// <summary>IDs de grupo de producto (ID_GRUPO_PRODUCTO). Combina productos y gruposProducto del request.</summary>
+        public List<string>? GruposProductoIds { get; set; }
         public List<string>? Planes { get; set; }
         public List<string>? Sponsors { get; set; }
+        public List<string>? Asesor { get; set; }
         public string? Estado { get; set; }
         public string? IdentificacionTitular { get; set; }
+        public string? Documentos { get; set; }
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
     }
 
+    private const string SeleccionadoTodosGruposProducto = "gruposproducto";
+    private const string SeleccionadoTodosGrupoProducto = "grupoproducto";
+
     /// <summary>
     /// Crea la configuración de filtros desde un request de consulta o exportación.
-    /// Los filtros de zonificación deben venir dentro de filtrosDinamicos.
+    /// FiltrosDinamicos (ID_JSON): region, zona, agencia. GruposProductoIds (ID_GRUPO_PRODUCTO): combina productos y gruposProducto.
+    /// Si seleccionadoTodos contiene "región"/"zona"/"agencia"/"gruposProducto" no se aplica ese filtro.
     /// </summary>
     private static FiltrosDigitalizacionConfig CrearFiltrosConfig(ReporteDigitalizacionFiltrosRequest request)
     {
+        var seleccionados = request.SeleccionadoTodos?
+            .Select(s => s?.Trim().ToLowerInvariant())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Cast<string>()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase) ?? new HashSet<string>();
+
+        var filtrosDinamicos = new Dictionary<string, JsonElement>();
+        var regionTodos = seleccionados.Contains("región") || seleccionados.Contains("region");
+        if (request.Region?.Count > 0 && !regionTodos)
+            filtrosDinamicos["region"] = JsonSerializer.SerializeToElement(request.Region);
+        if (request.Zona?.Count > 0 && !seleccionados.Contains("zona"))
+            filtrosDinamicos["zona"] = JsonSerializer.SerializeToElement(request.Zona);
+        if (request.Agencia?.Count > 0 && !seleccionados.Contains("agencia"))
+            filtrosDinamicos["agencia"] = JsonSerializer.SerializeToElement(request.Agencia);
+
+        var gruposProductoTodos = seleccionados.Contains(SeleccionadoTodosGruposProducto) || seleccionados.Contains(SeleccionadoTodosGrupoProducto);
+        var gruposProductoIds = gruposProductoTodos ? null : CombinarIdsUnicos(request.Productos, request.GruposProducto);
+
         return new FiltrosDigitalizacionConfig
         {
             FechaDesdeStr = request.FechaDesde,
             FechaHastaStr = request.FechaHasta,
-            Productos = request.Productos,
+            GruposProductoIds = gruposProductoIds,
             Planes = request.Planes,
             Sponsors = request.Sponsors,
+            Asesor = request.Asesor?.Count > 0 && !seleccionados.Contains("asesor") ? request.Asesor : null,
             Estado = request.Estado,
             IdentificacionTitular = request.IdentificacionTitular,
-            FiltrosDinamicos = request.FiltrosDinamicos
+            Documentos = request.Documentos,
+            FiltrosDinamicos = filtrosDinamicos.Count > 0 ? filtrosDinamicos : null
         };
     }
 
@@ -125,8 +153,9 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         DateTime? fechaDesde = null;
         if (!string.IsNullOrWhiteSpace(filtros.FechaDesdeStr))
         {
-            fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr) 
+            var parsed = Formato.StringToDateTime(filtros.FechaDesdeStr)
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+            fechaDesde = parsed.Date;
         }
 
         var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr) 
@@ -134,18 +163,40 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
 
         var query = context.DetalleDigitalizaciones.AsNoTracking().AsQueryable();
         query = AplicarFiltroFechaDigitalizacion(query, fechaDesde, fechaHasta);
-        query = AplicarFiltroProductosDigitalizacion(query, filtros.Productos);
+        query = AplicarFiltroGruposProductoDigitalizacion(query, filtros.GruposProductoIds);
         query = AplicarFiltroPlanesDigitalizacion(query, filtros.Planes);
         query = AplicarFiltroSponsorsDigitalizacion(query, filtros.Sponsors);
+        query = AplicarFiltroAsesorDigitalizacion(query, filtros.Asesor);
         query = AplicarFiltroEstadoDigitalizacion(query, filtros.Estado);
         query = AplicarFiltroIdentificacionTitularDigitalizacion(query, filtros.IdentificacionTitular);
+        query = AplicarFiltroDocumentosDigitalizacion(query, filtros.Documentos);
         query = AplicarFiltrosDinamicosDigitalizacion(query, filtros.FiltrosDinamicos);
 
         return query;
     }
 
     /// <summary>
-    /// Aplica filtro por rango de fechas (FechaDigitalizacion entre fechaDesde y fechaHasta).
+    /// Aplica filtro por estado de documentos (columna DOCUMENTO_DIGITALIZADO).
+    /// Valores: "digitalizados" (no null/vacío), "pendientes" (null o vacío), "todos" o null (sin filtro).
+    /// </summary>
+    private static IQueryable<DetalleDigitalizacion> AplicarFiltroDocumentosDigitalizacion(
+        IQueryable<DetalleDigitalizacion> query,
+        string? documentos)
+    {
+        var valor = documentos?.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(valor) || valor == Todos)
+            return query;
+
+        return valor switch
+        {
+            Digitalizados => query.Where(dd => dd.DocumentoDigitalizado != null && dd.DocumentoDigitalizado != ""),
+            Pendientes => query.Where(dd => dd.DocumentoDigitalizado == null || dd.DocumentoDigitalizado == ""),
+            _ => query
+        };
+    }
+
+    /// <summary>
+    /// Aplica filtro por rango de fechas (FECHA_COBERTURA_DESDE entre fechaDesde y fechaHasta).
     /// </summary>
     private static IQueryable<DetalleDigitalizacion> AplicarFiltroFechaDigitalizacion(
         IQueryable<DetalleDigitalizacion> query,
@@ -156,22 +207,36 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         
         if (fechaDesde.HasValue)
         {
-            return query.Where(dd => dd.FechaDigitalizacion >= fechaDesde.Value && dd.FechaDigitalizacion < fechaHastaExclusiva);
+            return query.Where(dd => dd.FechaVenta >= fechaDesde.Value && dd.FechaVenta < fechaHastaExclusiva);
         }
         else
         {
-            return query.Where(dd => dd.FechaDigitalizacion < fechaHastaExclusiva);
+            return query.Where(dd => dd.FechaVenta < fechaHastaExclusiva);
         }
     }
 
     /// <summary>
-    /// Filtra por IDs de producto; si la lista es null o vacía no aplica filtro.
+    /// Combina productos y gruposProducto en una lista única de IDs (sin duplicados).
     /// </summary>
-    private static IQueryable<DetalleDigitalizacion> AplicarFiltroProductosDigitalizacion(
-        IQueryable<DetalleDigitalizacion> query,
-        List<string>? productos)
+    private static List<string>? CombinarIdsUnicos(List<string>? productos, List<string>? gruposProducto)
     {
-        var idsValidos = ParsearIdsShort(productos);
+        var todos = (productos ?? Enumerable.Empty<string>())
+            .Concat(gruposProducto ?? Enumerable.Empty<string>())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => s!.Trim())
+            .Distinct()
+            .ToList();
+        return todos.Count > 0 ? todos : null;
+    }
+
+    /// <summary>
+    /// Filtra por IDs de grupo de producto (columna ID_GRUPO_PRODUCTO); si la lista es null o vacía no aplica filtro.
+    /// </summary>
+    private static IQueryable<DetalleDigitalizacion> AplicarFiltroGruposProductoDigitalizacion(
+        IQueryable<DetalleDigitalizacion> query,
+        List<string>? gruposProductoIds)
+    {
+        var idsValidos = ParsearIdsShort(gruposProductoIds);
         if (idsValidos.Count == 0)
             return query;
         return query.Where(dd => dd.IdProducto != null && idsValidos.Contains(dd.IdProducto.Value));
@@ -201,6 +266,19 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         if (idsValidos.Count == 0)
             return query;
         return query.Where(dd => dd.IdSponsor != null && idsValidos.Contains(dd.IdSponsor.Value));
+    }
+
+    /// <summary>
+    /// Filtra por IDs de asesor (columna ID_VENDEDOR); si la lista es null o vacía no aplica filtro.
+    /// </summary>
+    private static IQueryable<DetalleDigitalizacion> AplicarFiltroAsesorDigitalizacion(
+        IQueryable<DetalleDigitalizacion> query,
+        List<string>? asesor)
+    {
+        var idsValidos = ParsearIdsShort(asesor);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(dd => dd.IdVendedor != null && idsValidos.Contains(dd.IdVendedor.Value));
     }
 
     /// <summary>
@@ -270,12 +348,14 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     /// </summary>
 
     /// <summary>
-    /// Aplica filtros dinámicos de zonificación sobre ID_JSON (patrón LIKE por cada clave del diccionario).
+    /// Aplica filtros dinámicos de zonificación sobre ID_JSON.
+    /// Usa patrón LIKE (preferirLike: true) para compatibilidad con Microsoft Fabric, donde JSON_VALUE
+    /// puede generar SQL distinto al TRY_CAST(JSON_VALUE(...) AS INT) IN (...) que funciona en consultas directas.
     /// </summary>
     private static IQueryable<DetalleDigitalizacion> AplicarFiltrosDinamicosDigitalizacion(
         IQueryable<DetalleDigitalizacion> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, dd => dd.IdJson, null);
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, dd => dd.IdJson, null, preferirLike: true);
     }
 }
