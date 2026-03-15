@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Aplicacion.Validaciones;
@@ -71,6 +72,8 @@ public class ConsultarDigitalizacionCasoDeUso
             }
             else
             {
+                var filtrosDinamicos = ConsolidarZonificacionEnFiltrosDinamicos(request);
+
                 var requestExportar = new ReporteDigitalizacionExportarRequest(
                     request.FechaHasta,
                     request.FechaDesde,
@@ -80,13 +83,12 @@ public class ConsultarDigitalizacionCasoDeUso
                     request.Estado,
                     request.IdentificacionTitular,
                     request.Documentos,
-                    request.Region,
-                    request.Zona,
-                    request.Agencia,
-                    request.Asesor,
-                    request.GruposProducto,
-                    request.SeleccionadoTodos
-                );
+                    GruposProducto: request.GruposProducto,
+                    SeleccionadoTodos: request.SeleccionadoTodos
+                )
+                {
+                    FiltrosDinamicos = filtrosDinamicos
+                };
 
                 var datos = await _repositorio.ConsultarDigitalizacionParaExportarAsync(
                     requestExportar,
@@ -106,5 +108,35 @@ public class ConsultarDigitalizacionCasoDeUso
             _loggerEventGrid?.Error("Error al consultar digitalización", ex);
             throw new ErrorOperacionException(mensajeContextual, ex);
         }
+    }
+
+    /// <summary>
+    /// Consolida Region, Zona, Agencia y Asesor en FiltrosDinamicos.
+    /// Respeta seleccionadoTodos: si contiene "región"/"zona"/"agencia"/"asesor" no se agrega ese filtro.
+    /// </summary>
+    internal static Dictionary<string, JsonElement>? ConsolidarZonificacionEnFiltrosDinamicos(
+        ReporteDigitalizacionFiltrosRequest request)
+    {
+        var seleccionados = request.SeleccionadoTodos?
+            .Select(s => s?.Trim().ToLowerInvariant())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Cast<string>()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase) ?? new HashSet<string>();
+
+        var dict = request.FiltrosDinamicos != null
+            ? new Dictionary<string, JsonElement>(request.FiltrosDinamicos)
+            : new Dictionary<string, JsonElement>();
+
+        var regionTodos = seleccionados.Contains("región") || seleccionados.Contains("region");
+        if (request.Region?.Count > 0 && !regionTodos)
+            dict["region"] = JsonSerializer.SerializeToElement(request.Region);
+        if (request.Zona?.Count > 0 && !seleccionados.Contains("zona"))
+            dict["zona"] = JsonSerializer.SerializeToElement(request.Zona);
+        if (request.Agencia?.Count > 0 && !seleccionados.Contains("agencia"))
+            dict["agencia"] = JsonSerializer.SerializeToElement(request.Agencia);
+        if (request.Asesor?.Count > 0 && !seleccionados.Contains("asesor"))
+            dict["asesor"] = JsonSerializer.SerializeToElement(request.Asesor);
+
+        return dict.Count > 0 ? dict : null;
     }
 }

@@ -107,6 +107,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     /// Crea la configuración de filtros desde un request de consulta o exportación.
     /// FiltrosDinamicos (ID_JSON): region, zona, agencia. GruposProductoIds (ID_GRUPO_PRODUCTO): combina productos y gruposProducto.
     /// Si seleccionadoTodos contiene "región"/"zona"/"agencia"/"gruposProducto" no se aplica ese filtro.
+    /// Los campos explícitos (Region, Zona, Agencia) tienen prioridad sobre request.FiltrosDinamicos.
     /// </summary>
     private static FiltrosDigitalizacionConfig CrearFiltrosConfig(ReporteDigitalizacionFiltrosRequest request)
     {
@@ -116,7 +117,10 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
             .Cast<string>()
             .ToHashSet(StringComparer.OrdinalIgnoreCase) ?? new HashSet<string>();
 
-        var filtrosDinamicos = new Dictionary<string, JsonElement>();
+        var filtrosDinamicos = request.FiltrosDinamicos != null
+            ? new Dictionary<string, JsonElement>(request.FiltrosDinamicos)
+            : new Dictionary<string, JsonElement>();
+
         var regionTodos = seleccionados.Contains("región") || seleccionados.Contains("region");
         if (request.Region?.Count > 0 && !regionTodos)
             filtrosDinamicos["region"] = JsonSerializer.SerializeToElement(request.Region);

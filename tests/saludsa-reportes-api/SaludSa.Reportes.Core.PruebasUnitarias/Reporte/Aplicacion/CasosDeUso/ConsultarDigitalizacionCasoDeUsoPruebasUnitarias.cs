@@ -196,7 +196,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_SinPaginacionConFiltrosZonificacion_DeberiaPasarFiltrosAlRepositorioExportar()
+    public async Task EjecutarAsync_SinPaginacionConFiltrosZonificacion_DeberiaConsolidarEnFiltrosDinamicos()
     {
         var request = new ReporteDigitalizacionConsultaRequest(
             FechaHasta: "13/02/2024",
@@ -218,11 +218,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ConsultarDigitalizacionParaExportarAsync(
-                It.Is<ReporteDigitalizacionExportarRequest>(req =>
-                    req.Region != null && req.Region.Contains("144") &&
-                    req.Zona != null && req.Zona.Contains("193") &&
-                    req.Agencia != null && req.Agencia.Contains("657") &&
-                    req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
+                It.IsAny<ReporteDigitalizacionExportarRequest>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(datos);
 
@@ -234,12 +230,115 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
         _mockRepositorio.Verify(
             r => r.ConsultarDigitalizacionParaExportarAsync(
                 It.Is<ReporteDigitalizacionExportarRequest>(req =>
-                    req.Region != null && req.Region.Contains("144") &&
-                    req.Zona != null && req.Zona.Contains("193") &&
-                    req.Agencia != null && req.Agencia.Contains("657") &&
-                    req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
+                    req.Region == null && req.Zona == null && req.Agencia == null && req.Asesor == null &&
+                    FiltrosDinamicosContiene(req.FiltrosDinamicos, "region", "144") &&
+                    FiltrosDinamicosContiene(req.FiltrosDinamicos, "zona", "193") &&
+                    FiltrosDinamicosContiene(req.FiltrosDinamicos, "agencia", "657") &&
+                    FiltrosDinamicosContiene(req.FiltrosDinamicos, "asesor", "guid-asesor-id")),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_SinPaginacionConSeleccionadoTodosRegion_NoDeberiaAgregarRegionAFiltrosDinamicos()
+    {
+        var request = new ReporteDigitalizacionConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Productos: null,
+            Planes: null,
+            Sponsors: null,
+            Estado: null,
+            IdentificacionTitular: null,
+            Documentos: null,
+            Region: new List<string> { "144" },
+            Zona: null,
+            Agencia: null,
+            Asesor: null,
+            GruposProducto: null,
+            SeleccionadoTodos: new List<string> { "region" });
+
+        var datos = CrearDatosDigitalizacion();
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarDigitalizacionParaExportarAsync(
+                It.IsAny<ReporteDigitalizacionExportarRequest>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(datos);
+
+        var resultado = await _casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.False(resultado.EsPaginada);
+        _mockRepositorio.Verify(
+            r => r.ConsultarDigitalizacionParaExportarAsync(
+                It.Is<ReporteDigitalizacionExportarRequest>(req =>
+                    req.Region == null && (req.FiltrosDinamicos == null || !req.FiltrosDinamicos.ContainsKey("region"))),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_SinPaginacionConFiltrosDinamicosExistentes_DeberiaMantenerYAgregarZonificacion()
+    {
+        var filtrosExistentes = new Dictionary<string, JsonElement>
+        {
+            ["otroFiltro"] = JsonSerializer.SerializeToElement("valor")
+        };
+        var request = new ReporteDigitalizacionConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Productos: null,
+            Planes: null,
+            Sponsors: null,
+            Estado: null,
+            IdentificacionTitular: null,
+            Documentos: null,
+            Region: new List<string> { "144" },
+            Zona: null,
+            Agencia: null,
+            Asesor: null,
+            GruposProducto: null,
+            SeleccionadoTodos: null)
+        {
+            FiltrosDinamicos = filtrosExistentes
+        };
+
+        var datos = CrearDatosDigitalizacion();
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarDigitalizacionParaExportarAsync(
+                It.IsAny<ReporteDigitalizacionExportarRequest>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(datos);
+
+        var resultado = await _casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.False(resultado.EsPaginada);
+        _mockRepositorio.Verify(
+            r => r.ConsultarDigitalizacionParaExportarAsync(
+                It.Is<ReporteDigitalizacionExportarRequest>(req =>
+                    req.FiltrosDinamicos != null &&
+                    req.FiltrosDinamicos.ContainsKey("otroFiltro") &&
+                    FiltrosDinamicosContiene(req.FiltrosDinamicos, "region", "144")),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    private static bool FiltrosDinamicosContiene(Dictionary<string, JsonElement>? filtros, string clave, string valor)
+    {
+        if (filtros == null || !filtros.TryGetValue(clave, out var e))
+            return false;
+        try
+        {
+            var lista = JsonSerializer.Deserialize<List<string>>(e.GetRawText());
+            return lista != null && lista.Contains(valor);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static ReporteDigitalizacionConsultaRequest CrearRequestValido()

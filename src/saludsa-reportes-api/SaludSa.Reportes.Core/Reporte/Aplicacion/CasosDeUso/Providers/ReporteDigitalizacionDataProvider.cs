@@ -32,6 +32,8 @@ public class ReporteDigitalizacionDataProvider : IReporteDataProvider<ReporteDig
         ReporteDigitalizacionExportarRequest request,
         CancellationToken cancellationToken = default)
     {
+        var filtrosDinamicos = ConsultarDigitalizacionCasoDeUso.ConsolidarZonificacionEnFiltrosDinamicos(request);
+
         var consultaRequest = new ReporteDigitalizacionConsultaRequest(
             FechaHasta: request.FechaHasta,
             FechaDesde: request.FechaDesde,
@@ -41,13 +43,12 @@ public class ReporteDigitalizacionDataProvider : IReporteDataProvider<ReporteDig
             Estado: request.Estado,
             IdentificacionTitular: request.IdentificacionTitular,
             Documentos: request.Documentos,
-            Region: request.Region,
-            Zona: request.Zona,
-            Agencia: request.Agencia,
-            Asesor: request.Asesor,
             GruposProducto: request.GruposProducto,
             SeleccionadoTodos: request.SeleccionadoTodos
-        );
+        )
+        {
+            FiltrosDinamicos = filtrosDinamicos
+        };
 
         var respuesta = await _consultarDigitalizacionCasoDeUso.EjecutarAsync(
             consultaRequest,

@@ -1660,7 +1660,7 @@ public record ReporteDigitalizacionFiltrosRequest(
     List<string>? Asesor = null,
     List<string>? GruposProducto = null,
     List<string>? SeleccionadoTodos = null
-);
+) : ReporteFiltrosBase;
 
 /// <summary>
 /// Request para consultar Reporte de Digitalización (solo filtros, sin paginación).
