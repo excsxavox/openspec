@@ -183,6 +183,9 @@ public class RegistrarPropiedadResponse
     [JsonPropertyName("certificate_number")]
     public string? NumeroCertificado { get; set; }
 
+    [JsonPropertyName("contract_status_id")]
+    public int? ContractStatusId { get; set; }
+
     [JsonPropertyName("policy_number")]
     public string? NumeroPoliza { get; set; }
 
