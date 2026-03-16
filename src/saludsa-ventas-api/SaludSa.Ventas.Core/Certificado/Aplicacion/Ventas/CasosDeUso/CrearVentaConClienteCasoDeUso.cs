@@ -1,12 +1,14 @@
 using System;
 using System.Linq;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using DatosInterviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.DatosInterviniente;
@@ -26,19 +28,22 @@ public class CrearVentaConClienteCasoDeUso
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
+    private readonly IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio _enricherAffinity;
 
     public CrearVentaConClienteCasoDeUso(
         ProcesadorClienteHelper procesadorCliente,
         CreadorVentaCompletaHelper creadorVentaCompleta,
         IIntervinienteRepositorio intervinienteRepositorio,
         IClienteRepositorio clienteRepositorio,
-        IContactoRepositorio contactoRepositorio)
+        IContactoRepositorio contactoRepositorio,
+        IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio enricherAffinity)
     {
         _procesadorCliente = procesadorCliente ?? throw new ArgumentNullException(nameof(procesadorCliente));
         _creadorVentaCompleta = creadorVentaCompleta ?? throw new ArgumentNullException(nameof(creadorVentaCompleta));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
+        _enricherAffinity = enricherAffinity ?? throw new ArgumentNullException(nameof(enricherAffinity));
     }
 
     public async Task<Resultado<CrearVentaConClienteResponse>> EjecutarAsync(
@@ -896,10 +901,18 @@ public class CrearVentaConClienteCasoDeUso
                 clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion);
         }
 
+        var idGrupo = request.Venta.IdGrupoProducto;
+        var esGrupoNomina = idGrupo == IdGrupoProductoConstantes.IdGrupoProductoNomina;
+        Console.WriteLine($"[ventas-con-cliente] Venta desde front: IdGrupoProducto={idGrupo} | IdProducto={request.Venta.IdProducto} | IdPlan={request.Venta.IdPlan} | EsGrupoNomina={esGrupoNomina}");
+        Console.Out.Flush();
+
         // Validaciones de venta eliminadas - no se requieren validaciones para crear la venta
         var ventaRequest = CrearVentaRequestConIds(
             request.Venta, clientesInfo.Contratante, clientesInfo.Titular, 
             clientesInfo.Facturacion, clientesInfo.IdIntervinienteEmpresa, idCompania);
+
+        Console.WriteLine($"[ventas-con-cliente] Venta a guardar: IdGrupoProducto={ventaRequest.IdGrupoProducto} | IdProducto={ventaRequest.IdProducto} | IdPlan={ventaRequest.IdPlan} | EsGrupoNomina={ventaRequest.IdGrupoProducto == IdGrupoProductoConstantes.IdGrupoProductoNomina}");
+        Console.Out.Flush();
         
         // Si viene Contratante, usar su ClienteInfo para crear la venta
         // Si viene Empresa, usar null (no hay cliente contratante)
@@ -914,8 +927,14 @@ public class CrearVentaConClienteCasoDeUso
                 $"Clientes procesados exitosamente, pero error al crear venta: {string.Join(", ", resultadoVenta.Errores)}");
         }
 
+        var ventaCreada = resultadoVenta.Valor!;
+        if (ventaRequest.IdGrupoProducto == IdGrupoProductoConstantes.IdGrupoProductoNomina)
+        {
+            await _enricherAffinity.RegistrarVentaEnAffinityComoPersonaAsync(ventaCreada.IdVentas, cancellationToken);
+        }
+
         return CrearRespuestaExito(
-            clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion, resultadoVenta.Valor!);
+            clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion, ventaCreada);
     }
 
     private static GuardarVentaCompletaRequest CrearVentaRequestConIds(

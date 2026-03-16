@@ -108,6 +108,33 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
     }
 
+    /// <inheritdoc />
+    public async Task RegistrarVentaEnAffinityComoPersonaAsync(Guid idVentas, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var venta = await ObtenerVentaAsync(idVentas, cancellationToken);
+            var datosTitular = await ObtenerDatosTitularAsync(venta.IdClienteTipoTitular, cancellationToken);
+            var datosRegistro = await ObtenerDatosParaRegistroAsync(venta, datosTitular, cancellationToken);
+
+            var resultadoRegistro = await RegistrarEnAffinityAsync(
+                esPersona: true,
+                venta,
+                datosRegistro,
+                hasDigitalAcceptance: null,
+                cancellationToken);
+
+            await GuardarIdContratoAffinitySiAplicaAsync(idVentas, resultadoRegistro.IdContratoAffinity, resultadoRegistro.IdEstadoAffinity, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al registrar venta en Affinity como persona (registro asíncrono); no se actualiza EstadoAffinity",
+                ex,
+                new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
+        }
+    }
+
     /// <summary>
     /// Obtiene la venta por su identificador para iniciar el enriquecimiento con registro
     /// </summary>
