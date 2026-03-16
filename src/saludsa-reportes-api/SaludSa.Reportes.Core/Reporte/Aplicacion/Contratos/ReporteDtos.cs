@@ -1418,6 +1418,7 @@ public record ReporteSiniestrosFiltrosRequest(
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
     List<string>? EstadoSiniestro = null,
+    List<string>? GrupoEstado = null,
     [property: System.Text.Json.Serialization.JsonPropertyName("transaccion")]
     List<string>? Transaccion = null,
     [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
@@ -1438,9 +1439,10 @@ public record ReporteSiniestrosConsultaRequest(
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
     List<string>? EstadoSiniestro = null,
+    List<string>? GrupoEstado = null,
     List<string>? Transaccion = null,
     List<string>? SeleccionadoTodos = null
-) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, Transaccion, SeleccionadoTodos);
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, GrupoEstado, Transaccion, SeleccionadoTodos);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Siniestros
@@ -1507,7 +1509,9 @@ public record ReporteSiniestrosItemDto(
     [property: ExcelColumn(Name = "ID ESTADO SINIESTRO", Order = 29, Hidden = true)]
     string? IdEstadoSiniestro,
     [property: ExcelColumn(Name = "FECHA INGRESO RECLAMO", Order = 30, Hidden = true)]
-    string? FechaIngresoReclamo
+    string? FechaIngresoReclamo,
+    [property: ExcelColumn(Name = "NOMBRE ASEGURADORA", Order = 31)]
+    string? NombreAseguradora = null
 );
 
 /// <summary>
@@ -1523,9 +1527,10 @@ public record ReporteSiniestrosExportarRequest(
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
     List<string>? EstadoSiniestro = null,
+    List<string>? GrupoEstado = null,
     List<string>? Transaccion = null,
     List<string>? SeleccionadoTodos = null
-) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, Transaccion, SeleccionadoTodos);
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, GrupoEstado, Transaccion, SeleccionadoTodos);
 
 #endregion
 

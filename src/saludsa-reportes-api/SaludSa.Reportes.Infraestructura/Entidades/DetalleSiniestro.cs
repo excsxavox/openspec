@@ -5,7 +5,7 @@ namespace Reportes.Infraestructura.Entidades;
 /// <summary>
 /// Entidad que representa la tabla sl_rp_siniestros
 /// </summary>
-[Table("sl_rp_siniestros")]
+[Table("sl_rp_siniestros_2")]
 public class DetalleSiniestro
 {
     [Column("NUMERO_SINIESTRO")]
@@ -90,7 +90,10 @@ public class DetalleSiniestro
     public DateTime? FechaUltimoPago { get; set; }
 
     [Column("NUMERO_DIAS_ASEGURADORA")]
-    public string? NumeroDiasAseguradora { get; set; }
+    public int? NumeroDiasAseguradora { get; set; }
+
+    [Column("NOMBRE_ASEGURADORA")]
+    public string? NombreAseguradora { get; set; }
 
     /// <summary>
     /// Columna JSON que contiene atributos dinámicos (región, área, sucursal, etc.) - Códigos para filtrado

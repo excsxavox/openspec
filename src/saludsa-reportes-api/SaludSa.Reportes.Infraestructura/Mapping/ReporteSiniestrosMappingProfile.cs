@@ -45,10 +45,11 @@ public class ReporteSiniestrosMappingProfile : Profile
                 IdentificacionContratante: src.IdentificacionContratante,
                 NombreContratante: src.NombreContratante,
                 IdEstadoSiniestro: src.IdEstadoSiniestro,
-                FechaIngresoReclamo: Formato.DateTimeToString(src.FechaIngresoReclamo)
+                FechaIngresoReclamo: Formato.DateTimeToString(src.FechaIngresoReclamo),
+                NombreAseguradora: src.NombreAseguradora
             ))
             .ForMember(dest => dest.Poliza, opt => opt.ConvertUsing(new PolizaConverter(), src => src.Poliza))
-            .ForMember(dest => dest.NumDiasAseguradora, opt => opt.ConvertUsing(new NumeroDiasAseguradoraConverter(), src => src.NumeroDiasAseguradora))
+            .ForMember(dest => dest.NumDiasAseguradora, opt => opt.MapFrom(src => src.NumeroDiasAseguradora))
             .ForMember(dest => dest.ValorDeducible, opt => opt.MapFrom(src => src.Deducible))
             .ForMember(dest => dest.ValorPendientePago, opt => opt.MapFrom(src => src.ValorPendienteDePago));
     }
@@ -61,23 +62,6 @@ public class ReporteSiniestrosMappingProfile : Profile
         public string? Convert(int? sourceMember, ResolutionContext context)
         {
             return sourceMember.HasValue ? sourceMember.Value.ToString() : null;
-        }
-    }
-
-    /// <summary>
-    /// Converter para convertir NumeroDiasAseguradora de string a int?
-    /// </summary>
-    private sealed class NumeroDiasAseguradoraConverter : IValueConverter<string?, int?>
-    {
-        public int? Convert(string? sourceMember, ResolutionContext context)
-        {
-            if (string.IsNullOrWhiteSpace(sourceMember))
-                return null;
-
-            if (int.TryParse(sourceMember, out var dias))
-                return dias;
-
-            return null;
         }
     }
 }
