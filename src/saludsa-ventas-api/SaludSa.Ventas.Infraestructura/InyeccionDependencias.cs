@@ -17,6 +17,7 @@ using SaludSa.Ventas.Core.GestionFichaCliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 using SaludSa.Ventas.Infraestructura.Repositorios;
+using SaludSa.Ventas.Infraestructura.Certificado.Ventas;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Infraestructura.Adaptadores;
@@ -215,6 +216,7 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<IObtenerFichaVentaClienteCasoDeUso>(),
                 sp.GetRequiredService<IObtenerDetalleVentaFichaClienteCasoDeUso>(),
                 sp.GetRequiredService<IConsultarContrapartesFichaCasoDeUso>()));
+        services.AddScoped<IExportarPagosFichaClientePdfCasoDeUso, ExportarPagosFichaClientePdfCasoDeUso>();
         services.AddScoped<IServicioPagosInstalmentos, ServicioPagosInstalmentos>();
         services.AddScoped<IObtenerNombreArchivoDigitalizacionServicio, ObtenerNombreArchivoDigitalizacionServicio>();
         services.AddScoped<IServicioUsuarios>(sp =>

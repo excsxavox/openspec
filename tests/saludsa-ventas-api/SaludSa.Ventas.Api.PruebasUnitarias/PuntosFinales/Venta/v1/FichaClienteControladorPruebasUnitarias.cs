@@ -6,6 +6,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
@@ -36,6 +37,7 @@ public class FichaClienteControladorPruebasUnitarias
     private readonly Mock<IServicioCitasCustomerSupport> _mockCitas;
     private readonly Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso> _mockObtenerIdContratoAffinity;
     private readonly Mock<IServicioDependientes> _mockServicioDependientes;
+    private readonly Mock<IExportarPagosFichaClientePdfCasoDeUso> _mockExportarPagosPdf;
     private readonly FichaClienteControlador _controlador;
 
     public FichaClienteControladorPruebasUnitarias()
@@ -70,13 +72,15 @@ public class FichaClienteControladorPruebasUnitarias
 
         _mockObtenerIdContratoAffinity = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         _mockServicioDependientes = new Mock<IServicioDependientes>();
+        _mockExportarPagosPdf = new Mock<IExportarPagosFichaClientePdfCasoDeUso>();
 
         _controlador = new FichaClienteControlador(
             _mockLogger.Object,
             _mockCasosDeUso.Object,
             _mockServiciosCustomerSupport.Object,
             _mockObtenerIdContratoAffinity.Object,
-            _mockServicioDependientes.Object)
+            _mockServicioDependientes.Object,
+            _mockExportarPagosPdf.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -92,13 +96,15 @@ public class FichaClienteControladorPruebasUnitarias
     {
         var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockServicioDep = new Mock<IServicioDependientes>();
+        var mockExportarPdf = new Mock<IExportarPagosFichaClientePdfCasoDeUso>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 null!,
                 _mockCasosDeUso.Object,
                 _mockServiciosCustomerSupport.Object,
                 mockObtenerIdContrato.Object,
-                mockServicioDep.Object));
+                mockServicioDep.Object,
+                mockExportarPdf.Object));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
@@ -108,13 +114,15 @@ public class FichaClienteControladorPruebasUnitarias
     {
         var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockServicioDep = new Mock<IServicioDependientes>();
+        var mockExportarPdf = new Mock<IExportarPagosFichaClientePdfCasoDeUso>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 _mockLogger.Object,
                 null!,
                 _mockServiciosCustomerSupport.Object,
                 mockObtenerIdContrato.Object,
-                mockServicioDep.Object));
+                mockServicioDep.Object,
+                mockExportarPdf.Object));
 
         Assert.Equal("casosDeUso", ex.ParamName);
     }
@@ -124,13 +132,15 @@ public class FichaClienteControladorPruebasUnitarias
     {
         var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockServicioDep = new Mock<IServicioDependientes>();
+        var mockExportarPdf = new Mock<IExportarPagosFichaClientePdfCasoDeUso>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 _mockLogger.Object,
                 _mockCasosDeUso.Object,
                 null!,
                 mockObtenerIdContrato.Object,
-                mockServicioDep.Object));
+                mockServicioDep.Object,
+                mockExportarPdf.Object));
 
         Assert.Equal("serviciosCustomerSupport", ex.ParamName);
     }

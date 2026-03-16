@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using SaludSa.Compartido.Utilities.Fecha;
+using static Reportes.Aplicacion.DTOs.EstadoDocumentosFiltro;
 
 namespace Reportes.Aplicacion.Helpers;
 
@@ -10,7 +11,8 @@ namespace Reportes.Aplicacion.Helpers;
 public static class ReporteDigitalizacionMapeoHelper
 {
     /// <summary>
-    /// Datos comunes extraídos de un request nuevo para mapeo
+    /// Datos comunes extraídos de un request nuevo para mapeo.
+    /// FiltrosDinamicos se construye desde region, zona, agencia, asesor (patrón B).
     /// </summary>
     private sealed class DatosMapeoComunes
     {
@@ -21,7 +23,10 @@ public static class ReporteDigitalizacionMapeoHelper
         public List<string>? Sponsors { get; init; }
         public string? Estado { get; init; }
         public string? IdentificacionTitular { get; init; }
+        public string? Documentos { get; init; }
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; init; }
+        public List<string>? GruposProducto { get; init; }
+        public List<string>? SeleccionadoTodos { get; init; }
     }
     /// <summary>
     /// Convierte un ReporteDigitalizacionConsultaNuevoRequest a ReporteDigitalizacionConsultaRequest
@@ -71,7 +76,10 @@ public static class ReporteDigitalizacionMapeoHelper
             datosComunes.Planes,
             datosComunes.Sponsors,
             datosComunes.Estado,
-            datosComunes.IdentificacionTitular
+            datosComunes.IdentificacionTitular,
+            datosComunes.Documentos,
+            datosComunes.GruposProducto,
+            datosComunes.SeleccionadoTodos
         )
         {
             FiltrosDinamicos = datosComunes.FiltrosDinamicos
@@ -87,7 +95,10 @@ public static class ReporteDigitalizacionMapeoHelper
             datosComunes.Planes,
             datosComunes.Sponsors,
             datosComunes.Estado,
-            datosComunes.IdentificacionTitular
+            datosComunes.IdentificacionTitular,
+            datosComunes.Documentos,
+            datosComunes.GruposProducto,
+            datosComunes.SeleccionadoTodos
         )
         {
             FiltrosDinamicos = datosComunes.FiltrosDinamicos
@@ -106,14 +117,8 @@ public static class ReporteDigitalizacionMapeoHelper
         {
             var fechas = ExtraerFechasFormatoPlano(requestNuevo.FechaDesde, requestNuevo.FechaHasta);
             var sponsors = requestNuevo.Sponsors?.Count > 0 ? requestNuevo.Sponsors : null;
-            var filtrosDinamicos = ConstruirFiltrosDinamicosFormatoPlano(
-                requestNuevo.Zona,
-                requestNuevo.Sucursal,
-                requestNuevo.Agencia,
-                requestNuevo.Perfiles,
-                requestNuevo.NombreUsuario,
-                requestNuevo.SeleccionadoTodos,
-                requestNuevo.TipoReporte);
+            var (region, zona, agencia, asesor, gruposProducto) = ExtraerZonificacionFormatoPlano(requestNuevo);
+            var filtrosDinamicos = ConstruirFiltrosDinamicos(region, zona, agencia, asesor);
 
             return new DatosMapeoComunes
             {
@@ -124,7 +129,10 @@ public static class ReporteDigitalizacionMapeoHelper
                 Sponsors = sponsors,
                 Estado = null,
                 IdentificacionTitular = null,
-                FiltrosDinamicos = filtrosDinamicos.Count > 0 ? filtrosDinamicos : null
+                Documentos = null,
+                FiltrosDinamicos = filtrosDinamicos,
+                GruposProducto = gruposProducto,
+                SeleccionadoTodos = requestNuevo.SeleccionadoTodos
             };
         }
 
@@ -134,7 +142,10 @@ public static class ReporteDigitalizacionMapeoHelper
         var sponsorsStruct = ExtraerSponsors(requestNuevo.Busqueda);
         var estado = requestNuevo.Busqueda?.Estado;
         var identificacionTitular = requestNuevo.Busqueda?.IdentificacionTitular;
-        var filtrosDinamicosStruct = ConstruirFiltrosDinamicos(requestNuevo.Busqueda, requestNuevo.Filtro);
+        var zonificacion = ExtraerZonificacionFormatoBusquedaFiltro(requestNuevo.Filtro);
+        var filtrosDinamicosBusqueda = ConstruirFiltrosDinamicos(zonificacion.Region, zonificacion.Zona, zonificacion.Agencia, zonificacion.Asesor);
+
+        var documentos = ExtraerDocumentos(requestNuevo.Busqueda?.Documentos);
 
         return new DatosMapeoComunes
         {
@@ -145,8 +156,29 @@ public static class ReporteDigitalizacionMapeoHelper
             Sponsors = sponsorsStruct,
             Estado = estado,
             IdentificacionTitular = identificacionTitular,
-            FiltrosDinamicos = filtrosDinamicosStruct.Count > 0 ? filtrosDinamicosStruct : null
+            Documentos = documentos,
+            FiltrosDinamicos = filtrosDinamicosBusqueda,
+            GruposProducto = zonificacion.GruposProducto,
+            SeleccionadoTodos = requestNuevo.SeleccionadoTodos
         };
+    }
+
+    /// <summary>
+    /// Construye FiltrosDinamicos desde region, zona, agencia, asesor (patrón B).
+    /// Asesor se filtra por ID_VENDEDOR en el repositorio, no por ID_JSON.
+    /// </summary>
+    private static Dictionary<string, JsonElement>? ConstruirFiltrosDinamicos(
+        List<string>? region,
+        List<string>? zona,
+        List<string>? agencia,
+        List<string>? asesor)
+    {
+        var dict = new Dictionary<string, JsonElement>();
+        if (region?.Count > 0) dict["region"] = JsonSerializer.SerializeToElement(region);
+        if (zona?.Count > 0) dict["zona"] = JsonSerializer.SerializeToElement(zona);
+        if (agencia?.Count > 0) dict["agencia"] = JsonSerializer.SerializeToElement(agencia);
+        if (asesor?.Count > 0) dict["asesor"] = JsonSerializer.SerializeToElement(asesor);
+        return dict.Count > 0 ? dict : null;
     }
 
     /// <summary>
@@ -185,36 +217,48 @@ public static class ReporteDigitalizacionMapeoHelper
     }
 
     /// <summary>
-    /// Construye filtros dinámicos desde el formato plano (zona, sucursal, agencia, perfiles, nombreUsuario, seleccionadoTodos, tipoReporte).
-    /// Las listas se serializan como JSON array para que FiltrosDinamicosHelper las procese.
+    /// Extrae zonificación del formato plano (region, zona, sucursal, agencia, asesor, gruposProducto en raíz).
     /// </summary>
-    private static Dictionary<string, JsonElement> ConstruirFiltrosDinamicosFormatoPlano(
-        List<string>? zona,
-        List<string>? sucursal,
-        List<string>? agencia,
-        List<string>? perfiles,
-        List<string>? nombreUsuario,
-        List<string>? seleccionadoTodos,
-        string? tipoReporte)
+    private static (List<string>? Region, List<string>? Zona, List<string>? Agencia, List<string>? Asesor, List<string>? GruposProducto) ExtraerZonificacionFormatoPlano(
+        IRequestDigitalizacionNuevo requestNuevo)
     {
-        var filtrosDinamicos = new Dictionary<string, JsonElement>();
+        var region = requestNuevo.Region?.Count > 0 ? requestNuevo.Region : null;
+        List<string>? zona;
+        if (requestNuevo.Zona?.Count > 0)
+            zona = requestNuevo.Zona;
+        else if (requestNuevo.Sucursal?.Count > 0)
+            zona = requestNuevo.Sucursal;
+        else
+            zona = null;
+        var agencia = requestNuevo.Agencia?.Count > 0 ? requestNuevo.Agencia : null;
+        var asesor = requestNuevo.Asesor?.Count > 0 ? requestNuevo.Asesor : null;
+        var gruposProducto = requestNuevo.GruposProducto?.Count > 0 ? requestNuevo.GruposProducto : null;
+        return (region, zona, agencia, asesor, gruposProducto);
+    }
 
-        if (zona?.Count > 0)
-            filtrosDinamicos["zona"] = JsonSerializer.SerializeToElement(zona);
-        if (sucursal?.Count > 0)
-            filtrosDinamicos["sucursal"] = JsonSerializer.SerializeToElement(sucursal);
-        if (agencia?.Count > 0)
-            filtrosDinamicos["agencia"] = JsonSerializer.SerializeToElement(agencia);
-        if (perfiles?.Count > 0)
-            filtrosDinamicos["perfiles"] = JsonSerializer.SerializeToElement(perfiles);
-        if (nombreUsuario?.Count > 0)
-            filtrosDinamicos["nombreUsuario"] = JsonSerializer.SerializeToElement(nombreUsuario);
-        if (seleccionadoTodos?.Count > 0)
-            filtrosDinamicos["seleccionadoTodos"] = JsonSerializer.SerializeToElement(seleccionadoTodos);
-        if (!string.IsNullOrWhiteSpace(tipoReporte))
-            filtrosDinamicos["tipoReporte"] = JsonSerializer.SerializeToElement(tipoReporte.Trim());
+    /// <summary>
+    /// Extrae zonificación del formato Busqueda/Filtro (Filtro tiene Region, Zona, Agencia, Asesor, GProducto como string).
+    /// </summary>
+    private static (List<string>? Region, List<string>? Zona, List<string>? Agencia, List<string>? Asesor, List<string>? GruposProducto) ExtraerZonificacionFormatoBusquedaFiltro(
+        FiltroDigitalizacionDto? filtro)
+    {
+        return (
+            StringALista(filtro?.Region),
+            StringALista(filtro?.Zona),
+            StringALista(filtro?.Agencia),
+            StringALista(filtro?.Asesor),
+            StringALista(filtro?.GProducto)
+        );
+    }
 
-        return filtrosDinamicos;
+    private static List<string>? StringALista(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+            return null;
+        var items = valor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .ToList();
+        return items.Count > 0 ? items : null;
     }
 
     /// <summary>
@@ -248,44 +292,13 @@ public static class ReporteDigitalizacionMapeoHelper
     }
 
     /// <summary>
-    /// Construye los filtros dinámicos desde busqueda y filtro
+    /// Extrae el filtro de documentos para DOCUMENTO_DIGITALIZADO.
+    /// Solo retorna valor cuando es "todos", "digitalizados" o "pendientes".
     /// </summary>
-    private static Dictionary<string, JsonElement> ConstruirFiltrosDinamicos(
-        BusquedaDigitalizacionDto? busqueda,
-        FiltroDigitalizacionDto? filtro)
+    private static string? ExtraerDocumentos(string? documentos)
     {
-        var filtrosDinamicos = new Dictionary<string, JsonElement>();
-
-        if (!string.IsNullOrWhiteSpace(filtro?.Region))
-        {
-            filtrosDinamicos["region"] = JsonSerializer.SerializeToElement(filtro.Region);
-        }
-
-        if (!string.IsNullOrWhiteSpace(filtro?.Zona))
-        {
-            filtrosDinamicos["zona"] = JsonSerializer.SerializeToElement(filtro.Zona);
-        }
-
-        if (!string.IsNullOrWhiteSpace(filtro?.Agencia))
-        {
-            filtrosDinamicos["agencia"] = JsonSerializer.SerializeToElement(filtro.Agencia);
-        }
-
-        if (!string.IsNullOrWhiteSpace(filtro?.Asesor))
-        {
-            filtrosDinamicos["asesor"] = JsonSerializer.SerializeToElement(filtro.Asesor);
-        }
-
-        if (!string.IsNullOrWhiteSpace(busqueda?.Documentos))
-        {
-            filtrosDinamicos["documentos"] = JsonSerializer.SerializeToElement(busqueda.Documentos);
-        }
-
-        if (!string.IsNullOrWhiteSpace(filtro?.GProducto))
-        {
-            filtrosDinamicos["gProducto"] = JsonSerializer.SerializeToElement(filtro.GProducto);
-        }
-
-        return filtrosDinamicos;
+        var valor = documentos?.Trim().ToLowerInvariant();
+        return valor is Todos or Digitalizados or Pendientes ? valor : null;
     }
+
 }

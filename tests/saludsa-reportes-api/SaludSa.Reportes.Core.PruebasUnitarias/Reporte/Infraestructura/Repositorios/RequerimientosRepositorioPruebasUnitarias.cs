@@ -86,7 +86,7 @@ public class RequerimientosRepositorioPruebasUnitarias
             {
                 Solicitud = 1001,
                 TipoSolicitud = "Tipo A",
-                Estado = "Pendiente",
+                Estado = "En proceso",
                 IdEstado = 1,
                 IdTipoEvento = 3,
                 IdSolicitante = 5001,
@@ -106,7 +106,7 @@ public class RequerimientosRepositorioPruebasUnitarias
             {
                 Solicitud = 1002,
                 TipoSolicitud = "Tipo B",
-                Estado = "Completado",
+                Estado = "Reportado",
                 IdEstado = 2,
                 IdTipoEvento = 4,
                 IdSolicitante = 5002,
@@ -126,7 +126,7 @@ public class RequerimientosRepositorioPruebasUnitarias
             {
                 Solicitud = 1003,
                 TipoSolicitud = "Tipo A",
-                Estado = "Pendiente",
+                Estado = "En proceso",
                 IdEstado = 1,
                 IdTipoEvento = 3,
                 IdSolicitante = 5003,
@@ -146,7 +146,7 @@ public class RequerimientosRepositorioPruebasUnitarias
             {
                 Solicitud = 1004,
                 TipoSolicitud = "Tipo C",
-                Estado = "Rechazado",
+                Estado = "Resuelto",
                 IdEstado = 3,
                 IdTipoEvento = 5,
                 IdSolicitante = 5004,
@@ -166,7 +166,7 @@ public class RequerimientosRepositorioPruebasUnitarias
             {
                 Solicitud = 1005,
                 TipoSolicitud = "Tipo B",
-                Estado = "Completado",
+                Estado = "Reportado",
                 IdEstado = 2,
                 IdTipoEvento = 4,
                 IdSolicitante = 5005,
@@ -341,7 +341,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         var request = new ReporteRequerimientosConsultaRequest(
             FechaHasta: "13/02/2024",
             FechaDesde: "01/02/2024",
-            Estados: ["1", "2"],
+            Estados: ["EN_PROCESO", "REPORTADO"],
             TiposSolicitud: ["3", "4"],
             Sponsors: ["9"],
             Usuario: "Juan Pérez",
@@ -485,7 +485,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         var request = new ReporteRequerimientosExportarRequest(
             FechaHasta: "13/02/2024",
             FechaDesde: "01/02/2024",
-            Estados: ["1", "2"],
+            Estados: ["EN_PROCESO", "REPORTADO"],
             TiposSolicitud: ["3", "4"],
             Sponsors: ["9"],
             Usuario: "1234567890",
@@ -556,7 +556,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         var request = new ReporteRequerimientosConsultaRequest(
             FechaHasta: "13/02/2024",
             FechaDesde: "01/02/2024",
-            Estados: ["1"] // Solo estado 1 (Pendiente)
+            Estados: ["EN_PROCESO"] // Mapea a "En proceso" en BD
         );
 
         // Act
@@ -564,7 +564,7 @@ public class RequerimientosRepositorioPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado.Datos);
-        Assert.Equal(2, resultado.TotalRegistros); // Solo 2 registros con estado 1
+        Assert.Equal(2, resultado.TotalRegistros); // Solo 2 registros con estado "En proceso"
         Assert.All(resultado.Datos, dto => Assert.Equal("1", dto.IdEstado));
     }
 
@@ -774,7 +774,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         var request = new ReporteRequerimientosConsultaRequest(
             FechaHasta: "13/02/2024",
             FechaDesde: "01/02/2024",
-            Estados: ["1"],
+            Estados: ["EN_PROCESO"],
             TiposSolicitud: ["3"],
             Sponsors: ["9"]
         );
@@ -784,7 +784,7 @@ public class RequerimientosRepositorioPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado.Datos);
-        Assert.Equal(1, resultado.TotalRegistros); // Solo 1 registro cumple todos los filtros
+        Assert.Equal(1, resultado.TotalRegistros); // Solo 1 registro cumple todos los filtros (En proceso + Tipo 3 + Sponsor 9)
         Assert.Equal("1", resultado.Datos[0].IdEstado);
         Assert.Equal("3", resultado.Datos[0].IdTipoEvento);
         Assert.Equal("9", resultado.Datos[0].IdSponsor);
@@ -838,7 +838,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         var request = new ReporteRequerimientosExportarRequest(
             FechaHasta: "13/02/2024",
             FechaDesde: "01/02/2024",
-            Estados: ["2"] // Solo estado 2 (Completado)
+            Estados: ["REPORTADO"] // Mapea a "Reportado" en BD
         );
 
         // Act
@@ -846,7 +846,7 @@ public class RequerimientosRepositorioPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(2, resultado.Count); // Solo 2 registros con estado 2
+        Assert.Equal(2, resultado.Count); // Solo 2 registros con estado "Reportado"
         Assert.All(resultado, dto => Assert.Equal("2", dto.IdEstado));
     }
 
@@ -901,7 +901,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         var request = new ReporteRequerimientosExportarRequest(
             FechaHasta: "13/02/2024",
             FechaDesde: "01/02/2024",
-            Estados: ["2"],
+            Estados: ["REPORTADO"],
             TiposSolicitud: ["4"],
             Sponsors: ["9"],
             Usuario: "María",
@@ -913,7 +913,7 @@ public class RequerimientosRepositorioPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(1, resultado.Count); // Solo 1 registro cumple todos los filtros
+        Assert.Equal(1, resultado.Count); // Solo 1 registro cumple todos los filtros (Reportado + Tipo 4 + Sponsor 9 + María)
         Assert.Equal("2", resultado[0].IdEstado);
         Assert.Equal("4", resultado[0].IdTipoEvento);
         Assert.Equal("9", resultado[0].IdSponsor);

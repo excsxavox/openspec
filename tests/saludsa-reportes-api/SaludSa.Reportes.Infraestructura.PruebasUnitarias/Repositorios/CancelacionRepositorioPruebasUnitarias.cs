@@ -1,4 +1,5 @@
 using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
@@ -132,5 +133,64 @@ public class CancelacionRepositorioPruebasUnitarias
 
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             _repositorio.ConsultarCancelacionesAsync(request, 1, 25, cancellationToken));
+    }
+
+    [Fact]
+    public async Task ConsultarCancelacionesParaExportarAsync_ConCancellationTokenCancelado_DeberiaLanzarOperationCanceledException()
+    {
+        var request = new ReporteCancelacionesFiltrosRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024");
+
+        var cancellationToken = new CancellationToken(true);
+
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OperationCanceledException());
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            _repositorio.ConsultarCancelacionesParaExportarAsync(request, cancellationToken));
+    }
+
+    [Fact]
+    public async Task ConsultarCancelacionesAsync_ConFechaHastaInvalida_DeberiaLanzarArgumentException()
+    {
+        var request = new ReporteCancelacionesFiltrosRequest(
+            FechaHasta: "fecha-invalida",
+            FechaDesde: "01/02/2024");
+
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReportesDbContext(options));
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _repositorio.ConsultarCancelacionesAsync(request, 1, 25, CancellationToken.None));
+
+        Assert.NotNull(ex.Message);
+    }
+
+    [Fact]
+    public async Task ConsultarCancelacionesAsync_ConFechaDesdeInvalida_DeberiaLanzarArgumentException()
+    {
+        var request = new ReporteCancelacionesFiltrosRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "fecha-invalida");
+
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReportesDbContext(options));
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _repositorio.ConsultarCancelacionesAsync(request, 1, 25, CancellationToken.None));
+
+        Assert.NotNull(ex.Message);
     }
 }

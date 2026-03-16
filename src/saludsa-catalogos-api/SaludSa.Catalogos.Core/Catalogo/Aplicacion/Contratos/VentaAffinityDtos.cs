@@ -116,8 +116,8 @@ public record RegistrarPropiedadRequest(
     int DetallePlanId,
     int ProvinciaId,
     int CiudadId,
-    int TipoCuentaId,
-    string NumeroCuenta,
+    int? TipoCuentaId,
+    string? NumeroCuenta,
     bool TieneCoberturaContenido,
     bool TieneCoberturaEstructura,
     int? EstructuraId,
@@ -182,6 +182,9 @@ public class RegistrarPropiedadResponse
 
     [JsonPropertyName("certificate_number")]
     public string? NumeroCertificado { get; set; }
+
+    [JsonPropertyName("contract_status_id")]
+    public int? ContractStatusId { get; set; }
 
     [JsonPropertyName("policy_number")]
     public string? NumeroPoliza { get; set; }

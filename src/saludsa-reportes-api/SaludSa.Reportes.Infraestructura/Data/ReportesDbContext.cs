@@ -16,6 +16,8 @@ public class ReportesDbContext : DbContext
 
     // Entidades para Reporte de Cancelaciones
     public DbSet<HechoCancelacion> HechosCancelaciones { get; set; }
+    public DbSet<CancelacionAutomatica> CancelacionesAutomaticas { get; set; }
+    public DbSet<CancelacionRetenida> CancelacionesRetenidas { get; set; }
 
     // Entidades para Reporte Total
     public DbSet<HechoContrato> HechosContratos { get; set; }
@@ -150,18 +152,45 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoNvarcharMax);
         });
 
-        // Configurar la entidad HechoCancelacion (Reporte de Cancelaciones)
+        // Configurar la entidad HechoCancelacion (Reporte de Cancelaciones - tabla antigua)
         modelBuilder.Entity<HechoCancelacion>(entity =>
         {
             entity.ToTable("sl_rp_hechos_cancelaciones");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
 
-            // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
                 .HasColumnName(ColumnaIdJson)
                 .HasColumnType(TipoNvarcharMax);
 
-            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+        });
+
+        // sl_rp_cancelaciones_automaticas y sl_rp_cancelaciones_retenidas (reporte LINQ)
+        modelBuilder.Entity<CancelacionAutomatica>(entity =>
+        {
+            entity.ToTable("sl_rp_cancelaciones_automaticas");
+            entity.HasNoKey();
+
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+        });
+
+        modelBuilder.Entity<CancelacionRetenida>(entity =>
+        {
+            entity.ToTable("sl_rp_cancelaciones_retenidas");
+            entity.HasNoKey();
+
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
             entity.Property(e => e.DescripcionJson)
                 .HasColumnName(ColumnaDescripcionJson)
                 .HasColumnType(TipoNvarcharMax);
@@ -766,9 +795,14 @@ public class ReportesDbContext : DbContext
                 .HasColumnName(ColumnaIdSucursal)
                 .HasColumnType(TipoSmallint);
 
-            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint (tabla sl_rp_digitalizacion)
+            // Configuración explícita del tipo de columna ID_PRODUCTO como int (tabla sl_rp_digitalizacion)
             entity.Property(e => e.IdProducto)
-                .HasColumnName("ID_GRUPO_PRODUCTO")
+                .HasColumnName(ColumnaIdProducto)
+                .HasColumnType(TipoInt);
+
+            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint (tabla sl_rp_digitalizacion)
+            entity.Property(e => e.IdGrupoProducto)
+                .HasColumnName(ColumnaIdGrupoProducto)
                 .HasColumnType(TipoSmallint);
 
             // Configuración explícita del tipo de columna ID_PLAN como int
@@ -790,6 +824,10 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoDatetime2);
 
             // Configuración de campos de vendedor
+            entity.Property(e => e.IdVendedor)
+                .HasColumnName("ID_VENDEDOR")
+                .HasColumnType(TipoSmallint);
+
             entity.Property(e => e.IdentificacionVendedor)
                 .HasColumnName("IDENTIFICACION_VENDEDOR")
                 .HasColumnType(TipoNvarcharMax);
@@ -806,6 +844,19 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.NumeroDocumento)
                 .HasColumnName("NUMERO_DOCUMENTO")
                 .HasColumnType("bigint");
+
+            // Configuración de campos adicionales según esquema Fabric
+            entity.Property(e => e.TieneCodigoBarras)
+                .HasColumnName("TIENE_CODIGO_BARRAS")
+                .HasColumnType(TipoInt);
+
+            entity.Property(e => e.DigitalizaArchivo)
+                .HasColumnName("DIGITALIZA_ARCHIVO")
+                .HasColumnType(TipoSmallint);
+
+            entity.Property(e => e.TipoEmpresa)
+                .HasColumnName("TIPO_EMPRESA")
+                .HasColumnType(TipoInt);
         });
 
         // Configurar la entidad DetalleRequerimiento (Reporte de Requerimientos)
@@ -848,15 +899,7 @@ public class ReportesDbContext : DbContext
                 .HasColumnName("ID_GESTOR_SOLICITUD")
                 .HasColumnType(TipoSmallint);
 
-            // Configuración del campo JSON dinámico (códigos para filtrado)
-            entity.Property(e => e.IdJson)
-                .HasColumnName(ColumnaIdJson)
-                .HasColumnType(TipoNvarcharMax);
-
-            // Configuración del campo JSON de descripciones (para visualización)
-            entity.Property(e => e.DescripcionJson)
-                .HasColumnName(ColumnaDescripcionJson)
-                .HasColumnType(TipoNvarcharMax);
+            // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; IdJson y DescripcionJson están [NotMapped]
 
             // Configuración explícita de campos datetime2
             entity.Property(e => e.FechaNotificacionRequerimiento)

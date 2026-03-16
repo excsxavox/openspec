@@ -7,7 +7,6 @@ using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
-using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -19,6 +18,16 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public class RequerimientosRepositorio : IRequerimientosRepositorio
 {
+    /// <summary>Valor del backend que indica no filtrar por estado (solo sponsor y fecha).</summary>
+    private const string ESTADO_TODOS = "TODOS";
+
+    /// <summary>Mapeo de valores del backend a valores en BD para la columna ESTADO.</summary>
+    private static readonly Dictionary<string, string> MapeoEstadosBackendABd = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        { "EN_PROCESO", "En proceso" },
+        { "REPORTADO", "Reportado" },
+        { "RESUELTO", "Resuelto" }
+    };
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly IMapper _mapper;
 
@@ -57,28 +66,15 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         };
         var queryBase = AplicarFiltrosRequerimientos(context, filtros);
 
-        // Materializar requerimientos primero
+        // Materializar requerimientos (sin deduplicar)
         var requerimientos = await queryBase
             .OrderByDescending(r => r.FechaNotificacionRequerimiento)
             .ToListAsync(cancellationToken);
 
-        // Deduplicar registros basándose en campos que identifican únicamente un requerimiento
-        var requerimientosDeduplicados = requerimientos
-            .DistinctBy(r => new
-            {
-                r.Solicitud,
-                r.IdTipoEvento,
-                r.FechaNotificacionRequerimiento,
-                r.IdSolicitante,
-                r.IdEstado,
-                r.Observacion
-            })
-            .ToList();
+        var totalRegistros = requerimientos.Count;
 
-        var totalRegistros = requerimientosDeduplicados.Count;
-
-        // Aplicar paginación después de deduplicar
-        var requerimientosPaginados = requerimientosDeduplicados
+        // Aplicar paginación
+        var requerimientosPaginados = requerimientos
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina)
             .ToList();
@@ -114,28 +110,14 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         };
         var queryBase = AplicarFiltrosRequerimientos(context, filtros);
 
-        // Materializar requerimientos primero
+        // Materializar requerimientos (sin deduplicar)
         var requerimientos = await queryBase
             .OrderByDescending(r => r.FechaNotificacionRequerimiento)
             .ToListAsync(cancellationToken);
 
-        // Deduplicar registros basándose en campos que identifican únicamente un requerimiento
-        // La tabla no tiene clave primaria, por lo que pueden existir duplicados
-        var requerimientosDeduplicados = requerimientos
-            .DistinctBy(r => new
-            {
-                r.Solicitud,
-                r.IdTipoEvento,
-                r.FechaNotificacionRequerimiento,
-                r.IdSolicitante,
-                r.IdEstado,
-                r.Observacion
-            })
-            .ToList();
-
         // Obtener datos adicionales mediante JOINs en memoria
         var resultadosConDatosAdicionales = await ObtenerDatosAdicionalesAsync(
-            context, requerimientosDeduplicados, cancellationToken);
+            context, requerimientos, cancellationToken);
 
         var datos = MapearAReporteRequerimientosItemDto(resultadosConDatosAdicionales);
 
@@ -341,7 +323,9 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     }
 
     /// <summary>
-    /// Filtra por estados (IDs); si la lista es null o vacía no aplica filtro.
+    /// Filtra por estados (columna ESTADO, string).
+    /// El backend envía: EN_PROCESO, REPORTADO, RESUELTO (mapeados a "En proceso", "Reportado", "Resuelto").
+    /// Si contiene TODOS o la lista es null/vacía, no aplica filtro de estado.
     /// </summary>
     private static IQueryable<DetalleRequerimiento> AplicarFiltroEstadosRequerimientos(
         IQueryable<DetalleRequerimiento> query,
@@ -349,12 +333,29 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     {
         if (estados == null || estados.Count == 0)
             return query;
-        
-        var idsValidos = ParsearIdsShort(estados);
-        if (idsValidos.Count == 0)
+
+        var estadosNormalizados = estados
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e.Trim().ToUpperInvariant())
+            .Distinct()
+            .ToList();
+
+        if (estadosNormalizados.Count == 0)
             return query;
-            
-        return query.Where(r => r.IdEstado != null && idsValidos.Contains(r.IdEstado.Value));
+
+        if (estadosNormalizados.Contains(ESTADO_TODOS))
+            return query;
+
+        var valoresBd = estadosNormalizados
+            .Where(k => MapeoEstadosBackendABd.ContainsKey(k))
+            .Select(k => MapeoEstadosBackendABd[k])
+            .Distinct()
+            .ToList();
+
+        if (valoresBd.Count == 0)
+            return query;
+
+        return query.Where(r => r.Estado != null && valoresBd.Contains(r.Estado));
     }
 
     /// <summary>
@@ -455,24 +456,14 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     }
 
     /// <summary>
-    /// Aplica filtros dinámicos de zonificación sobre ID_JSON (patrón LIKE por cada clave del diccionario).
+    /// La tabla sl_rp_requerimientos no tiene columna ID_JSON; los filtros dinámicos no se aplican.
+    /// Cuando la tabla incluya ID_JSON, descomentar la lógica de filtrado.
     /// </summary>
     private static IQueryable<DetalleRequerimiento> AplicarFiltrosDinamicosRequerimientos(
         IQueryable<DetalleRequerimiento> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return query;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                query = query.Where(r => r.IdJson != null && EF.Functions.Like(r.IdJson, pattern));
-            }
-        }
-
+        // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; filtros dinámicos ignorados
         return query;
     }
 
