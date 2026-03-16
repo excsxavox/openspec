@@ -47,17 +47,8 @@ public abstract class CancelacionBase
     [Column("FECHA_VENTA")]
     public DateTime? FechaVenta { get; set; }
 
-    [Column("FECHA_COBERTURA_DESDE")]
-    public DateTime? FechaCoberturaDesde { get; set; }
-
-    [Column("FECHA_COBERTURA_HASTA")]
-    public DateTime? FechaCoberturaHasta { get; set; }
-
     [Column("FECHA_REGISTRO")]
     public DateTime? FechaRegistro { get; set; }
-
-    [Column("AMOSTRAR")]
-    public string? Amostrar { get; set; }
 
     [Column("CUOTAS_COBRADAS")]
     public long? CuotasCobradas { get; set; }
