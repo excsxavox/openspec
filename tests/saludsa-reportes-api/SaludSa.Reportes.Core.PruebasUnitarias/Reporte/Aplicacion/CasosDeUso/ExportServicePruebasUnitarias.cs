@@ -645,5 +645,60 @@ public class ExportServicePruebasUnitarias
         // Los valores deben ser los IDs originales ya que falló la resolución
         Assert.Contains("144", regionFiltro.Valor);
         Assert.Contains("193", zonaFiltro.Valor);
+
     }
+
+    /// <summary>
+    /// Verifica que cuando se envía un filtro de transacción, se use el catálogo correcto (ESTADO_TRANSACCION_SINIESTRO)
+    /// para resolver los nombres.
+    /// </summary>
+    [Fact]
+    public async Task ExportAsync_ConFiltroTransaccion_DeberiaUsarCatalogoCorrecto()
+    {
+        // Arrange
+        var mockProvider = new Mock<IReporteDataProvider<ReporteVentasExportarRequest, ReporteVentasItemDto>>();
+        mockProvider.Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteVentasExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ReporteVentasItemDto>());
+
+        var mockBuilder = new Mock<IReporteBuilder>();
+        mockBuilder.Setup(b => b.Build()).Returns([1, 2, 3]);
+
+        var mockResolver = new Mock<IResolverNombresCatalogoServicio>();
+        mockResolver.Setup(r => r.ResolverNombresDesdeCatalogoAsync(
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("Resolvido");
+
+        var services = new ServiceCollection();
+        services.AddSingleton(mockProvider.Object);
+        services.AddSingleton(Mock.Of<IObtenerDatosSponsorParaReporteServicio>());
+        services.AddSingleton(mockBuilder.Object);
+        services.AddSingleton(Mock.Of<IExportStrategy>());
+        services.AddSingleton(sp => new ExportStrategyFactory(sp));
+        services.AddSingleton(mockResolver.Object);
+        var serviceProvider = services.BuildServiceProvider();
+
+        var mockConfiguration = new Mock<IConfiguration>();
+        var filtrosJson = """
+            {
+                "transaccion": "3,12",
+                "fechaHasta": "31/12/2024"
+            }
+            """;
+        using var doc = JsonDocument.Parse(filtrosJson);
+        var request = new ExportarReporteRequest(ExportType.Excel, "Reporte", "test.xlsx", doc.RootElement.Clone());
+
+        var servicio = new ExportService(serviceProvider, mockConfiguration.Object, null);
+
+        // Act
+        await servicio.ExportAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(TipoReporte.Ventas, request);
+
+        // Assert
+        mockResolver.Verify(r => r.ResolverNombresDesdeCatalogoAsync(
+            "ESTADO_TRANSACCION_SINIESTRO",
+            "3,12",
+            null,
+            It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
 }

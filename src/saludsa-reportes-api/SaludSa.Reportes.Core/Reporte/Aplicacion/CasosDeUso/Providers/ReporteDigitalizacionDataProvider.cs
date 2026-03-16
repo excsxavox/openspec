@@ -39,7 +39,10 @@ public class ReporteDigitalizacionDataProvider : IReporteDataProvider<ReporteDig
             Planes: request.Planes,
             Sponsors: request.Sponsors,
             Estado: request.Estado,
-            IdentificacionTitular: request.IdentificacionTitular
+            IdentificacionTitular: request.IdentificacionTitular,
+            Documentos: request.Documentos,
+            GruposProducto: request.GruposProducto,
+            SeleccionadoTodos: request.SeleccionadoTodos
         )
         {
             FiltrosDinamicos = request.FiltrosDinamicos

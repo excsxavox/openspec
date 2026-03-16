@@ -1532,7 +1532,119 @@ public record ReporteSiniestrosExportarRequest(
 #region Reporte de Digitalización - DTOs
 
 /// <summary>
+/// Filtros de zonificación para el reporte de digitalización.
+/// Estructura explícita que mapea a las claves del campo ID_JSON en la tabla sl_rp_digitalizacion.
+/// Evita JsonExtensionData para que propiedades desconocidas no se deserialicen silenciosamente.
+/// </summary>
+public record ReporteDigitalizacionFiltrosZonificacion(
+    List<string>? Region = null,
+    List<string>? Zona = null,
+    List<string>? Sucursal = null,
+    List<string>? Agencia = null,
+    List<string>? Asesor = null,
+    List<string>? Documentos = null,
+    List<string>? GProducto = null
+)
+{
+    /// <summary>
+    /// Convierte los filtros de zonificación al formato Dictionary requerido por FiltrosDinamicosHelper.
+    /// </summary>
+    /// <returns>Diccionario con claves reconocidas por ID_JSON, o null si no hay filtros.</returns>
+    public Dictionary<string, JsonElement>? ToFiltrosDinamicos()
+    {
+        var dict = new Dictionary<string, JsonElement>();
+        if (Region?.Count > 0) dict["region"] = JsonSerializer.SerializeToElement(Region);
+        if (Zona?.Count > 0) dict["zona"] = JsonSerializer.SerializeToElement(Zona);
+        if (Sucursal?.Count > 0) dict["sucursal"] = JsonSerializer.SerializeToElement(Sucursal);
+        if (Agencia?.Count > 0) dict["agencia"] = JsonSerializer.SerializeToElement(Agencia);
+        if (Asesor?.Count > 0) dict["asesor"] = JsonSerializer.SerializeToElement(Asesor);
+        if (Documentos?.Count > 0) dict["documentos"] = JsonSerializer.SerializeToElement(Documentos);
+        if (GProducto?.Count > 0) dict["gProducto"] = JsonSerializer.SerializeToElement(GProducto);
+        return dict.Count > 0 ? dict : null;
+    }
+
+    /// <summary>
+    /// Crea FiltrosZonificacion desde un diccionario de filtros dinámicos (formato interno del mapeo).
+    /// </summary>
+    /// <param name="filtrosDinamicos">Diccionario con claves region, zona, sucursal, agencia, asesor, documentos, gProducto.</param>
+    /// <returns>Instancia de filtros de zonificación o null si el diccionario está vacío.</returns>
+    public static ReporteDigitalizacionFiltrosZonificacion? FromFiltrosDinamicos(Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return null;
+
+        var region = ExtraerLista(filtrosDinamicos, "region");
+        var zona = ExtraerLista(filtrosDinamicos, "zona");
+        var sucursal = ExtraerLista(filtrosDinamicos, "sucursal");
+        var agencia = ExtraerLista(filtrosDinamicos, "agencia");
+        var asesor = ExtraerLista(filtrosDinamicos, "asesor");
+        var documentos = ExtraerLista(filtrosDinamicos, "documentos");
+        var gProducto = ExtraerLista(filtrosDinamicos, "gProducto");
+
+        if (region == null && zona == null && sucursal == null && agencia == null && asesor == null && documentos == null && gProducto == null)
+            return null;
+
+        return new ReporteDigitalizacionFiltrosZonificacion(
+            Region: region,
+            Zona: zona,
+            Sucursal: sucursal,
+            Agencia: agencia,
+            Asesor: asesor,
+            Documentos: documentos,
+            GProducto: gProducto
+        );
+    }
+
+    private static string? ConvertirElementoAString(JsonElement e)
+    {
+        if (e.ValueKind == JsonValueKind.String)
+            return e.GetString();
+        if (e.ValueKind == JsonValueKind.Number)
+            return e.GetInt32().ToString();
+        return null;
+    }
+
+    private static List<string>? ExtraerLista(Dictionary<string, JsonElement> dict, string key)
+    {
+        if (!dict.TryGetValue(key, out var element) || element.ValueKind == JsonValueKind.Null)
+            return null;
+
+        List<string>? lista = element.ValueKind switch
+        {
+            JsonValueKind.String => string.IsNullOrWhiteSpace(element.GetString()) ? null : new List<string> { element.GetString()! },
+            JsonValueKind.Number => new List<string> { element.GetInt32().ToString() },
+            JsonValueKind.Array => element.EnumerateArray()
+                .Select(ConvertirElementoAString)
+                .OfType<string>()
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .ToList(),
+            _ => null
+        };
+
+        return lista?.Count > 0 ? lista : null;
+    }
+}
+
+/// <summary>
+/// Valores permitidos para el filtro de estado de documentos (columna DOCUMENTO_DIGITALIZADO).
+/// </summary>
+public static class EstadoDocumentosFiltro
+{
+    /// <summary>Incluye digitalizados y pendientes (sin filtrar por DOCUMENTO_DIGITALIZADO).</summary>
+    public const string Todos = "todos";
+
+    /// <summary>DOCUMENTO_DIGITALIZADO no es null ni vacío.</summary>
+    public const string Digitalizados = "digitalizados";
+
+    /// <summary>DOCUMENTO_DIGITALIZADO es null o vacío.</summary>
+    public const string Pendientes = "pendientes";
+}
+
+/// <summary>
 /// Filtros comunes para consulta y exportación del Reporte de Digitalización.
+/// Zonificación (region, zona, agencia) vía FiltrosDinamicos (patrón B).
+/// Asesor se filtra por ID_VENDEDOR, no por ID_JSON.
+/// seleccionadoTodos: cuando contiene "región"/"zona"/"agencia"/"grupoProducto"/"asesor" indica "todos seleccionados" y no se aplica ese filtro.
 /// </summary>
 public record ReporteDigitalizacionFiltrosRequest(
     string FechaHasta,
@@ -1541,13 +1653,16 @@ public record ReporteDigitalizacionFiltrosRequest(
     List<string>? Planes = null,
     List<string>? Sponsors = null,
     string? Estado = null,
-    string? IdentificacionTitular = null
+    string? IdentificacionTitular = null,
+    string? Documentos = null,
+    List<string>? GruposProducto = null,
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
 /// Request para consultar Reporte de Digitalización (solo filtros, sin paginación).
-/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
-/// Los filtros de zonificación (region, zona, agencia, asesor) deben enviarse dentro de filtrosDinamicos.
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25).
+/// Documentos: "todos" (sin filtro), "digitalizados" (DOCUMENTO_DIGITALIZADO != null/''), "pendientes" (DOCUMENTO_DIGITALIZADO == null/'').
 /// </summary>
 public record ReporteDigitalizacionConsultaRequest(
     string FechaHasta,
@@ -1556,12 +1671,14 @@ public record ReporteDigitalizacionConsultaRequest(
     List<string>? Planes = null,
     List<string>? Sponsors = null,
     string? Estado = null,
-    string? IdentificacionTitular = null
-) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular);
+    string? IdentificacionTitular = null,
+    string? Documentos = null,
+    List<string>? GruposProducto = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular, Documentos, GruposProducto, SeleccionadoTodos);
 
 /// <summary>
 /// Request para exportar Reporte de Digitalización.
-/// Los filtros de zonificación (region, zona, agencia, asesor) deben enviarse dentro de filtrosDinamicos.
 /// </summary>
 public record ReporteDigitalizacionExportarRequest(
     string FechaHasta,
@@ -1570,8 +1687,11 @@ public record ReporteDigitalizacionExportarRequest(
     List<string>? Planes = null,
     List<string>? Sponsors = null,
     string? Estado = null,
-    string? IdentificacionTitular = null
-) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular);
+    string? IdentificacionTitular = null,
+    string? Documentos = null,
+    List<string>? GruposProducto = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular, Documentos, GruposProducto, SeleccionadoTodos);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Digitalización
@@ -1632,9 +1752,12 @@ public interface IRequestDigitalizacionNuevo
     List<string>? Perfiles { get; }
     List<string>? NombreUsuario { get; }
     List<string>? SeleccionadoTodos { get; }
+    List<string>? Region { get; }
     List<string>? Zona { get; }
     List<string>? Sucursal { get; }
     List<string>? Agencia { get; }
+    List<string>? Asesor { get; }
+    List<string>? GruposProducto { get; }
     string? TipoReporte { get; }
 }
 
@@ -1652,9 +1775,12 @@ public record ReporteDigitalizacionConsultaNuevoRequest : IRequestDigitalizacion
     public List<string>? Perfiles { get; init; }
     public List<string>? NombreUsuario { get; init; }
     public List<string>? SeleccionadoTodos { get; init; }
+    public List<string>? Region { get; init; }
     public List<string>? Zona { get; init; }
     public List<string>? Sucursal { get; init; }
     public List<string>? Agencia { get; init; }
+    public List<string>? Asesor { get; init; }
+    public List<string>? GruposProducto { get; init; }
     public string? TipoReporte { get; init; }
 }
 
@@ -1672,9 +1798,12 @@ public record ReporteDigitalizacionExportarNuevoRequest : IRequestDigitalizacion
     public List<string>? Perfiles { get; init; }
     public List<string>? NombreUsuario { get; init; }
     public List<string>? SeleccionadoTodos { get; init; }
+    public List<string>? Region { get; init; }
     public List<string>? Zona { get; init; }
     public List<string>? Sucursal { get; init; }
     public List<string>? Agencia { get; init; }
+    public List<string>? Asesor { get; init; }
+    public List<string>? GruposProducto { get; init; }
     public string? TipoReporte { get; init; }
 }
 
