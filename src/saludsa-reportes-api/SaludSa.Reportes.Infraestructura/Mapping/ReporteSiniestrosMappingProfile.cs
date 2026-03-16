@@ -16,40 +16,40 @@ public class ReporteSiniestrosMappingProfile : Profile
     {
         CreateMap<DetalleSiniestro, ReporteSiniestrosItemDto>()
             .ConstructUsing(src => new ReporteSiniestrosItemDto(
-                NumeroSiniestro: src.NumeroSiniestro,
-                Sponsor: src.Sponsor,
-                Poliza: null, // Se mapea con ForMember
-                GrupoProducto: src.GrupoProducto,
-                Producto: src.Producto,
-                Plan: PlanHelper.NormalizarPlanProducto(src.Plan, src.Producto),
-                ProvinciaSiniestro: src.ProvinciaSiniestro,
-                CiudadSiniestro: src.CiudadSiniestro,
-                NumeroCertificado: src.NumeroCertificado,
-                IdentificacionTitular: src.IdentificacionTitular,
-                NombreTitular: src.NombreTitular,
-                FechaNotificacionSiniestro: Formato.DateTimeToString(src.FechaNotificacionSiniestro),
-                FechaSiniestro: Formato.DateTimeToString(src.FechaSiniestro),
-                TipoCobertura: src.TipoCobertura,
-                Cobertura: src.Cobertura,
-                Diagnostico: src.Diagnostico,
-                NumeroLiquidacion: src.NumeroLiquidacion,
-                FechaEntregaDocumentos: Formato.DateTimeToString(src.FechaEntregaDocumentos),
-                ValorSiniestro: src.ValorSiniestro,
-                ValorDeducible: default, // Se mapea con ForMember
-                ValorAPagar: src.ValorAPagar,
-                ValorPagado: src.ValorPagado,
-                ValorPendientePago: default, // Se mapea con ForMember
-                EstadoSiniestro: src.EstadoSiniestro,
-                FechaUltimoPago: Formato.DateTimeToString(src.FechaUltimoPago),
-                NumDiasAseguradora: null, // Se mapea con ForMember
-                IdentificacionContratante: src.IdentificacionContratante,
-                NombreContratante: src.NombreContratante,
-                IdEstadoSiniestro: src.IdEstadoSiniestro,
-                FechaIngresoReclamo: Formato.DateTimeToString(src.FechaIngresoReclamo),
-                NombreAseguradora: src.NombreAseguradora
+                src.NumeroSiniestro,
+                src.Sponsor,
+                null, // Poliza se mapea con ForMember
+                src.GrupoProducto,
+                src.Producto,
+                PlanHelper.NormalizarPlanProducto(src.Plan, src.Producto),
+                src.ProvinciaSiniestro,
+                src.CiudadSiniestro,
+                src.NumeroCertificado,
+                src.IdentificacionTitular,
+                src.NombreTitular,
+                Formato.DateTimeToString(src.FechaNotificacionSiniestro),
+                Formato.DateTimeToString(src.FechaSiniestro),
+                src.TipoCobertura,
+                src.Cobertura,
+                src.Diagnostico,
+                src.NumeroLiquidacion,
+                Formato.DateTimeToString(src.FechaEntregaDocumentos),
+                src.ValorSiniestro,
+                default, // ValorDeducible se mapea con ForMember
+                src.ValorAPagar,
+                src.ValorPagado,
+                default, // ValorPendientePago se mapea con ForMember
+                src.EstadoSiniestro,
+                Formato.DateTimeToString(src.FechaUltimoPago),
+                null, // NumDiasAseguradora se mapea con ForMember
+                src.IdentificacionContratante,
+                src.NombreContratante,
+                src.IdEstadoSiniestro,
+                Formato.DateTimeToString(src.FechaIngresoReclamo),
+                src.NombreAseguradora
             ))
             .ForMember(dest => dest.Poliza, opt => opt.ConvertUsing(new PolizaConverter(), src => src.Poliza))
-            .ForMember(dest => dest.NumDiasAseguradora, opt => opt.MapFrom(src => src.NumeroDiasAseguradora))
+            .ForMember(dest => dest.NumDiasAseguradora, opt => opt.ConvertUsing(new NumeroDiasAseguradoraConverter(), src => src.NumeroDiasAseguradora))
             .ForMember(dest => dest.ValorDeducible, opt => opt.MapFrom(src => src.Deducible))
             .ForMember(dest => dest.ValorPendientePago, opt => opt.MapFrom(src => src.ValorPendienteDePago));
     }
@@ -62,6 +62,22 @@ public class ReporteSiniestrosMappingProfile : Profile
         public string? Convert(int? sourceMember, ResolutionContext context)
         {
             return sourceMember.HasValue ? sourceMember.Value.ToString() : null;
+        }
+    }
+    /// <summary>
+    /// Converter para convertir NumeroDiasAseguradora de string a int?
+    /// </summary>
+    private sealed class NumeroDiasAseguradoraConverter : IValueConverter<string?, int?>
+    {
+        public int? Convert(string? sourceMember, ResolutionContext context)
+        {
+            if (string.IsNullOrWhiteSpace(sourceMember))
+                return null;
+
+            if (int.TryParse(sourceMember, out var dias))
+                return dias;
+
+            return null;
         }
     }
 }

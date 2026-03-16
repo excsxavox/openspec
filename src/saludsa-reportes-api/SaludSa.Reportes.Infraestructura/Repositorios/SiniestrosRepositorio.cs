@@ -384,9 +384,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         return query;
     }
 
-    /// <summary>
-    /// Aplica un filtro genérico sobre la columna ID_ESTADO_SINIESTRO que puede contener valores separados por comas.
-    /// </summary>
     private static IQueryable<DetalleSiniestro> AplicarFiltroGenericoPorComas(
         IQueryable<DetalleSiniestro> query,
         List<string>? valores,
@@ -409,9 +406,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
         // Construir la condición OR para los IDs proporcionados
         // Se asume que ID_ESTADO_SINIESTRO en la BD puede ser ej. "3,2"
-        // La lógica ideal en SQL es: (',' + ID_ESTADO_SINIESTRO + ',') LIKE '%,ID,%'
-        // En EF Core con Fabric, usamos Includes si es posible o Like.
-        
         var predicado = PredicateBuilder.False<DetalleSiniestro>();
         foreach (var id in idsValidos)
         {

@@ -90,7 +90,7 @@ public class DetalleSiniestro
     public DateTime? FechaUltimoPago { get; set; }
 
     [Column("NUMERO_DIAS_ASEGURADORA")]
-    public int? NumeroDiasAseguradora { get; set; }
+    public string? NumeroDiasAseguradora { get; set; }
 
     [Column("NOMBRE_ASEGURADORA")]
     public string? NombreAseguradora { get; set; }

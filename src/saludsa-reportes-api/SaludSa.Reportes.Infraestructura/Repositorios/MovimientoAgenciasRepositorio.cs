@@ -54,7 +54,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var query = AplicarFiltrosMovimientoAgencias(context, request.FechaDesde, request.FechaHasta,
-                request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos);
+                request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos, request.SeleccionadoTodos);
    
             // Optimización: Usar helper centralizado para COUNT optimizado
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -98,7 +98,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var query = AplicarFiltrosMovimientoAgencias(context, request.FechaDesde, request.FechaHasta,
-                request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos);
+                request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos, request.SeleccionadoTodos);
 
             var resultados = await query
                 .OrderByDescending(ma => ma.FechaEntrada)
@@ -136,7 +136,8 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         List<string>? sponsors,
         List<string>? perfiles,
         List<string>? nombreUsuario,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
+        Dictionary<string, JsonElement>? filtrosDinamicos,
+        List<string>? seleccionadoTodosRequest)
     {
         DateTime? fechaDesde = null;
         if (!string.IsNullOrWhiteSpace(fechaDesdeStr))
@@ -153,11 +154,24 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
         var query = context.MovimientosAgencias.AsNoTracking().AsQueryable();
         query = AplicarFiltroFechaMovimientoAgencias(query, fechaDesde, fechaHasta);
-        query = AplicarFiltroSponsorsMovimientoAgencias(query, sponsors);
 
-        query = AplicarFiltroPerfilesMovimientoAgencias(query, perfiles);
-        query = AplicarFiltroNombreUsuarioMovimientoAgencias(query, nombreUsuario);
-        query = AplicarFiltrosDinamicosMovimientoAgencias(query, filtrosDinamicos);
+        var seleccionadoTodos = seleccionadoTodosRequest ?? new List<string>();
+
+        if (!seleccionadoTodos.Contains("sponsor", StringComparer.OrdinalIgnoreCase))
+            query = AplicarFiltroSponsorsMovimientoAgencias(query, sponsors);
+
+        if (!seleccionadoTodos.Contains("perfiles", StringComparer.OrdinalIgnoreCase))
+            query = AplicarFiltroPerfilesMovimientoAgencias(query, perfiles);
+
+        if (!seleccionadoTodos.Contains("usuarios", StringComparer.OrdinalIgnoreCase))
+            query = AplicarFiltroNombreUsuarioMovimientoAgencias(query, nombreUsuario);
+
+        // Los filtros dinámicos también deben respetar SeleccionadoTodos
+        var filtrosDinamicosFiltrados = filtrosDinamicos?
+            .Where(f => !seleccionadoTodos.Contains(f.Key, StringComparer.OrdinalIgnoreCase))
+            .ToDictionary(f => f.Key, f => f.Value);
+
+        query = AplicarFiltrosDinamicosMovimientoAgencias(query, filtrosDinamicosFiltrados);
 
         return query;
     }

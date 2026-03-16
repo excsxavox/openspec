@@ -630,7 +630,9 @@ public record ReporteCuotasCobradasFiltrosRequest(
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
-    List<string>? Zonificaciones = null
+    List<string>? Zonificaciones = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -643,8 +645,9 @@ public record ReporteCuotasCobradasConsultaRequest(
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
-    List<string>? Zonificaciones = null
-) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones);
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones, SeleccionadoTodos);
 
 /// <summary>
 /// Item de resultado del reporte de Cuotas Cobradas.
@@ -738,8 +741,9 @@ public record ReporteCuotasCobradasExportarRequest(
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
-    List<string>? Zonificaciones = null
-) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones);
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones, SeleccionadoTodos);
 
 /// <summary>
 /// Metadatos del reporte para el encabezado del archivo Excel
@@ -1346,7 +1350,9 @@ public record ReporteMovimientoAgenciasFiltrosRequest(
     List<string>? Sponsors = null,
     string? FechaDesde = null,
     List<string>? Perfiles = null,
-    List<string>? NombreUsuario = null
+    List<string>? NombreUsuario = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -1358,8 +1364,9 @@ public record ReporteMovimientoAgenciasConsultaRequest(
     List<string>? Sponsors = null,
     string? FechaDesde = null,
     List<string>? Perfiles = null,
-    List<string>? NombreUsuario = null
-) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario);
+    List<string>? NombreUsuario = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario, SeleccionadoTodos);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Movimiento de Agencias
@@ -1398,8 +1405,9 @@ public record ReporteMovimientoAgenciasExportarRequest(
     List<string>? Sponsors = null,
     string? FechaDesde = null,
     List<string>? Perfiles = null,
-    List<string>? NombreUsuario = null
-) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario);
+    List<string>? NombreUsuario = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario, SeleccionadoTodos);
 
 #endregion
 
