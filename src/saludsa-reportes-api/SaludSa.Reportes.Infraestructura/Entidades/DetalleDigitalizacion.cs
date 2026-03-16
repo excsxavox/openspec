@@ -8,19 +8,29 @@ namespace Reportes.Infraestructura.Entidades;
 [Table("sl_rp_digitalizacion")]
 public class DetalleDigitalizacion
 {
-    //Ajustar las columnas según la estructura real de tu tabla sl_rp_digitalizacion
-    
     [Column("ID_CLIENTE_PLAN_PRODUCTO")]
     public int? IdClientePlanProducto { get; set; }
 
     [Column("NUMERO_CERTIFICADO")]
     public string? NumeroCertificado { get; set; }
 
+    /// <summary>
+    /// Identificador del titular en el sistema.
+    /// </summary>
+    [Column("ID_TITULAR")]
+    public int? IdTitular { get; set; }
+
     [Column("IDENTIFICACION_TITULAR")]
     public string? IdentificacionTitular { get; set; }
 
     [Column("NOMBRE_TITULAR")]
     public string? NombreTitular { get; set; }
+
+    /// <summary>
+    /// Identificador de la persona en el sistema.
+    /// </summary>
+    [Column("ID_PERSONA")]
+    public int? IdPersona { get; set; }
 
     /// <summary>
     /// Fecha en que se digitalizó el documento. Columna en Fabric: FECHA_FIGITALIZACION.
@@ -36,6 +46,12 @@ public class DetalleDigitalizacion
 
     [Column("ESTADO")]
     public string? Estado { get; set; }
+
+    /// <summary>
+    /// Detalle adicional del estado del registro.
+    /// </summary>
+    [Column("ESTADO_DETALLE")]
+    public string? EstadoDetalle { get; set; }
 
     [Column("SPONSOR")]
     public string? Sponsor { get; set; }
@@ -91,6 +107,12 @@ public class DetalleDigitalizacion
     [NotMapped]
     public Dictionary<string, object>? JsonDictionary { get; set; }
 
+    /// <summary>
+    /// Identificador del vendedor en el sistema. Columna en Fabric: smallint.
+    /// </summary>
+    [Column("ID_VENDEDOR")]
+    public short? IdVendedor { get; set; }
+
     [Column("IDENTIFICACION_VENDEDOR")]
     public string? IdentificacionVendedor { get; set; }
 
@@ -100,6 +122,24 @@ public class DetalleDigitalizacion
     [Column("DOCUMENTO_DIGITALIZADO")]
     public string? DocumentoDigitalizado { get; set; }
 
+    /// <summary>
+    /// Indica si el documento tiene código de barras. Columna en Fabric: int.
+    /// </summary>
+    [Column("TIENE_CODIGO_BARRAS")]
+    public int? TieneCodigoBarras { get; set; }
+
+    /// <summary>
+    /// Indica o contiene la referencia al archivo digitalizado. Columna en Fabric: smallint.
+    /// </summary>
+    [Column("DIGITALIZA_ARCHIVO")]
+    public short? DigitalizaArchivo { get; set; }
+
     [Column("NUMERO_DOCUMENTO")]
     public long? NumeroDocumento { get; set; }
+
+    /// <summary>
+    /// Tipo de empresa asociada al registro. Columna en Fabric: int.
+    /// </summary>
+    [Column("TIPO_EMPRESA")]
+    public int? TipoEmpresa { get; set; }
 }
