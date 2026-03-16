@@ -73,6 +73,28 @@ public class RegistrarPropiedadCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
+    public async Task EjecutarAsync_ConRespuestaIncluyendoContractStatusId_DeberiaRetornarExitoYDataConContractStatusId()
+    {
+        var mockAffinity = new Mock<IServicioAffinityCliente>();
+        var mockLogger = new Mock<ILoggerPort>();
+        var mockMapper = new Mock<IMapper>();
+        var request = RequestMinimo();
+        mockMapper.Setup(m => m.Map<AffinityPropiedadRequest>(request)).Returns(new AffinityPropiedadRequest());
+        const string jsonRespuesta = "{\"contract_id\":2245850,\"certificate_number\":\"12436\",\"contract_status_id\":1}";
+        mockAffinity.Setup(a => a.EnviarPostAsync("/sales/property", It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((true, jsonRespuesta, (string?)null));
+
+        var casoDeUso = new RegistrarPropiedadCasoDeUso(mockAffinity.Object, mockLogger.Object, mockMapper.Object);
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.True(resultado.Exitoso);
+        Assert.NotNull(resultado.Data);
+        Assert.Equal(2245850L, resultado.Data.ContractId);
+        Assert.Equal("12436", resultado.Data.NumeroCertificado);
+        Assert.Equal(1, resultado.Data.ContractStatusId);
+    }
+
+    [Fact]
     public async Task EjecutarAsync_ConAffinityNoExitoso_DeberiaRetornarError()
     {
         var mockAffinity = new Mock<IServicioAffinityCliente>();
