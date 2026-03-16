@@ -53,7 +53,9 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = AplicarFiltrosMovimientoAgencias(context, request.FechaDesde, request.FechaHasta,
+            var (fechaDesde, fechaHasta) = ObtenerFechas(request.FechaDesde, request.FechaHasta);
+
+            var query = AplicarFiltrosMovimientoAgencias(context, fechaDesde, fechaHasta,
                 request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos, request.SeleccionadoTodos);
    
             // Optimización: Usar helper centralizado para COUNT optimizado
@@ -66,7 +68,10 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
-            var datos = _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados);
+            var datos = _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados, opt => {
+                opt.Items["FechaDesde"] = fechaDesde;
+                opt.Items["FechaHasta"] = fechaHasta;
+            });
 
             return (datos, totalRegistros);
         }
@@ -83,12 +88,6 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         }
     }
 
-    /// <summary>
-    /// Consulta todos los movimientos que coinciden con los filtros, sin paginación, para exportación.
-    /// </summary>
-    /// <param name="request">Criterios de la consulta (fechas, sponsors, perfiles, usuario, zonificación)</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de ítems para exportar</returns>
     public async Task<List<ReporteMovimientoAgenciasItemDto>> ConsultarMovimientoAgenciasParaExportarAsync(
         ReporteMovimientoAgenciasExportarRequest request,
         CancellationToken cancellationToken = default)
@@ -97,7 +96,9 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = AplicarFiltrosMovimientoAgencias(context, request.FechaDesde, request.FechaHasta,
+            var (fechaDesde, fechaHasta) = ObtenerFechas(request.FechaDesde, request.FechaHasta);
+
+            var query = AplicarFiltrosMovimientoAgencias(context, fechaDesde, fechaHasta,
                 request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos, request.SeleccionadoTodos);
 
             var resultados = await query
@@ -105,7 +106,10 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
                 .ThenBy(ma => ma.NombreVendedor)
                 .ToListAsync(cancellationToken);
 
-            var datos = _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados);
+            var datos = _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados, opt => {
+                opt.Items["FechaDesde"] = fechaDesde;
+                opt.Items["FechaHasta"] = fechaHasta;
+            });
 
             return datos;
         }
@@ -122,36 +126,32 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         }
     }
 
-    /// <summary>
-    /// Centraliza la lógica de filtrado para el reporte de movimientos de agencias.
-    /// Esto evita la duplicación de código entre la consulta paginada y la de exportación.
-    /// 
-    /// REGLA: Si algún campo de filtro llega en null, ese filtro NO se aplica.
-    /// El filtro de fechas usa solape (overlap) con FECHA_DESDE y FECHA_HASTA de la tabla.
-    /// </summary>
-    private static IQueryable<MovimientoAgencia> AplicarFiltrosMovimientoAgencias(
-        ReportesDbContext context,
-        string? fechaDesdeStr,
-        string fechaHastaStr,
-        List<string>? sponsors,
-        List<string>? perfiles,
-        List<string>? nombreUsuario,
-        Dictionary<string, JsonElement>? filtrosDinamicos,
-        List<string>? seleccionadoTodosRequest)
+    private static (DateTime? FechaDesde, DateTime FechaHasta) ObtenerFechas(string? fechaDesdeStr, string fechaHastaStr)
     {
         DateTime? fechaDesde = null;
         if (!string.IsNullOrWhiteSpace(fechaDesdeStr))
         {
             fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
-
-            
             fechaDesde = fechaDesde.Value.Date;
         }
 
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
+        return (fechaDesde, fechaHasta);
+    }
+
+    private static IQueryable<MovimientoAgencia> AplicarFiltrosMovimientoAgencias(
+        ReportesDbContext context,
+        DateTime? fechaDesde,
+        DateTime fechaHasta,
+        List<string>? sponsors,
+        List<string>? perfiles,
+        List<string>? nombreUsuario,
+        Dictionary<string, JsonElement>? filtrosDinamicos,
+        List<string>? seleccionadoTodosRequest)
+    {
         var query = context.MovimientosAgencias.AsNoTracking().AsQueryable();
         query = AplicarFiltroFechaMovimientoAgencias(query, fechaDesde, fechaHasta);
 
@@ -176,22 +176,19 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         return query;
     }
 
-    /// <summary>
-    /// Aplica filtro de fechas usando solape (overlap).
-    /// Un registro se incluye si su rango [FECHA_DESDE, FECHA_HASTA] se solapa con el rango del usuario [fechaDesde, fechaHasta].
-    /// Solape: FECHA_DESDE <= fechaHasta AND FECHA_HASTA >= fechaDesde
-    /// Si fechaDesde es null, solo se filtra por fechaHasta: FECHA_DESDE <= fechaHasta
-    /// </summary>
     private static IQueryable<MovimientoAgencia> AplicarFiltroFechaMovimientoAgencias(
         IQueryable<MovimientoAgencia> query,
         DateTime? fechaDesde,
         DateTime fechaHasta)
     {
+        // SQL: m.FECHA_ENTRADA <= f.prm_fecha_fin AND (m.FECHA_SALIDA >= f.prm_fecha_ini OR m.FECHA_SALIDA='1900-01-01')
+        var fechaNull = new DateTime(1900, 1, 1);
+
         if (fechaDesde.HasValue)
         {
             return query.Where(ma => ma.FechaEntrada != null &&
                 ma.FechaEntrada <= fechaHasta &&
-                (ma.FechaSalida == null || ma.FechaSalida >= fechaDesde.Value));
+                (ma.FechaSalida >= fechaDesde.Value || ma.FechaSalida == fechaNull || ma.FechaSalida == null));
         }
         else
         {

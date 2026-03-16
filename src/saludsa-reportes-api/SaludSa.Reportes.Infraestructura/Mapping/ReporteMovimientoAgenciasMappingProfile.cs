@@ -16,7 +16,7 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
         CreateMap<MovimientoAgencia, ReporteMovimientoAgenciasItemDto>()
             // Ignorar campos que se procesarán en AfterMap
             .ForMember(dest => dest.CamposDinamicos, opt => opt.Ignore())
-            .AfterMap((src, dest) =>
+            .AfterMap((src, dest, context) =>
             {
                 // Mapear campos básicos
                 dest.Perfil = src.Perfil;
@@ -24,15 +24,46 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
                 dest.NombreVendedor = src.NombreVendedor;
                 dest.Sucursal = src.NombreAgencia;
 
-                // Formatear DIAS_EN_SUCURSAL y FECHAS_EN_SUCURSAL
+                // Obtener parámetros de la consulta (Pasados desde el Repositorio via opt.Items)
+                var prmFechaIni = context.Items.ContainsKey("FechaDesde") ? (DateTime?)context.Items["FechaDesde"] : null;
+                var prmFechaFin = context.Items.ContainsKey("FechaHasta") ? (DateTime)context.Items["FechaHasta"] : DateTime.Now;
+
+                // Implementar lógica de SQL: fecha_entrada_efectiva y fecha_salida_efectiva
                 if (src.FechaEntrada.HasValue)
                 {
-                    var fechaFin = src.FechaSalida ?? DateTime.Now;
-                    var dias = (int)(fechaFin - src.FechaEntrada.Value).TotalDays;
-                    dest.DiasEnSucursal = dias.ToString();
+                    // fecha_entrada_efectiva: CASE WHEN FECHA_ENTRADA < prm_fecha_ini THEN prm_fecha_ini ELSE FECHA_ENTRADA END
+                    var fechaEntradaEfectiva = (prmFechaIni.HasValue && src.FechaEntrada.Value < prmFechaIni.Value) 
+                        ? prmFechaIni.Value 
+                        : src.FechaEntrada.Value;
 
-                    var fechaSalidaStr = src.FechaSalida.HasValue ? src.FechaSalida.Value.ToString("dd/MM/yyyy") : "ACTUALIDAD";
-                    dest.FechasEnSucursal = $"Del: {src.FechaEntrada.Value:dd/MM/yyyy} al: {fechaSalidaStr}";
+                    // fecha_salida_efectiva logic
+                    DateTime fechaSalidaEfectiva;
+                    var fechaNull = new DateTime(1900, 1, 1);
+
+                    // CASE WHEN (FECHA_SALIDA IS NULL OR FECHA_SALIDA <= '1900-01-01')
+                    if (!src.FechaSalida.HasValue || src.FechaSalida.Value <= fechaNull)
+                    {
+                        var hoy = DateTime.Now.Date;
+                        // THEN CASE WHEN CURRENT_DATE < prm_fecha_fin THEN CURRENT_DATE ELSE prm_fecha_fin END
+                        fechaSalidaEfectiva = (hoy < prmFechaFin.Date) ? hoy : prmFechaFin.Date;
+                    }
+                    // WHEN FECHA_SALIDA > prm_fecha_fin THEN prm_fecha_fin
+                    else if (src.FechaSalida.Value > prmFechaFin)
+                    {
+                        fechaSalidaEfectiva = prmFechaFin.Date;
+                    }
+                    // ELSE FECHA_SALIDA
+                    else
+                    {
+                        fechaSalidaEfectiva = src.FechaSalida.Value;
+                    }
+
+                    // Calcular días (DATEDIFF + 1)
+                    var dias = (int)(fechaSalidaEfectiva.Date - fechaEntradaEfectiva.Date).TotalDays + 1;
+                    dest.DiasEnSucursal = (dias < 0) ? "0" : dias.ToString();
+
+                    // Formatear rango (params_AGENCIA)
+                    dest.FechasEnSucursal = $"Del: {fechaEntradaEfectiva:dd/MM/yyyy} al: {fechaSalidaEfectiva:dd/MM/yyyy}";
                 }
                 else
                 {
