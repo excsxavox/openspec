@@ -78,7 +78,10 @@ public class ConsultarDigitalizacionCasoDeUso
                     request.Planes,
                     request.Sponsors,
                     request.Estado,
-                    request.IdentificacionTitular
+                    request.IdentificacionTitular,
+                    request.Documentos,
+                    GruposProducto: request.GruposProducto,
+                    SeleccionadoTodos: request.SeleccionadoTodos
                 )
                 {
                     FiltrosDinamicos = request.FiltrosDinamicos
@@ -103,4 +106,5 @@ public class ConsultarDigitalizacionCasoDeUso
             throw new ErrorOperacionException(mensajeContextual, ex);
         }
     }
+
 }
