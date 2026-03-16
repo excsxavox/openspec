@@ -12,6 +12,8 @@ public static class InyeccionDependencias
     public static IServiceCollection AgregarAplicacion(this IServiceCollection services)
     {
         // Registrar casos de uso
+        services.AddScoped<ObtenerEmbedTokenPowerBiCasoDeUso>();
+        services.AddScoped<IObtenerEmbedTokenPowerBiCasoDeUso>(sp => sp.GetRequiredService<ObtenerEmbedTokenPowerBiCasoDeUso>());
         services.AddScoped<ConsultarVentasCasoDeUso>();
         services.AddScoped<ConsultarTotalesCasoDeUso>();
         services.AddScoped<ConsultarCancelacionesCasoDeUso>();
