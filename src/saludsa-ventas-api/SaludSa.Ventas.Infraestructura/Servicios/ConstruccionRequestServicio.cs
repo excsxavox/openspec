@@ -306,6 +306,13 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         var direccionTitular = string.IsNullOrWhiteSpace(datos.Direccion)
             ? ValoresAdicionales.DireccionSinEspecificar
             : datos.Direccion;
+        string? direccionFacturacion = null;
+        if (datos.DatosFacturacion != null)
+        {
+            direccionFacturacion = string.IsNullOrWhiteSpace(datos.DatosFacturacion.Direccion)
+                ? ValoresAdicionales.DireccionSinEspecificar
+                : datos.DatosFacturacion.Direccion;
+        }
         var facturacion = datos.DatosFacturacion != null
             ? new
             {
@@ -314,7 +321,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
                 nombre = datos.DatosFacturacion.Nombre,
                 apellido = datos.DatosFacturacion.Apellido,
                 ciudadId = datos.DatosFacturacion.CiudadIdAffinity,
-                direccion = string.IsNullOrWhiteSpace(datos.DatosFacturacion.Direccion) ? ValoresAdicionales.DireccionSinEspecificar : datos.DatosFacturacion.Direccion,
+                direccion = direccionFacturacion!,
                 email = datos.DatosFacturacion.Email,
                 provinciaTelefonoId = datos.DatosFacturacion.ProvinciaTelefonoIdAffinity,
                 telefono = NormalizarTelefonoParaAffinity(datos.DatosFacturacion.Telefono)
