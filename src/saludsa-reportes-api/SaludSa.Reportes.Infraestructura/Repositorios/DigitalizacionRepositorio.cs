@@ -89,7 +89,9 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     {
         public string? FechaDesdeStr { get; set; }
         public string FechaHastaStr { get; set; } = string.Empty;
-        /// <summary>IDs de grupo de producto (ID_GRUPO_PRODUCTO). Combina productos y gruposProducto del request.</summary>
+        /// <summary>IDs de producto (ID_PRODUCTO). Filtra por producto específico.</summary>
+        public List<string>? ProductosIds { get; set; }
+        /// <summary>IDs de grupo de producto (ID_GRUPO_PRODUCTO). Filtra por grupo de producto.</summary>
         public List<string>? GruposProductoIds { get; set; }
         public List<string>? Planes { get; set; }
         public List<string>? Sponsors { get; set; }
@@ -100,6 +102,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
     }
 
+    private const string SeleccionadoTodosProductos = "productos";
     private const string SeleccionadoTodosGruposProducto = "gruposproducto";
     private const string SeleccionadoTodosGrupoProducto = "grupoproducto";
 
@@ -130,13 +133,22 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
             filtrosDinamicos.Remove(ClaveFiltroAsesor);
         }
 
+        var productosTodos = seleccionados.Contains(SeleccionadoTodosProductos);
         var gruposProductoTodos = seleccionados.Contains(SeleccionadoTodosGruposProducto) || seleccionados.Contains(SeleccionadoTodosGrupoProducto);
-        var gruposProductoIds = gruposProductoTodos ? null : CombinarIdsUnicos(request.Productos, request.GruposProducto);
+
+        List<string>? productosIds = null;
+        if (!productosTodos && request.Productos != null && request.Productos.Count > 0)
+            productosIds = request.Productos;
+
+        List<string>? gruposProductoIds = null;
+        if (!gruposProductoTodos && request.GruposProducto != null && request.GruposProducto.Count > 0)
+            gruposProductoIds = request.GruposProducto;
 
         return new FiltrosDigitalizacionConfig
         {
             FechaDesdeStr = request.FechaDesde,
             FechaHastaStr = request.FechaHasta,
+            ProductosIds = productosIds,
             GruposProductoIds = gruposProductoIds,
             Planes = request.Planes,
             Sponsors = request.Sponsors,
@@ -204,6 +216,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
 
         var query = context.DetalleDigitalizaciones.AsNoTracking().AsQueryable();
         query = AplicarFiltroFechaDigitalizacion(query, fechaDesde, fechaHasta);
+        query = AplicarFiltroProductosDigitalizacion(query, filtros.ProductosIds);
         query = AplicarFiltroGruposProductoDigitalizacion(query, filtros.GruposProductoIds);
         query = AplicarFiltroPlanesDigitalizacion(query, filtros.Planes);
         query = AplicarFiltroSponsorsDigitalizacion(query, filtros.Sponsors);
@@ -257,17 +270,16 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     }
 
     /// <summary>
-    /// Combina productos y gruposProducto en una lista única de IDs (sin duplicados).
+    /// Filtra por IDs de producto (columna ID_PRODUCTO); si la lista es null o vacía no aplica filtro.
     /// </summary>
-    private static List<string>? CombinarIdsUnicos(List<string>? productos, List<string>? gruposProducto)
+    private static IQueryable<DetalleDigitalizacion> AplicarFiltroProductosDigitalizacion(
+        IQueryable<DetalleDigitalizacion> query,
+        List<string>? productosIds)
     {
-        var todos = (productos ?? Enumerable.Empty<string>())
-            .Concat(gruposProducto ?? Enumerable.Empty<string>())
-            .Where(s => !string.IsNullOrWhiteSpace(s))
-            .Select(s => s!.Trim())
-            .Distinct()
-            .ToList();
-        return todos.Count > 0 ? todos : null;
+        var idsValidos = ParsearIdsInt(productosIds);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(dd => dd.IdProducto != null && idsValidos.Contains(dd.IdProducto.Value));
     }
 
     /// <summary>
@@ -280,7 +292,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         var idsValidos = ParsearIdsShort(gruposProductoIds);
         if (idsValidos.Count == 0)
             return query;
-        return query.Where(dd => dd.IdProducto != null && idsValidos.Contains(dd.IdProducto.Value));
+        return query.Where(dd => dd.IdGrupoProducto != null && idsValidos.Contains(dd.IdGrupoProducto.Value));
     }
 
     /// <summary>

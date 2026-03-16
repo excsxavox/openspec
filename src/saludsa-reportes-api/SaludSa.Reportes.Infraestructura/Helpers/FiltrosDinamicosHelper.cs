@@ -22,8 +22,9 @@ public static class FiltrosDinamicosHelper
 
     /// <summary>
     /// Mapea los nombres de filtros del frontend a los nombres en el JSON de Fabric.
-    /// Retorna null si el filtro no debe aplicarse (no existe en el JSON).
-    /// "Zona/sucursal" del front se mapea a "sucursal" en el JSON.
+    /// Retorna null si el filtro no debe aplicarse (exclusiones explícitas).
+    /// Por defecto, cualquier clave se pasa tal cual (dinámico) para que funcione con cualquier estructura de ID_JSON.
+    /// Solo se mantienen alias específicos (zona/sucursal → sucursal) y exclusiones (filtrosnombres).
     /// </summary>
     /// <param name="nombreFiltro">Nombre del filtro (puede ser null o vacío).</param>
     /// <returns>Nombre mapeado o null si no aplica.</returns>
@@ -32,23 +33,15 @@ public static class FiltrosDinamicosHelper
         if (string.IsNullOrWhiteSpace(nombreFiltro))
             return null;
 
-        return nombreFiltro.Trim().ToLowerInvariant() switch
+        var claveNormalizada = nombreFiltro.Trim().ToLowerInvariant();
+
+        return claveNormalizada switch
         {
-            "region" => "region",     // Existe en algunos JSON de Fabric
-            "zona" => "zona",         // Coincide
-            "sucursal" => ClaveFiltroSucursal, // Coincide
+            "filtrosnombres" => null, // NO es un filtro de base de datos, solo presentacional
             "zona/sucursal" => ClaveFiltroSucursal,
             "zona_sucursal" => ClaveFiltroSucursal,
             "zonasucursal" => ClaveFiltroSucursal,
-            "agencia" => "agencia",   // Coincide
-            "asesor" => "asesor",     // Reporte de Digitalización
-            "documentos" => "documentos", // Reporte de Digitalización
-            "gproducto" => "gProducto", // Reporte de Digitalización
-            "gruposproducto" => "gProducto", // Reporte de Digitalización (alias)
-            "provincia" => "provincia", // Existe en algunos JSON de Fabric
-            "ciudad" => "ciudad",     // Existe en algunos JSON de Fabric
-            "filtrosnombres" => null, // NO es un filtro de base de datos, solo presentacional
-            _ => null                 // Si no hay mapeo específico, retornar null para ignorar el filtro
+            _ => claveNormalizada // Dinámico: cualquier clave pasa tal cual (LIKE es case-insensitive en SQL Server)
         };
     }
 

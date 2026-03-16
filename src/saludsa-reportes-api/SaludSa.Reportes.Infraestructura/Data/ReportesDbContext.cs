@@ -795,9 +795,14 @@ public class ReportesDbContext : DbContext
                 .HasColumnName(ColumnaIdSucursal)
                 .HasColumnType(TipoSmallint);
 
-            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint (tabla sl_rp_digitalizacion)
+            // Configuración explícita del tipo de columna ID_PRODUCTO como int (tabla sl_rp_digitalizacion)
             entity.Property(e => e.IdProducto)
-                .HasColumnName("ID_GRUPO_PRODUCTO")
+                .HasColumnName(ColumnaIdProducto)
+                .HasColumnType(TipoInt);
+
+            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint (tabla sl_rp_digitalizacion)
+            entity.Property(e => e.IdGrupoProducto)
+                .HasColumnName(ColumnaIdGrupoProducto)
                 .HasColumnType(TipoSmallint);
 
             // Configuración explícita del tipo de columna ID_PLAN como int

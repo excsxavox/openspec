@@ -18,6 +18,16 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public class RequerimientosRepositorio : IRequerimientosRepositorio
 {
+    /// <summary>Valor del backend que indica no filtrar por estado (solo sponsor y fecha).</summary>
+    private const string ESTADO_TODOS = "TODOS";
+
+    /// <summary>Mapeo de valores del backend a valores en BD para la columna ESTADO.</summary>
+    private static readonly Dictionary<string, string> MapeoEstadosBackendABd = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        { "EN_PROCESO", "En proceso" },
+        { "REPORTADO", "Reportado" },
+        { "RESUELTO", "Resuelto" }
+    };
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly IMapper _mapper;
 
@@ -56,28 +66,15 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         };
         var queryBase = AplicarFiltrosRequerimientos(context, filtros);
 
-        // Materializar requerimientos primero
+        // Materializar requerimientos (sin deduplicar)
         var requerimientos = await queryBase
             .OrderByDescending(r => r.FechaNotificacionRequerimiento)
             .ToListAsync(cancellationToken);
 
-        // Deduplicar registros basándose en campos que identifican únicamente un requerimiento
-        var requerimientosDeduplicados = requerimientos
-            .DistinctBy(r => new
-            {
-                r.Solicitud,
-                r.IdTipoEvento,
-                r.FechaNotificacionRequerimiento,
-                r.IdSolicitante,
-                r.IdEstado,
-                r.Observacion
-            })
-            .ToList();
+        var totalRegistros = requerimientos.Count;
 
-        var totalRegistros = requerimientosDeduplicados.Count;
-
-        // Aplicar paginación después de deduplicar
-        var requerimientosPaginados = requerimientosDeduplicados
+        // Aplicar paginación
+        var requerimientosPaginados = requerimientos
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina)
             .ToList();
@@ -113,28 +110,14 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         };
         var queryBase = AplicarFiltrosRequerimientos(context, filtros);
 
-        // Materializar requerimientos primero
+        // Materializar requerimientos (sin deduplicar)
         var requerimientos = await queryBase
             .OrderByDescending(r => r.FechaNotificacionRequerimiento)
             .ToListAsync(cancellationToken);
 
-        // Deduplicar registros basándose en campos que identifican únicamente un requerimiento
-        // La tabla no tiene clave primaria, por lo que pueden existir duplicados
-        var requerimientosDeduplicados = requerimientos
-            .DistinctBy(r => new
-            {
-                r.Solicitud,
-                r.IdTipoEvento,
-                r.FechaNotificacionRequerimiento,
-                r.IdSolicitante,
-                r.IdEstado,
-                r.Observacion
-            })
-            .ToList();
-
         // Obtener datos adicionales mediante JOINs en memoria
         var resultadosConDatosAdicionales = await ObtenerDatosAdicionalesAsync(
-            context, requerimientosDeduplicados, cancellationToken);
+            context, requerimientos, cancellationToken);
 
         var datos = MapearAReporteRequerimientosItemDto(resultadosConDatosAdicionales);
 
@@ -340,7 +323,9 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     }
 
     /// <summary>
-    /// Filtra por estados (IDs); si la lista es null o vacía no aplica filtro.
+    /// Filtra por estados (columna ESTADO, string).
+    /// El backend envía: EN_PROCESO, REPORTADO, RESUELTO (mapeados a "En proceso", "Reportado", "Resuelto").
+    /// Si contiene TODOS o la lista es null/vacía, no aplica filtro de estado.
     /// </summary>
     private static IQueryable<DetalleRequerimiento> AplicarFiltroEstadosRequerimientos(
         IQueryable<DetalleRequerimiento> query,
@@ -348,12 +333,29 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     {
         if (estados == null || estados.Count == 0)
             return query;
-        
-        var idsValidos = ParsearIdsShort(estados);
-        if (idsValidos.Count == 0)
+
+        var estadosNormalizados = estados
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e.Trim().ToUpperInvariant())
+            .Distinct()
+            .ToList();
+
+        if (estadosNormalizados.Count == 0)
             return query;
-            
-        return query.Where(r => r.IdEstado != null && idsValidos.Contains(r.IdEstado.Value));
+
+        if (estadosNormalizados.Contains(ESTADO_TODOS))
+            return query;
+
+        var valoresBd = estadosNormalizados
+            .Where(k => MapeoEstadosBackendABd.ContainsKey(k))
+            .Select(k => MapeoEstadosBackendABd[k])
+            .Distinct()
+            .ToList();
+
+        if (valoresBd.Count == 0)
+            return query;
+
+        return query.Where(r => r.Estado != null && valoresBd.Contains(r.Estado));
     }
 
     /// <summary>
