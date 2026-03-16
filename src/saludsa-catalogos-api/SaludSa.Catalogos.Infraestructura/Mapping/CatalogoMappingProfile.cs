@@ -12,6 +12,7 @@ using AffinityAccountRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityAccoun
 using AffinityTelephoneRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityTelephoneRequest;
 using AffinityBillingRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityBillingRequest;
 using AffinitySubsidiaryRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinitySubsidiaryRequest;
+using AffinityLegalRepresentativeRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityLegalRepresentativeRequest;
 
 namespace SaludSa.Catalogos.Infraestructura.Mapping;
 
@@ -93,11 +94,14 @@ public class CatalogoMappingProfile : Profile
             .ForMember(dest => dest.DetailPlanId, opt => opt.MapFrom(src => src.DetallePlanId))
             .ForMember(dest => dest.ProvinceId, opt => opt.MapFrom(src => src.ProvinciaId))
             .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.CiudadId))
-            .ForMember(dest => dest.Account, opt => opt.MapFrom(src => new AffinityAccountRequest
-            {
-                AccountTypeId = src.TipoCuentaId,
-                AccountNumber = src.NumeroCuenta ?? string.Empty
-            }))
+            .ForMember(dest => dest.Account, opt => opt.MapFrom(src =>
+                src.TipoCuentaId.HasValue && !string.IsNullOrWhiteSpace(src.NumeroCuenta)
+                    ? new AffinityAccountRequest
+                    {
+                        AccountTypeId = src.TipoCuentaId!.Value,
+                        AccountNumber = src.NumeroCuenta!
+                    }
+                    : null))
             .ForMember(dest => dest.HasContentCoverage, opt => opt.MapFrom(src => src.TieneCoberturaContenido))
             .ForMember(dest => dest.HasStructureCoverage, opt => opt.MapFrom(src => src.TieneCoberturaEstructura))
             .ForMember(dest => dest.StructureId, opt => opt.MapFrom(src => src.EstructuraId))
@@ -109,6 +113,13 @@ public class CatalogoMappingProfile : Profile
             .ForMember(dest => dest.Telephones, opt => opt.MapFrom(src => CrearListaTelefonosProperty(src.Telefono, src.TipoTelefonoId)))
             .ForMember(dest => dest.MainStreet, opt => opt.MapFrom(src => src.CallesPrincipales))
             .ForMember(dest => dest.Numbering, opt => opt.MapFrom(src => src.Numeracion))
+            .ForMember(dest => dest.LegalRepresentative, opt => opt.MapFrom(src => new AffinityLegalRepresentativeRequest
+            {
+                Identification = src.Identificacion,
+                Firstname = src.Nombre,
+                Lastname = src.Apellido,
+                Email = src.Email
+            }))
             .ForMember(dest => dest.SaleBilling, opt => opt.MapFrom(src => src.Facturacion))
             .ForMember(dest => dest.SaleSubsidiary, opt => opt.MapFrom(src => src.Sucursales ?? new List<SucursalRequest>()));
 
