@@ -24,16 +24,16 @@ internal static class CancelacionesQueryBuilder
 
         if (filtros.TipoCancelacion == 1)
         {
-            query = AplicarFiltros(MapearAVistaRow(context.CancelacionesAutomaticas), filtros, esUnion: false);
+            query = AplicarFiltros(MapearAutomaticasAVistaRow(context.CancelacionesAutomaticas), filtros, esUnion: false);
         }
         else if (filtros.TipoCancelacion == 2)
         {
-            query = AplicarFiltros(MapearAVistaRow(context.CancelacionesRetenidas), filtros, esUnion: false);
+            query = AplicarFiltros(MapearRetenidasAVistaRow(context.CancelacionesRetenidas), filtros, esUnion: false);
         }
         else
         {
-            var qAutomaticas = MapearAVistaRow(context.CancelacionesAutomaticas);
-            var qRetenidas = MapearAVistaRow(context.CancelacionesRetenidas);
+            var qAutomaticas = MapearAutomaticasAVistaRow(context.CancelacionesAutomaticas);
+            var qRetenidas = MapearRetenidasAVistaRow(context.CancelacionesRetenidas);
 
             var qAutomaticasFiltrada = AplicarFiltros(qAutomaticas, filtros, esUnion: true);
             var qRetenidasFiltrada = AplicarFiltros(qRetenidas, filtros, esUnion: true);
@@ -46,12 +46,10 @@ internal static class CancelacionesQueryBuilder
     }
 
     /// <summary>
-    /// Mapea la entidad de cancelación (automática o retenida) a CancelacionVistaRow.
-    /// Centraliza la proyección para evitar duplicación.
+    /// Mapea sl_rp_cancelaciones_automaticas a CancelacionVistaRow (FECHA_VIGENCIA, ESTADO).
     /// </summary>
-    private static IQueryable<CancelacionVistaRow> MapearAVistaRow<TCancelacion>(
-        IQueryable<TCancelacion> source)
-        where TCancelacion : CancelacionBase
+    private static IQueryable<CancelacionVistaRow> MapearAutomaticasAVistaRow(
+        IQueryable<CancelacionAutomatica> source)
     {
         return source.Select(x => new CancelacionVistaRow
         {
@@ -68,6 +66,51 @@ internal static class CancelacionesQueryBuilder
             NombreTitular = x.NombreTitular,
             NumeroCertificado = x.NumeroCertificado,
             FechaVenta = x.FechaVenta,
+            FechaVigencia = x.FechaVigencia,
+            FechaCoberturaDesde = (DateTime?)null,
+            FechaCoberturaHasta = (DateTime?)null,
+            FechaRegistro = x.FechaRegistro,
+            Estado = x.Estado,
+            CuotasCobradas = x.CuotasCobradas,
+            ResponsableCancelacion = x.EjecutivoCallCenter,
+            MotivoCancelacion = x.MotivoCancelacion,
+            Observaciones = x.ObservacionCancelacion,
+            Canal = x.Canal,
+            IdClientePlanProducto = x.IdClientePlanProducto,
+            IdPlanProducto = x.IdPlan,
+            CmpPlanProducto = x.Plan,
+            IdProducto = x.IdProducto,
+            CmpProducto = x.Producto,
+            IdGrupoProducto = x.IdGrupoProducto,
+            CmpNombreGrupoProducto = x.GrupoProducto,
+            IdTipoCancelacion = x.IdTipoCancelacion,
+            IdJson = x.IdJson,
+            DescripcionJson = x.DescripcionJson
+        });
+    }
+
+    /// <summary>
+    /// Mapea sl_rp_cancelaciones_retenidas a CancelacionVistaRow (FECHA_COBERTURA_DESDE/HASTA, AMOSTRAR AS ESTADO).
+    /// </summary>
+    private static IQueryable<CancelacionVistaRow> MapearRetenidasAVistaRow(
+        IQueryable<CancelacionRetenida> source)
+    {
+        return source.Select(x => new CancelacionVistaRow
+        {
+            IdSponsor = x.IdSponsor,
+            Sponsor = x.Sponsor,
+            IdSucursal = x.IdSucursal,
+            Sucursal = x.Sucursal,
+            IdVendedor = x.IdVendedor,
+            IdentificacionVendedor = x.IdentificacionVendedor,
+            NombreVendedor = x.NombreVendedor,
+            Ciudad = x.Ciudad,
+            IdCliente = x.IdCliente,
+            IdentificacionTitular = x.IdentificacionTitular,
+            NombreTitular = x.NombreTitular,
+            NumeroCertificado = x.NumeroCertificado,
+            FechaVenta = x.FechaVenta,
+            FechaVigencia = (DateTime?)null,
             FechaCoberturaDesde = x.FechaCoberturaDesde,
             FechaCoberturaHasta = x.FechaCoberturaHasta,
             FechaRegistro = x.FechaRegistro,
