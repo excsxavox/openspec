@@ -161,7 +161,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
             JsonValueKind.String => string.IsNullOrWhiteSpace(element.GetString()) ? null : new List<string> { element.GetString()! },
             JsonValueKind.Number => new List<string> { element.GetInt32().ToString() },
             JsonValueKind.Array => element.EnumerateArray()
-                .Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() : e.ValueKind == JsonValueKind.Number ? e.GetInt32().ToString() : null)
+                .Select(ConvertirElementoJsonAString)
                 .OfType<string>()
                 .Where(s => !string.IsNullOrWhiteSpace(s))
                 .ToList(),
@@ -169,6 +169,19 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         };
 
         return lista?.Count > 0 ? lista : null;
+    }
+
+    /// <summary>
+    /// Convierte un JsonElement a string según su ValueKind (String, Number o null para otros tipos).
+    /// </summary>
+    private static string? ConvertirElementoJsonAString(JsonElement e)
+    {
+        return e.ValueKind switch
+        {
+            JsonValueKind.String => e.GetString(),
+            JsonValueKind.Number => e.GetInt32().ToString(),
+            _ => null
+        };
     }
 
     /// <summary>
