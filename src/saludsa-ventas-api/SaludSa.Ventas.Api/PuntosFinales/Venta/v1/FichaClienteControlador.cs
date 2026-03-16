@@ -25,6 +25,7 @@ public class FichaClienteControlador : ControllerBase
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
     private const string ClaveLogIdSponsor = "IdSponsor";
+    private const string ClaveLogIdContratoAffinity = "IdContratoAffinity";
     private const string MensajeIdClienteRequerido = "El idCliente es requerido";
 
     private const int LimiteActividadRecienteDefault = 10;
@@ -39,11 +40,14 @@ public class FichaClienteControlador : ControllerBase
     private const string EstadoPlanActivo = "Activo";
     private const string EstadoPlanInactivo = "Inactivo";
 
+    private const string ContentTypePdf = "application/pdf";
+
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IDependenciasFichaClienteCasosDeUso _casosDeUso;
     private readonly IDependenciasServiciosCustomerSupportFichaCliente _serviciosCustomerSupport;
     private readonly IObtenerIdContratoAffinityPorIdVentaCasoDeUso _obtenerIdContratoAffinityPorIdVentaCasoDeUso;
     private readonly IServicioDependientes _servicioDependientes;
+    private readonly IExportarPagosFichaClientePdfCasoDeUso _exportarPagosFichaClientePdfCasoDeUso;
 
     /// <summary>
     /// Inicializa una nueva instancia del controlador de ficha de cliente.
@@ -53,18 +57,21 @@ public class FichaClienteControlador : ControllerBase
     /// <param name="serviciosCustomerSupport">Servicios de Customer Support.</param>
     /// <param name="obtenerIdContratoAffinityPorIdVentaCasoDeUso">Caso de uso para obtener IdContratoAffinity por idVenta.</param>
     /// <param name="servicioDependientes">Servicio para consultar dependientes (GET api/dependents/{idContratoAffinity}).</param>
+    /// <param name="exportarPagosFichaClientePdfCasoDeUso">Caso de uso para exportar pagos (misma info que GET pagos) a PDF.</param>
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
         IDependenciasFichaClienteCasosDeUso casosDeUso,
         IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport,
         IObtenerIdContratoAffinityPorIdVentaCasoDeUso obtenerIdContratoAffinityPorIdVentaCasoDeUso,
-        IServicioDependientes servicioDependientes)
+        IServicioDependientes servicioDependientes,
+        IExportarPagosFichaClientePdfCasoDeUso exportarPagosFichaClientePdfCasoDeUso)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _serviciosCustomerSupport = serviciosCustomerSupport ?? throw new ArgumentNullException(nameof(serviciosCustomerSupport));
         _obtenerIdContratoAffinityPorIdVentaCasoDeUso = obtenerIdContratoAffinityPorIdVentaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerIdContratoAffinityPorIdVentaCasoDeUso));
         _servicioDependientes = servicioDependientes ?? throw new ArgumentNullException(nameof(servicioDependientes));
+        _exportarPagosFichaClientePdfCasoDeUso = exportarPagosFichaClientePdfCasoDeUso ?? throw new ArgumentNullException(nameof(exportarPagosFichaClientePdfCasoDeUso));
     }
 
     /// <summary>
@@ -347,7 +354,7 @@ public class FichaClienteControlador : ControllerBase
                 new Dictionary<string, string>
                 {
                     { ClaveLogAccion, "ObtenerPagosInstalmentos" },
-                    { "IdContratoAffinity", idContratoAffinity.Value.ToString() }
+                    { ClaveLogIdContratoAffinity, idContratoAffinity.Value.ToString() }
                 });
 
             var request = new ConsultarPagosInstalmentosRequest(idContratoAffinity.Value);
@@ -361,10 +368,63 @@ public class FichaClienteControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdContratoAffinity", idContratoAffinity?.ToString() ?? "null" },
+                    { ClaveLogIdContratoAffinity, idContratoAffinity?.ToString() ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener pagos e instalmentos");
+        }
+    }
+
+    /// <summary>
+    /// Exporta a PDF la misma información que GET pagos (pagos e instalmentos por IdContratoAffinity).
+    /// </summary>
+    /// <param name="idContratoAffinity">ID del contrato en Affinity (requerido).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Archivo PDF con totales y tabla de cuotas; 404 si no hay datos de pagos.</returns>
+    [HttpGet("pagos/exportar-pdf")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarPagosFichaClientePdf(
+        [FromQuery] long? idContratoAffinity = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (!idContratoAffinity.HasValue || idContratoAffinity.Value <= 0)
+            {
+                return this.BadRequest("El parámetro idContratoAffinity es requerido y debe ser un número mayor a 0.");
+            }
+
+            _loggerEventGrid.Info(
+                "Exportar PDF pagos ficha cliente por IdContratoAffinity",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogAccion, "ExportarPagosFichaClientePdf" },
+                    { ClaveLogIdContratoAffinity, idContratoAffinity.Value.ToString() }
+                });
+
+            var resultado = await _exportarPagosFichaClientePdfCasoDeUso.EjecutarAsync(idContratoAffinity.Value, cancellationToken);
+
+            if (resultado == null)
+            {
+                return this.NotFound("No hay datos de pagos e instalmentos para el contrato indicado o falló la consulta.");
+            }
+
+            return File(resultado.Contenido, ContentTypePdf, resultado.NombreArchivo);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al exportar PDF de pagos ficha cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdContratoAffinity, idContratoAffinity?.ToString() ?? "null" },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al exportar PDF de pagos");
         }
     }
 

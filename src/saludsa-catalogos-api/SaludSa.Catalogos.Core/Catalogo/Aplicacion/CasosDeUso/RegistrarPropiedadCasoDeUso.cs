@@ -62,14 +62,22 @@ public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
 
             if (!exitoso)
             {
+                var mensajeCompleto = mensajeError ?? "Error al registrar propiedad en Affinity";
+                if (!string.IsNullOrWhiteSpace(jsonRespuesta))
+                {
+                    var respuestaTruncada = jsonRespuesta.Length > 500 ? string.Concat(jsonRespuesta.AsSpan(0, 500), "...".AsSpan()) : jsonRespuesta;
+                    mensajeCompleto = $"{mensajeCompleto} | RespuestaAffinity: {respuestaTruncada}";
+                }
+
                 _loggerEventGrid.Warning(
                     "Error al registrar propiedad en Affinity",
-                    new Dictionary<string, string> { { "Error", mensajeError ?? "N/A" } });
+                    new Dictionary<string, string> { { "Error", mensajeCompleto } });
 
                 return new RegistrarPropiedadResultado(
                     Exitoso: false,
-                    MensajeError: mensajeError ?? "Error al registrar propiedad en Affinity",
-                    JsonRespuesta: jsonRespuesta  // Incluir el contenido completo de la respuesta para errores
+                    MensajeError: mensajeCompleto,
+                    JsonRespuesta: jsonRespuesta,
+                    Errores: new List<string> { mensajeError ?? "N/A" }
                 );
             }
 
@@ -93,14 +101,22 @@ public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
         }
         catch (Exception ex)
         {
+            var mensajeConDetalle = $"Error interno al procesar la solicitud: {ex.Message}";
+            if (ex.InnerException != null)
+                mensajeConDetalle += $" | Inner: {ex.InnerException.Message}";
+
             _loggerEventGrid.Error(
                 "Error al registrar propiedad en Affinity",
                 ex,
-                new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
+                new Dictionary<string, string>
+                {
+                    { "Identificacion", request.Identificacion },
+                    { "Mensaje", ex.Message }
+                });
 
             return new RegistrarPropiedadResultado(
                 Exitoso: false,
-                MensajeError: "Error interno al procesar la solicitud",
+                MensajeError: mensajeConDetalle,
                 Errores: new List<string> { ex.Message }
             );
         }
