@@ -795,9 +795,14 @@ public class ReportesDbContext : DbContext
                 .HasColumnName(ColumnaIdSucursal)
                 .HasColumnType(TipoSmallint);
 
-            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint (tabla sl_rp_digitalizacion)
+            // Configuración explícita del tipo de columna ID_PRODUCTO como int (tabla sl_rp_digitalizacion)
             entity.Property(e => e.IdProducto)
-                .HasColumnName("ID_GRUPO_PRODUCTO")
+                .HasColumnName(ColumnaIdProducto)
+                .HasColumnType(TipoInt);
+
+            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint (tabla sl_rp_digitalizacion)
+            entity.Property(e => e.IdGrupoProducto)
+                .HasColumnName(ColumnaIdGrupoProducto)
                 .HasColumnType(TipoSmallint);
 
             // Configuración explícita del tipo de columna ID_PLAN como int
@@ -819,6 +824,10 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoDatetime2);
 
             // Configuración de campos de vendedor
+            entity.Property(e => e.IdVendedor)
+                .HasColumnName("ID_VENDEDOR")
+                .HasColumnType(TipoSmallint);
+
             entity.Property(e => e.IdentificacionVendedor)
                 .HasColumnName("IDENTIFICACION_VENDEDOR")
                 .HasColumnType(TipoNvarcharMax);
@@ -835,6 +844,19 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.NumeroDocumento)
                 .HasColumnName("NUMERO_DOCUMENTO")
                 .HasColumnType("bigint");
+
+            // Configuración de campos adicionales según esquema Fabric
+            entity.Property(e => e.TieneCodigoBarras)
+                .HasColumnName("TIENE_CODIGO_BARRAS")
+                .HasColumnType(TipoInt);
+
+            entity.Property(e => e.DigitalizaArchivo)
+                .HasColumnName("DIGITALIZA_ARCHIVO")
+                .HasColumnType(TipoSmallint);
+
+            entity.Property(e => e.TipoEmpresa)
+                .HasColumnName("TIPO_EMPRESA")
+                .HasColumnType(TipoInt);
         });
 
         // Configurar la entidad DetalleRequerimiento (Reporte de Requerimientos)

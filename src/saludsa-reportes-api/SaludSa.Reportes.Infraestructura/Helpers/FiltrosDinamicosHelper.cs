@@ -22,8 +22,9 @@ public static class FiltrosDinamicosHelper
 
     /// <summary>
     /// Mapea los nombres de filtros del frontend a los nombres en el JSON de Fabric.
-    /// Retorna null si el filtro no debe aplicarse (no existe en el JSON).
-    /// "Zona/sucursal" del front se mapea a "sucursal" en el JSON.
+    /// Retorna null si el filtro no debe aplicarse (exclusiones explícitas).
+    /// Por defecto, cualquier clave se pasa tal cual (dinámico) para que funcione con cualquier estructura de ID_JSON.
+    /// Solo se mantienen alias específicos (zona/sucursal → sucursal) y exclusiones (filtrosnombres).
     /// </summary>
     /// <param name="nombreFiltro">Nombre del filtro (puede ser null o vacío).</param>
     /// <returns>Nombre mapeado o null si no aplica.</returns>
@@ -32,19 +33,15 @@ public static class FiltrosDinamicosHelper
         if (string.IsNullOrWhiteSpace(nombreFiltro))
             return null;
 
-        return nombreFiltro.Trim().ToLowerInvariant() switch
+        var claveNormalizada = nombreFiltro.Trim().ToLowerInvariant();
+
+        return claveNormalizada switch
         {
-            "region" => "region",     // Existe en algunos JSON de Fabric
-            "zona" => "zona",         // Coincide
-            "sucursal" => ClaveFiltroSucursal, // Coincide
+            "filtrosnombres" => null, // NO es un filtro de base de datos, solo presentacional
             "zona/sucursal" => ClaveFiltroSucursal,
             "zona_sucursal" => ClaveFiltroSucursal,
             "zonasucursal" => ClaveFiltroSucursal,
-            "agencia" => "agencia",   // Coincide
-            "provincia" => "provincia", // Existe en algunos JSON de Fabric
-            "ciudad" => "ciudad",     // Existe en algunos JSON de Fabric
-            "filtrosnombres" => null, // NO es un filtro de base de datos, solo presentacional
-            _ => null                 // Si no hay mapeo específico, retornar null para ignorar el filtro
+            _ => claveNormalizada // Dinámico: cualquier clave pasa tal cual (LIKE es case-insensitive en SQL Server)
         };
     }
 
@@ -200,12 +197,14 @@ public static class FiltrosDinamicosHelper
     /// <param name="filtrosDinamicos">Diccionario con los filtros dinámicos a aplicar</param>
     /// <param name="idJsonSelector">Expresión para acceder al campo IdJson de la entidad</param>
     /// <param name="logger">Logger opcional para logging</param>
+    /// <param name="preferirLike">Si true, usa patrón LIKE en lugar de JSON_VALUE (recomendado para Microsoft Fabric por compatibilidad con TRY_CAST/ISJSON)</param>
     /// <returns>Query con los filtros aplicados</returns>
     public static IQueryable<T> AplicarFiltrosDinamicos<T>(
         IQueryable<T> query,
         Dictionary<string, JsonElement>? filtrosDinamicos,
         Expression<Func<T, string?>> idJsonSelector,
-        ILogger? logger = null) where T : class
+        ILogger? logger = null,
+        bool preferirLike = false) where T : class
     {
         if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
             return query;
@@ -215,7 +214,7 @@ public static class FiltrosDinamicosHelper
             var patrones = ProcesarFiltroMultiplesValores(filtro, logger);
             if (patrones != null && patrones.Count > 0)
             {
-                query = AplicarPatronesALaQuery(query, patrones, idJsonSelector);
+                query = AplicarPatronesALaQuery(query, patrones, idJsonSelector, preferirLike);
             }
         }
 
@@ -225,10 +224,12 @@ public static class FiltrosDinamicosHelper
     /// <summary>
     /// Aplica una lista de patrones LIKE a una query usando condiciones OR cuando hay múltiples patrones.
     /// </summary>
+    /// <param name="preferirLike">Si true, usa LIKE en lugar de JSON_VALUE (compatibilidad con Microsoft Fabric).</param>
     private static IQueryable<T> AplicarPatronesALaQuery<T>(
         IQueryable<T> query,
         List<string> patrones,
-        Expression<Func<T, string?>> idJsonSelector) where T : class
+        Expression<Func<T, string?>> idJsonSelector,
+        bool preferirLike = false) where T : class
     {
         var param = idJsonSelector.Parameters[0];
         var body = idJsonSelector.Body;
@@ -244,7 +245,7 @@ public static class FiltrosDinamicosHelper
             }
         }
 
-        if (!string.IsNullOrEmpty(keyMapeado))
+        if (!preferirLike && !string.IsNullOrEmpty(keyMapeado))
         {
             var cleanValues = ExtraerValoresLimpios(patrones);
             if (cleanValues.Count > 0)

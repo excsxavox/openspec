@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
 
-namespace Reportes.Infraestructura.Servicios;
+namespace Reportes.Aplicacion.Puertos;
 
 /// <summary>
 /// Puerto para obtener datos de contexto HTTP utilizados en auditoría (usuario e IP del cliente).

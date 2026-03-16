@@ -30,6 +30,8 @@
     <PackageReference Include="Microsoft.AspNetCore.WebSockets" Version="2.2.1" />
     <PackageReference Include="System.Net.WebSockets.WebSocketProtocol" Version="4.5.3" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <!-- Microsoft.Identity.Client viene transitivamente via SaludSa.Compartido -> Azure.Identity >= 4.78.0 -->
+    <PackageReference Include="Microsoft.PowerBI.Api" Version="4.21.0" />
   </ItemGroup>
 
   <ItemGroup>

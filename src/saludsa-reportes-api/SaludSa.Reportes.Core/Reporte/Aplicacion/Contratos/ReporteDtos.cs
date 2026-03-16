@@ -1532,7 +1532,25 @@ public record ReporteSiniestrosExportarRequest(
 #region Reporte de Digitalización - DTOs
 
 /// <summary>
+/// Valores permitidos para el filtro de estado de documentos (columna DOCUMENTO_DIGITALIZADO).
+/// </summary>
+public static class EstadoDocumentosFiltro
+{
+    /// <summary>Incluye digitalizados y pendientes (sin filtrar por DOCUMENTO_DIGITALIZADO).</summary>
+    public const string Todos = "todos";
+
+    /// <summary>DOCUMENTO_DIGITALIZADO no es null ni vacío.</summary>
+    public const string Digitalizados = "digitalizados";
+
+    /// <summary>DOCUMENTO_DIGITALIZADO es null o vacío.</summary>
+    public const string Pendientes = "pendientes";
+}
+
+/// <summary>
 /// Filtros comunes para consulta y exportación del Reporte de Digitalización.
+/// Zonificación (region, zona, agencia) vía FiltrosDinamicos (patrón B).
+/// Asesor se filtra por ID_VENDEDOR, no por ID_JSON.
+/// seleccionadoTodos: cuando contiene "región"/"zona"/"agencia"/"productos"/"gruposProducto"/"asesor" indica "todos seleccionados" y no se aplica ese filtro.
 /// </summary>
 public record ReporteDigitalizacionFiltrosRequest(
     string FechaHasta,
@@ -1541,13 +1559,16 @@ public record ReporteDigitalizacionFiltrosRequest(
     List<string>? Planes = null,
     List<string>? Sponsors = null,
     string? Estado = null,
-    string? IdentificacionTitular = null
+    string? IdentificacionTitular = null,
+    string? Documentos = null,
+    List<string>? GruposProducto = null,
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
 /// Request para consultar Reporte de Digitalización (solo filtros, sin paginación).
-/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
-/// Los filtros de zonificación (region, zona, agencia, asesor) deben enviarse dentro de filtrosDinamicos.
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25).
+/// Documentos: "todos" (sin filtro), "digitalizados" (DOCUMENTO_DIGITALIZADO != null/''), "pendientes" (DOCUMENTO_DIGITALIZADO == null/'').
 /// </summary>
 public record ReporteDigitalizacionConsultaRequest(
     string FechaHasta,
@@ -1556,12 +1577,14 @@ public record ReporteDigitalizacionConsultaRequest(
     List<string>? Planes = null,
     List<string>? Sponsors = null,
     string? Estado = null,
-    string? IdentificacionTitular = null
-) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular);
+    string? IdentificacionTitular = null,
+    string? Documentos = null,
+    List<string>? GruposProducto = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular, Documentos, GruposProducto, SeleccionadoTodos);
 
 /// <summary>
 /// Request para exportar Reporte de Digitalización.
-/// Los filtros de zonificación (region, zona, agencia, asesor) deben enviarse dentro de filtrosDinamicos.
 /// </summary>
 public record ReporteDigitalizacionExportarRequest(
     string FechaHasta,
@@ -1570,8 +1593,11 @@ public record ReporteDigitalizacionExportarRequest(
     List<string>? Planes = null,
     List<string>? Sponsors = null,
     string? Estado = null,
-    string? IdentificacionTitular = null
-) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular);
+    string? IdentificacionTitular = null,
+    string? Documentos = null,
+    List<string>? GruposProducto = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteDigitalizacionFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Estado, IdentificacionTitular, Documentos, GruposProducto, SeleccionadoTodos);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Digitalización
@@ -1595,23 +1621,29 @@ public record ReporteDigitalizacionItemDto(
     string? Sponsor,
     [property: ExcelColumn(Name = "Sucursal", Order = 5)]
     string? Sucursal,
-    [property: ExcelColumn(Name = "Producto", Order = 6)]
-    string? Producto,
-    [property: ExcelColumn(Name = "Plan", Order = 7)]
-    string? Plan,
-    [property: ExcelColumn(Name = "Región", Order = 8)]
+    [property: ExcelColumn(Name = "ID Producto", Order = 6)]
+    int? IdProducto = null,
+    [property: ExcelColumn(Name = "Producto", Order = 7)]
+    string? Producto = null,
+    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 8)]
+    short? IdGrupoProducto = null,
+    [property: ExcelColumn(Name = "Grupo Producto", Order = 9)]
+    string? GrupoProducto = null,
+    [property: ExcelColumn(Name = "Plan", Order = 10)]
+    string? Plan = null,
+    [property: ExcelColumn(Name = "Región", Order = 11)]
     string? Region = null,
-    [property: ExcelColumn(Name = "Zona", Order = 9)]
+    [property: ExcelColumn(Name = "Zona", Order = 12)]
     string? Zona = null,
-    [property: ExcelColumn(Name = "Agencia", Order = 10)]
+    [property: ExcelColumn(Name = "Agencia", Order = 13)]
     string? Agencia = null,
-    [property: ExcelColumn(Name = "Identificación Vendedor", Order = 11)]
+    [property: ExcelColumn(Name = "Identificación Vendedor", Order = 14)]
     string? IdentificacionVendedor = null,
-    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 12)]
+    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 15)]
     string? NombreVendedor = null,
-    [property: ExcelColumn(Name = "Documentos digitalizados", Order = 13)]
+    [property: ExcelColumn(Name = "Documentos digitalizados", Order = 16)]
     string? DocumentoDigitalizado = null,
-    [property: ExcelColumn(Name = "Número documentos", Order = 14)]
+    [property: ExcelColumn(Name = "Número documentos", Order = 17)]
     long? NumeroDocumento = null,
     [property: System.Text.Json.Serialization.JsonIgnore]
     [property: ExcelColumn(Hidden = true)]
@@ -1632,9 +1664,12 @@ public interface IRequestDigitalizacionNuevo
     List<string>? Perfiles { get; }
     List<string>? NombreUsuario { get; }
     List<string>? SeleccionadoTodos { get; }
+    List<string>? Region { get; }
     List<string>? Zona { get; }
     List<string>? Sucursal { get; }
     List<string>? Agencia { get; }
+    List<string>? Asesor { get; }
+    List<string>? GruposProducto { get; }
     string? TipoReporte { get; }
 }
 
@@ -1652,9 +1687,12 @@ public record ReporteDigitalizacionConsultaNuevoRequest : IRequestDigitalizacion
     public List<string>? Perfiles { get; init; }
     public List<string>? NombreUsuario { get; init; }
     public List<string>? SeleccionadoTodos { get; init; }
+    public List<string>? Region { get; init; }
     public List<string>? Zona { get; init; }
     public List<string>? Sucursal { get; init; }
     public List<string>? Agencia { get; init; }
+    public List<string>? Asesor { get; init; }
+    public List<string>? GruposProducto { get; init; }
     public string? TipoReporte { get; init; }
 }
 
@@ -1672,9 +1710,12 @@ public record ReporteDigitalizacionExportarNuevoRequest : IRequestDigitalizacion
     public List<string>? Perfiles { get; init; }
     public List<string>? NombreUsuario { get; init; }
     public List<string>? SeleccionadoTodos { get; init; }
+    public List<string>? Region { get; init; }
     public List<string>? Zona { get; init; }
     public List<string>? Sucursal { get; init; }
     public List<string>? Agencia { get; init; }
+    public List<string>? Asesor { get; init; }
+    public List<string>? GruposProducto { get; init; }
     public string? TipoReporte { get; init; }
 }
 
