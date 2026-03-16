@@ -80,21 +80,29 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Equal("03036ac4-a215-47e5-882b-7f3c334cdad2", resultado.Sponsors!.First());
         Assert.Equal("b620b27a-6fd4-4370-8c75-4871d04623fd", resultado.Estado);
         Assert.Equal("1234567890", resultado.IdentificacionTitular);
-        Assert.NotNull(resultado.Region);
-        Assert.Single(resultado.Region!);
-        Assert.Equal("ORIENTE", resultado.Region!.First());
-        Assert.NotNull(resultado.Zona);
-        Assert.Single(resultado.Zona!);
-        Assert.Equal("CENTRO", resultado.Zona!.First());
-        Assert.NotNull(resultado.Agencia);
-        Assert.Single(resultado.Agencia!);
-        Assert.Equal("MATRIZ", resultado.Agencia!.First());
-        Assert.NotNull(resultado.Asesor);
-        Assert.Single(resultado.Asesor!);
-        Assert.Equal("CARLOS_SANCHEZ", resultado.Asesor!.First());
+        Assert.NotNull(resultado.FiltrosDinamicos);
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "region", "ORIENTE"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "zona", "CENTRO"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "MATRIZ"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "asesor", "CARLOS_SANCHEZ"));
         Assert.NotNull(resultado.GruposProducto);
         Assert.Single(resultado.GruposProducto!);
         Assert.Equal("PLAN_VIDA", resultado.GruposProducto!.First());
+    }
+
+    private static bool FiltrosDinamicosContiene(Dictionary<string, JsonElement>? filtros, string clave, string valor)
+    {
+        if (filtros == null || !filtros.TryGetValue(clave, out var e))
+            return false;
+        try
+        {
+            var lista = JsonSerializer.Deserialize<List<string>>(e.GetRawText());
+            return lista != null && lista.Contains(valor);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     [Fact]
@@ -121,10 +129,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Null(resultado.Sponsors);
         Assert.Null(resultado.Estado);
         Assert.Null(resultado.IdentificacionTitular);
-        Assert.Null(resultado.Region);
-        Assert.Null(resultado.Zona);
-        Assert.Null(resultado.Agencia);
-        Assert.Null(resultado.Asesor);
+        Assert.Null(resultado.FiltrosDinamicos);
         Assert.Null(resultado.GruposProducto);
     }
 
@@ -147,9 +152,8 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Equal("12/02/2026 15:41:08", resultado.FechaHasta);
-        Assert.NotNull(resultado.Region);
-        Assert.Single(resultado.Region!);
-        Assert.Equal("ORIENTE", resultado.Region!.First());
+        Assert.NotNull(resultado.FiltrosDinamicos);
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "region", "ORIENTE"));
     }
 
     #endregion
@@ -186,14 +190,11 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Null(resultado.Estado);
         Assert.Null(resultado.IdentificacionTitular);
 
-        Assert.NotNull(resultado.Zona);
-        Assert.Single(resultado.Zona!);
-        Assert.Equal("9", resultado.Zona!.First());
-        Assert.NotNull(resultado.Agencia);
-        Assert.Equal(3, resultado.Agencia!.Count);
-        Assert.Contains("65", resultado.Agencia!);
-        Assert.Contains("66", resultado.Agencia!);
-        Assert.Contains("67", resultado.Agencia!);
+        Assert.NotNull(resultado.FiltrosDinamicos);
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "zona", "9"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "65"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "66"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "67"));
         Assert.NotNull(resultado.SeleccionadoTodos);
         Assert.Equal(3, resultado.SeleccionadoTodos!.Count);
         Assert.Contains("perfiles", resultado.SeleccionadoTodos!);
@@ -215,9 +216,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Equal("09/02/2026", resultado.FechaHasta);
         Assert.Null(resultado.FechaDesde);
         Assert.Null(resultado.Sponsors);
-        Assert.Null(resultado.Region);
-        Assert.Null(resultado.Zona);
-        Assert.Null(resultado.Agencia);
+        Assert.Null(resultado.FiltrosDinamicos);
     }
 
     [Fact]
@@ -270,13 +269,10 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Equal("04/03/2026", resultado.FechaDesde);
         Assert.Single(resultado.Sponsors!);
         Assert.Equal("8", resultado.Sponsors!.First());
-        Assert.NotNull(resultado.Zona);
-        Assert.Single(resultado.Zona!);
-        Assert.Equal("9", resultado.Zona!.First());
-        Assert.NotNull(resultado.Agencia);
-        Assert.Equal(2, resultado.Agencia!.Count);
-        Assert.Contains("65", resultado.Agencia!);
-        Assert.Contains("66", resultado.Agencia!);
+        Assert.NotNull(resultado.FiltrosDinamicos);
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "zona", "9"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "65"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "66"));
     }
 
     [Fact]
@@ -300,14 +296,11 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Equal("01/02/2026", resultado.FechaDesde);
         Assert.Single(resultado.Sponsors!);
         Assert.Equal("8", resultado.Sponsors!.First());
-        Assert.NotNull(resultado.Zona);
-        Assert.Single(resultado.Zona!);
-        Assert.Equal("25", resultado.Zona!.First());
-        Assert.NotNull(resultado.Agencia);
-        Assert.Equal(3, resultado.Agencia!.Count);
-        Assert.Contains("65", resultado.Agencia!);
-        Assert.Contains("66", resultado.Agencia!);
-        Assert.Contains("67", resultado.Agencia!);
+        Assert.NotNull(resultado.FiltrosDinamicos);
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "zona", "25"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "65"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "66"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "67"));
     }
 
     [Fact]
@@ -397,10 +390,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Equal("03036ac4-a215-47e5-882b-7f3c334cdad2", resultado.Sponsors!.First());
         Assert.Equal("b620b27a-6fd4-4370-8c75-4871d04623fd", resultado.Estado);
         Assert.Equal("1234567890", resultado.IdentificacionTitular);
-        Assert.NotNull(resultado.Region);
-        Assert.NotNull(resultado.Zona);
-        Assert.NotNull(resultado.Agencia);
-        Assert.NotNull(resultado.Asesor);
+        Assert.NotNull(resultado.FiltrosDinamicos);
         Assert.NotNull(resultado.GruposProducto);
     }
 
@@ -428,10 +418,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Null(resultado.Sponsors);
         Assert.Null(resultado.Estado);
         Assert.Null(resultado.IdentificacionTitular);
-        Assert.Null(resultado.Region);
-        Assert.Null(resultado.Zona);
-        Assert.Null(resultado.Agencia);
-        Assert.Null(resultado.Asesor);
+        Assert.Null(resultado.FiltrosDinamicos);
         Assert.Null(resultado.GruposProducto);
     }
 
@@ -477,10 +464,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Equal("03036ac4-a215-47e5-882b-7f3c334cdad2", resultado.Sponsors!.First());
         Assert.Equal("b620b27a-6fd4-4370-8c75-4871d04623fd", resultado.Estado);
         Assert.Equal("1234567890", resultado.IdentificacionTitular);
-        Assert.NotNull(resultado.Region);
-        Assert.NotNull(resultado.Zona);
-        Assert.NotNull(resultado.Agencia);
-        Assert.NotNull(resultado.Asesor);
+        Assert.NotNull(resultado.FiltrosDinamicos);
         Assert.NotNull(resultado.GruposProducto);
     }
 

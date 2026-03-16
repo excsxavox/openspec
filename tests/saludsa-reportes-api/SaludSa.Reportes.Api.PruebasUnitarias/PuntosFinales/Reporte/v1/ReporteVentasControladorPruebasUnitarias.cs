@@ -316,6 +316,13 @@ public class ReporteVentasControladorPruebasUnitarias
             mockRegistrador.Object,
             exportService);
 
+        var filtrosDinamicos = new Dictionary<string, JsonElement>
+        {
+            ["region"] = JsonSerializer.SerializeToElement(new List<string> { "144" }),
+            ["zona"] = JsonSerializer.SerializeToElement(new List<string> { "193" }),
+            ["agencia"] = JsonSerializer.SerializeToElement(new List<string> { "657" }),
+            ["asesor"] = JsonSerializer.SerializeToElement(new List<string> { "guid-asesor-id" })
+        };
         var request = new ReporteDigitalizacionConsultaRequest(
             FechaHasta: "31/12/2025",
             FechaDesde: "01/01/2025",
@@ -325,28 +332,43 @@ public class ReporteVentasControladorPruebasUnitarias
             Estado: null,
             IdentificacionTitular: null,
             Documentos: null,
-            Region: ["144"],
-            Zona: ["193"],
-            Agencia: ["657"],
-            Asesor: ["guid-asesor-id"],
             GruposProducto: null,
-            SeleccionadoTodos: null);
+            SeleccionadoTodos: null)
+        {
+            FiltrosDinamicos = filtrosDinamicos
+        };
 
         var resultado = await controlador.ConsultarReporteDigitalizacion(request, 1, 25, CancellationToken.None);
 
         Assert.Same(respuestaEsperada, resultado);
         mockEjecutorConsulta.Verify(e => e.EjecutarAsync(
             It.Is<ReporteDigitalizacionConsultaRequest>(req =>
-                req.Region != null && req.Region.Contains("144") &&
-                req.Zona != null && req.Zona.Contains("193") &&
-                req.Agencia != null && req.Agencia.Contains("657") &&
-                req.Asesor != null && req.Asesor.Contains("guid-asesor-id")),
+                req.FiltrosDinamicos != null &&
+                FiltrosDinamicosContiene(req.FiltrosDinamicos, "region", "144") &&
+                FiltrosDinamicosContiene(req.FiltrosDinamicos, "zona", "193") &&
+                FiltrosDinamicosContiene(req.FiltrosDinamicos, "agencia", "657") &&
+                FiltrosDinamicosContiene(req.FiltrosDinamicos, "asesor", "guid-asesor-id")),
             It.IsAny<Func<ReporteDigitalizacionConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteDigitalizacionItemDto>>>>(),
             It.IsAny<string>(),
             It.IsAny<string>(),
             1,
             25,
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private static bool FiltrosDinamicosContiene(Dictionary<string, JsonElement>? filtros, string clave, string valor)
+    {
+        if (filtros == null || !filtros.TryGetValue(clave, out var e))
+            return false;
+        try
+        {
+            var lista = JsonSerializer.Deserialize<List<string>>(e.GetRawText());
+            return lista != null && lista.Contains(valor);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     #endregion
@@ -765,6 +787,13 @@ public class ReporteVentasControladorPruebasUnitarias
             mockRegistrador.Object,
             exportService);
 
+        var filtrosDinamicos = new Dictionary<string, JsonElement>
+        {
+            ["region"] = JsonSerializer.SerializeToElement(new List<string> { "144" }),
+            ["zona"] = JsonSerializer.SerializeToElement(new List<string> { "193" }),
+            ["agencia"] = JsonSerializer.SerializeToElement(new List<string> { "657" }),
+            ["asesor"] = JsonSerializer.SerializeToElement(new List<string> { "guid-asesor-id" })
+        };
         var filtros = new ReporteDigitalizacionExportarRequest(
             FechaHasta: "31/12/2025",
             FechaDesde: "01/01/2025",
@@ -774,12 +803,11 @@ public class ReporteVentasControladorPruebasUnitarias
             Estado: null,
             IdentificacionTitular: null,
             Documentos: null,
-            Region: ["144"],
-            Zona: ["193"],
-            Agencia: ["657"],
-            Asesor: ["guid-asesor-id"],
             GruposProducto: null,
-            SeleccionadoTodos: null);
+            SeleccionadoTodos: null)
+        {
+            FiltrosDinamicos = filtrosDinamicos
+        };
 
         var request = new ExportarReporteRequest(
             ExportType.Excel,
@@ -793,10 +821,10 @@ public class ReporteVentasControladorPruebasUnitarias
         mockEjecutorExport.Verify(e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
             It.Is<ExportarReporteRequest>(req =>
                 req.Filtros.ValueKind == JsonValueKind.Object &&
-                req.Filtros.GetRawText().Contains("\"Region\"") &&
-                req.Filtros.GetRawText().Contains("\"Zona\"") &&
-                req.Filtros.GetRawText().Contains("\"Agencia\"") &&
-                req.Filtros.GetRawText().Contains("\"Asesor\"")),
+                req.Filtros.GetRawText().Contains("region") &&
+                req.Filtros.GetRawText().Contains("zona") &&
+                req.Filtros.GetRawText().Contains("agencia") &&
+                req.Filtros.GetRawText().Contains("asesor")),
             TipoReporte.Digitalizacion,
             It.IsAny<string>(),
             It.IsAny<string>(),
