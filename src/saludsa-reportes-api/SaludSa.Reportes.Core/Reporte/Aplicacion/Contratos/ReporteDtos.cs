@@ -1550,7 +1550,7 @@ public static class EstadoDocumentosFiltro
 /// Filtros comunes para consulta y exportación del Reporte de Digitalización.
 /// Zonificación (region, zona, agencia) vía FiltrosDinamicos (patrón B).
 /// Asesor se filtra por ID_VENDEDOR, no por ID_JSON.
-/// seleccionadoTodos: cuando contiene "región"/"zona"/"agencia"/"grupoProducto"/"asesor" indica "todos seleccionados" y no se aplica ese filtro.
+/// seleccionadoTodos: cuando contiene "región"/"zona"/"agencia"/"productos"/"gruposProducto"/"asesor" indica "todos seleccionados" y no se aplica ese filtro.
 /// </summary>
 public record ReporteDigitalizacionFiltrosRequest(
     string FechaHasta,
@@ -1621,23 +1621,29 @@ public record ReporteDigitalizacionItemDto(
     string? Sponsor,
     [property: ExcelColumn(Name = "Sucursal", Order = 5)]
     string? Sucursal,
-    [property: ExcelColumn(Name = "Producto", Order = 6)]
-    string? Producto,
-    [property: ExcelColumn(Name = "Plan", Order = 7)]
-    string? Plan,
-    [property: ExcelColumn(Name = "Región", Order = 8)]
+    [property: ExcelColumn(Name = "ID Producto", Order = 6)]
+    int? IdProducto = null,
+    [property: ExcelColumn(Name = "Producto", Order = 7)]
+    string? Producto = null,
+    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 8)]
+    short? IdGrupoProducto = null,
+    [property: ExcelColumn(Name = "Grupo Producto", Order = 9)]
+    string? GrupoProducto = null,
+    [property: ExcelColumn(Name = "Plan", Order = 10)]
+    string? Plan = null,
+    [property: ExcelColumn(Name = "Región", Order = 11)]
     string? Region = null,
-    [property: ExcelColumn(Name = "Zona", Order = 9)]
+    [property: ExcelColumn(Name = "Zona", Order = 12)]
     string? Zona = null,
-    [property: ExcelColumn(Name = "Agencia", Order = 10)]
+    [property: ExcelColumn(Name = "Agencia", Order = 13)]
     string? Agencia = null,
-    [property: ExcelColumn(Name = "Identificación Vendedor", Order = 11)]
+    [property: ExcelColumn(Name = "Identificación Vendedor", Order = 14)]
     string? IdentificacionVendedor = null,
-    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 12)]
+    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 15)]
     string? NombreVendedor = null,
-    [property: ExcelColumn(Name = "Documentos digitalizados", Order = 13)]
+    [property: ExcelColumn(Name = "Documentos digitalizados", Order = 16)]
     string? DocumentoDigitalizado = null,
-    [property: ExcelColumn(Name = "Número documentos", Order = 14)]
+    [property: ExcelColumn(Name = "Número documentos", Order = 17)]
     long? NumeroDocumento = null,
     [property: System.Text.Json.Serialization.JsonIgnore]
     [property: ExcelColumn(Hidden = true)]
