@@ -69,16 +69,28 @@ public class DetalleDigitalizacion
     public short? IdSucursal { get; set; }
 
     /// <summary>
-    /// Columna en Fabric: GRUPO_PRODUCTO.
+    /// Columna en Fabric: ID_PRODUCTO (int). Identificador del producto.
     /// </summary>
-    [Column("GRUPO_PRODUCTO")]
+    [Column("ID_PRODUCTO")]
+    public int? IdProducto { get; set; }
+
+    /// <summary>
+    /// Columna en Fabric: PRODUCTO. Nombre del producto.
+    /// </summary>
+    [Column("PRODUCTO")]
     public string? Producto { get; set; }
 
     /// <summary>
-    /// Columna en Fabric: ID_GRUPO_PRODUCTO (smallint).
+    /// Columna en Fabric: ID_GRUPO_PRODUCTO (smallint). Identificador del grupo de producto.
     /// </summary>
     [Column("ID_GRUPO_PRODUCTO")]
-    public short? IdProducto { get; set; }
+    public short? IdGrupoProducto { get; set; }
+
+    /// <summary>
+    /// Columna en Fabric: GRUPO_PRODUCTO. Nombre del grupo de producto.
+    /// </summary>
+    [Column("GRUPO_PRODUCTO")]
+    public string? GrupoProducto { get; set; }
 
     [Column("PLAN")]
     public string? Plan { get; set; }
