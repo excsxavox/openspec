@@ -59,4 +59,29 @@ public class VentasQuery
 
         return await useCase.EjecutarAsync(filtro, cancellationToken);
     }
+
+    /// <summary>
+    /// Detalle de incentivos Internacional: por vendedor, total de puntos en el período (sin agrupación por mes).
+    /// En parametros: Parametro = plan_id (IdPlan como string), Valor = puntos; se hace match por IdPlan y se suma el Valor.
+    /// </summary>
+    [GraphQLDescription("Detalle de incentivos Internacional: total de puntos por vendedor (sin agrupación por mes).")]
+    public async Task<IEnumerable<DetalleIncentivosInternacionalInfo>> GetDetalleIncentivosInternacional(
+        [Service] IConsultarDetalleIncentivosInternacionalUseCase useCase,
+        [GraphQLDescription("Identificador de la compañía (Guid).")] Guid idCompania,
+        [GraphQLDescription("Inicio del período (inclusive).")] DateTime fechaInicio,
+        [GraphQLDescription("Fin del período (exclusive).")] DateTime fechaFin,
+        [GraphQLDescription("Filtrar por lista de vendedores (opcional).")] List<Guid>? idVendedores,
+        [GraphQLDescription("Filtrar por lista de lugares (opcional).")] List<Guid>? idLugares,
+        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos. Se hace match por IdPlan y se suma Valor.")] List<ParametroIncentivoInput>? parametros,
+        CancellationToken cancellationToken)
+    {
+        var parametrosDominio = parametros?
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
+
+        var filtro = new FiltroVentasResumen(
+            idCompania, fechaInicio, fechaFin,
+            idVendedores, idLugares, parametrosDominio);
+
+        return await useCase.EjecutarAsync(filtro, cancellationToken);
+    }
 }
