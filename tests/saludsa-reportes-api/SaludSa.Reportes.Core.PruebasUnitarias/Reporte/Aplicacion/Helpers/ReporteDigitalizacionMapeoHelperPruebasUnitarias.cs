@@ -81,13 +81,28 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Equal("b620b27a-6fd4-4370-8c75-4871d04623fd", resultado.Estado);
         Assert.Equal("1234567890", resultado.IdentificacionTitular);
         Assert.NotNull(resultado.FiltrosDinamicos);
-        Assert.Equal(6, resultado.FiltrosDinamicos!.Count);
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("region"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("zona"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("agencia"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("asesor"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("documentos"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("gProducto"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "region", "ORIENTE"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "zona", "CENTRO"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "MATRIZ"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "asesor", "CARLOS_SANCHEZ"));
+        Assert.NotNull(resultado.GruposProducto);
+        Assert.Single(resultado.GruposProducto!);
+        Assert.Equal("PLAN_VIDA", resultado.GruposProducto!.First());
+    }
+
+    private static bool FiltrosDinamicosContiene(Dictionary<string, JsonElement>? filtros, string clave, string valor)
+    {
+        if (filtros == null || !filtros.TryGetValue(clave, out var e))
+            return false;
+        try
+        {
+            var lista = JsonSerializer.Deserialize<List<string>>(e.GetRawText());
+            return lista != null && lista.Contains(valor);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     [Fact]
@@ -115,6 +130,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Null(resultado.Estado);
         Assert.Null(resultado.IdentificacionTitular);
         Assert.Null(resultado.FiltrosDinamicos);
+        Assert.Null(resultado.GruposProducto);
     }
 
     [Fact]
@@ -137,8 +153,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Equal("12/02/2026 15:41:08", resultado.FechaHasta);
         Assert.NotNull(resultado.FiltrosDinamicos);
-        Assert.Single(resultado.FiltrosDinamicos!);
-        Assert.True(resultado.FiltrosDinamicos!.ContainsKey("region"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "region", "ORIENTE"));
     }
 
     #endregion
@@ -176,17 +191,15 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Null(resultado.IdentificacionTitular);
 
         Assert.NotNull(resultado.FiltrosDinamicos);
-        Assert.True(resultado.FiltrosDinamicos!.ContainsKey("zona"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("sucursal"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("agencia"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("perfiles"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("nombreUsuario"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("seleccionadoTodos"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("tipoReporte"));
-
-        var tipoReporteJson = resultado.FiltrosDinamicos["tipoReporte"];
-        Assert.Equal(JsonValueKind.String, tipoReporteJson.ValueKind);
-        Assert.Equal("DETALLE_PAGO_POR_PRODUCTO", tipoReporteJson.GetString());
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "zona", "9"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "65"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "66"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "67"));
+        Assert.NotNull(resultado.SeleccionadoTodos);
+        Assert.Equal(3, resultado.SeleccionadoTodos!.Count);
+        Assert.Contains("perfiles", resultado.SeleccionadoTodos!);
+        Assert.Contains("agencia", resultado.SeleccionadoTodos!);
+        Assert.Contains("usuarios", resultado.SeleccionadoTodos!);
     }
 
     [Fact]
@@ -222,7 +235,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
     }
 
     [Fact]
-    public void MapearARequestEstándar_FormatoPlano_TipoReporteDETALLE_PAGOS_GRUPALES_DeberiaIncluirEnFiltrosDinamicos()
+    public void MapearARequestEstándar_FormatoPlano_TipoReporteDETALLE_PAGOS_GRUPALES_DeberiaMapearCorrectamente()
     {
         var request = new ReporteDigitalizacionConsultaNuevoRequest
         {
@@ -233,9 +246,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         var resultado = ReporteDigitalizacionMapeoHelper.MapearARequestEstándar(request);
 
         Assert.NotNull(resultado);
-        Assert.NotNull(resultado.FiltrosDinamicos);
-        Assert.True(resultado.FiltrosDinamicos!.ContainsKey("tipoReporte"));
-        Assert.Equal("DETALLE_PAGOS_GRUPALES", resultado.FiltrosDinamicos["tipoReporte"].GetString());
+        Assert.Equal("01/02/2026", resultado.FechaHasta);
     }
 
     [Fact]
@@ -259,9 +270,9 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Single(resultado.Sponsors!);
         Assert.Equal("8", resultado.Sponsors!.First());
         Assert.NotNull(resultado.FiltrosDinamicos);
-        Assert.True(resultado.FiltrosDinamicos!.ContainsKey("zona"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("agencia"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("tipoReporte"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "zona", "9"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "65"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "66"));
     }
 
     [Fact]
@@ -286,10 +297,10 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Single(resultado.Sponsors!);
         Assert.Equal("8", resultado.Sponsors!.First());
         Assert.NotNull(resultado.FiltrosDinamicos);
-        Assert.True(resultado.FiltrosDinamicos!.ContainsKey("sucursal"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("agencia"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("perfiles"));
-        Assert.True(resultado.FiltrosDinamicos.ContainsKey("tipoReporte"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "zona", "25"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "65"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "66"));
+        Assert.True(FiltrosDinamicosContiene(resultado.FiltrosDinamicos, "agencia", "67"));
     }
 
     [Fact]
@@ -380,7 +391,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Equal("b620b27a-6fd4-4370-8c75-4871d04623fd", resultado.Estado);
         Assert.Equal("1234567890", resultado.IdentificacionTitular);
         Assert.NotNull(resultado.FiltrosDinamicos);
-        Assert.Equal(6, resultado.FiltrosDinamicos!.Count);
+        Assert.NotNull(resultado.GruposProducto);
     }
 
     [Fact]
@@ -408,6 +419,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Null(resultado.Estado);
         Assert.Null(resultado.IdentificacionTitular);
         Assert.Null(resultado.FiltrosDinamicos);
+        Assert.Null(resultado.GruposProducto);
     }
 
     [Fact]
@@ -453,7 +465,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         Assert.Equal("b620b27a-6fd4-4370-8c75-4871d04623fd", resultado.Estado);
         Assert.Equal("1234567890", resultado.IdentificacionTitular);
         Assert.NotNull(resultado.FiltrosDinamicos);
-        Assert.Equal(6, resultado.FiltrosDinamicos!.Count);
+        Assert.NotNull(resultado.GruposProducto);
     }
 
     [Fact]

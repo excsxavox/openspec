@@ -848,6 +848,54 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         Assert.NotNull(resultado);
     }
 
+    /// <summary>
+    /// Verifica que con preferirLike=true (compatibilidad Microsoft Fabric) el método no lanza excepción.
+    /// Usa patrón LIKE en lugar de JSON_VALUE para filtrar por ID_JSON.
+    /// </summary>
+    [Fact]
+    public void AplicarFiltrosDinamicos_ConPreferirLikeTrue_NoLanzaExcepcion()
+    {
+        // Arrange - LINQ-to-Objects: con preferirLike=true se usa FallbackAplicarPatronesLike
+        var datos = new List<EntidadTest>
+        {
+            new EntidadTest { IdJson = "{\"region\": \"141\", \"zona\": \"147\", \"agencia\": \"151\"}" },
+            new EntidadTest { IdJson = "{\"region\": \"144\", \"zona\": \"205\", \"agencia\": \"211\"}" },
+        }.AsQueryable();
+
+        var filtrosDinamicos = new Dictionary<string, JsonElement>
+        {
+            { "region", JsonSerializer.SerializeToElement(new[] { "141", "144" }) },
+            { "zona", JsonSerializer.SerializeToElement(new[] { "147", "205" }) },
+        };
+
+        // Act - preferirLike: true para compatibilidad con Microsoft Fabric
+        var resultado = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(datos, filtrosDinamicos, e => e.IdJson, null, preferirLike: true);
+
+        // Assert - no debe lanzar excepción
+        Assert.NotNull(resultado);
+    }
+
+    /// <summary>
+    /// Verifica que con preferirLike=true y filtros null se retorna la query sin modificar.
+    /// </summary>
+    [Fact]
+    public void AplicarFiltrosDinamicos_ConPreferirLikeTrueYFiltrosNull_DeberiaRetornarQuerySinModificar()
+    {
+        // Arrange
+        var datos = new List<EntidadTest>
+        {
+            new EntidadTest { IdJson = "{\"region\": \"141\"}" },
+            new EntidadTest { IdJson = "{\"region\": \"144\"}" },
+        };
+        var query = datos.AsQueryable();
+
+        // Act
+        var resultado = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, null, e => e.IdJson, null, preferirLike: true);
+
+        // Assert
+        Assert.Equal(2, resultado.Count());
+    }
+
     #endregion
 
     #region Clase de prueba

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using Reportes.Aplicacion.Puertos;
 
 namespace Reportes.Infraestructura.Servicios;
 

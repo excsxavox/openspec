@@ -41,6 +41,10 @@ public static class FiltrosDinamicosHelper
             "zona_sucursal" => ClaveFiltroSucursal,
             "zonasucursal" => ClaveFiltroSucursal,
             "agencia" => "agencia",   // Coincide
+            "asesor" => "asesor",     // Reporte de Digitalización
+            "documentos" => "documentos", // Reporte de Digitalización
+            "gproducto" => "gProducto", // Reporte de Digitalización
+            "gruposproducto" => "gProducto", // Reporte de Digitalización (alias)
             "provincia" => "provincia", // Existe en algunos JSON de Fabric
             "ciudad" => "ciudad",     // Existe en algunos JSON de Fabric
             "filtrosnombres" => null, // NO es un filtro de base de datos, solo presentacional
@@ -200,12 +204,14 @@ public static class FiltrosDinamicosHelper
     /// <param name="filtrosDinamicos">Diccionario con los filtros dinámicos a aplicar</param>
     /// <param name="idJsonSelector">Expresión para acceder al campo IdJson de la entidad</param>
     /// <param name="logger">Logger opcional para logging</param>
+    /// <param name="preferirLike">Si true, usa patrón LIKE en lugar de JSON_VALUE (recomendado para Microsoft Fabric por compatibilidad con TRY_CAST/ISJSON)</param>
     /// <returns>Query con los filtros aplicados</returns>
     public static IQueryable<T> AplicarFiltrosDinamicos<T>(
         IQueryable<T> query,
         Dictionary<string, JsonElement>? filtrosDinamicos,
         Expression<Func<T, string?>> idJsonSelector,
-        ILogger? logger = null) where T : class
+        ILogger? logger = null,
+        bool preferirLike = false) where T : class
     {
         if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
             return query;
@@ -215,7 +221,7 @@ public static class FiltrosDinamicosHelper
             var patrones = ProcesarFiltroMultiplesValores(filtro, logger);
             if (patrones != null && patrones.Count > 0)
             {
-                query = AplicarPatronesALaQuery(query, patrones, idJsonSelector);
+                query = AplicarPatronesALaQuery(query, patrones, idJsonSelector, preferirLike);
             }
         }
 
@@ -225,10 +231,12 @@ public static class FiltrosDinamicosHelper
     /// <summary>
     /// Aplica una lista de patrones LIKE a una query usando condiciones OR cuando hay múltiples patrones.
     /// </summary>
+    /// <param name="preferirLike">Si true, usa LIKE en lugar de JSON_VALUE (compatibilidad con Microsoft Fabric).</param>
     private static IQueryable<T> AplicarPatronesALaQuery<T>(
         IQueryable<T> query,
         List<string> patrones,
-        Expression<Func<T, string?>> idJsonSelector) where T : class
+        Expression<Func<T, string?>> idJsonSelector,
+        bool preferirLike = false) where T : class
     {
         var param = idJsonSelector.Parameters[0];
         var body = idJsonSelector.Body;
@@ -244,7 +252,7 @@ public static class FiltrosDinamicosHelper
             }
         }
 
-        if (!string.IsNullOrEmpty(keyMapeado))
+        if (!preferirLike && !string.IsNullOrEmpty(keyMapeado))
         {
             var cleanValues = ExtraerValoresLimpios(patrones);
             if (cleanValues.Count > 0)
