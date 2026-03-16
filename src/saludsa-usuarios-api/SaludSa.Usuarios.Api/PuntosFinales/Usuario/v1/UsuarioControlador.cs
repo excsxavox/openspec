@@ -228,6 +228,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     /// </summary>
     /// <param name="idCompania">ID de la compañía (opcional, si no viene se toma del token)</param>
     /// <param name="idLugares">Lista de IDs de lugares para filtrar usuarios</param>
+    /// <param name="codigoComponenteUI">Opcional. Si se indica, solo se devuelven usuarios cuyo perfil tenga al menos un ComponenteUI con CodigoComponente en la lista. Acepta varios valores separados por coma (ej: GERENTE,COMISIONA)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de usuarios con idUsuario, idAffinity, nombres y apellidos</returns>
     /// <response code="200">Usuarios obtenidos exitosamente</response>
@@ -240,6 +241,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     public async Task<IActionResult> ObtenerPorJerarquia(
         [FromQuery] Guid? idCompania = null,
         [FromQuery] List<Guid>? idLugares = null,
+        [FromQuery] string? codigoComponenteUI = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -250,7 +252,8 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
             // Crear solicitud
             var solicitud = new ObtenerUsuariosPorLugaresSolicitud(
                 IdCompania: idCompania,
-                IdLugares: idLugares ?? new List<Guid>()
+                IdLugares: idLugares ?? new List<Guid>(),
+                CodigoComponenteUI: codigoComponenteUI
             );
 
             var resultado = await _obtenerUsuariosPorLugaresCasoDeUso.EjecutarAsync(

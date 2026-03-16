@@ -219,6 +219,20 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
             cancellationToken);
     }
 
+    /// <summary>
+    /// Obtiene los IDs de usuarios que tienen un perfil con el ComponenteUI indicado por código.
+    /// </summary>
+    public async Task<List<Guid>> ObtenerUsuariosPorCodigoComponenteUIAsync(
+        Guid idCompania,
+        string codigoComponenteUI,
+        CancellationToken cancellationToken = default)
+    {
+        return await _clientePerfilGrpc.ObtenerUsuariosPorCodigoComponenteUIAsync(
+            idCompania,
+            codigoComponenteUI,
+            cancellationToken);
+    }
+
     public async Task<Dictionary<Guid, PerfilDto?>> ObtenerPerfilesActivosPorUsuariosAsync(
         List<Guid> idsUsuarios,
         Guid idCompania,  // MANDATORY
