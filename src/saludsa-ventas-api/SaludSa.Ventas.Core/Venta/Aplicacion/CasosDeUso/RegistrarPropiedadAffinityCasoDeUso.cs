@@ -8,6 +8,7 @@ using AffinityAccountRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityAccoun
 using AffinityTelephoneRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityTelephoneRequest;
 using AffinityBillingRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityBillingRequest;
 using AffinitySubsidiaryRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinitySubsidiaryRequest;
+using AffinityLegalRepresentativeRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityLegalRepresentativeRequest;
 
 namespace SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
 
@@ -28,6 +29,11 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
         WriteIndented = false
     };
 
+    /// <summary>
+    /// Inicializa el caso de uso de registro de propiedad en Affinity
+    /// </summary>
+    /// <param name="servicioVentaAffinity">Servicio que realiza la llamada HTTP a Affinity</param>
+    /// <param name="loggerEventGrid">Logger para eventos y errores</param>
     public RegistrarPropiedadAffinityCasoDeUso(
         IServicioVentaAffinity servicioVentaAffinity,
         ILoggerPort loggerEventGrid)
@@ -36,6 +42,12 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
+    /// <summary>
+    /// Ejecuta el registro de una propiedad/venta en Affinity (POST /api/sales/property)
+    /// </summary>
+    /// <param name="request">Datos de la propiedad y del contratista para enviar a Affinity</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado con éxito o mensaje de error y datos del contrato si aplica</returns>
     public async Task<RegistrarPropiedadAffinityResultado> EjecutarAsync(
         RegistrarPropiedadAffinityRequest request,
         CancellationToken cancellationToken = default)
@@ -102,6 +114,11 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
         }
     }
 
+    /// <summary>
+    /// Convierte el request del frontend al DTO que espera la API de Affinity (sales/property)
+    /// </summary>
+    /// <param name="request">Solicitud con datos del contratista, facturación y sucursales</param>
+    /// <returns>Solicitud lista para serializar y enviar a Affinity</returns>
     private static AffinityPropiedadRequest MapearAAffinityRequest(RegistrarPropiedadAffinityRequest request)
     {
         var affinityRequest = new AffinityPropiedadRequest
@@ -115,7 +132,13 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
             DetailPlanId = request.DetallePlanId,
             ProvinceId = request.ProvinciaId,
             CityId = request.CiudadId,
-            Account = null, // Account will be set separately if NumeroCuenta is available
+            Account = request.TipoCuentaId.HasValue && !string.IsNullOrWhiteSpace(request.NumeroCuenta)
+                ? new AffinityAccountRequest
+                {
+                    AccountTypeId = request.TipoCuentaId.Value,
+                    AccountNumber = request.NumeroCuenta!
+                }
+                : null,
             HasContentCoverage = request.TieneCoberturaContenido,
             HasStructureCoverage = request.TieneCoberturaEstructura,
             StructureId = request.EstructuraId,
@@ -126,16 +149,25 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
             FloorNumber = request.NumeroPisos,
             MainStreet = request.CallesPrincipales,
             Numbering = request.Numeracion,
-            Telephones = new List<AffinityTelephoneRequest>
+            Telephones = string.IsNullOrWhiteSpace(request.Telefono)
+                ? new List<AffinityTelephoneRequest>()
+                : new List<AffinityTelephoneRequest>
+                {
+                    new AffinityTelephoneRequest(request.TipoTelefonoId, request.Telefono)
+                },
+            // legal_representative siempre con los mismos datos del contratista
+            LegalRepresentative = new AffinityLegalRepresentativeRequest
             {
-                new AffinityTelephoneRequest(request.TipoTelefonoId, request.Telefono)
+                Identification = request.Identificacion,
+                Firstname = request.Nombre,
+                Lastname = request.Apellido,
+                Email = request.Email
             }
         };
 
-        // Mapear facturación si existe
-        if (request.Facturacion != null)
-        {
-            affinityRequest.SaleBilling = new AffinityBillingRequest
+        // sale_billing siempre se envía: si hay Facturacion se usa; si no, los mismos datos del contratista
+        affinityRequest.SaleBilling = request.Facturacion != null
+            ? new AffinityBillingRequest
             {
                 IdentificationType = request.Facturacion.CodigoIdentificacion,
                 Identification = request.Facturacion.Identificacion,
@@ -146,8 +178,19 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
                 Email = request.Facturacion.Email,
                 ProvincePhoneId = request.Facturacion.ProvinciaTelefonoId,
                 Phone = request.Facturacion.Telefono
+            }
+            : new AffinityBillingRequest
+            {
+                IdentificationType = request.CodigoIdentificacion,
+                Identification = request.Identificacion,
+                Firstname = request.Nombre,
+                Lastname = request.Apellido,
+                CityId = request.CiudadId,
+                Address = request.Direccion,
+                Email = request.Email,
+                ProvincePhoneId = null,
+                Phone = request.Telefono
             };
-        }
 
         // Mapear sucursales si existen
         if (request.Sucursales != null && request.Sucursales.Count > 0)

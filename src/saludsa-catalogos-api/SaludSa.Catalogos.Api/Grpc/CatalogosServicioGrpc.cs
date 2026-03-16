@@ -62,6 +62,8 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         }
         catch (Exception ex)
         {
+            if (ex is RpcException)
+                throw;
             _loggerEventGrid.Error(
                 "Error en precarga gRPC",
                 ex,
@@ -96,12 +98,10 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 TotalRegistros = resultado.TotalRegistros
             };
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
+            if (ex is RpcException)
+                throw;
             _loggerEventGrid.Error(
                 "Error al obtener catálogo gRPC",
                 ex,
@@ -160,12 +160,10 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 TotalRegistros = catalogoCompleto.TotalDetalles
             };
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
+            if (ex is RpcException)
+                throw;
             _loggerEventGrid.Error(
                 "Error al obtener catálogo por código gRPC",
                 ex,
@@ -217,12 +215,10 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 TotalRegistros = resultado.Data?.TotalPlanesUnicos ?? 0
             };
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
+            if (ex is RpcException)
+                throw;
             _loggerEventGrid.Error(
                 "Error al obtener planes con precios gRPC",
                 ex,
@@ -278,29 +274,21 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 TotalRegistros = resultado.Data != null ? 1 : 0
             };
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
-            var mensajeError = !string.IsNullOrWhiteSpace(ex.Message) 
-                ? $"Error: {ex.Message}" 
+            if (ex is RpcException)
+                throw;
+            var mensajeError = !string.IsNullOrWhiteSpace(ex.Message)
+                ? $"Error: {ex.Message}"
                 : $"Error: {ex.GetType().Name}";
-            
             _loggerEventGrid.Error(
                 "Error al registrar persona gRPC",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "TipoExcepcion", ex.GetType().Name },
                     { "Mensaje", ex.Message ?? "N/A" },
-                    { "InnerException", ex.InnerException?.Message ?? "N/A" },
-                    { "StackTrace", ex.StackTrace != null && ex.StackTrace.Length > 500 
-                        ? string.Concat(ex.StackTrace.AsSpan(0, 500), "...") 
-                        : ex.StackTrace ?? "N/A" }
+                    { "InnerException", ex.InnerException?.Message ?? "N/A" }
                 });
-            
             throw new RpcException(new Status(StatusCode.Internal, mensajeError));
         }
     }
@@ -359,8 +347,10 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
 
             if (!resultado.Exitoso)
             {
-                throw new RpcException(
-                    new Status(StatusCode.Internal, resultado.MensajeError ?? "Error al registrar propiedad"));
+                var mensajeGrpc = resultado.MensajeError ?? "Error al registrar propiedad";
+                if (resultado.Errores != null && resultado.Errores.Count > 0)
+                    mensajeGrpc = $"{mensajeGrpc} | Detalles: {string.Join("; ", resultado.Errores)}";
+                throw new RpcException(new Status(StatusCode.Internal, mensajeGrpc));
             }
 
             var datosJson = JsonSerializer.Serialize(resultado.Data, JsonOptionsSnakeCase);
@@ -373,17 +363,18 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 TotalRegistros = resultado.Data != null ? 1 : 0
             };
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
+            if (ex is RpcException)
+                throw;
+            var mensaje = $"Error: {ex.Message}";
+            if (ex.InnerException != null)
+                mensaje += $" | Inner: {ex.InnerException.Message}";
             _loggerEventGrid.Error(
                 "Error al registrar propiedad gRPC",
                 ex,
-                new Dictionary<string, string>());
-            throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
+                new Dictionary<string, string> { { "Mensaje", ex.Message } });
+            throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }
     }
 
@@ -420,12 +411,10 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 TotalRegistros = resultado.PlantillasHtml?.Count ?? 0
             };
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
+            if (ex is RpcException)
+                throw;
             _loggerEventGrid.Error(
                 "Error al obtener plantillas de certificado gRPC",
                 ex,

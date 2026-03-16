@@ -36,6 +36,14 @@ public class AffinityApiCliente : IAffinityApiCliente
     private readonly JsonSerializerOptions _jsonOptions;
     private string? _token;
 
+    /// <summary>
+    /// Inicializa el cliente HTTP para la API de Affinity
+    /// </summary>
+    /// <param name="httpClient">Cliente HTTP; BaseAddress se puede configurar desde Affinity:BaseUrl si es null</param>
+    /// <param name="configuration">Configuración para Affinity:Username, Affinity:Password, Affinity:BaseUrl</param>
+    /// <param name="loggerEventGrid">Logger para eventos y errores</param>
+    /// <param name="auditoria">Puerto opcional para registrar auditoría de llamadas a la API externa</param>
+    /// <param name="httpContextAccessor">Acceso opcional al HttpContext para correlación y usuario</param>
     public AffinityApiCliente(
         HttpClient httpClient,
         IConfiguration configuration,
@@ -71,9 +79,11 @@ public class AffinityApiCliente : IAffinityApiCliente
     }
 
     /// <summary>
-    /// Autentica en Affinity y obtiene el token Bearer
-    /// Usa exactamente el mismo código que Catalogos
+    /// Autentica en Affinity y obtiene el token Bearer (lanza si falla)
     /// </summary>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Token obtenido; asigna también _token y el header Authorization</returns>
+    /// <exception cref="InvalidOperationException">Cuando faltan credenciales, la respuesta HTTP falla o no contiene token</exception>
     private async Task<string> AutenticarAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -197,6 +207,14 @@ public class AffinityApiCliente : IAffinityApiCliente
         }
     }
 
+    /// <summary>
+    /// Obtiene las plantillas HTML de certificado desde Affinity para el tipo de cliente, plan y tipo de pago indicados
+    /// </summary>
+    /// <param name="clientTypeId">Identificador del tipo de cliente en Affinity</param>
+    /// <param name="planId">Identificador del plan en Affinity</param>
+    /// <param name="paymentTypeId">Identificador del tipo de pago en Affinity</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de plantillas HTML o null si falla la autenticación o la respuesta no es válida</returns>
     public async Task<List<string>?> ObtenerPlantillasCertificadoAsync(
         long clientTypeId,
         long planId,
@@ -251,7 +269,6 @@ public class AffinityApiCliente : IAffinityApiCliente
                 _loggerEventGrid.Error("Error HTTP al obtener plantillas de certificado de Affinity", null, new Dictionary<string, string>
                 {
                     { "StatusCode", response.StatusCode.ToString() },
-                    { "Status", response.StatusCode.ToString() },
                     { ClaveLogClientTypeId, clientTypeId.ToString() },
                     { ClaveLogPlanId, planId.ToString() },
                     { ClaveLogPaymentTypeId, paymentTypeId.ToString() },
@@ -280,8 +297,10 @@ public class AffinityApiCliente : IAffinityApiCliente
     }
 
     /// <summary>
-    /// Asegura que existe un token de autenticación válido
+    /// Asegura que existe un token de autenticación válido; autentica si es necesario
     /// </summary>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>True si hay token (o se obtuvo correctamente), false en caso contrario</returns>
     private async Task<bool> AsegurarAutenticacionAsync(CancellationToken cancellationToken)
     {
         if (_token != null)
@@ -313,8 +332,12 @@ public class AffinityApiCliente : IAffinityApiCliente
     }
 
     /// <summary>
-    /// Construye la URL para obtener plantillas de certificado
+    /// Construye la URL de consulta para obtener plantillas de certificado (sales/certificate?client_type_id=...)
     /// </summary>
+    /// <param name="clientTypeId">Identificador del tipo de cliente</param>
+    /// <param name="planId">Identificador del plan</param>
+    /// <param name="paymentTypeId">Identificador del tipo de pago</param>
+    /// <returns>Ruta relativa con query string</returns>
     private static string ConstruirUrlPlantillasCertificado(long clientTypeId, long planId, long paymentTypeId)
     {
         var queryParams = new Dictionary<string, string>
@@ -331,8 +354,11 @@ public class AffinityApiCliente : IAffinityApiCliente
     }
 
     /// <summary>
-    /// Ejecuta el request HTTP con reintento automático de autenticación si es necesario
+    /// Ejecuta el request HTTP GET con reintento automático de autenticación si recibe 401
     /// </summary>
+    /// <param name="url">Ruta relativa del endpoint</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta HTTP o null si falla la reautenticación</returns>
     private async Task<HttpResponseMessage?> EjecutarRequestConReintentoAutenticacionAsync(
         string url,
         CancellationToken cancellationToken)
@@ -388,8 +414,11 @@ public class AffinityApiCliente : IAffinityApiCliente
     }
 
     /// <summary>
-    /// Valida la respuesta de Affinity y extrae las plantillas HTML
+    /// Valida la respuesta de Affinity y extrae la lista de plantillas HTML del cuerpo JSON
     /// </summary>
+    /// <param name="response">Respuesta HTTP ya leída</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de HTML o null si status/data/html_content no son válidos</returns>
     private async Task<List<string>?> ValidarYExtraerPlantillasAsync(
         HttpResponseMessage response,
         CancellationToken cancellationToken)
@@ -466,8 +495,12 @@ public class AffinityApiCliente : IAffinityApiCliente
     }
 
     /// <summary>
-    /// Envía una petición POST a un endpoint de Affinity
+    /// Envía una petición POST a un endpoint de Affinity (autenticación automática y reintento en 401)
     /// </summary>
+    /// <param name="endpoint">Ruta del endpoint (ej. api/sales/property), sin barra inicial</param>
+    /// <param name="jsonBody">Cuerpo JSON de la petición</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con éxito, JSON de respuesta (o null) y mensaje de error si falla</returns>
     public async Task<(bool Exitoso, string? JsonRespuesta, string? MensajeError)> EnviarPostAsync(
         string endpoint,
         string jsonBody,
@@ -480,32 +513,24 @@ public class AffinityApiCliente : IAffinityApiCliente
 
         try
         {
-            // Asegurar autenticación
+            // Asegurar autenticación (AutenticarAsync lanza si falla)
             if (_token == null)
             {
-                var token = await AutenticarAsync(cancellationToken);
-                if (token == null)
-                {
-                    return (false, null, "No se pudo autenticar en Affinity");
-                }
+                await AutenticarAsync(cancellationToken);
             }
 
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
 
             var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
             var endpointTrimmed = endpoint.TrimStart('/');
-            
+
             var response = await _httpClient.PostAsync(endpointTrimmed, content, cancellationToken);
             statusCode = response.StatusCode;
 
-            // Si falla por autenticación, reintentar
+            // Si falla por autenticación, reintentar (AutenticarAsync lanza si falla)
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                var token = await AutenticarAsync(cancellationToken);
-                if (token == null)
-                {
-                    return (false, null, "No se pudo reautenticar en Affinity");
-                }
+                await AutenticarAsync(cancellationToken);
                 _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
                 response = await _httpClient.PostAsync(endpointTrimmed, content, cancellationToken);
                 statusCode = response.StatusCode;
@@ -579,6 +604,10 @@ public class AffinityApiCliente : IAffinityApiCliente
         DateTime FechaHoraResponse,
         bool Exito);
 
+    /// <summary>
+    /// Registra en el puerto de auditoría el evento de llamada a la API externa (Affinity)
+    /// </summary>
+    /// <param name="parametros">Datos de la petición, respuesta y resultado</param>
     private void RegistrarAuditoriaApiExterna(AuditoriaApiExternaParametros parametros)
     {
         if (_auditoria == null)
@@ -631,6 +660,11 @@ public class AffinityApiCliente : IAffinityApiCliente
         }
     }
 
+    /// <summary>
+    /// Trunca el payload a un tamaño máximo para evitar exceder límites de almacenamiento
+    /// </summary>
+    /// <param name="payload">Texto del request o response</param>
+    /// <returns>Mismo texto o truncado con sufijo [TRUNCADO], o null si está vacío</returns>
     private static string? ObtenerPayloadLimitado(string? payload)
     {
         if (string.IsNullOrEmpty(payload))
