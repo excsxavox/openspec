@@ -720,8 +720,7 @@ public class ExportService : IExportService
     /// <summary>
     /// Código del catálogo para tipos de transacción.
     /// </summary>
-    private const string CodigoCatalogoTransaccion = "TIPO_TRANSACCION";
-
+    private const string CodigoCatalogoTransaccion = "ESTADO_TRANSACCION_SINIESTRO";
     /// <summary>
     /// Extrae el filtro de grupo de estado y lo agrega a la lista para mostrar en cabecera del Excel.
     /// Prioridad: filtrosNombres.gruposEstado o filtrosNombres.grupoEstado; si no, resuelve IDs por catálogo.
