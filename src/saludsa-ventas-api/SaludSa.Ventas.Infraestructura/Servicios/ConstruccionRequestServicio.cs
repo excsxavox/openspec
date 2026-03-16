@@ -303,6 +303,9 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         var numeroIdentificacionLimpio = LimpiarNumeroIdentificacion(datos.DatosTitular.NumeroIdentificacion ?? string.Empty);
 
         // facturacion siempre se envía: si hay DatosFacturacion se usa; si no, los mismos datos del contratista
+        var direccionTitular = string.IsNullOrWhiteSpace(datos.Direccion)
+            ? ValoresAdicionales.DireccionSinEspecificar
+            : datos.Direccion;
         var facturacion = datos.DatosFacturacion != null
             ? new
             {
@@ -323,7 +326,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
                 nombre = datos.DatosTitular.Nombres ?? string.Empty,
                 apellido = datos.DatosTitular.Apellidos ?? string.Empty,
                 ciudadId = datos.CiudadIdAffinity,
-                direccion = string.IsNullOrWhiteSpace(datos.Direccion) ? ValoresAdicionales.DireccionSinEspecificar : datos.Direccion,
+                direccion = direccionTitular,
                 email = datos.Email,
                 provinciaTelefonoId = (int?)null,
                 telefono = NormalizarTelefonoParaAffinity(datos.Telefono)

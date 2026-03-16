@@ -25,6 +25,7 @@ public class FichaClienteControlador : ControllerBase
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
     private const string ClaveLogIdSponsor = "IdSponsor";
+    private const string ClaveLogIdContratoAffinity = "IdContratoAffinity";
     private const string MensajeIdClienteRequerido = "El idCliente es requerido";
 
     private const int LimiteActividadRecienteDefault = 10;
@@ -353,7 +354,7 @@ public class FichaClienteControlador : ControllerBase
                 new Dictionary<string, string>
                 {
                     { ClaveLogAccion, "ObtenerPagosInstalmentos" },
-                    { "IdContratoAffinity", idContratoAffinity.Value.ToString() }
+                    { ClaveLogIdContratoAffinity, idContratoAffinity.Value.ToString() }
                 });
 
             var request = new ConsultarPagosInstalmentosRequest(idContratoAffinity.Value);
@@ -367,7 +368,7 @@ public class FichaClienteControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdContratoAffinity", idContratoAffinity?.ToString() ?? "null" },
+                    { ClaveLogIdContratoAffinity, idContratoAffinity?.ToString() ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener pagos e instalmentos");
@@ -401,7 +402,7 @@ public class FichaClienteControlador : ControllerBase
                 new Dictionary<string, string>
                 {
                     { ClaveLogAccion, "ExportarPagosFichaClientePdf" },
-                    { "IdContratoAffinity", idContratoAffinity.Value.ToString() }
+                    { ClaveLogIdContratoAffinity, idContratoAffinity.Value.ToString() }
                 });
 
             var resultado = await _exportarPagosFichaClientePdfCasoDeUso.EjecutarAsync(idContratoAffinity.Value, cancellationToken);
@@ -420,7 +421,7 @@ public class FichaClienteControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdContratoAffinity", idContratoAffinity?.ToString() ?? "null" },
+                    { ClaveLogIdContratoAffinity, idContratoAffinity?.ToString() ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al exportar PDF de pagos");

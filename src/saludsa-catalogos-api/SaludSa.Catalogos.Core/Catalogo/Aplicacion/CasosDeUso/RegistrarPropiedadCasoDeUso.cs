@@ -65,7 +65,7 @@ public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
                 var mensajeCompleto = mensajeError ?? "Error al registrar propiedad en Affinity";
                 if (!string.IsNullOrWhiteSpace(jsonRespuesta))
                 {
-                    var respuestaTruncada = jsonRespuesta.Length > 500 ? jsonRespuesta.Substring(0, 500) + "..." : jsonRespuesta;
+                    var respuestaTruncada = jsonRespuesta.Length > 500 ? string.Concat(jsonRespuesta.AsSpan(0, 500), "...".AsSpan()) : jsonRespuesta;
                     mensajeCompleto = $"{mensajeCompleto} | RespuestaAffinity: {respuestaTruncada}";
                 }
 
