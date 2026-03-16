@@ -135,8 +135,14 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
 
         var productosTodos = seleccionados.Contains(SeleccionadoTodosProductos);
         var gruposProductoTodos = seleccionados.Contains(SeleccionadoTodosGruposProducto) || seleccionados.Contains(SeleccionadoTodosGrupoProducto);
-        var productosIds = productosTodos ? null : (request.Productos != null && request.Productos.Count > 0 ? request.Productos : null);
-        var gruposProductoIds = gruposProductoTodos ? null : (request.GruposProducto != null && request.GruposProducto.Count > 0 ? request.GruposProducto : null);
+
+        List<string>? productosIds = null;
+        if (!productosTodos && request.Productos != null && request.Productos.Count > 0)
+            productosIds = request.Productos;
+
+        List<string>? gruposProductoIds = null;
+        if (!gruposProductoTodos && request.GruposProducto != null && request.GruposProducto.Count > 0)
+            gruposProductoIds = request.GruposProducto;
 
         return new FiltrosDigitalizacionConfig
         {

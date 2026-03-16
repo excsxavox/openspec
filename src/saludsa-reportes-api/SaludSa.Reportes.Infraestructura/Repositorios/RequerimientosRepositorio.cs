@@ -22,7 +22,7 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     private const string ESTADO_TODOS = "TODOS";
 
     /// <summary>Mapeo de valores del backend a valores en BD para la columna ESTADO.</summary>
-    private static readonly IReadOnlyDictionary<string, string> MapeoEstadosBackendABd = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string> MapeoEstadosBackendABd = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         { "EN_PROCESO", "En proceso" },
         { "REPORTADO", "Reportado" },
