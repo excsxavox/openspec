@@ -94,7 +94,7 @@ ORDER BY SUCURSAL, IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, ID_VENDEDOR, ID_SUC
 
         var filtroFechasVigencia = "((FECHA_VIGENCIA >= @p" + indiceInicial + " OR @p" + indiceInicial + " IS NULL) AND FECHA_VIGENCIA < @p" + (indiceInicial + 1) + ")";
         var filtroFechasPrimerPago = "((FECHA_PRIMER_PAGO >= @p" + indiceInicial + " OR @p" + indiceInicial + " IS NULL) AND FECHA_PRIMER_PAGO < @p" + (indiceInicial + 1) + ")";
-        var filtroFechasAnulacion = "((FECHA_ANULACION >= @p" + indiceInicial + " OR @p" + indiceInicial + " IS NULL) AND FECHA_ANULACION < @p" + (indiceInicial + 1) + ")";
+        var filtroFechasVentaAnuladas = "((FECHA_VENTA >= @p" + indiceInicial + " OR @p" + indiceInicial + " IS NULL) AND FECHA_VENTA < @p" + (indiceInicial + 1) + ")";
 
         var filtroPlan = ConstruirFiltroIn("ID_PLAN", filtros.IdsPlan, parametros, ref idx);
         var filtroSponsor = ConstruirFiltroIn("ID_SPONSOR", filtros.IdsSponsor, parametros, ref idx);
@@ -116,7 +116,7 @@ ejecutivos_agencia AS (
    WHERE ").Append(filtroFechasPrimerPago).Append(@"
    UNION
    SELECT DISTINCT ID_VENDEDOR, ID_SUCURSAL FROM sl_rp_vep_anuladas 
-   WHERE ").Append(filtroFechasAnulacion).Append(@"
+   WHERE ").Append(filtroFechasVentaAnuladas).Append(@"
 ),
 ventas AS (
    SELECT ID_VENDEDOR, ID_SUCURSAL, COUNT(1) AS TOTAL_VENDIDAS
@@ -136,7 +136,7 @@ cobros AS (
 anuladas AS (
    SELECT ID_VENDEDOR, ID_SUCURSAL, COUNT(1) AS ANULADAS
    FROM sl_rp_vep_anuladas
-   WHERE ").Append(filtroFechasAnulacion).Append(@"
+   WHERE ").Append(filtroFechasVentaAnuladas).Append(@"
    GROUP BY ID_VENDEDOR, ID_SUCURSAL
 ),
 base AS (
@@ -153,24 +153,23 @@ base AS (
 ),
 detalle AS (
    SELECT 
-   b.ID_VENDEDOR, b.ID_SUCURSAL, b.TOTAL_VENDIDAS, b.COBROS_MISMO_MES, b.COBROS_MES_ANT, b.ANULADAS, b.NO_COBRADOS,
+   b.*,
    MAX(v_aux.NOMBRE_VENDEDOR) AS NOMBRE_VENDEDOR,
    MAX(v_aux.IDENTIFICACION_VENDEDOR) AS IDENTIFICACION_VENDEDOR,
    MAX(v_aux.CARGO_VENDEDOR) AS CARGO_VENDEDOR,
    CASE WHEN b.ID_SUCURSAL=4 THEN 'PASAPORTES' ELSE MAX(v_aux.SUCURSAL) END AS SUCURSAL,
    MAX(v_aux.ID_SPONSOR) AS ID_SPONSOR,
-   v_aux.ID_PLAN,
-   v_aux.").Append(PlanCol).Append(@",
-   v_aux.ID_GRUPO_PRODUCTO,
-   v_aux.GRUPO_PRODUCTO,
-   v_aux.ID_PRODUCTO,
-   v_aux.PRODUCTO,
+   MAX(v_aux.ID_PLAN) AS ID_PLAN,
+   MAX(v_aux.").Append(PlanCol).Append(@") AS ").Append(PlanCol).Append(@",
+   MAX(v_aux.ID_GRUPO_PRODUCTO) AS ID_GRUPO_PRODUCTO,
+   MAX(v_aux.GRUPO_PRODUCTO) AS GRUPO_PRODUCTO,
+   MAX(v_aux.ID_PRODUCTO) AS ID_PRODUCTO,
+   MAX(v_aux.PRODUCTO) AS PRODUCTO,
    MAX(v_aux.ID_JSON) AS ID_JSON,
    MAX(v_aux.DESCRIPCION_JSON) AS DESCRIPCION_JSON
    FROM base b
    LEFT JOIN sl_rp_vep_ventas_base v_aux ON b.ID_VENDEDOR=v_aux.ID_VENDEDOR AND b.ID_SUCURSAL=v_aux.ID_SUCURSAL
-   GROUP BY b.ID_VENDEDOR, b.ID_SUCURSAL, b.TOTAL_VENDIDAS, b.COBROS_MISMO_MES, b.COBROS_MES_ANT, b.ANULADAS, b.NO_COBRADOS,
-   v_aux.ID_PLAN, v_aux.").Append(PlanCol).Append(@", v_aux.ID_GRUPO_PRODUCTO, v_aux.GRUPO_PRODUCTO, v_aux.ID_PRODUCTO, v_aux.PRODUCTO
+   GROUP BY b.ID_VENDEDOR, b.ID_SUCURSAL, b.TOTAL_VENDIDAS, b.COBROS_MISMO_MES, b.COBROS_MES_ANT, b.ANULADAS, b.NO_COBRADOS
 ),
 datos AS (
    SELECT 
@@ -213,7 +212,8 @@ WHERE 1=1");
 
         sbSelect.Append(@"
 GROUP BY
-SUCURSAL, IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, CARGO_VENDEDOR, ID_VENDEDOR, ID_SUCURSAL, ID_JSON, DESCRIPCION_JSON");
+SUCURSAL, IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, CARGO_VENDEDOR, ID_VENDEDOR, ID_SUCURSAL, ID_JSON, DESCRIPCION_JSON
+HAVING SUM(TOTAL_VENDIDAS) > 0 OR SUM(COBROS_MISMO_MES) > 0 OR SUM(COBROS_MES_ANT) > 0");
 
         return (withClause, sbSelect.ToString(), idx);
     }
