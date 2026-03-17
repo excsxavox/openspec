@@ -159,7 +159,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
-        // Incluir todo el día de FechaHasta (23:59:59.999) para que <= funcione correctamente
+        // Se ajusta la fecha hasta el último tik del día para asegurar que la comparación sea inclusiva.
         fechaHasta = fechaHasta.Date.AddDays(1).AddTicks(-1);
 
         return (fechaDesde, fechaHasta);
@@ -203,17 +203,9 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         // En C#, fechaHasta ya tiene el final del día (23:59:59)
         var fechaNull = new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
-        if (fechaDesde.HasValue)
-        {
-            return query.Where(ma => ma.FechaEntrada != null &&
-                ma.FechaEntrada <= fechaHasta &&
-                (ma.FechaSalida >= fechaDesde.Value || ma.FechaSalida == fechaNull || ma.FechaSalida == null));
-        }
-        else
-        {
-            // Solo filtro por fecha hasta si no hay fecha desde
-            return query.Where(ma => ma.FechaEntrada != null && ma.FechaEntrada <= fechaHasta);
-        }
+        return query.Where(ma => ma.FechaEntrada != null &&
+            ma.FechaEntrada <= fechaHasta &&
+            (!fechaDesde.HasValue || ma.FechaSalida >= fechaDesde.Value || ma.FechaSalida == fechaNull || ma.FechaSalida == null));
     }
 
     private sealed class FiltrosMovimientoAgenciasConfig

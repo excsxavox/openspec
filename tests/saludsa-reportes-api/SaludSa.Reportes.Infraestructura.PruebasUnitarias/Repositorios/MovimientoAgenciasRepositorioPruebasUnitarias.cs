@@ -370,6 +370,15 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
                 IdAgencia = 1,
                 IdSponsor = 8,
                 Perfil = "PERFIL1",
+                IdVendedor = 100,
+                FechaEntrada = new DateTime(2022, 1, 1)
+            });
+            context.MovimientosAgencias.Add(new MovimientoAgencia
+            {
+                IdAgencia = 2,
+                IdSponsor = 9,
+                Perfil = "PERFIL2",
+                IdVendedor = 200,
                 FechaEntrada = new DateTime(2022, 1, 1)
             });
             await context.SaveChangesAsync();
@@ -384,16 +393,60 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
         var request = new ReporteMovimientoAgenciasConsultaRequest(
             FechaHasta: "31/12/2025",
             FechaDesde: "01/01/2020",
-            Perfiles: new List<string> { "OTRO_PERFIL" }
+            Sponsors: new List<string> { "99" },
+            Perfiles: new List<string> { "OTRO_PERFIL" },
+            NombreUsuario: new List<string> { "999" }
         )
         {
-            SeleccionadoTodos = new List<string> { "perfiles" }
+            SeleccionadoTodos = new List<string> { "perfiles", "sponsor", "usuarios" }
         };
 
         // Act
         var result = await repo.ConsultarMovimientoAgenciasAsync(request, 1, 10, CancellationToken.None);
 
-        // Assert - Debería retornar el registro a pesar de que el perfil no coincide
+        // Assert - Debería retornar los 2 registros a pesar de que los filtros no coinciden
+        Assert.Equal(2, result.TotalRegistros);
+    }
+
+    [Fact]
+    public async Task ConsultarMovimientoAgenciasAsync_SinFechaDesde_AplicaSoloFiltroHasta()
+    {
+        // Arrange
+        var dbName = $"ReportesTestDb_Movimientos_SinDesde_{Guid.NewGuid()}";
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(databaseName: dbName)
+            .Options;
+
+        using (var context = new ReportesDbContext(options))
+        {
+            context.MovimientosAgencias.Add(new MovimientoAgencia
+            {
+                IdAgencia = 1,
+                FechaEntrada = new DateTime(2020, 1, 1)
+            });
+            context.MovimientosAgencias.Add(new MovimientoAgencia
+            {
+                IdAgencia = 2,
+                FechaEntrada = new DateTime(2025, 1, 1) // Fuera del rango hasta
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReportesDbContext(options));
+
+        var repo = new MovimientoAgenciasRepositorio(mockFactory.Object, _mockLogger.Object, _mockMapper.Object);
+
+        var request = new ReporteMovimientoAgenciasConsultaRequest(
+            FechaHasta: "31/12/2024",
+            FechaDesde: null
+        );
+
+        // Act
+        var result = await repo.ConsultarMovimientoAgenciasAsync(request, 1, 10, CancellationToken.None);
+
+        // Assert
         Assert.Equal(1, result.TotalRegistros);
     }
 }

@@ -141,4 +141,59 @@ public class ReporteMovimientoAgenciasMappingProfilePruebasUnitarias
         Assert.Null(dto.DiasEnSucursal);
         Assert.Null(dto.FechasEnSucursal);
     }
+
+    [Fact]
+    public void Mapeo_ConFechaSalidaNullDate_CalculaComoActualidad()
+    {
+        // Arrange
+        var fechaEntrada = new DateTime(2023, 1, 10);
+        var fechaNull = new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var qDesde = new DateTime(2023, 1, 1);
+        var qHasta = new DateTime(2023, 1, 31);
+
+        var entity = new MovimientoAgencia
+        {
+            FechaEntrada = fechaEntrada,
+            FechaSalida = fechaNull
+        };
+
+        // Act
+        var dto = _mapper.Map<ReporteMovimientoAgenciasItemDto>(entity, opt => {
+            opt.Items["FechaDesde"] = qDesde;
+            opt.Items["FechaHasta"] = qHasta;
+        });
+
+        // Assert
+        Assert.Equal("22", dto.DiasEnSucursal);
+        Assert.Equal("Del: 10/01/2023 al: ACTUALIDAD", dto.FechasEnSucursal);
+    }
+
+    [Fact]
+    public void Mapeo_ConFechaSalidaDespuesDelRango_CalculaDiasHastaFinRango()
+    {
+        // Arrange
+        var fechaEntrada = new DateTime(2023, 1, 10);
+        var fechaSalida = new DateTime(2023, 2, 10); // Fuera del rango de búsqueda
+        var qDesde = new DateTime(2023, 1, 1);
+        var qHasta = new DateTime(2023, 1, 20);
+
+        var entity = new MovimientoAgencia
+        {
+            FechaEntrada = fechaEntrada,
+            FechaSalida = fechaSalida
+        };
+
+        // Act
+        var dto = _mapper.Map<ReporteMovimientoAgenciasItemDto>(entity, opt => {
+            opt.Items["FechaDesde"] = qDesde;
+            opt.Items["FechaHasta"] = qHasta;
+        });
+
+        // Assert
+        // Entrada efectiva: 2023-01-10
+        // Salida efectiva: 2023-01-20
+        // (20 - 10) + 1 = 11 días
+        Assert.Equal("11", dto.DiasEnSucursal);
+        Assert.Equal("Del: 10/01/2023 al: 10/02/2023", dto.FechasEnSucursal);
+    }
 }

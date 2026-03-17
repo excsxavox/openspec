@@ -73,16 +73,11 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
         DateTime fechaSalidaEfectiva;
         if (esActualidad)
         {
-            var hoy = DateTime.Now.Date;
-            fechaSalidaEfectiva = (hoy < prmFechaFin.Date) ? hoy : prmFechaFin.Date;
-        }
-        else if (src.FechaSalida!.Value > prmFechaFin)
-        {
-            fechaSalidaEfectiva = prmFechaFin.Date;
+            fechaSalidaEfectiva = DateTime.Now.Date < prmFechaFin.Date ? DateTime.Now.Date : prmFechaFin.Date;
         }
         else
         {
-            fechaSalidaEfectiva = src.FechaSalida.Value;
+            fechaSalidaEfectiva = src.FechaSalida!.Value > prmFechaFin ? prmFechaFin.Date : src.FechaSalida.Value;
         }
 
         var dias = (int)(fechaSalidaEfectiva.Date - fechaEntradaEfectiva.Date).TotalDays + 1;

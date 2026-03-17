@@ -205,6 +205,9 @@ public class CuotasCobradasRepositorioPruebasUnitarias
             context.CuotasCobradas.Add(new CuotaCobrada
             {
                 IdSponsor = 10,
+                IdGrupoProducto = 1,
+                IdProducto = 101,
+                IdPlanProducto = 2001,
                 FechaVigencia = new DateTime(2024, 2, 1)
             });
             await context.SaveChangesAsync();
@@ -219,14 +222,59 @@ public class CuotasCobradasRepositorioPruebasUnitarias
         var request = new ReporteCuotasCobradasConsultaRequest(
             FechaHasta: "28/02/2024",
             FechaDesde: "01/01/2024",
-            Sponsors: new List<string> { "8" } // Filtro que no coincide
+            Sponsors: new List<string> { "99" },
+            GruposProducto: new List<string> { "99" },
+            Productos: new List<string> { "99" },
+            Planes: new List<string> { "99" }
         )
         {
-            SeleccionadoTodos = new List<string> { "sponsor" } // Pero ignoramos el filtro de sponsor
+            SeleccionadoTodos = new List<string> { "sponsor", "grupoProducto", "producto", "plan" }
         };
 
         // Act
         var result = await repo.ConsultarCuotasCobradasAsync(request, new DateTime(2024, 1, 1), new DateTime(2024, 2, 28), 1, 10);
+
+        // Assert
+        Assert.Equal(1, result.TotalRegistros);
+    }
+
+    [Fact]
+    public async Task ConsultarCuotasCobradasAsync_SinFechaDesde_AplicaSoloFiltroHasta()
+    {
+        // Arrange
+        var dbName = $"ReportesTestDb_Cuotas_SinDesde_{Guid.NewGuid()}";
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(databaseName: dbName)
+            .Options;
+
+        using (var context = new ReportesDbContext(options))
+        {
+            context.CuotasCobradas.Add(new CuotaCobrada
+            {
+                IdSponsor = 10,
+                FechaVigencia = new DateTime(2020, 1, 1)
+            });
+            context.CuotasCobradas.Add(new CuotaCobrada
+            {
+                IdSponsor = 10,
+                FechaVigencia = new DateTime(2025, 1, 1) // Fuera del rango
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReportesDbContext(options));
+
+        var repo = new CuotasCobradasRepositorio(mockFactory.Object, _mockLogger.Object);
+
+        var request = new ReporteCuotasCobradasConsultaRequest(
+            FechaHasta: "31/12/2024",
+            FechaDesde: null
+        );
+
+        // Act
+        var result = await repo.ConsultarCuotasCobradasAsync(request, null, new DateTime(2024, 12, 31), 1, 10);
 
         // Assert
         Assert.Equal(1, result.TotalRegistros);
