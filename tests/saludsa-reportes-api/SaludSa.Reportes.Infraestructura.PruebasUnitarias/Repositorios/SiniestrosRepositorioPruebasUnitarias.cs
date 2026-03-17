@@ -51,8 +51,8 @@ public class SiniestrosRepositorioPruebasUnitarias
         {
             context.DetalleSiniestros.AddRange(new List<DetalleSiniestro>
             {
-                new DetalleSiniestro { NumeroSiniestro = "S1", IdSponsor = 1, IdGrupoProducto = 10, Producto = "PROD A", Plan = "PLAN A", FechaSiniestro = new DateTime(2024, 2, 1), NombreTitular = "JUAN", IdentificacionTitular = "1234567890", IdEstadoSiniestro = "3" },
-                new DetalleSiniestro { NumeroSiniestro = "S2", IdSponsor = 2, IdGrupoProducto = 20, Producto = "PROD B", Plan = "PLAN B", FechaSiniestro = new DateTime(2024, 2, 10), NombreTitular = "MARIA", IdentificacionTitular = "0987654321", IdEstadoSiniestro = "14" }
+                new DetalleSiniestro { NumeroSiniestro = "S1", IdSponsor = 1, IdGrupoProducto = 10, Producto = "PROD A", Plan = "PLAN A", FechaSiniestro = new DateTime(2024, 2, 1), FechaIngresoReclamo = new DateTime(2024, 2, 1), NombreTitular = "JUAN", IdentificacionTitular = "1234567890", IdEstadoSiniestro = "3" },
+                new DetalleSiniestro { NumeroSiniestro = "S2", IdSponsor = 2, IdGrupoProducto = 20, Producto = "PROD B", Plan = "PLAN B", FechaSiniestro = new DateTime(2024, 2, 10), FechaIngresoReclamo = new DateTime(2024, 2, 10), NombreTitular = "MARIA", IdentificacionTitular = "0987654321", IdEstadoSiniestro = "14" }
             });
             await context.SaveChangesAsync();
         }
@@ -83,7 +83,7 @@ public class SiniestrosRepositorioPruebasUnitarias
         // Test with a numeric-named product
         using (var context = new ReportesDbContext(options))
         {
-            context.DetalleSiniestros.Add(new DetalleSiniestro { NumeroSiniestro = "S3", Producto = "123", FechaSiniestro = DateTime.Now });
+            context.DetalleSiniestros.Add(new DetalleSiniestro { NumeroSiniestro = "S3", Producto = "123", FechaSiniestro = DateTime.Now, FechaIngresoReclamo = DateTime.Now });
             await context.SaveChangesAsync();
         }
         var resultProdNumeric = await repositorio.ConsultarSiniestrosAsync(requestProdId, 1, 10);
@@ -98,7 +98,7 @@ public class SiniestrosRepositorioPruebasUnitarias
         var options = CreateNewContextOptions();
         using (var context = new ReportesDbContext(options))
         {
-            context.DetalleSiniestros.Add(new DetalleSiniestro { NumeroSiniestro = "S1", Producto = "P1", Plan = "PLAN1", IdEstadoSiniestro = "3", FechaSiniestro = DateTime.Now });
+            context.DetalleSiniestros.Add(new DetalleSiniestro { NumeroSiniestro = "S1", Producto = "P1", Plan = "PLAN1", IdEstadoSiniestro = "3", FechaSiniestro = DateTime.Now, FechaIngresoReclamo = DateTime.Now });
             await context.SaveChangesAsync();
         }
 
@@ -126,8 +126,8 @@ public class SiniestrosRepositorioPruebasUnitarias
         {
             context.DetalleSiniestros.AddRange(new List<DetalleSiniestro>
             {
-                new DetalleSiniestro { NumeroSiniestro = "S1", IdentificacionTitular = "1234567890", NombreTitular = "JUAN PEREZ", FechaSiniestro = DateTime.Now },
-                new DetalleSiniestro { NumeroSiniestro = "S2", IdentificacionTitular = "1111111111", NombreTitular = "MARIA GARCIA", FechaSiniestro = DateTime.Now }
+                new DetalleSiniestro { NumeroSiniestro = "S1", IdentificacionTitular = "1234567890", NombreTitular = "JUAN PEREZ", FechaSiniestro = DateTime.Now, FechaIngresoReclamo = DateTime.Now },
+                new DetalleSiniestro { NumeroSiniestro = "S2", IdentificacionTitular = "1111111111", NombreTitular = "MARIA GARCIA", FechaSiniestro = DateTime.Now, FechaIngresoReclamo = DateTime.Now }
             });
             await context.SaveChangesAsync();
         }
@@ -176,8 +176,8 @@ public class SiniestrosRepositorioPruebasUnitarias
         {
             context.DetalleSiniestros.AddRange(new List<DetalleSiniestro>
             {
-                new DetalleSiniestro { NumeroSiniestro = "S1", FechaSiniestro = DateTime.Now },
-                new DetalleSiniestro { NumeroSiniestro = "S2", FechaSiniestro = DateTime.Now }
+                new DetalleSiniestro { NumeroSiniestro = "S1", FechaSiniestro = DateTime.Now, FechaIngresoReclamo = DateTime.Now },
+                new DetalleSiniestro { NumeroSiniestro = "S2", FechaSiniestro = DateTime.Now, FechaIngresoReclamo = DateTime.Now }
             });
             await context.SaveChangesAsync();
         }
@@ -259,8 +259,8 @@ public class SiniestrosRepositorioPruebasUnitarias
         {
             context.DetalleSiniestros.AddRange(new List<DetalleSiniestro>
             {
-                new DetalleSiniestro { NumeroSiniestro = "S1", IdSponsor = 1, IdGrupoProducto = 10, Producto = "PROD A", Plan = "PLAN A", FechaSiniestro = new DateTime(2024, 2, 1), NombreTitular = "JUAN", IdentificacionTitular = "1234567890", IdEstadoSiniestro = "3", EstadoSiniestro = "ACTIVO" },
-                new DetalleSiniestro { NumeroSiniestro = "S2", IdSponsor = 2, IdGrupoProducto = 20, Producto = "PROD B", Plan = "PLAN B", FechaSiniestro = new DateTime(2024, 2, 10), NombreTitular = "MARIA", IdentificacionTitular = "0987654321", IdEstadoSiniestro = "14", EstadoSiniestro = "PAGADO" }
+                new DetalleSiniestro { NumeroSiniestro = "S1", IdSponsor = 1, IdGrupoProducto = 10, Producto = "PROD A", Plan = "PLAN A", FechaSiniestro = new DateTime(2024, 2, 1), FechaIngresoReclamo = new DateTime(2024, 2, 1), NombreTitular = "JUAN", IdentificacionTitular = "1234567890", IdEstadoSiniestro = "3", EstadoSiniestro = "ACTIVO" },
+                new DetalleSiniestro { NumeroSiniestro = "S2", IdSponsor = 2, IdGrupoProducto = 20, Producto = "PROD B", Plan = "PLAN B", FechaSiniestro = new DateTime(2024, 2, 10), FechaIngresoReclamo = new DateTime(2024, 2, 10), NombreTitular = "MARIA", IdentificacionTitular = "0987654321", IdEstadoSiniestro = "14", EstadoSiniestro = "PAGADO" }
             });
             await context.SaveChangesAsync();
         }

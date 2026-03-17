@@ -100,6 +100,7 @@ public class ConsultarSiniestrosCasoDeUso
                     IdentificacionTitular: request.IdentificacionTitular,
                     NombreTitular: request.NombreTitular,
                     EstadoSiniestro: request.EstadoSiniestro,
+                    GrupoEstado: request.GrupoEstado,
                     Transaccion: request.Transaccion,
                     SeleccionadoTodos: request.SeleccionadoTodos
                 );

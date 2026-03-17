@@ -267,36 +267,47 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             .AsNoTracking()
             .AsQueryable();
 
-        // Filtro por rango de fechas: incluir registros donde el rango completo de cobertura esté dentro del rango solicitado
-        // Un registro se incluye si:
-        // - FechaCoberturaDesde >= fechaDesde (el inicio de la cobertura está dentro o después del inicio del rango) - solo si fechaDesde viene
-        // - FechaCoberturaHasta <= fechaHasta (el fin de la cobertura está dentro o antes del fin del rango)
-        // Esta lógica coincide con la consulta SQL: WHERE FECHA_COBERTURA_DESDE >= fechaDesde AND FECHA_COBERTURA_HASTA <= fechaHasta
+        // Filtro por rango de fechas usando FECHA_VIGENCIA
+        // Coincide con la consulta SQL confirmada por el usuario: WHERE FECHA_VIGENCIA >= fechaDesde AND FECHA_VIGENCIA < fechaHasta
         if (fechaDesde.HasValue)
         {
             query = query.Where(c =>
-                c.FechaCoberturaDesde != null &&
-                c.FechaCoberturaDesde.Value >= fechaDesde.Value &&
-                c.FechaCoberturaHasta != null &&
-                c.FechaCoberturaHasta.Value <= fechaHasta);
+                c.FechaVigencia != null &&
+                c.FechaVigencia.Value >= fechaDesde.Value &&
+                c.FechaVigencia.Value <= fechaHasta);
         }
         else
         {
             query = query.Where(c =>
-                c.FechaCoberturaHasta != null &&
-                c.FechaCoberturaHasta.Value <= fechaHasta);
+                c.FechaVigencia != null &&
+                c.FechaVigencia.Value <= fechaHasta);
         }
 
         // NOTA: No se aplica ningún filtro sobre CuotasCobradas para incluir todos los registros
         // (0, 1 o más cuotas cobradas). Si la tabla solo contiene registros con 0 cuotas cobradas,
         // el problema está en la fuente de datos, no en esta consulta.
 
-        // Aplicar filtros
-        query = AplicarFiltroSponsorsCuotas(query, request.Sponsors);
-        query = AplicarFiltroGruposProductoCuotas(query, request.GruposProducto);
-        query = AplicarFiltroProductosCuotas(query, request.Productos);
-        query = AplicarFiltroPlanesCuotas(query, request.Planes);
-        query = AplicarFiltrosDinamicosCuotas(query, request.FiltrosDinamicos);
+        // Aplicar filtros solo si NO están marcados como "Todos" en SeleccionadoTodos
+        var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
+
+        if (!seleccionadoTodos.Contains("sponsor", StringComparer.OrdinalIgnoreCase))
+            query = AplicarFiltroSponsorsCuotas(query, request.Sponsors);
+
+        if (!seleccionadoTodos.Contains("grupoProducto", StringComparer.OrdinalIgnoreCase))
+            query = AplicarFiltroGruposProductoCuotas(query, request.GruposProducto);
+
+        if (!seleccionadoTodos.Contains("producto", StringComparer.OrdinalIgnoreCase))
+            query = AplicarFiltroProductosCuotas(query, request.Productos);
+
+        if (!seleccionadoTodos.Contains("plan", StringComparer.OrdinalIgnoreCase))
+            query = AplicarFiltroPlanesCuotas(query, request.Planes);
+
+        // Los filtros dinámicos también deben respetar SeleccionadoTodos
+        var filtrosDinamicosFiltrados = request.FiltrosDinamicos?
+            .Where(f => !seleccionadoTodos.Contains(f.Key, StringComparer.OrdinalIgnoreCase))
+            .ToDictionary(f => f.Key, f => f.Value);
+
+        query = AplicarFiltrosDinamicosCuotas(query, filtrosDinamicosFiltrados);
 
         return query;
     }
