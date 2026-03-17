@@ -14,25 +14,19 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
     public ReporteMovimientoAgenciasMappingProfile()
     {
         CreateMap<MovimientoAgencia, ReporteMovimientoAgenciasItemDto>()
-            // Ignorar campos que se procesarán en AfterMap
             .ForMember(dest => dest.CamposDinamicos, opt => opt.Ignore())
-            .AfterMap((src, dest) =>
+            .AfterMap((src, dest, context) =>
             {
-                // Mapear campos básicos
                 dest.Perfil = src.Perfil;
                 dest.IdentificacionVendedor = src.IdentificacionVendedor;
                 dest.NombreVendedor = src.NombreVendedor;
                 dest.Sucursal = src.NombreAgencia;
 
-                // Formatear DIAS_EN_SUCURSAL y FECHAS_EN_SUCURSAL
+                var (prmFechaIni, prmFechaFin) = ObtenerParametrosConsulta(context);
+
                 if (src.FechaEntrada.HasValue)
                 {
-                    var fechaFin = src.FechaSalida ?? DateTime.Now;
-                    var dias = (int)(fechaFin - src.FechaEntrada.Value).TotalDays;
-                    dest.DiasEnSucursal = dias.ToString();
-
-                    var fechaSalidaStr = src.FechaSalida.HasValue ? src.FechaSalida.Value.ToString("dd/MM/yyyy") : "ACTUALIDAD";
-                    dest.FechasEnSucursal = $"Del: {src.FechaEntrada.Value:dd/MM/yyyy} al: {fechaSalidaStr}";
+                    MapearFechasYCalculos(src, dest, prmFechaIni, prmFechaFin);
                 }
                 else
                 {
@@ -40,11 +34,56 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
                     dest.FechasEnSucursal = null;
                 }
 
-                // Parsear DESCRIPCION_JSON y agregar campos dinámicos
                 if (!string.IsNullOrWhiteSpace(src.DescripcionJson))
                 {
                     dest.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(src.DescripcionJson, null);
                 }
             });
+    }
+
+    private static (DateTime? FechaIni, DateTime FechaFin) ObtenerParametrosConsulta(ResolutionContext context)
+    {
+        DateTime? prmFechaIni = null;
+        DateTime prmFechaFin = DateTime.Now;
+
+        if (context.TryGetItems(out var items))
+        {
+            if (items.TryGetValue("FechaDesde", out var fDesdeObj) && fDesdeObj is DateTime fDesde)
+                prmFechaIni = fDesde;
+
+            if (items.TryGetValue("FechaHasta", out var fHastaObj) && fHastaObj is DateTime fHasta)
+                prmFechaFin = fHasta;
+        }
+
+        return (prmFechaIni, prmFechaFin);
+    }
+
+    private static void MapearFechasYCalculos(MovimientoAgencia src, ReporteMovimientoAgenciasItemDto dest, DateTime? prmFechaIni, DateTime prmFechaFin)
+    {
+        // El check src.FechaEntrada.HasValue se asume realizado antes de llamar a este método
+        var fechaEntrada = src.FechaEntrada!.Value;
+        
+        var fechaEntradaEfectiva = (prmFechaIni.HasValue && fechaEntrada < prmFechaIni.Value)
+            ? prmFechaIni.Value
+            : fechaEntrada;
+
+        var fechaNull = new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        bool esActualidad = !src.FechaSalida.HasValue || src.FechaSalida.Value <= fechaNull;
+
+        DateTime fechaSalidaEfectiva;
+        if (esActualidad)
+        {
+            fechaSalidaEfectiva = DateTime.Now.Date < prmFechaFin.Date ? DateTime.Now.Date : prmFechaFin.Date;
+        }
+        else
+        {
+            fechaSalidaEfectiva = src.FechaSalida!.Value > prmFechaFin ? prmFechaFin.Date : src.FechaSalida.Value;
+        }
+
+        var dias = (int)(fechaSalidaEfectiva.Date - fechaEntradaEfectiva.Date).TotalDays + 1;
+        dest.DiasEnSucursal = (dias < 0) ? "0" : dias.ToString();
+
+        var etiquetaSalida = esActualidad ? "ACTUALIDAD" : src.FechaSalida!.Value.ToString("dd/MM/yyyy");
+        dest.FechasEnSucursal = $"Del: {fechaEntradaEfectiva:dd/MM/yyyy} al: {etiquetaSalida}";
     }
 }
