@@ -3,6 +3,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using Entidades = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 
 namespace SaludSa.Usuarios.Core.PruebasUnitarias.Usuario.Aplicacion.CasosDeUso;
@@ -13,6 +14,7 @@ namespace SaludSa.Usuarios.Core.PruebasUnitarias.Usuario.Aplicacion.CasosDeUso;
 public class ObtenerUsuariosPorLugaresCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IUsuarioRepositorio> _mockUsuarioRepositorio;
+    private readonly Mock<IServicioPerfilUsuario> _mockServicioPerfilUsuario;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ObtenerUsuariosPorLugaresCasoDeUso _casoDeUso;
 
@@ -22,9 +24,11 @@ public class ObtenerUsuariosPorLugaresCasoDeUsoPruebasUnitarias
     public ObtenerUsuariosPorLugaresCasoDeUsoPruebasUnitarias()
     {
         _mockUsuarioRepositorio = new Mock<IUsuarioRepositorio>();
+        _mockServicioPerfilUsuario = new Mock<IServicioPerfilUsuario>();
         _mockLogger = new Mock<ILoggerPort>();
         _casoDeUso = new ObtenerUsuariosPorLugaresCasoDeUso(
             _mockUsuarioRepositorio.Object,
+            _mockServicioPerfilUsuario.Object,
             _mockLogger.Object);
     }
 
