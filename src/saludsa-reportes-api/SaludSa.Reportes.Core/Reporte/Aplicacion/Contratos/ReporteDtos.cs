@@ -214,6 +214,7 @@ public record ReporteTotalFiltrosRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
 ) : ReporteFiltrosBase;
 
@@ -228,8 +229,9 @@ public record ReporteTotalConsultaRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
 /// Request para exportar Reporte Total
@@ -241,8 +243,9 @@ public record ReporteTotalExportarRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
 /// Item de resultado del reporte Total.
