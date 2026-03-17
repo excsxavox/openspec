@@ -39,6 +39,7 @@ public static class FiltrosDinamicosHelper
         {
             "filtrosnombres" => null, // NO es un filtro de base de datos, solo presentacional
             "seleccionadotodos" => null, // NO es un filtro de BD; el frontend siempre lo envía para indicar qué filtros están en "todos"
+            "grupoproducto" => null, // Filtro propio por ID_GRUPO_PRODUCTO; no usar ID_JSON
             "zona/sucursal" => ClaveFiltroSucursal,
             "zona_sucursal" => ClaveFiltroSucursal,
             "zonasucursal" => ClaveFiltroSucursal,

@@ -4,7 +4,7 @@ namespace Reportes.Infraestructura.Entidades;
 
 /// <summary>
 /// Entidad keyless para la tabla sl_rp_cancelaciones_retenidas (reporte de cancelaciones).
-/// Estructura: FECHA_COBERTURA_DESDE, FECHA_COBERTURA_HASTA, AMOSTRAR AS ESTADO (igual que el query de referencia).
+/// Estructura: FECHA_COBERTURA_DESDE, FECHA_COBERTURA_HASTA; el estado se lee de la columna ESTADO en Fabric.
 /// </summary>
 [Table("sl_rp_cancelaciones_retenidas")]
 public class CancelacionRetenida : CancelacionBase
@@ -22,8 +22,8 @@ public class CancelacionRetenida : CancelacionBase
     public DateTime? FechaCoberturaHasta { get; set; }
 
     /// <summary>
-    /// Valor mostrado como estado (columna AMOSTRAR en BD, se expone como ESTADO en el reporte).
+    /// Estado de la cancelación retenida (columna ESTADO; en orígenes legacy puede existir AMOSTRAR, no presente en Fabric).
     /// </summary>
-    [Column("AMOSTRAR")]
-    public string? Amostrar { get; set; }
+    [Column("ESTADO")]
+    public string? Estado { get; set; }
 }

@@ -4,7 +4,7 @@ namespace Reportes.Infraestructura.Entidades;
 
 /// <summary>
 /// Fila de resultado del query de cancelaciones desde sl_rp_cancelaciones_automaticas y sl_rp_cancelaciones_retenidas.
-/// Hereda de CancelacionBase; añade Estado, fechas (vigencia o cobertura según origen) y nombres DTO.
+/// Hereda de CancelacionBase; añade Estado, fecha vigencia (solo automáticas) y nombres DTO.
 /// Entidad keyless para proyección LINQ del reporte de cancelaciones.
 /// </summary>
 public class CancelacionVistaRow : CancelacionBase
@@ -17,18 +17,6 @@ public class CancelacionVistaRow : CancelacionBase
     /// </summary>
     [Column("FECHA_VIGENCIA")]
     public DateTime? FechaVigencia { get; set; }
-
-    /// <summary>
-    /// Fecha cobertura desde (desde sl_rp_cancelaciones_retenidas); null cuando la fila viene de automáticas.
-    /// </summary>
-    [Column("FECHA_COBERTURA_DESDE")]
-    public DateTime? FechaCoberturaDesde { get; set; }
-
-    /// <summary>
-    /// Fecha cobertura hasta (desde sl_rp_cancelaciones_retenidas); null cuando la fila viene de automáticas.
-    /// </summary>
-    [Column("FECHA_COBERTURA_HASTA")]
-    public DateTime? FechaCoberturaHasta { get; set; }
 
     [Column("RESPONSABLE_CANCELACION")]
     public string? ResponsableCancelacion { get; set; }
