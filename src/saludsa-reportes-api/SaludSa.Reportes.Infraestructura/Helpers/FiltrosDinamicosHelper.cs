@@ -38,6 +38,7 @@ public static class FiltrosDinamicosHelper
         return claveNormalizada switch
         {
             "filtrosnombres" => null, // NO es un filtro de base de datos, solo presentacional
+            "seleccionadotodos" => null, // NO es un filtro de BD; el frontend siempre lo envía para indicar qué filtros están en "todos"
             "zona/sucursal" => ClaveFiltroSucursal,
             "zona_sucursal" => ClaveFiltroSucursal,
             "zonasucursal" => ClaveFiltroSucursal,

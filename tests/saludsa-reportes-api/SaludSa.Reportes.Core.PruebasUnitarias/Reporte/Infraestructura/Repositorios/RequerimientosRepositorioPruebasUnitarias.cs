@@ -565,7 +565,132 @@ public class RequerimientosRepositorioPruebasUnitarias
         // Assert
         Assert.NotNull(resultado.Datos);
         Assert.Equal(2, resultado.TotalRegistros); // Solo 2 registros con estado "En proceso"
-        Assert.All(resultado.Datos, dto => Assert.Equal("1", dto.IdEstado));
+        Assert.All(resultado.Datos, dto => Assert.Equal("En proceso", dto.Estado));
+    }
+
+    [Fact]
+    public async Task ConsultarRequerimientosAsync_ConEstadosTODOS_NoDeberiaFiltrarPorEstado()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var mapper = CrearMapper();
+        var datos = CrearDatosPrueba();
+        dbContext.DetalleRequerimientos.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
+        var request = new ReporteRequerimientosConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Estados: ["TODOS"],
+            Sponsors: ["9"]
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarRequerimientosAsync(request, 1, 10);
+
+        // Assert - TODOS no aplica filtro de estado, solo sponsor y fecha
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(4, resultado.TotalRegistros); // 4 registros con sponsor 9 en el rango de fechas
+    }
+
+    [Fact]
+    public async Task ConsultarRequerimientosAsync_ConEstadosRESUELTO_DeberiaFiltrarCorrectamente()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var mapper = CrearMapper();
+        var datos = CrearDatosPrueba();
+        dbContext.DetalleRequerimientos.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
+        var request = new ReporteRequerimientosConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Estados: ["RESUELTO"]
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarRequerimientosAsync(request, 1, 10);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(1, resultado.TotalRegistros);
+        Assert.All(resultado.Datos, dto => Assert.Equal("Resuelto", dto.Estado));
+    }
+
+    [Fact]
+    public async Task ConsultarRequerimientosAsync_ConEstadosMultiples_DeberiaFiltrarCorrectamente()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var mapper = CrearMapper();
+        var datos = CrearDatosPrueba();
+        dbContext.DetalleRequerimientos.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
+        var request = new ReporteRequerimientosConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Estados: ["EN_PROCESO", "REPORTADO"]
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarRequerimientosAsync(request, 1, 10);
+
+        // Assert - En proceso (2) + Reportado (2) = 4 registros
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(4, resultado.TotalRegistros);
+        Assert.All(resultado.Datos, dto => Assert.True(
+            dto.Estado == "En proceso" || dto.Estado == "Reportado",
+            $"Estado inesperado: {dto.Estado}"));
+    }
+
+    [Fact]
+    public async Task ConsultarRequerimientosAsync_ConEstadosNull_NoDeberiaFiltrarPorEstado()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var mapper = CrearMapper();
+        var datos = CrearDatosPrueba();
+        dbContext.DetalleRequerimientos.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
+        var request = new ReporteRequerimientosConsultaRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Estados: null
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarRequerimientosAsync(request, 1, 10);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(5, resultado.TotalRegistros);
     }
 
     [Fact]
@@ -785,7 +910,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         // Assert
         Assert.NotNull(resultado.Datos);
         Assert.Equal(1, resultado.TotalRegistros); // Solo 1 registro cumple todos los filtros (En proceso + Tipo 3 + Sponsor 9)
-        Assert.Equal("1", resultado.Datos[0].IdEstado);
+        Assert.Equal("En proceso", resultado.Datos[0].Estado);
         Assert.Equal("3", resultado.Datos[0].IdTipoEvento);
         Assert.Equal("9", resultado.Datos[0].IdSponsor);
     }
@@ -847,7 +972,38 @@ public class RequerimientosRepositorioPruebasUnitarias
         // Assert
         Assert.NotNull(resultado);
         Assert.Equal(2, resultado.Count); // Solo 2 registros con estado "Reportado"
-        Assert.All(resultado, dto => Assert.Equal("2", dto.IdEstado));
+        Assert.All(resultado, dto => Assert.Equal("Reportado", dto.Estado));
+    }
+
+    [Fact]
+    public async Task ConsultarRequerimientosParaExportarAsync_ConEstadosTODOS_NoDeberiaFiltrarPorEstado()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var mapper = CrearMapper();
+        var datos = CrearDatosPrueba();
+        dbContext.DetalleRequerimientos.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
+        var request = new ReporteRequerimientosExportarRequest(
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Estados: ["TODOS"],
+            Sponsors: ["9"]
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarRequerimientosParaExportarAsync(request);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.Equal(4, resultado.Count);
     }
 
     [Fact]
@@ -914,7 +1070,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         // Assert
         Assert.NotNull(resultado);
         Assert.Equal(1, resultado.Count); // Solo 1 registro cumple todos los filtros (Reportado + Tipo 4 + Sponsor 9 + María)
-        Assert.Equal("2", resultado[0].IdEstado);
+        Assert.Equal("Reportado", resultado[0].Estado);
         Assert.Equal("4", resultado[0].IdTipoEvento);
         Assert.Equal("9", resultado[0].IdSponsor);
         Assert.Contains("María", resultado[0].NombreSolicitante!);
@@ -950,19 +1106,12 @@ public class RequerimientosRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarRequerimientosAsync_ConRegistrosDuplicados_DeberiaDeduplicarCorrectamente()
+    public async Task ConsultarRequerimientosAsync_SinDeduplicar_DeberiaRetornarTodosLosRegistros()
     {
-        // Arrange
+        // Arrange - Ya no se deduplican registros; se retornan tal cual vienen de la BD
         var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        
-        // Nota: La deduplicación usa Solicitud como parte de la clave compuesta.
-        // Como EF Core no permite claves primarias duplicadas en memoria, esta prueba
-        // verifica que el código de deduplicación funciona correctamente cuando hay
-        // registros únicos. En producción, los duplicados vendrían de la base de datos
-        // donde la tabla no tiene clave primaria.
-        
         dbContext.DetalleRequerimientos.AddRange(datos);
         await dbContext.SaveChangesAsync();
 
@@ -980,38 +1129,19 @@ public class RequerimientosRepositorioPruebasUnitarias
         // Act
         var resultado = await repositorio.ConsultarRequerimientosAsync(request, 1, 10);
 
-        // Assert
+        // Assert - Todos los registros se retornan sin deduplicación
         Assert.NotNull(resultado.Datos);
-        // Con 5 registros únicos, todos deben aparecer
         Assert.Equal(5, resultado.TotalRegistros);
         Assert.Equal(5, resultado.Datos.Count);
-        
-        // Verificar que no hay duplicados basados en la clave compuesta
-        // (Solicitud, IdTipoEvento, FechaNotificacionRequerimiento, IdSolicitante, IdEstado, Observacion)
-        var gruposUnicos = resultado.Datos
-            .GroupBy(d => new { d.Solicitud, d.IdTipoEvento, d.FechaNotificacionRequerimiento, d.IdSolicitante, d.IdEstado, d.Observacion })
-            .ToList();
-        Assert.Equal(5, gruposUnicos.Count);
-        
-        // Verificar que el código de deduplicación está presente y funciona
-        // (si hubiera duplicados reales en producción, se eliminarían aquí)
-        Assert.All(gruposUnicos, grupo => Assert.Single(grupo));
     }
 
     [Fact]
-    public async Task ConsultarRequerimientosParaExportarAsync_ConRegistrosDuplicados_DeberiaDeduplicarCorrectamente()
+    public async Task ConsultarRequerimientosParaExportarAsync_SinDeduplicar_DeberiaRetornarTodosLosRegistros()
     {
-        // Arrange
+        // Arrange - Ya no se deduplican registros; se retornan tal cual vienen de la BD
         var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        
-        // Nota: La deduplicación usa Solicitud como parte de la clave compuesta.
-        // Como EF Core no permite claves primarias duplicadas en memoria, esta prueba
-        // verifica que el código de deduplicación funciona correctamente cuando hay
-        // registros únicos. En producción, los duplicados vendrían de la base de datos
-        // donde la tabla no tiene clave primaria.
-        
         dbContext.DetalleRequerimientos.AddRange(datos);
         await dbContext.SaveChangesAsync();
 
@@ -1029,21 +1159,9 @@ public class RequerimientosRepositorioPruebasUnitarias
         // Act
         var resultado = await repositorio.ConsultarRequerimientosParaExportarAsync(request);
 
-        // Assert
+        // Assert - Todos los registros se retornan sin deduplicación
         Assert.NotNull(resultado);
-        // Con 5 registros únicos, todos deben aparecer
         Assert.Equal(5, resultado.Count);
-        
-        // Verificar que no hay duplicados basados en la clave compuesta
-        // (Solicitud, IdTipoEvento, FechaNotificacionRequerimiento, IdSolicitante, IdEstado, Observacion)
-        var gruposUnicos = resultado
-            .GroupBy(d => new { d.Solicitud, d.IdTipoEvento, d.FechaNotificacionRequerimiento, d.IdSolicitante, d.IdEstado, d.Observacion })
-            .ToList();
-        Assert.Equal(5, gruposUnicos.Count);
-        
-        // Verificar que el código de deduplicación está presente y funciona
-        // (si hubiera duplicados reales en producción, se eliminarían aquí)
-        Assert.All(gruposUnicos, grupo => Assert.Single(grupo));
     }
 
     #endregion
