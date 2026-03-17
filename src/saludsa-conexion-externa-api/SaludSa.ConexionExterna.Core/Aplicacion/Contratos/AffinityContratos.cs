@@ -608,12 +608,38 @@ public record ErrorCustomerSupportDto
 
 #endregion
 
+#region CustomerSupport - Base compartido (company/plan)
+
+/// <summary>
+/// Bloque común de compañía y plan para DTOs de CustomerSupport (API devuelve company_id, company_name, plan_id, plan_name como double/string).
+/// </summary>
+public record CompanyPlanCustomerSupportDto
+{
+    /// <summary>ID de la compañía (API puede devolver 8 o 8.0).</summary>
+    [JsonPropertyName("company_id")]
+    public double CompanyId { get; init; }
+
+    /// <summary>Nombre de la compañía.</summary>
+    [JsonPropertyName("company_name")]
+    public string CompanyName { get; init; } = string.Empty;
+
+    /// <summary>ID del plan (API puede devolver 1 o 1.0).</summary>
+    [JsonPropertyName("plan_id")]
+    public double PlanId { get; init; }
+
+    /// <summary>Nombre del plan.</summary>
+    [JsonPropertyName("plan_name")]
+    public string PlanName { get; init; } = string.Empty;
+}
+
+#endregion
+
 #region CustomerSupport - Incidentes
 
 /// <summary>
 /// DTO que representa un incidente obtenido de CustomerSupport API (endpoint /api/CustomerSupport/incident)
 /// </summary>
-public record IncidenteCustomerSupportDto
+public record IncidenteCustomerSupportDto : CompanyPlanCustomerSupportDto
 {
     /// <summary>
     /// Título del incidente (la API devuelve "titule" en el JSON)
@@ -644,30 +670,6 @@ public record IncidenteCustomerSupportDto
     /// </summary>
     [JsonPropertyName("incident_number")]
     public double IncidentNumber { get; init; }
-
-    /// <summary>
-    /// ID de la compañía (API puede devolver 8 o 8.0)
-    /// </summary>
-    [JsonPropertyName("company_id")]
-    public double CompanyId { get; init; }
-
-    /// <summary>
-    /// Nombre de la compañía
-    /// </summary>
-    [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan (API puede devolver 1 o 1.0)
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public double PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
 
     /// <summary>
     /// Observación del incidente
@@ -702,37 +704,13 @@ public record IncidentesCustomerSupportRespuesta : ApiRespuestaCustomerSupportCo
 /// <summary>
 /// DTO que representa un registro de control de calidad de CustomerSupport API (endpoint /api/CustomerSupport/qualityControl)
 /// </summary>
-public record ControlCalidadCustomerSupportDto
+public record ControlCalidadCustomerSupportDto : CompanyPlanCustomerSupportDto
 {
     /// <summary>
     /// Título (la API devuelve "titule" en el JSON)
     /// </summary>
     [JsonPropertyName("titule")]
     public string Title { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID de la compañía (API puede devolver 8.0 como float)
-    /// </summary>
-    [JsonPropertyName("company_id")]
-    public double CompanyId { get; init; }
-
-    /// <summary>
-    /// Nombre de la compañía
-    /// </summary>
-    [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan (API puede devolver 1.0 como float)
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public double PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
 
     /// <summary>
     /// Operador
@@ -804,32 +782,8 @@ public record ControlCalidadHandlingDto
 /// <summary>
 /// DTO de detalle dentro de control de calidad
 /// </summary>
-public record ControlCalidadDetailDto
+public record ControlCalidadDetailDto : CompanyPlanCustomerSupportDto
 {
-    /// <summary>
-    /// ID de la compañía (API puede devolver como float)
-    /// </summary>
-    [JsonPropertyName("company_id")]
-    public double CompanyId { get; init; }
-
-    /// <summary>
-    /// Nombre de la compañía
-    /// </summary>
-    [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan (API puede devolver como float)
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public double PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
-
     /// <summary>
     /// Fecha de cita (formato ISO 8601)
     /// </summary>
@@ -888,37 +842,13 @@ public record ControlCalidadDetailDto
 /// <summary>
 /// DTO de encuesta dentro de control de calidad
 /// </summary>
-public record ControlCalidadSurveyDto
+public record ControlCalidadSurveyDto : CompanyPlanCustomerSupportDto
 {
     /// <summary>
     /// Título (la API devuelve "titule" en el JSON)
     /// </summary>
     [JsonPropertyName("titule")]
     public string Title { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID de la compañía (API puede devolver como float)
-    /// </summary>
-    [JsonPropertyName("company_id")]
-    public double CompanyId { get; init; }
-
-    /// <summary>
-    /// Nombre de la compañía
-    /// </summary>
-    [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan (API puede devolver como float)
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public double PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
 
     /// <summary>
     /// Identificación
@@ -1187,37 +1117,13 @@ public record WelcomeCampaignSurveyQuestionDto
 /// <summary>
 /// DTO de ítem de encuesta dentro de una gestión de campaña de bienvenida (survey[] en welcomeCampaign)
 /// </summary>
-public record WelcomeCampaignSurveyItemDto
+public record WelcomeCampaignSurveyItemDto : CompanyPlanCustomerSupportDto
 {
     /// <summary>
     /// Título (la API devuelve "titule")
     /// </summary>
     [JsonPropertyName("titule")]
     public string Title { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID de la compañía
-    /// </summary>
-    [JsonPropertyName("company_id")]
-    public double CompanyId { get; init; }
-
-    /// <summary>
-    /// Nombre de la compañía
-    /// </summary>
-    [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public double PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
 
     /// <summary>
     /// Identificación del cliente
@@ -1253,7 +1159,7 @@ public record WelcomeCampaignSurveyItemDto
 /// <summary>
 /// DTO que representa una gestión de campaña de bienvenida de CustomerSupport API (endpoint /api/CustomerSupport/welcomeCampaign)
 /// </summary>
-public record WelcomeCampaignCustomerSupportDto
+public record WelcomeCampaignCustomerSupportDto : CompanyPlanCustomerSupportDto
 {
     /// <summary>
     /// Título de la gestión (la API externa devuelve "titule" en el JSON)
@@ -1266,30 +1172,6 @@ public record WelcomeCampaignCustomerSupportDto
     /// </summary>
     [JsonPropertyName("campaign_status")]
     public string? CampaignStatus { get; init; }
-
-    /// <summary>
-    /// ID de la compañía (API puede devolver 8 o 8.0)
-    /// </summary>
-    [JsonPropertyName("company_id")]
-    public double CompanyId { get; init; }
-
-    /// <summary>
-    /// Nombre de la compañía
-    /// </summary>
-    [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan (API puede devolver 1 o 1.0)
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public double PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
 
     /// <summary>
     /// Tipo de gestión (ej. CALL CENTER, Correo electrónico)

@@ -58,7 +58,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     }
 
     /// <inheritdoc />
-    public async Task<(InformacionProductoDto? Producto, InformacionContratanteDto? Contratante, InformacionTitularDto? Titular, DatosFacturacionDto? Facturacion)> EjecutarAsync(
+    public async Task<(InformacionProductoDto? Producto, IInformacionContratanteDto? Contratante, IInformacionTitularDto? Titular, DatosFacturacionDto? Facturacion)> EjecutarAsync(
         Guid idCliente,
         Guid? idVenta,
         CancellationToken cancellationToken = default)
@@ -240,7 +240,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         return (nombreVendedor, idLugar, nombreLugar);
     }
 
-    private async Task<InformacionContratanteDto?> ConstruirInformacionContratanteAsync(Venta venta, CancellationToken cancellationToken)
+    private async Task<IInformacionContratanteDto?> ConstruirInformacionContratanteAsync(Venta venta, CancellationToken cancellationToken)
     {
         if (venta.IdClienteTipoContratante == Guid.Empty)
         {
@@ -280,7 +280,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         var esTarjeta = ConstructorDiccionarioVariables.EsTipoTarjeta(tipoCuentaTexto);
         var esNumeroCuenta = ConstructorDiccionarioVariables.EsTipoCuenta(tipoCuentaTexto);
 
-        return new InformacionContratanteDto
+        return new InformacionIntervinienteBaseDto
         {
             Identificacion = interviniente.NumeroIdentificacion ?? string.Empty,
             NumeroCuentaEnmascarado = numeroEnmascarado,
@@ -303,7 +303,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     /// Construye la información del titular de la venta (identificación, nombres, dirección; datos de pago si es el mismo que el contratante).
     /// </summary>
     /// <param name="contratanteConstruido">Contratante ya construido; se reutiliza para datos de pago cuando titular y contratante son la misma persona.</param>
-    private async Task<InformacionTitularDto?> ConstruirInformacionTitularAsync(Venta venta, InformacionContratanteDto? contratanteConstruido, CancellationToken cancellationToken)
+    private async Task<IInformacionTitularDto?> ConstruirInformacionTitularAsync(Venta venta, IInformacionContratanteDto? contratanteConstruido, CancellationToken cancellationToken)
     {
         if (venta.IdClienteTipoTitular == Guid.Empty)
         {
@@ -339,7 +339,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             esNumeroCuenta = contratanteConstruido.EsNumeroCuenta;
         }
 
-        return new InformacionTitularDto
+        return new InformacionIntervinienteBaseDto
         {
             Identificacion = interviniente.NumeroIdentificacion ?? string.Empty,
             NumeroCuentaEnmascarado = numeroEnmascarado,
