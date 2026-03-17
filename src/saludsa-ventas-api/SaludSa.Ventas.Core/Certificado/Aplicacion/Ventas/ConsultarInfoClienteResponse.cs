@@ -100,14 +100,19 @@ public record InformacionDocumentacionDto
 }
 
 /// <summary>
-/// Información del contratante (identificación, cuenta enmascarada, banco, dirección, IdCiudad, IdProvincia, parroquia si aplica, estado civil).
+/// Datos comunes de interviniente (contratante o titular): identificación, cuenta, banco, dirección, ciudad, provincia, parroquia, género, estado civil, tipo de cuenta y correo.
 /// </summary>
-public record InformacionContratanteDto
+public record InformacionIntervinienteBaseDto
 {
+    /// <summary>Número de identificación.</summary>
     public string Identificacion { get; init; } = string.Empty;
+    /// <summary>Número de cuenta enmascarado.</summary>
     public string NumeroCuentaEnmascarado { get; init; } = string.Empty;
+    /// <summary>Nombres y apellidos.</summary>
     public string NombresApellidos { get; init; } = string.Empty;
+    /// <summary>Nombre del banco.</summary>
     public string Banco { get; init; } = string.Empty;
+    /// <summary>Dirección.</summary>
     public string Direccion { get; init; } = string.Empty;
     /// <summary>Identificador de la ciudad (IdCatCiudad del interviniente).</summary>
     public string IdCiudad { get; init; } = string.Empty;
@@ -125,36 +130,19 @@ public record InformacionContratanteDto
     public bool EsTarjeta { get; init; }
     /// <summary>Indica si el medio de pago es número de cuenta bancaria (ahorros, corriente, digital).</summary>
     public bool EsNumeroCuenta { get; init; }
-    /// <summary>Correo electrónico del contratante (desde interviniente).</summary>
+    /// <summary>Correo electrónico del interviniente (desde interviniente).</summary>
     public string Email { get; init; } = string.Empty;
 }
 
 /// <summary>
+/// Información del contratante (identificación, cuenta enmascarada, banco, dirección, IdCiudad, IdProvincia, parroquia si aplica, estado civil).
+/// </summary>
+public record InformacionContratanteDto : InformacionIntervinienteBaseDto;
+
+/// <summary>
 /// Información del titular de la venta (identificación, nombres, dirección, ids ciudad/provincia, parroquia si aplica, estado civil; datos de cuenta si es el mismo que el contratante).
 /// </summary>
-public record InformacionTitularDto
-{
-    public string Identificacion { get; init; } = string.Empty;
-    public string NumeroCuentaEnmascarado { get; init; } = string.Empty;
-    public string NombresApellidos { get; init; } = string.Empty;
-    public string Banco { get; init; } = string.Empty;
-    public string Direccion { get; init; } = string.Empty;
-    /// <summary>Identificador de la ciudad (IdCatCiudad del interviniente).</summary>
-    public string IdCiudad { get; init; } = string.Empty;
-    /// <summary>Identificador de la provincia (IdCatProvincia del interviniente).</summary>
-    public string IdProvincia { get; init; } = string.Empty;
-    /// <summary>Parroquia si existe; null si no se tiene.</summary>
-    public string? Parroquia { get; init; }
-    /// <summary>Identificador de género (IdCatGenero de la tabla Cliente).</summary>
-    public string? IdGenero { get; init; }
-    /// <summary>Identificador de estado civil (IdCatEstadoCivil de la tabla Cliente).</summary>
-    public string? IdEstadoCivil { get; init; }
-    public string TipoCuenta { get; init; } = string.Empty;
-    public bool EsTarjeta { get; init; }
-    public bool EsNumeroCuenta { get; init; }
-    /// <summary>Correo electrónico del titular (desde interviniente).</summary>
-    public string Email { get; init; } = string.Empty;
-}
+public record InformacionTitularDto : InformacionIntervinienteBaseDto;
 
 /// <summary>
 /// Datos de facturación (identificación, teléfono, nombres, email, dirección).
