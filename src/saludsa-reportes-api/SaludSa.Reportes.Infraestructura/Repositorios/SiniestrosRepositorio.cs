@@ -368,11 +368,16 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         IQueryable<DetalleSiniestro> query,
         FiltrosSiniestrosConfig filtros)
     {
+        bool estadoEsTodos = filtros.SeleccionadoTodos?.Contains("estadoSiniestro") ?? false;
+        bool transaccionEsTodos = filtros.SeleccionadoTodos?.Contains("transaccion") ?? false;
+        bool grupoEstadoEsTodos = filtros.SeleccionadoTodos?.Contains("grupoEstado") ?? false;
+
         // 1. Consolidar todos los IDs de estado/transacción de los diferentes campos (todos apuntan a ID_ESTADO_SINIESTRO)
         var todosIds = new List<string>();
-        if (filtros.EstadoSiniestro != null) todosIds.AddRange(filtros.EstadoSiniestro);
-        if (filtros.Transaccion != null) todosIds.AddRange(filtros.Transaccion);
-        if (filtros.GrupoEstado != null) todosIds.AddRange(filtros.GrupoEstado);
+        
+        if (!estadoEsTodos && filtros.EstadoSiniestro != null) todosIds.AddRange(filtros.EstadoSiniestro);
+        if (!transaccionEsTodos && filtros.Transaccion != null) todosIds.AddRange(filtros.Transaccion);
+        if (!grupoEstadoEsTodos && filtros.GrupoEstado != null) todosIds.AddRange(filtros.GrupoEstado);
 
         var idsValidos = todosIds
             .Where(v => !string.IsNullOrWhiteSpace(v) && v != "todos")
@@ -380,17 +385,8 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             .ToList();
 
         // 2. Si hay IDs específicos seleccionados (ya sea por dropdown o por expansión de grupo), filtramos por ellos.
-        // Solo ignoramos el filtro si NO hay IDs Y está marcado como "Todos".
-        bool transaccionEsTodos = filtros.SeleccionadoTodos?.Contains("transaccion") ?? false;
-        bool grupoEstadoEsTodos = filtros.SeleccionadoTodos?.Contains("grupoEstado") ?? false;
-
         if (idsValidos.Count > 0)
         {
-            // Si tenemos IDs, los usamos. 
-            // Excepción: si se marcó "Todos" en el grupo Y en la transacción, traemos todo.
-            if (transaccionEsTodos && grupoEstadoEsTodos) 
-                return query;
-
             return AplicarFiltroPorListaDeIds(query, idsValidos);
         }
 
