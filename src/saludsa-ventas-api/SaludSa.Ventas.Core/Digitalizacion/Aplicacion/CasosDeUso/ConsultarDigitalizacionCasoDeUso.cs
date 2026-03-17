@@ -86,6 +86,8 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         CancellationToken cancellationToken = default)
     {
         var idsClientes = await ResolverIdsClientesAsync(solicitud.IdentificacionTitular, cancellationToken);
+        if (idsClientes?.Count == 0)
+            return RespuestaVacia(pagina, tamanoPagina);
         var idLugares = ExtraerIdsLugares(solicitud);
 
         var (idsVendedores, idLugar, idsLugares, respuestaVacia) = await ResolverVendedoresYLugarAsync(
@@ -142,6 +144,16 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         resultado.Datos = await AplicarEstadoDesdeCatalogoResumidoAsync(resultado.Datos, cancellationToken);
 
         return resultado;
+    }
+
+    private static RespuestaConsultaRepositorio<VentaConClienteDto> RespuestaVacia(int? pagina, int? tamanoPagina)
+    {
+        if (pagina.HasValue && tamanoPagina.HasValue)
+            return RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
+                new List<VentaConClienteDto>(), 0, pagina.Value, tamanoPagina.Value);
+
+        return RespuestaConsultaRepositorio<VentaConClienteDto>.SinPaginacion(
+            new List<VentaConClienteDto>());
     }
 
     /// <summary>Resuelve IDs de clientes por identificación del titular; devuelve null si no hay filtro.</summary>
