@@ -112,7 +112,8 @@ public class ConsultarCuotasCobradasCasoDeUso
             GruposProducto: request.GruposProducto,
             Productos: request.Productos,
             Planes: request.Planes,
-            Zonificaciones: request.Zonificaciones)
+            Zonificaciones: request.Zonificaciones,
+            SeleccionadoTodos: request.SeleccionadoTodos)
         {
             FiltrosDinamicos = request.FiltrosDinamicos
         };

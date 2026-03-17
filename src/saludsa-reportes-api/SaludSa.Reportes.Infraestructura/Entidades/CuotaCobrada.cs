@@ -180,4 +180,10 @@ public class CuotaCobrada
     /// </summary>
     [Column("ESTADO")]
     public string? Estado { get; set; }
+
+    /// <summary>
+    /// Fecha de vigencia del registro
+    /// </summary>
+    [Column("FECHA_VIGENCIA")]
+    public DateTime? FechaVigencia { get; set; }
 }

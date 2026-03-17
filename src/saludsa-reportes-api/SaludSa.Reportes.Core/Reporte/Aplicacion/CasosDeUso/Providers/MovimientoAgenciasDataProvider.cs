@@ -29,7 +29,8 @@ public class MovimientoAgenciasDataProvider : IReporteDataProvider<ReporteMovimi
             Sponsors: request.Sponsors,
             FechaDesde: request.FechaDesde,  // Puede ser null
             Perfiles: request.Perfiles,
-            NombreUsuario: request.NombreUsuario
+            NombreUsuario: request.NombreUsuario,
+            SeleccionadoTodos: request.SeleccionadoTodos
         )
         {
             FiltrosDinamicos = request.FiltrosDinamicos
