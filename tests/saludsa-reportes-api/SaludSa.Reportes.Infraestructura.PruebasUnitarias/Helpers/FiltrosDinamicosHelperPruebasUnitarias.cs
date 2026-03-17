@@ -92,13 +92,13 @@ public class FiltrosDinamicosHelperPruebasUnitarias
     }
 
     [Fact]
-    public void MapearNombreFiltro_ConNombreDesconocido_DeberiaRetornarNull()
+    public void MapearNombreFiltro_ConNombreDesconocido_DeberiaPasarloTalCual_Dinamico()
     {
-        // Act
+        // Act - Cualquier clave pasa tal cual (comportamiento dinámico)
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("desconocido");
 
         // Assert
-        Assert.Null(resultado);
+        Assert.Equal("desconocido", resultado);
     }
 
     [Fact]
@@ -157,6 +157,38 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("  zona  ");
 
         Assert.Equal("zona", resultado);
+    }
+
+    [Fact]
+    public void MapearNombreFiltro_ConFiltrosNombres_DeberiaRetornarNull_ExclusionExplicita()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("filtrosnombres");
+
+        Assert.Null(resultado);
+    }
+
+    [Fact]
+    public void MapearNombreFiltro_ConSeleccionadoTodos_DeberiaRetornarNull_ExclusionExplicita()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("seleccionadoTodos");
+
+        Assert.Null(resultado);
+    }
+
+    [Fact]
+    public void MapearNombreFiltro_ConAsesor_DeberiaPasarloTalCual_Dinamico()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("asesor");
+
+        Assert.Equal("asesor", resultado);
+    }
+
+    [Fact]
+    public void MapearNombreFiltro_ConGproducto_DeberiaPasarloTalCual_Dinamico()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("gproducto");
+
+        Assert.Equal("gproducto", resultado);
     }
 
     #endregion
@@ -285,9 +317,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
     }
 
     [Fact]
-    public void ProcesarFiltro_ConNombreDesconocido_DeberiaRetornarNull()
+    public void ProcesarFiltro_ConNombreDesconocido_DeberiaPasarloDinamicamente()
     {
-        // Arrange
+        // Arrange - Cualquier clave pasa tal cual (comportamiento dinámico)
         var jsonElement = JsonSerializer.SerializeToElement("valor");
         var filtro = new KeyValuePair<string, JsonElement>("desconocido", jsonElement);
 
@@ -295,15 +327,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var resultado = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _mockLogger.Object);
 
         // Assert
-        Assert.Null(resultado);
-        _mockLogger.Verify(
-            l => l.Log(
-                LogLevel.Warning,
-                It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("no se aplicará")),
-                It.IsAny<Exception>(),
-                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
-            Times.Once);
+        Assert.NotNull(resultado);
+        Assert.Contains("\"desconocido\"", resultado);
+        Assert.Contains("\"valor\"", resultado);
     }
 
     #endregion
@@ -439,9 +465,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
     }
 
     [Fact]
-    public void ProcesarFiltroMultiplesValores_ConNombreDesconocido_DeberiaRetornarNullYLoggearWarning()
+    public void ProcesarFiltroMultiplesValores_ConNombreDesconocido_DeberiaPasarloDinamicamente()
     {
-        // Arrange
+        // Arrange - Cualquier clave pasa tal cual (comportamiento dinámico)
         var jsonElement = JsonSerializer.SerializeToElement("valor");
         var filtro = new KeyValuePair<string, JsonElement>("desconocido", jsonElement);
 
@@ -449,15 +475,10 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var resultado = FiltrosDinamicosHelper.ProcesarFiltroMultiplesValores(filtro, _mockLogger.Object);
 
         // Assert
-        Assert.Null(resultado);
-        _mockLogger.Verify(
-            l => l.Log(
-                LogLevel.Warning,
-                It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("no se aplicará")),
-                It.IsAny<Exception>(),
-                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
-            Times.Once);
+        Assert.NotNull(resultado);
+        Assert.Equal(5, resultado.Count);
+        Assert.All(resultado, patron => Assert.Contains("desconocido", patron));
+        Assert.All(resultado, patron => Assert.Contains("valor", patron));
     }
 
     [Fact]
@@ -614,7 +635,7 @@ public class FiltrosDinamicosHelperPruebasUnitarias
     [Fact]
     public void AplicarFiltrosDinamicos_ConFiltrosCuyasClavesNoMapean_DeberiaRetornarQuerySinFiltrar()
     {
-        // Arrange: claves desconocidas no generan patrones, por tanto no se aplica ningún Where
+        // Arrange: "filtrosnombres" es exclusión explícita (retorna null), no genera patrones
         var datos = new List<EntidadTest>
         {
             new EntidadTest { IdJson = "{\"region\": \"144\"}" },
@@ -624,13 +645,13 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var jsonElement = JsonSerializer.SerializeToElement("valor");
         var filtrosDinamicos = new Dictionary<string, JsonElement>
         {
-            { "claveDesconocida", jsonElement }
+            { "filtrosnombres", jsonElement }
         };
 
         // Act
         var resultado = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, e => e.IdJson, _mockLogger.Object);
 
-        // Assert: no se aplica filtro válido, la query mantiene todos los registros
+        // Assert: filtrosnombres se ignora, la query mantiene todos los registros
         Assert.Equal(2, resultado.Count());
     }
 

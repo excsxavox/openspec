@@ -147,6 +147,108 @@ public class VentasConsultaAdaptador : IVentasConsultaPort
         return resultado;
     }
 
+    /// <inheritdoc />
+    public async Task<IEnumerable<DetalleIncentivosInternacionalInfo>> ConsultarDetalleInternacionalAsync(
+        FiltroVentasResumen filtro,
+        CancellationToken cancellationToken = default)
+    {
+        var cadenaConexion = await _servicioKeyVault.ObtenerSecretoAsync(_nombreSecreto);
+        var dbOptions = new DbContextOptionsBuilder<VentasConsultaDbContext>()
+            .UseSqlServer(cadenaConexion)
+            .Options;
+
+        await using var context = new VentasConsultaDbContext(dbOptions);
+
+        var idsVendedoresSet = filtro.IdsVendedores != null && filtro.IdsVendedores.Count > 0
+            ? filtro.IdsVendedores.ToHashSet()
+            : null;
+
+        var query = context.Ventas.AsNoTracking()
+            .Where(v => v.IdCompania == filtro.IdCompania
+                && v.Activo
+                && v.FechaVenta.HasValue
+                && v.FechaVenta.Value >= filtro.FechaInicio
+                && v.FechaVenta.Value < filtro.FechaFin
+                && (idsVendedoresSet == null || idsVendedoresSet.Contains(v.IdVendedor))
+                && (filtro.IdsLugares == null || filtro.IdsLugares.Count == 0 || filtro.IdsLugares.Contains(v.IdLugar)))
+            .Select(v => new { v.IdVendedor, v.IdPlan, v.IdLugar });
+
+        var datos = await query.ToListAsync(cancellationToken);
+
+        var puntosPorIdPlan = ConstruirPuntosPorIdPlan(filtro.Parametros);
+
+        var porVendedorPlan = datos
+            .GroupBy(x => new { x.IdVendedor, x.IdPlan })
+            .Select(g => new
+            {
+                g.Key.IdVendedor,
+                g.Key.IdPlan,
+                Cantidad = g.Count(),
+                IdLugares = g.Select(r => r.IdLugar).Distinct().ToList()
+            })
+            .ToList();
+
+        var conPuntos = porVendedorPlan
+            .Select(r =>
+            {
+                var puntos = puntosPorIdPlan.TryGetValue(r.IdPlan, out var p) ? p : 0;
+                return new
+                {
+                    r.IdVendedor,
+                    Puntos = r.Cantidad * puntos,
+                    r.IdLugares
+                };
+            })
+            .ToList();
+
+        var resultado = conPuntos
+            .GroupBy(x => x.IdVendedor)
+            .Select(g => new DetalleIncentivosInternacionalInfo
+            {
+                IdVendedor = g.Key,
+                TotalPuntos = g.Sum(x => x.Puntos),
+                IdLugaresConcatenados = UnirIdLugaresDesdeGuids(g.SelectMany(x => x.IdLugares))
+            })
+            .OrderBy(r => r.IdVendedor)
+            .ToList();
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Construye diccionario IdPlan -> Puntos desde parametros.
+    /// La BD devuelve Parametro = plan_id (IdPlan como string) y Valor = puntos; se hace match por Parametro = IdPlan y se suma Valor.
+    /// </summary>
+    private static IReadOnlyDictionary<int, int> ConstruirPuntosPorIdPlan(IReadOnlyList<ParametroIncentivoFiltro>? parametros)
+    {
+        var dict = new Dictionary<int, int>();
+        if (parametros == null)
+            return dict;
+
+        foreach (var p in parametros)
+        {
+            if (string.IsNullOrWhiteSpace(p.Parametro) || string.IsNullOrWhiteSpace(p.Valor))
+                continue;
+            if (!int.TryParse(p.Valor.Trim(), out var puntos))
+                continue;
+            if (!int.TryParse(p.Parametro.Trim(), out var idPlan))
+                continue;
+
+            dict[idPlan] = puntos;
+        }
+
+        return dict;
+    }
+
+    /// <summary>
+    /// Concatena y unifica IdLugares (GUID) en string separado por coma.
+    /// </summary>
+    private static string? UnirIdLugaresDesdeGuids(IEnumerable<Guid> ids)
+    {
+        var list = ids.Where(x => x != Guid.Empty).Select(x => x.ToString()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return list.Count == 0 ? null : string.Join(",", list);
+    }
+
     /// <summary>
     /// Obtiene IdPlan Titular Solo y Titular+Familia desde parametros (Parametro = IdPlanTitularSolo / IdPlanTitularFamilia).
     /// Si no se definen, se usa 0 (no se contará ninguna venta en esos tipos).

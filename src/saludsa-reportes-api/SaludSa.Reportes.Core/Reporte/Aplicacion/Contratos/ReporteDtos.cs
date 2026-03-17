@@ -630,7 +630,9 @@ public record ReporteCuotasCobradasFiltrosRequest(
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
-    List<string>? Zonificaciones = null
+    List<string>? Zonificaciones = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -643,8 +645,9 @@ public record ReporteCuotasCobradasConsultaRequest(
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
-    List<string>? Zonificaciones = null
-) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones);
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones, SeleccionadoTodos);
 
 /// <summary>
 /// Item de resultado del reporte de Cuotas Cobradas.
@@ -738,8 +741,9 @@ public record ReporteCuotasCobradasExportarRequest(
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
-    List<string>? Zonificaciones = null
-) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones);
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones, SeleccionadoTodos);
 
 /// <summary>
 /// Metadatos del reporte para el encabezado del archivo Excel
@@ -1346,7 +1350,9 @@ public record ReporteMovimientoAgenciasFiltrosRequest(
     List<string>? Sponsors = null,
     string? FechaDesde = null,
     List<string>? Perfiles = null,
-    List<string>? NombreUsuario = null
+    List<string>? NombreUsuario = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -1358,8 +1364,9 @@ public record ReporteMovimientoAgenciasConsultaRequest(
     List<string>? Sponsors = null,
     string? FechaDesde = null,
     List<string>? Perfiles = null,
-    List<string>? NombreUsuario = null
-) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario);
+    List<string>? NombreUsuario = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario, SeleccionadoTodos);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Movimiento de Agencias
@@ -1398,8 +1405,9 @@ public record ReporteMovimientoAgenciasExportarRequest(
     List<string>? Sponsors = null,
     string? FechaDesde = null,
     List<string>? Perfiles = null,
-    List<string>? NombreUsuario = null
-) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario);
+    List<string>? NombreUsuario = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario, SeleccionadoTodos);
 
 #endregion
 
@@ -1418,6 +1426,7 @@ public record ReporteSiniestrosFiltrosRequest(
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
     List<string>? EstadoSiniestro = null,
+    List<string>? GrupoEstado = null,
     [property: System.Text.Json.Serialization.JsonPropertyName("transaccion")]
     List<string>? Transaccion = null,
     [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
@@ -1438,9 +1447,10 @@ public record ReporteSiniestrosConsultaRequest(
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
     List<string>? EstadoSiniestro = null,
+    List<string>? GrupoEstado = null,
     List<string>? Transaccion = null,
     List<string>? SeleccionadoTodos = null
-) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, Transaccion, SeleccionadoTodos);
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, GrupoEstado, Transaccion, SeleccionadoTodos);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Siniestros
@@ -1507,7 +1517,9 @@ public record ReporteSiniestrosItemDto(
     [property: ExcelColumn(Name = "ID ESTADO SINIESTRO", Order = 29, Hidden = true)]
     string? IdEstadoSiniestro,
     [property: ExcelColumn(Name = "FECHA INGRESO RECLAMO", Order = 30, Hidden = true)]
-    string? FechaIngresoReclamo
+    string? FechaIngresoReclamo,
+    [property: ExcelColumn(Name = "NOMBRE ASEGURADORA", Order = 31)]
+    string? NombreAseguradora = null
 );
 
 /// <summary>
@@ -1523,107 +1535,14 @@ public record ReporteSiniestrosExportarRequest(
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
     List<string>? EstadoSiniestro = null,
+    List<string>? GrupoEstado = null,
     List<string>? Transaccion = null,
     List<string>? SeleccionadoTodos = null
-) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, Transaccion, SeleccionadoTodos);
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, GrupoEstado, Transaccion, SeleccionadoTodos);
 
 #endregion
 
 #region Reporte de Digitalización - DTOs
-
-/// <summary>
-/// Filtros de zonificación para el reporte de digitalización.
-/// Estructura explícita que mapea a las claves del campo ID_JSON en la tabla sl_rp_digitalizacion.
-/// Evita JsonExtensionData para que propiedades desconocidas no se deserialicen silenciosamente.
-/// </summary>
-public record ReporteDigitalizacionFiltrosZonificacion(
-    List<string>? Region = null,
-    List<string>? Zona = null,
-    List<string>? Sucursal = null,
-    List<string>? Agencia = null,
-    List<string>? Asesor = null,
-    List<string>? Documentos = null,
-    List<string>? GProducto = null
-)
-{
-    /// <summary>
-    /// Convierte los filtros de zonificación al formato Dictionary requerido por FiltrosDinamicosHelper.
-    /// </summary>
-    /// <returns>Diccionario con claves reconocidas por ID_JSON, o null si no hay filtros.</returns>
-    public Dictionary<string, JsonElement>? ToFiltrosDinamicos()
-    {
-        var dict = new Dictionary<string, JsonElement>();
-        if (Region?.Count > 0) dict["region"] = JsonSerializer.SerializeToElement(Region);
-        if (Zona?.Count > 0) dict["zona"] = JsonSerializer.SerializeToElement(Zona);
-        if (Sucursal?.Count > 0) dict["sucursal"] = JsonSerializer.SerializeToElement(Sucursal);
-        if (Agencia?.Count > 0) dict["agencia"] = JsonSerializer.SerializeToElement(Agencia);
-        if (Asesor?.Count > 0) dict["asesor"] = JsonSerializer.SerializeToElement(Asesor);
-        if (Documentos?.Count > 0) dict["documentos"] = JsonSerializer.SerializeToElement(Documentos);
-        if (GProducto?.Count > 0) dict["gProducto"] = JsonSerializer.SerializeToElement(GProducto);
-        return dict.Count > 0 ? dict : null;
-    }
-
-    /// <summary>
-    /// Crea FiltrosZonificacion desde un diccionario de filtros dinámicos (formato interno del mapeo).
-    /// </summary>
-    /// <param name="filtrosDinamicos">Diccionario con claves region, zona, sucursal, agencia, asesor, documentos, gProducto.</param>
-    /// <returns>Instancia de filtros de zonificación o null si el diccionario está vacío.</returns>
-    public static ReporteDigitalizacionFiltrosZonificacion? FromFiltrosDinamicos(Dictionary<string, JsonElement>? filtrosDinamicos)
-    {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return null;
-
-        var region = ExtraerLista(filtrosDinamicos, "region");
-        var zona = ExtraerLista(filtrosDinamicos, "zona");
-        var sucursal = ExtraerLista(filtrosDinamicos, "sucursal");
-        var agencia = ExtraerLista(filtrosDinamicos, "agencia");
-        var asesor = ExtraerLista(filtrosDinamicos, "asesor");
-        var documentos = ExtraerLista(filtrosDinamicos, "documentos");
-        var gProducto = ExtraerLista(filtrosDinamicos, "gProducto");
-
-        if (region == null && zona == null && sucursal == null && agencia == null && asesor == null && documentos == null && gProducto == null)
-            return null;
-
-        return new ReporteDigitalizacionFiltrosZonificacion(
-            Region: region,
-            Zona: zona,
-            Sucursal: sucursal,
-            Agencia: agencia,
-            Asesor: asesor,
-            Documentos: documentos,
-            GProducto: gProducto
-        );
-    }
-
-    private static string? ConvertirElementoAString(JsonElement e)
-    {
-        if (e.ValueKind == JsonValueKind.String)
-            return e.GetString();
-        if (e.ValueKind == JsonValueKind.Number)
-            return e.GetInt32().ToString();
-        return null;
-    }
-
-    private static List<string>? ExtraerLista(Dictionary<string, JsonElement> dict, string key)
-    {
-        if (!dict.TryGetValue(key, out var element) || element.ValueKind == JsonValueKind.Null)
-            return null;
-
-        List<string>? lista = element.ValueKind switch
-        {
-            JsonValueKind.String => string.IsNullOrWhiteSpace(element.GetString()) ? null : new List<string> { element.GetString()! },
-            JsonValueKind.Number => new List<string> { element.GetInt32().ToString() },
-            JsonValueKind.Array => element.EnumerateArray()
-                .Select(ConvertirElementoAString)
-                .OfType<string>()
-                .Where(s => !string.IsNullOrWhiteSpace(s))
-                .ToList(),
-            _ => null
-        };
-
-        return lista?.Count > 0 ? lista : null;
-    }
-}
 
 /// <summary>
 /// Valores permitidos para el filtro de estado de documentos (columna DOCUMENTO_DIGITALIZADO).
@@ -1644,7 +1563,7 @@ public static class EstadoDocumentosFiltro
 /// Filtros comunes para consulta y exportación del Reporte de Digitalización.
 /// Zonificación (region, zona, agencia) vía FiltrosDinamicos (patrón B).
 /// Asesor se filtra por ID_VENDEDOR, no por ID_JSON.
-/// seleccionadoTodos: cuando contiene "región"/"zona"/"agencia"/"grupoProducto"/"asesor" indica "todos seleccionados" y no se aplica ese filtro.
+/// seleccionadoTodos: cuando contiene "región"/"zona"/"agencia"/"productos"/"gruposProducto"/"asesor" indica "todos seleccionados" y no se aplica ese filtro.
 /// </summary>
 public record ReporteDigitalizacionFiltrosRequest(
     string FechaHasta,
@@ -1715,23 +1634,29 @@ public record ReporteDigitalizacionItemDto(
     string? Sponsor,
     [property: ExcelColumn(Name = "Sucursal", Order = 5)]
     string? Sucursal,
-    [property: ExcelColumn(Name = "Producto", Order = 6)]
-    string? Producto,
-    [property: ExcelColumn(Name = "Plan", Order = 7)]
-    string? Plan,
-    [property: ExcelColumn(Name = "Región", Order = 8)]
+    [property: ExcelColumn(Name = "ID Producto", Order = 6)]
+    int? IdProducto = null,
+    [property: ExcelColumn(Name = "Producto", Order = 7)]
+    string? Producto = null,
+    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 8)]
+    short? IdGrupoProducto = null,
+    [property: ExcelColumn(Name = "Grupo Producto", Order = 9)]
+    string? GrupoProducto = null,
+    [property: ExcelColumn(Name = "Plan", Order = 10)]
+    string? Plan = null,
+    [property: ExcelColumn(Name = "Región", Order = 11)]
     string? Region = null,
-    [property: ExcelColumn(Name = "Zona", Order = 9)]
+    [property: ExcelColumn(Name = "Zona", Order = 12)]
     string? Zona = null,
-    [property: ExcelColumn(Name = "Agencia", Order = 10)]
+    [property: ExcelColumn(Name = "Agencia", Order = 13)]
     string? Agencia = null,
-    [property: ExcelColumn(Name = "Identificación Vendedor", Order = 11)]
+    [property: ExcelColumn(Name = "Identificación Vendedor", Order = 14)]
     string? IdentificacionVendedor = null,
-    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 12)]
+    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 15)]
     string? NombreVendedor = null,
-    [property: ExcelColumn(Name = "Documentos digitalizados", Order = 13)]
+    [property: ExcelColumn(Name = "Documentos digitalizados", Order = 16)]
     string? DocumentoDigitalizado = null,
-    [property: ExcelColumn(Name = "Número documentos", Order = 14)]
+    [property: ExcelColumn(Name = "Número documentos", Order = 17)]
     long? NumeroDocumento = null,
     [property: System.Text.Json.Serialization.JsonIgnore]
     [property: ExcelColumn(Hidden = true)]

@@ -101,7 +101,7 @@ public class ReportesDbContext : DbContext
     private const string ClaveShadowParaInMemory = "_testKey";
 
     // Nombre de la tabla de siniestros
-    private const string NombreTablaDetalleSiniestros = "sl_rp_siniestros";
+    private const string NombreTablaDetalleSiniestros = "sl_rp_siniestros_2";
 
     /// <summary>
     /// Conversor para columnas que Fabric devuelve como string (ej. NACIONALIDAD_TITULAR, ESTADO_DIGITALIZACION).
@@ -415,6 +415,10 @@ public class ReportesDbContext : DbContext
 
             entity.Property(e => e.CmpNombreGrupoProducto)
                 .HasColumnName("CMP_NOMBRE_GRUPO_PRODUCTO");
+
+            entity.Property(e => e.FechaVigencia)
+                .HasColumnName("FECHA_VIGENCIA")
+                .HasColumnType(TipoDate);
         });
     }
 
@@ -759,6 +763,9 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.FechaIngresoReclamo)
                 .HasColumnName("FECHA_INGRESO_RECLAMO")
                 .HasColumnType(TipoDatetime2);
+
+            entity.Property(e => e.NombreAseguradora)
+                .HasColumnName("NOMBRE_ASEGURADORA");
         });
 
         // Configurar la entidad DetalleDigitalizacion (Reporte de Digitalización)
@@ -795,9 +802,14 @@ public class ReportesDbContext : DbContext
                 .HasColumnName(ColumnaIdSucursal)
                 .HasColumnType(TipoSmallint);
 
-            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint (tabla sl_rp_digitalizacion)
+            // Configuración explícita del tipo de columna ID_PRODUCTO como int (tabla sl_rp_digitalizacion)
             entity.Property(e => e.IdProducto)
-                .HasColumnName("ID_GRUPO_PRODUCTO")
+                .HasColumnName(ColumnaIdProducto)
+                .HasColumnType(TipoInt);
+
+            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint (tabla sl_rp_digitalizacion)
+            entity.Property(e => e.IdGrupoProducto)
+                .HasColumnName(ColumnaIdGrupoProducto)
                 .HasColumnType(TipoSmallint);
 
             // Configuración explícita del tipo de columna ID_PLAN como int
