@@ -16,16 +16,24 @@ namespace Reportes.Api.PuntosFinales.Reporte.v1;
 [Produces("application/json", "text/html")]
 public class ReportePowerBiControlador : ControllerBase
 {
+    private const string MensajeErrorPowerBiGenerico =
+        "Error al generar el token de Power BI. Verifique que el Service Principal tenga acceso al workspace.";
+
     private readonly IObtenerEmbedTokenPowerBiCasoDeUso _casoDeUso;
     private readonly ILoggerPort _logger;
+    private readonly IWebHostEnvironment _entorno;
 
     /// <summary>
     /// Inicializa el controlador con el caso de uso de embed.
     /// </summary>
-    public ReportePowerBiControlador(IObtenerEmbedTokenPowerBiCasoDeUso casoDeUso, ILoggerPort logger)
+    public ReportePowerBiControlador(
+        IObtenerEmbedTokenPowerBiCasoDeUso casoDeUso,
+        ILoggerPort logger,
+        IWebHostEnvironment entorno)
     {
         _casoDeUso = casoDeUso ?? throw new ArgumentNullException(nameof(casoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _entorno = entorno ?? throw new ArgumentNullException(nameof(entorno));
     }
 
     /// <summary>
@@ -128,5 +136,4 @@ public class ReportePowerBiControlador : ControllerBase
                 "Error al generar el token de Power BI. Verifique que el Service Principal tenga acceso al workspace.");
         }
     }
-
-    }
+}
