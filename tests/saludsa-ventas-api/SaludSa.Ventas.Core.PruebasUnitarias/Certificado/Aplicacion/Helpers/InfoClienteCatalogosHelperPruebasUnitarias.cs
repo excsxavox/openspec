@@ -1,4 +1,5 @@
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Helpers;
@@ -307,6 +308,83 @@ public class InfoClienteCatalogosHelperPruebasUnitarias
 
         Assert.Single(resultado);
         Assert.Equal("Activo", resultado[0].Label);
+    }
+
+    #endregion
+
+    #region FiltrarSoloOpcionesConId
+
+    [Fact]
+    public void FiltrarSoloOpcionesConId_Null_DeberiaRetornarListaVacia()
+    {
+        var resultado = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(null!);
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado);
+    }
+
+    [Fact]
+    public void FiltrarSoloOpcionesConId_ListaVacia_DeberiaRetornarListaVacia()
+    {
+        var resultado = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(new List<OpcionSelectDto>());
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado);
+    }
+
+    [Fact]
+    public void FiltrarSoloOpcionesConId_OpcionesSinGuid_DeberiaRetornarListaVacia()
+    {
+        var opciones = new List<OpcionSelectDto>
+        {
+            new() { Value = "codigo1", Label = "Opción 1" },
+            new() { Value = "no-guid", Label = "Opción 2" }
+        };
+        var resultado = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(opciones);
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado);
+    }
+
+    [Fact]
+    public void FiltrarSoloOpcionesConId_OpcionesConGuid_DeberiaRetornarSoloLasConGuid()
+    {
+        var id1 = Guid.NewGuid();
+        var id2 = Guid.NewGuid();
+        var opciones = new List<OpcionSelectDto>
+        {
+            new() { Value = id1.ToString(), Label = "Pichincha" },
+            new() { Value = "no-guid", Label = "Otro" },
+            new() { Value = id2.ToString(), Label = "Guayas" }
+        };
+        var resultado = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(opciones);
+        Assert.Equal(2, resultado.Count);
+        Assert.Contains(resultado, o => o.Value == id1.ToString() && o.Label == "Pichincha");
+        Assert.Contains(resultado, o => o.Value == id2.ToString() && o.Label == "Guayas");
+    }
+
+    [Fact]
+    public void FiltrarSoloOpcionesConId_DuplicadosPorLabel_DeberiaRetornarUnaPorLabel()
+    {
+        var id1 = Guid.NewGuid();
+        var id2 = Guid.NewGuid();
+        var opciones = new List<OpcionSelectDto>
+        {
+            new() { Value = id1.ToString(), Label = "Pichincha" },
+            new() { Value = id2.ToString(), Label = "pichincha" }
+        };
+        var resultado = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(opciones);
+        Assert.Single(resultado);
+    }
+
+    [Fact]
+    public void FiltrarSoloOpcionesConId_LabelNull_DeberiaAgruparYRetornarUnElemento()
+    {
+        var id = Guid.NewGuid();
+        var opciones = new List<OpcionSelectDto>
+        {
+            new() { Value = id.ToString(), Label = null! }
+        };
+        var resultado = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(opciones);
+        Assert.Single(resultado);
+        Assert.Equal(id.ToString(), resultado[0].Value);
     }
 
     #endregion

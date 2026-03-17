@@ -468,36 +468,6 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     }
 
     /// <summary>
-    /// Resuelve la descripción del género: primero desde catálogo generos;
-    /// si no se encuentra, por IdCatalogoDetalles con ObtenerDetalleCatalogoPorIdAsync.
-    /// </summary>
-    private async Task<string?> ResolverGeneroAsync(string? idCatGenero, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(idCatGenero))
-        {
-            return null;
-        }
-
-        var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("generos", cancellationToken).ConfigureAwait(false);
-        var descripcion = InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, idCatGenero);
-        if (!string.IsNullOrWhiteSpace(descripcion))
-        {
-            return descripcion;
-        }
-
-        if (Guid.TryParse(idCatGenero, out var guidGenero))
-        {
-            var detalle = await _servicioCatalogos.ObtenerDetalleCatalogoPorIdAsync(guidGenero, cancellationToken).ConfigureAwait(false);
-            if (detalle.HasValue && !string.IsNullOrWhiteSpace(detalle.Value.Valor))
-            {
-                return detalle.Value.Valor;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
     /// Arma la lista de partes de la dirección (provincia, ciudad, texto) omitiendo valores vacíos.
     /// </summary>
     private static List<string> ConstruirPartesDireccion(string? nombreProvincia, string? nombreCiudad, string direccionTexto)

@@ -148,9 +148,18 @@ public static class InfoClienteCatalogosHelper
                 var usarId = (v.IdCatalogoDetalles.HasValue && v.IdCatalogoDetalles.Value != Guid.Empty)
                     || string.IsNullOrWhiteSpace(rawNorm)
                     || NombresCatalogoReservados.Contains(codigoNormSinGuion);
-                var value = (usarId && v.IdCatalogoDetalles.HasValue && v.IdCatalogoDetalles.Value != Guid.Empty)
-                    ? v.IdCatalogoDetalles.Value.ToString("D").ToLowerInvariant()
-                    : (!string.IsNullOrWhiteSpace(rawNorm) ? rawNorm : (v.IdCatalogoDetalles?.ToString() ?? string.Empty));
+                string value;
+                if (usarId && v.IdCatalogoDetalles.HasValue && v.IdCatalogoDetalles.Value != Guid.Empty)
+                {
+                    value = v.IdCatalogoDetalles.Value.ToString("D").ToLowerInvariant();
+                }
+                else
+                {
+                    value = !string.IsNullOrWhiteSpace(rawNorm)
+                        ? rawNorm
+                        : (v.IdCatalogoDetalles?.ToString() ?? string.Empty);
+                }
+
                 return new OpcionSelectDto
                 {
                     Value = value,
@@ -168,7 +177,7 @@ public static class InfoClienteCatalogosHelper
     {
         if (opciones == null || opciones.Count == 0)
         {
-            return opciones;
+            return new List<OpcionSelectDto>();
         }
 
         return opciones
