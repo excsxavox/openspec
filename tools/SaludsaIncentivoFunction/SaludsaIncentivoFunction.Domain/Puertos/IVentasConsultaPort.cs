@@ -18,4 +18,12 @@ public interface IVentasConsultaPort
     Task<IEnumerable<VentaResumenHunterInfo>> ConsultarResumenHunterAsync(
         FiltroVentasResumen filtro,
         CancellationToken   cancellationToken = default);
+
+    /// <summary>
+    /// Detalle Internacional: por vendedor, total de puntos en el período (sin agrupación por mes).
+    /// Puntos por IdPlan desde filtro.Parametros (Puntos_IdPlan_{idPlan} o Parametro=IdPlan, Valor=puntos).
+    /// </summary>
+    Task<IEnumerable<DetalleIncentivosInternacionalInfo>> ConsultarDetalleInternacionalAsync(
+        FiltroVentasResumen filtro,
+        CancellationToken   cancellationToken = default);
 }

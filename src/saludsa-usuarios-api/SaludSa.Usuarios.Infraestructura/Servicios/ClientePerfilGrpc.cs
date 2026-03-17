@@ -48,6 +48,18 @@ public interface IClientePerfilGrpc
         List<Guid> idPerfiles,
         Guid idCompania,  // MANDATORY
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los IDs de usuarios que tienen un perfil con un ComponenteUI cuyo CodigoComponente coincide.
+    /// </summary>
+    /// <param name="idCompania">ID de compañía (obligatorio)</param>
+    /// <param name="codigoComponenteUI">Código del componente UI (ej: USUARIOS, VENTAS)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de IDs de usuarios</returns>
+    Task<List<Guid>> ObtenerUsuariosPorCodigoComponenteUIAsync(
+        Guid idCompania,
+        string codigoComponenteUI,
+        CancellationToken cancellationToken = default);
     
     /// <summary>
     /// Obtiene perfiles activos para múltiples usuarios en una sola llamada (batch)
@@ -281,6 +293,48 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al obtener usuarios por perfiles vía gRPC", ex);
+            return new List<Guid>();
+        }
+    }
+
+    /// <summary>
+    /// Obtiene los IDs de usuarios que tienen un perfil con el ComponenteUI indicado por código.
+    /// </summary>
+    public async Task<List<Guid>> ObtenerUsuariosPorCodigoComponenteUIAsync(
+        Guid idCompania,
+        string codigoComponenteUI,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(codigoComponenteUI))
+            {
+                return new List<Guid>();
+            }
+
+            var request = new ObtenerUsuariosPorCodigoComponenteUISolicitud
+            {
+                IdCompania = idCompania.ToString(),
+                CodigoComponenteUi = codigoComponenteUI.Trim()
+            };
+
+            var respuesta = await _client.ObtenerUsuariosPorCodigoComponenteUIAsync(
+                request,
+                cancellationToken: cancellationToken);
+
+            return respuesta.IdUsuarios
+                .Where(id => Guid.TryParse(id, out _))
+                .Select(id => Guid.Parse(id))
+                .ToList();
+        }
+        catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unavailable)
+        {
+            _loggerEventGrid.Error("Error gRPC (Unavailable) al obtener usuarios por código componente UI", ex);
+            return new List<Guid>();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener usuarios por código componente UI vía gRPC", ex);
             return new List<Guid>();
         }
     }
