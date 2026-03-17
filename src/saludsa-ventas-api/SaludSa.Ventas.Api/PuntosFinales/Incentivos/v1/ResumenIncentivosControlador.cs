@@ -50,12 +50,13 @@ public class ResumenIncentivosControlador : VentasControladorBase
         if (request.Pagina.HasValue != request.TamanoPagina.HasValue)
             return BadRequest("Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.");
 
-        var contexto = MapRequestToContexto(request);
+        if (string.IsNullOrEmpty(request.IdCompania))
+            request.IdCompania = request.CompaniaId;
 
         try
         {
             var resultado = await _consultarReporteIncentivosCasoDeUso
-                .EjecutarAsync(request.CompaniaId, request.CodigoIncentivo, contexto, cancellationToken)
+                .EjecutarAsync(request.CompaniaId, request.CodigoIncentivo, request, cancellationToken)
                 .ConfigureAwait(false);
 
             return this.RespuestaDesdeRepositorio(resultado, "Reporte de incentivos consultado exitosamente");
@@ -76,19 +77,4 @@ public class ResumenIncentivosControlador : VentasControladorBase
         }
     }
 
-    private static ContextoReporteIncentivosDto MapRequestToContexto(ConsultarReporteIncentivosRequest request)
-    {
-        return new ContextoReporteIncentivosDto
-        {
-            FechaInicio = request.FechaInicio,
-            FechaFin = request.FechaFin,
-            IdCompania = request.IdCompania ?? request.CompaniaId,
-            IdLugar = request.IdLugar,
-            CodigoPerfil = request.CodigoPerfil,
-            Vendedores = request.Vendedores,
-            Gerentes = request.Gerentes,
-            Pagina = request.Pagina,
-            TamanoPagina = request.TamanoPagina
-        };
-    }
 }

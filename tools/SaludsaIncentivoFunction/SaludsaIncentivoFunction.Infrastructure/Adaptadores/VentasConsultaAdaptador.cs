@@ -14,6 +14,8 @@ namespace SaludSa.IncentivoFunction.Infrastructure.Adaptadores;
 /// </summary>
 public class VentasConsultaAdaptador : IVentasConsultaPort
 {
+    private const string CodigoPerfilGerente = "GERENTE";
+
     private readonly IServicioKeyVault _servicioKeyVault;
     private readonly string _nombreSecreto;
     private readonly ILoggerPort _loggerPort;
@@ -191,7 +193,7 @@ public class VentasConsultaAdaptador : IVentasConsultaPort
                     VentasTitularFamilia: g.Where(x => x.IdPlan == idPlanTitularFamilia).Sum(x => x.Cantidad),
                     TotalVentas: g.Sum(x => x.Cantidad)));
 
-        var esGerente = string.Equals(filtro.CodigoPerfil, "GERENTE", StringComparison.OrdinalIgnoreCase);
+        var esGerente = string.Equals(filtro.CodigoPerfil, CodigoPerfilGerente, StringComparison.OrdinalIgnoreCase);
         var tieneGerentesVendedores = filtro.GerentesVendedores != null && filtro.GerentesVendedores.Count > 0;
 
         if (esGerente && tieneGerentesVendedores)
@@ -271,8 +273,6 @@ public class VentasConsultaAdaptador : IVentasConsultaPort
                 && v.Activo
                 && v.FechaVenta.HasValue
                 && v.IdContratoAffinity.HasValue
-                && v.IdContratoAffinity >= 1
-                && v.IdContratoAffinity <= 2147483647
                 && (idsVendedoresSet == null || idsVendedoresSet.Contains(v.IdVendedor))
                 && (filtro.IdsLugares == null || filtro.IdsLugares.Count == 0 || filtro.IdsLugares.Contains(v.IdLugar)));
 
@@ -326,7 +326,73 @@ public class VentasConsultaAdaptador : IVentasConsultaPort
         var puntosGanadosPorVendedor = AgregarPuntosDetalleInternacional(ventasGanadas, puntosPorIdPlan);
         var puntosCobradosAntPorVendedor = AgregarPuntosDetalleInternacional(ventasCobradasAnt, puntosPorIdPlan);
 
+        var esGerenteInternacional = string.Equals(filtro.CodigoPerfil, CodigoPerfilGerente, StringComparison.OrdinalIgnoreCase);
+        if (esGerenteInternacional && filtro.GerentesVendedores != null && filtro.GerentesVendedores.Any())
+            return ConstruirResultadoDetalleInternacionalPorGerente(filtro.GerentesVendedores, puntosGanadosPorVendedor, puntosCobradosAntPorVendedor);
+
         return ConstruirResultadoDetalleInternacional(puntosGanadosPorVendedor, puntosCobradosAntPorVendedor);
+    }
+
+    /// <summary>
+    /// Construye el detalle Internacional por gerente de agencia: promedio de puntos de asesores de la agencia (suma/n) más puntos del gerente (internacional.md 113-117).
+    /// </summary>
+    private static List<DetalleIncentivosInternacionalInfo> ConstruirResultadoDetalleInternacionalPorGerente(
+        IEnumerable<GerenteVendedoresFiltro> gerentesVendedores,
+        Dictionary<Guid, (int Puntos, int PuntosDigitalizados, List<Guid> IdLugares)> puntosGanadosPorVendedor,
+        Dictionary<Guid, (int Puntos, int PuntosDigitalizados, List<Guid> IdLugares)> puntosCobradosAntPorVendedor)
+    {
+        return gerentesVendedores
+            .Select(g =>
+            {
+                var asesores = g.Vendedores;
+                var nAsesores = asesores.Count > 0 ? asesores.Count : 1;
+
+                var sumaGanadosAsesores = asesores.Where(puntosGanadosPorVendedor.ContainsKey).Sum(idV => puntosGanadosPorVendedor[idV].Puntos);
+                var sumaCobradosAntAsesores = asesores.Where(puntosCobradosAntPorVendedor.ContainsKey).Sum(idV => puntosCobradosAntPorVendedor[idV].Puntos);
+                var sumaGanadosDigitalizadosAsesores = asesores.Where(puntosGanadosPorVendedor.ContainsKey).Sum(idV => puntosGanadosPorVendedor[idV].PuntosDigitalizados);
+                var sumaCobradosAntDigitalizadosAsesores = asesores.Where(puntosCobradosAntPorVendedor.ContainsKey).Sum(idV => puntosCobradosAntPorVendedor[idV].PuntosDigitalizados);
+                var idLugaresAsesores = asesores
+                    .SelectMany(idV =>
+                        (puntosGanadosPorVendedor.ContainsKey(idV) ? puntosGanadosPorVendedor[idV].IdLugares ?? Enumerable.Empty<Guid>() : Enumerable.Empty<Guid>())
+                        .Concat(puntosCobradosAntPorVendedor.ContainsKey(idV) ? puntosCobradosAntPorVendedor[idV].IdLugares ?? Enumerable.Empty<Guid>() : Enumerable.Empty<Guid>()))
+                    .Distinct()
+                    .ToList();
+
+                var promedioGanadosAsesores = sumaGanadosAsesores / nAsesores;
+                var promedioCobradosAntAsesores = sumaCobradosAntAsesores / nAsesores;
+                var promedioGanadosDigitalizadosAsesores = sumaGanadosDigitalizadosAsesores / nAsesores;
+                var promedioCobradosAntDigitalizadosAsesores = sumaCobradosAntDigitalizadosAsesores / nAsesores;
+
+                var puntosGerente = puntosGanadosPorVendedor.TryGetValue(g.IdGerente, out var pg)
+                    ? pg
+                    : (Puntos: 0, PuntosDigitalizados: 0, IdLugares: new List<Guid>());
+                var cobradosGerente = puntosCobradosAntPorVendedor.TryGetValue(g.IdGerente, out var cg)
+                    ? cg
+                    : (Puntos: 0, PuntosDigitalizados: 0, IdLugares: new List<Guid>());
+
+                var puntosGanados = promedioGanadosAsesores + puntosGerente.Puntos;
+                var puntosCobradosMesesAnteriores = promedioCobradosAntAsesores + cobradosGerente.Puntos;
+                var totalPuntos = puntosGanados + puntosCobradosMesesAnteriores;
+                var puntosDigitalizadosGanados = promedioGanadosDigitalizadosAsesores + puntosGerente.PuntosDigitalizados;
+                var puntosDigitalizadosCobradosAnt = promedioCobradosAntDigitalizadosAsesores + cobradosGerente.PuntosDigitalizados;
+                var totalPuntosDigitalizados = puntosDigitalizadosGanados + puntosDigitalizadosCobradosAnt;
+
+                var idLugaresGerente = (puntosGerente.IdLugares ?? Enumerable.Empty<Guid>())
+                    .Concat(cobradosGerente.IdLugares ?? Enumerable.Empty<Guid>());
+                var idLugaresUnicos = idLugaresAsesores.Concat(idLugaresGerente).Distinct();
+
+                return new DetalleIncentivosInternacionalInfo
+                {
+                    IdVendedor = g.IdGerente,
+                    PuntosGanados = puntosGanados,
+                    PuntosCobradosMesesAnteriores = puntosCobradosMesesAnteriores,
+                    TotalPuntos = totalPuntos,
+                    TotalPuntosDigitalizados = totalPuntosDigitalizados,
+                    IdLugaresConcatenados = UnirIdLugaresDesdeGuids(idLugaresUnicos)
+                };
+            })
+            .OrderBy(r => r.IdVendedor)
+            .ToList();
     }
 
     /// <summary>

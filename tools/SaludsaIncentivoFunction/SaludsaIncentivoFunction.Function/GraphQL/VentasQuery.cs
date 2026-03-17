@@ -73,10 +73,10 @@ public class VentasQuery
     }
 
     /// <summary>
-    /// Detalle de incentivos Internacional: por vendedor, total de puntos en el período (sin agrupación por mes).
-    /// En parametros: Parametro = plan_id (IdPlan como string), Valor = puntos; se hace match por IdPlan y se suma el Valor.
+    /// Detalle de incentivos Internacional: por vendedor (COMISIONA) o por gerente de agencia (GERENTE). Total de puntos en el período (sin agrupación por mes).
+    /// Si GERENTE: una fila por gerente con promedio puntos asesores de la agencia + puntos del gerente (internacional.md 113-117). Parametros: Parametro = plan_id, Valor = puntos.
     /// </summary>
-    [GraphQLDescription("Detalle de incentivos Internacional: total de puntos por vendedor (sin agrupación por mes).")]
+    [GraphQLDescription("Detalle de incentivos Internacional: por vendedor o por gerente (según codigoPerfil); total de puntos en el período.")]
     public async Task<IEnumerable<DetalleIncentivosInternacionalInfo>> GetDetalleIncentivosInternacional(
         [Service] IConsultarDetalleIncentivosInternacionalUseCase useCase,
         [GraphQLDescription("Identificador de la compañía (Guid).")] Guid idCompania,

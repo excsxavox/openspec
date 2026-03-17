@@ -1,11 +1,12 @@
 namespace SaludSa.IncentivoFunction.Domain.Entidades;
 
 /// <summary>
-/// Resultado del detalle de incentivos Internacional: por vendedor, puntos ganados, puntos cobrados meses anteriores y total (solo ventas cobradas).
+/// Resultado del detalle de incentivos Internacional: por vendedor (COMISIONA) o por gerente de agencia (GERENTE).
+/// Cuando codigoPerfil = GERENTE: una fila por gerente con IdVendedor = IdGerente y TotalPuntos/TotalPuntosDigitalizados = promedio asesores de la agencia + puntos del gerente (internacional.md 113-117).
 /// </summary>
 public class DetalleIncentivosInternacionalInfo
 {
-    /// <summary>Identificador del vendedor (asesor).</summary>
+    /// <summary>Identificador del vendedor (asesor) o del gerente cuando codigoPerfil = GERENTE.</summary>
     public Guid IdVendedor { get; init; }
 
     /// <summary>Puntos por ventas del período cobradas (FechaVenta en [fechaInicio, fechaFin) y existentes en primera cuota).</summary>
