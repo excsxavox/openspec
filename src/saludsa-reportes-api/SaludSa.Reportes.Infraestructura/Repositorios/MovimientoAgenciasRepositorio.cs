@@ -139,6 +139,9 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
+        // Incluir todo el día de FechaHasta (23:59:59.999) para que <= funcione correctamente
+        fechaHasta = fechaHasta.Date.AddDays(1).AddTicks(-1);
+
         return (fechaDesde, fechaHasta);
     }
 
@@ -157,18 +160,19 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
         var seleccionadoTodos = seleccionadoTodosRequest ?? new List<string>();
 
-        if (!seleccionadoTodos.Contains("sponsor", StringComparer.OrdinalIgnoreCase))
+        // Solo aplicamos filtros si NO están marcados como "Todos"
+        if (!seleccionadoTodos.Any(s => s.Equals("sponsor", StringComparison.OrdinalIgnoreCase)))
             query = AplicarFiltroSponsorsMovimientoAgencias(query, sponsors);
 
-        if (!seleccionadoTodos.Contains("perfiles", StringComparer.OrdinalIgnoreCase))
+        if (!seleccionadoTodos.Any(s => s.Equals("perfiles", StringComparison.OrdinalIgnoreCase)))
             query = AplicarFiltroPerfilesMovimientoAgencias(query, perfiles);
 
-        if (!seleccionadoTodos.Contains("usuarios", StringComparer.OrdinalIgnoreCase))
+        if (!seleccionadoTodos.Any(s => s.Equals("usuarios", StringComparison.OrdinalIgnoreCase)))
             query = AplicarFiltroNombreUsuarioMovimientoAgencias(query, nombreUsuario);
 
         // Los filtros dinámicos también deben respetar SeleccionadoTodos
         var filtrosDinamicosFiltrados = filtrosDinamicos?
-            .Where(f => !seleccionadoTodos.Contains(f.Key, StringComparer.OrdinalIgnoreCase))
+            .Where(f => !seleccionadoTodos.Any(s => s.Equals(f.Key, StringComparison.OrdinalIgnoreCase)))
             .ToDictionary(f => f.Key, f => f.Value);
 
         query = AplicarFiltrosDinamicosMovimientoAgencias(query, filtrosDinamicosFiltrados);
@@ -182,6 +186,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         DateTime fechaHasta)
     {
         // SQL: m.FECHA_ENTRADA <= f.prm_fecha_fin AND (m.FECHA_SALIDA >= f.prm_fecha_ini OR m.FECHA_SALIDA='1900-01-01')
+        // En C#, fechaHasta ya tiene el final del día (23:59:59)
         var fechaNull = new DateTime(1900, 1, 1);
 
         if (fechaDesde.HasValue)
@@ -192,6 +197,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         }
         else
         {
+            // Solo filtro por fecha hasta si no hay fecha desde
             return query.Where(ma => ma.FechaEntrada != null && ma.FechaEntrada <= fechaHasta);
         }
     }
@@ -245,7 +251,8 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         IQueryable<MovimientoAgencia> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, ma => ma.IdJson, null);
+        // En Fabric se recomienda usar preferirLike: true para evitar problemas con JSON_VALUE y TRY_CAST
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, ma => ma.IdJson, null, preferirLike: true);
     }
 
     private static List<short> ParsearIdsShort(List<string>? valores)

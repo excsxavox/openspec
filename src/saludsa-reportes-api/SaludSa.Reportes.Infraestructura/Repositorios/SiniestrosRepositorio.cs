@@ -75,7 +75,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             var query = AplicarFiltrosSiniestros(context, filtros);
 
             var queryOrdenada = query
-                .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue)
+                .OrderByDescending(ds => ds.FechaIngresoReclamo ?? ds.FechaSiniestro ?? DateTime.MinValue)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina);
 
@@ -107,7 +107,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
             var query = AplicarFiltrosSiniestros(context, filtros);
             var queryOrdenada = query
-                .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue);
+                .OrderByDescending(ds => ds.FechaIngresoReclamo ?? ds.FechaSiniestro ?? DateTime.MinValue);
 
             var resultados = await queryOrdenada.ToListAsync(cancellationToken);
             var datos = _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
@@ -262,27 +262,28 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             if (fechaDesde.HasValue)
             {
                 return query.Where(ds =>
-                    ds.FechaSiniestro.HasValue &&
-                    ds.FechaSiniestro >= fechaDesde.Value);
+                    ds.FechaIngresoReclamo.HasValue &&
+                    ds.FechaIngresoReclamo >= fechaDesde.Value);
             }
             return query;
         }
 
-        var fechaHastaExclusiva = fechaHasta.Value.AddDays(DiasAgregarParaFechaExclusiva);
+        // Usamos fecha hasta exclusiva (inicio del siguiente día) para cubrir todo el día actual
+        var fechaHastaExclusiva = fechaHasta.Value.Date.AddDays(1);
 
-        // Filtrar solo por FECHA_SINIESTRO (no por FechaNotificacionSiniestro)
         if (fechaDesde.HasValue)
         {
+            var fechaDesdeSoloFecha = fechaDesde.Value.Date;
             return query.Where(ds =>
-                ds.FechaSiniestro.HasValue &&
-                ds.FechaSiniestro >= fechaDesde.Value &&
-                ds.FechaSiniestro < fechaHastaExclusiva);
+                ds.FechaIngresoReclamo.HasValue &&
+                ds.FechaIngresoReclamo >= fechaDesdeSoloFecha &&
+                ds.FechaIngresoReclamo < fechaHastaExclusiva);
         }
         else
         {
             return query.Where(ds =>
-                ds.FechaSiniestro.HasValue &&
-                ds.FechaSiniestro < fechaHastaExclusiva);
+                ds.FechaIngresoReclamo.HasValue &&
+                ds.FechaIngresoReclamo < fechaHastaExclusiva);
         }
     }
 
