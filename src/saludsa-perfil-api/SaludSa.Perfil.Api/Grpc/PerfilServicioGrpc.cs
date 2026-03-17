@@ -38,6 +38,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
     private readonly IRepositorioPerfil _repositorioPerfil;
     private readonly IRepositorioUsuarioPerfil _repositorioUsuarioPerfil;
     private readonly PerfilContextoDb _contexto;
+    private readonly IServicioMenuExterno _servicioMenuExterno;
     private readonly ILoggerPort _logger;
 
     /// <summary>
@@ -46,16 +47,19 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
     /// <param name="repositorioPerfil">Repositorio para operaciones de perfil</param>
     /// <param name="repositorioUsuarioPerfil">Repositorio para operaciones de usuario-perfil</param>
     /// <param name="contexto">Contexto de base de datos</param>
+    /// <param name="servicioMenuExterno">Servicio para resolver código de componente UI a ID</param>
     /// <param name="logger">Logger para registro de eventos</param>
     public PerfilServicioGrpc(
         IRepositorioPerfil repositorioPerfil,
         IRepositorioUsuarioPerfil repositorioUsuarioPerfil,
         PerfilContextoDb contexto,
+        IServicioMenuExterno servicioMenuExterno,
         ILoggerPort logger)
     {
         _repositorioPerfil = repositorioPerfil;
         _repositorioUsuarioPerfil = repositorioUsuarioPerfil;
         _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
+        _servicioMenuExterno = servicioMenuExterno ?? throw new ArgumentNullException(nameof(servicioMenuExterno));
         _logger = logger;
     }
 
@@ -443,6 +447,60 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                 $"Error al obtener usuarios por perfiles",
                 ex);
             throw new RpcException(new Status(StatusCode.Internal, "Error al obtener usuarios por perfiles"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene los IDs de usuarios que tienen un perfil con un ComponenteUI cuyo CodigoComponente coincide con el parámetro.
+    /// </summary>
+    /// <param name="request">Solicitud con id_compania y codigo_componente_ui</param>
+    /// <param name="context">Contexto de la llamada gRPC</param>
+    /// <returns>Respuesta con lista de IDs de usuarios (misma estructura que ObtenerUsuariosPorPerfiles)</returns>
+    public override async Task<UsuariosPorPerfilesRespuesta> ObtenerUsuariosPorCodigoComponenteUI(
+        ObtenerUsuariosPorCodigoComponenteUISolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.CodigoComponenteUi))
+            {
+                return new UsuariosPorPerfilesRespuesta { Total = 0 };
+            }
+
+            var idCompania = ValidarYParsearIdCompania(request.IdCompania);
+
+            var componente = await _servicioMenuExterno.ObtenerComponentePorCodigoAsync(
+                request.CodigoComponenteUi.Trim(),
+                context.CancellationToken);
+
+            if (componente == null)
+            {
+                return new UsuariosPorPerfilesRespuesta { Total = 0 };
+            }
+
+            var perfilesConComponente = await _repositorioPerfil.ConsultarTodosLosPerfilesAsync(
+                idCompania,
+                componente.Id,
+                context.CancellationToken);
+
+            var idPerfiles = perfilesConComponente.Select(p => p.IdPerfil).ToList();
+            if (idPerfiles.Count == 0)
+            {
+                return new UsuariosPorPerfilesRespuesta { Total = 0 };
+            }
+
+            var usuariosConPerfiles = await ObtenerUsuariosConPerfilesAsync(
+                idPerfiles,
+                idCompania,
+                context.CancellationToken);
+
+            var usuariosDistintos = AgruparUsuariosDistintos(usuariosConPerfiles);
+            return ConstruirRespuestaUsuariosPorPerfiles(usuariosDistintos);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Error al obtener usuarios por código componente UI", ex);
+            throw new RpcException(new Status(StatusCode.Internal, "Error al obtener usuarios por código componente UI"));
         }
     }
 

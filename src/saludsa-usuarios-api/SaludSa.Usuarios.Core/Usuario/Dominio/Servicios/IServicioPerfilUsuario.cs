@@ -52,7 +52,19 @@ public interface IServicioPerfilUsuario
         List<Guid> idPerfiles, 
         Guid idCompania,  // CHANGED: Now MANDATORY (no default value, no nullable)
         CancellationToken cancellationToken = default);
-    
+
+    /// <summary>
+    /// Obtiene los IDs de usuarios que tienen un perfil con un ComponenteUI cuyo CodigoComponente coincide.
+    /// </summary>
+    /// <param name="idCompania">ID de compañía (obligatorio)</param>
+    /// <param name="codigoComponenteUI">Código del componente UI (ej: USUARIOS, VENTAS)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de IDs de usuarios</returns>
+    Task<List<Guid>> ObtenerUsuariosPorCodigoComponenteUIAsync(
+        Guid idCompania,
+        string codigoComponenteUI,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Obtiene perfiles activos para múltiples usuarios en una sola llamada (batch)
     /// IMPORTANTE: idCompania es OBLIGATORIO para filtrar tabla PerfilUsuario por compañía

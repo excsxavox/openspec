@@ -168,6 +168,14 @@ public class FiltrosDinamicosHelperPruebasUnitarias
     }
 
     [Fact]
+    public void MapearNombreFiltro_ConSeleccionadoTodos_DeberiaRetornarNull_ExclusionExplicita()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("seleccionadoTodos");
+
+        Assert.Null(resultado);
+    }
+
+    [Fact]
     public void MapearNombreFiltro_ConAsesor_DeberiaPasarloTalCual_Dinamico()
     {
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("asesor");

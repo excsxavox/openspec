@@ -239,7 +239,8 @@ public record FiltrarUsuariosPorCompaniaYZonificacionResponse(
 /// </summary>
 public record ObtenerUsuariosPorLugaresSolicitud(
     Guid? IdCompania, // Opcional, si no viene se toma del token
-    List<Guid> IdLugares // Lista de IDs de lugares para filtrar usuarios
+    List<Guid> IdLugares, // Lista de IDs de lugares para filtrar usuarios
+    string? CodigoComponenteUI = null // Si no es null ni vacío, filtra usuarios con perfil que tenga este ComponenteUI (CodigoComponente)
 );
 
 /// <summary>

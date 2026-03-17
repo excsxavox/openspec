@@ -27,6 +27,9 @@ service PerfilGrpc {
   // Obtiene los IDs de usuarios que tienen ALGUNO de los perfiles especificados (para filtrado)
   rpc ObtenerUsuariosPorPerfiles (ObtenerUsuariosPorPerfilesSolicitud) returns (UsuariosPorPerfilesRespuesta);
   
+  // Obtiene los IDs de usuarios que tienen un perfil con el ComponenteUI indicado por código
+  rpc ObtenerUsuariosPorCodigoComponenteUI (ObtenerUsuariosPorCodigoComponenteUISolicitud) returns (UsuariosPorPerfilesRespuesta);
+  
   // Obtiene información de perfiles activos para múltiples usuarios (batch para display)
   rpc ObtenerPerfilesActivosPorUsuarios (ObtenerPerfilesActivosPorUsuariosSolicitud) returns (PerfilesActivosRespuesta);
   
@@ -118,6 +121,12 @@ message UsuariosPorPerfilesRespuesta {
   repeated string id_usuarios = 1;        // Lista de IDs de usuarios (GUIDs)
   int32 total = 2;                        // Total de usuarios encontrados
   map<string, string> perfiles_por_usuario = 3;  // Opcional: userId -> nombrePerfil
+}
+
+// Solicitud: Obtener IDs de usuarios que tienen un perfil con ComponenteUI cuyo CodigoComponente coincide
+message ObtenerUsuariosPorCodigoComponenteUISolicitud {
+  string id_compania = 1;                  // ID de compañía (obligatorio)
+  string codigo_componente_ui = 2;          // Código del componente UI (ej: USUARIOS, VENTAS)
 }
 
 // ===== MENSAJES PARA BATCH DE PERFILES POR DISPLAY =====
