@@ -29,7 +29,7 @@ public static class PredicateBuilder
         return new ParameterRebinder(oldParam, newParam).Visit(body);
     }
 
-    private class ParameterRebinder : ExpressionVisitor
+    private sealed class ParameterRebinder : ExpressionVisitor
     {
         private readonly ParameterExpression _oldParam;
         private readonly ParameterExpression _newParam;

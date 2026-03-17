@@ -268,7 +268,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             return query;
         }
 
-        // Usamos fecha hasta exclusiva (inicio del siguiente día) para cubrir todo el día actual
+        // Se usa el inicio del día siguiente como límite exclusivo para asegurar que se incluyan todos los registros del día seleccionado en 'fechaHasta'.
         var fechaHastaExclusiva = fechaHasta.Value.Date.AddDays(1);
 
         if (fechaDesde.HasValue)

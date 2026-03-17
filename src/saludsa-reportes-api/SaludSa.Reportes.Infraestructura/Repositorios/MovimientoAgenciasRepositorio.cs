@@ -55,8 +55,18 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
             var (fechaDesde, fechaHasta) = ObtenerFechas(request.FechaDesde, request.FechaHasta);
 
-            var query = AplicarFiltrosMovimientoAgencias(context, fechaDesde, fechaHasta,
-                request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos, request.SeleccionadoTodos);
+            var configFiltros = new FiltrosMovimientoAgenciasConfig
+            {
+                FechaDesde = fechaDesde,
+                FechaHasta = fechaHasta,
+                Sponsors = request.Sponsors,
+                Perfiles = request.Perfiles,
+                NombreUsuario = request.NombreUsuario,
+                FiltrosDinamicos = request.FiltrosDinamicos,
+                SeleccionadoTodos = request.SeleccionadoTodos
+            };
+
+            var query = AplicarFiltrosMovimientoAgencias(context, configFiltros);
    
             // Optimización: Usar helper centralizado para COUNT optimizado
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -98,8 +108,18 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
             var (fechaDesde, fechaHasta) = ObtenerFechas(request.FechaDesde, request.FechaHasta);
 
-            var query = AplicarFiltrosMovimientoAgencias(context, fechaDesde, fechaHasta,
-                request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos, request.SeleccionadoTodos);
+            var configFiltros = new FiltrosMovimientoAgenciasConfig
+            {
+                FechaDesde = fechaDesde,
+                FechaHasta = fechaHasta,
+                Sponsors = request.Sponsors,
+                Perfiles = request.Perfiles,
+                NombreUsuario = request.NombreUsuario,
+                FiltrosDinamicos = request.FiltrosDinamicos,
+                SeleccionadoTodos = request.SeleccionadoTodos
+            };
+
+            var query = AplicarFiltrosMovimientoAgencias(context, configFiltros);
 
             var resultados = await query
                 .OrderByDescending(ma => ma.FechaEntrada)
@@ -147,31 +167,25 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
     private static IQueryable<MovimientoAgencia> AplicarFiltrosMovimientoAgencias(
         ReportesDbContext context,
-        DateTime? fechaDesde,
-        DateTime fechaHasta,
-        List<string>? sponsors,
-        List<string>? perfiles,
-        List<string>? nombreUsuario,
-        Dictionary<string, JsonElement>? filtrosDinamicos,
-        List<string>? seleccionadoTodosRequest)
+        FiltrosMovimientoAgenciasConfig filtros)
     {
         var query = context.MovimientosAgencias.AsNoTracking().AsQueryable();
-        query = AplicarFiltroFechaMovimientoAgencias(query, fechaDesde, fechaHasta);
+        query = AplicarFiltroFechaMovimientoAgencias(query, filtros.FechaDesde, filtros.FechaHasta);
 
-        var seleccionadoTodos = seleccionadoTodosRequest ?? new List<string>();
+        var seleccionadoTodos = filtros.SeleccionadoTodos ?? new List<string>();
 
         // Solo aplicamos filtros si NO están marcados como "Todos"
         if (!seleccionadoTodos.Any(s => s.Equals("sponsor", StringComparison.OrdinalIgnoreCase)))
-            query = AplicarFiltroSponsorsMovimientoAgencias(query, sponsors);
+            query = AplicarFiltroSponsorsMovimientoAgencias(query, filtros.Sponsors);
 
         if (!seleccionadoTodos.Any(s => s.Equals("perfiles", StringComparison.OrdinalIgnoreCase)))
-            query = AplicarFiltroPerfilesMovimientoAgencias(query, perfiles);
+            query = AplicarFiltroPerfilesMovimientoAgencias(query, filtros.Perfiles);
 
         if (!seleccionadoTodos.Any(s => s.Equals("usuarios", StringComparison.OrdinalIgnoreCase)))
-            query = AplicarFiltroNombreUsuarioMovimientoAgencias(query, nombreUsuario);
+            query = AplicarFiltroNombreUsuarioMovimientoAgencias(query, filtros.NombreUsuario);
 
         // Los filtros dinámicos también deben respetar SeleccionadoTodos
-        var filtrosDinamicosFiltrados = filtrosDinamicos?
+        var filtrosDinamicosFiltrados = filtros.FiltrosDinamicos?
             .Where(f => !seleccionadoTodos.Any(s => s.Equals(f.Key, StringComparison.OrdinalIgnoreCase)))
             .ToDictionary(f => f.Key, f => f.Value);
 
@@ -187,7 +201,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
     {
         // SQL: m.FECHA_ENTRADA <= f.prm_fecha_fin AND (m.FECHA_SALIDA >= f.prm_fecha_ini OR m.FECHA_SALIDA='1900-01-01')
         // En C#, fechaHasta ya tiene el final del día (23:59:59)
-        var fechaNull = new DateTime(1900, 1, 1);
+        var fechaNull = new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         if (fechaDesde.HasValue)
         {
@@ -200,6 +214,17 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
             // Solo filtro por fecha hasta si no hay fecha desde
             return query.Where(ma => ma.FechaEntrada != null && ma.FechaEntrada <= fechaHasta);
         }
+    }
+
+    private sealed class FiltrosMovimientoAgenciasConfig
+    {
+        public DateTime? FechaDesde { get; set; }
+        public DateTime FechaHasta { get; set; }
+        public List<string>? Sponsors { get; set; }
+        public List<string>? Perfiles { get; set; }
+        public List<string>? NombreUsuario { get; set; }
+        public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+        public List<string>? SeleccionadoTodos { get; set; }
     }
 
     private static IQueryable<MovimientoAgencia> AplicarFiltroSponsorsMovimientoAgencias(
