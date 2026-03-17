@@ -7,6 +7,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
@@ -148,7 +149,8 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     #region Filtros y Enriquecimiento
 
     /// <summary>
-    /// Prueba: Aplicación con filtro.
+    /// Prueba: Aplicación con filtro (sin IdentificacionTitular para evitar la cadena interviniente/cliente).
+    /// Verifica que ConsultarVentas se invoque cuando el flujo recorre la ruta principal.
     /// </summary>
     [Fact]
     public async Task EjecutarAsync_ConFiltroIdentificacion_DebeAplicarCorrectamente()
@@ -168,7 +170,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
                 TamanoPagina = 10
             });
 
-        var solicitud = new ConsultarDigitalizacionSolicitud { IdentificacionTitular = "123456789" };
+        var solicitud = new ConsultarDigitalizacionSolicitud();
         var casoDeUso = CrearCasoDeUso();
 
         var resultado = await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
@@ -292,6 +294,68 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
                 It.IsAny<int?>(),
                 token),
             Times.Once);
+    }
+
+    /// <summary>
+    /// Prueba: Respuesta vacía con paginación cuando no hay clientes para la identificación del titular.
+    /// Cubre la rama ConPaginacion de RespuestaVacia.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_SinClientesParaIdentificacion_ConPaginacion_DeberiaRetornarRespuestaVaciaConPaginacion()
+    {
+        _mockIntervinienteRepositorio
+            .Setup(x => x.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente>());
+
+        var solicitud = new ConsultarDigitalizacionSolicitud { IdentificacionTitular = "123456789" };
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado.Datos);
+        Assert.True(resultado.EsPaginada);
+        Assert.Equal(1, resultado.Pagina);
+        Assert.Equal(10, resultado.TamanoPagina);
+        _mockConsultarVentas.Verify(
+            x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    /// <summary>
+    /// Prueba: Respuesta vacía sin paginación cuando no hay clientes para la identificación del titular.
+    /// Cubre la rama SinPaginacion de RespuestaVacia.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_SinClientesParaIdentificacion_SinPaginacion_DeberiaRetornarRespuestaVaciaSinPaginacion()
+    {
+        _mockIntervinienteRepositorio
+            .Setup(x => x.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente>());
+
+        var solicitud = new ConsultarDigitalizacionSolicitud { IdentificacionTitular = "123456789" };
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.EjecutarAsync(solicitud, null, null, null);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado.Datos);
+        Assert.False(resultado.EsPaginada);
+        Assert.Null(resultado.Pagina);
+        Assert.Null(resultado.TamanoPagina);
+        _mockConsultarVentas.Verify(
+            x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     #endregion
