@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Hosting;
 using Moq;
 using Reportes.Api.PuntosFinales.Reporte.v1;
 using Reportes.Aplicacion.CasosDeUso;
@@ -17,6 +19,7 @@ public class ReportePowerBiControladorPruebasUnitarias
 {
     private readonly Mock<IPowerBiEmbedServicio> _mockServicio;
     private readonly Mock<ILoggerPort> _mockLogger;
+    private readonly Mock<IWebHostEnvironment> _mockEntorno;
     private readonly ObtenerEmbedTokenPowerBiCasoDeUso _casoDeUso;
     private readonly ReportePowerBiControlador _controlador;
 
@@ -24,8 +27,10 @@ public class ReportePowerBiControladorPruebasUnitarias
     {
         _mockServicio = new Mock<IPowerBiEmbedServicio>();
         _mockLogger   = new Mock<ILoggerPort>();
+        _mockEntorno  = new Mock<IWebHostEnvironment>();
+        _mockEntorno.Setup(e => e.EnvironmentName).Returns(Environments.Production);
         _casoDeUso   = new ObtenerEmbedTokenPowerBiCasoDeUso(_mockServicio.Object);
-        _controlador = new ReportePowerBiControlador(_casoDeUso, _mockLogger.Object);
+        _controlador = new ReportePowerBiControlador(_casoDeUso, _mockLogger.Object, _mockEntorno.Object);
         _controlador.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext()
@@ -38,7 +43,7 @@ public class ReportePowerBiControladorPruebasUnitarias
     public void Constructor_ConCasoDeUsoNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ReportePowerBiControlador(null!, _mockLogger.Object));
+            new ReportePowerBiControlador(null!, _mockLogger.Object, _mockEntorno.Object));
 
         Assert.Equal("casoDeUso", ex.ParamName);
     }
@@ -47,9 +52,18 @@ public class ReportePowerBiControladorPruebasUnitarias
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ReportePowerBiControlador(_casoDeUso, null!));
+            new ReportePowerBiControlador(_casoDeUso, null!, _mockEntorno.Object));
 
         Assert.Equal("logger", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConEntornoNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ReportePowerBiControlador(_casoDeUso, _mockLogger.Object, null!));
+
+        Assert.Equal("entorno", ex.ParamName);
     }
 
     // ─── ObtenerEmbedToken ────────────────────────────────────────────────────
@@ -116,7 +130,7 @@ public class ReportePowerBiControladorPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerEmbedToken_CuandoOcurreExcepcionGeneral_DeberiaRetornar500()
+    public async Task ObtenerEmbedToken_CuandoOcurreExcepcionGeneral_EnProduccion_DeberiaRetornar500ConMensajeGenerico()
     {
         _mockServicio
             .Setup(s => s.ObtenerEmbedAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -128,6 +142,27 @@ public class ReportePowerBiControladorPruebasUnitarias
         Assert.Equal(500, error.StatusCode);
         var respuesta = Assert.IsType<RespuestaApi<PowerBiEmbedDto>>(error.Value);
         Assert.Equal(500, respuesta.Resultado.Codigo);
+        Assert.Contains("Service Principal", respuesta.Resultado.Mensaje);
+    }
+
+    [Fact]
+    public async Task ObtenerEmbedToken_CuandoOcurreExcepcionGeneral_EnDevelopment_DeberiaIncluirMensajeDeExcepcion()
+    {
+        var mockDev = new Mock<IWebHostEnvironment>();
+        mockDev.Setup(e => e.EnvironmentName).Returns(Environments.Development);
+        var controlador = new ReportePowerBiControlador(_casoDeUso, _mockLogger.Object, mockDev.Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        _mockServicio
+            .Setup(s => s.ObtenerEmbedAsync("grc_indicadores", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Detalle MSAL o Power BI"));
+
+        var resultado = await controlador.ObtenerEmbedToken("grc_indicadores", CancellationToken.None);
+
+        var error = Assert.IsType<ObjectResult>(resultado);
+        var respuesta = Assert.IsType<RespuestaApi<PowerBiEmbedDto>>(error.Value);
+        Assert.Contains("Detalle MSAL", respuesta.Resultado.Mensaje);
     }
 
     [Fact]
@@ -193,7 +228,6 @@ public class ReportePowerBiControladorPruebasUnitarias
             .Setup(s => s.ObtenerEmbedAsync("ven_indicadores", It.IsAny<CancellationToken>()))
             .ReturnsAsync(dto);
 
-        // request context used for view url construction (aunque aquí no lo revisamos)
         _controlador.ControllerContext.HttpContext.Request.Scheme = "https";
         _controlador.ControllerContext.HttpContext.Request.Host = new HostString("example.com");
 

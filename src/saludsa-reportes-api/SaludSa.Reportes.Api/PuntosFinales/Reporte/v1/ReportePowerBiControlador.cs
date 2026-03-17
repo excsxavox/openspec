@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Hosting;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -85,10 +87,11 @@ public class ReportePowerBiControlador : ControllerBase
         {
             _logger.Error("Error al generar el token de Power BI", ex,
                 new Dictionary<string, string> { { "ReporteKey", reporteKey } });
+            var mensaje = _entorno.IsDevelopment()
+                ? ex.Message
+                : MensajeErrorPowerBiGenerico;
             return StatusCode(StatusCodes.Status500InternalServerError,
-                RespuestaApi<PowerBiEmbedDto>.Error(500,
-                    "Error al generar el token de Power BI. Verifique que el Service Principal tenga acceso al workspace.",
-                    new List<string>()));
+                RespuestaApi<PowerBiEmbedDto>.Error(500, mensaje, new List<string>()));
         }
     }
 
