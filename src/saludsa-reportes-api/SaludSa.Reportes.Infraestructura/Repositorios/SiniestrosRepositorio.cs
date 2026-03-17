@@ -373,13 +373,12 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         IQueryable<DetalleSiniestro> query,
         FiltrosSiniestrosConfig filtros)
     {
-        // 1. Filtro de Estado Siniestro (legacy o texto descriptivo)
+        // 1. Filtro de Estado Siniestro / Transacción (IDs numéricos del catálogo)
+        // El frontend expande el Grupo de Estado en sus IDs de transacción correspondientes,
+        // por lo que solo necesitamos filtrar por EstadoSiniestro.
         query = AplicarFiltroEstadoSiniestros(query, filtros.EstadoSiniestro);
 
-        // 2. Filtro de Grupo de Estado (IDs numéricos del catálogo)
-        query = AplicarFiltroGenericoPorComas(query, filtros.GrupoEstado, null, "grupoEstado");
-
-        // 3. Filtro de Transacción (IDs numéricos del catálogo)
+        // 2. Filtro de Transacción (IDs numéricos del catálogo enviados explícitamente)
         query = AplicarFiltroGenericoPorComas(query, filtros.Transaccion, filtros.SeleccionadoTodos, "transaccion");
 
         return query;
