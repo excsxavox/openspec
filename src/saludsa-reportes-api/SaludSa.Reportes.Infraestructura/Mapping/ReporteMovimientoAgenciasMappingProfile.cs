@@ -25,8 +25,17 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
                 dest.Sucursal = src.NombreAgencia;
 
                 // Obtener parámetros de la consulta (Pasados desde el Repositorio via opt.Items)
-                var prmFechaIni = context.Items.ContainsKey("FechaDesde") ? (DateTime?)context.Items["FechaDesde"] : null;
-                var prmFechaFin = context.Items.ContainsKey("FechaHasta") ? (DateTime)context.Items["FechaHasta"] : DateTime.Now;
+                DateTime? prmFechaIni = null;
+                DateTime prmFechaFin = DateTime.Now;
+
+                if (context.TryGetItems(out var items))
+                {
+                    if (items.TryGetValue("FechaDesde", out var fDesdeObj) && fDesdeObj is DateTime fDesde)
+                        prmFechaIni = fDesde;
+                    
+                    if (items.TryGetValue("FechaHasta", out var fHastaObj) && fHastaObj is DateTime fHasta)
+                        prmFechaFin = fHasta;
+                }
 
                 // Implementar lógica de SQL: fecha_entrada_efectiva y fecha_salida_efectiva
                 if (src.FechaEntrada.HasValue)
@@ -39,9 +48,10 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
                     // fecha_salida_efectiva logic
                     DateTime fechaSalidaEfectiva;
                     var fechaNull = new DateTime(1900, 1, 1);
+                    bool esActualidad = !src.FechaSalida.HasValue || src.FechaSalida.Value <= fechaNull;
 
                     // CASE WHEN (FECHA_SALIDA IS NULL OR FECHA_SALIDA <= '1900-01-01')
-                    if (!src.FechaSalida.HasValue || src.FechaSalida.Value <= fechaNull)
+                    if (esActualidad)
                     {
                         var hoy = DateTime.Now.Date;
                         // THEN CASE WHEN CURRENT_DATE < prm_fecha_fin THEN CURRENT_DATE ELSE prm_fecha_fin END
@@ -63,7 +73,9 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
                     dest.DiasEnSucursal = (dias < 0) ? "0" : dias.ToString();
 
                     // Formatear rango (params_AGENCIA)
-                    dest.FechasEnSucursal = $"Del: {fechaEntradaEfectiva:dd/MM/yyyy} al: {fechaSalidaEfectiva:dd/MM/yyyy}";
+                    // CONCAT('Del: ', FORMAT(fecha_entrada_efectiva, ...), ' al: ', CASE WHEN ... THEN 'ACTUALIDAD' ELSE FORMAT(FECHA_SALIDA, ...) END)
+                    var etiquetaSalida = esActualidad ? "ACTUALIDAD" : src.FechaSalida.Value.ToString("dd/MM/yyyy");
+                    dest.FechasEnSucursal = $"Del: {fechaEntradaEfectiva:dd/MM/yyyy} al: {etiquetaSalida}";
                 }
                 else
                 {
