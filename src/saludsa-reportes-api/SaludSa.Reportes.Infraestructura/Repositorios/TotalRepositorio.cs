@@ -115,9 +115,30 @@ public class TotalRepositorio : ITotalRepositorio
                 var queryFechaCobro = ConstruirQueryFechaCobroConJoins(context);
                 queryFechaCobro = AplicarFiltroFechaCobro(queryFechaCobro, fechaDesde, fechaHastaExclusiva);
                 queryFechaCobro = AplicarTodosLosFiltros(queryFechaCobro, request);
-                var totalCobro = await queryFechaCobro.CountAsync(cancellationToken);
-                var datosCobro = await ObtenerDatosPaginadosFechaCobro(queryFechaCobro, pagina, tamanoPagina, cancellationToken);
-                return (datosCobro ?? new List<ReporteTotalItemDto>(), totalCobro);
+
+                var totalCobro = await queryFechaCobro
+                    .Select(x => x.hechos.IdClientePlanProducto)
+                    .Distinct()
+                    .CountAsync(cancellationToken);
+
+                var idsPaginadosCobro = await queryFechaCobro
+                    .OrderByDescending(x => x.hechos.FechaPagada ?? DateTime.MinValue)
+                    .Select(x => x.hechos.IdClientePlanProducto)
+                    .Distinct()
+                    .Skip((pagina - 1) * tamanoPagina)
+                    .Take(tamanoPagina)
+                    .ToListAsync(cancellationToken);
+
+                if (idsPaginadosCobro.Count == 0)
+                    return (new List<ReporteTotalItemDto>(), totalCobro);
+
+                var queryPorIdsCobro = queryFechaCobro
+                    .Where(x => x.hechos.IdClientePlanProducto != null && idsPaginadosCobro.Contains(x.hechos.IdClientePlanProducto.Value))
+                    .OrderByDescending(x => x.hechos.FechaPagada ?? DateTime.MinValue);
+
+                var datosBrutosCobro = await ProyectarYMaterializarDatosAsync(queryPorIdsCobro, cancellationToken);
+                var datosCobro = DeduplicarPorIdClientePlanProducto(datosBrutosCobro ?? new List<ReporteTotalItemDto>());
+                return (datosCobro, totalCobro);
             }
 
             var queryHechosParaContar = context.HechosContratos.AsNoTracking();
@@ -176,10 +197,13 @@ public class TotalRepositorio : ITotalRepositorio
                 var queryFechaCobro = ConstruirQueryFechaCobroConJoins(context);
                 queryFechaCobro = AplicarFiltroFechaCobro(queryFechaCobro, fechaDesde, fechaHastaExclusiva);
                 queryFechaCobro = AplicarTodosLosFiltros(queryFechaCobro, request);
+
                 var ordenadaCobro = queryFechaCobro
                     .OrderByDescending(x => x.hechos.FechaPagada ?? DateTime.MinValue);
-                var datosCobro = await ProyectarYMaterializarDatosAsync(ordenadaCobro, cancellationToken);
-                return datosCobro ?? new List<ReporteTotalItemDto>();
+
+                var datosBrutosCobro = await ProyectarYMaterializarDatosAsync(ordenadaCobro, cancellationToken);
+                var datosCobro = DeduplicarPorIdClientePlanProducto(datosBrutosCobro ?? new List<ReporteTotalItemDto>());
+                return datosCobro;
             }
 
             var queryHechosParaExportar = context.HechosContratos.AsNoTracking();
@@ -287,12 +311,12 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
     /// <summary>
-    /// Construye la consulta base con JOINs según SPR_ASB_CONSULTA_SEGUROS_CONSOLIDADO:
+    /// Construye la consulta base con JOINs para flujo FechaVenta (CMP_FECHA_VENTA):
     /// FROM sl_rp_hechos_contratos HECHOS
     /// LEFT JOIN sl_rp_metricas_pagos PAGOS ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = PAGOS.ID_CLIENTE_PLAN_PRODUCTO
     /// LEFT JOIN sl_rp_metricas_servicio SERV ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = SERV.ID_CLIENTE_PLAN_PRODUCTO
     /// LEFT JOIN sl_rp_metricas_devolucion DEV ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = DEV.ID_CLIENTE_PLAN_PRODUCTO
-    /// La tabla sl_rp_hechos_contratos está desnormalizada con datos de titular, vendedor, contratante y producto.
+    /// Proyección: HECHOS (identificación, comercial, plan, zonificación) + PAGOS (CUOTAS_COBRADAS, CUOTAS_DEVUELTAS, fechas) + SERV (NUM_CITAS, NUM_QUEJAS) + DEV (VALORES_DEVUELTOS, ULTIMA_FECHA_DEVOLUCION).
     /// </summary>
     private static IQueryable<JoinResult> ConstruirQueryBaseConJoins(ReportesDbContext context)
     {
@@ -355,8 +379,13 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
     /// <summary>
-    /// Construye la consulta para tipo FechaCobro: FROM sl_rp_hechos_contratos_pagos + LEFT JOIN métricas.
-    /// Orden: FECHA_PAGADA desc.
+    /// Construye la consulta para tipo FechaCobro (FECHA_PAGADA):
+    /// FROM sl_rp_hechos_contratos_pagos HECHOS
+    /// LEFT JOIN sl_rp_metricas_pagos PAGOS ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = PAGOS.ID_CLIENTE_PLAN_PRODUCTO
+    /// LEFT JOIN sl_rp_metricas_servicio SERV ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = SERV.ID_CLIENTE_PLAN_PRODUCTO
+    /// LEFT JOIN sl_rp_metricas_devolucion DEV ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = DEV.ID_CLIENTE_PLAN_PRODUCTO
+    /// WHERE FECHA_PAGADA >= fechaDesde AND FECHA_PAGADA &lt; fechaHastaExclusiva.
+    /// Proyección: HECHOS (identificación, comercial, plan, zonificación) + PAGOS + SERV + DEV.
     /// </summary>
     private static IQueryable<JoinResult> ConstruirQueryFechaCobroConJoins(ReportesDbContext context)
     {
@@ -481,15 +510,15 @@ public class TotalRepositorio : ITotalRepositorio
         {
             if (fechaDesde.HasValue)
             {
-                // Incluir registros con CmpFechaVenta NULL o dentro del rango de fechas
-                return queryBase.Where(x => x.hechos.CmpFechaVenta != null && 
-                    x.hechos.CmpFechaVenta >= fechaDesde.Value && 
+                // HECHOS.CMP_FECHA_VENTA >= fechaDesde AND HECHOS.CMP_FECHA_VENTA < fechaHastaExclusiva (excluir NULL)
+                return queryBase.Where(x => x.hechos.CmpFechaVenta != null &&
+                    x.hechos.CmpFechaVenta >= fechaDesde.Value &&
                     x.hechos.CmpFechaVenta < fechaHastaExclusiva);
             }
             else
             {
-                // Incluir registros con CmpFechaVenta NULL o menor que fechaHastaExclusiva
-                return queryBase.Where(x => x.hechos.CmpFechaVenta == null || 
+                // Solo fechaHasta: HECHOS.CMP_FECHA_VENTA < fechaHastaExclusiva (excluir NULL)
+                return queryBase.Where(x => x.hechos.CmpFechaVenta != null &&
                     x.hechos.CmpFechaVenta < fechaHastaExclusiva);
             }
         }
@@ -534,6 +563,7 @@ public class TotalRepositorio : ITotalRepositorio
             request.Productos,
             request.Planes,
             request.Sponsors,
+            request.GrupoProducto,
             request.Vendedores,
             request.FiltrosDinamicos);
     }
@@ -553,6 +583,7 @@ public class TotalRepositorio : ITotalRepositorio
             request.Productos,
             request.Planes,
             request.Sponsors,
+            request.GrupoProducto,
             request.Vendedores,
             request.FiltrosDinamicos);
     }
@@ -566,15 +597,31 @@ public class TotalRepositorio : ITotalRepositorio
         List<string>? productos,
         List<string>? planes,
         List<string>? sponsors,
+        List<string>? grupoProducto,
         List<string>? vendedores,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         queryBase = AplicarFiltroProductos(queryBase, productos);
         queryBase = AplicarFiltroPlanes(queryBase, planes);
         queryBase = AplicarFiltroSponsors(queryBase, sponsors);
+        queryBase = AplicarFiltroGruposProducto(queryBase, grupoProducto);
         queryBase = AplicarFiltroVendedores(queryBase, vendedores);
         queryBase = AplicarFiltrosDinamicos(queryBase, filtrosDinamicos);
         return queryBase;
+    }
+
+    /// <summary>
+    /// Aplica el filtro de grupos de producto a la consulta base
+    /// </summary>
+    /// <param name="queryBase">Consulta base a la que se aplicará el filtro</param>
+    /// <param name="gruposProducto">Lista de IDs de grupos de producto a filtrar</param>
+    /// <returns>Consulta con el filtro de grupos de producto aplicado</returns>
+    private static IQueryable<JoinResult> AplicarFiltroGruposProducto(IQueryable<JoinResult> queryBase, List<string>? gruposProducto)
+    {
+        var idsValidos = ParsearIdsShort(gruposProducto);
+        if (idsValidos.Count == 0)
+            return queryBase;
+        return queryBase.Where(x => x.hechos.IdGrupoProducto != null && idsValidos.Contains(x.hechos.IdGrupoProducto.Value));
     }
 
     /// <summary>
@@ -653,7 +700,8 @@ public class TotalRepositorio : ITotalRepositorio
         IQueryable<JoinResult> queryBase,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.hechos.IdJson, null);
+        // En Fabric se recomienda usar preferirLike: true para evitar problemas con JSON_VALUE y TRY_CAST
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.hechos.IdJson, null, preferirLike: true);
     }
 
     /// <summary>
@@ -676,15 +724,15 @@ public class TotalRepositorio : ITotalRepositorio
         {
             if (fechaDesde.HasValue)
             {
-                // Filtrar solo registros con CmpFechaVenta dentro del rango de fechas (excluir NULLs)
-                return queryBase.Where(x => x.CmpFechaVenta != null && 
-                    x.CmpFechaVenta >= fechaDesde.Value && 
+                // HECHOS.CMP_FECHA_VENTA >= fechaDesde AND HECHOS.CMP_FECHA_VENTA < fechaHastaExclusiva (excluir NULL)
+                return queryBase.Where(x => x.CmpFechaVenta != null &&
+                    x.CmpFechaVenta >= fechaDesde.Value &&
                     x.CmpFechaVenta < fechaHastaExclusiva);
             }
             else
             {
-                // Incluir registros con CmpFechaVenta NULL o menor que fechaHastaExclusiva
-                return queryBase.Where(x => x.CmpFechaVenta == null || 
+                // Solo fechaHasta: HECHOS.CMP_FECHA_VENTA < fechaHastaExclusiva (excluir NULL)
+                return queryBase.Where(x => x.CmpFechaVenta != null &&
                     x.CmpFechaVenta < fechaHastaExclusiva);
             }
         }
@@ -722,6 +770,7 @@ public class TotalRepositorio : ITotalRepositorio
         queryBase = AplicarFiltroProductosHechos(queryBase, request.Productos);
         queryBase = AplicarFiltroPlanesHechos(queryBase, request.Planes);
         queryBase = AplicarFiltroSponsorsHechos(queryBase, request.Sponsors);
+        queryBase = AplicarFiltroGruposProductoHechos(queryBase, request.GrupoProducto);
         queryBase = AplicarFiltroVendedoresHechos(queryBase, request.Vendedores);
         queryBase = AplicarFiltrosDinamicosHechos(queryBase, request.FiltrosDinamicos);
         return queryBase;
@@ -738,9 +787,24 @@ public class TotalRepositorio : ITotalRepositorio
         queryBase = AplicarFiltroProductosHechos(queryBase, request.Productos);
         queryBase = AplicarFiltroPlanesHechos(queryBase, request.Planes);
         queryBase = AplicarFiltroSponsorsHechos(queryBase, request.Sponsors);
+        queryBase = AplicarFiltroGruposProductoHechos(queryBase, request.GrupoProducto);
         queryBase = AplicarFiltroVendedoresHechos(queryBase, request.Vendedores);
         queryBase = AplicarFiltrosDinamicosHechos(queryBase, request.FiltrosDinamicos);
         return queryBase;
+    }
+
+    /// <summary>
+    /// Aplica el filtro de grupos de producto directamente sobre la consulta de HechosContratos
+    /// </summary>
+    /// <param name="queryBase">Consulta base de HechosContratos</param>
+    /// <param name="gruposProducto">Lista de IDs de grupos de producto a filtrar</param>
+    /// <returns>Consulta con el filtro de grupos de producto aplicado</returns>
+    private static IQueryable<HechoContrato> AplicarFiltroGruposProductoHechos(IQueryable<HechoContrato> queryBase, List<string>? gruposProducto)
+    {
+        var idsValidos = ParsearIdsShort(gruposProducto);
+        if (idsValidos.Count == 0)
+            return queryBase;
+        return queryBase.Where(x => x.IdGrupoProducto != null && idsValidos.Contains(x.IdGrupoProducto.Value));
     }
 
     /// <summary>
@@ -819,7 +883,8 @@ public class TotalRepositorio : ITotalRepositorio
         IQueryable<HechoContrato> queryBase,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.IdJson, null);
+        // En Fabric se recomienda usar preferirLike: true para evitar problemas con JSON_VALUE y TRY_CAST
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.IdJson, null, preferirLike: true);
     }
 
     /// <summary>
@@ -836,24 +901,6 @@ public class TotalRepositorio : ITotalRepositorio
         return await ids
             .Distinct()
             .CountAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// Obtiene datos paginados para flujo FechaCobro; orden por FECHA_PAGADA desc.
-    /// </summary>
-    private static async Task<List<ReporteTotalItemDto>> ObtenerDatosPaginadosFechaCobro(
-        IQueryable<JoinResult> queryBase,
-        int pagina,
-        int tamanoPagina,
-        CancellationToken cancellationToken)
-    {
-        var queryOrdenada = queryBase
-            .OrderByDescending(x => x.hechos.FechaPagada ?? DateTime.MinValue);
-
-        var skip = (pagina - 1) * tamanoPagina;
-        var queryPaginada = queryOrdenada.Skip(skip).Take(tamanoPagina);
-
-        return await ProyectarYMaterializarDatosAsync(queryPaginada, cancellationToken);
     }
 
     /// <summary>
