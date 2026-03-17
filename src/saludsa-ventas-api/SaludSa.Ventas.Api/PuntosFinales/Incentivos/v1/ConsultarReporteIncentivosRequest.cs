@@ -32,14 +32,24 @@ public class ConsultarReporteIncentivosRequest
     public string? IdCompania { get; set; }
 
     /// <summary>
-    /// Lista de IDs de lugar (zonificación).
+    /// Lista de IDs de lugar (zonificación). Los lugares ya vienen resueltos según el perfil del usuario.
     /// </summary>
     public IReadOnlyList<string>? IdLugar { get; set; }
+
+    /// <summary>
+    /// Código del perfil del usuario que consulta (ej. Vendedor, Gerente). Se envía a la Function para parametrización por perfil.
+    /// </summary>
+    public string? CodigoPerfil { get; set; }
 
     /// <summary>
     /// Lista de IDs de vendedor/asesor.
     /// </summary>
     public IReadOnlyList<string>? Vendedores { get; set; }
+
+    /// <summary>
+    /// Lista de IDs de gerentes. Se envían en el contexto como idGerentes; si no está vacía, el backend construye gerentesVendedores para las Functions.
+    /// </summary>
+    public IReadOnlyList<string>? Gerentes { get; set; }
 
     /// <summary>
     /// Página solicitada (base 1).

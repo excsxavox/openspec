@@ -84,7 +84,9 @@ public class ResumenIncentivosControlador : VentasControladorBase
             FechaFin = request.FechaFin,
             IdCompania = request.IdCompania ?? request.CompaniaId,
             IdLugar = request.IdLugar,
+            CodigoPerfil = request.CodigoPerfil,
             Vendedores = request.Vendedores,
+            Gerentes = request.Gerentes,
             Pagina = request.Pagina,
             TamanoPagina = request.TamanoPagina
         };

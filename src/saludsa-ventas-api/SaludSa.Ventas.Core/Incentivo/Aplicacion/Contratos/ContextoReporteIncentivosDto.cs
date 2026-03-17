@@ -18,8 +18,14 @@ public class ContextoReporteIncentivosDto
     /// <summary>Lista de IDs de lugar (zonificación).</summary>
     public IReadOnlyList<string>? IdLugar { get; set; }
 
+    /// <summary>Código del perfil del usuario que consulta (ej. Vendedor, Gerente). Se envía a la Function.</summary>
+    public string? CodigoPerfil { get; set; }
+
     /// <summary>Lista de IDs de vendedor/asesor.</summary>
     public IReadOnlyList<string>? Vendedores { get; set; }
+
+    /// <summary>Lista de IDs de gerentes. Se envían en el contexto como idGerentes; si no está vacía, se construye gerentesVendedores para las Functions.</summary>
+    public IReadOnlyList<string>? Gerentes { get; set; }
 
     /// <summary>Página solicitada (base 1).</summary>
     public int? Pagina { get; set; }
