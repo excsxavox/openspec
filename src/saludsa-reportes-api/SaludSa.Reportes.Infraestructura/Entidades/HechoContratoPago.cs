@@ -89,7 +89,10 @@ public class HechoContratoPago
     [Column("FECHA_COBERTURA_HASTA")]
     public DateTime? FechaCoberturaHasta { get; set; }
 
-    [Column("CMP_FECHA_VENTA")]
+    /// <summary>
+    /// En sl_rp_hechos_contratos_pagos la columna se llama FECHA_VENTA (no CMP_FECHA_VENTA).
+    /// </summary>
+    [Column("FECHA_VENTA")]
     public DateTime? CmpFechaVenta { get; set; }
 
     [Column("FECHA_PAGADA")]

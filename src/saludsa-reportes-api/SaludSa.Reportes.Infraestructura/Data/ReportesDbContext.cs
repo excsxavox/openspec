@@ -236,6 +236,11 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.DescripcionJson)
                 .HasColumnName(ColumnaDescripcionJson)
                 .HasColumnType(TipoNvarcharMax);
+            // Fabric devuelve NACIONALIDAD_TITULAR como string (varchar); convertir a short? sin fallar
+            entity.Property(e => e.NacionalidadTitular)
+                .HasColumnName("NACIONALIDAD_TITULAR")
+                .HasColumnType("nvarchar(8000)")
+                .HasConversion(ConversorShortDesdeString);
         });
 
         modelBuilder.Entity<DimCliente>(entity =>

@@ -191,6 +191,14 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         Assert.Equal("gproducto", resultado);
     }
 
+    [Fact]
+    public void MapearNombreFiltro_ConGrupoProducto_DeberiaRetornarNull_ExclusionExplicita()
+    {
+        var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("grupoProducto");
+
+        Assert.Null(resultado);
+    }
+
     #endregion
 
     #region EscaparParaLike
