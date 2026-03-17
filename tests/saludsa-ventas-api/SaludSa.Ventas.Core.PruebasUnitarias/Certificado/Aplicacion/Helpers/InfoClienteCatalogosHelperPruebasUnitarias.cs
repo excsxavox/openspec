@@ -341,6 +341,7 @@ public class InfoClienteCatalogosHelperPruebasUnitarias
             new Dictionary<string, string>(),
             new Dictionary<string, string>(),
             new Dictionary<string, string>(),
+            new Dictionary<string, string>(),
             new Dictionary<string, string>());
 
         Assert.Same(mapaProv, catalogos.MapaProvincias);

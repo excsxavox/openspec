@@ -359,6 +359,26 @@ message ObtenerWelcomeCampaignCustomerSupportResponse {
   repeated WelcomeCampaignCustomerSupportDto registros = 3;
 }
 
+// Pregunta/respuesta dentro de la encuesta de campaña de bienvenida
+message WelcomeCampaignSurveyQuestionDto {
+  string question = 1;
+  string answer = 2;
+}
+
+// Ítem de encuesta dentro de una gestión de campaña de bienvenida (survey[])
+message WelcomeCampaignSurveyItemDto {
+  string title = 1;
+  int32 company_id = 2;
+  string company_name = 3;
+  int32 plan_id = 4;
+  string plan_name = 5;
+  string identification = 6;
+  string full_name = 7;
+  string phone = 8;
+  string survey_date = 9;
+  repeated WelcomeCampaignSurveyQuestionDto questions = 10;
+}
+
 // DTO que representa una gestión de campaña de bienvenida (welcomeCampaign)
 message WelcomeCampaignCustomerSupportDto {
   string title = 1;
@@ -371,6 +391,9 @@ message WelcomeCampaignCustomerSupportDto {
   string operator_name = 8;
   string type = 9;
   string email = 10;
+  string campaign_status = 11;
+  string phone = 12;
+  repeated WelcomeCampaignSurveyItemDto survey = 13;
 }
 
 // Solicitud para obtener el nombre de archivo de digitalización (getFileName)

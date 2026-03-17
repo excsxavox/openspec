@@ -21,6 +21,22 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
 {
     private const string KeyMensaje = "Mensaje";
 
+    /// <summary>
+    /// Códigos de catálogos según Configuraciones/NuevaVenta/formularios (endpoint de cada combobox).
+    /// Se intentan estos códigos primero; si el servicio no devuelve datos, se usa el fallback en camelCase.
+    /// </summary>
+    private static class CodigosCatalogo
+    {
+        public const string Provincias = "PROVINCIAS";
+        public const string Ciudades = "CIUDADES";
+        public const string Generos = "GENEROS";
+        public const string EstadosCiviles = "ESTADOS_CIVILES";
+        public const string Nacionalidades = "NACIONALIDADES";
+        /// <summary>Catálogo de países (opcionesSelects.paises); distinto de NACIONALIDADES.</summary>
+        public const string Paises = "PAISES";
+        public const string TipoContacto = "TIPO_CONTACTO";
+    }
+
     private static class ClavesLogging
     {
         public const string NumeroIdentificacion = "NumeroIdentificacion";
@@ -67,18 +83,20 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     }
 
     /// <summary>
-    /// Carga en paralelo los catálogos necesarios. Si un catálogo no existe (ej. NotFound por gRPC), se usa mapa vacío para no fallar.
+    /// Carga en paralelo los catálogos necesarios. Usa códigos de Configuraciones (PROVINCIAS, CIUDADES, etc.) con fallback a camelCase.
+    /// Si un catálogo no existe (ej. NotFound por gRPC), se usa mapa vacío para no fallar.
     /// </summary>
     private async Task<InfoClienteCatalogosHelper.CatalogosParaInfo> CargarCatalogosParaInfoAsync(CancellationToken cancellationToken)
     {
-        var tProvincias = ObtenerCatalogoSeguroAsync("provincias", cancellationToken);
-        var tCiudades = ObtenerCatalogoSeguroAsync("ciudades", cancellationToken);
-        var tGeneros = ObtenerCatalogoSeguroAsync("generos", cancellationToken);
-        var tEstadosCiviles = ObtenerCatalogoSeguroAsync("estadosCiviles", cancellationToken);
-        var tNacionalidades = ObtenerCatalogoSeguroAsync("nacionalidades", cancellationToken);
-        var tTiposContacto = ObtenerCatalogoSeguroAsync("tiposContacto", cancellationToken);
+        var tProvincias = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.Provincias, "provincias" }, cancellationToken);
+        var tCiudades = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.Ciudades, "ciudades" }, cancellationToken);
+        var tGeneros = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.Generos, "generos" }, cancellationToken);
+        var tEstadosCiviles = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.EstadosCiviles, "estadosCiviles", "EstadoCivil" }, cancellationToken);
+        var tNacionalidades = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.Nacionalidades, "nacionalidades" }, cancellationToken);
+        var tPaises = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.Paises, "paises" }, cancellationToken);
+        var tTiposContacto = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.TipoContacto, "tiposContacto" }, cancellationToken);
 
-        await Task.WhenAll(tProvincias, tCiudades, tGeneros, tEstadosCiviles, tNacionalidades, tTiposContacto);
+        await Task.WhenAll(tProvincias, tCiudades, tGeneros, tEstadosCiviles, tNacionalidades, tPaises, tTiposContacto);
 
         return new InfoClienteCatalogosHelper.CatalogosParaInfo(
             InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tProvincias),
@@ -86,7 +104,25 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
             InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tGeneros),
             InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tEstadosCiviles),
             InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tNacionalidades),
+            InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tPaises),
             InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tTiposContacto));
+    }
+
+    /// <summary>
+    /// Obtiene un catálogo probando varios códigos en orden; devuelve el primero que devuelva datos.
+    /// </summary>
+    private async Task<CatalogoCompleto?> ObtenerCatalogoConFallbackAsync(string[] codigos, CancellationToken cancellationToken)
+    {
+        foreach (var codigo in codigos)
+        {
+            var catalogo = await ObtenerCatalogoSeguroAsync(codigo, cancellationToken);
+            if (catalogo?.Variables != null && catalogo.Variables.Count > 0)
+            {
+                return catalogo;
+            }
+        }
+
+        return await ObtenerCatalogoSeguroAsync(codigos[0], cancellationToken);
     }
 
     /// <summary>
@@ -112,15 +148,34 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene la descripción de un código desde un catálogo (usa mapa en memoria para evitar lógica duplicada).
+    /// Obtiene la descripción de un código desde un catálogo (usa códigos con fallback igual que la carga de opciones).
     /// </summary>
     private async Task<string?> ObtenerDescripcionDesdeCatalogoAsync(
-        string codigoCatalogo,
+        string codigoCatalogoPrimario,
         string? codigo,
         CancellationToken cancellationToken)
     {
-        var catalogo = await ObtenerCatalogoSeguroAsync(codigoCatalogo, cancellationToken);
+        var codigos = ObtenerCodigosParaCatalogo(codigoCatalogoPrimario);
+        var catalogo = await ObtenerCatalogoConFallbackAsync(codigos, cancellationToken);
         return InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, codigo);
+    }
+
+    /// <summary>
+    /// Devuelve los códigos a intentar para un catálogo (config + fallback camelCase / alternativos).
+    /// </summary>
+    private static string[] ObtenerCodigosParaCatalogo(string codigoPrimario)
+    {
+        return codigoPrimario switch
+        {
+            CodigosCatalogo.Provincias => new[] { CodigosCatalogo.Provincias, "provincias" },
+            CodigosCatalogo.Ciudades => new[] { CodigosCatalogo.Ciudades, "ciudades" },
+            CodigosCatalogo.Generos => new[] { CodigosCatalogo.Generos, "generos" },
+            CodigosCatalogo.EstadosCiviles => new[] { CodigosCatalogo.EstadosCiviles, "estadosCiviles", "EstadoCivil" },
+            CodigosCatalogo.Nacionalidades => new[] { CodigosCatalogo.Nacionalidades, "nacionalidades" },
+            CodigosCatalogo.Paises => new[] { CodigosCatalogo.Paises, "paises" },
+            CodigosCatalogo.TipoContacto => new[] { CodigosCatalogo.TipoContacto, "tiposContacto" },
+            _ => new[] { codigoPrimario }
+        };
     }
 
     /// <summary>
@@ -492,7 +547,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 }
                 else
                 {
-                    var nombreCiudad = await ObtenerDescripcionDesdeCatalogoAsync("ciudades", idCiudad, cancellationToken);
+                    var nombreCiudad = await ObtenerDescripcionDesdeCatalogoAsync(CodigosCatalogo.Ciudades, idCiudad, cancellationToken);
                     ubicacion = !string.IsNullOrWhiteSpace(nombreCiudad) ? nombreCiudad : string.Empty;
                 }
 
@@ -524,28 +579,48 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene opciones de selects desde catálogos
+    /// Obtiene opciones de selects desde catálogos (códigos de Configuraciones con fallback).
     /// </summary>
     private async Task<OpcionesSelectsDto> ObtenerOpcionesSelectsAsync(CancellationToken cancellationToken)
     {
         try
         {
-            // Obtener catálogos desde el servicio
-            var provincias = await ObtenerCatalogoAsync("provincias", cancellationToken);
-            var generos = await ObtenerCatalogoAsync("generos", cancellationToken);
-            var estadosCiviles = await ObtenerCatalogoAsync("estadosCiviles", cancellationToken);
-            var paises = await ObtenerCatalogoAsync("nacionalidades", cancellationToken);
-            var tiposContacto = await ObtenerCatalogoAsync("tiposContacto", cancellationToken);
+            var tProvincias = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.Provincias, "provincias" }, cancellationToken);
+            var tCiudades = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.Ciudades, "ciudades" }, cancellationToken);
+            var tGeneros = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.Generos, "generos" }, cancellationToken);
+            var tEstadosCiviles = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.EstadosCiviles, "estadosCiviles", "EstadoCivil" }, cancellationToken);
+            var tPaises = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.Paises, "paises" }, cancellationToken);
+            var tTiposContacto = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.TipoContacto, "tiposContacto" }, cancellationToken);
+
+            await Task.WhenAll(tProvincias, tCiudades, tGeneros, tEstadosCiviles, tPaises, tTiposContacto);
+
+            var provincias = await tProvincias;
+            var ciudades = await tCiudades;
+            var generos = await tGeneros;
+            var estadosCiviles = await tEstadosCiviles;
+            var paises = await tPaises;
+            var tiposContacto = await tTiposContacto;
+
+            var listaProvincias = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(InfoClienteCatalogosHelper.MapearCatalogoAOpciones(provincias));
+            var listaCiudades = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(InfoClienteCatalogosHelper.MapearCatalogoAOpciones(ciudades));
+            var listaGeneros = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(InfoClienteCatalogosHelper.MapearCatalogoAOpciones(generos));
+            var listaEstadosCiviles = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(InfoClienteCatalogosHelper.MapearCatalogoAOpciones(estadosCiviles));
+            var listaPaises = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(InfoClienteCatalogosHelper.MapearCatalogoAOpciones(paises));
+            var listaTiposContacto = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(InfoClienteCatalogosHelper.MapearCatalogoAOpciones(tiposContacto));
+            if (listaTiposContacto.Count == 0)
+            {
+                listaTiposContacto = InfoClienteCatalogosHelper.MapearCatalogoAOpciones(tiposContacto);
+            }
 
             return new OpcionesSelectsDto
             {
-                Provincias = InfoClienteCatalogosHelper.MapearCatalogoAOpciones(provincias),
-                Ciudades = new List<OpcionSelectDto>(),
+                Provincias = listaProvincias,
+                Ciudades = listaCiudades,
                 Parroquias = new List<OpcionSelectDto>(),
-                Generos = InfoClienteCatalogosHelper.MapearCatalogoAOpciones(generos),
-                EstadosCiviles = InfoClienteCatalogosHelper.MapearCatalogoAOpciones(estadosCiviles),
-                Paises = InfoClienteCatalogosHelper.MapearCatalogoAOpciones(paises),
-                TiposContacto = InfoClienteCatalogosHelper.MapearCatalogoAOpciones(tiposContacto),
+                Generos = listaGeneros,
+                EstadosCiviles = listaEstadosCiviles,
+                Paises = listaPaises,
+                TiposContacto = listaTiposContacto,
                 TiposTelefono = InfoClienteCatalogosHelper.GenerarTiposTelefono()
             };
         }

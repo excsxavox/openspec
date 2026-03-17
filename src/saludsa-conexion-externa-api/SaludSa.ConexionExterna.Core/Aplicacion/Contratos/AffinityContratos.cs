@@ -1270,6 +1270,90 @@ public record CustomerServiceCustomerSupportRespuesta
 #region CustomerSupport - Campaña de bienvenida (welcomeCampaign)
 
 /// <summary>
+/// DTO de pregunta/respuesta dentro de la encuesta de campaña de bienvenida (welcomeCampaign)
+/// </summary>
+public record WelcomeCampaignSurveyQuestionDto
+{
+    /// <summary>
+    /// Texto de la pregunta
+    /// </summary>
+    [JsonPropertyName("question")]
+    public string Question { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Texto de la respuesta
+    /// </summary>
+    [JsonPropertyName("answer")]
+    public string Answer { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO de ítem de encuesta dentro de una gestión de campaña de bienvenida (survey[] en welcomeCampaign)
+/// </summary>
+public record WelcomeCampaignSurveyItemDto
+{
+    /// <summary>
+    /// Título (la API devuelve "titule")
+    /// </summary>
+    [JsonPropertyName("titule")]
+    public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID de la compañía
+    /// </summary>
+    [JsonPropertyName("company_id")]
+    public double CompanyId { get; init; }
+
+    /// <summary>
+    /// Nombre de la compañía
+    /// </summary>
+    [JsonPropertyName("company_name")]
+    public string CompanyName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del plan
+    /// </summary>
+    [JsonPropertyName("plan_id")]
+    public double PlanId { get; init; }
+
+    /// <summary>
+    /// Nombre del plan
+    /// </summary>
+    [JsonPropertyName("plan_name")]
+    public string PlanName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Identificación del cliente
+    /// </summary>
+    [JsonPropertyName("identification")]
+    public string Identification { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Nombre completo
+    /// </summary>
+    [JsonPropertyName("full_name")]
+    public string FullName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Teléfono
+    /// </summary>
+    [JsonPropertyName("phone")]
+    public string Phone { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de la encuesta (formato ISO 8601)
+    /// </summary>
+    [JsonPropertyName("survey_date")]
+    public string SurveyDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Preguntas y respuestas de la encuesta
+    /// </summary>
+    [JsonPropertyName("questions")]
+    public List<WelcomeCampaignSurveyQuestionDto> Questions { get; init; } = new();
+}
+
+/// <summary>
 /// DTO que representa una gestión de campaña de bienvenida de CustomerSupport API (endpoint /api/CustomerSupport/welcomeCampaign)
 /// </summary>
 public record WelcomeCampaignCustomerSupportDto
@@ -1279,6 +1363,12 @@ public record WelcomeCampaignCustomerSupportDto
     /// </summary>
     [JsonPropertyName("titule")]
     public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Estado de la campaña (ej. GESTIONADO)
+    /// </summary>
+    [JsonPropertyName("campaign_status")]
+    public string? CampaignStatus { get; init; }
 
     /// <summary>
     /// ID de la compañía (API puede devolver 8 o 8.0)
@@ -1305,16 +1395,10 @@ public record WelcomeCampaignCustomerSupportDto
     public string PlanName { get; init; } = string.Empty;
 
     /// <summary>
-    /// Fecha de la gestión (formato ISO 8601)
+    /// Tipo de gestión (ej. CALL CENTER, Correo electrónico)
     /// </summary>
-    [JsonPropertyName("entry_date")]
-    public string EntryDate { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Observación
-    /// </summary>
-    [JsonPropertyName("observation")]
-    public string Observation { get; init; } = string.Empty;
+    [JsonPropertyName("type")]
+    public string? Type { get; init; }
 
     /// <summary>
     /// Operador
@@ -1323,16 +1407,34 @@ public record WelcomeCampaignCustomerSupportDto
     public string Operator { get; init; } = string.Empty;
 
     /// <summary>
-    /// Tipo de gestión (ej. CALL CENTER, Correo electrónico)
+    /// Fecha de la gestión (formato ISO 8601)
     /// </summary>
-    [JsonPropertyName("type")]
-    public string? Type { get; init; }
+    [JsonPropertyName("entry_date")]
+    public string EntryDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Teléfono asociado a la gestión
+    /// </summary>
+    [JsonPropertyName("phone")]
+    public string? Phone { get; init; }
 
     /// <summary>
     /// Correo electrónico asociado a la gestión (puede ser null)
     /// </summary>
     [JsonPropertyName("email")]
     public string? Email { get; init; }
+
+    /// <summary>
+    /// Observación
+    /// </summary>
+    [JsonPropertyName("observation")]
+    public string Observation { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Lista de ítems de encuesta (preguntas y respuestas de la campaña de bienvenida)
+    /// </summary>
+    [JsonPropertyName("survey")]
+    public List<WelcomeCampaignSurveyItemDto> Survey { get; init; } = new();
 }
 
 /// <summary>
