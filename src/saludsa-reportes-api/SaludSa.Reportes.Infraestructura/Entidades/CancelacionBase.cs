@@ -14,8 +14,9 @@ public abstract class CancelacionBase
     [Column("SPONSOR")]
     public string? Sponsor { get; set; }
 
+    /// <summary>SMALLINT en Fabric (sl_rp_cancelaciones_*).</summary>
     [Column("ID_SUCURSAL")]
-    public int? IdSucursal { get; set; }
+    public short? IdSucursal { get; set; }
 
     [Column("SUCURSAL")]
     public string? Sucursal { get; set; }
@@ -50,6 +51,7 @@ public abstract class CancelacionBase
     [Column("FECHA_REGISTRO")]
     public DateTime? FechaRegistro { get; set; }
 
+    /// <summary>BIGINT en Fabric.</summary>
     [Column("CUOTAS_COBRADAS")]
     public long? CuotasCobradas { get; set; }
 

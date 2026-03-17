@@ -133,6 +133,7 @@ public class ReportesDbContext : DbContext
         ConfigureSiniestrosDigitalizacionYRequerimientos(modelBuilder);
         ConfigureLiquidacionesYPagos(modelBuilder);
     }
+
     private static void ConfigureVentasYCancelaciones(ModelBuilder modelBuilder)
     {
         // Configurar la entidad DetalleVenta (Reporte de Ventas)
