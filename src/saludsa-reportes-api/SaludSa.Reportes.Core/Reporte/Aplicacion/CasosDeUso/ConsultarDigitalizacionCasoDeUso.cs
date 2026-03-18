@@ -46,9 +46,14 @@ public class ConsultarDigitalizacionCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        // Validar y convertir fechas usando helper compartido (solo para validación)
-        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
-        (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+        // Cuando identificacionTitular tiene valor, se busca solo por IDENTIFICACION_TITULAR (sin filtro de fechas).
+        // En ese caso fechaHasta es opcional. Si no tiene identificacionTitular, fechaHasta es obligatoria.
+        var buscaSoloPorIdentificacion = !string.IsNullOrWhiteSpace(request.IdentificacionTitular);
+        if (!buscaSoloPorIdentificacion)
+        {
+            FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
+            (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta!);
+        }
 
         try
         {

@@ -78,25 +78,64 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConFechaHastaVacia_DeberiaLanzarArgumentException()
+    public async Task EjecutarAsync_ConFechaHastaVaciaSinIdentificacionTitular_DeberiaLanzarArgumentException()
     {
         var request = new ReporteDigitalizacionConsultaRequest(
             FechaHasta: "",
-            FechaDesde: "01/02/2024");
+            FechaDesde: "01/02/2024",
+            IdentificacionTitular: null);
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             _casoDeUso.EjecutarAsync(request, 1, 25));
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConFechaHastaNull_DeberiaLanzarArgumentException()
+    public async Task EjecutarAsync_ConFechaHastaNullSinIdentificacionTitular_DeberiaLanzarArgumentException()
     {
         var request = new ReporteDigitalizacionConsultaRequest(
-            FechaHasta: null!,
-            FechaDesde: "01/02/2024");
+            FechaHasta: null,
+            FechaDesde: "01/02/2024",
+            IdentificacionTitular: null);
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             _casoDeUso.EjecutarAsync(request, 1, 25));
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConIdentificacionTitularYFechaHastaNull_DeberiaEjecutarSinValidarFechas()
+    {
+        var request = new ReporteDigitalizacionConsultaRequest(
+            FechaHasta: null,
+            FechaDesde: null,
+            IdentificacionTitular: "1003492152",
+            Estado: "ACTIVO",
+            Documentos: "DIGITALIZADOS");
+
+        var datos = CrearDatosDigitalizacion();
+        const int totalRegistros = 1;
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarDigitalizacionAsync(
+                It.Is<ReporteDigitalizacionConsultaRequest>(req =>
+                    req.IdentificacionTitular == "1003492152" && req.FechaHasta == null),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((datos, totalRegistros));
+
+        var resultado = await _casoDeUso.EjecutarAsync(request, 1, 25);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(datos, resultado.Datos);
+        Assert.Equal(totalRegistros, resultado.TotalRegistros);
+        _mockRepositorio.Verify(
+            r => r.ConsultarDigitalizacionAsync(
+                It.Is<ReporteDigitalizacionConsultaRequest>(req =>
+                    req.IdentificacionTitular == "1003492152" && req.FechaHasta == null),
+                1,
+                25,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
