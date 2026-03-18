@@ -64,7 +64,7 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
         var mockEnriquecer = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
         mockEnriquecer
             .Setup(s => s.RegistrarPersonaAffinityYPersistirEnVentaAsync(
-                It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()))
+                It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         _crearVentaCasoDeUso = new CrearVentaConClienteCasoDeUso(
             procesadorCliente,
@@ -72,10 +72,10 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
             mockCatalogos.Object,
             mockUsuarios.Object,
             mockEnriquecer.Object,
-            new Mock<IIntervinienteRepositorio>().Object,
-            new Mock<IClienteRepositorio>().Object,
-            new Mock<IContactoRepositorio>().Object,
-            mockEnricher.Object);
+            new CrearVentaConClienteRepositoriosCliente(
+                new Mock<IIntervinienteRepositorio>().Object,
+                new Mock<IClienteRepositorio>().Object,
+                new Mock<IContactoRepositorio>().Object));
 
         _casoDeUso = new CambiarPlanCasoDeUso(
             _mockServicioVenta.Object,

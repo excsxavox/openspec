@@ -112,18 +112,15 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     public async Task RegistrarPersonaAffinityYPersistirEnVentaAsync(
         Guid idVentas,
         bool hasDigitalAcceptance,
-        CancellationToken cancellationToken = default,
-        bool usarCuentaPorDefectoSiSinMetodoPagoNomina = false)
+        bool usarCuentaPorDefectoSiSinMetodoPagoNomina = false,
+        CancellationToken cancellationToken = default)
     {
         var venta = await ObtenerVentaAsync(idVentas, cancellationToken);
         var datosTitular = await ObtenerDatosTitularAsync(venta.IdClienteTipoTitular, cancellationToken);
         var datosRegistro = await ObtenerDatosParaRegistroAsync(venta, datosTitular, cancellationToken);
         var (_, contractId, idEstadoAffinity) = await _registroAffinityServicio.RegistrarPersonaEnAffinityAsync(
             venta,
-            datosRegistro.DatosTitular,
-            datosRegistro.IntervinienteFacturacion,
-            datosRegistro.ClienteTitular,
-            datosRegistro.MetodoPagoActivo,
+            datosRegistro,
             hasDigitalAcceptance,
             usarCuentaPorDefectoSiSinMetodoPagoNomina,
             cancellationToken);

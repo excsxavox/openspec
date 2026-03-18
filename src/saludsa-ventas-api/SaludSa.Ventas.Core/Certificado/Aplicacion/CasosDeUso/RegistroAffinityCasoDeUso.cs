@@ -47,10 +47,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         {
             return await RegistrarPersonaEnAffinityAsync(
                 venta,
-                datosRegistro.DatosTitular,
-                datosRegistro.IntervinienteFacturacion,
-                datosRegistro.ClienteTitular,
-                datosRegistro.MetodoPagoActivo,
+                datosRegistro,
                 aceptacionDigital,
                 cancellationToken: cancellationToken);
         }
@@ -68,14 +65,16 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
 
     public async Task<(string? NumeroCertificado, long? ContractId, int? IdEstadoAffinity)> RegistrarPersonaEnAffinityAsync(
         Venta venta,
-        DatosCliente datosTitular,
-        Interviniente? intervinienteFacturacion,
-        ClienteEntity? clienteTitular,
-        MetodoPagoCliente? metodoPagoActivo,
+        DatosRegistroAffinity datosRegistro,
         bool aceptacionDigital = false,
         bool usarCuentaPorDefectoSiSinMetodoPagoNomina = false,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(datosRegistro);
+        var datosTitular = datosRegistro.DatosTitular;
+        var intervinienteFacturacion = datosRegistro.IntervinienteFacturacion;
+        var clienteTitular = datosRegistro.ClienteTitular;
+        var metodoPagoActivo = datosRegistro.MetodoPagoActivo;
         try
         {
             var intervinienteTitular = await ObtenerIntervinienteTitularAsync(

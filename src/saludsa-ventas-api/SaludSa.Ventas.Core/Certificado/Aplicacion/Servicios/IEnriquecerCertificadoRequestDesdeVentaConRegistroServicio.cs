@@ -25,13 +25,13 @@ public interface IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio
     /// </summary>
     /// <param name="idVentas">Venta ya persistida.</param>
     /// <param name="hasDigitalAcceptance">Indica aceptación digital en Affinity.</param>
-    /// <param name="cancellationToken">Token de cancelación.</param>
     /// <param name="usarCuentaPorDefectoSiSinMetodoPagoNomina">Nómina sin débito aún: cuenta placeholder para sales/person.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
     Task RegistrarPersonaAffinityYPersistirEnVentaAsync(
         Guid idVentas,
         bool hasDigitalAcceptance,
-        CancellationToken cancellationToken = default,
-        bool usarCuentaPorDefectoSiSinMetodoPagoNomina = false);
+        bool usarCuentaPorDefectoSiSinMetodoPagoNomina = false,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Registra la venta en Affinity como persona (contratante = titular) y persiste IdContratoAffinity y EstadoAffinity.
