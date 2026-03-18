@@ -32,6 +32,23 @@ public class ReporteDigitalizacionMappingProfile : Profile
         string? region = null;
         string? zona = null;
         string? agencia = null;
+        // Sucursal: prioridad ID_SUCURSAL; fallback desde ID_JSON (código sucursal) si ID_SUCURSAL es null
+        string? sucursal = src.IdSucursal?.ToString();
+        if (string.IsNullOrWhiteSpace(sucursal) && !string.IsNullOrWhiteSpace(src.IdJson))
+        {
+            var idsDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(src.IdJson, null);
+            if (idsDinamicos != null)
+            {
+                if (idsDinamicos.TryGetValue("sucursal", out var sucId))
+                    sucursal = sucId?.ToString();
+                else if (idsDinamicos.TryGetValue("zona/sucursal", out var zsId))
+                    sucursal = zsId?.ToString();
+                else if (idsDinamicos.TryGetValue("zona_sucursal", out var zsId2))
+                    sucursal = zsId2?.ToString();
+                else if (idsDinamicos.TryGetValue("agencia", out var agId))
+                    sucursal = agId?.ToString();
+            }
+        }
 
         if (camposDinamicos != null)
         {
@@ -51,7 +68,7 @@ public class ReporteDigitalizacionMappingProfile : Profile
             FechaVenta: Formato.DateTimeToString(src.FechaVenta),
             Estado: src.Estado,
             Sponsor: src.Sponsor,
-            Sucursal: src.Sucursal,
+            Sucursal: sucursal,
             IdProducto: src.IdProducto,
             Producto: src.Producto,
             IdGrupoProducto: src.IdGrupoProducto,

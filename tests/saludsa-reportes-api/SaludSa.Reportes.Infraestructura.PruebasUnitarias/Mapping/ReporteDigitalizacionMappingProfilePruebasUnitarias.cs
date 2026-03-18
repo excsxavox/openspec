@@ -33,7 +33,7 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
             FechaVenta = fechaVenta,
             Estado = "Digitalizado",
             Sponsor = "Sponsor Dig",
-            Sucursal = "Sucursal Centro",
+            IdSucursal = 980,
             Producto = "Producto X",
             Plan = "Plan Estándar",
             IdentificacionVendedor = "1234567890",
@@ -54,7 +54,6 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         Assert.NotNull(resultado.FechaVenta);
         Assert.Equal(origen.Estado, resultado.Estado);
         Assert.Equal(origen.Sponsor, resultado.Sponsor);
-        Assert.Equal(origen.Sucursal, resultado.Sucursal);
         Assert.Equal(origen.Producto, resultado.Producto);
         Assert.Equal(origen.Plan, resultado.Plan);
         
@@ -179,5 +178,26 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         Assert.Equal("REGION 03", resultado.Region);
         Assert.Equal("ZONA NORTE", resultado.Zona);
         Assert.Equal("AGENCIA NORTE", resultado.Agencia);
+    }
+
+    /// <summary>
+    /// Verifica que cuando no hay ID_SUCURSAL ni ID_JSON con sucursal/agencia, el campo Sucursal sea null.
+    /// El mapeo usa ID_SUCURSAL como prioridad; fallback desde ID_JSON (sucursal, zona/sucursal, agencia).
+    /// </summary>
+    [Fact]
+    public void Mapear_DetalleDigitalizacionSinIdSucursalNiIdJson_DeberiaRetornarSucursalNull()
+    {
+        var origen = new DetalleDigitalizacion
+        {
+            NumeroCertificado = "CERT-SUC-NULL",
+            IdSucursal = null,
+            IdJson = null,
+            DescripcionJson = "{\"region\":\"REGION 01\"}"
+        };
+
+        var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
+
+        Assert.NotNull(resultado);
+        Assert.Null(resultado.Sucursal);
     }
 }

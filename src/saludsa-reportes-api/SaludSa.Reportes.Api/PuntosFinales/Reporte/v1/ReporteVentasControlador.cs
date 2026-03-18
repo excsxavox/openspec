@@ -30,14 +30,6 @@ public class ReporteVentasControlador : ReporteBaseControlador
     private const string ReporteDetallePagos = "DetallePagos";
 
     /// <summary>
-    /// Opciones de serialización JSON para deserialización case-insensitive
-    /// </summary>
-    private static readonly JsonSerializerOptions JsonSerializerOptionsCaseInsensitive = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
-    /// <summary>
     /// Inicializa el controlador con dependencias compartidas.
     /// </summary>
     public ReporteVentasControlador(
@@ -644,12 +636,14 @@ public class ReporteVentasControlador : ReporteBaseControlador
         if (request == null)
             return new BadRequestObjectResult(MensajeRequestRequerido);
 
-        if (string.IsNullOrWhiteSpace(request.FechaHasta))
+        // fechaHasta es obligatorio solo cuando no se busca por identificacionTitular
+        var buscaSoloPorIdentificacion = !string.IsNullOrWhiteSpace(request.IdentificacionTitular);
+        if (!buscaSoloPorIdentificacion && string.IsNullOrWhiteSpace(request.FechaHasta))
         {
             LoggerEventGrid.Warning(
                 "Validación fallida en consulta de digitalización",
                 new Dictionary<string, string> { { ClaveError, "fechaHasta es requerido" } });
-            return new BadRequestObjectResult(RespuestaApi.Error(400, "fechaHasta es requerido.", (List<string>?)null));
+            return new BadRequestObjectResult(RespuestaApi.Error(400, "fechaHasta es requerido cuando no se proporciona identificacionTitular.", (List<string>?)null));
         }
 
         try
@@ -688,10 +682,6 @@ public class ReporteVentasControlador : ReporteBaseControlador
         if (request == null)
             return new BadRequestObjectResult(MensajeRequestRequerido);
 
-        var errorValidacionNuevo = ValidarFechaHastaEnExportacionDigitalizacionNueva(request);
-        if (errorValidacionNuevo != null)
-            return errorValidacionNuevo;
-
         try
         {
             return await EjecutorExportacion.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
@@ -709,33 +699,6 @@ public class ReporteVentasControlador : ReporteBaseControlador
                 new Dictionary<string, string> { { ClaveError, ex.Message } });
             return new ObjectResult(RespuestaApi.Error(500, MensajeErrorServidor, new List<string> { ex.Message })) { StatusCode = 500 };
         }
-    }
-
-    /// <summary>
-    /// Valida que en estructura nueva (Busqueda/Filtro) el filtro tenga fechaHasta.
-    /// </summary>
-    private BadRequestObjectResult? ValidarFechaHastaEnExportacionDigitalizacionNueva(ExportarReporteRequest request)
-    {
-        try
-        {
-            var nuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
-                request.Filtros.GetRawText(),
-                JsonSerializerOptionsCaseInsensitive);
-            if (nuevo?.Filtro != null && !nuevo.Filtro.FechaHasta.HasValue)
-            {
-                LoggerEventGrid.Warning(
-                    "Validación fallida en exportación de digitalización",
-                    new Dictionary<string, string> { { ClaveError, "filtro.fechaHasta es requerido" } });
-                return new BadRequestObjectResult(RespuestaApi.Error(400, "filtro.fechaHasta es requerido.", (List<string>?)null));
-            }
-        }
-        catch (Exception ex)
-        {
-            LoggerEventGrid.Error(
-                "Error al validar fecha hasta en exportación de digitalización", ex);
-        }
-
-        return null;
     }
 
     #endregion
