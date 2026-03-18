@@ -15,6 +15,12 @@ namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Servicios;
 /// </summary>
 public class ConversionCodigosAffinityServicioPruebasUnitarias
 {
+    private const string JsonGenerosMasculinoCodigoAffinity1 =
+        """{"detalles":[{"codigo":"M","valor":"MASCULINO","activo":true,"codigoAffinity":"1"}]}""";
+
+    private const string JsonGenerosSoloFemenino =
+        """{"detalles":[{"codigo":"F","valor":"FEMENINO","activo":true,"codigoAffinity":"2"}]}""";
+
     private static DependenciasGrpcClientes CrearDependenciasGrpcClientes(ICatalogosGrpcClient? catalogos = null)
     {
         var usuarios = new Mock<IUsuariosGrpcClient>().Object;
@@ -220,14 +226,10 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
     [Fact]
     public async Task ConvertirCodigoGeneroAIdAffinityAsync_ConDatosEncontrados_DeberiaRetornarIdAffinity()
     {
-        var generos = new List<AffinityDtos.GeneroDto>
-        {
-            new() { Id = 1, Code = "M", Name = "Masculino" }
-        };
         var mockCatalogos = new Mock<ICatalogosGrpcClient>();
         mockCatalogos
-            .Setup(x => x.ObtenerGenerosAsync<AffinityDtos.GeneroDto>(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CatalogoRespuestaDto<List<AffinityDtos.GeneroDto>>(true, string.Empty, generos, 1));
+            .Setup(x => x.ObtenerCatalogoPorCodigoAsync("GENEROS", null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogoRespuestaDto(true, string.Empty, JsonGenerosMasculinoCodigoAffinity1, 1));
         var dependencias = CrearDependenciasGrpcClientes(mockCatalogos.Object);
         var servicio = new ConversionCodigosAffinityServicio(dependencias, new Mock<ILoggerPort>().Object);
 
@@ -241,8 +243,8 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
     {
         var mockCatalogos = new Mock<ICatalogosGrpcClient>();
         mockCatalogos
-            .Setup(x => x.ObtenerGenerosAsync<AffinityDtos.GeneroDto>(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CatalogoRespuestaDto<List<AffinityDtos.GeneroDto>>(true, string.Empty, new List<AffinityDtos.GeneroDto>(), 0));
+            .Setup(x => x.ObtenerCatalogoPorCodigoAsync("GENEROS", null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogoRespuestaDto(true, string.Empty, JsonGenerosSoloFemenino, 1));
         var dependencias = CrearDependenciasGrpcClientes(mockCatalogos.Object);
         var servicio = new ConversionCodigosAffinityServicio(dependencias, new Mock<ILoggerPort>().Object);
 
@@ -306,14 +308,10 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
     [Fact]
     public async Task ConvertirCodigosAIdsAffinityAsync_ConCodigosNumericosParaProvinciaYCiudadYGeneroEnCatalogo_DeberiaRetornarTuplaConIds()
     {
-        var generos = new List<AffinityDtos.GeneroDto>
-        {
-            new() { Id = 1, Code = "M", Name = "Masculino" }
-        };
         var mockCatalogos = new Mock<ICatalogosGrpcClient>();
         mockCatalogos
-            .Setup(x => x.ObtenerGenerosAsync<AffinityDtos.GeneroDto>(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CatalogoRespuestaDto<List<AffinityDtos.GeneroDto>>(true, string.Empty, generos, 1));
+            .Setup(x => x.ObtenerCatalogoPorCodigoAsync("GENEROS", null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogoRespuestaDto(true, string.Empty, JsonGenerosMasculinoCodigoAffinity1, 1));
         var dependencias = CrearDependenciasGrpcClientes(mockCatalogos.Object);
         var servicio = new ConversionCodigosAffinityServicio(dependencias, new Mock<ILoggerPort>().Object);
 

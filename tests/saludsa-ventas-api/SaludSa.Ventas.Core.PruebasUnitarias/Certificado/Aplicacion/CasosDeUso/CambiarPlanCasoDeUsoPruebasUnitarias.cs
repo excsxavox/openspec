@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Moq;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
@@ -47,6 +48,18 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
             new Mock<ISeguridadGrpcClient>().Object);
         var creadorVentaCompleta = new CreadorVentaCompletaHelper(creadorVentaContext);
 
+        var mockCatalogos = new Mock<IServicioCatalogos>();
+        mockCatalogos
+            .Setup(s => s.ObtenerPlanesCompletosAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());
+        mockCatalogos
+            .Setup(s => s.ObtenerIdGrupoProductoCatalogoPorCodigoVariableAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((int?)null);
+        var mockUsuarios = new Mock<IServicioUsuarios>();
+        mockUsuarios
+            .Setup(s => s.ObtenerIdAffinityPorCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((null, false));
         var mockEnriquecer = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
         mockEnriquecer
             .Setup(s => s.RegistrarPersonaAffinityYPersistirEnVentaAsync(
@@ -55,7 +68,8 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
         _crearVentaCasoDeUso = new CrearVentaConClienteCasoDeUso(
             procesadorCliente,
             creadorVentaCompleta,
-            new Mock<IServicioCatalogos>().Object,
+            mockCatalogos.Object,
+            mockUsuarios.Object,
             mockEnriquecer.Object,
             new Mock<IIntervinienteRepositorio>().Object,
             new Mock<IClienteRepositorio>().Object,

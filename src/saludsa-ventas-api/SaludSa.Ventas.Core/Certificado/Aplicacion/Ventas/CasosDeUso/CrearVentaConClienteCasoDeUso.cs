@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
@@ -23,10 +24,12 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class CrearVentaConClienteCasoDeUso
 {
     private const string ValorPorDefectoNoAplica = "NO_APLICA";
-    
+    private const long IdSponsorAffinityPorDefecto = 9L;
+
     private readonly ProcesadorClienteHelper _procesadorCliente;
     private readonly CreadorVentaCompletaHelper _creadorVentaCompleta;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio _registroPersonaAffinityPostVenta;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
@@ -35,10 +38,12 @@ public class CrearVentaConClienteCasoDeUso
     /// <summary>
     /// Crea el caso de uso de venta con cliente.
     /// </summary>
+    /// <param name="servicioUsuarios">Resuelve sponsor (IdAffinity) por compañía para catálogo de planes.</param>
     public CrearVentaConClienteCasoDeUso(
         ProcesadorClienteHelper procesadorCliente,
         CreadorVentaCompletaHelper creadorVentaCompleta,
         IServicioCatalogos servicioCatalogos,
+        IServicioUsuarios servicioUsuarios,
         IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio registroPersonaAffinityPostVenta,
         IIntervinienteRepositorio intervinienteRepositorio,
         IClienteRepositorio clienteRepositorio,
@@ -47,6 +52,7 @@ public class CrearVentaConClienteCasoDeUso
         _procesadorCliente = procesadorCliente ?? throw new ArgumentNullException(nameof(procesadorCliente));
         _creadorVentaCompleta = creadorVentaCompleta ?? throw new ArgumentNullException(nameof(creadorVentaCompleta));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _registroPersonaAffinityPostVenta = registroPersonaAffinityPostVenta ?? throw new ArgumentNullException(nameof(registroPersonaAffinityPostVenta));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
@@ -913,12 +919,26 @@ public class CrearVentaConClienteCasoDeUso
             request.Venta, clientesInfo.Contratante, clientesInfo.Titular,
             clientesInfo.Facturacion, clientesInfo.IdIntervinienteEmpresa, idCompania);
 
-        var idGrupoDesdeCatalogo = await _servicioCatalogos.ObtenerIdGrupoProductoCatalogoPorCodigoVariableAsync(
-            GrupoProductoCatalogoConstantes.CodigoCatalogoGrupoProductoVentaEspecial,
-            GrupoProductoCatalogoConstantes.CodigoVariableFamiliaProtegidaNomina,
-            cancellationToken);
-        var esGrupoFamiliaProtegidaNominaSegunCatalogo = idGrupoDesdeCatalogo.HasValue
-            && idGrupoDesdeCatalogo.Value == request.Venta.IdGrupoProducto;
+        var (idAffinity, encontradoAffinity) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+            idCompania, cancellationToken).ConfigureAwait(false);
+        var idSponsorPlanes = encontradoAffinity && idAffinity.HasValue
+            ? (long)idAffinity.Value
+            : IdSponsorAffinityPorDefecto;
+        var planesCompletos = await _servicioCatalogos.ObtenerPlanesCompletosAsync(
+            idSponsorPlanes, cancellationToken).ConfigureAwait(false);
+        var esGrupoFamiliaProtegidaNominaSegunPlanes = EsFamiliaProtegidaNominaSegunPlanesCompletos(
+            request.Venta.IdGrupoProducto, request.Venta.IdPlan, planesCompletos);
+
+        var esGrupoFamiliaProtegidaNomina = esGrupoFamiliaProtegidaNominaSegunPlanes;
+        if (!esGrupoFamiliaProtegidaNomina)
+        {
+            var idGrupoDesdeCatalogo = await _servicioCatalogos.ObtenerIdGrupoProductoCatalogoPorCodigoVariableAsync(
+                GrupoProductoCatalogoConstantes.CodigoCatalogoGrupoProductoVentaEspecial,
+                GrupoProductoCatalogoConstantes.CodigoVariableFamiliaProtegidaNomina,
+                cancellationToken).ConfigureAwait(false);
+            esGrupoFamiliaProtegidaNomina = idGrupoDesdeCatalogo.HasValue
+                && idGrupoDesdeCatalogo.Value == request.Venta.IdGrupoProducto;
+        }
 
         // Si viene Contratante, usar su ClienteInfo para crear la venta
         // Si viene Empresa, usar null (no hay cliente contratante)
@@ -933,7 +953,7 @@ public class CrearVentaConClienteCasoDeUso
                 $"Clientes procesados exitosamente, pero error al crear venta: {string.Join(", ", resultadoVenta.Errores)}");
         }
 
-        if (esGrupoFamiliaProtegidaNominaSegunCatalogo)
+        if (esGrupoFamiliaProtegidaNomina)
         {
             await EjecutarLogicaAdicionalFamiliaProtegidaNominaAsync(resultadoVenta.Valor!, cancellationToken)
                 .ConfigureAwait(false);
@@ -941,6 +961,42 @@ public class CrearVentaConClienteCasoDeUso
 
         return CrearRespuestaExito(
             clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion, resultadoVenta.Valor!);
+    }
+
+    /// <summary>
+    /// Indica si el grupo de la venta es Familia Protegida Nómina según el catálogo de planes del sponsor (Affinity).
+    /// </summary>
+    private static bool EsFamiliaProtegidaNominaSegunPlanesCompletos(
+        int idGrupoProducto,
+        int idPlan,
+        IReadOnlyDictionary<int, PlanCompletoInfo> planesCompletos)
+    {
+        if (planesCompletos.Count == 0)
+            return false;
+
+        if (planesCompletos.TryGetValue(idPlan, out var planVenta)
+            && CoincidePlanConGrupoFamiliaProtegidaNomina(idGrupoProducto, planVenta))
+            return true;
+
+        return planesCompletos.Values.Any(p => CoincidePlanConGrupoFamiliaProtegidaNomina(idGrupoProducto, p));
+    }
+
+    private static bool CoincidePlanConGrupoFamiliaProtegidaNomina(int idGrupoProducto, PlanCompletoInfo plan)
+    {
+        if (!plan.GrupoProductoId.HasValue || plan.GrupoProductoId.Value != idGrupoProducto)
+            return false;
+        return CoincideNombreGrupoFamiliaProtegidaNomina(plan.GrupoProductoNombre);
+    }
+
+    private static bool CoincideNombreGrupoFamiliaProtegidaNomina(string? nombreGrupo)
+    {
+        if (string.IsNullOrWhiteSpace(nombreGrupo))
+            return false;
+        var nombre = nombreGrupo.Trim();
+        if (!nombre.Contains(GrupoProductoCatalogoConstantes.TextoParcialNombreGrupoFamiliaProtegida, StringComparison.OrdinalIgnoreCase))
+            return false;
+        return nombre.Contains(GrupoProductoCatalogoConstantes.TextoParcialNombreGrupoNominaConTilde, StringComparison.OrdinalIgnoreCase)
+            || nombre.Contains(GrupoProductoCatalogoConstantes.TextoParcialNombreGrupoNominaSinTilde, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

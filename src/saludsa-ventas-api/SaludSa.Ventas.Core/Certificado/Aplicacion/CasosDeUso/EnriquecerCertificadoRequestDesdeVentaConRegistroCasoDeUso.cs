@@ -124,6 +124,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             datosRegistro.ClienteTitular,
             datosRegistro.MetodoPagoActivo,
             hasDigitalAcceptance,
+            escribirIntercambioAffinityEnConsola: true,
             cancellationToken);
         await GuardarIdContratoAffinitySiAplicaAsync(idVentas, contractId, idEstadoAffinity, cancellationToken);
     }

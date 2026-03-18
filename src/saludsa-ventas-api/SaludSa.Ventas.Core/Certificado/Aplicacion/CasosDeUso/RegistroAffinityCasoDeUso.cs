@@ -24,6 +24,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 /// </summary>
 public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
 {
+    private const string PrefijoConsolaAffinityVentaConCliente = "[VentaConCliente→Affinity sales/person]";
+
     private readonly IDependenciasRegistroAffinity _dependencias;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -52,7 +54,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 datosRegistro.ClienteTitular,
                 datosRegistro.MetodoPagoActivo,
                 aceptacionDigital,
-                cancellationToken);
+                cancellationToken: cancellationToken);
         }
         else
         {
@@ -73,6 +75,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         ClienteEntity? clienteTitular,
         MetodoPagoCliente? metodoPagoActivo,
         bool aceptacionDigital = false,
+        bool escribirIntercambioAffinityEnConsola = false,
         CancellationToken cancellationToken = default)
     {
         try
@@ -138,7 +141,10 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var registrarPersonaRequest = _dependencias.ConstruccionRequestServicio.ConstruirRequestRegistrarPersona(datosRequest);
             
             (string? numeroCertificado, long? contractId, int? idEstadoAffinity) = await EnviarRegistroPersonaAsync(
-                registrarPersonaRequest, cancellationToken);
+                registrarPersonaRequest,
+                cancellationToken,
+                escribirIntercambioAffinityEnConsola,
+                venta.IdVentas);
 
             return (numeroCertificado, contractId, idEstadoAffinity);
         }
@@ -258,13 +264,17 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
 
     private async Task<(string? numeroCertificado, long? contractId, int? contractStatusId)> EnviarRegistroPersonaAsync(
         object registrarPersonaRequest,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool escribirIntercambioAffinityEnConsola,
+        Guid idVentas)
     {
         var (numeroCertificado, contractId, contractStatusId) = await EnviarRegistroAffinityAsync(
             registrarPersonaRequest,
             async (jsonBody, ct) => await _dependencias.CatalogosGrpcClient.RegistrarPersonaAsync(jsonBody, ct),
             "persona",
-            cancellationToken);
+            cancellationToken,
+            escribirIntercambioAffinityEnConsola,
+            idVentas);
         return (numeroCertificado, contractId, contractStatusId);
     }
 
@@ -361,12 +371,29 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         object request,
         Func<string, CancellationToken, Task<CatalogoRespuestaDto>> llamadaGrpc,
         string tipoRegistro,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool escribirIntercambioAffinityEnConsola = false,
+        Guid? idVentasParaConsola = null)
     {
+        var jsonBody = JsonSerializer.Serialize(request);
         try
         {
-            var jsonBody = JsonSerializer.Serialize(request);
+            if (escribirIntercambioAffinityEnConsola)
+            {
+                var idTxt = idVentasParaConsola?.ToString() ?? "?";
+                Console.WriteLine($"{PrefijoConsolaAffinityVentaConCliente} IdVentas={idTxt} — JSON enviado (sales/person):");
+                Console.WriteLine(jsonBody);
+            }
+
             var respuestaGrpc = await llamadaGrpc(jsonBody, cancellationToken);
+
+            if (escribirIntercambioAffinityEnConsola)
+            {
+                Console.WriteLine(
+                    $"{PrefijoConsolaAffinityVentaConCliente} Exito={respuestaGrpc.Exito} TotalRegistros={respuestaGrpc.TotalRegistros} Mensaje={respuestaGrpc.Mensaje ?? string.Empty}");
+                Console.WriteLine($"{PrefijoConsolaAffinityVentaConCliente} JSON respuesta (DatosJson):");
+                Console.WriteLine(string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson) ? "(vacío o null)" : respuestaGrpc.DatosJson);
+            }
 
             if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
             {
@@ -376,10 +403,23 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
 
             var respuesta = JsonSerializer.Deserialize<JsonElement>(respuestaGrpc.DatosJson);
             var (numeroCertificado, contractId, contractStatusId) = RespuestaAffinityHelper.ExtraerDatosRespuesta(respuesta);
+
+            if (escribirIntercambioAffinityEnConsola)
+            {
+                Console.WriteLine(
+                    $"{PrefijoConsolaAffinityVentaConCliente} Extraído: NumeroCertificado={numeroCertificado ?? "null"} ContractId={contractId?.ToString() ?? "null"} ContractStatusId={contractStatusId?.ToString() ?? "null"}");
+            }
+
             return (numeroCertificado, contractId, contractStatusId);
         }
         catch (Exception ex)
         {
+            if (escribirIntercambioAffinityEnConsola)
+            {
+                Console.WriteLine(
+                    $"{PrefijoConsolaAffinityVentaConCliente} Error tras enviar; payload fue el JSON de arriba. Excepción: {ex.Message}");
+            }
+
             _loggerEventGrid.Error(
                 $"Error al registrar {tipoRegistro} en Affinity mediante gRPC",
                 ex,
