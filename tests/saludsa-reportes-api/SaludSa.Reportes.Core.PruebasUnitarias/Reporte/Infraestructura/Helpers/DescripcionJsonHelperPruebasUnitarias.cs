@@ -474,4 +474,152 @@ public class DescripcionJsonHelperPruebasUnitarias
     }
 
     #endregion
+
+    #region ExtraerZonificacion
+
+    [Fact]
+    public void ExtraerZonificacion_ConDiccionarioNull_DeberiaRetornarNulls()
+    {
+        // Act
+        var resultado = DescripcionJsonHelper.ExtraerZonificacion(null);
+
+        // Assert
+        Assert.Null(resultado.Region);
+        Assert.Null(resultado.Zona);
+        Assert.Null(resultado.Agencia);
+    }
+
+    [Fact]
+    public void ExtraerZonificacion_ConEstructuraRegionZonaAgencia_DeberiaExtraerCorrectamente()
+    {
+        // Arrange
+        var campos = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["region"] = "REGION 04 SIERRA CENTRO",
+            ["zona"] = "ZONA SIERRA CENTRO",
+            ["agencia"] = "530 AG.ATAHUALPA"
+        };
+
+        // Act
+        var resultado = DescripcionJsonHelper.ExtraerZonificacion(campos);
+
+        // Assert
+        Assert.Equal("REGION 04 SIERRA CENTRO", resultado.Region);
+        Assert.Equal("ZONA SIERRA CENTRO", resultado.Zona);
+        Assert.Equal("530 AG.ATAHUALPA", resultado.Agencia);
+    }
+
+    [Fact]
+    public void ExtraerZonificacion_ConEstructuraProvinciaCiudadAgencia_DeberiaExtraerCorrectamente()
+    {
+        // Arrange - claves alternativas según FiltrosDinamicosHelper
+        var campos = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["provincia"] = "PICHINCHA",
+            ["ciudad"] = "QUITO",
+            ["agencia"] = "660 AG. JOYA DE LOS SACHAS"
+        };
+
+        // Act
+        var resultado = DescripcionJsonHelper.ExtraerZonificacion(campos);
+
+        // Assert
+        Assert.Equal("PICHINCHA", resultado.Region);
+        Assert.Equal("QUITO", resultado.Zona);
+        Assert.Equal("660 AG. JOYA DE LOS SACHAS", resultado.Agencia);
+    }
+
+    [Fact]
+    public void ExtraerZonificacion_ConEstructuraZonaSucursalAgencia_DeberiaExtraerCorrectamente()
+    {
+        // Arrange
+        var campos = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["zona"] = "ZONA ORIENTE",
+            ["sucursal"] = "SUCURSAL QUITO",
+            ["agencia"] = "216 AG. CENTRO"
+        };
+
+        // Act
+        var resultado = DescripcionJsonHelper.ExtraerZonificacion(campos);
+
+        // Assert
+        Assert.Null(resultado.Region);
+        Assert.Equal("ZONA ORIENTE", resultado.Zona);
+        Assert.Equal("216 AG. CENTRO", resultado.Agencia);
+    }
+
+    [Fact]
+    public void ExtraerZonificacion_ConClavesCaseInsensitive_DeberiaExtraerCorrectamente()
+    {
+        // Arrange
+        var campos = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["REGION"] = "Región Costa",
+            ["Provincia"] = "Pichincha" // provincia tiene prioridad menor que region si ambos existen
+        };
+
+        // Act - region se busca primero, así que REGION gana
+        var resultado = DescripcionJsonHelper.ExtraerZonificacion(campos);
+
+        // Assert
+        Assert.Equal("Región Costa", resultado.Region);
+    }
+
+    [Fact]
+    public void ExtraerZonificacion_ConValoresVacios_DeberiaRetornarNullParaEseCampo()
+    {
+        // Arrange
+        var campos = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["region"] = "REGION 01",
+            ["zona"] = "",
+            ["agencia"] = "   "
+        };
+
+        // Act
+        var resultado = DescripcionJsonHelper.ExtraerZonificacion(campos);
+
+        // Assert
+        Assert.Equal("REGION 01", resultado.Region);
+        Assert.Null(resultado.Zona);
+        Assert.Null(resultado.Agencia);
+    }
+
+    [Fact]
+    public void ExtraerZonificacion_ConDiccionarioVacio_DeberiaRetornarNulls()
+    {
+        // Arrange
+        var campos = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+
+        // Act
+        var resultado = DescripcionJsonHelper.ExtraerZonificacion(campos);
+
+        // Assert
+        Assert.Null(resultado.Region);
+        Assert.Null(resultado.Zona);
+        Assert.Null(resultado.Agencia);
+    }
+
+    [Fact]
+    public void ExtraerZonificacion_ConClaveZonaSucursal_DeberiaUsarZonaComoPrioridad()
+    {
+        // Arrange - zona/sucursal es clave alternativa para zona
+        var campos = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["region"] = "REGION 01",
+            ["zona/sucursal"] = "ZONA SUCURSAL COMBINADA",
+            ["agencia"] = "AG. TEST"
+        };
+
+        // Act
+        var resultado = DescripcionJsonHelper.ExtraerZonificacion(campos);
+
+        // Assert
+        Assert.Equal("REGION 01", resultado.Region);
+        Assert.Equal("ZONA SUCURSAL COMBINADA", resultado.Zona);
+        Assert.Equal("AG. TEST", resultado.Agencia);
+    }
+
+    #endregion
 }

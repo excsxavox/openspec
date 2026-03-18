@@ -10,6 +10,8 @@ public static class InfoClienteCatalogosHelper
 {
     /// <summary>
     /// Catálogos precargados para evitar múltiples llamadas al servicio (provincias, ciudades, géneros, etc.).
+    /// MapaNacionalidades se usa para resolver IdCatNacionalidad a label en datos generales.
+    /// MapaPaises es el catálogo PAISES (países) para opcionesSelects.paises; no confundir con NACIONALIDADES.
     /// </summary>
     public sealed record CatalogosParaInfo(
         IReadOnlyDictionary<string, string> MapaProvincias,
@@ -17,6 +19,7 @@ public static class InfoClienteCatalogosHelper
         IReadOnlyDictionary<string, string> MapaGeneros,
         IReadOnlyDictionary<string, string> MapaEstadosCiviles,
         IReadOnlyDictionary<string, string> MapaNacionalidades,
+        IReadOnlyDictionary<string, string> MapaPaises,
         IReadOnlyDictionary<string, string> MapaTiposContacto);
 
     /// <summary>
@@ -116,7 +119,17 @@ public static class InfoClienteCatalogosHelper
     }
 
     /// <summary>
+    /// Nombres de catálogos normalizados: si una variable tiene CodigoVariable igual al nombre del catálogo, se usa Id como value.
+    /// Evita opciones con value "generos" u otros códigos de catálogo incorrectos.
+    /// </summary>
+    private static readonly HashSet<string> NombresCatalogoReservados = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "generos", "provincias", "ciudades", "estadosciviles", "nacionalidades", "paises", "tipocontacto", "tipo_contacto"
+    };
+
+    /// <summary>
     /// Mapea un catálogo a opciones de select (solo variables activas).
+    /// Prioriza IdCatalogoDetalles (GUID) como value cuando existe, para que el front solo reciba ids y coincida con contratante.
     /// </summary>
     public static List<OpcionSelectDto> MapearCatalogoAOpciones(CatalogoCompleto? catalogo)
     {
@@ -127,11 +140,50 @@ public static class InfoClienteCatalogosHelper
 
         return catalogo.Variables
             .Where(v => v.EstaActiva)
-            .Select(v => new OpcionSelectDto
+            .Select(v =>
             {
-                Value = (v.CodigoVariable ?? string.Empty).ToLowerInvariant().Replace("@", string.Empty).Replace("prm", string.Empty),
-                Label = v.Descripcion ?? string.Empty
+                var rawNorm = (v.CodigoVariable ?? string.Empty).Trim().ToLowerInvariant()
+                    .Replace("@", string.Empty).Replace("prm", string.Empty);
+                var codigoNormSinGuion = rawNorm.Replace("_", string.Empty);
+                var usarId = (v.IdCatalogoDetalles.HasValue && v.IdCatalogoDetalles.Value != Guid.Empty)
+                    || string.IsNullOrWhiteSpace(rawNorm)
+                    || NombresCatalogoReservados.Contains(codigoNormSinGuion);
+                string value;
+                if (usarId && v.IdCatalogoDetalles.HasValue && v.IdCatalogoDetalles.Value != Guid.Empty)
+                {
+                    value = v.IdCatalogoDetalles.Value.ToString("D").ToLowerInvariant();
+                }
+                else
+                {
+                    value = !string.IsNullOrWhiteSpace(rawNorm)
+                        ? rawNorm
+                        : (v.IdCatalogoDetalles?.ToString() ?? string.Empty);
+                }
+
+                return new OpcionSelectDto
+                {
+                    Value = value,
+                    Label = v.Descripcion ?? string.Empty
+                };
             })
+            .ToList();
+    }
+
+    /// <summary>
+    /// Deja solo opciones cuyo value es un GUID y una por label (evita duplicados por código corto).
+    /// Así el front recibe solo ids y el valor del contratante (GUID) coincide con las opciones.
+    /// </summary>
+    public static List<OpcionSelectDto> FiltrarSoloOpcionesConId(List<OpcionSelectDto> opciones)
+    {
+        if (opciones == null || opciones.Count == 0)
+        {
+            return new List<OpcionSelectDto>();
+        }
+
+        return opciones
+            .Where(o => Guid.TryParse(o.Value, out _))
+            .GroupBy(o => o.Label ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
             .ToList();
     }
 
