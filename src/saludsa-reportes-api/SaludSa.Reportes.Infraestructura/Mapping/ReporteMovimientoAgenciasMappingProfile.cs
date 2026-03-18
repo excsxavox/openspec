@@ -20,7 +20,14 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
                 dest.Perfil = src.Perfil;
                 dest.IdentificacionVendedor = src.IdentificacionVendedor;
                 dest.NombreVendedor = src.NombreVendedor;
-                dest.Sucursal = src.NombreAgencia;
+                var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(src.DescripcionJson, null);
+                string? agencia = null;
+                if (camposDinamicos != null && camposDinamicos.TryGetValue("agencia", out var age))
+                {
+                    agencia = age?.ToString();
+                }
+
+                dest.Sucursal = !string.IsNullOrWhiteSpace(agencia) ? agencia : src.NombreAgencia;
 
                 var (prmFechaIni, prmFechaFin) = ObtenerParametrosConsulta(context);
 
