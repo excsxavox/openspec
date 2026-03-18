@@ -15,8 +15,8 @@ public class ResponsesFichaClientePruebasUnitarias
         {
             DatosGenerales = new DatosGeneralesDto { Nombres = "Juan", Apellidos = "Pérez", Identificacion = "123" },
             InformacionProducto = new InformacionProductoDto { Venta = new InformacionVentaDto { Poliza = "POL-001" } },
-            InformacionContratante = new InformacionContratanteDto { NombresApellidos = "Juan Pérez" },
-            InformacionTitular = new InformacionTitularDto { Identificacion = "456" },
+            InformacionContratante = new InformacionIntervinienteBaseDto { NombresApellidos = "Juan Pérez" },
+            InformacionTitular = new InformacionIntervinienteBaseDto { Identificacion = "456" },
             DatosFacturacion = new DatosFacturacionDto { Email = "test@test.com" },
             Sponsors = new List<SponsorConPlanesDto> { new() { Nombre = "Sponsor A" } }
         };
@@ -55,7 +55,7 @@ public class ResponsesFichaClientePruebasUnitarias
         var response = new DetalleVentaFichaClienteResponse
         {
             Producto = new InformacionProductoDto { Venta = new InformacionVentaDto { Certificado = "CERT-1" } },
-            Contratante = new InformacionContratanteDto { Identificacion = "123" },
+            Contratante = new InformacionIntervinienteBaseDto { Identificacion = "123" },
             Facturacion = new DatosFacturacionDto { Telefono = "0999999999" },
             CoberturasBeneficios = new CoberturasBeneficiosDto { Coverages = "cov.html", AssistanceServices = "ast.html" },
             ProductoEspecificaciones = new ProductoEspecificacionesDto { Producto = "Prod", Plan = "Plan", ValorAnual = "100" },
