@@ -5,6 +5,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -46,9 +47,16 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
             new Mock<ISeguridadGrpcClient>().Object);
         var creadorVentaCompleta = new CreadorVentaCompletaHelper(creadorVentaContext);
 
+        var mockEnriquecer = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
+        mockEnriquecer
+            .Setup(s => s.RegistrarPersonaAffinityYPersistirEnVentaAsync(
+                It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
         _crearVentaCasoDeUso = new CrearVentaConClienteCasoDeUso(
             procesadorCliente,
             creadorVentaCompleta,
+            new Mock<IServicioCatalogos>().Object,
+            mockEnriquecer.Object,
             new Mock<IIntervinienteRepositorio>().Object,
             new Mock<IClienteRepositorio>().Object,
             new Mock<IContactoRepositorio>().Object);

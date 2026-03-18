@@ -3,6 +3,9 @@ using System.Linq;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
@@ -23,19 +26,28 @@ public class CrearVentaConClienteCasoDeUso
     
     private readonly ProcesadorClienteHelper _procesadorCliente;
     private readonly CreadorVentaCompletaHelper _creadorVentaCompleta;
+    private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio _registroPersonaAffinityPostVenta;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
 
+    /// <summary>
+    /// Crea el caso de uso de venta con cliente.
+    /// </summary>
     public CrearVentaConClienteCasoDeUso(
         ProcesadorClienteHelper procesadorCliente,
         CreadorVentaCompletaHelper creadorVentaCompleta,
+        IServicioCatalogos servicioCatalogos,
+        IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio registroPersonaAffinityPostVenta,
         IIntervinienteRepositorio intervinienteRepositorio,
         IClienteRepositorio clienteRepositorio,
         IContactoRepositorio contactoRepositorio)
     {
         _procesadorCliente = procesadorCliente ?? throw new ArgumentNullException(nameof(procesadorCliente));
         _creadorVentaCompleta = creadorVentaCompleta ?? throw new ArgumentNullException(nameof(creadorVentaCompleta));
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _registroPersonaAffinityPostVenta = registroPersonaAffinityPostVenta ?? throw new ArgumentNullException(nameof(registroPersonaAffinityPostVenta));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
@@ -898,13 +910,20 @@ public class CrearVentaConClienteCasoDeUso
 
         // Validaciones de venta eliminadas - no se requieren validaciones para crear la venta
         var ventaRequest = CrearVentaRequestConIds(
-            request.Venta, clientesInfo.Contratante, clientesInfo.Titular, 
+            request.Venta, clientesInfo.Contratante, clientesInfo.Titular,
             clientesInfo.Facturacion, clientesInfo.IdIntervinienteEmpresa, idCompania);
-        
+
+        var idGrupoDesdeCatalogo = await _servicioCatalogos.ObtenerIdGrupoProductoCatalogoPorCodigoVariableAsync(
+            GrupoProductoCatalogoConstantes.CodigoCatalogoGrupoProductoVentaEspecial,
+            GrupoProductoCatalogoConstantes.CodigoVariableFamiliaProtegidaNomina,
+            cancellationToken);
+        var esGrupoFamiliaProtegidaNominaSegunCatalogo = idGrupoDesdeCatalogo.HasValue
+            && idGrupoDesdeCatalogo.Value == request.Venta.IdGrupoProducto;
+
         // Si viene Contratante, usar su ClienteInfo para crear la venta
         // Si viene Empresa, usar null (no hay cliente contratante)
         var contratanteParaVenta = clientesInfo.Contratante;
-        
+
         var resultadoVenta = await _creadorVentaCompleta.CrearVentaCompletaAsync(
             ventaRequest, contratanteParaVenta, idCompania, usuarioAuditoria, cancellationToken);
 
@@ -914,8 +933,30 @@ public class CrearVentaConClienteCasoDeUso
                 $"Clientes procesados exitosamente, pero error al crear venta: {string.Join(", ", resultadoVenta.Errores)}");
         }
 
+        if (esGrupoFamiliaProtegidaNominaSegunCatalogo)
+        {
+            await EjecutarLogicaAdicionalFamiliaProtegidaNominaAsync(resultadoVenta.Valor!, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         return CrearRespuestaExito(
             clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion, resultadoVenta.Valor!);
+    }
+
+    /// <summary>
+    /// Mismo registro en Affinity (sales/person vía catálogos) que generar certificado; persiste contrato y EstadoAffinity en la venta.
+    /// </summary>
+    private async Task EjecutarLogicaAdicionalFamiliaProtegidaNominaAsync(
+        VentaDto ventaCreada,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ventaCreada);
+        cancellationToken.ThrowIfCancellationRequested();
+        const bool aceptacionDigitalAffinity = false;
+        await _registroPersonaAffinityPostVenta.RegistrarPersonaAffinityYPersistirEnVentaAsync(
+            ventaCreada.IdVentas,
+            aceptacionDigitalAffinity,
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static GuardarVentaCompletaRequest CrearVentaRequestConIds(
