@@ -248,12 +248,10 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             var codigoNorm = (detalle.Codigo ?? string.Empty).Trim().ToUpperInvariant();
             var codigoAffinityNorm = (detalle.CodigoAffinity ?? string.Empty).Trim();
 
-            if (valorNorm == codigoNormalizado || codigoNorm == codigoNormalizado || codigoAffinityNorm == codigoNormalizado)
+            if ((valorNorm == codigoNormalizado || codigoNorm == codigoNormalizado || codigoAffinityNorm == codigoNormalizado)
+                && int.TryParse(detalle.CodigoAffinity, out var idAffinity))
             {
-                if (int.TryParse(detalle.CodigoAffinity, out var idAffinity))
-                {
-                    return idAffinity;
-                }
+                return idAffinity;
             }
         }
 
