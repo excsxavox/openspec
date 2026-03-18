@@ -214,6 +214,7 @@ public record ReporteTotalFiltrosRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
 ) : ReporteFiltrosBase;
 
@@ -228,8 +229,9 @@ public record ReporteTotalConsultaRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
 /// Request para exportar Reporte Total
@@ -241,8 +243,9 @@ public record ReporteTotalExportarRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
 /// Item de resultado del reporte Total.
@@ -451,8 +454,11 @@ public class ReporteCancelacionesItemDto
     [property: ExcelColumn(Name = "NOMBRE VENDEDOR", Order = 0)]
     public string? NombreVendedor { get; set; }
 
-    [property: ExcelColumn(Name = "ESTADO", Order = 1)]
-    public string? Estado { get; set; }
+    /// <summary>
+    /// Texto a mostrar como estado (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos).
+    /// </summary>
+    [property: ExcelColumn(Name = "Amostrar", Order = 1)]
+    public string? Amostrar { get; set; }
 
     [property: ExcelColumn(Name = "FECHA REGISTRO", Order = 2)]
     public string? FechaRegistro { get; set; }
