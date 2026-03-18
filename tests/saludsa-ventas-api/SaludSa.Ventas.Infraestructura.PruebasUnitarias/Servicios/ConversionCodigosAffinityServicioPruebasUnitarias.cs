@@ -15,11 +15,26 @@ namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Servicios;
 /// </summary>
 public class ConversionCodigosAffinityServicioPruebasUnitarias
 {
+    private const string CodigoCatalogoGeneros = "GENEROS";
+
     private static DependenciasGrpcClientes CrearDependenciasGrpcClientes(ICatalogosGrpcClient? catalogos = null)
     {
         var usuarios = new Mock<IUsuariosGrpcClient>().Object;
         var catalogosClient = catalogos ?? new Mock<ICatalogosGrpcClient>().Object;
         return new DependenciasGrpcClientes(usuarios, catalogosClient);
+    }
+
+    /// <summary>
+    /// El género se resuelve vía catálogo GENEROS (ObtenerCatalogoPorCodigoAsync), no ObtenerGenerosAsync.
+    /// </summary>
+    private static void ConfigurarMockCatalogoGeneros(Mock<ICatalogosGrpcClient> mockCatalogos, string datosJson)
+    {
+        mockCatalogos
+            .Setup(x => x.ObtenerCatalogoPorCodigoAsync(
+                CodigoCatalogoGeneros,
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogoRespuestaDto(true, string.Empty, datosJson, 1));
     }
 
     [Fact]
@@ -220,14 +235,10 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
     [Fact]
     public async Task ConvertirCodigoGeneroAIdAffinityAsync_ConDatosEncontrados_DeberiaRetornarIdAffinity()
     {
-        var generos = new List<AffinityDtos.GeneroDto>
-        {
-            new() { Id = 1, Code = "M", Name = "Masculino" }
-        };
+        const string jsonGeneros =
+            """{"Detalles":[{"Codigo":"M","Valor":"Masculino","Activo":true,"CodigoAffinity":"1"}]}""";
         var mockCatalogos = new Mock<ICatalogosGrpcClient>();
-        mockCatalogos
-            .Setup(x => x.ObtenerGenerosAsync<AffinityDtos.GeneroDto>(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CatalogoRespuestaDto<List<AffinityDtos.GeneroDto>>(true, string.Empty, generos, 1));
+        ConfigurarMockCatalogoGeneros(mockCatalogos, jsonGeneros);
         var dependencias = CrearDependenciasGrpcClientes(mockCatalogos.Object);
         var servicio = new ConversionCodigosAffinityServicio(dependencias, new Mock<ILoggerPort>().Object);
 
@@ -239,10 +250,9 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
     [Fact]
     public async Task ConvertirCodigoGeneroAIdAffinityAsync_ConRespuestaSinDatos_DeberiaRetornarNull()
     {
+        const string jsonVacio = """{"Detalles":[]}""";
         var mockCatalogos = new Mock<ICatalogosGrpcClient>();
-        mockCatalogos
-            .Setup(x => x.ObtenerGenerosAsync<AffinityDtos.GeneroDto>(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CatalogoRespuestaDto<List<AffinityDtos.GeneroDto>>(true, string.Empty, new List<AffinityDtos.GeneroDto>(), 0));
+        ConfigurarMockCatalogoGeneros(mockCatalogos, jsonVacio);
         var dependencias = CrearDependenciasGrpcClientes(mockCatalogos.Object);
         var servicio = new ConversionCodigosAffinityServicio(dependencias, new Mock<ILoggerPort>().Object);
 
@@ -306,18 +316,14 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
     [Fact]
     public async Task ConvertirCodigosAIdsAffinityAsync_ConCodigosNumericosParaProvinciaYCiudadYGeneroEnCatalogo_DeberiaRetornarTuplaConIds()
     {
-        var generos = new List<AffinityDtos.GeneroDto>
-        {
-            new() { Id = 1, Code = "M", Name = "Masculino" }
-        };
+        const string jsonGeneros =
+            """{"Detalles":[{"Codigo":"M","Valor":"Masculino","Activo":true,"CodigoAffinity":"1"}]}""";
         var mockCatalogos = new Mock<ICatalogosGrpcClient>();
-        mockCatalogos
-            .Setup(x => x.ObtenerGenerosAsync<AffinityDtos.GeneroDto>(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CatalogoRespuestaDto<List<AffinityDtos.GeneroDto>>(true, string.Empty, generos, 1));
+        ConfigurarMockCatalogoGeneros(mockCatalogos, jsonGeneros);
         var dependencias = CrearDependenciasGrpcClientes(mockCatalogos.Object);
         var servicio = new ConversionCodigosAffinityServicio(dependencias, new Mock<ILoggerPort>().Object);
 
-        // Provincia "19" y ciudad "101" se resuelven como ID directo; género "M" se busca en catálogo
+        // Provincia "19" y ciudad "101" se resuelven como ID directo; género "M" vía catálogo GENEROS
         var (provinciaId, ciudadId, generoId) = await servicio.ConvertirCodigosAIdsAffinityAsync("19", "101", "M", CancellationToken.None);
 
         Assert.Equal(19, provinciaId);
