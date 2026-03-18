@@ -42,9 +42,9 @@ public record IncidenteExternoDto
     public string IncidentDate { get; init; } = string.Empty;
 
     /// <summary>
-    /// Número de incidente
+    /// Número de incidente (puede incluir sufijo, ej. <c>1077_1</c>)
     /// </summary>
-    public int IncidentNumber { get; init; }
+    public string IncidentNumber { get; init; } = string.Empty;
 
     /// <summary>
     /// ID de la compañía

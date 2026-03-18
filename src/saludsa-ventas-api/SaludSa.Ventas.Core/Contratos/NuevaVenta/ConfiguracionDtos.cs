@@ -44,6 +44,21 @@ public record GruposProductosConfigRespuesta
     /// Descripciones por tipo de producto (PERSONA, BIENES)
     /// </summary>
     public Dictionary<string, string> DescripcionesPorTipoProducto { get; init; } = new();
+
+    /// <summary>
+    /// Visibilidad del título, subtítulo y badge de estado en las tarjetas de grupos (Nueva Venta).
+    /// </summary>
+    public TarjetasGrupoProductoVisibilidadDto? TarjetasGrupoProducto { get; init; }
+}
+
+/// <summary>
+/// Parametrización UI de las tarjetas de selección de grupo de producto.
+/// </summary>
+public record TarjetasGrupoProductoVisibilidadDto
+{
+    public bool? MostrarEstado { get; init; }
+    public bool? MostrarTitulo { get; init; }
+    public bool? MostrarSubtitulo { get; init; }
 }
 
 /// <summary>
