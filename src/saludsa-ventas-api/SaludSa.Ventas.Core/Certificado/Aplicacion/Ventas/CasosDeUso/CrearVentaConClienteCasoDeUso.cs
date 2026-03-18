@@ -1012,7 +1012,8 @@ public class CrearVentaConClienteCasoDeUso
         await _registroPersonaAffinityPostVenta.RegistrarPersonaAffinityYPersistirEnVentaAsync(
             ventaCreada.IdVentas,
             aceptacionDigitalAffinity,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            usarCuentaPorDefectoSiSinMetodoPagoNomina: true).ConfigureAwait(false);
     }
 
     private static GuardarVentaCompletaRequest CrearVentaRequestConIds(

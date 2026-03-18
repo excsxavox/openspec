@@ -27,7 +27,9 @@ public interface IRegistroAffinityServicio
     /// Registra una persona en Affinity.
     /// </summary>
     /// <param name="aceptacionDigital">true = has_digital_acceptance en Affinity (venta digital), false = venta en oficina.</param>
-    /// <param name="escribirIntercambioAffinityEnConsola">true = escribe en consola el JSON enviado y la respuesta (diagnóstico venta con cliente).</param>
+    /// <param name="usarCuentaPorDefectoSiSinMetodoPagoNomina">
+    /// true = si no hay método de pago, envía tipo cuenta y número placeholder para registro (Familia Protegida Nómina).
+    /// </param>
     /// <returns>NumeroCertificado, ContractId, IdEstadoAffinity (contract_status_id)</returns>
     Task<(string? NumeroCertificado, long? ContractId, int? IdEstadoAffinity)> RegistrarPersonaEnAffinityAsync(
         Venta venta,
@@ -36,7 +38,7 @@ public interface IRegistroAffinityServicio
         ClienteEntity? clienteTitular,
         MetodoPagoCliente? metodoPagoActivo,
         bool aceptacionDigital = false,
-        bool escribirIntercambioAffinityEnConsola = false,
+        bool usarCuentaPorDefectoSiSinMetodoPagoNomina = false,
         CancellationToken cancellationToken = default);
 
     /// <summary>

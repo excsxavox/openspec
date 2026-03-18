@@ -50,7 +50,7 @@ public class CrearVentaConClienteCasoDeUsoPruebasUnitarias
         _mockRegistroAffinityPostVenta = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
         _mockRegistroAffinityPostVenta
             .Setup(s => s.RegistrarPersonaAffinityYPersistirEnVentaAsync(
-                It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+                It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()))
             .Returns(Task.CompletedTask);
 
         _procesadorCliente = new ProcesadorClienteHelper(
