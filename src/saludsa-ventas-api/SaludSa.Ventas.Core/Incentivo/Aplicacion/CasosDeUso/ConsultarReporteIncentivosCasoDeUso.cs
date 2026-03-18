@@ -1,5 +1,6 @@
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
@@ -12,6 +13,9 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 /// </summary>
 public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCasoDeUso
 {
+    /// <summary>Código de incentivo que requiere un único idVendedor o idGerente en el contexto.</summary>
+    private const string CodigoDetalleInternacionalPorPersona = "DetalleIncentivosInternacionalPorPersona";
+
     private const string ClaveIdVendedor = "idVendedor";
     private const string ClaveIdLugaresConcatenados = "idLugaresConcatenados";
     private const string ClaveIdGerentes = "idGerentes";
@@ -47,6 +51,11 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(contexto);
+
+        if (string.Equals(codigoIncentivo, CodigoDetalleInternacionalPorPersona, StringComparison.OrdinalIgnoreCase))
+        {
+            ValidarUnSoloIdParaDetallePorPersona(contexto);
+        }
 
         var listaCompleta = await ObtenerDatosDelOrquestadorAsync(
             companiaId,
@@ -291,6 +300,23 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         }
 
         return RespuestaConsultaRepositorio<Dictionary<string, object?>>.SinPaginacion(datosCompletos);
+    }
+
+    /// <summary>
+    /// Para DetalleIncentivosInternacionalPorPersona exige un único id: un vendedor o un gerente, no ambos ni varios.
+    /// </summary>
+    private static void ValidarUnSoloIdParaDetallePorPersona(ContextoReporteIncentivosDto contexto)
+    {
+        var idsVendedores = ExtraerIdsVendedores(contexto);
+        var idsGerentes = ExtraerIdsGerentes(contexto);
+        var tieneUnVendedor = idsVendedores.Count == 1;
+        var tieneUnGerente = idsGerentes.Count == 1;
+        if (tieneUnVendedor && idsGerentes.Count == 0)
+            return;
+        if (tieneUnGerente && idsVendedores.Count == 0)
+            return;
+        throw new ValidacionDominioException(
+            "El incentivo DetalleIncentivosInternacionalPorPersona requiere exactamente un id de vendedor o un id de gerente en el contexto.");
     }
 
     private static List<Guid> ExtraerIdsVendedores(ContextoReporteIncentivosDto contexto)

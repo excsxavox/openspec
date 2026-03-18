@@ -53,7 +53,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
             obtencionDatosAgenciaAsesor,
             servicioCatalogos);
 
-    private static (InformacionProductoDto?, InformacionContratanteDto?, InformacionTitularDto?, DatosFacturacionDto?) FichaNula() =>
+    private static (InformacionProductoDto?, IInformacionContratanteDto?, IInformacionTitularDto?, DatosFacturacionDto?) FichaNula() =>
         (null, null, null, null);
 
     #region Constructor
@@ -154,7 +154,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
         };
         _mockObtenerFicha
             .Setup(s => s.EjecutarAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.FromResult((producto, (InformacionContratanteDto?)null, (InformacionTitularDto?)null, (DatosFacturacionDto?)null)));
+            .Returns(Task.FromResult((producto, (IInformacionContratanteDto?)null, (IInformacionTitularDto?)null, (DatosFacturacionDto?)null)));
         _mockServicioCatalogos
             .Setup(s => s.ObtenerValoresEstadoParaFiltroAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((List<string>?)null);
@@ -187,7 +187,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
         };
         _mockObtenerFicha
             .Setup(s => s.EjecutarAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.FromResult((producto, (InformacionContratanteDto?)null, (InformacionTitularDto?)null, (DatosFacturacionDto?)null)));
+            .Returns(Task.FromResult((producto, (IInformacionContratanteDto?)null, (IInformacionTitularDto?)null, (DatosFacturacionDto?)null)));
         _mockServicioCatalogos
             .Setup(s => s.ObtenerValoresEstadoParaFiltroAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((List<string>?)null);
