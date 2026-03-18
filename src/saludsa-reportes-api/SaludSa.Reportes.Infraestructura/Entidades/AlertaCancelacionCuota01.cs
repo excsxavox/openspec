@@ -37,6 +37,9 @@ public class AlertaCancelacionCuota01
     [Column("GRUPO_PRODUCTO")]
     public string? GrupoProducto { get; set; }
 
+    [Column("PRODUCTO")]
+    public string? Producto { get; set; }
+
     [Column("IDENTIFICACION_TITULAR")]
     public string? IdentificacionTitular { get; set; }
 

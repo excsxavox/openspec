@@ -123,4 +123,54 @@ public static class DescripcionJsonHelper
             return null;
         }
     }
+
+    /// <summary>
+    /// Claves alternativas para región (según estructura de ID_JSON/DESCRIPCION_JSON en Fabric).
+    /// </summary>
+    private static readonly string[] ClavesRegion = { "region", "provincia" };
+
+    /// <summary>
+    /// Claves alternativas para zona (según estructura de ID_JSON/DESCRIPCION_JSON en Fabric).
+    /// </summary>
+    private static readonly string[] ClavesZona = { "zona", "ciudad", "sucursal", "zona/sucursal", "zona_sucursal" };
+
+    /// <summary>
+    /// Clave para agencia en el JSON de zonificación.
+    /// </summary>
+    private const string ClaveAgencia = "agencia";
+
+    /// <summary>
+    /// Extrae región, zona y agencia desde un diccionario de campos dinámicos parseado.
+    /// Soporta múltiples estructuras de JSON (region/zona/agencia, provincia/ciudad/agencia, zona/sucursal/agencia).
+    /// No lanza excepciones: retorna null para claves ausentes o valores vacíos.
+    /// </summary>
+    /// <param name="camposDinamicos">Diccionario parseado desde DESCRIPCION_JSON (puede ser null).</param>
+    /// <returns>Tupla (region, zona, agencia) con valores string o null.</returns>
+    public static (string? Region, string? Zona, string? Agencia) ExtraerZonificacion(Dictionary<string, object>? camposDinamicos)
+    {
+        if (camposDinamicos == null)
+            return (null, null, null);
+
+        return (
+            ObtenerPrimerValorNoVacio(camposDinamicos, ClavesRegion),
+            ObtenerPrimerValorNoVacio(camposDinamicos, ClavesZona),
+            ObtenerPrimerValorNoVacio(camposDinamicos, new[] { ClaveAgencia }));
+    }
+
+    /// <summary>
+    /// Busca el primer valor no vacío entre las claves indicadas (case-insensitive).
+    /// </summary>
+    private static string? ObtenerPrimerValorNoVacio(Dictionary<string, object> campos, string[] claves)
+    {
+        foreach (var clave in claves)
+        {
+            if (campos.TryGetValue(clave, out var val))
+            {
+                var str = val?.ToString();
+                if (!string.IsNullOrWhiteSpace(str))
+                    return str.Trim();
+            }
+        }
+        return null;
+    }
 }

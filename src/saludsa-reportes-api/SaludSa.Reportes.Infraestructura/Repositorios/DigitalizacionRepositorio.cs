@@ -88,7 +88,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     private sealed class FiltrosDigitalizacionConfig
     {
         public string? FechaDesdeStr { get; set; }
-        public string FechaHastaStr { get; set; } = string.Empty;
+        public string? FechaHastaStr { get; set; }
         /// <summary>IDs de producto (ID_PRODUCTO). Filtra por producto específico.</summary>
         public List<string>? ProductosIds { get; set; }
         /// <summary>IDs de grupo de producto (ID_GRUPO_PRODUCTO). Filtra por grupo de producto.</summary>
@@ -110,8 +110,8 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
 
     /// <summary>
     /// Crea la configuración de filtros desde un request de consulta o exportación.
-    /// Patrón B: solo FiltrosDinamicos (region, zona, agencia en ID_JSON).
-    /// Asesor se extrae de FiltrosDinamicos y se filtra por ID_VENDEDOR, no por ID_JSON.
+    /// FiltrosDinamicos vía JsonExtensionData (patrón directo). Region, zona, agencia se aplican a ID_JSON.
+    /// Asesor se extrae de FiltrosDinamicos y se filtra por ID_VENDEDOR.
     /// Si seleccionadoTodos contiene "región"/"zona"/"agencia"/"gruposProducto"/"asesor" no se aplica ese filtro.
     /// </summary>
     private static FiltrosDigitalizacionConfig CrearFiltrosConfig(ReporteDigitalizacionFiltrosRequest request)
@@ -198,24 +198,29 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
 
     /// <summary>
     /// Centraliza la lógica de filtrado para el reporte de digitalización.
+    /// Cuando identificacionTitular tiene valor, no se aplica filtro de fechas (búsqueda solo por IDENTIFICACION_TITULAR).
     /// </summary>
     private static IQueryable<DetalleDigitalizacion> AplicarFiltrosDigitalizacion(
         ReportesDbContext context,
         FiltrosDigitalizacionConfig filtros)
     {
-        DateTime? fechaDesde = null;
-        if (!string.IsNullOrWhiteSpace(filtros.FechaDesdeStr))
-        {
-            var parsed = Formato.StringToDateTime(filtros.FechaDesdeStr)
-                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
-            fechaDesde = parsed.Date;
-        }
-
-        var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr) 
-            ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
-
         var query = context.DetalleDigitalizaciones.AsNoTracking().AsQueryable();
-        query = AplicarFiltroFechaDigitalizacion(query, fechaDesde, fechaHasta);
+
+        var buscaSoloPorIdentificacion = !string.IsNullOrWhiteSpace(filtros.IdentificacionTitular);
+        if (!buscaSoloPorIdentificacion)
+        {
+            DateTime? fechaDesde = null;
+            if (!string.IsNullOrWhiteSpace(filtros.FechaDesdeStr))
+            {
+                var parsed = Formato.StringToDateTime(filtros.FechaDesdeStr)
+                    ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+                fechaDesde = parsed.Date;
+            }
+
+            var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr)
+                ?? throw new ArgumentException("El campo 'FechaHasta' es obligatorio cuando no se proporciona identificacionTitular.");
+            query = AplicarFiltroFechaDigitalizacion(query, fechaDesde, fechaHasta);
+        }
         query = AplicarFiltroProductosDigitalizacion(query, filtros.ProductosIds);
         query = AplicarFiltroGruposProductoDigitalizacion(query, filtros.GruposProductoIds);
         query = AplicarFiltroPlanesDigitalizacion(query, filtros.Planes);
