@@ -37,7 +37,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ObtenerFichaVentaClienteCasoDeUso"/>.
     /// </summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Caso de uso con dependencias de repositorios y servicios; ILoggerPort añadido para registro de excepciones en ExtraerBancoYTipoCuenta.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Caso de uso con dependencias de repositorios y servicios; ILoggerPort para registro de JsonException en parseo de InformacionMetodoPago.")]
     public ObtenerFichaVentaClienteCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IClienteRepositorio clienteRepositorio,
@@ -546,7 +546,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     /// Determina si el método es tarjeta (1), cuenta/transferencia (2) u otro, priorizando el payload JSON
     /// sobre <c>idTipoPago</c> por defecto (1) cuando el JSON no traía el campo.
     /// </summary>
-    private static long ResolverIdTipoPagoEfectivo(MetodoPagoCliente? metodo, long idTipoPagoLeido)
+    private long ResolverIdTipoPagoEfectivo(MetodoPagoCliente? metodo, long idTipoPagoLeido)
     {
         if (metodo == null || string.IsNullOrWhiteSpace(metodo.InformacionMetodoPago))
         {
@@ -566,9 +566,11 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
                 return idDesdeJson.Value;
             }
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            // Se usa catálogo o id leído
+            _loggerEventGrid.Error(
+                "JSON inválido en InformacionMetodoPago al resolver tipo de pago; se usa catálogo o id leído.",
+                ex);
         }
 
         return ResolverIdTipoPagoDesdeCatalogoMetodo(metodo.IdCatTipoMetodoPago, idTipoPagoLeido);
@@ -702,7 +704,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     /// <summary>
     /// Obtiene los últimos 4 dígitos almacenados en el JSON del método de pago (sin desencriptar).
     /// </summary>
-    private static string? ExtraerUltimos4DigitosDesdeMetodoPago(MetodoPagoCliente? metodoPago)
+    private string? ExtraerUltimos4DigitosDesdeMetodoPago(MetodoPagoCliente? metodoPago)
     {
         if (metodoPago == null || string.IsNullOrWhiteSpace(metodoPago.InformacionMetodoPago))
         {
@@ -721,8 +723,11 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
                 return u4.GetString();
             }
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            _loggerEventGrid.Error(
+                "JSON inválido en InformacionMetodoPago al extraer últimos 4 dígitos; se retorna null.",
+                ex);
             return null;
         }
 
