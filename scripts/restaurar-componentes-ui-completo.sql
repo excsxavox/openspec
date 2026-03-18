@@ -28,6 +28,10 @@ DECLARE @IdReporteTotal UNIQUEIDENTIFIER;
 DECLARE @IdReporteDesempenio UNIQUEIDENTIFIER;
 DECLARE @IdPerfiles UNIQUEIDENTIFIER;
 DECLARE @IdUsuarios UNIQUEIDENTIFIER;
+DECLARE @IdMenuBi UNIQUEIDENTIFIER;
+DECLARE @IdBiGerencias UNIQUEIDENTIFIER;
+DECLARE @IdBiAdministradores UNIQUEIDENTIFIER;
+DECLARE @IdBiVendedores UNIQUEIDENTIFIER;
 
 BEGIN TRANSACTION;
 
@@ -46,10 +50,10 @@ BEGIN TRY
     PRINT '';
 
     -- MENU_VENTAS_ONLINE
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'MENU_VENTAS_ONLINE')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'MENU_VENTAS_ONLINE')
     BEGIN
         SET @IdMenuVentasOnline = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdMenuVentasOnline, NULL, 'MENU_VENTAS_ONLINE', 'Ventas Online', NULL, 'shopping_cart', 1, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -57,16 +61,16 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdMenuVentasOnline = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'MENU_VENTAS_ONLINE';
+        SELECT @IdMenuVentasOnline = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'MENU_VENTAS_ONLINE';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: MENU_VENTAS_ONLINE';
     END
 
     -- MENU_REPORTES
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'MENU_REPORTES')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'MENU_REPORTES')
     BEGIN
         SET @IdMenuReportes = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdMenuReportes, NULL, 'MENU_REPORTES', 'Reportes', NULL, 'description', 2, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -74,16 +78,16 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdMenuReportes = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'MENU_REPORTES';
+        SELECT @IdMenuReportes = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'MENU_REPORTES';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: MENU_REPORTES';
     END
 
     -- MENU_ADMINISTRACION
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'MENU_ADMINISTRACION')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'MENU_ADMINISTRACION')
     BEGIN
         SET @IdMenuAdministracion = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdMenuAdministracion, NULL, 'MENU_ADMINISTRACION', 'Administración', NULL, 'settings', 3, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -91,9 +95,26 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdMenuAdministracion = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'MENU_ADMINISTRACION';
+        SELECT @IdMenuAdministracion = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'MENU_ADMINISTRACION';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: MENU_ADMINISTRACION';
+    END
+
+    -- MENU_BI
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'MENU_BI')
+    BEGIN
+        SET @IdMenuBi = NEWID();
+        INSERT INTO dbo.ComponentesUI
+        (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
+        VALUES(@IdMenuBi, NULL, 'MENU_BI', 'BI', NULL, 'analytics', 4, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
+        SET @TotalInsertados = @TotalInsertados + 1;
+        PRINT '  ✓ Insertado: MENU_BI';
+    END
+    ELSE
+    BEGIN
+        SELECT @IdMenuBi = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'MENU_BI';
+        SET @TotalOmitidos = @TotalOmitidos + 1;
+        PRINT '  ⊗ Ya existe: MENU_BI';
     END
 
     PRINT '';
@@ -105,10 +126,10 @@ BEGIN TRY
     PRINT '';
 
     -- VENTAS (hijo de MENU_VENTAS_ONLINE)
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS')
     BEGIN
         SET @IdVentas = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdVentas, @IdMenuVentasOnline, 'VENTAS', 'Ventas', '/ventas-online/ventas', 'shopping_cart', 1, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -116,16 +137,16 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdVentas = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS';
+        SELECT @IdVentas = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: VENTAS';
     END
 
     -- VENTAS_PENDIENTES (hijo de MENU_VENTAS_ONLINE)
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS_PENDIENTES')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS_PENDIENTES')
     BEGIN
         SET @IdVentasPendientes = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdVentasPendientes, @IdMenuVentasOnline, 'VENTAS_PENDIENTES', 'Ventas Pendientes', '/ventas-online/pendientes', 'schedule', 2, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -133,16 +154,16 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdVentasPendientes = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS_PENDIENTES';
+        SELECT @IdVentasPendientes = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS_PENDIENTES';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: VENTAS_PENDIENTES';
     END
 
     -- VENTAS_REALIZADAS (hijo de MENU_VENTAS_ONLINE)
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS_REALIZADAS')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS_REALIZADAS')
     BEGIN
         SET @IdVentasRealizadas = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdVentasRealizadas, @IdMenuVentasOnline, 'VENTAS_REALIZADAS', 'Ventas Realizadas', '/ventas-online/realizadas', 'check_circle', 3, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -150,16 +171,16 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdVentasRealizadas = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS_REALIZADAS';
+        SELECT @IdVentasRealizadas = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS_REALIZADAS';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: VENTAS_REALIZADAS';
     END
 
     -- REPORTES_COMERCIALES (hijo de MENU_REPORTES)
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTES_COMERCIALES')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTES_COMERCIALES')
     BEGIN
         SET @IdReportesComerciales = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdReportesComerciales, @IdMenuReportes, 'REPORTES_COMERCIALES', 'Reportes Comerciales', NULL, 'description', 1, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -167,16 +188,16 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdReportesComerciales = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTES_COMERCIALES';
+        SELECT @IdReportesComerciales = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTES_COMERCIALES';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: REPORTES_COMERCIALES';
     END
 
     -- PERFILES (hijo de MENU_ADMINISTRACION)
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'PERFILES')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'PERFILES')
     BEGIN
         SET @IdPerfiles = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdPerfiles, @IdMenuAdministracion, 'PERFILES', 'Perfiles', '/administracion/perfiles', 'people', 1, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -184,16 +205,16 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdPerfiles = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'PERFILES';
+        SELECT @IdPerfiles = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'PERFILES';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: PERFILES';
     END
 
     -- USUARIOS (hijo de MENU_ADMINISTRACION)
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'USUARIOS')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'USUARIOS')
     BEGIN
         SET @IdUsuarios = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdUsuarios, @IdMenuAdministracion, 'USUARIOS', 'Usuarios', '/administracion/usuarios', 'person', 2, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -201,9 +222,60 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdUsuarios = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'USUARIOS';
+        SELECT @IdUsuarios = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'USUARIOS';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: USUARIOS';
+    END
+
+    -- BI_GERENCIAS (hijo de MENU_BI)
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'BI_GERENCIAS')
+    BEGIN
+        SET @IdBiGerencias = NEWID();
+        INSERT INTO dbo.ComponentesUI
+        (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
+        VALUES(@IdBiGerencias, @IdMenuBi, 'BI_GERENCIAS', 'Gerencias', '/bi/gerencias', 'business', 1, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
+        SET @TotalInsertados = @TotalInsertados + 1;
+        PRINT '  ✓ Insertado: BI_GERENCIAS';
+    END
+    ELSE
+    BEGIN
+        SELECT @IdBiGerencias = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'BI_GERENCIAS';
+        SET @TotalOmitidos = @TotalOmitidos + 1;
+        PRINT '  ⊗ Ya existe: BI_GERENCIAS';
+    END
+
+    -- BI_ADMINISTRADORES (hijo de MENU_BI)
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'BI_ADMINISTRADORES')
+    BEGIN
+        SET @IdBiAdministradores = NEWID();
+        INSERT INTO dbo.ComponentesUI
+        (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
+        VALUES(@IdBiAdministradores, @IdMenuBi, 'BI_ADMINISTRADORES', 'Administradores', '/bi/administradores', 'admin_panel_settings', 2, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
+        SET @TotalInsertados = @TotalInsertados + 1;
+        PRINT '  ✓ Insertado: BI_ADMINISTRADORES';
+    END
+    ELSE
+    BEGIN
+        SELECT @IdBiAdministradores = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'BI_ADMINISTRADORES';
+        SET @TotalOmitidos = @TotalOmitidos + 1;
+        PRINT '  ⊗ Ya existe: BI_ADMINISTRADORES';
+    END
+
+    -- BI_VENDEDORES (hijo de MENU_BI)
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'BI_VENDEDORES')
+    BEGIN
+        SET @IdBiVendedores = NEWID();
+        INSERT INTO dbo.ComponentesUI
+        (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
+        VALUES(@IdBiVendedores, @IdMenuBi, 'BI_VENDEDORES', 'Vendedores', '/bi/vendedores', 'storefront', 3, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
+        SET @TotalInsertados = @TotalInsertados + 1;
+        PRINT '  ✓ Insertado: BI_VENDEDORES';
+    END
+    ELSE
+    BEGIN
+        SELECT @IdBiVendedores = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'BI_VENDEDORES';
+        SET @TotalOmitidos = @TotalOmitidos + 1;
+        PRINT '  ⊗ Ya existe: BI_VENDEDORES';
     END
 
     PRINT '';
@@ -215,10 +287,10 @@ BEGIN TRY
     PRINT '';
 
     -- REPORTE_VENTAS
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_VENTAS')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_VENTAS')
     BEGIN
         SET @IdReporteVentas = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdReporteVentas, @IdReportesComerciales, 'REPORTE_VENTAS', 'Reporte de Ventas', '/reportes/comerciales/ventas', 'show_chart', 1, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -226,16 +298,16 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdReporteVentas = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_VENTAS';
+        SELECT @IdReporteVentas = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_VENTAS';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: REPORTE_VENTAS';
     END
 
     -- REPORTE_CANCELACIONES
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_CANCELACIONES')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_CANCELACIONES')
     BEGIN
         SET @IdReporteCancelaciones = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdReporteCancelaciones, @IdReportesComerciales, 'REPORTE_CANCELACIONES', 'Reporte Cancelaciones', '/reportes/comerciales/reporte-cancelaciones', 'FileX2', 1, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -243,16 +315,16 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdReporteCancelaciones = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_CANCELACIONES';
+        SELECT @IdReporteCancelaciones = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_CANCELACIONES';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: REPORTE_CANCELACIONES';
     END
 
     -- REPORTE_TOTAL
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_TOTAL')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_TOTAL')
     BEGIN
         SET @IdReporteTotal = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdReporteTotal, @IdReportesComerciales, 'REPORTE_TOTAL', 'Reporte Total', '/reportes/comerciales/total', 'description', 2, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -260,16 +332,16 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdReporteTotal = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_TOTAL';
+        SELECT @IdReporteTotal = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_TOTAL';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: REPORTE_TOTAL';
     END
 
     -- REPORTE_DESEMPENIO
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_DESEMPENIO')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_DESEMPENIO')
     BEGIN
         SET @IdReporteDesempenio = NEWID();
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(@IdReporteDesempenio, @IdReportesComerciales, 'REPORTE_DESEMPENIO', 'Reporte de ventas y desempeño', '/reportes/comerciales/ventas-desempeno', 'FileBarChart', 4, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -277,7 +349,7 @@ BEGIN TRY
     END
     ELSE
     BEGIN
-        SELECT @IdReporteDesempenio = IdComponenteUI FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_DESEMPENIO';
+        SELECT @IdReporteDesempenio = IdComponenteUI FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_DESEMPENIO';
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Ya existe: REPORTE_DESEMPENIO';
     END
@@ -290,9 +362,9 @@ BEGIN TRY
     PRINT 'NIVEL 4: Insertando permisos para VENTAS...';
     PRINT '';
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_CREAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_CREAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdVentas, 'VENTA_CREAR', 'Crear Venta', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -300,9 +372,9 @@ BEGIN TRY
     END
     ELSE BEGIN SET @TotalOmitidos = @TotalOmitidos + 1; PRINT '  ⊗ Ya existe: VENTA_CREAR'; END
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_EDITAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_EDITAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdVentas, 'VENTA_EDITAR', 'Editar Venta', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -310,9 +382,9 @@ BEGIN TRY
     END
     ELSE BEGIN SET @TotalOmitidos = @TotalOmitidos + 1; PRINT '  ⊗ Ya existe: VENTA_EDITAR'; END
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_CAMBIAR_PLAN')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_CAMBIAR_PLAN')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdVentas, 'VENTA_CAMBIAR_PLAN', 'Cambiar Plan', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -320,9 +392,9 @@ BEGIN TRY
     END
     ELSE BEGIN SET @TotalOmitidos = @TotalOmitidos + 1; PRINT '  ⊗ Ya existe: VENTA_CAMBIAR_PLAN'; END
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_GENERAR_CERTIFICADO')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_GENERAR_CERTIFICADO')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdVentas, 'VENTA_GENERAR_CERTIFICADO', 'Generar Certificado', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -330,9 +402,9 @@ BEGIN TRY
     END
     ELSE BEGIN SET @TotalOmitidos = @TotalOmitidos + 1; PRINT '  ⊗ Ya existe: VENTA_GENERAR_CERTIFICADO'; END
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_DIGITALIZAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_DIGITALIZAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdVentas, 'VENTA_DIGITALIZAR', 'Digitalizar', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -341,9 +413,9 @@ BEGIN TRY
     ELSE BEGIN SET @TotalOmitidos = @TotalOmitidos + 1; PRINT '  ⊗ Ya existe: VENTA_DIGITALIZAR'; END
 
     -- VENTAS_REALIZADAS_DIGITALIZAR (permiso para VENTAS_REALIZADAS)
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS_REALIZADAS_DIGITALIZAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'VENTAS_REALIZADAS_DIGITALIZAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdVentasRealizadas, 'VENTAS_REALIZADAS_DIGITALIZAR', 'Digitalizar', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -359,9 +431,9 @@ BEGIN TRY
     PRINT 'Insertando permisos para REPORTE_VENTAS...';
     PRINT '';
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_VENTAS_CONSULTAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_VENTAS_CONSULTAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdReporteVentas, 'REPORTE_VENTAS_CONSULTAR', 'Consultar', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -369,9 +441,9 @@ BEGIN TRY
     END
     ELSE BEGIN SET @TotalOmitidos = @TotalOmitidos + 1; PRINT '  ⊗ Ya existe: REPORTE_VENTAS_CONSULTAR'; END
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_VENTAS_EXPORTAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_VENTAS_EXPORTAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdReporteVentas, 'REPORTE_VENTAS_EXPORTAR', 'Exportar', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -387,9 +459,9 @@ BEGIN TRY
     PRINT 'Insertando permisos para USUARIOS...';
     PRINT '';
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'USUARIOS_CREAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'USUARIOS_CREAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdUsuarios, 'USUARIOS_CREAR', 'Crear Usuario', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -397,9 +469,9 @@ BEGIN TRY
     END
     ELSE BEGIN SET @TotalOmitidos = @TotalOmitidos + 1; PRINT '  ⊗ Ya existe: USUARIOS_CREAR'; END
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'USUARIOS_EDITAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'USUARIOS_EDITAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdUsuarios, 'USUARIOS_EDITAR', 'Editar Usuario', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -407,9 +479,9 @@ BEGIN TRY
     END
     ELSE BEGIN SET @TotalOmitidos = @TotalOmitidos + 1; PRINT '  ⊗ Ya existe: USUARIOS_EDITAR'; END
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'USUARIOS_ELIMINAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'USUARIOS_ELIMINAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdUsuarios, 'USUARIOS_ELIMINAR', 'Eliminar Usuario', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -425,9 +497,9 @@ BEGIN TRY
     PRINT 'Insertando permisos para REPORTE_CANCELACIONES...';
     PRINT '';
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_CANCELACIONES_CONSULTAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_CANCELACIONES_CONSULTAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdReporteCancelaciones, 'REPORTE_CANCELACIONES_CONSULTAR', 'Consultar', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -435,9 +507,9 @@ BEGIN TRY
     END
     ELSE BEGIN SET @TotalOmitidos = @TotalOmitidos + 1; PRINT '  ⊗ Ya existe: REPORTE_CANCELACIONES_CONSULTAR'; END
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_CANCELACIONES_EXPORTAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_CANCELACIONES_EXPORTAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdReporteCancelaciones, 'REPORTE_CANCELACIONES_EXPORTAR', 'Exportar', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -453,9 +525,9 @@ BEGIN TRY
     PRINT 'Insertando permisos para REPORTE_TOTAL...';
     PRINT '';
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_TOTAL_CONSULTAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_TOTAL_CONSULTAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdReporteTotal, 'REPORTE_TOTAL_CONSULTAR', 'Consultar', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -463,9 +535,9 @@ BEGIN TRY
     END
     ELSE BEGIN SET @TotalOmitidos = @TotalOmitidos + 1; PRINT '  ⊗ Ya existe: REPORTE_TOTAL_CONSULTAR'; END
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_TOTAL_EXPORTAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_TOTAL_EXPORTAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdReporteTotal, 'REPORTE_TOTAL_EXPORTAR', 'Exportar', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -481,9 +553,9 @@ BEGIN TRY
     PRINT 'Insertando permisos para REPORTE_DESEMPENIO...';
     PRINT '';
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_DESEMPENIO_CONSULTAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_DESEMPENIO_CONSULTAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdReporteDesempenio, 'REPORTE_DESEMPENIO_CONSULTAR', 'Consultar', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -491,9 +563,9 @@ BEGIN TRY
     END
     ELSE BEGIN SET @TotalOmitidos = @TotalOmitidos + 1; PRINT '  ⊗ Ya existe: REPORTE_DESEMPENIO_CONSULTAR'; END
 
-    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_DESEMPENIO_EXPORTAR')
+    IF NOT EXISTS (SELECT 1 FROM dbo.ComponentesUI WHERE CodigoComponente = 'REPORTE_DESEMPENIO_EXPORTAR')
     BEGIN
-        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        INSERT INTO dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
         VALUES(NEWID(), @IdReporteDesempenio, 'REPORTE_DESEMPENIO_EXPORTAR', 'Exportar', NULL, NULL, 0, 1, 1, GETUTCDATE(), GETUTCDATE(), NULL, 'SYSTEM', 'SYSTEM', NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
@@ -573,9 +645,9 @@ SELECT
     c.Orden,
     c.EsVisible,
     c.Activo
-FROM [DB-nexsa-dev].dbo.ComponentesUI c
-LEFT JOIN [DB-nexsa-dev].dbo.ComponentesUI p ON c.IdComponentePadre = p.IdComponenteUI
-LEFT JOIN [DB-nexsa-dev].dbo.ComponentesUI pp ON p.IdComponentePadre = pp.IdComponenteUI
+FROM dbo.ComponentesUI c
+LEFT JOIN dbo.ComponentesUI p ON c.IdComponentePadre = p.IdComponenteUI
+LEFT JOIN dbo.ComponentesUI pp ON p.IdComponentePadre = pp.IdComponenteUI
 WHERE c.Activo = 1
 ORDER BY 
     CASE WHEN c.IdComponentePadre IS NULL THEN 0 ELSE 1 END,
