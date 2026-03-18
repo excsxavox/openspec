@@ -5,7 +5,9 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using ClienteEntidad = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -265,6 +267,153 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
                 It.Is<Dictionary<string, string>>(d =>
                     d.ContainsKey("NumeroIdentificacion") && d.ContainsKey("IdCliente") && d.ContainsKey("Mensaje"))),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConClienteEncontrado_DeberiaRetornarRespuestaConDatosGeneralesYDirecciones()
+    {
+        var interviniente = CrearInterviniente();
+        var cliente = CrearCliente(interviniente.IdIntervinientes);
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(interviniente);
+        _mockClienteRepositorio
+            .Setup(r => r.ObtenerPorIdIntervinienteAsync(interviniente.IdIntervinientes, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cliente);
+        _mockContactoRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<Guid>(), It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Contacto>());
+        _mockClienteDireccionRepositorio
+            .Setup(r => r.ConsultarActivasPorClienteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ClienteDireccion>());
+        var catalogoConVariables = new SaludSa.Ventas.Core.Certificado.Dominio.Servicios.CatalogoCompleto
+        {
+            Codigo = "generos",
+            Variables = new List<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.CatalogoVariable>
+            {
+                new() { IdCatalogoDetalles = Guid.NewGuid(), Descripcion = "Masculino", EstaActiva = true }
+            }
+        };
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogoConVariables);
+
+        var casoDeUso = CrearCasoDeUso();
+        var request = new ConsultarInfoClienteRequest
+        {
+            NumeroIdentificacion = "1234567890",
+            IncluirOpcionesSelects = true
+        };
+
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.NotNull(resultado.DatosGenerales);
+        Assert.Equal("Juan", resultado.DatosGenerales.Nombres);
+        Assert.Equal("Perez", resultado.DatosGenerales.Apellidos);
+        Assert.NotNull(resultado.DireccionDomicilio);
+        Assert.NotNull(resultado.DireccionLaboral);
+        Assert.NotNull(resultado.DatosContacto);
+        Assert.NotNull(resultado.OpcionesSelects);
+    }
+
+    [Fact]
+    public async Task EjecutarPorCedulaAsync_CedulaVacia_DeberiaRetornarListaVacia()
+    {
+        var casoDeUso = CrearCasoDeUso();
+        var request = new ConsultarInfoClienteRequest { IncluirOpcionesSelects = false };
+
+        var resultado = await casoDeUso.EjecutarPorCedulaAsync("  ", request);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado);
+    }
+
+    [Fact]
+    public async Task EjecutarPorCedulaAsync_CedulaNull_DeberiaRetornarListaVacia()
+    {
+        var casoDeUso = CrearCasoDeUso();
+        var request = new ConsultarInfoClienteRequest { IncluirOpcionesSelects = false };
+
+        var resultado = await casoDeUso.EjecutarPorCedulaAsync(null!, request);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado);
+    }
+
+    [Fact]
+    public async Task EjecutarPorCedulaAsync_ConUnClienteEncontrado_DeberiaRetornarUnItem()
+    {
+        var interviniente = CrearInterviniente();
+        var cliente = CrearCliente(interviniente.IdIntervinientes);
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente> { interviniente });
+        _mockClienteRepositorio
+            .Setup(r => r.ObtenerPorIdIntervinienteAsync(interviniente.IdIntervinientes, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cliente);
+        _mockContactoRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<Guid>(), It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Contacto>());
+        _mockClienteDireccionRepositorio
+            .Setup(r => r.ConsultarActivasPorClienteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ClienteDireccion>());
+        var catalogoConVariables = new SaludSa.Ventas.Core.Certificado.Dominio.Servicios.CatalogoCompleto
+        {
+            Codigo = "generos",
+            Variables = new List<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.CatalogoVariable>
+            {
+                new() { IdCatalogoDetalles = Guid.NewGuid(), Descripcion = "Masculino", EstaActiva = true }
+            }
+        };
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogoConVariables);
+
+        var casoDeUso = CrearCasoDeUso();
+        var request = new ConsultarInfoClienteRequest { IncluirOpcionesSelects = false };
+
+        var resultado = await casoDeUso.EjecutarPorCedulaAsync("1234567890", request);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        Assert.Equal(cliente.IdClientes, resultado[0].IdCliente);
+        Assert.NotNull(resultado[0].Info);
+        Assert.NotNull(resultado[0].Info.DatosGenerales);
+    }
+
+    private static Interviniente CrearInterviniente()
+    {
+        var datos = new DatosInterviniente(
+            IdCompania: Guid.NewGuid(),
+            IdCatTipoIdentificacion: "CEDULA",
+            NumeroIdentificacion: "1234567890",
+            Nombres: "Juan",
+            Apellidos: "Perez",
+            IdCatProvincia: "P1",
+            IdCatCiudad: "C1",
+            Direccion: "Calle 1",
+            RazonSocial: null,
+            NombreComercial: null,
+            GiroNegocio: null,
+            Telefono: "022345678",
+            CorreoElectronico: "juan@test.com",
+            Celular: null,
+            IdAffinity: null);
+        return new Interviniente(datos, "test");
+    }
+
+    private static ClienteEntidad CrearCliente(Guid idIntervinientes)
+    {
+        var config = new ClienteEntidad.ClienteConfiguracion
+        {
+            IdCatGenero = "M",
+            IdCatEstadoCivil = "SOLTERO",
+            IdCatNacionalidad = "EC",
+            IdCatProvinciaResidencia = "P1",
+            IdCatCiudadResidencia = "C1"
+        };
+        return new ClienteEntidad(idIntervinientes, config, "test");
     }
 
     #endregion
