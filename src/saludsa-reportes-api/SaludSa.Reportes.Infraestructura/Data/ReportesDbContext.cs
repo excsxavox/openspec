@@ -247,20 +247,43 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<DimCliente>(entity =>
         {
             entity.ToTable("sl_rp_dim_clientes");
-            entity.HasNoKey();
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
         });
 
         modelBuilder.Entity<DimEjecutivo>(entity =>
         {
             entity.ToTable("sl_rp_dim_ejecutivos");
-            entity.HasNoKey();
-
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
         });
 
         modelBuilder.Entity<DimAgencia>(entity =>
         {
             entity.ToTable("sl_rp_dim_agencias");
-            entity.HasNoKey();
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
         });
 
         modelBuilder.Entity<DimProducto>(entity =>
@@ -280,7 +303,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<DimTitular>(entity =>
         {
             entity.ToTable("sl_rp_dim_titulares");
-            entity.HasNoKey();
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
         });
 
         modelBuilder.Entity<MetricaPago>(entity =>
@@ -961,4 +992,3 @@ public class ReportesDbContext : DbContext
         });
     }
 }
-
