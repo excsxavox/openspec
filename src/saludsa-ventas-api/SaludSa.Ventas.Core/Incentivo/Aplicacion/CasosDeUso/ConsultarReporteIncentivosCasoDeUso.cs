@@ -1,5 +1,6 @@
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
@@ -12,8 +13,15 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 /// </summary>
 public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCasoDeUso
 {
+    /// <summary>Código de incentivo que requiere un único idVendedor o idGerente en el contexto.</summary>
+    private const string CodigoDetalleInternacionalPorPersona = "DetalleIncentivosInternacionalPorPersona";
+
     private const string ClaveIdVendedor = "idVendedor";
     private const string ClaveIdLugaresConcatenados = "idLugaresConcatenados";
+    private const string ClaveIdGerentes = "idGerentes";
+    private const string ClaveGerentesVendedores = "gerentesVendedores";
+    private const string ClaveIdGerente = "idGerente";
+    private const string ClaveVendedores = "vendedores";
 
     private readonly IObtenerResumenIncentivosOrquestadoCasoDeUso _orquestador;
     private readonly IServicioUsuarios _servicioUsuarios;
@@ -43,6 +51,11 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(contexto);
+
+        if (string.Equals(codigoIncentivo, CodigoDetalleInternacionalPorPersona, StringComparison.OrdinalIgnoreCase))
+        {
+            ValidarUnSoloIdParaDetallePorPersona(contexto);
+        }
 
         var listaCompleta = await ObtenerDatosDelOrquestadorAsync(
             companiaId,
@@ -218,10 +231,12 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         var idCompania = Guid.TryParse(companiaId, out var g) ? g : (Guid?)null;
         var idsVendedores = ExtraerIdsVendedores(contexto);
         var idsLugares = ExtraerIdsLugares(contexto);
+        var idsGerentes = ExtraerIdsGerentes(contexto);
+        var gerentesVendedores = ConstruirGerentesVendedores(contexto);
 
         if (idsVendedores.Count > 0)
         {
-            var contextoOrq = ConstruirContextoParaOrquestador(contexto, idVendedores: idsVendedores, idLugares: null);
+            var contextoOrq = ConstruirContextoParaOrquestador(contexto, idVendedores: idsVendedores, idLugares: null, idsGerentes, gerentesVendedores);
             var request = new ResumenIncentivosOrquestadoRequest
             {
                 IdCompania = companiaId,
@@ -241,7 +256,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
                 return new List<Dictionary<string, object?>>();
 
             var idsLugaresExpandidos = lugaresExpandidos.Select(x => x.ToString()).ToList();
-            var contextoOrq = ConstruirContextoParaOrquestador(contexto, idVendedores: null, idLugares: idsLugaresExpandidos);
+            var contextoOrq = ConstruirContextoParaOrquestador(contexto, idVendedores: null, idLugares: idsLugaresExpandidos, idsGerentes, gerentesVendedores);
             var request = new ResumenIncentivosOrquestadoRequest
             {
                 IdCompania = companiaId,
@@ -251,7 +266,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
             return await _orquestador.EjecutarAsync(request, cancellationToken).ConfigureAwait(false);
         }
 
-        var contextoSinFiltro = ConstruirContextoParaOrquestador(contexto, idVendedores: null, idLugares: null);
+        var contextoSinFiltro = ConstruirContextoParaOrquestador(contexto, idVendedores: null, idLugares: null, idsGerentes, gerentesVendedores);
         var requestSinFiltro = new ResumenIncentivosOrquestadoRequest
         {
             IdCompania = companiaId,
@@ -287,6 +302,23 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         return RespuestaConsultaRepositorio<Dictionary<string, object?>>.SinPaginacion(datosCompletos);
     }
 
+    /// <summary>
+    /// Para DetalleIncentivosInternacionalPorPersona exige un único id: un vendedor o un gerente, no ambos ni varios.
+    /// </summary>
+    private static void ValidarUnSoloIdParaDetallePorPersona(ContextoReporteIncentivosDto contexto)
+    {
+        var idsVendedores = ExtraerIdsVendedores(contexto);
+        var idsGerentes = ExtraerIdsGerentes(contexto);
+        var tieneUnVendedor = idsVendedores.Count == 1;
+        var tieneUnGerente = idsGerentes.Count == 1;
+        if (tieneUnVendedor && idsGerentes.Count == 0)
+            return;
+        if (tieneUnGerente && idsVendedores.Count == 0)
+            return;
+        throw new ValidacionDominioException(
+            "El incentivo DetalleIncentivosInternacionalPorPersona requiere exactamente un id de vendedor o un id de gerente en el contexto.");
+    }
+
     private static List<Guid> ExtraerIdsVendedores(ContextoReporteIncentivosDto contexto)
     {
         if (contexto.Vendedores == null || contexto.Vendedores.Count == 0)
@@ -314,12 +346,50 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
     }
 
     /// <summary>
-    /// Construye el diccionario Contexto para el orquestador (fechas, idCompania, idVendedores o idLugares).
+    /// Extrae los IDs de gerentes del contexto (campo Gerentes del request).
+    /// </summary>
+    private static List<Guid> ExtraerIdsGerentes(ContextoReporteIncentivosDto contexto)
+    {
+        if (contexto.Gerentes == null || contexto.Gerentes.Count == 0)
+            return new List<Guid>();
+        var resultado = new HashSet<Guid>();
+        foreach (var s in contexto.Gerentes.Where(x => !string.IsNullOrWhiteSpace(x)))
+        {
+            if (Guid.TryParse(s!.Trim(), out var guid) && guid != Guid.Empty)
+                resultado.Add(guid);
+        }
+        return resultado.ToList();
+    }
+
+    /// <summary>
+    /// Construye la lista gerentesVendedores para el contexto: un elemento por cada gerente con idGerente y lista de vendedores.
+    /// Cuando Gerentes no es null ni vacío, se incluye en el contexto enviado a todas las Functions.
+    /// Por ahora la lista de vendedores por gerente queda vacía; se completará con gRPC a usuarios (mismo lugar + COMISIONA) en una fase posterior.
+    /// </summary>
+    private static List<Dictionary<string, object>> ConstruirGerentesVendedores(ContextoReporteIncentivosDto contexto)
+    {
+        var idsGerentes = ExtraerIdsGerentes(contexto);
+        if (idsGerentes.Count == 0)
+            return new List<Dictionary<string, object>>();
+
+        return idsGerentes
+            .Select(idGerente => new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+            {
+                [ClaveIdGerente] = idGerente.ToString(),
+                [ClaveVendedores] = new List<string>()
+            })
+            .ToList();
+    }
+
+    /// <summary>
+    /// Construye el diccionario Contexto para el orquestador (fechas, idCompania, idVendedores, idLugares, idGerentes, gerentesVendedores).
     /// </summary>
     private static Dictionary<string, object?> ConstruirContextoParaOrquestador(
         ContextoReporteIncentivosDto contexto,
         List<Guid>? idVendedores,
-        List<string>? idLugares)
+        List<string>? idLugares,
+        List<Guid>? idsGerentes,
+        List<Dictionary<string, object>>? gerentesVendedores)
     {
         var dict = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
 
@@ -335,6 +405,15 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
 
         if (idLugares != null && idLugares.Count > 0)
             dict["idLugares"] = idLugares;
+
+        if (idsGerentes != null && idsGerentes.Count > 0)
+            dict[ClaveIdGerentes] = idsGerentes.Select(x => x.ToString()).ToList();
+
+        if (gerentesVendedores != null && gerentesVendedores.Count > 0)
+            dict[ClaveGerentesVendedores] = gerentesVendedores;
+
+        if (!string.IsNullOrWhiteSpace(contexto.CodigoPerfil))
+            dict["codigoPerfil"] = contexto.CodigoPerfil.Trim();
 
         if (contexto.Pagina.HasValue)
             dict["pagina"] = contexto.Pagina.Value;

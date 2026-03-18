@@ -43,6 +43,9 @@ public class VentasQueryPruebasUnitarias
             null,
             null,
             null,
+            null,
+            null,
+            null,
             CancellationToken.None);
 
         Assert.NotNull(resultado);
@@ -89,6 +92,9 @@ public class VentasQueryPruebasUnitarias
             null,
             null,
             parametros,
+            null,
+            null,
+            null,
             CancellationToken.None);
 
         mockUseCase.Verify(
@@ -126,6 +132,9 @@ public class VentasQueryPruebasUnitarias
             idVendedores,
             idLugares,
             null,
+            null,
+            null,
+            null,
             CancellationToken.None);
 
         mockUseCase.Verify(
@@ -159,6 +168,9 @@ public class VentasQueryPruebasUnitarias
             null,
             null,
             null,
+            null,
+            null,
+            null,
             CancellationToken.None);
 
         Assert.NotNull(resultado);
@@ -181,6 +193,9 @@ public class VentasQueryPruebasUnitarias
             Guid.NewGuid(),
             new DateTime(2025, 1, 1),
             new DateTime(2025, 12, 31),
+            null,
+            null,
+            null,
             null,
             null,
             null,

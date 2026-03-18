@@ -100,4 +100,78 @@ public class AffinityContratosPruebasUnitarias
         Assert.NotNull(respuesta.Data);
         Assert.Equal(42, respuesta.Data!.RequirementFlowEventId);
     }
+
+    [Fact]
+    public void ApiRespuestaAffinityDto_DeberiaInicializarPropiedades()
+    {
+        var respuesta = new ApiRespuestaAffinityDto<List<DependienteAffinityDto>>
+        {
+            Status = true,
+            Data = [],
+            Error = null,
+            Message = "OK"
+        };
+        Assert.True(respuesta.Status);
+        Assert.NotNull(respuesta.Data);
+        Assert.Empty(respuesta.Data);
+        Assert.Null(respuesta.Error);
+        Assert.Equal("OK", respuesta.Message);
+    }
+
+    [Fact]
+    public void ApiRespuestaAffinityPascalDto_DeberiaInicializarPropiedades()
+    {
+        var data = new PagosInstalmentosAffinityDto { Total = 100, TotalPaid = 50, TotalCreditNote = 0, Installments = [] };
+        var respuesta = new PagosInstalmentosAffinityRespuesta { Status = true, Data = data, Error = null, Message = null };
+        Assert.True(respuesta.Status);
+        Assert.NotNull(respuesta.Data);
+        Assert.Equal(100, respuesta.Data!.Total);
+        Assert.Equal(50, respuesta.Data.TotalPaid);
+    }
+
+    [Fact]
+    public void ApiRespuestaCustomerSupportDto_DeberiaInicializarPropiedades()
+    {
+        var respuesta = new CancelacionesCustomerSupportRespuesta
+        {
+            Status = true,
+            Data = [],
+            Error = null,
+            Message = "OK"
+        };
+        Assert.True(respuesta.Status);
+        Assert.NotNull(respuesta.Data);
+        Assert.Empty(respuesta.Data);
+    }
+
+    [Fact]
+    public void ApiRespuestaCustomerSupportConAtributosDto_DeberiaInicializarPropiedades()
+    {
+        var respuesta = new IncidentesCustomerSupportRespuesta
+        {
+            Status = true,
+            Data = [],
+            Error = null,
+            Message = null
+        };
+        Assert.True(respuesta.Status);
+        Assert.NotNull(respuesta.Data);
+    }
+
+    [Fact]
+    public void WelcomeCampaignCustomerSupportRespuesta_DeberiaInicializarRegistros()
+    {
+        var respuesta = new WelcomeCampaignCustomerSupportRespuesta
+        {
+            Status = true,
+            Data = [],
+            Registros = [new WelcomeCampaignCustomerSupportDto { Title = "Campaign", CompanyName = "Test", PlanName = "Plan", Operator = "Op", EntryDate = "2024-01-01", Observation = "" }],
+            Error = null,
+            Message = null
+        };
+        Assert.True(respuesta.Status);
+        Assert.NotNull(respuesta.Registros);
+        Assert.Single(respuesta.Registros);
+        Assert.Equal("Campaign", respuesta.Registros![0].Title);
+    }
 }

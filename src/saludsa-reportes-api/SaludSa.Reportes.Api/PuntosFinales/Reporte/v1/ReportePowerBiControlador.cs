@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Hosting;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -16,16 +18,24 @@ namespace Reportes.Api.PuntosFinales.Reporte.v1;
 [Produces("application/json", "text/html")]
 public class ReportePowerBiControlador : ControllerBase
 {
+    private const string MensajeErrorPowerBiGenerico =
+        "Error al generar el token de Power BI. Verifique que el Service Principal tenga acceso al workspace.";
+
     private readonly IObtenerEmbedTokenPowerBiCasoDeUso _casoDeUso;
     private readonly ILoggerPort _logger;
+    private readonly IWebHostEnvironment _entorno;
 
     /// <summary>
     /// Inicializa el controlador con el caso de uso de embed.
     /// </summary>
-    public ReportePowerBiControlador(IObtenerEmbedTokenPowerBiCasoDeUso casoDeUso, ILoggerPort logger)
+    public ReportePowerBiControlador(
+        IObtenerEmbedTokenPowerBiCasoDeUso casoDeUso,
+        ILoggerPort logger,
+        IWebHostEnvironment entorno)
     {
         _casoDeUso = casoDeUso ?? throw new ArgumentNullException(nameof(casoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _entorno = entorno ?? throw new ArgumentNullException(nameof(entorno));
     }
 
     /// <summary>
@@ -77,10 +87,11 @@ public class ReportePowerBiControlador : ControllerBase
         {
             _logger.Error("Error al generar el token de Power BI", ex,
                 new Dictionary<string, string> { { "ReporteKey", reporteKey } });
+            var mensaje = _entorno.IsDevelopment()
+                ? ex.Message
+                : MensajeErrorPowerBiGenerico;
             return StatusCode(StatusCodes.Status500InternalServerError,
-                RespuestaApi<PowerBiEmbedDto>.Error(500,
-                    "Error al generar el token de Power BI. Verifique que el Service Principal tenga acceso al workspace.",
-                    new List<string>()));
+                RespuestaApi<PowerBiEmbedDto>.Error(500, mensaje, new List<string>()));
         }
     }
 
@@ -128,5 +139,4 @@ public class ReportePowerBiControlador : ControllerBase
                 "Error al generar el token de Power BI. Verifique que el Service Principal tenga acceso al workspace.");
         }
     }
-
-    }
+}

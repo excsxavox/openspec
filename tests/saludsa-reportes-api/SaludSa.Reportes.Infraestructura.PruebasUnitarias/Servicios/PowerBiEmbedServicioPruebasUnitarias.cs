@@ -219,4 +219,28 @@ public class PowerBiEmbedServicioPruebasUnitarias
         Assert.False(ex is InvalidOperationException && ex.Message.Contains("Scope"),
             "No debe fallar por Scope vacío");
     }
+
+    /// <summary>
+    /// Solo el reporte solicitado debe tener nombre de secreto; adm vacío no bloquea grc (App Service parcial).
+    /// </summary>
+    [Fact]
+    public async Task ObtenerEmbedAsync_ConAdmVacio_GrcSigueResolviendoHastaPowerBiApi()
+    {
+        var reportes = new Dictionary<string, string>
+        {
+            ["adm_indicadores"] = "",
+            ["grc_indicadores"] = "PowerBi--Reporte--grc",
+            ["ven_indicadores"] = ""
+        };
+        var servicio = CrearServicio(opciones: CrearOpciones(reportes: reportes));
+
+        var exAdm = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            servicio.ObtenerEmbedAsync("adm_indicadores"));
+        Assert.Contains("adm_indicadores", exAdm.Message);
+
+        var exGrc = await Assert.ThrowsAnyAsync<Exception>(() =>
+            servicio.ObtenerEmbedAsync("grc_indicadores"));
+        Assert.False(exGrc is InvalidOperationException && exGrc.Message.Contains("adm_indicadores"));
+        Assert.False(exGrc is KeyNotFoundException);
+    }
 }
