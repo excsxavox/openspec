@@ -200,4 +200,67 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Null(resultado.Sucursal);
     }
+
+    /// <summary>
+    /// Verifica que cuando DESCRIPCION_JSON usa provincia/ciudad/agencia (estructura alternativa),
+    /// se mapeen correctamente a Region, Zona y Agencia.
+    /// </summary>
+    [Fact]
+    public void Mapear_DetalleDigitalizacionConProvinciaCiudadAgencia_DeberiaMapearZonificacionCorrectamente()
+    {
+        var origen = new DetalleDigitalizacion
+        {
+            NumeroCertificado = "CERT-PROV-CIUDAD",
+            DescripcionJson = "{\"provincia\":\"PICHINCHA\",\"ciudad\":\"QUITO\",\"agencia\":\"660 AG. JOYA DE LOS SACHAS\"}"
+        };
+
+        var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
+
+        Assert.NotNull(resultado);
+        Assert.Equal("PICHINCHA", resultado.Region);
+        Assert.Equal("QUITO", resultado.Zona);
+        Assert.Equal("660 AG. JOYA DE LOS SACHAS", resultado.Agencia);
+    }
+
+    /// <summary>
+    /// Verifica que cuando DESCRIPCION_JSON usa zona/sucursal (estructura alternativa),
+    /// se mapee correctamente a Zona.
+    /// </summary>
+    [Fact]
+    public void Mapear_DetalleDigitalizacionConZonaSucursal_DeberiaMapearZonaCorrectamente()
+    {
+        var origen = new DetalleDigitalizacion
+        {
+            NumeroCertificado = "CERT-ZONA-SUC",
+            DescripcionJson = "{\"region\":\"REGION 04\",\"sucursal\":\"SUCURSAL ORIENTE\",\"agencia\":\"216 AG. CENTRO\"}"
+        };
+
+        var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
+
+        Assert.NotNull(resultado);
+        Assert.Equal("REGION 04", resultado.Region);
+        Assert.Equal("SUCURSAL ORIENTE", resultado.Zona);
+        Assert.Equal("216 AG. CENTRO", resultado.Agencia);
+    }
+
+    /// <summary>
+    /// Verifica que cuando DESCRIPCION_JSON tiene claves que no corresponden a region/zona/agencia,
+    /// no se lance excepción y se retornen null para los campos no encontrados.
+    /// </summary>
+    [Fact]
+    public void Mapear_DetalleDigitalizacionConJsonEstructuraDistinta_DeberiaMapearSinExcepcion()
+    {
+        var origen = new DetalleDigitalizacion
+        {
+            NumeroCertificado = "CERT-ESTRUCTURA-DISTINTA",
+            DescripcionJson = "{\"campo1\":\"valor1\",\"campo2\":\"valor2\",\"otro\":\"dato\"}"
+        };
+
+        var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
+
+        Assert.NotNull(resultado);
+        Assert.Null(resultado.Region);
+        Assert.Null(resultado.Zona);
+        Assert.Null(resultado.Agencia);
+    }
 }

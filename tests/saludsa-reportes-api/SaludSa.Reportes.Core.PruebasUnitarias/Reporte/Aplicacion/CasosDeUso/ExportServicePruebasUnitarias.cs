@@ -439,6 +439,97 @@ public class ExportServicePruebasUnitarias
     }
 
     /// <summary>
+    /// Verifica que cuando seleccionadoTodos contiene "asesor", el filtro Vendedor muestre "Todos"
+    /// en lugar de listar los nombres de los vendedores.
+    /// </summary>
+    [Fact]
+    public async Task ExportAsync_ConSeleccionadoTodosAsesor_DeberiaPasarTodosEnFiltroVendedor()
+    {
+        IReadOnlyList<(string Etiqueta, string Valor)>? filtrosZonificacionRecibidos = null;
+        var mockProvider = new Mock<IReporteDataProvider<ReporteVentasExportarRequest, ReporteVentasItemDto>>();
+        mockProvider.Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteVentasExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ReporteVentasItemDto>());
+
+        var mockBuilder = new Mock<IReporteBuilder>();
+        mockBuilder.Setup(b => b.SetFiltrosProductosYZonificacion(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<IReadOnlyList<(string Etiqueta, string Valor)>?>()))
+            .Callback<string?, string?, string?, IReadOnlyList<(string Etiqueta, string Valor)>?>((_, _, _, fz) => filtrosZonificacionRecibidos = fz);
+        mockBuilder.Setup(b => b.Build()).Returns([1, 2, 3]);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(mockProvider.Object);
+        services.AddSingleton(Mock.Of<IObtenerDatosSponsorParaReporteServicio>());
+        services.AddSingleton(mockBuilder.Object);
+        services.AddSingleton(Mock.Of<IExportStrategy>());
+        services.AddSingleton(sp => new ExportStrategyFactory(sp));
+        var serviceProvider = services.BuildServiceProvider();
+
+        var mockConfiguration = new Mock<IConfiguration>();
+        var filtrosJson = """
+            {
+                "seleccionadoTodos": ["productos", "asesor"],
+                "vendedores": ["341", "478", "519", "244", "2217"],
+                "filtrosNombres": {
+                    "vendedores": "CYNTHIA LORENA MORILLO, ERVIN ALEXAN CARREÑO, KARINA VERONICA CALDERON"
+                },
+                "fechaHasta": "31/03/2023",
+                "fechaDesde": "01/03/2023"
+            }
+            """;
+        using var doc = JsonDocument.Parse(filtrosJson);
+        var request = new ExportarReporteRequest(ExportType.Excel, "REPORTE DE VENTAS", "test.xlsx", doc.RootElement.Clone());
+
+        var servicio = new ExportService(serviceProvider, mockConfiguration.Object, null);
+        await servicio.ExportAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(TipoReporte.Ventas, request);
+
+        Assert.NotNull(filtrosZonificacionRecibidos);
+        var vendedorFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Vendedor", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Todos", vendedorFiltro.Valor);
+    }
+
+    /// <summary>
+    /// Verifica que cuando seleccionadoTodos contiene "vendedores", el filtro Vendedor muestre "Todos".
+    /// </summary>
+    [Fact]
+    public async Task ExportAsync_ConSeleccionadoTodosVendedores_DeberiaPasarTodosEnFiltroVendedor()
+    {
+        IReadOnlyList<(string Etiqueta, string Valor)>? filtrosZonificacionRecibidos = null;
+        var mockProvider = new Mock<IReporteDataProvider<ReporteVentasExportarRequest, ReporteVentasItemDto>>();
+        mockProvider.Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteVentasExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ReporteVentasItemDto>());
+
+        var mockBuilder = new Mock<IReporteBuilder>();
+        mockBuilder.Setup(b => b.SetFiltrosProductosYZonificacion(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<IReadOnlyList<(string Etiqueta, string Valor)>?>()))
+            .Callback<string?, string?, string?, IReadOnlyList<(string Etiqueta, string Valor)>?>((_, _, _, fz) => filtrosZonificacionRecibidos = fz);
+        mockBuilder.Setup(b => b.Build()).Returns([1, 2, 3]);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(mockProvider.Object);
+        services.AddSingleton(Mock.Of<IObtenerDatosSponsorParaReporteServicio>());
+        services.AddSingleton(mockBuilder.Object);
+        services.AddSingleton(Mock.Of<IExportStrategy>());
+        services.AddSingleton(sp => new ExportStrategyFactory(sp));
+        var serviceProvider = services.BuildServiceProvider();
+
+        var mockConfiguration = new Mock<IConfiguration>();
+        var filtrosJson = """
+            {
+                "seleccionadoTodos": ["vendedores"],
+                "vendedores": ["341", "478"],
+                "fechaHasta": "31/03/2023"
+            }
+            """;
+        using var doc = JsonDocument.Parse(filtrosJson);
+        var request = new ExportarReporteRequest(ExportType.Excel, "REPORTE DE VENTAS", "test.xlsx", doc.RootElement.Clone());
+
+        var servicio = new ExportService(serviceProvider, mockConfiguration.Object, null);
+        await servicio.ExportAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(TipoReporte.Ventas, request);
+
+        Assert.NotNull(filtrosZonificacionRecibidos);
+        var vendedorFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Vendedor", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Todos", vendedorFiltro.Valor);
+    }
+
+    /// <summary>
     /// Verifica que cuando seleccionadoTodos contiene "zona", el filtro de zonificación muestre "Todos".
     /// </summary>
     [Fact]
