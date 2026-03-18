@@ -901,19 +901,11 @@ public class CrearVentaConClienteCasoDeUso
                 clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion);
         }
 
-        var idGrupo = request.Venta.IdGrupoProducto;
-        var esGrupoNomina = idGrupo == IdGrupoProductoConstantes.IdGrupoProductoNomina;
-        Console.WriteLine($"[ventas-con-cliente] Venta desde front: IdGrupoProducto={idGrupo} | IdProducto={request.Venta.IdProducto} | IdPlan={request.Venta.IdPlan} | EsGrupoNomina={esGrupoNomina}");
-        Console.Out.Flush();
-
         // Validaciones de venta eliminadas - no se requieren validaciones para crear la venta
         var ventaRequest = CrearVentaRequestConIds(
             request.Venta, clientesInfo.Contratante, clientesInfo.Titular, 
             clientesInfo.Facturacion, clientesInfo.IdIntervinienteEmpresa, idCompania);
 
-        Console.WriteLine($"[ventas-con-cliente] Venta a guardar: IdGrupoProducto={ventaRequest.IdGrupoProducto} | IdProducto={ventaRequest.IdProducto} | IdPlan={ventaRequest.IdPlan} | EsGrupoNomina={ventaRequest.IdGrupoProducto == IdGrupoProductoConstantes.IdGrupoProductoNomina}");
-        Console.Out.Flush();
-        
         // Si viene Contratante, usar su ClienteInfo para crear la venta
         // Si viene Empresa, usar null (no hay cliente contratante)
         var contratanteParaVenta = clientesInfo.Contratante;
