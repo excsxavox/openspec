@@ -560,30 +560,10 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             var p = root.TryGetProperty("payload", out var payload) && payload.ValueKind == JsonValueKind.Object
                 ? payload
                 : root;
-            var tieneTarjeta = p.TryGetProperty("NumeroTarjeta", out var nt)
-                && nt.ValueKind == JsonValueKind.String
-                && !string.IsNullOrWhiteSpace(nt.GetString());
-            var tieneCuenta = p.TryGetProperty("NumeroCuenta", out var nc)
-                && nc.ValueKind == JsonValueKind.String
-                && !string.IsNullOrWhiteSpace(nc.GetString());
-            if (tieneTarjeta && !tieneCuenta)
+            var idDesdeJson = ResolverIdTipoPagoDesdePayloadJson(p);
+            if (idDesdeJson.HasValue)
             {
-                return 1;
-            }
-
-            if (tieneCuenta && !tieneTarjeta)
-            {
-                return 2;
-            }
-
-            if (tieneTarjeta)
-            {
-                return 1;
-            }
-
-            if (tieneCuenta)
-            {
-                return 2;
+                return idDesdeJson.Value;
             }
         }
         catch (JsonException)
@@ -591,7 +571,44 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             // Se usa catálogo o id leído
         }
 
-        var cat = metodo.IdCatTipoMetodoPago ?? string.Empty;
+        return ResolverIdTipoPagoDesdeCatalogoMetodo(metodo.IdCatTipoMetodoPago, idTipoPagoLeido);
+    }
+
+    /// <summary>
+    /// Resuelve 1 (tarjeta) o 2 (cuenta) desde el JSON del método de pago; null si no hay señal clara.
+    /// </summary>
+    private static long? ResolverIdTipoPagoDesdePayloadJson(JsonElement p)
+    {
+        var tieneTarjeta = p.TryGetProperty("NumeroTarjeta", out var nt)
+            && nt.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(nt.GetString());
+        var tieneCuenta = p.TryGetProperty("NumeroCuenta", out var nc)
+            && nc.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(nc.GetString());
+        if (tieneTarjeta && !tieneCuenta)
+        {
+            return 1;
+        }
+
+        if (tieneCuenta && !tieneTarjeta)
+        {
+            return 2;
+        }
+
+        if (tieneTarjeta)
+        {
+            return 1;
+        }
+
+        return tieneCuenta ? 2 : null;
+    }
+
+    /// <summary>
+    /// Resuelve el id de tipo de pago efectivo usando el código de catálogo del método.
+    /// </summary>
+    private static long ResolverIdTipoPagoDesdeCatalogoMetodo(string? idCatTipoMetodoPago, long idTipoPagoLeido)
+    {
+        var cat = idCatTipoMetodoPago ?? string.Empty;
         if (cat.Contains("TARJETA", StringComparison.OrdinalIgnoreCase))
         {
             return 1;
@@ -624,40 +641,62 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
 
         if (idTipoEfectivo == 1)
         {
-            var t = !string.IsNullOrWhiteSpace(tipoDesdeServicio)
-                ? tipoDesdeServicio
-                : tipoCuentaNombreBancoJson;
-            return string.IsNullOrWhiteSpace(t) ? string.Empty : t.Trim();
+            return NormalizarTextoTipoPagoTarjetaFicha(tipoDesdeServicio, tipoCuentaNombreBancoJson);
         }
 
         if (idTipoEfectivo == 2)
         {
-            var raw = !string.IsNullOrWhiteSpace(tipoCuentaNombreBancoJson)
-                ? tipoCuentaNombreBancoJson
-                : tipoDesdeServicio;
-            if (string.IsNullOrWhiteSpace(raw))
-            {
-                return string.Empty;
-            }
-
-            var valor = raw.Trim();
-            if (long.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
-            {
-                var desc = await _obtencionMetodosPagoServicio
-                    .ResolverDescripcionTipoCuentaAsync(valor, cancellationToken)
-                    .ConfigureAwait(false);
-                if (string.IsNullOrWhiteSpace(desc) || string.Equals(desc.Trim(), valor, StringComparison.Ordinal))
-                {
-                    return string.Empty;
-                }
-
-                return desc;
-            }
-
-            return valor;
+            return await ResolverTextoTipoPagoCuentaParaFichaAsync(
+                tipoCuentaNombreBancoJson,
+                tipoDesdeServicio,
+                cancellationToken).ConfigureAwait(false);
         }
 
         return string.Empty;
+    }
+
+    /// <summary>
+    /// Texto de tipo para tarjeta en ficha: prioriza servicio y cae al JSON.
+    /// </summary>
+    private static string NormalizarTextoTipoPagoTarjetaFicha(string? tipoDesdeServicio, string? tipoCuentaNombreBancoJson)
+    {
+        var t = !string.IsNullOrWhiteSpace(tipoDesdeServicio)
+            ? tipoDesdeServicio
+            : tipoCuentaNombreBancoJson;
+        return string.IsNullOrWhiteSpace(t) ? string.Empty : t.Trim();
+    }
+
+    /// <summary>
+    /// Texto de tipo para cuenta/transferencia: resuelve descripción por id o devuelve el literal.
+    /// </summary>
+    private async Task<string> ResolverTextoTipoPagoCuentaParaFichaAsync(
+        string? tipoCuentaNombreBancoJson,
+        string? tipoDesdeServicio,
+        CancellationToken cancellationToken)
+    {
+        var raw = !string.IsNullOrWhiteSpace(tipoCuentaNombreBancoJson)
+            ? tipoCuentaNombreBancoJson
+            : tipoDesdeServicio;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return string.Empty;
+        }
+
+        var valor = raw.Trim();
+        if (!long.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+        {
+            return valor;
+        }
+
+        var desc = await _obtencionMetodosPagoServicio
+            .ResolverDescripcionTipoCuentaAsync(valor, cancellationToken)
+            .ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(desc) || string.Equals(desc.Trim(), valor, StringComparison.Ordinal))
+        {
+            return string.Empty;
+        }
+
+        return desc;
     }
 
     /// <summary>

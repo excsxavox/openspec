@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 
 namespace SaludSa.ConexionExterna.Core.PruebasUnitarias.Aplicacion.Contratos;
@@ -173,5 +174,16 @@ public class AffinityContratosPruebasUnitarias
         Assert.NotNull(respuesta.Registros);
         Assert.Single(respuesta.Registros);
         Assert.Equal("Campaign", respuesta.Registros![0].Title);
+    }
+
+    [Fact]
+    public void PagosInstalmentosAffinityDto_DeserializaTotalSinJsonPropertyName()
+    {
+        var json = """{"Total":99.5,"Total_paid":10,"total_credit_note":1,"Installments":[]}""";
+        var d = JsonSerializer.Deserialize<PagosInstalmentosAffinityDto>(json);
+        Assert.NotNull(d);
+        Assert.Equal(99.5m, d.Total);
+        Assert.Equal(10m, d.TotalPaid);
+        Assert.Empty(d.Installments);
     }
 }
