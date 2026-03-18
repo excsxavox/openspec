@@ -10,7 +10,7 @@ public record DetalleVentaFichaClienteResponse
     public InformacionProductoDto? Producto { get; init; }
 
     /// <summary>Información del contratante (identificación, nombres, dirección, cuenta, banco, tipo cuenta).</summary>
-    public InformacionContratanteDto? Contratante { get; init; }
+    public IInformacionContratanteDto? Contratante { get; init; }
 
     /// <summary>Datos de facturación (identificación, teléfono, nombres, email, dirección).</summary>
     public DatosFacturacionDto? Facturacion { get; init; }

@@ -83,7 +83,6 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
         var dias = (int)(fechaSalidaEfectiva.Date - fechaEntradaEfectiva.Date).TotalDays + 1;
         dest.DiasEnSucursal = (dias < 0) ? "0" : dias.ToString();
 
-        var etiquetaSalida = esActualidad ? "ACTUALIDAD" : src.FechaSalida!.Value.ToString("dd/MM/yyyy");
-        dest.FechasEnSucursal = $"Del: {fechaEntradaEfectiva:dd/MM/yyyy} al: {etiquetaSalida}";
+        dest.FechasEnSucursal = $"Del: {fechaEntradaEfectiva:dd/MM/yyyy} al: {fechaSalidaEfectiva:dd/MM/yyyy}";
     }
 }

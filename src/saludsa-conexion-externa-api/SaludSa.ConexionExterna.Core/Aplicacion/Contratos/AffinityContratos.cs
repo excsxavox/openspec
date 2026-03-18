@@ -64,33 +64,33 @@ public record DependienteAffinityDto
 }
 
 /// <summary>
-/// DTO que representa la respuesta completa de la API de dependientes de Affinity ({ "status", "data", "error", "message" }).
+/// Respuesta genérica de API Affinity con propiedades en snake_case (status, data, error, message).
 /// </summary>
-public record DependientesAffinityRespuesta
+/// <typeparam name="T">Tipo de los datos devueltos en Data.</typeparam>
+public record ApiRespuestaAffinityDto<T>
 {
-    /// <summary>
-    /// Indica si la operación fue exitosa
-    /// </summary>
+    /// <summary>Indica si la operación fue exitosa.</summary>
     [JsonPropertyName("status")]
     public bool Status { get; init; }
 
-    /// <summary>
-    /// Lista de dependientes
-    /// </summary>
+    /// <summary>Datos de la respuesta.</summary>
     [JsonPropertyName("data")]
-    public List<DependienteAffinityDto>? Data { get; init; }
+    public T? Data { get; init; }
 
-    /// <summary>
-    /// Información de error si existe
-    /// </summary>
+    /// <summary>Información de error si existe.</summary>
     [JsonPropertyName("error")]
     public ErrorInfoDto? Error { get; init; }
 
-    /// <summary>
-    /// Mensaje de la respuesta
-    /// </summary>
+    /// <summary>Mensaje de la respuesta.</summary>
     [JsonPropertyName("message")]
     public string? Message { get; init; }
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de dependientes de Affinity ({ "status", "data", "error", "message" }).
+/// </summary>
+public record DependientesAffinityRespuesta : ApiRespuestaAffinityDto<List<DependienteAffinityDto>>
+{
 }
 
 /// <summary>
@@ -178,29 +178,29 @@ public record PagosInstalmentosAffinityDto
 }
 
 /// <summary>
-/// DTO que representa la respuesta completa de la API de pagos e instalmentos de Affinity
+/// Respuesta genérica de API Affinity en PascalCase (Status, Data, Error, Message).
 /// </summary>
-public record PagosInstalmentosAffinityRespuesta
+/// <typeparam name="T">Tipo de los datos devueltos en Data.</typeparam>
+public record ApiRespuestaAffinityPascalDto<T>
 {
-    /// <summary>
-    /// Indica si la operación fue exitosa
-    /// </summary>
+    /// <summary>Indica si la operación fue exitosa.</summary>
     public bool Status { get; init; }
 
-    /// <summary>
-    /// Datos de pagos e instalmentos
-    /// </summary>
-    public PagosInstalmentosAffinityDto? Data { get; init; }
+    /// <summary>Datos de la respuesta.</summary>
+    public T? Data { get; init; }
 
-    /// <summary>
-    /// Información de error si existe
-    /// </summary>
+    /// <summary>Información de error si existe.</summary>
     public ErrorInfoDto? Error { get; init; }
 
-    /// <summary>
-    /// Mensaje de la respuesta
-    /// </summary>
+    /// <summary>Mensaje de la respuesta.</summary>
     public string? Message { get; init; }
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de pagos e instalmentos de Affinity
+/// </summary>
+public record PagosInstalmentosAffinityRespuesta : ApiRespuestaAffinityPascalDto<PagosInstalmentosAffinityDto>
+{
 }
 
 /// <summary>
@@ -377,31 +377,8 @@ public record ProductoRequerimientoItemDto
 /// <summary>
 /// DTO que representa la respuesta completa de la API de productos de requerimiento de Affinity
 /// </summary>
-public record ProductosRequerimientoAffinityRespuesta
+public record ProductosRequerimientoAffinityRespuesta : ApiRespuestaAffinityDto<List<ProductoRequerimientoAffinityDto>>
 {
-    /// <summary>
-    /// Indica si la operación fue exitosa
-    /// </summary>
-    [JsonPropertyName("status")]
-    public bool Status { get; init; }
-
-    /// <summary>
-    /// Lista de productos de requerimiento
-    /// </summary>
-    [JsonPropertyName("data")]
-    public List<ProductoRequerimientoAffinityDto>? Data { get; init; }
-
-    /// <summary>
-    /// Información de error si existe
-    /// </summary>
-    [JsonPropertyName("error")]
-    public ErrorInfoDto? Error { get; init; }
-
-    /// <summary>
-    /// Mensaje de la respuesta
-    /// </summary>
-    [JsonPropertyName("message")]
-    public string? Message { get; init; }
 }
 
 /// <summary>
@@ -485,27 +462,8 @@ public record GenerarRequerimientoAffinityDto
 /// <summary>
 /// DTO que representa la respuesta completa de la API de generación de requerimiento de Affinity
 /// </summary>
-public record GenerarRequerimientoAffinityRespuesta
+public record GenerarRequerimientoAffinityRespuesta : ApiRespuestaAffinityPascalDto<GenerarRequerimientoAffinityDto>
 {
-    /// <summary>
-    /// Indica si la operación fue exitosa
-    /// </summary>
-    public bool Status { get; init; }
-
-    /// <summary>
-    /// Datos del requerimiento generado
-    /// </summary>
-    public GenerarRequerimientoAffinityDto? Data { get; init; }
-
-    /// <summary>
-    /// Información de error si existe
-    /// </summary>
-    public ErrorInfoDto? Error { get; init; }
-
-    /// <summary>
-    /// Mensaje de la respuesta
-    /// </summary>
-    public string? Message { get; init; }
 }
 
 /// <summary>
@@ -576,29 +534,50 @@ public record CancelacionCustomerSupportDto
 }
 
 /// <summary>
-/// DTO que representa la respuesta completa de la API de cancelaciones de CustomerSupport
+/// Respuesta genérica de API CustomerSupport (Status, Data, Error, Message).
 /// </summary>
-public record CancelacionesCustomerSupportRespuesta
+/// <typeparam name="T">Tipo de los datos devueltos en Data.</typeparam>
+public record ApiRespuestaCustomerSupportDto<T>
 {
-    /// <summary>
-    /// Indica si la operación fue exitosa
-    /// </summary>
+    /// <summary>Indica si la operación fue exitosa.</summary>
     public bool Status { get; init; }
 
-    /// <summary>
-    /// Lista de cancelaciones
-    /// </summary>
-    public List<CancelacionCustomerSupportDto>? Data { get; init; }
+    /// <summary>Datos de la respuesta.</summary>
+    public T? Data { get; init; }
 
-    /// <summary>
-    /// Información de error si existe
-    /// </summary>
+    /// <summary>Información de error si existe.</summary>
     public ErrorCustomerSupportDto? Error { get; init; }
 
-    /// <summary>
-    /// Mensaje de la respuesta
-    /// </summary>
+    /// <summary>Mensaje de la respuesta.</summary>
     public string? Message { get; init; }
+}
+
+/// <summary>
+/// Respuesta genérica de API CustomerSupport con status/data en snake_case.
+/// </summary>
+/// <typeparam name="T">Tipo de los datos devueltos en Data.</typeparam>
+public record ApiRespuestaCustomerSupportConAtributosDto<T>
+{
+    /// <summary>Indica si la operación fue exitosa.</summary>
+    [JsonPropertyName("status")]
+    public bool Status { get; init; }
+
+    /// <summary>Datos de la respuesta.</summary>
+    [JsonPropertyName("data")]
+    public T? Data { get; init; }
+
+    /// <summary>Información de error si existe.</summary>
+    public ErrorCustomerSupportDto? Error { get; init; }
+
+    /// <summary>Mensaje de la respuesta.</summary>
+    public string? Message { get; init; }
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de cancelaciones de CustomerSupport
+/// </summary>
+public record CancelacionesCustomerSupportRespuesta : ApiRespuestaCustomerSupportDto<List<CancelacionCustomerSupportDto>>
+{
 }
 
 /// <summary>
@@ -629,12 +608,38 @@ public record ErrorCustomerSupportDto
 
 #endregion
 
+#region CustomerSupport - Base compartido (company/plan)
+
+/// <summary>
+/// Bloque común de compañía y plan para DTOs de CustomerSupport (API devuelve company_id, company_name, plan_id, plan_name como double/string).
+/// </summary>
+public record CompanyPlanCustomerSupportDto
+{
+    /// <summary>ID de la compañía (API puede devolver 8 o 8.0).</summary>
+    [JsonPropertyName("company_id")]
+    public double CompanyId { get; init; }
+
+    /// <summary>Nombre de la compañía.</summary>
+    [JsonPropertyName("company_name")]
+    public string CompanyName { get; init; } = string.Empty;
+
+    /// <summary>ID del plan (API puede devolver 1 o 1.0).</summary>
+    [JsonPropertyName("plan_id")]
+    public double PlanId { get; init; }
+
+    /// <summary>Nombre del plan.</summary>
+    [JsonPropertyName("plan_name")]
+    public string PlanName { get; init; } = string.Empty;
+}
+
+#endregion
+
 #region CustomerSupport - Incidentes
 
 /// <summary>
 /// DTO que representa un incidente obtenido de CustomerSupport API (endpoint /api/CustomerSupport/incident)
 /// </summary>
-public record IncidenteCustomerSupportDto
+public record IncidenteCustomerSupportDto : CompanyPlanCustomerSupportDto
 {
     /// <summary>
     /// Título del incidente (la API devuelve "titule" en el JSON)
@@ -667,30 +672,6 @@ public record IncidenteCustomerSupportDto
     public double IncidentNumber { get; init; }
 
     /// <summary>
-    /// ID de la compañía (API puede devolver 8 o 8.0)
-    /// </summary>
-    [JsonPropertyName("company_id")]
-    public double CompanyId { get; init; }
-
-    /// <summary>
-    /// Nombre de la compañía
-    /// </summary>
-    [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan (API puede devolver 1 o 1.0)
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public double PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
-
-    /// <summary>
     /// Observación del incidente
     /// </summary>
     [JsonPropertyName("observation")]
@@ -712,29 +693,8 @@ public record IncidenteCustomerSupportDto
 /// <summary>
 /// DTO que representa la respuesta completa de la API de incidentes de CustomerSupport (endpoint devuelve "status" y "data")
 /// </summary>
-public record IncidentesCustomerSupportRespuesta
+public record IncidentesCustomerSupportRespuesta : ApiRespuestaCustomerSupportConAtributosDto<List<IncidenteCustomerSupportDto>>
 {
-    /// <summary>
-    /// Indica si la operación fue exitosa (API devuelve "status")
-    /// </summary>
-    [JsonPropertyName("status")]
-    public bool Status { get; init; }
-
-    /// <summary>
-    /// Lista de incidentes (API devuelve "data")
-    /// </summary>
-    [JsonPropertyName("data")]
-    public List<IncidenteCustomerSupportDto>? Data { get; init; }
-
-    /// <summary>
-    /// Información de error si existe
-    /// </summary>
-    public ErrorCustomerSupportDto? Error { get; init; }
-
-    /// <summary>
-    /// Mensaje de la respuesta
-    /// </summary>
-    public string? Message { get; init; }
 }
 
 #endregion
@@ -744,37 +704,13 @@ public record IncidentesCustomerSupportRespuesta
 /// <summary>
 /// DTO que representa un registro de control de calidad de CustomerSupport API (endpoint /api/CustomerSupport/qualityControl)
 /// </summary>
-public record ControlCalidadCustomerSupportDto
+public record ControlCalidadCustomerSupportDto : CompanyPlanCustomerSupportDto
 {
     /// <summary>
     /// Título (la API devuelve "titule" en el JSON)
     /// </summary>
     [JsonPropertyName("titule")]
     public string Title { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID de la compañía (API puede devolver 8.0 como float)
-    /// </summary>
-    [JsonPropertyName("company_id")]
-    public double CompanyId { get; init; }
-
-    /// <summary>
-    /// Nombre de la compañía
-    /// </summary>
-    [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan (API puede devolver 1.0 como float)
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public double PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
 
     /// <summary>
     /// Operador
@@ -846,32 +782,8 @@ public record ControlCalidadHandlingDto
 /// <summary>
 /// DTO de detalle dentro de control de calidad
 /// </summary>
-public record ControlCalidadDetailDto
+public record ControlCalidadDetailDto : CompanyPlanCustomerSupportDto
 {
-    /// <summary>
-    /// ID de la compañía (API puede devolver como float)
-    /// </summary>
-    [JsonPropertyName("company_id")]
-    public double CompanyId { get; init; }
-
-    /// <summary>
-    /// Nombre de la compañía
-    /// </summary>
-    [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan (API puede devolver como float)
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public double PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
-
     /// <summary>
     /// Fecha de cita (formato ISO 8601)
     /// </summary>
@@ -930,37 +842,13 @@ public record ControlCalidadDetailDto
 /// <summary>
 /// DTO de encuesta dentro de control de calidad
 /// </summary>
-public record ControlCalidadSurveyDto
+public record ControlCalidadSurveyDto : CompanyPlanCustomerSupportDto
 {
     /// <summary>
     /// Título (la API devuelve "titule" en el JSON)
     /// </summary>
     [JsonPropertyName("titule")]
     public string Title { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID de la compañía (API puede devolver como float)
-    /// </summary>
-    [JsonPropertyName("company_id")]
-    public double CompanyId { get; init; }
-
-    /// <summary>
-    /// Nombre de la compañía
-    /// </summary>
-    [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan (API puede devolver como float)
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public double PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
 
     /// <summary>
     /// Identificación
@@ -1015,29 +903,8 @@ public record ControlCalidadQuestionDto
 /// DTO que representa la respuesta completa de la API de control de calidad de CustomerSupport
 /// (endpoint devuelve "status" y "data" en minúsculas)
 /// </summary>
-public record ControlCalidadCustomerSupportRespuesta
+public record ControlCalidadCustomerSupportRespuesta : ApiRespuestaCustomerSupportConAtributosDto<List<ControlCalidadCustomerSupportDto>>
 {
-    /// <summary>
-    /// Indica si la operación fue exitosa (API devuelve "status")
-    /// </summary>
-    [JsonPropertyName("status")]
-    public bool Status { get; init; }
-
-    /// <summary>
-    /// Lista de registros de control de calidad (API devuelve "data")
-    /// </summary>
-    [JsonPropertyName("data")]
-    public List<ControlCalidadCustomerSupportDto>? Data { get; init; }
-
-    /// <summary>
-    /// Información de error si existe
-    /// </summary>
-    public ErrorCustomerSupportDto? Error { get; init; }
-
-    /// <summary>
-    /// Mensaje de la respuesta
-    /// </summary>
-    public string? Message { get; init; }
 }
 
 #endregion
@@ -1155,27 +1022,8 @@ public record CitaCustomerSupportDto
 /// <summary>
 /// DTO que representa la respuesta completa de la API de citas de CustomerSupport
 /// </summary>
-public record CitasCustomerSupportRespuesta
+public record CitasCustomerSupportRespuesta : ApiRespuestaCustomerSupportDto<List<CitaCustomerSupportDto>>
 {
-    /// <summary>
-    /// Indica si la operación fue exitosa
-    /// </summary>
-    public bool Status { get; init; }
-
-    /// <summary>
-    /// Lista de citas
-    /// </summary>
-    public List<CitaCustomerSupportDto>? Data { get; init; }
-
-    /// <summary>
-    /// Información de error si existe
-    /// </summary>
-    public ErrorCustomerSupportDto? Error { get; init; }
-
-    /// <summary>
-    /// Mensaje de la respuesta
-    /// </summary>
-    public string? Message { get; init; }
 }
 
 #endregion
@@ -1240,29 +1088,8 @@ public record CustomerServiceCustomerSupportDto
 /// <summary>
 /// DTO que representa la respuesta completa de la API de atención al cliente (customerService) de CustomerSupport (endpoint devuelve "status" y "data")
 /// </summary>
-public record CustomerServiceCustomerSupportRespuesta
+public record CustomerServiceCustomerSupportRespuesta : ApiRespuestaCustomerSupportConAtributosDto<List<CustomerServiceCustomerSupportDto>>
 {
-    /// <summary>
-    /// Indica si la operación fue exitosa (API devuelve "status")
-    /// </summary>
-    [JsonPropertyName("status")]
-    public bool Status { get; init; }
-
-    /// <summary>
-    /// Lista de gestiones de atención al cliente (API devuelve "data")
-    /// </summary>
-    [JsonPropertyName("data")]
-    public List<CustomerServiceCustomerSupportDto>? Data { get; init; }
-
-    /// <summary>
-    /// Información de error si existe
-    /// </summary>
-    public ErrorCustomerSupportDto? Error { get; init; }
-
-    /// <summary>
-    /// Mensaje de la respuesta
-    /// </summary>
-    public string? Message { get; init; }
 }
 
 #endregion
@@ -1270,9 +1097,69 @@ public record CustomerServiceCustomerSupportRespuesta
 #region CustomerSupport - Campaña de bienvenida (welcomeCampaign)
 
 /// <summary>
+/// DTO de pregunta/respuesta dentro de la encuesta de campaña de bienvenida (welcomeCampaign)
+/// </summary>
+public record WelcomeCampaignSurveyQuestionDto
+{
+    /// <summary>
+    /// Texto de la pregunta
+    /// </summary>
+    [JsonPropertyName("question")]
+    public string Question { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Texto de la respuesta
+    /// </summary>
+    [JsonPropertyName("answer")]
+    public string Answer { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO de ítem de encuesta dentro de una gestión de campaña de bienvenida (survey[] en welcomeCampaign)
+/// </summary>
+public record WelcomeCampaignSurveyItemDto : CompanyPlanCustomerSupportDto
+{
+    /// <summary>
+    /// Título (la API devuelve "titule")
+    /// </summary>
+    [JsonPropertyName("titule")]
+    public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Identificación del cliente
+    /// </summary>
+    [JsonPropertyName("identification")]
+    public string Identification { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Nombre completo
+    /// </summary>
+    [JsonPropertyName("full_name")]
+    public string FullName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Teléfono
+    /// </summary>
+    [JsonPropertyName("phone")]
+    public string Phone { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de la encuesta (formato ISO 8601)
+    /// </summary>
+    [JsonPropertyName("survey_date")]
+    public string SurveyDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Preguntas y respuestas de la encuesta
+    /// </summary>
+    [JsonPropertyName("questions")]
+    public List<WelcomeCampaignSurveyQuestionDto> Questions { get; init; } = new();
+}
+
+/// <summary>
 /// DTO que representa una gestión de campaña de bienvenida de CustomerSupport API (endpoint /api/CustomerSupport/welcomeCampaign)
 /// </summary>
-public record WelcomeCampaignCustomerSupportDto
+public record WelcomeCampaignCustomerSupportDto : CompanyPlanCustomerSupportDto
 {
     /// <summary>
     /// Título de la gestión (la API externa devuelve "titule" en el JSON)
@@ -1281,46 +1168,10 @@ public record WelcomeCampaignCustomerSupportDto
     public string Title { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID de la compañía (API puede devolver 8 o 8.0)
+    /// Estado de la campaña (ej. GESTIONADO)
     /// </summary>
-    [JsonPropertyName("company_id")]
-    public double CompanyId { get; init; }
-
-    /// <summary>
-    /// Nombre de la compañía
-    /// </summary>
-    [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan (API puede devolver 1 o 1.0)
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public double PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Fecha de la gestión (formato ISO 8601)
-    /// </summary>
-    [JsonPropertyName("entry_date")]
-    public string EntryDate { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Observación
-    /// </summary>
-    [JsonPropertyName("observation")]
-    public string Observation { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Operador
-    /// </summary>
-    [JsonPropertyName("operator")]
-    public string Operator { get; init; } = string.Empty;
+    [JsonPropertyName("campaign_status")]
+    public string? CampaignStatus { get; init; }
 
     /// <summary>
     /// Tipo de gestión (ej. CALL CENTER, Correo electrónico)
@@ -1329,44 +1180,53 @@ public record WelcomeCampaignCustomerSupportDto
     public string? Type { get; init; }
 
     /// <summary>
+    /// Operador
+    /// </summary>
+    [JsonPropertyName("operator")]
+    public string Operator { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de la gestión (formato ISO 8601)
+    /// </summary>
+    [JsonPropertyName("entry_date")]
+    public string EntryDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Teléfono asociado a la gestión
+    /// </summary>
+    [JsonPropertyName("phone")]
+    public string? Phone { get; init; }
+
+    /// <summary>
     /// Correo electrónico asociado a la gestión (puede ser null)
     /// </summary>
     [JsonPropertyName("email")]
     public string? Email { get; init; }
+
+    /// <summary>
+    /// Observación
+    /// </summary>
+    [JsonPropertyName("observation")]
+    public string Observation { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Lista de ítems de encuesta (preguntas y respuestas de la campaña de bienvenida)
+    /// </summary>
+    [JsonPropertyName("survey")]
+    public List<WelcomeCampaignSurveyItemDto> Survey { get; init; } = new();
 }
 
 /// <summary>
-/// DTO que representa la respuesta completa de la API de campaña de bienvenida (welcomeCampaign) de CustomerSupport (endpoint devuelve "status" y "data")
+/// DTO que representa la respuesta completa de la API de campaña de bienvenida (welcomeCampaign) de CustomerSupport (endpoint devuelve "status" y "data").
+/// Incluye propiedad Registros por si la API devuelve "registros" en lugar de "data".
 /// </summary>
-public record WelcomeCampaignCustomerSupportRespuesta
+public record WelcomeCampaignCustomerSupportRespuesta : ApiRespuestaCustomerSupportConAtributosDto<List<WelcomeCampaignCustomerSupportDto>>
 {
-    /// <summary>
-    /// Indica si la operación fue exitosa (API devuelve "status")
-    /// </summary>
-    [JsonPropertyName("status")]
-    public bool Status { get; init; }
-
-    /// <summary>
-    /// Lista de gestiones de campaña de bienvenida (API devuelve "data")
-    /// </summary>
-    [JsonPropertyName("data")]
-    public List<WelcomeCampaignCustomerSupportDto>? Data { get; init; }
-
     /// <summary>
     /// Lista de gestiones (alternativa: API puede devolver "registros" en lugar de "data")
     /// </summary>
     [JsonPropertyName("registros")]
     public List<WelcomeCampaignCustomerSupportDto>? Registros { get; init; }
-
-    /// <summary>
-    /// Información de error si existe
-    /// </summary>
-    public ErrorCustomerSupportDto? Error { get; init; }
-
-    /// <summary>
-    /// Mensaje de la respuesta
-    /// </summary>
-    public string? Message { get; init; }
 }
 
 #endregion

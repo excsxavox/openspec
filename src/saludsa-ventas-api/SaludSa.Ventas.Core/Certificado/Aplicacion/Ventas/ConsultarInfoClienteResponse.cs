@@ -14,10 +14,10 @@ public record ConsultarInfoClienteResponse
     public InformacionProductoDto? InformacionProducto { get; init; }
 
     /// <summary>Información del contratante de la venta: identificación, cuenta, banco, dirección, tipo cuenta.</summary>
-    public InformacionContratanteDto? InformacionContratante { get; init; }
+    public IInformacionContratanteDto? InformacionContratante { get; init; }
 
     /// <summary>Información del titular de la venta: identificación, nombres, dirección (y datos de cuenta si aplica).</summary>
-    public InformacionTitularDto? InformacionTitular { get; init; }
+    public IInformacionTitularDto? InformacionTitular { get; init; }
 
     /// <summary>Datos de facturación: identificación, teléfono, nombres, email, dirección.</summary>
     public DatosFacturacionDto? DatosFacturacion { get; init; }
@@ -100,14 +100,68 @@ public record InformacionDocumentacionDto
 }
 
 /// <summary>
+/// Contrato con los datos comunes de interviniente (contratante o titular).
+/// </summary>
+public interface IInformacionIntervinienteDto
+{
+    /// <summary>Número de identificación.</summary>
+    string Identificacion { get; }
+    /// <summary>Número de cuenta enmascarado.</summary>
+    string NumeroCuentaEnmascarado { get; }
+    /// <summary>Nombres y apellidos.</summary>
+    string NombresApellidos { get; }
+    /// <summary>Nombre del banco.</summary>
+    string Banco { get; }
+    /// <summary>Dirección.</summary>
+    string Direccion { get; }
+    /// <summary>Identificador de la ciudad (IdCatCiudad del interviniente).</summary>
+    string IdCiudad { get; }
+    /// <summary>Identificador de la provincia (IdCatProvincia del interviniente).</summary>
+    string IdProvincia { get; }
+    /// <summary>Parroquia si existe; null si no se tiene.</summary>
+    string? Parroquia { get; }
+    /// <summary>Identificador de género (IdCatGenero de la tabla Cliente).</summary>
+    string? IdGenero { get; }
+    /// <summary>Identificador de estado civil (IdCatEstadoCivil de la tabla Cliente).</summary>
+    string? IdEstadoCivil { get; }
+    /// <summary>Descripción del tipo de cuenta (ej. "CUENTA AHORROS", "TARJETA VISA").</summary>
+    string TipoCuenta { get; }
+    /// <summary>Indica si el medio de pago es tarjeta (crédito/débito).</summary>
+    bool EsTarjeta { get; }
+    /// <summary>Indica si el medio de pago es número de cuenta bancaria (ahorros, corriente, digital).</summary>
+    bool EsNumeroCuenta { get; }
+    /// <summary>Correo electrónico del interviniente (desde interviniente).</summary>
+    string Email { get; }
+}
+
+/// <summary>
 /// Información del contratante (identificación, cuenta enmascarada, banco, dirección, IdCiudad, IdProvincia, parroquia si aplica, estado civil).
 /// </summary>
-public record InformacionContratanteDto
+public interface IInformacionContratanteDto : IInformacionIntervinienteDto
 {
+}
+
+/// <summary>
+/// Información del titular de la venta (identificación, nombres, dirección, ids ciudad/provincia, parroquia si aplica, estado civil; datos de cuenta si es el mismo que el contratante).
+/// </summary>
+public interface IInformacionTitularDto : IInformacionIntervinienteDto
+{
+}
+
+/// <summary>
+/// Datos comunes de interviniente (contratante o titular): identificación, cuenta, banco, dirección, ciudad, provincia, parroquia, género, estado civil, tipo de cuenta y correo.
+/// </summary>
+public record InformacionIntervinienteBaseDto : IInformacionContratanteDto, IInformacionTitularDto
+{
+    /// <summary>Número de identificación.</summary>
     public string Identificacion { get; init; } = string.Empty;
+    /// <summary>Número de cuenta enmascarado.</summary>
     public string NumeroCuentaEnmascarado { get; init; } = string.Empty;
+    /// <summary>Nombres y apellidos.</summary>
     public string NombresApellidos { get; init; } = string.Empty;
+    /// <summary>Nombre del banco.</summary>
     public string Banco { get; init; } = string.Empty;
+    /// <summary>Dirección.</summary>
     public string Direccion { get; init; } = string.Empty;
     /// <summary>Identificador de la ciudad (IdCatCiudad del interviniente).</summary>
     public string IdCiudad { get; init; } = string.Empty;
@@ -115,44 +169,17 @@ public record InformacionContratanteDto
     public string IdProvincia { get; init; } = string.Empty;
     /// <summary>Parroquia si existe; null si no se tiene.</summary>
     public string? Parroquia { get; init; }
+    /// <summary>Identificador de género (IdCatGenero de la tabla Cliente).</summary>
+    public string? IdGenero { get; init; }
     /// <summary>Identificador de estado civil (IdCatEstadoCivil de la tabla Cliente).</summary>
     public string? IdEstadoCivil { get; init; }
-    /// <summary>Estado civil del usuario (descripción desde catálogo estadosCiviles).</summary>
-    public string EstadoCivil { get; init; } = string.Empty;
     /// <summary>Descripción del tipo de cuenta (ej. "CUENTA AHORROS", "TARJETA VISA").</summary>
     public string TipoCuenta { get; init; } = string.Empty;
     /// <summary>Indica si el medio de pago es tarjeta (crédito/débito).</summary>
     public bool EsTarjeta { get; init; }
     /// <summary>Indica si el medio de pago es número de cuenta bancaria (ahorros, corriente, digital).</summary>
     public bool EsNumeroCuenta { get; init; }
-    /// <summary>Correo electrónico del contratante (desde interviniente).</summary>
-    public string Email { get; init; } = string.Empty;
-}
-
-/// <summary>
-/// Información del titular de la venta (identificación, nombres, dirección, ids ciudad/provincia, parroquia si aplica, estado civil; datos de cuenta si es el mismo que el contratante).
-/// </summary>
-public record InformacionTitularDto
-{
-    public string Identificacion { get; init; } = string.Empty;
-    public string NumeroCuentaEnmascarado { get; init; } = string.Empty;
-    public string NombresApellidos { get; init; } = string.Empty;
-    public string Banco { get; init; } = string.Empty;
-    public string Direccion { get; init; } = string.Empty;
-    /// <summary>Identificador de la ciudad (IdCatCiudad del interviniente).</summary>
-    public string IdCiudad { get; init; } = string.Empty;
-    /// <summary>Identificador de la provincia (IdCatProvincia del interviniente).</summary>
-    public string IdProvincia { get; init; } = string.Empty;
-    /// <summary>Parroquia si existe; null si no se tiene.</summary>
-    public string? Parroquia { get; init; }
-    /// <summary>Identificador de estado civil (IdCatEstadoCivil de la tabla Cliente).</summary>
-    public string? IdEstadoCivil { get; init; }
-    /// <summary>Estado civil del usuario (descripción desde catálogo estadosCiviles).</summary>
-    public string EstadoCivil { get; init; } = string.Empty;
-    public string TipoCuenta { get; init; } = string.Empty;
-    public bool EsTarjeta { get; init; }
-    public bool EsNumeroCuenta { get; init; }
-    /// <summary>Correo electrónico del titular (desde interviniente).</summary>
+    /// <summary>Correo electrónico del interviniente (desde interviniente).</summary>
     public string Email { get; init; } = string.Empty;
 }
 
@@ -176,19 +203,14 @@ public record DatosGeneralesDto
     public string Nombres { get; init; } = string.Empty;
     public string Apellidos { get; init; } = string.Empty;
     public string IdProvincia { get; init; } = string.Empty;
-    public string Provincia { get; init; } = string.Empty;
     public string IdCiudad { get; init; } = string.Empty;
-    public string Ciudad { get; init; } = string.Empty;
     public string? Parroquia { get; init; }
     public string IdGenero { get; init; } = string.Empty;
-    public string Genero { get; init; } = string.Empty;
     public string FechaNacimiento { get; init; } = string.Empty;
     public string IdEstadoCivil { get; init; } = string.Empty;
-    public string EstadoCivil { get; init; } = string.Empty;
     public string Identificacion { get; init; } = string.Empty;
     public string FechaFallecimiento { get; init; } = string.Empty;
     public string IdPaisOrigen { get; init; } = string.Empty;
-    public string PaisOrigen { get; init; } = string.Empty;
     public string NumeroHijos { get; init; } = "0";
     /// <summary>Correo electrónico del cliente (desde interviniente o contactos).</summary>
     public string Correo { get; init; } = string.Empty;
