@@ -649,7 +649,7 @@ public class ExportService : IExportService
         if (tipoReporte == TipoReporte.Siniestros)
             return;
 
-        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES))
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES, "asesor"))
         {
             listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
             return;

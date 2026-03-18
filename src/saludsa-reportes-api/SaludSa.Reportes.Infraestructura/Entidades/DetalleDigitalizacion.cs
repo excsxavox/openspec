@@ -60,7 +60,7 @@ public class DetalleDigitalizacion
     public short? IdSponsor { get; set; }
 
     /// <summary>
-    /// En la tabla sl_rp_digitalizacion no existe columna SUCURSAL; se deja sin mapear.
+    /// En la tabla sl_rp_digitalizacion no existe columna SUCURSAL; se usa ID_SUCURSAL en el mapeo al DTO.
     /// </summary>
     [NotMapped]
     public string? Sucursal { get; set; }
