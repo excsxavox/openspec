@@ -4,6 +4,7 @@ using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -173,6 +174,17 @@ public class CrearVentaConClienteCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
+    public void Constructor_ConEnricherAffinityNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new CrearVentaConClienteCasoDeUso(
+                _procesadorCliente, _creadorVentaCompleta, _mockIntervinienteRepositorio.Object,
+                _mockClienteRepositorio.Object, _mockContactoRepositorio.Object,
+                null!));
+        Assert.Equal("enricherAffinity", ex.ParamName);
+    }
+
+    [Fact]
     public async Task EjecutarAsync_SinContratanteNiEmpresa_DeberiaRetornarFallo()
     {
         var casoDeUso = new CrearVentaConClienteCasoDeUso(
@@ -180,7 +192,8 @@ public class CrearVentaConClienteCasoDeUsoPruebasUnitarias
             _mockServicioUsuarios.Object,
             _mockRegistroAffinityPostVenta.Object,
             _mockIntervinienteRepositorio.Object, _mockClienteRepositorio.Object,
-            _mockContactoRepositorio.Object);
+            _mockContactoRepositorio.Object,
+            _mockEnricherAffinity.Object);
 
         var request = new CrearVentaConClienteRequest
         {

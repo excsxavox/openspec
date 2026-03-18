@@ -32,5 +32,11 @@ public interface IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio
         bool hasDigitalAcceptance,
         CancellationToken cancellationToken = default,
         bool usarCuentaPorDefectoSiSinMetodoPagoNomina = false);
+
+    /// <summary>
+    /// Registra la venta en Affinity como persona (contratante = titular) y persiste IdContratoAffinity y EstadoAffinity.
+    /// Se usa para ventas con grupo nómina u otros flujos donde se debe obtener el estado de contrato como persona.
+    /// </summary>
+    Task RegistrarVentaEnAffinityComoPersonaAsync(Guid idVentas, CancellationToken cancellationToken = default);
 }
 

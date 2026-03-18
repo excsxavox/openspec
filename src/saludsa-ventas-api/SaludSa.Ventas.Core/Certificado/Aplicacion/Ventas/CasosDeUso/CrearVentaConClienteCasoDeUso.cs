@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -11,6 +12,7 @@ using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using DatosInterviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.DatosInterviniente;
@@ -34,6 +36,7 @@ public class CrearVentaConClienteCasoDeUso
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
+    private readonly IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio _enricherAffinity;
 
     /// <summary>
     /// Crea el caso de uso de venta con cliente.
@@ -47,7 +50,8 @@ public class CrearVentaConClienteCasoDeUso
         IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio registroPersonaAffinityPostVenta,
         IIntervinienteRepositorio intervinienteRepositorio,
         IClienteRepositorio clienteRepositorio,
-        IContactoRepositorio contactoRepositorio)
+        IContactoRepositorio contactoRepositorio,
+        IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio enricherAffinity)
     {
         _procesadorCliente = procesadorCliente ?? throw new ArgumentNullException(nameof(procesadorCliente));
         _creadorVentaCompleta = creadorVentaCompleta ?? throw new ArgumentNullException(nameof(creadorVentaCompleta));
@@ -57,6 +61,7 @@ public class CrearVentaConClienteCasoDeUso
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
+        _enricherAffinity = enricherAffinity ?? throw new ArgumentNullException(nameof(enricherAffinity));
     }
 
     public async Task<Resultado<CrearVentaConClienteResponse>> EjecutarAsync(
