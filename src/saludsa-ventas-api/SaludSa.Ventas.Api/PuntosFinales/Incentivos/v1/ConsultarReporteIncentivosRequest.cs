@@ -1,10 +1,12 @@
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
 /// Request para consultar el reporte de incentivos (resumen orquestado).
-/// Todos los parámetros van al primer nivel.
+/// Extiende el contexto del reporte con identificadores de compañía e incentivo; el resto de parámetros heredan de <see cref="ContextoReporteIncentivosDto"/>.
 /// </summary>
-public class ConsultarReporteIncentivosRequest
+public class ConsultarReporteIncentivosRequest : ContextoReporteIncentivosDto
 {
     /// <summary>
     /// Identificador de la compañía (GUID como string).
@@ -15,39 +17,4 @@ public class ConsultarReporteIncentivosRequest
     /// Código del incentivo (ej. ResumenIncentivosInternacional).
     /// </summary>
     public string CodigoIncentivo { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Inicio del período (inclusive).
-    /// </summary>
-    public DateTime? FechaInicio { get; set; }
-
-    /// <summary>
-    /// Fin del período (inclusive).
-    /// </summary>
-    public DateTime? FechaFin { get; set; }
-
-    /// <summary>
-    /// Identificador de la compañía en el contexto (GUID como string). Puede coincidir con CompaniaId.
-    /// </summary>
-    public string? IdCompania { get; set; }
-
-    /// <summary>
-    /// Lista de IDs de lugar (zonificación).
-    /// </summary>
-    public IReadOnlyList<string>? IdLugar { get; set; }
-
-    /// <summary>
-    /// Lista de IDs de vendedor/asesor.
-    /// </summary>
-    public IReadOnlyList<string>? Vendedores { get; set; }
-
-    /// <summary>
-    /// Página solicitada (base 1).
-    /// </summary>
-    public int? Pagina { get; set; }
-
-    /// <summary>
-    /// Tamaño de página.
-    /// </summary>
-    public int? TamanoPagina { get; set; }
 }
