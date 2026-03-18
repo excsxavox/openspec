@@ -244,7 +244,7 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
     {
         var mockCatalogos = new Mock<ICatalogosGrpcClient>();
         mockCatalogos
-            .Setup(x => x.ObtenerCatalogoPorCodigoAsync("GENEROS", null, It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerCatalogoPorCodigoAsync(CodigoCatalogoGeneros, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CatalogoRespuestaDto(true, string.Empty, JsonGenerosMasculinoCodigoAffinity1, 1));
         var dependencias = CrearDependenciasGrpcClientes(mockCatalogos.Object);
         var servicio = new ConversionCodigosAffinityServicio(dependencias, new Mock<ILoggerPort>().Object);
@@ -257,10 +257,9 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
     [Fact]
     public async Task ConvertirCodigoGeneroAIdAffinityAsync_ConRespuestaSinDatos_DeberiaRetornarNull()
     {
-        const string jsonVacio = """{"Detalles":[]}""";
         var mockCatalogos = new Mock<ICatalogosGrpcClient>();
         mockCatalogos
-            .Setup(x => x.ObtenerCatalogoPorCodigoAsync("GENEROS", null, It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerCatalogoPorCodigoAsync(CodigoCatalogoGeneros, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CatalogoRespuestaDto(true, string.Empty, JsonGenerosSoloFemenino, 1));
         var dependencias = CrearDependenciasGrpcClientes(mockCatalogos.Object);
         var servicio = new ConversionCodigosAffinityServicio(dependencias, new Mock<ILoggerPort>().Object);
@@ -327,7 +326,7 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
     {
         var mockCatalogos = new Mock<ICatalogosGrpcClient>();
         mockCatalogos
-            .Setup(x => x.ObtenerCatalogoPorCodigoAsync("GENEROS", null, It.IsAny<CancellationToken>()))
+            .Setup(x => x.ObtenerCatalogoPorCodigoAsync(CodigoCatalogoGeneros, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CatalogoRespuestaDto(true, string.Empty, JsonGenerosMasculinoCodigoAffinity1, 1));
         var dependencias = CrearDependenciasGrpcClientes(mockCatalogos.Object);
         var servicio = new ConversionCodigosAffinityServicio(dependencias, new Mock<ILoggerPort>().Object);
