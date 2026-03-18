@@ -454,9 +454,11 @@ public class AlertasRepositorio : IAlertasRepositorio
 
         // Paso 3: Filtrar solo los contratos que pertenecen a grupos repetidos (equivalente al INNER JOIN del SQL)
         // Incluye TODAS las ventas del grupo repetido (primera venta + reventas)
-        var query = contratosPeriodo
-            .Where(x => x.IdCliente != null && x.IdPlanDetalle != null)
-            .Where(x => repetidosQuery.Any(r => r.IdCliente == x.IdCliente && r.IdPlanDetalle == x.IdPlanDetalle));
+        var query = from c in contratosPeriodo
+                    join r in repetidosQuery
+                    on new { c.IdCliente, c.IdPlanDetalle }
+                    equals new { r.IdCliente, r.IdPlanDetalle }
+                    select c;
 
         return query;
     }
@@ -519,7 +521,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                     Dto = new ReporteAlertasCancelacionesCuota01ItemDto
                     {
                         GrupoProducto = x.GrupoProducto,
-                        Producto = null, // No disponible en la tabla
+                        Producto = x.Producto,
                         Plan = x.Plan,
                         IdentificacionTitular = x.IdentificacionTitular,
                         NombreTitular = x.NombreTitular,
@@ -590,7 +592,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                     Dto = new ReporteAlertasCancelacionesCuota01ItemDto
                     {
                         GrupoProducto = x.GrupoProducto,
-                        Producto = null, // No disponible en la tabla
+                        Producto = x.Producto,
                         Plan = x.Plan,
                         IdentificacionTitular = x.IdentificacionTitular,
                         NombreTitular = x.NombreTitular,
@@ -631,6 +633,9 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         var query = context.AlertasCancelacionesCuota01.AsNoTracking().AsQueryable();
 
+        // Aplicar filtro de cuotas, es fijo por diposicion de SALUDSA
+        query = query.Where(x => x.CuotasCobradas <= 1);
+
         // Aplicar filtros de fecha
         if (fechaDesde.HasValue)
             query = query.Where(x => x.FechaCancelacion >= fechaDesde.Value);
@@ -639,7 +644,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         // Aplicar filtros usando helpers
         var sponsorIds = ParsearFiltrosShort(request.Sponsors);
         if (sponsorIds.Count > 0)
-            query = query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
+            query = query.Where(x => x.IdSponsor.HasValue && sponsorIds.Contains(x.IdSponsor.Value));
 
         var grupoIds = ParsearFiltrosShort(request.GruposProducto);
         if (grupoIds.Count > 0)

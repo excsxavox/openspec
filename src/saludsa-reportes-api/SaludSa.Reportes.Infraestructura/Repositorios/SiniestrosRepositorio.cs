@@ -377,7 +377,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         
         if (!estadoEsTodos && filtros.EstadoSiniestro != null) todosIds.AddRange(filtros.EstadoSiniestro);
         if (!transaccionEsTodos && filtros.Transaccion != null) todosIds.AddRange(filtros.Transaccion);
-        if (!grupoEstadoEsTodos && filtros.GrupoEstado != null) todosIds.AddRange(filtros.GrupoEstado);
 
         var idsValidos = todosIds
             .Where(v => !string.IsNullOrWhiteSpace(v) && v != "todos")

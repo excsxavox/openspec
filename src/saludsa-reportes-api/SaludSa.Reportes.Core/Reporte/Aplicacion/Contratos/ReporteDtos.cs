@@ -1567,12 +1567,14 @@ public static class EstadoDocumentosFiltro
 
 /// <summary>
 /// Filtros comunes para consulta y exportación del Reporte de Digitalización.
-/// Zonificación (region, zona, agencia) vía FiltrosDinamicos (patrón B).
-/// Asesor se filtra por ID_VENDEDOR, no por ID_JSON.
+/// FiltrosDinamicos vía JsonExtensionData (patrón directo, igual que Ventas Desempeño).
+/// Zonificación (region, zona, agencia) y asesor se envían en el body como campos extra y van a FiltrosDinamicos.
+/// Asesor se filtra por ID_VENDEDOR; el resto por ID_JSON.
 /// seleccionadoTodos: cuando contiene "región"/"zona"/"agencia"/"productos"/"gruposProducto"/"asesor" indica "todos seleccionados" y no se aplica ese filtro.
+/// Cuando identificacionTitular tiene valor, fechaHasta es opcional: se busca solo por IDENTIFICACION_TITULAR sin filtrar por fechas.
 /// </summary>
 public record ReporteDigitalizacionFiltrosRequest(
-    string FechaHasta,
+    string? FechaHasta = null,
     string? FechaDesde = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
@@ -1590,7 +1592,7 @@ public record ReporteDigitalizacionFiltrosRequest(
 /// Documentos: "todos" (sin filtro), "digitalizados" (DOCUMENTO_DIGITALIZADO != null/''), "pendientes" (DOCUMENTO_DIGITALIZADO == null/'').
 /// </summary>
 public record ReporteDigitalizacionConsultaRequest(
-    string FechaHasta,
+    string? FechaHasta = null,
     string? FechaDesde = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
@@ -1606,7 +1608,7 @@ public record ReporteDigitalizacionConsultaRequest(
 /// Request para exportar Reporte de Digitalización.
 /// </summary>
 public record ReporteDigitalizacionExportarRequest(
-    string FechaHasta,
+    string? FechaHasta = null,
     string? FechaDesde = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
@@ -1668,102 +1670,6 @@ public record ReporteDigitalizacionItemDto(
     [property: ExcelColumn(Hidden = true)]
     string? DescripcionJson = null
 );
-
-/// <summary>
-/// Contrato común para requests de digitalización en formato nuevo (consulta y exportar).
-/// Permite reutilizar la lógica de extracción de datos en ReporteDigitalizacionMapeoHelper.
-/// </summary>
-public interface IRequestDigitalizacionNuevo
-{
-    BusquedaDigitalizacionDto? Busqueda { get; }
-    FiltroDigitalizacionDto? Filtro { get; }
-    string? FechaDesde { get; }
-    string? FechaHasta { get; }
-    List<string>? Sponsors { get; }
-    List<string>? Perfiles { get; }
-    List<string>? NombreUsuario { get; }
-    List<string>? SeleccionadoTodos { get; }
-    List<string>? Region { get; }
-    List<string>? Zona { get; }
-    List<string>? Sucursal { get; }
-    List<string>? Agencia { get; }
-    List<string>? Asesor { get; }
-    List<string>? GruposProducto { get; }
-    string? TipoReporte { get; }
-}
-
-/// <summary>
-/// Request para consultar Reporte de Digitalización.
-/// Admite formato con Busqueda/Filtro o formato plano más tipo de reporte.
-/// </summary>
-public record ReporteDigitalizacionConsultaNuevoRequest : IRequestDigitalizacionNuevo
-{
-    public BusquedaDigitalizacionDto? Busqueda { get; init; }
-    public FiltroDigitalizacionDto? Filtro { get; init; }
-    public string? FechaDesde { get; init; }
-    public string? FechaHasta { get; init; }
-    public List<string>? Sponsors { get; init; }
-    public List<string>? Perfiles { get; init; }
-    public List<string>? NombreUsuario { get; init; }
-    public List<string>? SeleccionadoTodos { get; init; }
-    public List<string>? Region { get; init; }
-    public List<string>? Zona { get; init; }
-    public List<string>? Sucursal { get; init; }
-    public List<string>? Agencia { get; init; }
-    public List<string>? Asesor { get; init; }
-    public List<string>? GruposProducto { get; init; }
-    public string? TipoReporte { get; init; }
-}
-
-/// <summary>
-/// Request para exportar Reporte de Digitalización.
-/// Admite formato con Busqueda/Filtro o formato plano más tipo de reporte.
-/// </summary>
-public record ReporteDigitalizacionExportarNuevoRequest : IRequestDigitalizacionNuevo
-{
-    public BusquedaDigitalizacionDto? Busqueda { get; init; }
-    public FiltroDigitalizacionDto? Filtro { get; init; }
-    public string? FechaDesde { get; init; }
-    public string? FechaHasta { get; init; }
-    public List<string>? Sponsors { get; init; }
-    public List<string>? Perfiles { get; init; }
-    public List<string>? NombreUsuario { get; init; }
-    public List<string>? SeleccionadoTodos { get; init; }
-    public List<string>? Region { get; init; }
-    public List<string>? Zona { get; init; }
-    public List<string>? Sucursal { get; init; }
-    public List<string>? Agencia { get; init; }
-    public List<string>? Asesor { get; init; }
-    public List<string>? GruposProducto { get; init; }
-    public string? TipoReporte { get; init; }
-}
-
-/// <summary>
-/// DTO para la sección de búsqueda del reporte de digitalización
-/// </summary>
-public record BusquedaDigitalizacionDto
-{
-    public string? Estado { get; init; }
-    public string? Documentos { get; init; }
-    public string? Sponsor { get; init; }
-    public string? IdentificacionTitular { get; init; }
-}
-
-/// <summary>
-/// DTO para la sección de filtros del reporte de digitalización
-/// </summary>
-public record FiltroDigitalizacionDto
-{
-    public string? GProducto { get; init; }
-    public string? Productos { get; init; }
-    public string? Plan { get; init; }
-    public string? Region { get; init; }
-    public string? Zona { get; init; }
-    public string? Agencia { get; init; }
-    public string? Asesor { get; init; }
-    public DateTime? FechaDesde { get; init; }
-    public DateTime? FechaHasta { get; init; }
-}
 
 #endregion
 

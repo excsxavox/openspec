@@ -27,21 +27,9 @@ public class ReporteDigitalizacionMappingProfile : Profile
     /// </summary>
     private static ReporteDigitalizacionItemDto MapearDetalleDigitalizacionADto(DetalleDigitalizacion src, ResolutionContext context)
     {
-        // Extraer campos de zonificación desde DESCRIPCION_JSON
         var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(src.DescripcionJson, null);
-        string? region = null;
-        string? zona = null;
-        string? agencia = null;
-
-        if (camposDinamicos != null)
-        {
-            if (camposDinamicos.TryGetValue("region", out var reg))
-                region = reg?.ToString();
-            if (camposDinamicos.TryGetValue("zona", out var zon))
-                zona = zon?.ToString();
-            if (camposDinamicos.TryGetValue("agencia", out var age))
-                agencia = age?.ToString();
-        }
+        var (region, zona, agencia) = DescripcionJsonHelper.ExtraerZonificacion(camposDinamicos);
+        var sucursal = ObtenerSucursal(src);
 
         return new ReporteDigitalizacionItemDto(
             NumeroCertificado: src.NumeroCertificado,
@@ -51,7 +39,7 @@ public class ReporteDigitalizacionMappingProfile : Profile
             FechaVenta: Formato.DateTimeToString(src.FechaVenta),
             Estado: src.Estado,
             Sponsor: src.Sponsor,
-            Sucursal: src.Sucursal,
+            Sucursal: sucursal,
             IdProducto: src.IdProducto,
             Producto: src.Producto,
             IdGrupoProducto: src.IdGrupoProducto,
@@ -66,5 +54,27 @@ public class ReporteDigitalizacionMappingProfile : Profile
             NumeroDocumento: src.NumeroDocumento,
             DescripcionJson: src.DescripcionJson
         );
+    }
+
+    private static string? ObtenerSucursal(DetalleDigitalizacion src)
+    {
+        var sucursal = src.IdSucursal?.ToString();
+        if (!string.IsNullOrWhiteSpace(sucursal))
+            return sucursal;
+        var idsDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(src.IdJson, null);
+        return ObtenerSucursalDesdeIdsDinamicos(idsDinamicos);
+    }
+
+    private static string? ObtenerSucursalDesdeIdsDinamicos(Dictionary<string, object>? idsDinamicos)
+    {
+        if (idsDinamicos == null)
+            return null;
+        var claves = new[] { "sucursal", "zona/sucursal", "zona_sucursal", "agencia" };
+        foreach (var clave in claves)
+        {
+            if (idsDinamicos.TryGetValue(clave, out var val))
+                return val?.ToString();
+        }
+        return null;
     }
 }
