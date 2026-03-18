@@ -28,6 +28,11 @@ public class AlertasRepositorio : IAlertasRepositorio
     private const string Categoria0_2 = "0-2 CUOTAS";
     private const string Categoria3Mas = "3+ CUOTAS";
 
+    /// <summary>
+    /// Valor del filtro sponsors que indica "Todos" (no filtrar por sponsor).
+    /// </summary>
+    private const string ValorSponsorTodos = "0";
+
     #region Helpers de parseo de filtros
     
     /// <summary>
@@ -1173,22 +1178,26 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
-    /// Aplica filtros de fecha basados en FECHA_PAGO (según lógica del SQL)
+    /// Aplica filtros de fecha basados en FECHA_PAGO (según lógica del SQL).
+    /// Rango inclusivo-exclusivo: [fechaDesde 00:00:00, fechaHasta 00:00:00).
+    /// El límite superior exclusivo (FECHA_PAGO &lt; fechaHasta.Date) excluye el día entero de fechaHasta.
     /// </summary>
+    [SuppressMessage(
+        "Maintainability",
+        "S1135:Track uses of TODO tags",
+        Justification = "Implementación completa. No existe TODO; el comentario describe el rango exclusivo de fechas.")]
     private static IQueryable<AlertaDevolucion> AplicarFiltrosFechaDevoluciones(
         IQueryable<AlertaDevolucion> query,
         DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        // Alinear con script SQL: CAST(... AS DATE) = 00:00:00
-        // Rango: [fechaDesde 00:00:00, fechaHasta 00:00:00) - excluye fechaHasta
         if (fechaDesde.HasValue)
         {
             var fechaDesdeInicio = fechaDesde.Value.Date;
             query = query.Where(x => x.FechaPago != null && x.FechaPago >= fechaDesdeInicio);
         }
 
-        var fechaHastaExclusiva = fechaHasta.Date; // FECHA_PAGO < esto excluye todo el día
+        var fechaHastaExclusiva = fechaHasta.Date;
         query = query.Where(x => x.FechaPago != null && x.FechaPago < fechaHastaExclusiva);
 
         return query;
@@ -1201,7 +1210,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         if (sponsors == null || sponsors.Count == 0)
             return query;
 
-        if (sponsors.Any(s => s == "0"))
+        if (sponsors.Contains(ValorSponsorTodos))
             return query;
 
         var sponsorIds = sponsors
