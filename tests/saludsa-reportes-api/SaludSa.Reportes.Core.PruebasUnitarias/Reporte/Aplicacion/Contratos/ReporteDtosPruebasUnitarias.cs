@@ -327,6 +327,24 @@ public class ReporteDtosPruebasUnitarias
     }
 
     [Fact]
+    public void ReporteTotalConsultaRequest_ConGrupoProducto_DeberiaCrearseCorrectamente()
+    {
+        // Arrange & Act
+        var grupoProducto = new List<string> { "3" };
+        var request = new ReporteTotalConsultaRequest(
+            FechaHasta: "13/02/2024",
+            TipoFecha: TipoFecha.FechaVenta,
+            FechaDesde: "01/02/2024",
+            GrupoProducto: grupoProducto
+        );
+
+        // Assert
+        Assert.NotNull(request.GrupoProducto);
+        Assert.Single(request.GrupoProducto);
+        Assert.Equal("3", request.GrupoProducto[0]);
+    }
+
+    [Fact]
     public void ReporteVentasConsultaRequest_ConFiltrosDinamicos_DeberiaCapturarFiltrosAdicionales()
     {
         // Arrange

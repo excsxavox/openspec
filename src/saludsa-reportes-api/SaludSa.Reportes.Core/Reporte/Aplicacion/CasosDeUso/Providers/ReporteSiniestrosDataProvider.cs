@@ -35,7 +35,10 @@ public class ReporteSiniestrosDataProvider : IReporteDataProvider<ReporteSiniest
             Planes: request.Planes,
             IdentificacionTitular: request.IdentificacionTitular,
             NombreTitular: request.NombreTitular,
-            EstadoSiniestro: request.EstadoSiniestro
+            EstadoSiniestro: request.EstadoSiniestro,
+            GrupoEstado: request.GrupoEstado,
+            Transaccion: request.Transaccion,
+            SeleccionadoTodos: request.SeleccionadoTodos
         )
         {
             FiltrosDinamicos = request.FiltrosDinamicos

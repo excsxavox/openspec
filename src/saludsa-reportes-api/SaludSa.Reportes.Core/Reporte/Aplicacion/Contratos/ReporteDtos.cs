@@ -214,6 +214,7 @@ public record ReporteTotalFiltrosRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
 ) : ReporteFiltrosBase;
 
@@ -228,8 +229,9 @@ public record ReporteTotalConsultaRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
 /// Request para exportar Reporte Total
@@ -241,8 +243,9 @@ public record ReporteTotalExportarRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
 /// Item de resultado del reporte Total.
@@ -451,8 +454,11 @@ public class ReporteCancelacionesItemDto
     [property: ExcelColumn(Name = "NOMBRE VENDEDOR", Order = 0)]
     public string? NombreVendedor { get; set; }
 
-    [property: ExcelColumn(Name = "ESTADO", Order = 1)]
-    public string? Estado { get; set; }
+    /// <summary>
+    /// Texto a mostrar como estado (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos).
+    /// </summary>
+    [property: ExcelColumn(Name = "Amostrar", Order = 1)]
+    public string? Amostrar { get; set; }
 
     [property: ExcelColumn(Name = "FECHA REGISTRO", Order = 2)]
     public string? FechaRegistro { get; set; }
@@ -630,7 +636,9 @@ public record ReporteCuotasCobradasFiltrosRequest(
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
-    List<string>? Zonificaciones = null
+    List<string>? Zonificaciones = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -643,8 +651,9 @@ public record ReporteCuotasCobradasConsultaRequest(
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
-    List<string>? Zonificaciones = null
-) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones);
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones, SeleccionadoTodos);
 
 /// <summary>
 /// Item de resultado del reporte de Cuotas Cobradas.
@@ -738,8 +747,9 @@ public record ReporteCuotasCobradasExportarRequest(
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
     List<string>? Planes = null,
-    List<string>? Zonificaciones = null
-) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones);
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteCuotasCobradasFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, Zonificaciones, SeleccionadoTodos);
 
 /// <summary>
 /// Metadatos del reporte para el encabezado del archivo Excel
@@ -1346,7 +1356,9 @@ public record ReporteMovimientoAgenciasFiltrosRequest(
     List<string>? Sponsors = null,
     string? FechaDesde = null,
     List<string>? Perfiles = null,
-    List<string>? NombreUsuario = null
+    List<string>? NombreUsuario = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -1358,8 +1370,9 @@ public record ReporteMovimientoAgenciasConsultaRequest(
     List<string>? Sponsors = null,
     string? FechaDesde = null,
     List<string>? Perfiles = null,
-    List<string>? NombreUsuario = null
-) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario);
+    List<string>? NombreUsuario = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario, SeleccionadoTodos);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Movimiento de Agencias
@@ -1398,8 +1411,9 @@ public record ReporteMovimientoAgenciasExportarRequest(
     List<string>? Sponsors = null,
     string? FechaDesde = null,
     List<string>? Perfiles = null,
-    List<string>? NombreUsuario = null
-) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario);
+    List<string>? NombreUsuario = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteMovimientoAgenciasFiltrosRequest(FechaHasta, Sponsors, FechaDesde, Perfiles, NombreUsuario, SeleccionadoTodos);
 
 #endregion
 
@@ -1418,6 +1432,7 @@ public record ReporteSiniestrosFiltrosRequest(
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
     List<string>? EstadoSiniestro = null,
+    List<string>? GrupoEstado = null,
     [property: System.Text.Json.Serialization.JsonPropertyName("transaccion")]
     List<string>? Transaccion = null,
     [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
@@ -1438,9 +1453,10 @@ public record ReporteSiniestrosConsultaRequest(
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
     List<string>? EstadoSiniestro = null,
+    List<string>? GrupoEstado = null,
     List<string>? Transaccion = null,
     List<string>? SeleccionadoTodos = null
-) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, Transaccion, SeleccionadoTodos);
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, GrupoEstado, Transaccion, SeleccionadoTodos);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Siniestros
@@ -1507,7 +1523,9 @@ public record ReporteSiniestrosItemDto(
     [property: ExcelColumn(Name = "ID ESTADO SINIESTRO", Order = 29, Hidden = true)]
     string? IdEstadoSiniestro,
     [property: ExcelColumn(Name = "FECHA INGRESO RECLAMO", Order = 30, Hidden = true)]
-    string? FechaIngresoReclamo
+    string? FechaIngresoReclamo,
+    [property: ExcelColumn(Name = "NOMBRE ASEGURADORA", Order = 31)]
+    string? NombreAseguradora = null
 );
 
 /// <summary>
@@ -1523,9 +1541,10 @@ public record ReporteSiniestrosExportarRequest(
     string? IdentificacionTitular = null,
     string? NombreTitular = null,
     List<string>? EstadoSiniestro = null,
+    List<string>? GrupoEstado = null,
     List<string>? Transaccion = null,
     List<string>? SeleccionadoTodos = null
-) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, Transaccion, SeleccionadoTodos);
+) : ReporteSiniestrosFiltrosRequest(FechaHasta, FechaDesde, Sponsors, GruposProducto, Productos, Planes, IdentificacionTitular, NombreTitular, EstadoSiniestro, GrupoEstado, Transaccion, SeleccionadoTodos);
 
 #endregion
 

@@ -50,17 +50,17 @@ public class ExportarVentasExcelServicioPruebasUnitarias
         var worksheet = workbook.Worksheet("Ventas");
         Assert.NotNull(worksheet);
 
-        // Encabezados layout completadas (Sucursal, Producto, Plan, Fecha, ID Vendedor, Nombre Vendedor, ID Asegurado, Nombre Asegurado, Empresa, Estado, Tipo de Venta, Monto Pago)
+        // Encabezados layout completadas (sin Empresa; Estado, Tipo de Venta, Monto Pago al final)
         Assert.Equal("Sucursal", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido).GetString());
-        Assert.Equal("Empresa", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 8).GetString());
-        Assert.Equal("Estado", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 9).GetString());
-        Assert.Equal("Tipo de Venta", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 10).GetString());
-        Assert.Equal("Monto Pago", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 11).GetString());
+        Assert.Equal("Nombre Asegurado", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 7).GetString());
+        Assert.Equal("Estado", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 8).GetString());
+        Assert.Equal("Tipo de Venta", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 9).GetString());
+        Assert.Equal("Monto Pago", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 10).GetString());
 
         // Datos fila 6
-        Assert.Equal("Completado", worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 9).GetString());
-        Assert.Equal("Nueva", worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 10).GetString());
-        Assert.Equal(1250.50m, worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 11).GetValue<decimal>());
+        Assert.Equal("Completado", worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 8).GetString());
+        Assert.Equal("Nueva", worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 9).GetString());
+        Assert.Equal(1250.50m, worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 10).GetValue<decimal>());
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class ExportarVentasExcelServicioPruebasUnitarias
 
         using var workbook = new XLWorkbook(stream);
         var worksheet = workbook.Worksheet("Ventas");
-        var celdaMonto = worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 11);
+        var celdaMonto = worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 10);
         Assert.True(celdaMonto.IsEmpty());
     }
 
@@ -112,8 +112,8 @@ public class ExportarVentasExcelServicioPruebasUnitarias
 
         using var workbook = new XLWorkbook(stream);
         var worksheet = workbook.Worksheet("Ventas");
+        Assert.Equal(string.Empty, worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 8).GetString());
         Assert.Equal(string.Empty, worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 9).GetString());
-        Assert.Equal(string.Empty, worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 10).GetString());
     }
 
     [Fact]
@@ -130,8 +130,8 @@ public class ExportarVentasExcelServicioPruebasUnitarias
 
         using var workbook = new XLWorkbook(stream);
         var worksheet = workbook.Worksheet("Ventas");
-        Assert.Equal("Estado1", worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 9).GetString());
-        Assert.Equal("Estado2", worksheet.Cell(FilaDatosSinFiltros + 1, ColumnaInicioContenido + 9).GetString());
+        Assert.Equal("Estado1", worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 8).GetString());
+        Assert.Equal("Estado2", worksheet.Cell(FilaDatosSinFiltros + 1, ColumnaInicioContenido + 8).GetString());
     }
 
     [Fact]

@@ -79,6 +79,7 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerUsuariosPorJerarquiaCasoDeUso, ObtenerUsuariosPorJerarquiaCasoDeUso>();
         services.AddScoped<IObtenerUsuariosPorLugaresCasoDeUso>(sp => new ObtenerUsuariosPorLugaresCasoDeUso(
             sp.GetRequiredService<IUsuarioRepositorio>(),
+            sp.GetRequiredService<IServicioPerfilUsuario>(),
             sp.GetRequiredService<ILoggerPort>()));
         services.AddScoped<IObtenerUsuariosPorPerfilYLugaresCasoDeUso>(sp => new ObtenerUsuariosPorPerfilYLugaresCasoDeUso(
             sp.GetRequiredService<IUsuarioRepositorio>(),

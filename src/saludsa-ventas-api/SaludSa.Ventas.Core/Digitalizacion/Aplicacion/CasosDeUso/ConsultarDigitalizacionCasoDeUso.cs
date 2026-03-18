@@ -86,6 +86,8 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         CancellationToken cancellationToken = default)
     {
         var idsClientes = await ResolverIdsClientesAsync(solicitud.IdentificacionTitular, cancellationToken);
+        if (idsClientes?.Count == 0)
+            return RespuestaVacia(pagina, tamanoPagina);
         var idLugares = ExtraerIdsLugares(solicitud);
 
         var (idsVendedores, idLugar, idsLugares, respuestaVacia) = await ResolverVendedoresYLugarAsync(
@@ -142,6 +144,16 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         resultado.Datos = await AplicarEstadoDesdeCatalogoResumidoAsync(resultado.Datos, cancellationToken);
 
         return resultado;
+    }
+
+    private static RespuestaConsultaRepositorio<VentaConClienteDto> RespuestaVacia(int? pagina, int? tamanoPagina)
+    {
+        if (pagina.HasValue && tamanoPagina.HasValue)
+            return RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
+                new List<VentaConClienteDto>(), 0, pagina.Value, tamanoPagina.Value);
+
+        return RespuestaConsultaRepositorio<VentaConClienteDto>.SinPaginacion(
+            new List<VentaConClienteDto>());
     }
 
     /// <summary>Resuelve IDs de clientes por identificación del titular; devuelve null si no hay filtro.</summary>
@@ -214,15 +226,15 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
                 EstadoContratoResumido,
                 cancellationToken);
 
-        var idEstadoContrato  = estadoResumidos.Where(ec => codigosEstado.Contains(ec.Codigo, StringComparer.OrdinalIgnoreCase))
+        var idEstadoContrato = estadoResumidos.Where(ec => codigosEstado.Contains(ec.Codigo, StringComparer.OrdinalIgnoreCase))
             .Select(ec => ec.IdCatalogoDetalles)
             .ToList();
 
-        if(idEstadoContrato == null || estadoContratos == null)
+        if (idEstadoContrato == null || estadoContratos == null)
             return new List<string>();
 
         var estadosCodigos = estadoContratos.Where(er => idEstadoContrato.Any(ec => ec == er.IdCatalogoDetallePadre))
-            .Select(fes=> fes.IdCatalogoDetalles.ToString())
+            .Select(fes => fes.IdCatalogoDetalles.ToString())
             .ToList();
         return estadosCodigos;
     }
@@ -359,16 +371,26 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
 
         return datos.Select(dto =>
         {
+            var estado = dto.Estado?.Trim();
+            if (!string.IsNullOrEmpty(estado) && EstadosNoTransformar.Contains(estado))
+                return dto;
+
             string idCatEstado = EstadoDefault;
-            string estado = EstadoDefault;
-            if (!string.IsNullOrWhiteSpace(dto.Estado) && estadosResumidoPorId.TryGetValue(dto.Estado, out var info))
+            string estadoFinal = EstadoDefault;
+
+            if (!string.IsNullOrEmpty(estado) &&
+                estadosResumidoPorId.TryGetValue(estado, out var info))
             {
                 idCatEstado = string.IsNullOrWhiteSpace(info.Codigo) ? EstadoDefault : info.Codigo;
-                estado = string.IsNullOrWhiteSpace(info.Descripcion) ? EstadoDefault : info.Descripcion;
+                estadoFinal = string.IsNullOrWhiteSpace(info.Descripcion) ? EstadoDefault : info.Descripcion;
             }
-            return dto with { IdCatEstado = idCatEstado, Estado = estado };
+
+            return dto with { IdCatEstado = idCatEstado, Estado = estadoFinal };
         }).ToList();
     }
+
+    private static readonly HashSet<string> EstadosNoTransformar =
+    new(StringComparer.OrdinalIgnoreCase) { "ANULADA" };
 
     /// <summary>Busca todos los clientes activos asociados a intervinientes con el número de identificación dado.</summary>
     private async Task<List<Guid>> BuscarClientesPorIdentificacionTitularAsync(

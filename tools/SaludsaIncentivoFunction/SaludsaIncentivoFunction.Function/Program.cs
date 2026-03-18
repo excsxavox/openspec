@@ -131,6 +131,10 @@ var host = new HostBuilder()
         services.AddScoped<IConsultarIncentivosUseCase, ConsultarIncentivosUseCase>();
         services.AddScoped<IConsultarVentasResumenUseCase, ConsultarVentasResumenUseCase>();
         services.AddScoped<IConsultarVentasResumenHunterUseCase, ConsultarVentasResumenHunterUseCase>();
+        services.AddScoped<IConsultarDetalleIncentivosInternacionalUseCase, ConsultarDetalleIncentivosInternacionalUseCase>();
+        services.AddScoped<IConsultarDetalleIncentivosInternacionalPorPlanUseCase, ConsultarDetalleIncentivosInternacionalPorPlanUseCase>();
+        services.AddScoped<IConsultarDetalleIncentivosInternacionalPorPersonaUseCase, ConsultarDetalleIncentivosInternacionalPorPersonaUseCase>();
+        services.AddScoped<IConsultarDetalleHunterUseCase, ConsultarDetalleHunterUseCase>();
 
         // ============================================
         // GRAPHQL (HotChocolate)

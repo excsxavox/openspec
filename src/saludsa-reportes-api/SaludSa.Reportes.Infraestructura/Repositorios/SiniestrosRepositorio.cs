@@ -75,7 +75,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             var query = AplicarFiltrosSiniestros(context, filtros);
 
             var queryOrdenada = query
-                .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue)
+                .OrderByDescending(ds => ds.FechaIngresoReclamo ?? ds.FechaSiniestro ?? DateTime.MinValue)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina);
 
@@ -107,7 +107,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
             var query = AplicarFiltrosSiniestros(context, filtros);
             var queryOrdenada = query
-                .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue);
+                .OrderByDescending(ds => ds.FechaIngresoReclamo ?? ds.FechaSiniestro ?? DateTime.MinValue);
 
             var resultados = await queryOrdenada.ToListAsync(cancellationToken);
             var datos = _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
@@ -137,6 +137,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             IdentificacionTitular = request.IdentificacionTitular,
             NombreTitular = request.NombreTitular,
             EstadoSiniestro = request.EstadoSiniestro,
+            GrupoEstado = request.GrupoEstado,
             Transaccion = request.Transaccion,
             SeleccionadoTodos = request.SeleccionadoTodos,
             FiltrosDinamicos = request.FiltrosDinamicos
@@ -159,6 +160,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             IdentificacionTitular = request.IdentificacionTitular,
             NombreTitular = request.NombreTitular,
             EstadoSiniestro = request.EstadoSiniestro,
+            GrupoEstado = request.GrupoEstado,
             Transaccion = request.Transaccion,
             SeleccionadoTodos = request.SeleccionadoTodos,
             FiltrosDinamicos = request.FiltrosDinamicos
@@ -193,6 +195,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         public string? IdentificacionTitular { get; set; }
         public string? NombreTitular { get; set; }
         public List<string>? EstadoSiniestro { get; set; }
+        public List<string>? GrupoEstado { get; set; }
         public List<string>? Transaccion { get; set; }
         public List<string>? SeleccionadoTodos { get; set; }
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
@@ -230,8 +233,10 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         query = AplicarFiltroPlanesSiniestros(query, filtros.Planes, filtros.SeleccionadoTodos);
         query = AplicarFiltroIdentificacionTitularSiniestros(query, filtros.IdentificacionTitular);
         query = AplicarFiltroNombreTitularSiniestros(query, filtros.NombreTitular);
-        query = AplicarFiltroEstadoSiniestros(query, filtros.EstadoSiniestro);
-        query = AplicarFiltroTransaccionSiniestros(query, filtros.Transaccion, filtros.SeleccionadoTodos);
+        
+        // Aplicar filtros de estado y transacción sobre la columna ID_ESTADO_SINIESTRO
+        query = AplicarFiltrosDeEstadoYTransaccion(query, filtros);
+        
         query = AplicarFiltrosDinamicosSiniestros(query, filtros.FiltrosDinamicos);
 
         return query;
@@ -257,27 +262,28 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             if (fechaDesde.HasValue)
             {
                 return query.Where(ds =>
-                    ds.FechaSiniestro.HasValue &&
-                    ds.FechaSiniestro >= fechaDesde.Value);
+                    ds.FechaIngresoReclamo.HasValue &&
+                    ds.FechaIngresoReclamo >= fechaDesde.Value);
             }
             return query;
         }
 
-        var fechaHastaExclusiva = fechaHasta.Value.AddDays(DiasAgregarParaFechaExclusiva);
+        // Se usa el inicio del día siguiente como límite exclusivo para asegurar que se incluyan todos los registros del día seleccionado en 'fechaHasta'.
+        var fechaHastaExclusiva = fechaHasta.Value.Date.AddDays(1);
 
-        // Filtrar solo por FECHA_SINIESTRO (no por FechaNotificacionSiniestro)
         if (fechaDesde.HasValue)
         {
+            var fechaDesdeSoloFecha = fechaDesde.Value.Date;
             return query.Where(ds =>
-                ds.FechaSiniestro.HasValue &&
-                ds.FechaSiniestro >= fechaDesde.Value &&
-                ds.FechaSiniestro < fechaHastaExclusiva);
+                ds.FechaIngresoReclamo.HasValue &&
+                ds.FechaIngresoReclamo >= fechaDesdeSoloFecha &&
+                ds.FechaIngresoReclamo < fechaHastaExclusiva);
         }
         else
         {
             return query.Where(ds =>
-                ds.FechaSiniestro.HasValue &&
-                ds.FechaSiniestro < fechaHastaExclusiva);
+                ds.FechaIngresoReclamo.HasValue &&
+                ds.FechaIngresoReclamo < fechaHastaExclusiva);
         }
     }
 
@@ -358,6 +364,94 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         return query.Where(ds => ds.NombreTitular != null && EF.Functions.Like(ds.NombreTitular, patronBusqueda));
     }
 
+    private static IQueryable<DetalleSiniestro> AplicarFiltrosDeEstadoYTransaccion(
+        IQueryable<DetalleSiniestro> query,
+        FiltrosSiniestrosConfig filtros)
+    {
+        bool estadoEsTodos = filtros.SeleccionadoTodos?.Contains("estadoSiniestro") ?? false;
+        bool transaccionEsTodos = filtros.SeleccionadoTodos?.Contains("transaccion") ?? false;
+        bool grupoEstadoEsTodos = filtros.SeleccionadoTodos?.Contains("grupoEstado") ?? false;
+
+        // 1. Consolidar todos los IDs de estado/transacción de los diferentes campos (todos apuntan a ID_ESTADO_SINIESTRO)
+        var todosIds = new List<string>();
+        
+        if (!estadoEsTodos && filtros.EstadoSiniestro != null) todosIds.AddRange(filtros.EstadoSiniestro);
+        if (!transaccionEsTodos && filtros.Transaccion != null) todosIds.AddRange(filtros.Transaccion);
+        if (!grupoEstadoEsTodos && filtros.GrupoEstado != null) todosIds.AddRange(filtros.GrupoEstado);
+
+        var idsValidos = todosIds
+            .Where(v => !string.IsNullOrWhiteSpace(v) && v != "todos")
+            .Distinct()
+            .ToList();
+
+        // 2. Si hay IDs específicos seleccionados (ya sea por dropdown o por expansión de grupo), filtramos por ellos.
+        if (idsValidos.Count > 0)
+        {
+            return AplicarFiltroPorListaDeIds(query, idsValidos);
+        }
+
+        return query;
+    }
+
+    /// <summary>
+    /// Aplica un filtro de búsqueda de IDs en una columna que puede contener valores separados por coma (ej. ",3,2,")
+    /// </summary>
+    private static IQueryable<DetalleSiniestro> AplicarFiltroPorListaDeIds(
+        IQueryable<DetalleSiniestro> query,
+        List<string> ids)
+    {
+        var idsInt = ParsearIdsInt(ids);
+        if (idsInt.Count == 0)
+        {
+            // Si no son enteros, intentamos búsqueda por texto exacta (fallback)
+            return query.Where(ds => ds.IdEstadoSiniestro != null && ids.Contains(ds.IdEstadoSiniestro));
+        }
+
+        var predicado = PredicateBuilder.False<DetalleSiniestro>();
+        foreach (var id in idsInt)
+        {
+            var idStr = id.ToString();
+            var patronBusqueda = $",{idStr},";
+            // Usamos el truco de envolver la columna en comas para asegurar match exacto de IDs en lista
+            predicado = predicado.Or(ds => ds.IdEstadoSiniestro != null && ("," + ds.IdEstadoSiniestro + ",").Contains(patronBusqueda));
+        }
+
+        return query.Where(predicado);
+    }
+
+    private static IQueryable<DetalleSiniestro> AplicarFiltroGenericoPorComas(
+        IQueryable<DetalleSiniestro> query,
+        List<string>? valores,
+        List<string>? seleccionadoTodos,
+        string etiquetaSeleccionadoTodos)
+    {
+        if (valores == null || valores.Count == 0 || (seleccionadoTodos != null && seleccionadoTodos.Contains(etiquetaSeleccionadoTodos)))
+            return query;
+
+        var valoresTrim = valores
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => v.Trim())
+            .ToList();
+        if (valoresTrim.Count == 0)
+            return query;
+
+        var idsValidos = ParsearIdsInt(valoresTrim);
+        if (idsValidos.Count == 0)
+            return query;
+
+        // Construir la condición OR para los IDs proporcionados
+        // Se asume que ID_ESTADO_SINIESTRO en la BD puede ser ej. "3,2"
+        var predicado = PredicateBuilder.False<DetalleSiniestro>();
+        foreach (var id in idsValidos)
+        {
+            var idStr = id.ToString();
+            var patronBusqueda = $",{idStr},";
+            predicado = predicado.Or(ds => ds.IdEstadoSiniestro != null && ("," + ds.IdEstadoSiniestro + ",").Contains(patronBusqueda));
+        }
+
+        return query.Where(predicado);
+    }
+
     private static IQueryable<DetalleSiniestro> AplicarFiltroEstadoSiniestros(
         IQueryable<DetalleSiniestro> query,
         List<string>? estadosSiniestro)
@@ -371,48 +465,21 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             return query;
 
         // Si todos los valores son numéricos, filtrar por ID_ESTADO_SINIESTRO.
-        // En la BD la columna es varchar y puede ser "3,2" (varios IDs); se busca coincidencia con delimitador de coma.
         var idsEstado = ParsearIdsInt(valoresTrim);
         if (idsEstado.Count == valoresTrim.Count)
         {
-            var idsComoString = idsEstado.Select(i => i.ToString()).ToList();
-            return query.Where(ds => ds.IdEstadoSiniestro != null && idsComoString.Any(id =>
-                ("," + ds.IdEstadoSiniestro + ",").Contains("," + id + ",")));
+            var predicado = PredicateBuilder.False<DetalleSiniestro>();
+            foreach (var id in idsEstado)
+            {
+                var idStr = id.ToString();
+                var patronBusqueda = $",{idStr},";
+                predicado = predicado.Or(ds => ds.IdEstadoSiniestro != null && ("," + ds.IdEstadoSiniestro + ",").Contains(patronBusqueda));
+            }
+            return query.Where(predicado);
         }
 
         // Si no son numéricos, filtrar por ESTADO_SINIESTRO (texto/descripción)
         return query.Where(ds => ds.EstadoSiniestro != null && valoresTrim.Any(estado => ds.EstadoSiniestro.Contains(estado)));
-    }
-
-    /// <summary>
-    /// Aplica el filtro de transacción por ID_ESTADO_SINIESTRO.
-    /// El frontend envía en el campo JSON "transaccion" los codigoAffinity del catálogo ESTADO_TRANSACCION_SINIESTRO,
-    /// que corresponden a los IDs numéricos de la columna ID_ESTADO_SINIESTRO de la BD.
-    /// </summary>
-    private static IQueryable<DetalleSiniestro> AplicarFiltroTransaccionSiniestros(
-        IQueryable<DetalleSiniestro> query,
-        List<string>? transaccion,
-        List<string>? seleccionadoTodos)
-    {
-        if (transaccion == null || transaccion.Count == 0 || (seleccionadoTodos != null && seleccionadoTodos.Contains("transaccion")))
-            return query;
-
-        var valoresTrim = transaccion
-            .Where(t => !string.IsNullOrWhiteSpace(t))
-            .Select(t => t.Trim())
-            .ToList();
-        if (valoresTrim.Count == 0)
-            return query;
-
-        // Los codigoAffinity del catálogo son numéricos y corresponden a ID_ESTADO_SINIESTRO.
-        // La columna en BD puede contener múltiples IDs separados por coma (ej. "3,2").
-        var idsValidos = ParsearIdsInt(valoresTrim);
-        if (idsValidos.Count == 0)
-            return query;
-
-        var idsComoString = idsValidos.Select(i => i.ToString()).ToList();
-        return query.Where(ds => ds.IdEstadoSiniestro != null && idsComoString.Any(id =>
-            ("," + ds.IdEstadoSiniestro + ",").Contains("," + id + ",")));
     }
 
 
