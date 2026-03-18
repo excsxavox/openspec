@@ -49,6 +49,9 @@ public class ReportesDbContext : DbContext
     // Entidades para Reporte de Alertas - Devoluciones
     public DbSet<AlertaDevolucion> AlertasDevoluciones { get; set; }
 
+    // Entidad para tabla cross-database sl_asb_cliente_plan_producto (LAKEHOUSE_NEXSA)
+    public DbSet<ClientePlanProducto> ClientesPlanProducto { get; set; }
+
     // Entidades para Reporte de Siniestros
     public DbSet<DetalleSiniestro> DetalleSiniestros { get; set; }
 
@@ -697,6 +700,13 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.FechaCarga)
                 .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
+        });
+
+        // Configurar la entidad ClientePlanProducto (tabla cross-database en LAKEHOUSE_NEXSA)
+        modelBuilder.Entity<ClientePlanProducto>(entity =>
+        {
+            entity.ToTable("sl_asb_cliente_plan_producto", "dbo");
+            entity.HasNoKey();
         });
     }
 
