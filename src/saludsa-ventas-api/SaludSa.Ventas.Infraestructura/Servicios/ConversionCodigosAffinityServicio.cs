@@ -204,24 +204,28 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             var idAffinity = BuscarIdAffinityGeneroEnDetalles(catalogoCompleto.Detalles, codigoNormalizado);
             return idAffinity;
         }
-        catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
-        {
-            _loggerEventGrid.Warning(
-                MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.CodigoGenero, codigoGenero },
-                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
-                });
-            return null;
-        }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al convertir código de género a ID de Affinity",
-                ex,
-                new Dictionary<string, string> { { ClavesLoggingInfra.CodigoGenero, codigoGenero } });
+            if (ex is RpcException rpcEx &&
+                (rpcEx.StatusCode == StatusCode.Unavailable || rpcEx.StatusCode == StatusCode.DeadlineExceeded))
+            {
+                _loggerEventGrid.Warning(
+                    MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
+                    new Dictionary<string, string>
+                    {
+                        { ClavesLoggingInfra.CodigoGenero, codigoGenero },
+                        { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                        { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
+                    });
+            }
+            else
+            {
+                _loggerEventGrid.Error(
+                    "Error al convertir código de género a ID de Affinity",
+                    ex,
+                    new Dictionary<string, string> { { ClavesLoggingInfra.CodigoGenero, codigoGenero } });
+            }
+
             return null;
         }
     }
