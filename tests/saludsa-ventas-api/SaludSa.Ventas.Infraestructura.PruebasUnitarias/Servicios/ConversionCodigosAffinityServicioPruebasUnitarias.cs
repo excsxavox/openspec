@@ -15,6 +15,9 @@ namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Servicios;
 /// </summary>
 public class ConversionCodigosAffinityServicioPruebasUnitarias
 {
+    /// <summary>Debe coincidir con el código de catálogo usado en <see cref="ConversionCodigosAffinityServicio"/>.</summary>
+    private const string CodigoCatalogoGeneros = "GENEROS";
+
     private const string JsonGenerosMasculinoCodigoAffinity1 =
         """{"detalles":[{"codigo":"M","valor":"MASCULINO","activo":true,"codigoAffinity":"1"}]}""";
 
