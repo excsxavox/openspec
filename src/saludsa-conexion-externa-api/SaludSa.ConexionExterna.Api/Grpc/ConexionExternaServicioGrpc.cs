@@ -796,19 +796,46 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
 
             if (registros != null)
             {
-                response.Registros.AddRange(registros.Select(r => new SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignCustomerSupportDto
+                foreach (var r in registros)
                 {
-                    Title = r.Title ?? string.Empty,
-                    CompanyId = (int)r.CompanyId,
-                    CompanyName = r.CompanyName ?? string.Empty,
-                    PlanId = (int)r.PlanId,
-                    PlanName = r.PlanName ?? string.Empty,
-                    EntryDate = r.EntryDate ?? string.Empty,
-                    Observation = r.Observation ?? string.Empty,
-                    OperatorName = r.Operator ?? string.Empty,
-                    Type = r.Type ?? string.Empty,
-                    Email = r.Email ?? string.Empty
-                }));
+                    var grpcDto = new SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignCustomerSupportDto
+                    {
+                        Title = r.Title ?? string.Empty,
+                        CompanyId = (int)r.CompanyId,
+                        CompanyName = r.CompanyName ?? string.Empty,
+                        PlanId = (int)r.PlanId,
+                        PlanName = r.PlanName ?? string.Empty,
+                        EntryDate = r.EntryDate ?? string.Empty,
+                        Observation = r.Observation ?? string.Empty,
+                        OperatorName = r.Operator ?? string.Empty,
+                        Type = r.Type ?? string.Empty,
+                        Email = r.Email ?? string.Empty,
+                        CampaignStatus = r.CampaignStatus ?? string.Empty,
+                        Phone = r.Phone ?? string.Empty
+                    };
+                    foreach (var s in r.Survey ?? new List<WelcomeCampaignSurveyItemDto>())
+                    {
+                        var surveyItem = new SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignSurveyItemDto
+                        {
+                            Title = s.Title ?? string.Empty,
+                            CompanyId = (int)s.CompanyId,
+                            CompanyName = s.CompanyName ?? string.Empty,
+                            PlanId = (int)s.PlanId,
+                            PlanName = s.PlanName ?? string.Empty,
+                            Identification = s.Identification ?? string.Empty,
+                            FullName = s.FullName ?? string.Empty,
+                            Phone = s.Phone ?? string.Empty,
+                            SurveyDate = s.SurveyDate ?? string.Empty
+                        };
+                        surveyItem.Questions.AddRange((s.Questions ?? new List<WelcomeCampaignSurveyQuestionDto>()).Select(q => new SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignSurveyQuestionDto
+                        {
+                            Question = q.Question ?? string.Empty,
+                            Answer = q.Answer ?? string.Empty
+                        }));
+                        grpcDto.Survey.Add(surveyItem);
+                    }
+                    response.Registros.Add(grpcDto);
+                }
             }
 
             return response;

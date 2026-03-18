@@ -67,8 +67,6 @@ internal static class CancelacionesQueryBuilder
             NumeroCertificado = x.NumeroCertificado,
             FechaVenta = x.FechaVenta,
             FechaVigencia = x.FechaVigencia,
-            FechaCoberturaDesde = (DateTime?)null,
-            FechaCoberturaHasta = (DateTime?)null,
             FechaRegistro = x.FechaRegistro,
             Estado = x.Estado,
             CuotasCobradas = x.CuotasCobradas,
@@ -90,7 +88,7 @@ internal static class CancelacionesQueryBuilder
     }
 
     /// <summary>
-    /// Mapea sl_rp_cancelaciones_retenidas a CancelacionVistaRow (FECHA_COBERTURA_DESDE/HASTA, AMOSTRAR AS ESTADO).
+    /// Mapea sl_rp_cancelaciones_retenidas a CancelacionVistaRow (ESTADO; no se proyectan fechas de cobertura).
     /// </summary>
     private static IQueryable<CancelacionVistaRow> MapearRetenidasAVistaRow(
         IQueryable<CancelacionRetenida> source)
@@ -111,10 +109,8 @@ internal static class CancelacionesQueryBuilder
             NumeroCertificado = x.NumeroCertificado,
             FechaVenta = x.FechaVenta,
             FechaVigencia = (DateTime?)null,
-            FechaCoberturaDesde = x.FechaCoberturaDesde,
-            FechaCoberturaHasta = x.FechaCoberturaHasta,
             FechaRegistro = x.FechaRegistro,
-            Estado = x.Amostrar,
+            Estado = x.Estado,
             CuotasCobradas = x.CuotasCobradas,
             ResponsableCancelacion = x.EjecutivoCallCenter,
             MotivoCancelacion = x.MotivoCancelacion,

@@ -11,6 +11,7 @@ using Reportes.Infraestructura;
 using Reportes.Infraestructura.Servicios;
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Logging.KeyVault;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,12 @@ var builder = WebApplication.CreateBuilder(args);
 // ============================================
 builder.ConfigurarConfiguracionCompartida();
 builder.Services.ConfigurarKeyVault(builder.Configuration);
+// Mismo patrón que Ventas: si solo existe KeyVault:VaultUri en App Service, usarlo como UrlKeyVault
+builder.Services.PostConfigure<OpcionesKeyVault>(options =>
+{
+    if (string.IsNullOrWhiteSpace(options.UrlKeyVault))
+        options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
+});
 
 // Agregar servicios al contenedor
 builder.Services.AddControllers()

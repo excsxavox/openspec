@@ -333,7 +333,7 @@ public class FichaClienteControladorPruebasUnitarias
         _mockConsultarDatosClientePorSponsor
             .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ConsultarDatosClientePorSponsorResponse());
-        var tuplaFichaVacia = (Producto: (InformacionProductoDto?)null, Contratante: (InformacionContratanteDto?)null, Titular: (InformacionTitularDto?)null, Facturacion: (DatosFacturacionDto?)null);
+        var tuplaFichaVacia = (Producto: (InformacionProductoDto?)null, Contratante: (IInformacionContratanteDto?)null, Titular: (IInformacionTitularDto?)null, Facturacion: (DatosFacturacionDto?)null);
         _mockObtenerFichaVentaCliente
             .Setup(x => x.EjecutarAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .Returns(Task.FromResult(tuplaFichaVacia));
@@ -942,7 +942,7 @@ public class FichaClienteControladorPruebasUnitarias
         var idCliente = Guid.NewGuid();
         var respuesta = new ConsultarContrapartesFichaResponse
         {
-            Contratante = new ContraparteContratanteItem(Guid.NewGuid(), new InformacionContratanteDto { NombresApellidos = "Contratante" }),
+            Contratante = new ContraparteContratanteItem(Guid.NewGuid(), new InformacionIntervinienteBaseDto { NombresApellidos = "Contratante" }),
             Titulares = new List<ContraparteTitularItem>()
         };
         _mockConsultarContrapartesFicha
@@ -973,7 +973,7 @@ public class FichaClienteControladorPruebasUnitarias
             Contratante = null,
             Titulares = new List<ContraparteTitularItem>
             {
-                new(Guid.NewGuid(), new InformacionTitularDto { NombresApellidos = "Titular 1" })
+                new(Guid.NewGuid(), new InformacionIntervinienteBaseDto { NombresApellidos = "Titular 1" })
             }
         };
         _mockConsultarContrapartesFicha

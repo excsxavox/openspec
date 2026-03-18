@@ -767,7 +767,7 @@ public class TotalRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarTotalesAsync_ConFechaVentaSinFechaDesde_DeberiaIncluirRegistrosConCmpFechaVentaNull()
+    public async Task ConsultarTotalesAsync_ConFechaVentaSinFechaDesde_DeberiaExcluirRegistrosConCmpFechaVentaNull()
     {
         // Arrange
         var dbContext = CrearContextoInMemory();
@@ -801,17 +801,17 @@ public class TotalRepositorioPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado.Datos);
-        // Cuando NO hay fechaDesde, el código incluye registros con CmpFechaVenta NULL
-        // Debe incluir 5 registros: 1 con fecha válida antes de fechaHasta + 4 con CmpFechaVenta NULL
-        Assert.Equal(5, resultado.TotalRegistros);
+        // Cuando NO hay fechaDesde, se excluyen registros con CmpFechaVenta NULL (solo fechaHasta)
+        // Debe incluir 1 registro: el que tiene CmpFechaVenta válida antes de fechaHasta
+        Assert.Equal(1, resultado.TotalRegistros);
         
-        // Verificar que se incluyen los registros con CmpFechaVenta NULL cuando no hay fechaDesde
+        // Verificar que solo se incluye el registro con fecha válida
         var certificadosIncluidos = resultado.Datos.Select(d => d.NumeroCertificado).ToList();
         Assert.Contains("CERT001", certificadosIncluidos); // Con fecha válida
-        Assert.Contains("CERT002", certificadosIncluidos); // NULL
-        Assert.Contains("CERT003", certificadosIncluidos); // NULL
-        Assert.Contains("CERT004", certificadosIncluidos); // NULL
-        Assert.Contains("CERT005", certificadosIncluidos); // NULL
+        Assert.DoesNotContain("CERT002", certificadosIncluidos); // NULL
+        Assert.DoesNotContain("CERT003", certificadosIncluidos); // NULL
+        Assert.DoesNotContain("CERT004", certificadosIncluidos); // NULL
+        Assert.DoesNotContain("CERT005", certificadosIncluidos); // NULL
     }
 
     [Fact]
@@ -866,7 +866,7 @@ public class TotalRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarTotalesParaExportarAsync_ConFechaVentaSinFechaDesde_DeberiaIncluirRegistrosConCmpFechaVentaNull()
+    public async Task ConsultarTotalesParaExportarAsync_ConFechaVentaSinFechaDesde_DeberiaExcluirRegistrosConCmpFechaVentaNull()
     {
         // Arrange
         var dbContext = CrearContextoInMemory();
@@ -900,17 +900,17 @@ public class TotalRepositorioPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        // Cuando NO hay fechaDesde, el código incluye registros con CmpFechaVenta NULL
-        // Debe incluir 5 registros: 1 con fecha válida antes de fechaHasta + 4 con CmpFechaVenta NULL
-        Assert.Equal(5, resultado.Count);
+        // Cuando NO hay fechaDesde, se excluyen registros con CmpFechaVenta NULL (solo fechaHasta)
+        // Debe incluir 1 registro: el que tiene CmpFechaVenta válida antes de fechaHasta
+        Assert.Equal(1, resultado.Count);
         
-        // Verificar que se incluyen los registros con CmpFechaVenta NULL cuando no hay fechaDesde
+        // Verificar que solo se incluye el registro con fecha válida
         var certificadosIncluidos = resultado.Select(d => d.NumeroCertificado).ToList();
         Assert.Contains("CERT001", certificadosIncluidos); // Con fecha válida
-        Assert.Contains("CERT002", certificadosIncluidos); // NULL
-        Assert.Contains("CERT003", certificadosIncluidos); // NULL
-        Assert.Contains("CERT004", certificadosIncluidos); // NULL
-        Assert.Contains("CERT005", certificadosIncluidos); // NULL
+        Assert.DoesNotContain("CERT002", certificadosIncluidos); // NULL
+        Assert.DoesNotContain("CERT003", certificadosIncluidos); // NULL
+        Assert.DoesNotContain("CERT004", certificadosIncluidos); // NULL
+        Assert.DoesNotContain("CERT005", certificadosIncluidos); // NULL
     }
 
     [Fact]

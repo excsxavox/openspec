@@ -215,7 +215,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
             IdClienteTipoContratante = idContratante,
             FechaVenta = DateTime.UtcNow
         };
-        var infoContratante = new InformacionContratanteDto { NombresApellidos = "Contratante Test" };
+        var infoContratante = new InformacionIntervinienteBaseDto { NombresApellidos = "Contratante Test" };
 
         _mockServicioCatalogos
             .Setup(s => s.ObtenerValoresEstadoParaFiltroAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
@@ -265,7 +265,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
             IdClienteTipoContratante = idContratante,
             FechaVenta = DateTime.UtcNow.AddDays(-1)
         };
-        var infoContratante = new InformacionContratanteDto { NombresApellidos = "Contratante" };
+        var infoContratante = new InformacionIntervinienteBaseDto { NombresApellidos = "Contratante" };
 
         _mockServicioCatalogos
             .Setup(s => s.ObtenerValoresEstadoParaFiltroAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
@@ -370,8 +370,8 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
                 FechaVenta = DateTime.UtcNow.AddDays(-1)
             }
         };
-        var infoTitular1 = new InformacionTitularDto { NombresApellidos = "Titular 1" };
-        var infoTitular2 = new InformacionTitularDto { NombresApellidos = "Titular 2" };
+        var infoTitular1 = new InformacionIntervinienteBaseDto { NombresApellidos = "Titular 1" };
+        var infoTitular2 = new InformacionIntervinienteBaseDto { NombresApellidos = "Titular 2" };
 
         _mockServicioCatalogos
             .Setup(s => s.ObtenerValoresEstadoParaFiltroAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
@@ -432,7 +432,7 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
                 FechaVenta = DateTime.UtcNow.AddDays(-1)
             }
         };
-        var infoTitular = new InformacionTitularDto { NombresApellidos = "Titular Unico" };
+        var infoTitular = new InformacionIntervinienteBaseDto { NombresApellidos = "Titular Unico" };
 
         _mockServicioCatalogos
             .Setup(s => s.ObtenerValoresEstadoParaFiltroAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))

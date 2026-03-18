@@ -149,11 +149,10 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     #region Filtros y Enriquecimiento
 
     /// <summary>
-    /// Prueba: Aplicación con filtro (sin IdentificacionTitular para evitar la cadena interviniente/cliente).
-    /// Verifica que ConsultarVentas se invoque cuando el flujo recorre la ruta principal.
+    /// Prueba: Con solicitud válida, el flujo invoca ConsultarVentas correctamente.
     /// </summary>
     [Fact]
-    public async Task EjecutarAsync_ConFiltroIdentificacion_DebeAplicarCorrectamente()
+    public async Task EjecutarAsync_ConSolicitudValida_DebeInvocarConsultarVentas()
     {
         _mockConsultarVentas
             .Setup(x => x.EjecutarAsync(
@@ -196,11 +195,6 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConEstadosContrato_DebeResolverCorrectamente()
     {
-        var estadosTuple = new Dictionary<string, (string Codigo, string Descripcion)>
-        {
-            { "estado-1", ("VIG", "Vigente") }
-        };
-
         _mockConsultarVentas
             .Setup(x => x.EjecutarAsync(
                 It.IsAny<ConsultarVentasRequest>(),
@@ -229,10 +223,10 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     #region Casos Vacíos
 
     /// <summary>
-    /// Prueba: Solicitud nula se maneja correctamente.
+    /// Prueba: Solicitud vacía se maneja correctamente.
     /// </summary>
     [Fact]
-    public async Task EjecutarAsync_ConSolicitudVacia_DebeManejarcorrectamente()
+    public async Task EjecutarAsync_ConSolicitudVacia_DebeManejarCorrectamente()
     {
         _mockConsultarVentas
             .Setup(x => x.EjecutarAsync(
@@ -301,7 +295,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     /// Cubre la rama ConPaginacion de RespuestaVacia.
     /// </summary>
     [Fact]
-    public async Task EjecutarAsync_SinClientesParaIdentificacion_ConPaginacion_DeberiaRetornarRespuestaVaciaConPaginacion()
+    public async Task EjecutarAsync_SinClientesParaIdentificacion_ConPaginacion_DebeRetornarRespuestaVaciaConPaginacion()
     {
         _mockIntervinienteRepositorio
             .Setup(x => x.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
@@ -332,7 +326,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     /// Cubre la rama SinPaginacion de RespuestaVacia.
     /// </summary>
     [Fact]
-    public async Task EjecutarAsync_SinClientesParaIdentificacion_SinPaginacion_DeberiaRetornarRespuestaVaciaSinPaginacion()
+    public async Task EjecutarAsync_SinClientesParaIdentificacion_SinPaginacion_DebeRetornarRespuestaVaciaSinPaginacion()
     {
         _mockIntervinienteRepositorio
             .Setup(x => x.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
@@ -348,6 +342,67 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
         Assert.False(resultado.EsPaginada);
         Assert.Null(resultado.Pagina);
         Assert.Null(resultado.TamanoPagina);
+        _mockConsultarVentas.Verify(
+            x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    /// <summary>
+    /// Prueba: Respuesta vacía cuando los lugares expandidos no devuelven resultados (respuestaVacia de ResolverVendedoresYLugarAsync).
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_LugaresExpandidosVacios_DebeRetornarRespuestaVacia()
+    {
+        var idCompania = Guid.NewGuid();
+        var idLugar = Guid.NewGuid();
+
+        _mockServicioUsuarios
+            .Setup(x => x.ObtenerIdsLugaresExpandidosConHijosAsync(
+                idCompania,
+                It.IsAny<List<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Guid>());
+
+        var solicitud = new ConsultarDigitalizacionSolicitud { Lugar = idLugar.ToString() };
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.EjecutarAsync(solicitud, idCompania, 1, 10);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado.Datos);
+        _mockConsultarVentas.Verify(
+            x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    /// <summary>
+    /// Prueba: Cuando el repositorio de intervinientes lanza excepción, retorna respuesta vacía sin propagar la excepción.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ExcepcionEnBusquedaPorIdentificacion_DebeRetornarRespuestaVacia()
+    {
+        _mockIntervinienteRepositorio
+            .Setup(x => x.ConsultarTodosAsync(It.IsAny<ConsultarIntervinientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de conexión"));
+
+        var solicitud = new ConsultarDigitalizacionSolicitud { IdentificacionTitular = "123456789" };
+        var casoDeUso = CrearCasoDeUso();
+
+        var resultado = await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado.Datos);
+        Assert.True(resultado.EsPaginada);
         _mockConsultarVentas.Verify(
             x => x.EjecutarAsync(
                 It.IsAny<ConsultarVentasRequest>(),

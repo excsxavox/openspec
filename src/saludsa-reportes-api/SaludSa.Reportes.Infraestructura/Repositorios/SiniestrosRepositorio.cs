@@ -364,25 +364,59 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         return query.Where(ds => ds.NombreTitular != null && EF.Functions.Like(ds.NombreTitular, patronBusqueda));
     }
 
-    /// <summary>
-    /// Aplica los filtros de estado (EstadoSiniestro, GrupoEstado) y transacción.
-    /// Todos estos filtros suelen apuntar a la misma columna ID_ESTADO_SINIESTRO o similar en la BD.
-    /// Se aplican como intersección (AND) si vienen varios tipos, pero internamente cada uno puede ser multiselect (OR).
-    /// </summary>
     private static IQueryable<DetalleSiniestro> AplicarFiltrosDeEstadoYTransaccion(
         IQueryable<DetalleSiniestro> query,
         FiltrosSiniestrosConfig filtros)
     {
-        // 1. Filtro de Estado Siniestro (legacy o texto descriptivo)
-        query = AplicarFiltroEstadoSiniestros(query, filtros.EstadoSiniestro);
+        bool estadoEsTodos = filtros.SeleccionadoTodos?.Contains("estadoSiniestro") ?? false;
+        bool transaccionEsTodos = filtros.SeleccionadoTodos?.Contains("transaccion") ?? false;
+        bool grupoEstadoEsTodos = filtros.SeleccionadoTodos?.Contains("grupoEstado") ?? false;
 
-        // 2. Filtro de Grupo de Estado (IDs numéricos del catálogo)
-        query = AplicarFiltroGenericoPorComas(query, filtros.GrupoEstado, null, "grupoEstado");
+        // 1. Consolidar todos los IDs de estado/transacción de los diferentes campos (todos apuntan a ID_ESTADO_SINIESTRO)
+        var todosIds = new List<string>();
+        
+        if (!estadoEsTodos && filtros.EstadoSiniestro != null) todosIds.AddRange(filtros.EstadoSiniestro);
+        if (!transaccionEsTodos && filtros.Transaccion != null) todosIds.AddRange(filtros.Transaccion);
+        if (!grupoEstadoEsTodos && filtros.GrupoEstado != null) todosIds.AddRange(filtros.GrupoEstado);
 
-        // 3. Filtro de Transacción (IDs numéricos del catálogo)
-        query = AplicarFiltroGenericoPorComas(query, filtros.Transaccion, filtros.SeleccionadoTodos, "transaccion");
+        var idsValidos = todosIds
+            .Where(v => !string.IsNullOrWhiteSpace(v) && v != "todos")
+            .Distinct()
+            .ToList();
+
+        // 2. Si hay IDs específicos seleccionados (ya sea por dropdown o por expansión de grupo), filtramos por ellos.
+        if (idsValidos.Count > 0)
+        {
+            return AplicarFiltroPorListaDeIds(query, idsValidos);
+        }
 
         return query;
+    }
+
+    /// <summary>
+    /// Aplica un filtro de búsqueda de IDs en una columna que puede contener valores separados por coma (ej. ",3,2,")
+    /// </summary>
+    private static IQueryable<DetalleSiniestro> AplicarFiltroPorListaDeIds(
+        IQueryable<DetalleSiniestro> query,
+        List<string> ids)
+    {
+        var idsInt = ParsearIdsInt(ids);
+        if (idsInt.Count == 0)
+        {
+            // Si no son enteros, intentamos búsqueda por texto exacta (fallback)
+            return query.Where(ds => ds.IdEstadoSiniestro != null && ids.Contains(ds.IdEstadoSiniestro));
+        }
+
+        var predicado = PredicateBuilder.False<DetalleSiniestro>();
+        foreach (var id in idsInt)
+        {
+            var idStr = id.ToString();
+            var patronBusqueda = $",{idStr},";
+            // Usamos el truco de envolver la columna en comas para asegurar match exacto de IDs en lista
+            predicado = predicado.Or(ds => ds.IdEstadoSiniestro != null && ("," + ds.IdEstadoSiniestro + ",").Contains(patronBusqueda));
+        }
+
+        return query.Where(predicado);
     }
 
     private static IQueryable<DetalleSiniestro> AplicarFiltroGenericoPorComas(
