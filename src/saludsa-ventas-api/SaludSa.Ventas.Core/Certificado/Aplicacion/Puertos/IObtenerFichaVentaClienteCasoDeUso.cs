@@ -14,8 +14,8 @@ public interface IObtenerFichaVentaClienteCasoDeUso
     /// <param name="idCliente">ID del cliente.</param>
     /// <param name="idVenta">ID de la venta (opcional). Si es null, se usa la primera venta en estado COMPLETADO del cliente.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>Tupla con InformacionProductoDto, InformacionContratanteDto, InformacionTitularDto y DatosFacturacionDto (cualquiera puede ser null si no hay datos).</returns>
-    Task<(InformacionProductoDto? Producto, InformacionContratanteDto? Contratante, InformacionTitularDto? Titular, DatosFacturacionDto? Facturacion)> EjecutarAsync(
+    /// <returns>Tupla con InformacionProductoDto, IInformacionContratanteDto, IInformacionTitularDto y DatosFacturacionDto (cualquiera puede ser null si no hay datos).</returns>
+    Task<(InformacionProductoDto? Producto, IInformacionContratanteDto? Contratante, IInformacionTitularDto? Titular, DatosFacturacionDto? Facturacion)> EjecutarAsync(
         Guid idCliente,
         Guid? idVenta,
         CancellationToken cancellationToken = default);

@@ -16,30 +16,19 @@ public static class InfoClienteMapeoHelper
         InfoClienteDominio info,
         InfoClienteCatalogosHelper.CatalogosParaInfo catalogos)
     {
-        var provincia = InfoClienteCatalogosHelper.ResolverNombreDesdeMapa(info.IdCatProvinciaResidencia, catalogos.MapaProvincias);
-        var ciudad = InfoClienteCatalogosHelper.ResolverNombreDesdeMapa(info.IdCatCiudadResidencia, catalogos.MapaCiudades);
-        var genero = InfoClienteCatalogosHelper.ResolverNombreDesdeMapa(info.IdCatGenero, catalogos.MapaGeneros);
-        var estadoCivil = InfoClienteCatalogosHelper.ResolverNombreDesdeMapa(info.IdCatEstadoCivil, catalogos.MapaEstadosCiviles);
-        var paisOrigen = InfoClienteCatalogosHelper.ResolverNombreDesdeMapa(info.IdCatNacionalidad, catalogos.MapaNacionalidades);
-
         return new DatosGeneralesDto
         {
             Nombres = info.Nombres ?? string.Empty,
             Apellidos = info.Apellidos ?? string.Empty,
             IdProvincia = info.IdCatProvinciaResidencia ?? string.Empty,
-            Provincia = provincia ?? string.Empty,
             IdCiudad = info.IdCatCiudadResidencia ?? string.Empty,
-            Ciudad = ciudad ?? string.Empty,
             Parroquia = null,
             IdGenero = info.IdCatGenero ?? string.Empty,
-            Genero = genero ?? string.Empty,
             FechaNacimiento = info.FechaNacimiento?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty,
             IdEstadoCivil = info.IdCatEstadoCivil ?? string.Empty,
-            EstadoCivil = estadoCivil ?? string.Empty,
             Identificacion = info.NumeroIdentificacion ?? string.Empty,
             FechaFallecimiento = string.Empty,
             IdPaisOrigen = info.IdCatNacionalidad ?? string.Empty,
-            PaisOrigen = paisOrigen ?? string.Empty,
             NumeroHijos = "0",
             Correo = info.CorreoElectronico ?? string.Empty
         };
@@ -51,15 +40,28 @@ public static class InfoClienteMapeoHelper
     public static OpcionesSelectsDto ConstruirOpcionesSelectsDesdeCatalogos(
         InfoClienteCatalogosHelper.CatalogosParaInfo catalogos)
     {
+        var provincias = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(
+            InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaProvincias));
+        var ciudades = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(
+            InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaCiudades));
+        var generos = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(
+            InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaGeneros));
+        var estadosCiviles = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(
+            InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaEstadosCiviles));
+        var paises = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(
+            InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaPaises));
+        var tiposContacto = InfoClienteCatalogosHelper.FiltrarSoloOpcionesConId(
+            InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaTiposContacto));
+
         return new OpcionesSelectsDto
         {
-            Provincias = InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaProvincias),
-            Ciudades = new List<OpcionSelectDto>(),
+            Provincias = provincias,
+            Ciudades = ciudades,
             Parroquias = new List<OpcionSelectDto>(),
-            Generos = InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaGeneros),
-            EstadosCiviles = InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaEstadosCiviles),
-            Paises = InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaNacionalidades),
-            TiposContacto = InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaTiposContacto),
+            Generos = generos,
+            EstadosCiviles = estadosCiviles,
+            Paises = paises,
+            TiposContacto = tiposContacto.Count > 0 ? tiposContacto : InfoClienteCatalogosHelper.MapearMapaAOpciones(catalogos.MapaTiposContacto),
             TiposTelefono = InfoClienteCatalogosHelper.GenerarTiposTelefono()
         };
     }

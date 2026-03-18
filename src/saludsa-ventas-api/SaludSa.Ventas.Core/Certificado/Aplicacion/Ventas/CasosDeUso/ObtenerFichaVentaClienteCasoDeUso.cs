@@ -58,7 +58,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     }
 
     /// <inheritdoc />
-    public async Task<(InformacionProductoDto? Producto, InformacionContratanteDto? Contratante, InformacionTitularDto? Titular, DatosFacturacionDto? Facturacion)> EjecutarAsync(
+    public async Task<(InformacionProductoDto? Producto, IInformacionContratanteDto? Contratante, IInformacionTitularDto? Titular, DatosFacturacionDto? Facturacion)> EjecutarAsync(
         Guid idCliente,
         Guid? idVenta,
         CancellationToken cancellationToken = default)
@@ -240,7 +240,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         return (nombreVendedor, idLugar, nombreLugar);
     }
 
-    private async Task<InformacionContratanteDto?> ConstruirInformacionContratanteAsync(Venta venta, CancellationToken cancellationToken)
+    private async Task<IInformacionContratanteDto?> ConstruirInformacionContratanteAsync(Venta venta, CancellationToken cancellationToken)
     {
         if (venta.IdClienteTipoContratante == Guid.Empty)
         {
@@ -275,13 +275,12 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         var numeroEnmascarado = EnmascararNumeroCuenta(numeroCuenta);
 
         // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
-        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
-        var estadoCivil = await ResolverEstadoCivilAsync(cliente.IdCatEstadoCivil, cancellationToken).ConfigureAwait(false);
+        var (direccionCompleta, _, _) = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
 
         var esTarjeta = ConstructorDiccionarioVariables.EsTipoTarjeta(tipoCuentaTexto);
         var esNumeroCuenta = ConstructorDiccionarioVariables.EsTipoCuenta(tipoCuentaTexto);
 
-        return new InformacionContratanteDto
+        return new InformacionIntervinienteBaseDto
         {
             Identificacion = interviniente.NumeroIdentificacion ?? string.Empty,
             NumeroCuentaEnmascarado = numeroEnmascarado,
@@ -291,8 +290,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             IdCiudad = interviniente.IdCatCiudad ?? string.Empty,
             IdProvincia = interviniente.IdCatProvincia ?? string.Empty,
             Parroquia = null,
+            IdGenero = cliente.IdCatGenero,
             IdEstadoCivil = cliente.IdCatEstadoCivil,
-            EstadoCivil = estadoCivil ?? string.Empty,
             TipoCuenta = tipoCuentaTexto,
             EsTarjeta = esTarjeta,
             EsNumeroCuenta = esNumeroCuenta,
@@ -304,7 +303,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     /// Construye la información del titular de la venta (identificación, nombres, dirección; datos de pago si es el mismo que el contratante).
     /// </summary>
     /// <param name="contratanteConstruido">Contratante ya construido; se reutiliza para datos de pago cuando titular y contratante son la misma persona.</param>
-    private async Task<InformacionTitularDto?> ConstruirInformacionTitularAsync(Venta venta, InformacionContratanteDto? contratanteConstruido, CancellationToken cancellationToken)
+    private async Task<IInformacionTitularDto?> ConstruirInformacionTitularAsync(Venta venta, IInformacionContratanteDto? contratanteConstruido, CancellationToken cancellationToken)
     {
         if (venta.IdClienteTipoTitular == Guid.Empty)
         {
@@ -323,8 +322,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             return null;
         }
 
-        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
-        var estadoCivil = await ResolverEstadoCivilAsync(cliente.IdCatEstadoCivil, cancellationToken).ConfigureAwait(false);
+        var (direccionCompleta, _, _) = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
 
         // Si titular y contratante son la misma persona, reutilizar datos de método de pago del contratante
         var numeroEnmascarado = "XXXX XXXX XXXX";
@@ -341,7 +339,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             esNumeroCuenta = contratanteConstruido.EsNumeroCuenta;
         }
 
-        return new InformacionTitularDto
+        return new InformacionIntervinienteBaseDto
         {
             Identificacion = interviniente.NumeroIdentificacion ?? string.Empty,
             NumeroCuentaEnmascarado = numeroEnmascarado,
@@ -351,8 +349,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             IdCiudad = interviniente.IdCatCiudad ?? string.Empty,
             IdProvincia = interviniente.IdCatProvincia ?? string.Empty,
             Parroquia = null,
+            IdGenero = cliente.IdCatGenero,
             IdEstadoCivil = cliente.IdCatEstadoCivil,
-            EstadoCivil = estadoCivil ?? string.Empty,
             TipoCuenta = tipoCuentaTexto,
             EsTarjeta = esTarjeta,
             EsNumeroCuenta = esNumeroCuenta,
@@ -379,7 +377,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             : interviniente.Telefono ?? string.Empty;
 
         // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
-        var direccionCompleta = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken);
+        var (direccionCompleta, _, _) = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken);
 
         return new DatosFacturacionDto
         {
@@ -393,8 +391,9 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
 
     /// <summary>
     /// Construye la dirección completa de un interviniente usando provincia, ciudad y dirección de la tabla Intervinientes (contratante o facturador).
+    /// Devuelve además los nombres de provincia y ciudad para uso en formularios.
     /// </summary>
-    private async Task<string> ConstruirDireccionCompletaDesdeIntervinienteAsync(Interviniente interviniente, CancellationToken cancellationToken)
+    private async Task<(string Direccion, string? Provincia, string? Ciudad)> ConstruirDireccionCompletaDesdeIntervinienteAsync(Interviniente interviniente, CancellationToken cancellationToken)
     {
         var direccionTexto = (interviniente.Direccion ?? string.Empty).Trim();
         var tieneProvincia = !string.IsNullOrWhiteSpace(interviniente.IdCatProvincia);
@@ -402,13 +401,13 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
 
         if (!tieneProvincia && !tieneCiudad)
         {
-            return direccionTexto;
+            return (direccionTexto, null, null);
         }
 
         var (nombreProvincia, nombreCiudad) = await ResolverNombresProvinciaYCiudadAsync(interviniente, tieneProvincia, tieneCiudad, cancellationToken).ConfigureAwait(false);
         var partes = ConstruirPartesDireccion(nombreProvincia, nombreCiudad, direccionTexto);
-
-        return partes.Count > 0 ? string.Join(", ", partes) : direccionTexto;
+        var direccionCompleta = partes.Count > 0 ? string.Join(", ", partes) : direccionTexto;
+        return (direccionCompleta, nombreProvincia, nombreCiudad);
     }
 
     /// <summary>
@@ -432,7 +431,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     }
 
     /// <summary>
-    /// Resuelve la descripción del estado civil desde el catálogo estadosCiviles.
+    /// Resuelve la descripción del estado civil: primero desde catálogo (estadosCiviles/EstadoCivil);
+    /// si no se encuentra, por IdCatalogoDetalles con ObtenerDetalleCatalogoPorIdAsync.
     /// </summary>
     private async Task<string?> ResolverEstadoCivilAsync(string? idCatEstadoCivil, CancellationToken cancellationToken)
     {
@@ -442,7 +442,29 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         }
 
         var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("estadosCiviles", cancellationToken).ConfigureAwait(false);
-        return InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, idCatEstadoCivil);
+        var descripcion = InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, idCatEstadoCivil);
+        if (!string.IsNullOrWhiteSpace(descripcion))
+        {
+            return descripcion;
+        }
+
+        catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("EstadoCivil", cancellationToken).ConfigureAwait(false);
+        descripcion = InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, idCatEstadoCivil);
+        if (!string.IsNullOrWhiteSpace(descripcion))
+        {
+            return descripcion;
+        }
+
+        if (Guid.TryParse(idCatEstadoCivil, out var guidEstadoCivil))
+        {
+            var detalle = await _servicioCatalogos.ObtenerDetalleCatalogoPorIdAsync(guidEstadoCivil, cancellationToken).ConfigureAwait(false);
+            if (detalle.HasValue && !string.IsNullOrWhiteSpace(detalle.Value.Valor))
+            {
+                return detalle.Value.Valor;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
