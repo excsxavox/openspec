@@ -333,6 +333,189 @@ public class VentasConsultaAdaptador : IVentasConsultaPort
         return ConstruirResultadoDetalleInternacional(puntosGanadosPorVendedor, puntosCobradosAntPorVendedor);
     }
 
+    /// <inheritdoc />
+    public async Task<IEnumerable<DetalleIncentivosInternacionalPorPlanInfo>> ConsultarDetalleInternacionalPorPlanAsync(
+        FiltroVentasResumen filtro,
+        CancellationToken cancellationToken = default)
+    {
+        var cadenaConexion = await _servicioKeyVault.ObtenerSecretoAsync(_nombreSecreto);
+        var dbOptions = new DbContextOptionsBuilder<VentasConsultaDbContext>()
+            .UseSqlServer(cadenaConexion)
+            .Options;
+
+        await using var context = new VentasConsultaDbContext(dbOptions);
+
+        var idsVendedoresSet = filtro.IdsVendedores != null && filtro.IdsVendedores.Count > 0
+            ? filtro.IdsVendedores.ToHashSet()
+            : null;
+
+        var fechaInicio = filtro.FechaInicio;
+        var fechaFin = filtro.FechaFin;
+
+        var queryBase = context.Ventas.AsNoTracking()
+            .Where(v => v.IdCompania == filtro.IdCompania
+                && v.Activo
+                && v.FechaVenta.HasValue
+                && v.IdContratoAffinity.HasValue
+                && (idsVendedoresSet == null || idsVendedoresSet.Contains(v.IdVendedor))
+                && (filtro.IdsLugares == null || filtro.IdsLugares.Count == 0 || filtro.IdsLugares.Contains(v.IdLugar)));
+
+        var joinQuery = queryBase
+            .Join(
+                context.TempHisCubPrimerCuota,
+                v => (int)v.IdContratoAffinity!.Value,
+                c => c.IdClientePlanProducto,
+                (v, c) => new { v.IdVentas, v.IdVendedor, v.IdPlan, v.IdLugar, v.FechaVenta, c.CmpFechaPagada })
+            .Where(x =>
+                (x.FechaVenta >= fechaInicio && x.FechaVenta < fechaFin) ||
+                (x.FechaVenta < fechaInicio && x.CmpFechaPagada != null && x.CmpFechaPagada >= fechaInicio && x.CmpFechaPagada < fechaFin));
+
+        var datos = await joinQuery.ToListAsync(cancellationToken);
+        var hashSetDigitalizadas = await ObtenerIdVentasDigitalizadasSetAsync(
+            context,
+            datos.Select(x => x.IdVentas).Distinct().ToList(),
+            cancellationToken);
+        var puntosPorIdPlan = ConstruirPuntosPorIdPlan(filtro.Parametros);
+
+        var ventasGanadas = datos
+            .Where(r => r.FechaVenta >= fechaInicio && r.FechaVenta < fechaFin)
+            .GroupBy(r => r.IdVentas)
+            .Select(g => g.First())
+            .GroupBy(r => new { r.IdVendedor, r.IdPlan })
+            .Select(g => (
+                g.Key.IdVendedor,
+                g.Key.IdPlan,
+                Cantidad: g.Count(),
+                CantidadDigitalizadas: g.Count(x => hashSetDigitalizadas.Contains(x.IdVentas))))
+            .ToList();
+
+        var ventasCobradasAnt = datos
+            .Where(r => r.FechaVenta < fechaInicio && r.CmpFechaPagada != null && r.CmpFechaPagada >= fechaInicio && r.CmpFechaPagada < fechaFin)
+            .GroupBy(r => r.IdVentas)
+            .Select(g => g.First())
+            .GroupBy(r => new { r.IdVendedor, r.IdPlan })
+            .Select(g => (
+                g.Key.IdVendedor,
+                g.Key.IdPlan,
+                Cantidad: g.Count(),
+                CantidadDigitalizadas: g.Count(x => hashSetDigitalizadas.Contains(x.IdVentas))))
+            .ToList();
+
+        var porVendedorPlan = ConstruirDetallePorPlanDesdeVentas(ventasGanadas, ventasCobradasAnt, puntosPorIdPlan);
+
+        var esGerente = string.Equals(filtro.CodigoPerfil, CodigoPerfilGerente, StringComparison.OrdinalIgnoreCase);
+        if (esGerente && filtro.GerentesVendedores != null && filtro.GerentesVendedores.Any())
+            return ConstruirDetallePorPlanPorGerente(filtro.GerentesVendedores, porVendedorPlan);
+
+        return porVendedorPlan.OrderBy(r => r.IdVendedor).ThenBy(r => r.IdPlan).ToList();
+    }
+
+    /// <summary>
+    /// Construye la lista de detalle por (IdVendedor, IdPlan) desde ventas ganadas y cobradas meses anteriores.
+    /// </summary>
+    private static List<DetalleIncentivosInternacionalPorPlanInfo> ConstruirDetallePorPlanDesdeVentas(
+        List<(Guid IdVendedor, int IdPlan, int Cantidad, int CantidadDigitalizadas)> ventasGanadas,
+        List<(Guid IdVendedor, int IdPlan, int Cantidad, int CantidadDigitalizadas)> ventasCobradasAnt,
+        IReadOnlyDictionary<int, int> puntosPorIdPlan)
+    {
+        var todosKeys = ventasGanadas
+            .Select(x => (x.IdVendedor, x.IdPlan))
+            .Concat(ventasCobradasAnt.Select(x => (x.IdVendedor, x.IdPlan)))
+            .Distinct()
+            .ToList();
+
+        return todosKeys.Select(key =>
+        {
+            var ganadas = ventasGanadas.FirstOrDefault(x => x.IdVendedor == key.IdVendedor && x.IdPlan == key.IdPlan);
+            var cobradasAnt = ventasCobradasAnt.FirstOrDefault(x => x.IdVendedor == key.IdVendedor && x.IdPlan == key.IdPlan);
+            var cantGanadas = ganadas.IdVendedor != default ? ganadas.Cantidad : 0;
+            var cantGanadasDig = ganadas.IdVendedor != default ? ganadas.CantidadDigitalizadas : 0;
+            var cantCobradasAnt = cobradasAnt.IdVendedor != default ? cobradasAnt.Cantidad : 0;
+            var cantCobradasAntDig = cobradasAnt.IdVendedor != default ? cobradasAnt.CantidadDigitalizadas : 0;
+            var puntos = puntosPorIdPlan.TryGetValue(key.IdPlan, out var p) ? p : 0;
+            var puntosVentas = (cantGanadas + cantCobradasAnt) * puntos;
+            var puntosDigitalizadosPlan = (cantGanadasDig + cantCobradasAntDig) * puntos;
+            return new DetalleIncentivosInternacionalPorPlanInfo
+            {
+                IdVendedor = key.IdVendedor,
+                IdPlan = key.IdPlan,
+                VentasMesActualCobradas = cantGanadas,
+                VentasMesesAnterioresCobradas = cantCobradasAnt,
+                VentasCobradasDigitalizadas = cantGanadasDig + cantCobradasAntDig,
+                PuntosGanadosVentas = puntosVentas,
+                PuntosGanadosUpgrades = 0,
+                PuntosGanadosPlan = puntosVentas,
+                TotalPuntosDigitalizadosPlan = puntosDigitalizadosPlan
+            };
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Agrega detalle por plan por gerente: promedio por asesores de la agencia + puntos del gerente por plan (internacional.md 113-117).
+    /// </summary>
+    private static List<DetalleIncentivosInternacionalPorPlanInfo> ConstruirDetallePorPlanPorGerente(
+        IEnumerable<GerenteVendedoresFiltro> gerentesVendedores,
+        List<DetalleIncentivosInternacionalPorPlanInfo> porVendedorPlan)
+    {
+        var porVendedorPlanDict = porVendedorPlan
+            .GroupBy(r => r.IdVendedor)
+            .ToDictionary(g => g.Key, g => g.ToDictionary(x => x.IdPlan, x => x));
+
+        return gerentesVendedores.SelectMany(g =>
+        {
+            var asesores = g.Vendedores;
+            var nAsesores = asesores.Count > 0 ? asesores.Count : 1;
+            var dictGerente = porVendedorPlanDict.TryGetValue(g.IdGerente, out var dg) ? dg : null;
+            var todosPlanes = porVendedorPlan.Select(r => r.IdPlan).Distinct().ToList();
+            var planesGerente = dictGerente != null ? dictGerente.Keys.ToList() : new List<int>();
+            var planesAsesores = asesores
+                .Where(porVendedorPlanDict.ContainsKey)
+                .SelectMany(idV => porVendedorPlanDict[idV].Keys)
+                .Distinct()
+                .ToList();
+            var planes = todosPlanes.Union(planesGerente).Union(planesAsesores).Distinct().ToList();
+
+            return planes.Select(idPlan =>
+            {
+                var sumaVentasMesActualAsesores = asesores.Where(porVendedorPlanDict.ContainsKey).Sum(idV =>
+                    porVendedorPlanDict[idV].TryGetValue(idPlan, out var r) ? r.VentasMesActualCobradas : 0);
+                var sumaVentasMesesAntAsesores = asesores.Where(porVendedorPlanDict.ContainsKey).Sum(idV =>
+                    porVendedorPlanDict[idV].TryGetValue(idPlan, out var r) ? r.VentasMesesAnterioresCobradas : 0);
+                var sumaDigitalizadasAsesores = asesores.Where(porVendedorPlanDict.ContainsKey).Sum(idV =>
+                    porVendedorPlanDict[idV].TryGetValue(idPlan, out var r) ? r.VentasCobradasDigitalizadas : 0);
+                var sumaPuntosAsesores = asesores.Where(porVendedorPlanDict.ContainsKey).Sum(idV =>
+                    porVendedorPlanDict[idV].TryGetValue(idPlan, out var r) ? r.PuntosGanadosPlan : 0);
+                var sumaPuntosDigAsesores = asesores.Where(porVendedorPlanDict.ContainsKey).Sum(idV =>
+                    porVendedorPlanDict[idV].TryGetValue(idPlan, out var r) ? r.TotalPuntosDigitalizadosPlan : 0);
+
+                var ventasMesActualGerente = dictGerente != null && dictGerente.TryGetValue(idPlan, out var rg) ? rg.VentasMesActualCobradas : 0;
+                var ventasMesesAntGerente = dictGerente != null && dictGerente.TryGetValue(idPlan, out var rg2) ? rg2.VentasMesesAnterioresCobradas : 0;
+                var digitalizadasGerente = dictGerente != null && dictGerente.TryGetValue(idPlan, out var rg3) ? rg3.VentasCobradasDigitalizadas : 0;
+                var puntosGerente = dictGerente != null && dictGerente.TryGetValue(idPlan, out var rg4) ? rg4.PuntosGanadosPlan : 0;
+                var puntosDigGerente = dictGerente != null && dictGerente.TryGetValue(idPlan, out var rg5) ? rg5.TotalPuntosDigitalizadosPlan : 0;
+
+                var ventasMesActual = sumaVentasMesActualAsesores / nAsesores + ventasMesActualGerente;
+                var ventasMesesAnt = sumaVentasMesesAntAsesores / nAsesores + ventasMesesAntGerente;
+                var digitalizadas = sumaDigitalizadasAsesores / nAsesores + digitalizadasGerente;
+                var puntosPlan = sumaPuntosAsesores / nAsesores + puntosGerente;
+                var puntosDigPlan = sumaPuntosDigAsesores / nAsesores + puntosDigGerente;
+
+                return new DetalleIncentivosInternacionalPorPlanInfo
+                {
+                    IdVendedor = g.IdGerente,
+                    IdPlan = idPlan,
+                    VentasMesActualCobradas = ventasMesActual,
+                    VentasMesesAnterioresCobradas = ventasMesesAnt,
+                    VentasCobradasDigitalizadas = digitalizadas,
+                    PuntosGanadosVentas = puntosPlan,
+                    PuntosGanadosUpgrades = 0,
+                    PuntosGanadosPlan = puntosPlan,
+                    TotalPuntosDigitalizadosPlan = puntosDigPlan
+                };
+            });
+        }).OrderBy(r => r.IdVendedor).ThenBy(r => r.IdPlan).ToList();
+    }
+
     /// <summary>
     /// Construye el detalle Internacional por gerente de agencia: promedio de puntos de asesores de la agencia (suma/n) más puntos del gerente (internacional.md 113-117).
     /// </summary>
