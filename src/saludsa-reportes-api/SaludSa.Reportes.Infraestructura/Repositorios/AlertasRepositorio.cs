@@ -454,9 +454,11 @@ public class AlertasRepositorio : IAlertasRepositorio
 
         // Paso 3: Filtrar solo los contratos que pertenecen a grupos repetidos (equivalente al INNER JOIN del SQL)
         // Incluye TODAS las ventas del grupo repetido (primera venta + reventas)
-        var query = contratosPeriodo
-            .Where(x => x.IdCliente != null && x.IdPlanDetalle != null)
-            .Where(x => repetidosQuery.Any(r => r.IdCliente == x.IdCliente && r.IdPlanDetalle == x.IdPlanDetalle));
+        var query = from c in contratosPeriodo
+                    join r in repetidosQuery
+                    on new { c.IdCliente, c.IdPlanDetalle }
+                    equals new { r.IdCliente, r.IdPlanDetalle }
+                    select c;
 
         return query;
     }
