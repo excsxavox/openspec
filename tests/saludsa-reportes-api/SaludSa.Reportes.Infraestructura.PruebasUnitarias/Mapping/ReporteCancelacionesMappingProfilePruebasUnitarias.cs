@@ -60,7 +60,7 @@ public class ReporteCancelacionesMappingProfilePruebasUnitarias
         Assert.Equal(origen.CuotasCobradas, resultado.CuotasCobradas);
         Assert.Equal(origen.IdentificacionVendedor, resultado.IdentificacionVendedor);
         Assert.Equal(origen.NombreVendedor, resultado.NombreVendedor);
-        Assert.Equal(origen.Estado, resultado.Estado);
+        Assert.Equal(origen.Estado, resultado.Amostrar);
         Assert.Equal(Formato.DateTimeToString(origen.FechaRegistro), resultado.FechaRegistro);
         Assert.Equal(origen.MotivoCancelacion, resultado.MotivoCancelacion);
         Assert.Equal(origen.Observaciones, resultado.Observaciones);
