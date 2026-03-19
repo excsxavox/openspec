@@ -45,11 +45,15 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             var productos = new List<ProductoFiltroDto>();
             var planes = new List<PlanFiltroDto>();
 
+            // Zonificaciones - Por ahora vacío, se debe obtener de forma dinámica según sponsor
+            var zonificaciones = new List<ZonificacionFiltroDto>();
+
             return new ReporteVentasDesempenoFiltrosDto(
                 Sponsors: sponsors,
                 TiposProducto: tiposProducto,
                 Productos: productos,
-                Planes: planes
+                Planes: planes,
+                Zonificaciones: zonificaciones
             );
         }
         catch (Exception ex)
@@ -108,12 +112,15 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             context.Database.SetCommandTimeout(TimeSpan.FromSeconds(ExportacionCommandTimeoutSegundos));
 
             var consultaRequest = new ReporteVentasDesempenoConsultaRequest(
-                FechaDesde: request.FechaDesde,
                 FechaHasta: request.FechaHasta,
+                FechaDesde: request.FechaDesde,
                 Productos: request.Productos,
                 Planes: request.Planes,
                 Sponsors: request.Sponsors,
-                Vendedores: request.Vendedores
+                Vendedores: request.Vendedores,
+                GruposProducto: request.GruposProducto,
+                Zonificaciones: request.Zonificaciones,
+                SeleccionadoTodos: request.SeleccionadoTodos
             )
             {
                 FiltrosDinamicos = request.FiltrosDinamicos

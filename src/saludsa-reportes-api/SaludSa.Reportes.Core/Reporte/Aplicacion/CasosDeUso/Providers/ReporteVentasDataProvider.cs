@@ -24,20 +24,9 @@ public class ReporteVentasDataProvider : IReporteDataProvider<ReporteVentasExpor
         ReporteVentasExportarRequest request,
         CancellationToken cancellationToken = default)
     {
-        var consultaRequest = new ReporteVentasConsultaRequest(
-            FechaHasta: request.FechaHasta,
-            FechaDesde: request.FechaDesde,
-            Productos: request.Productos,
-            Planes: request.Planes,
-            Sponsors: request.Sponsors,
-            Vendedores: request.Vendedores
-        )
-        {
-            FiltrosDinamicos = request.FiltrosDinamicos
-        };
-
+        // ReporteVentasExportarRequest hereda de ReporteVentasConsultaRequest (mismos filtros)
         var respuesta = await _consultarVentasCasoDeUso.EjecutarAsync(
-            consultaRequest,
+            request,
             pagina: null,
             tamanoPagina: null,
             cancellationToken);
