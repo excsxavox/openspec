@@ -11,8 +11,9 @@ public static class TipoVentaCatalogoConstantes
     public const string CodigoCatalogoTipoVenta = "CLASIFICACION_TIPO_VENTA";
 
     /// <summary>
-    /// CodigoVariable del detalle que identifica "Venta oficina" en el catálogo CLASIFICACION_TIPO_VENTA.
+    /// Código o valor del detalle que identifica "Venta oficina" en el catálogo CLASIFICACION_TIPO_VENTA.
+    /// Se busca por CodigoVariable (Codigo del detalle) o Descripcion (Valor del detalle); en BD suele ser Valor = "VENTA OFICINA".
     /// Se usa en flujo Familia Protegida Nómina para persistir la venta como venta de oficina.
     /// </summary>
-    public const string CodigoVariableVentaOficina = "VENTA_OFICINA";
+    public const string CodigoVariableVentaOficina = "VENTA OFICINA";
 }
