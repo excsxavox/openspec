@@ -844,49 +844,57 @@ public class AlertasRepositorio : IAlertasRepositorio
         var grupoIds = ParsearFiltrosShort(request.GruposProducto);
         var planIds = ParsearFiltrosInt(request.Planes);
 
-        var ventasQuery = from cpp in context.ClientesPlanProducto.AsNoTracking()
-                          join pd in context.PlanesDetalle on cpp.IdPlanDetalle equals pd.IdPlanDetalle
-                          join pp in context.PlanesProducto on pd.IdPlanProducto equals pp.IdPlanProducto
-                          join p in context.Productos on pp.IdProducto equals p.IdProducto
-                          join grp in context.GruposProducto on p.IdGrupoProducto equals grp.IdGrupoProducto into grpGroup
-                          from grp in grpGroup.DefaultIfEmpty()
-                          join emp in context.Empresas on p.IdEmpresa equals emp.IdEmpresa into empGroup
-                          from emp in empGroup.DefaultIfEmpty()
-                          join usu in context.Usuarios on cpp.IdVendedor equals usu.IdUsuario into usuGroup
-                          from usu in usuGroup.DefaultIfEmpty()
-                          join zs in context.ZonasSucursal on cpp.IdAgencia equals zs.IdZonaSucursal into zsGroup
-                          from zs in zsGroup.DefaultIfEmpty()
-                          join zj in context.ZonificacionesJson
-                              on new { Hoja = cpp.IdAgencia, Empresa = p.IdEmpresa }
-                              equals new { Hoja = zj.IdZonaSucursalHoja, Empresa = zj.IdEmpresa }
-                              into zjGroup
-                          from zj in zjGroup.DefaultIfEmpty()
-                          where cpp.FechaVigencia != null
-                                && cpp.FechaVigencia >= fechaDesdeDate
-                                && cpp.FechaVigencia <= fechaHastaExclusiva
-                                && (sponsorIds.Count == 0 || (p.IdEmpresa.HasValue && sponsorIds.Contains(p.IdEmpresa.Value)))
-                                && (vendedorIds.Count == 0 || (cpp.IdVendedor.HasValue && vendedorIds.Contains(cpp.IdVendedor.Value)))
-                                && (productoIds.Count == 0 || (pp.IdProducto.HasValue && productoIds.Contains(pp.IdProducto.Value)))
-                                && (grupoIds.Count == 0 || (p.IdGrupoProducto.HasValue && grupoIds.Contains(p.IdGrupoProducto.Value)))
-                                && (planIds.Count == 0 || (pd.IdPlanProducto.HasValue && planIds.Contains(pd.IdPlanProducto.Value)))
-                          select new VentaCancelacionVendedorFila
-                          {
-                              IdClientePlanProducto = cpp.IdClientePlanProducto,
-                              IdSponsor = p.IdEmpresa,
-                              Sponsor = emp != null ? emp.CmpNombreEmpresa : null,
-                              IdProducto = p.IdProducto,
-                              Producto = p.CmpProducto,
-                              IdGrupoProducto = p.IdGrupoProducto,
-                              GrupoProducto = grp != null ? grp.CmpNombreGrupoProducto : null,
-                              IdPlan = pd.IdPlanProducto,
-                              Plan = pp != null ? pp.CmpPlanProducto : null,
-                              IdentificacionVendedor = usu != null ? usu.CmpIdentificacionUsuario : null,
-                              NombreVendedor = usu != null ? usu.CmpNickUsuario : null,
-                              IdSucursal = cpp.IdAgencia,
-                              Sucursal = zs != null ? zs.CmpZonaSucursal : null,
-                              IdJson = zj != null ? zj.ZonificacionJsonCol : null,
-                              DescripcionJson = zj != null ? zj.ZonificacionDescripcionJson : null
-                          };
+        var joinQuery = from cpp in context.ClientesPlanProducto.AsNoTracking()
+                        join pd in context.PlanesDetalle on cpp.IdPlanDetalle equals pd.IdPlanDetalle
+                        join pp in context.PlanesProducto on pd.IdPlanProducto equals pp.IdPlanProducto
+                        join p in context.Productos on pp.IdProducto equals p.IdProducto
+                        join grp in context.GruposProducto on p.IdGrupoProducto equals grp.IdGrupoProducto into grpGroup
+                        from grp in grpGroup.DefaultIfEmpty()
+                        join emp in context.Empresas on p.IdEmpresa equals emp.IdEmpresa into empGroup
+                        from emp in empGroup.DefaultIfEmpty()
+                        join usu in context.Usuarios on cpp.IdVendedor equals usu.IdUsuario into usuGroup
+                        from usu in usuGroup.DefaultIfEmpty()
+                        join zs in context.ZonasSucursal on cpp.IdAgencia equals zs.IdZonaSucursal into zsGroup
+                        from zs in zsGroup.DefaultIfEmpty()
+                        join zj in context.ZonificacionesJson
+                            on new { Hoja = cpp.IdAgencia, Empresa = p.IdEmpresa }
+                            equals new { Hoja = zj.IdZonaSucursalHoja, Empresa = zj.IdEmpresa }
+                            into zjGroup
+                        from zj in zjGroup.DefaultIfEmpty()
+                        where cpp.FechaVigencia != null
+                              && cpp.FechaVigencia >= fechaDesdeDate
+                              && cpp.FechaVigencia <= fechaHastaExclusiva
+                        select new { cpp, pd, pp, p, grp, emp, usu, zs, zj };
+
+        if (sponsorIds.Count > 0)
+            joinQuery = joinQuery.Where(x => x.p.IdEmpresa.HasValue && sponsorIds.Contains(x.p.IdEmpresa!.Value));
+        if (vendedorIds.Count > 0)
+            joinQuery = joinQuery.Where(x => x.cpp.IdVendedor.HasValue && vendedorIds.Contains(x.cpp.IdVendedor!.Value));
+        if (productoIds.Count > 0)
+            joinQuery = joinQuery.Where(x => x.pp.IdProducto.HasValue && productoIds.Contains(x.pp.IdProducto!.Value));
+        if (grupoIds.Count > 0)
+            joinQuery = joinQuery.Where(x => x.p.IdGrupoProducto.HasValue && grupoIds.Contains(x.p.IdGrupoProducto!.Value));
+        if (planIds.Count > 0)
+            joinQuery = joinQuery.Where(x => x.pd.IdPlanProducto.HasValue && planIds.Contains(x.pd.IdPlanProducto!.Value));
+
+        var ventasQuery = joinQuery.Select(x => new VentaCancelacionVendedorFila
+        {
+            IdClientePlanProducto = x.cpp.IdClientePlanProducto,
+            IdSponsor = x.p.IdEmpresa,
+            Sponsor = x.emp != null ? x.emp.CmpNombreEmpresa : null,
+            IdProducto = x.p.IdProducto,
+            Producto = x.p.CmpProducto,
+            IdGrupoProducto = x.p.IdGrupoProducto,
+            GrupoProducto = x.grp != null ? x.grp.CmpNombreGrupoProducto : null,
+            IdPlan = x.pd.IdPlanProducto,
+            Plan = x.pp != null ? x.pp.CmpPlanProducto : null,
+            IdentificacionVendedor = x.usu != null ? x.usu.CmpIdentificacionUsuario : null,
+            NombreVendedor = x.usu != null ? x.usu.CmpNickUsuario : null,
+            IdSucursal = x.cpp.IdAgencia,
+            Sucursal = x.zs != null ? x.zs.CmpZonaSucursal : null,
+            IdJson = x.zj != null ? x.zj.ZonificacionJsonCol : null,
+            DescripcionJson = x.zj != null ? x.zj.ZonificacionDescripcionJson : null
+        });
 
         return AplicarFiltrosDinamicos(ventasQuery, request.FiltrosDinamicos, x => x.IdJson);
     }

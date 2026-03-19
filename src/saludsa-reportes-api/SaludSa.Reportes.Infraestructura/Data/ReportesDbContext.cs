@@ -760,7 +760,7 @@ public class ReportesDbContext : DbContext
     /// <summary>
     /// Configura las entidades LAKEHOUSE_NEXSA para el reporte de cancelaciones por vendedor.
     /// </summary>
-    private void ConfigureEntidadesLakehouseCancelacionesVendedor(ModelBuilder modelBuilder)
+    private static void ConfigureEntidadesLakehouseCancelacionesVendedor(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PlanDetalle>(entity =>
         {
@@ -785,7 +785,7 @@ public class ReportesDbContext : DbContext
             entity.HasNoKey();
             entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO").HasColumnType(TipoInt);
             entity.Property(e => e.IdEmpresa).HasColumnName("ID_EMPRESA").HasColumnType(TipoSmallint);
-            entity.Property(e => e.IdGrupoProducto).HasColumnName("ID_GRUPO_PRODUCTO").HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdGrupoProducto).HasColumnName(ColumnaIdGrupoProducto).HasColumnType(TipoSmallint);
             entity.Property(e => e.CmpProducto).HasColumnName("CMP_PRODUCTO").HasColumnType(TipoNvarcharMax);
         });
 
@@ -793,7 +793,7 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_asb_grupo_producto", "dbo");
             entity.HasNoKey();
-            entity.Property(e => e.IdGrupoProducto).HasColumnName("ID_GRUPO_PRODUCTO").HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdGrupoProducto).HasColumnName(ColumnaIdGrupoProducto).HasColumnType(TipoSmallint);
             entity.Property(e => e.CmpNombreGrupoProducto).HasColumnName("CMP_NOMBRE_GRUPO_PRODUCTO").HasColumnType(TipoNvarcharMax);
         });
 
@@ -866,7 +866,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint
             entity.Property(e => e.IdGrupoProducto)
-                .HasColumnName("ID_GRUPO_PRODUCTO")
+                .HasColumnName(ColumnaIdGrupoProducto)
                 .HasColumnType(TipoSmallint);
 
             // Configuración explícita del tipo de columna POLIZA como int
