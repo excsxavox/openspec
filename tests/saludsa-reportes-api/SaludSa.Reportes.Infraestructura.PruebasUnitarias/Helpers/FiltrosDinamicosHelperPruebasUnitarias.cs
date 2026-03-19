@@ -356,9 +356,23 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(5, resultado.Count);
-        Assert.Contains("\"region\"", resultado[0]);
-        Assert.Contains("\"144\"", resultado[0]);
+        Assert.Equal(16, resultado.Count);
+        Assert.Contains("\"region\": \"144\"", resultado[0]);
+        Assert.Contains("\"zona\": \"144\"", resultado[8]);
+    }
+
+    [Fact]
+    public void ProcesarFiltroMultiplesValores_ConZona_DeberiaIncluirPatronesRegion_MismoId()
+    {
+        var jsonElement = JsonSerializer.SerializeToElement("11");
+        var filtro = new KeyValuePair<string, JsonElement>("zona", jsonElement);
+
+        var resultado = FiltrosDinamicosHelper.ProcesarFiltroMultiplesValores(filtro, null);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(16, resultado.Count);
+        Assert.Contains("\"zona\": \"11\"", resultado[0]);
+        Assert.Contains("\"region\": \"11\"", resultado[8]);
     }
 
     [Fact]
@@ -373,11 +387,13 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(15, resultado.Count);
-        Assert.All(resultado, patron => Assert.Contains("\"region\"", patron));
+        Assert.Equal(48, resultado.Count);
         Assert.Contains("\"763\"", resultado[0]);
-        Assert.Contains("\"144\"", resultado[5]);
-        Assert.Contains("\"143\"", resultado[10]);
+        Assert.Contains("\"763\"", resultado[8]);
+        Assert.Contains("\"144\"", resultado[16]);
+        Assert.Contains("\"144\"", resultado[24]);
+        Assert.Contains("\"143\"", resultado[32]);
+        Assert.Contains("\"143\"", resultado[40]);
     }
 
     [Fact]
@@ -392,10 +408,10 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(15, resultado.Count);
+        Assert.Equal(48, resultado.Count);
         Assert.Contains("\"763\"", resultado[0]);
-        Assert.Contains("\"144\"", resultado[5]);
-        Assert.Contains("\"143\"", resultado[10]);
+        Assert.Contains("\"144\"", resultado[16]);
+        Assert.Contains("\"143\"", resultado[32]);
     }
 
     [Fact]
@@ -424,9 +440,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(10, resultado.Count); // 5 por cada valor ("763" y "144")
+        Assert.Equal(32, resultado.Count);
         Assert.Contains("\"763\"", resultado[0]);
-        Assert.Contains("\"144\"", resultado[5]);
+        Assert.Contains("\"144\"", resultado[16]);
     }
 
     [Fact]
@@ -441,7 +457,7 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(10, resultado.Count); // 5 por cada valor (763 y 144)
+        Assert.Equal(32, resultado.Count);
     }
 
     [Fact]
@@ -484,7 +500,7 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(5, resultado.Count);
+        Assert.Equal(8, resultado.Count);
         Assert.All(resultado, patron => Assert.Contains("desconocido", patron));
         Assert.All(resultado, patron => Assert.Contains("valor", patron));
     }
@@ -501,7 +517,7 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(5, resultado.Count);
+        Assert.Equal(16, resultado.Count);
         Assert.Contains("\"144\"", resultado[0]);
     }
 
@@ -517,7 +533,7 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(15, resultado.Count);
+        Assert.Equal(48, resultado.Count);
     }
 
     [Fact]
@@ -532,9 +548,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(10, resultado.Count); // 5 por cada string válido
+        Assert.Equal(32, resultado.Count);
         Assert.Contains("\"763\"", resultado[0]);
-        Assert.Contains("\"144\"", resultado[5]);
+        Assert.Contains("\"144\"", resultado[16]);
     }
 
     [Fact]
@@ -549,7 +565,7 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(5, resultado.Count);
+        Assert.Equal(16, resultado.Count);
     }
 
     [Fact]
@@ -564,7 +580,7 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(5, resultado.Count);
+        Assert.Equal(16, resultado.Count);
         Assert.Contains("\"144\"", resultado[0]);
     }
 
@@ -580,9 +596,8 @@ public class FiltrosDinamicosHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(5, resultado.Count);
-        // El patrón debe tener las comillas escapadas correctamente
-        Assert.Contains("\"region\"", resultado[0]);
+        Assert.Equal(16, resultado.Count);
+        Assert.Contains("\"region\": \"144\"", resultado[0]);
     }
 
     [Fact]

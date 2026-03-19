@@ -247,19 +247,27 @@ HAVING SUM(TOTAL_VENDIDAS) > 0 OR SUM(COBROS_MISMO_MES) > 0 OR SUM(COBROS_MES_AN
     }
 
     /// <summary>
-    /// Obtiene los patrones LIKE para ID_JSON a partir de FiltrosDinamicos del request (misma lógica que FiltrosDinamicosHelper).
+    /// Obtiene los patrones LIKE para ID_JSON a partir de FiltrosDinamicos (zonificación dinámica por sponsor).
+    /// Respeta SeleccionadoTodos: los filtros en esa lista no se aplican.
     /// </summary>
     public static List<string> ObtenerPatronesIdJson(ReporteVentasDesempenoConsultaRequest request)
     {
         var patrones = new List<string>();
+        var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
+
         if (request.FiltrosDinamicos == null || request.FiltrosDinamicos.Count == 0)
             return patrones;
+
         foreach (var filtro in request.FiltrosDinamicos)
         {
+            if (seleccionadoTodos.Contains(filtro.Key, StringComparer.OrdinalIgnoreCase))
+                continue;
+
             var lista = FiltrosDinamicosHelper.ProcesarFiltroMultiplesValores(filtro, null);
             if (lista != null)
                 patrones.AddRange(lista);
         }
+
         return patrones;
     }
 }

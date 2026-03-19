@@ -11,10 +11,10 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 internal static class CancelacionesQueryBuilder
 {
-    private const string EstadoRetenido = "RETENIDO";
-
     /// <summary>
     /// Construye IQueryable de CancelacionVistaRow con los filtros aplicados.
+    /// Según TipoCancelacion (1/2) o TipoReporte (Retenido/Cancelado/Consolidado) se consulta
+    /// solo sl_rp_cancelaciones_automaticas, solo sl_rp_cancelaciones_retenidas, o la unión de ambas.
     /// </summary>
     public static IQueryable<CancelacionVistaRow> ConstruirQuery(
         ReportesDbContext context,
@@ -32,17 +32,36 @@ internal static class CancelacionesQueryBuilder
         }
         else
         {
-            var qAutomaticas = MapearAutomaticasAVistaRow(context.CancelacionesAutomaticas);
-            var qRetenidas = MapearRetenidasAVistaRow(context.CancelacionesRetenidas);
-
-            var qAutomaticasFiltrada = AplicarFiltros(qAutomaticas, filtros, esUnion: true);
-            var qRetenidasFiltrada = AplicarFiltros(qRetenidas, filtros, esUnion: true);
-
-            query = qAutomaticasFiltrada.Union(qRetenidasFiltrada);
-            query = AplicarFiltroTipoReporte(query, filtros.TipoReporte);
+            // Sin TipoCancelacion: la tabla(s) dependen de TipoReporte (front)
+            query = ResolverFuentePorTipoReporte(context, filtros);
         }
 
         return query.OrderByDescending(x => x.FechaRegistro);
+    }
+
+    /// <summary>
+    /// Retenido → solo retenidas; Cancelado → solo automáticas; Consolidado o null → unión de ambas.
+    /// </summary>
+    private static IQueryable<CancelacionVistaRow> ResolverFuentePorTipoReporte(
+        ReportesDbContext context,
+        CancelacionesFiltrosConsulta filtros)
+    {
+        var tipoReporte = filtros.TipoReporte;
+
+        if (tipoReporte == TipoReporteCancelaciones.Retenido)
+        {
+            return AplicarFiltros(MapearRetenidasAVistaRow(context.CancelacionesRetenidas), filtros, esUnion: true);
+        }
+
+        if (tipoReporte == TipoReporteCancelaciones.Cancelado)
+        {
+            return AplicarFiltros(MapearAutomaticasAVistaRow(context.CancelacionesAutomaticas), filtros, esUnion: true);
+        }
+
+        // Consolidado o null: unión de ambas tablas
+        var qAutomaticas = AplicarFiltros(MapearAutomaticasAVistaRow(context.CancelacionesAutomaticas), filtros, esUnion: true);
+        var qRetenidas = AplicarFiltros(MapearRetenidasAVistaRow(context.CancelacionesRetenidas), filtros, esUnion: true);
+        return qAutomaticas.Union(qRetenidas);
     }
 
     /// <summary>
@@ -142,9 +161,6 @@ internal static class CancelacionesQueryBuilder
         query = AplicarFiltroVendedor(query, filtros.IdsVendedor);
         query = AplicarFiltroPatronesIdJson(query, filtros.PatronesIdJson);
 
-        if (!esUnion)
-            query = AplicarFiltroTipoReporte(query, filtros.TipoReporte);
-
         return query;
     }
 
@@ -220,23 +236,6 @@ internal static class CancelacionesQueryBuilder
             query = query.Where(x => x.FechaRegistro >= fechaDesde.Value);
 
         return query;
-    }
-
-    private static IQueryable<CancelacionVistaRow> AplicarFiltroTipoReporte(
-        IQueryable<CancelacionVistaRow> query,
-        TipoReporteCancelaciones? tipoReporte)
-    {
-        if (!tipoReporte.HasValue || tipoReporte.Value == TipoReporteCancelaciones.Consolidado)
-            return query;
-
-        return tipoReporte.Value switch
-        {
-            TipoReporteCancelaciones.Retenido => query.Where(x =>
-                x.Estado != null && EF.Functions.Like(x.Estado, EstadoRetenido)),
-            TipoReporteCancelaciones.Cancelado => query.Where(x =>
-                x.Estado == null || !EF.Functions.Like(x.Estado, EstadoRetenido)),
-            _ => query
-        };
     }
 
 }

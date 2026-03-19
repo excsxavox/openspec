@@ -54,6 +54,7 @@ public class VentasDesempenoRepositorioPruebasUnitarias
         Assert.Empty(resultado.TiposProducto);
         Assert.Empty(resultado.Productos);
         Assert.Empty(resultado.Planes);
+        Assert.Empty(resultado.Zonificaciones);
     }
 
     [Fact]

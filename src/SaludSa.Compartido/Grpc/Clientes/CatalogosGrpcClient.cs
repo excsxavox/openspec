@@ -15,6 +15,10 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 public class CatalogosGrpcClient : ICatalogosGrpcClient
 {
     private const string CLAVE_STATUS = "Status";
+    /// <summary>
+    /// Id enviado a gRPC para el catálogo de géneros cuando no hay sponsor explícito.
+    /// </summary>
+    private const long IdCatalogoGenerosPorDefecto = 1L;
     
     private readonly CatalogosGrpc.CatalogosGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
@@ -134,7 +138,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
 
     /// <inheritdoc />
     public Task<CatalogoRespuestaDto<List<T>>> ObtenerGenerosAsync<T>(CancellationToken cancellationToken = default)
-        => ObtenerCatalogoAsync<List<T>>("generos", null, cancellationToken);
+        => ObtenerCatalogoAsync<List<T>>("generos", IdCatalogoGenerosPorDefecto, cancellationToken);
 
     /// <inheritdoc />
     public Task<CatalogoRespuestaDto<List<T>>> ObtenerTiposIdentificacionAsync<T>(CancellationToken cancellationToken = default)

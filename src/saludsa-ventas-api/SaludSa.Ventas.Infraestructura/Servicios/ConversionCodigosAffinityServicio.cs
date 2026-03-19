@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text.Json;
 using Grpc.Core;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -179,6 +181,10 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         }
     }
 
+    /// <summary>
+    /// Convierte código de género al id Affinity usando el catálogo SQL <c>GENEROS</c> (<c>CodigoAffinity</c>),
+    /// igual que el flujo de generar certificado desde venta.
+    /// </summary>
     public async Task<int?> ConvertirCodigoGeneroAIdAffinityAsync(
         string codigoGenero,
         CancellationToken cancellationToken = default)
@@ -190,21 +196,27 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
         try
         {
-            var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerGenerosAsync<AffinityDtos.GeneroDto>(cancellationToken);
-            if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count == 0)
+            var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
+                CodigoCatalogoGeneros,
+                idEmpresa: null,
+                cancellationToken);
+
+            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
             {
                 return null;
             }
 
-            var codigoNormalizado = codigoGenero.Trim().ToUpperInvariant();
+            var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(
+                respuesta.DatosJson,
+                JsonSerializerOptionsHelper.CaseInsensitive);
 
-            var resultado = BuscarGeneroEnLista(respuesta.Datos, codigoNormalizado);
-            if (resultado.HasValue)
+            if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
             {
-                return resultado.Value;
+                return null;
             }
 
-            return null;
+            var etiqueta = NormalizacionCodigosAffinityHelper.NormalizarCodigoGenero(codigoGenero);
+            return BuscarIdAffinityGeneroEnDetallesCatalogo(catalogoCompleto.Detalles, etiqueta);
         }
         catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
         {
@@ -226,6 +238,51 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 new Dictionary<string, string> { { ClavesLoggingInfra.CodigoGenero, codigoGenero } });
             return null;
         }
+    }
+
+    /// <summary>
+    /// Obtiene el id numérico de Affinity desde los detalles del catálogo <c>GENEROS</c> en SQL.
+    /// </summary>
+    private static int? BuscarIdAffinityGeneroEnDetallesCatalogo(
+        List<CatalogoDetalleDto> detalles,
+        string etiquetaGeneroNormalizada)
+    {
+        var esMasculino = string.Equals(etiquetaGeneroNormalizada, ValoresGenero.Masculino, StringComparison.Ordinal);
+        var esFemenino = string.Equals(etiquetaGeneroNormalizada, ValoresGenero.Femenino, StringComparison.Ordinal);
+
+        foreach (var d in detalles)
+        {
+            if (!d.Activo || string.IsNullOrWhiteSpace(d.CodigoAffinity))
+            {
+                continue;
+            }
+
+            if (!int.TryParse(
+                    d.CodigoAffinity.Trim(),
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out var idAffinity))
+            {
+                continue;
+            }
+
+            var cod = (d.Codigo ?? string.Empty).Trim().ToUpperInvariant();
+            var val = (d.Valor ?? string.Empty).Trim().ToUpperInvariant();
+            var detalleEsMasculino = cod == ValoresGenero.Masculino || val == ValoresGenero.Masculino || cod == "M";
+            var detalleEsFemenino = cod == ValoresGenero.Femenino || val == ValoresGenero.Femenino || cod == "F";
+
+            if (esMasculino && detalleEsMasculino)
+            {
+                return idAffinity;
+            }
+
+            if (esFemenino && detalleEsFemenino)
+            {
+                return idAffinity;
+            }
+        }
+
+        return null;
     }
 
     public async Task<int?> ConvertirCodigoTipoCuentaAIdAffinityAsync(
@@ -400,13 +457,6 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
     {
         var ciudadesEncontradas = new List<string>();
         return BusquedaListaAffinityHelper.BuscarEnLista(ciudades, codigoNormalizado, true, ciudadesEncontradas);
-    }
-
-    private static int? BuscarGeneroEnLista(
-        List<AffinityDtos.GeneroDto> generos,
-        string codigoNormalizado)
-    {
-        return BusquedaListaAffinityHelper.BuscarEnLista(generos, codigoNormalizado, false, null);
     }
 
     // Método BuscarTipoCuentaEnCatalogo ahora se usa desde TipoCuentaAffinityHelper para eliminar duplicación

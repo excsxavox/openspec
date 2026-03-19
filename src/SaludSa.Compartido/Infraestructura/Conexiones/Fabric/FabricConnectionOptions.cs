@@ -16,6 +16,12 @@ public class FabricConnectionOptions
     public string Database { get; set; } = string.Empty;
 
     /// <summary>
+    /// Nombre de la base de datos secundaria (Lakehouse NEXSA) para consultas cross-database.
+    /// Usado por el interceptor para reescribir referencias a sl_asb_cliente_plan_producto.
+    /// </summary>
+    public string? DatabaseLakehouseNexsa { get; set; }
+
+    /// <summary>
     /// Tenant ID de Azure AD
     /// </summary>
     public string TenantId { get; set; } = string.Empty;

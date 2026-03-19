@@ -208,7 +208,7 @@ message IncidenteCustomerSupportDto {
   string status = 2;
   string notification_date = 3;
   string incident_date = 4;
-  int32 incident_number = 5;
+  string incident_number = 5;
   int32 company_id = 6;
   string company_name = 7;
   int32 plan_id = 8;

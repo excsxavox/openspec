@@ -49,6 +49,9 @@ public class ReportesDbContext : DbContext
     // Entidades para Reporte de Alertas - Devoluciones
     public DbSet<AlertaDevolucion> AlertasDevoluciones { get; set; }
 
+    // Entidad para tabla cross-database sl_asb_cliente_plan_producto (LAKEHOUSE_NEXSA)
+    public DbSet<ClientePlanProducto> ClientesPlanProducto { get; set; }
+
     // Entidades para Reporte de Siniestros
     public DbSet<DetalleSiniestro> DetalleSiniestros { get; set; }
 
@@ -247,20 +250,43 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<DimCliente>(entity =>
         {
             entity.ToTable("sl_rp_dim_clientes");
-            entity.HasNoKey();
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
         });
 
         modelBuilder.Entity<DimEjecutivo>(entity =>
         {
             entity.ToTable("sl_rp_dim_ejecutivos");
-            entity.HasNoKey();
-
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
         });
 
         modelBuilder.Entity<DimAgencia>(entity =>
         {
             entity.ToTable("sl_rp_dim_agencias");
-            entity.HasNoKey();
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
         });
 
         modelBuilder.Entity<DimProducto>(entity =>
@@ -280,7 +306,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<DimTitular>(entity =>
         {
             entity.ToTable("sl_rp_dim_titulares");
-            entity.HasNoKey();
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
         });
 
         modelBuilder.Entity<MetricaPago>(entity =>
@@ -698,6 +732,13 @@ public class ReportesDbContext : DbContext
                 .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
         });
+
+        // Configurar la entidad ClientePlanProducto (tabla cross-database en LAKEHOUSE_NEXSA)
+        modelBuilder.Entity<ClientePlanProducto>(entity =>
+        {
+            entity.ToTable("sl_asb_cliente_plan_producto", "dbo");
+            entity.HasNoKey();
+        });
     }
 
     private void ConfigureSiniestrosDigitalizacionYRequerimientos(ModelBuilder modelBuilder)
@@ -961,4 +1002,3 @@ public class ReportesDbContext : DbContext
         });
     }
 }
-

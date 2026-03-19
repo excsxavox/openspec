@@ -63,6 +63,8 @@ public class TotalRepositorio : ITotalRepositorio
         public string? IdentificacionTitular { get; set; }
         public string? NombreTitular { get; set; }
         public short? NacionalidadTitular { get; set; }
+        /// <summary>Nombre del país desde sl_rp_dim_clientes (PAIS). Prioridad sobre código NacionalidadTitular.</summary>
+        public string? NacionalidadNombre { get; set; }
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }
         public string? CargoVendedor { get; set; }
@@ -247,36 +249,41 @@ public class TotalRepositorio : ITotalRepositorio
         int pagina,
         int tamanoPagina)
     {
-        return new Dictionary<string, string>
-        {
-            { "FechaDesde", request.FechaDesde ?? "null" },
-            { "FechaHasta", request.FechaHasta ?? "null" },
-            { "TipoFecha", request.TipoFecha.ToString() },
-            { "Pagina", pagina.ToString() },
-            { "TamanoPagina", tamanoPagina.ToString() },
-            { "Productos", request.Productos != null ? string.Join(",", request.Productos) : "null" },
-            { "Planes", request.Planes != null ? string.Join(",", request.Planes) : "null" },
-            { "Sponsors", request.Sponsors != null ? string.Join(",", request.Sponsors) : "null" },
-            { "Vendedores", request.Vendedores != null ? string.Join(",", request.Vendedores) : "null" }
-        };
+        var props = CrearPropsRequestBase(request.FechaDesde, request.FechaHasta, request.TipoFecha,
+            request.Productos, request.Planes, request.Sponsors, request.Vendedores);
+        props["Pagina"] = pagina.ToString();
+        props["TamanoPagina"] = tamanoPagina.ToString();
+        return props;
     }
 
     /// <summary>
     /// Obtiene propiedades del request de exportación para logging.
     /// </summary>
-    private static Dictionary<string, string>? ObtenerPropsRequestExportar(ReporteTotalExportarRequest request)
-    {
-        return new Dictionary<string, string>
+    private static Dictionary<string, string>? ObtenerPropsRequestExportar(ReporteTotalExportarRequest request) =>
+        CrearPropsRequestBase(request.FechaDesde, request.FechaHasta, request.TipoFecha,
+            request.Productos, request.Planes, request.Sponsors, request.Vendedores);
+
+    /// <summary>
+    /// Crea diccionario base de propiedades para logging. Elimina duplicación entre consulta y exportar.
+    /// </summary>
+    private static Dictionary<string, string> CrearPropsRequestBase(
+        string? fechaDesde,
+        string? fechaHasta,
+        TipoFecha tipoFecha,
+        List<string>? productos,
+        List<string>? planes,
+        List<string>? sponsors,
+        List<string>? vendedores) =>
+        new()
         {
-            { "FechaDesde", request.FechaDesde ?? "null" },
-            { "FechaHasta", request.FechaHasta ?? "null" },
-            { "TipoFecha", request.TipoFecha.ToString() },
-            { "Productos", request.Productos != null ? string.Join(",", request.Productos) : "null" },
-            { "Planes", request.Planes != null ? string.Join(",", request.Planes) : "null" },
-            { "Sponsors", request.Sponsors != null ? string.Join(",", request.Sponsors) : "null" },
-            { "Vendedores", request.Vendedores != null ? string.Join(",", request.Vendedores) : "null" }
+            { "FechaDesde", fechaDesde ?? "null" },
+            { "FechaHasta", fechaHasta ?? "null" },
+            { "TipoFecha", tipoFecha.ToString() },
+            { "Productos", productos != null ? string.Join(",", productos) : "null" },
+            { "Planes", planes != null ? string.Join(",", planes) : "null" },
+            { "Sponsors", sponsors != null ? string.Join(",", sponsors) : "null" },
+            { "Vendedores", vendedores != null ? string.Join(",", vendedores) : "null" }
         };
-    }
 
     /// <summary>
     /// Parsea una lista de strings a una lista de enteros, filtrando valores inválidos
@@ -321,6 +328,9 @@ public class TotalRepositorio : ITotalRepositorio
     private static IQueryable<JoinResult> ConstruirQueryBaseConJoins(ReportesDbContext context)
     {
         return from hechos in context.HechosContratos.AsNoTracking()
+               join dim in context.DimClientes.AsNoTracking()
+                   on hechos.IdCliente equals dim.IdCliente into dimGroup
+               from dim in dimGroup.DefaultIfEmpty()
                join pagos in context.MetricasPagos
                    on hechos.IdClientePlanProducto equals pagos.IdClientePlanProducto into pagosGroup
                from pag in pagosGroup.DefaultIfEmpty()
@@ -359,6 +369,7 @@ public class TotalRepositorio : ITotalRepositorio
                        IdentificacionTitular = hechos.IdentificacionTitular,
                        NombreTitular = hechos.NombreTitular,
                        NacionalidadTitular = hechos.NacionalidadTitular,
+                       NacionalidadNombre = dim != null ? dim.Nacionalidad : null,
                        IdentificacionVendedor = hechos.IdentificacionVendedor,
                        NombreVendedor = hechos.NombreVendedor,
                        CargoVendedor = hechos.CargoVendedor,
@@ -390,6 +401,9 @@ public class TotalRepositorio : ITotalRepositorio
     private static IQueryable<JoinResult> ConstruirQueryFechaCobroConJoins(ReportesDbContext context)
     {
         return from hechos in context.HechosContratosPagos.AsNoTracking()
+               join dim in context.DimClientes.AsNoTracking()
+                   on hechos.IdCliente equals dim.IdCliente into dimGroup
+               from dim in dimGroup.DefaultIfEmpty()
                join pagos in context.MetricasPagos
                    on hechos.IdClientePlanProducto equals pagos.IdClientePlanProducto into pagosGroup
                from pag in pagosGroup.DefaultIfEmpty()
@@ -428,6 +442,7 @@ public class TotalRepositorio : ITotalRepositorio
                        IdentificacionTitular = hechos.IdentificacionTitular,
                        NombreTitular = hechos.NombreTitular,
                        NacionalidadTitular = hechos.NacionalidadTitular,
+                       NacionalidadNombre = dim != null ? dim.Nacionalidad : null,
                        IdentificacionVendedor = hechos.IdentificacionVendedor,
                        NombreVendedor = hechos.NombreVendedor,
                        CargoVendedor = hechos.CargoVendedor,
@@ -765,16 +780,15 @@ public class TotalRepositorio : ITotalRepositorio
     /// </summary>
     private static IQueryable<HechoContrato> AplicarTodosLosFiltrosHechos(
         IQueryable<HechoContrato> queryBase,
-        ReporteTotalConsultaRequest request)
-    {
-        queryBase = AplicarFiltroProductosHechos(queryBase, request.Productos);
-        queryBase = AplicarFiltroPlanesHechos(queryBase, request.Planes);
-        queryBase = AplicarFiltroSponsorsHechos(queryBase, request.Sponsors);
-        queryBase = AplicarFiltroGruposProductoHechos(queryBase, request.GrupoProducto);
-        queryBase = AplicarFiltroVendedoresHechos(queryBase, request.Vendedores);
-        queryBase = AplicarFiltrosDinamicosHechos(queryBase, request.FiltrosDinamicos);
-        return queryBase;
-    }
+        ReporteTotalConsultaRequest request) =>
+        AplicarTodosLosFiltrosHechosInterno(
+            queryBase,
+            request.Productos,
+            request.Planes,
+            request.Sponsors,
+            request.GrupoProducto,
+            request.Vendedores,
+            request.FiltrosDinamicos);
 
     /// <summary>
     /// Aplica todos los filtros directamente sobre HechosContratos (misma lógica que consulta, para exportar).
@@ -782,14 +796,34 @@ public class TotalRepositorio : ITotalRepositorio
     /// </summary>
     private static IQueryable<HechoContrato> AplicarTodosLosFiltrosHechos(
         IQueryable<HechoContrato> queryBase,
-        ReporteTotalExportarRequest request)
+        ReporteTotalExportarRequest request) =>
+        AplicarTodosLosFiltrosHechosInterno(
+            queryBase,
+            request.Productos,
+            request.Planes,
+            request.Sponsors,
+            request.GrupoProducto,
+            request.Vendedores,
+            request.FiltrosDinamicos);
+
+    /// <summary>
+    /// Implementación común de filtros sobre HechosContratos. Elimina duplicación entre consulta y exportar.
+    /// </summary>
+    private static IQueryable<HechoContrato> AplicarTodosLosFiltrosHechosInterno(
+        IQueryable<HechoContrato> queryBase,
+        List<string>? productos,
+        List<string>? planes,
+        List<string>? sponsors,
+        List<string>? grupoProducto,
+        List<string>? vendedores,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        queryBase = AplicarFiltroProductosHechos(queryBase, request.Productos);
-        queryBase = AplicarFiltroPlanesHechos(queryBase, request.Planes);
-        queryBase = AplicarFiltroSponsorsHechos(queryBase, request.Sponsors);
-        queryBase = AplicarFiltroGruposProductoHechos(queryBase, request.GrupoProducto);
-        queryBase = AplicarFiltroVendedoresHechos(queryBase, request.Vendedores);
-        queryBase = AplicarFiltrosDinamicosHechos(queryBase, request.FiltrosDinamicos);
+        queryBase = AplicarFiltroProductosHechos(queryBase, productos);
+        queryBase = AplicarFiltroPlanesHechos(queryBase, planes);
+        queryBase = AplicarFiltroSponsorsHechos(queryBase, sponsors);
+        queryBase = AplicarFiltroGruposProductoHechos(queryBase, grupoProducto);
+        queryBase = AplicarFiltroVendedoresHechos(queryBase, vendedores);
+        queryBase = AplicarFiltrosDinamicosHechos(queryBase, filtrosDinamicos);
         return queryBase;
     }
 
