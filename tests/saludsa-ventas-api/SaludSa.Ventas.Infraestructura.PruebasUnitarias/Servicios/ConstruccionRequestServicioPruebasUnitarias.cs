@@ -273,13 +273,37 @@ public class ConstruccionRequestServicioPruebasUnitarias
     }
 
     [Fact]
-    public void ConstruirRequestRegistrarPersona_SinApellido_DeberiaLanzarExcepcion()
+    public void ConstruirRequestRegistrarPersona_ConNombreSinApellido_DeberiaUsarPlaceholderEnApellido()
     {
         var datosTitular = CrearDatosCliente("Juan", null!, "1234567890");
 
-        Assert.Throws<InvalidOperationException>(() =>
-            _servicio.ConstruirRequestRegistrarPersona(
-                CrearDatosRequestRegistrarPersona(datosTitular: datosTitular)));
+        var resultado = _servicio.ConstruirRequestRegistrarPersona(
+            CrearDatosRequestRegistrarPersona(datosTitular: datosTitular));
+
+        var tipo = resultado.GetType();
+        Assert.Equal("Juan", tipo.GetProperty("nombre")!.GetValue(resultado));
+        Assert.Equal(ValoresAdicionales.ApellidoPlaceholderTitularEmpresaAffinity, tipo.GetProperty("apellido")!.GetValue(resultado));
+    }
+
+    [Fact]
+    public void ConstruirRequestRegistrarPersona_ConRazonSocialEmpresa_DeberiaUsarRazonComoNombre()
+    {
+        var datosTitular = new DatosCliente
+        {
+            Nombres = null,
+            Apellidos = null,
+            RazonSocial = "EMPRESA DEMO S.A.",
+            NumeroIdentificacion = "1790016919001",
+            TipoIdentificacion = "RUC",
+            FechaNacimiento = new DateTime(2000, 1, 1)
+        };
+
+        var resultado = _servicio.ConstruirRequestRegistrarPersona(
+            CrearDatosRequestRegistrarPersona(datosTitular: datosTitular));
+
+        var tipo = resultado.GetType();
+        Assert.Equal("EMPRESA DEMO S.A.", tipo.GetProperty("nombre")!.GetValue(resultado));
+        Assert.Equal(ValoresAdicionales.ApellidoPlaceholderTitularEmpresaAffinity, tipo.GetProperty("apellido")!.GetValue(resultado));
     }
 
     [Fact]

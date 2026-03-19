@@ -28,7 +28,7 @@ public interface ICatalogosGrpcClient
     Task<CatalogoRespuestaDto<List<T>>> ObtenerProvinciasAsync<T>(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene los generos
+    /// Obtiene los géneros. Envía Id por defecto 1 al catálogo gRPC cuando no hay sponsor explícito.
     /// </summary>
     Task<CatalogoRespuestaDto<List<T>>> ObtenerGenerosAsync<T>(CancellationToken cancellationToken = default);
 

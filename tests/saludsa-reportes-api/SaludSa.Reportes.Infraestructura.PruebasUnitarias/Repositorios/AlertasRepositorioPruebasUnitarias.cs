@@ -835,6 +835,70 @@ public class AlertasRepositorioPruebasUnitarias
     }
 
     [Fact]
+    public async Task ConsultarDevolucionesAsync_ConSponsorCero_DeberiaRetornarTodosLosSponsors()
+    {
+        // Arrange - Sponsor "0" significa no filtrar (todos los sponsors)
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaDevoluciones();
+        dbContext.AlertasDevoluciones.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Sponsors: ["0"]
+        );
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarDevolucionesAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert - Debe retornar los 3 registros agrupados (todos los sponsors)
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(3, resultado.TotalRegistros);
+    }
+
+    [Fact]
+    public async Task ConsultarDevolucionesAsync_ConFechaHastaExclusiva_DeberiaExcluirRegistrosDelDiaFinal()
+    {
+        // Arrange - FechaHasta 08/02/2024 debe excluir todo el 8 (lógica alineada con script SQL FECHA_PAGO < prm_fecha_fin)
+        var dbContext = CrearDbContextEnMemoria();
+        var datos = CrearDatosPruebaDevoluciones();
+        dbContext.AlertasDevoluciones.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            FechaHasta: "08/02/2024",
+            FechaDesde: "01/02/2024"
+        );
+        var fechaHasta = new DateTime(2024, 2, 8); // FECHA_PAGO < 08/02/2024 00:00:00 excluye cliente 2003 (feb 8)
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarDevolucionesAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert - 2 registros (cliente 2001 feb 5-6, cliente 2002 feb 7). Cliente 2003 (feb 8) excluido
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(2, resultado.TotalRegistros);
+        Assert.DoesNotContain(resultado.Datos, d => d.IdentificacionTitular == "1122334455");
+    }
+
+    [Fact]
     public async Task ConsultarDevolucionesAsync_ConFiltroPorGrupoProducto_DeberiaFiltrarCorrectamente()
     {
         // Arrange
