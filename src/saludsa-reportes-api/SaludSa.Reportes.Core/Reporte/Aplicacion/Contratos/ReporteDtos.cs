@@ -455,10 +455,10 @@ public class ReporteCancelacionesItemDto
     public string? NombreVendedor { get; set; }
 
     /// <summary>
-    /// Texto a mostrar como estado (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos).
+    /// Estado de la cancelación (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos).
     /// </summary>
-    [property: ExcelColumn(Name = "Amostrar", Order = 1)]
-    public string? Amostrar { get; set; }
+    [property: ExcelColumn(Name = "Estado", Order = 1)]
+    public string? Estado { get; set; }
 
     [property: ExcelColumn(Name = "FECHA REGISTRO", Order = 2)]
     public string? FechaRegistro { get; set; }
