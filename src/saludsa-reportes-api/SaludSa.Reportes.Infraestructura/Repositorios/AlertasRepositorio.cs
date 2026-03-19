@@ -140,6 +140,33 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
+    /// Tipo intermedio para proyección de ventas (CTE ventas) en cancelaciones por vendedor.
+    /// Equivalente a la proyección del CTE ventas del script SQL (CPP + joins).
+    /// </summary>
+    [SuppressMessage(
+        "Code Smell",
+        "S1144:Unused private types or members should be removed",
+        Justification = "Las propiedades son usadas por Entity Framework Core para proyección LINQ.")]
+    private sealed class VentaCancelacionVendedorFila
+    {
+        public int IdClientePlanProducto { get; set; }
+        public short? IdSponsor { get; set; }
+        public string? Sponsor { get; set; }
+        public int? IdProducto { get; set; }
+        public string? Producto { get; set; }
+        public short? IdGrupoProducto { get; set; }
+        public string? GrupoProducto { get; set; }
+        public int? IdPlan { get; set; }
+        public string? Plan { get; set; }
+        public string? IdentificacionVendedor { get; set; }
+        public string? NombreVendedor { get; set; }
+        public short? IdSucursal { get; set; }
+        public string? Sucursal { get; set; }
+        public string? IdJson { get; set; }
+        public string? DescripcionJson { get; set; }
+    }
+
+    /// <summary>
     /// Tipo intermedio para proyección de cancelaciones cuota 01
     /// </summary>
     private sealed class CancelacionesCuota01ProyeccionIntermedia
@@ -730,18 +757,14 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var queryBase = ConstruirQueryCancelacionesVendedor(context, request, fechaDesde, fechaHasta);
-            var queryAgregada = ConstruirQueryCancelacionesVendedorAgregada(queryBase);
+            var resultados = await ConstruirQueryCancelacionesVendedor(context, request, fechaDesde, fechaHasta, cancellationToken);
 
-            var totalRegistros = await queryAgregada.CountAsync(cancellationToken);
+            var totalRegistros = resultados.Count;
 
-            var listaAgregada = await queryAgregada
-                .OrderByDescending(x => x.NumeroVentas)
+            var datos = resultados
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
-
-            var datos = listaAgregada.Select(x => MapearAgregadoAVendedorDto(x)).ToList();
+                .ToList();
 
             return (datos, totalRegistros);
         }
@@ -786,14 +809,9 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
 
-            var queryBase = ConstruirQueryCancelacionesVendedor(context, consultaRequest, fechaDesde, fechaHasta);
-            var queryAgregada = ConstruirQueryCancelacionesVendedorAgregada(queryBase);
+            var resultados = await ConstruirQueryCancelacionesVendedor(context, consultaRequest, fechaDesde, fechaHasta, cancellationToken);
 
-            var listaAgregada = await queryAgregada
-                .OrderByDescending(x => x.NumeroVentas)
-                .ToListAsync(cancellationToken);
-
-            return listaAgregada.Select(MapearAgregadoAVendedorDto).ToList();
+            return resultados;
         }
         catch (Exception ex)
         {
@@ -809,89 +827,163 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
-    /// Construye la consulta base de cancelaciones por vendedor (filas) con filtros por fecha de vigencia y opcionales.
-    /// La agregación (GROUP BY y conteos) se aplica en el llamador.
+    /// Construye la query base de ventas (CTE ventas): CPP + joins a PlanDetalle, PlanProducto, Producto,
+    /// GrupoProducto, Empresa, Usuario, ZonaSucursal, ZonificacionJson. Filtra por FECHA_VIGENCIA y filtros opcionales.
     /// </summary>
-    private static IQueryable<AlertaCancelacionAsesor> ConstruirQueryCancelacionesVendedor(
+    private static IQueryable<VentaCancelacionVendedorFila> ConstruirQueryBaseVentasCancelacionesVendedor(
         ReportesDbContext context,
         ReporteAlertasCancelacionesVendedorConsultaRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        var query = context.AlertasCancelacionesAsesor.AsNoTracking().AsQueryable();
-
-        // Filtro por fecha de vigencia (misma lógica que el proveedor: FECHA_VIGENCIA en rango DESDE/HASTA)
-        if (fechaDesde.HasValue)
-            query = query.Where(x => x.FechaVigencia >= fechaDesde.Value);
-        query = query.Where(x => x.FechaVigencia != null && x.FechaVigencia <= fechaHasta);
-
+        var fechaDesdeDate = fechaDesde?.Date ?? DateTime.MinValue;
+        var fechaHastaExclusiva = fechaHasta.Date;
         var sponsorIds = ParsearFiltrosShort(request.Sponsors);
-        if (sponsorIds.Count > 0)
-            query = query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
-
-        var grupoIds = ParsearFiltrosShort(request.GruposProducto);
-        if (grupoIds.Count > 0)
-            query = query.Where(x => x.IdGrupoProducto != null && grupoIds.Contains(x.IdGrupoProducto.Value));
-
-        var planIds = ParsearFiltrosInt(request.Planes);
-        if (planIds.Count > 0)
-            query = query.Where(x => x.IdPlan != null && planIds.Contains(x.IdPlan.Value));
-
         var vendedorIds = ParsearFiltrosShort(request.Vendedores);
-        if (vendedorIds.Count > 0)
-            query = query.Where(x => x.IdVendedor != null && vendedorIds.Contains(x.IdVendedor.Value));
+        var productoIds = ParsearFiltrosInt(request.Productos);
+        var grupoIds = ParsearFiltrosShort(request.GruposProducto);
+        var planIds = ParsearFiltrosInt(request.Planes);
 
-        query = AplicarFiltrosDinamicos(query, request.FiltrosDinamicos, x => x.IdJson);
+        var ventasQuery = from cpp in context.ClientesPlanProducto.AsNoTracking()
+                          join pd in context.PlanesDetalle on cpp.IdPlanDetalle equals pd.IdPlanDetalle
+                          join pp in context.PlanesProducto on pd.IdPlanProducto equals pp.IdPlanProducto
+                          join p in context.Productos on pp.IdProducto equals p.IdProducto
+                          join grp in context.GruposProducto on p.IdGrupoProducto equals grp.IdGrupoProducto into grpGroup
+                          from grp in grpGroup.DefaultIfEmpty()
+                          join emp in context.Empresas on p.IdEmpresa equals emp.IdEmpresa into empGroup
+                          from emp in empGroup.DefaultIfEmpty()
+                          join usu in context.Usuarios on cpp.IdVendedor equals usu.IdUsuario into usuGroup
+                          from usu in usuGroup.DefaultIfEmpty()
+                          join zs in context.ZonasSucursal on cpp.IdAgencia equals zs.IdZonaSucursal into zsGroup
+                          from zs in zsGroup.DefaultIfEmpty()
+                          join zj in context.ZonificacionesJson
+                              on new { Hoja = cpp.IdAgencia, Empresa = p.IdEmpresa }
+                              equals new { Hoja = zj.IdZonaSucursalHoja, Empresa = zj.IdEmpresa }
+                              into zjGroup
+                          from zj in zjGroup.DefaultIfEmpty()
+                          where cpp.FechaVigencia != null
+                                && cpp.FechaVigencia >= fechaDesdeDate
+                                && cpp.FechaVigencia <= fechaHastaExclusiva
+                                && (sponsorIds.Count == 0 || (p.IdEmpresa.HasValue && sponsorIds.Contains(p.IdEmpresa.Value)))
+                                && (vendedorIds.Count == 0 || (cpp.IdVendedor.HasValue && vendedorIds.Contains(cpp.IdVendedor.Value)))
+                                && (productoIds.Count == 0 || (pp.IdProducto.HasValue && productoIds.Contains(pp.IdProducto.Value)))
+                                && (grupoIds.Count == 0 || (p.IdGrupoProducto.HasValue && grupoIds.Contains(p.IdGrupoProducto.Value)))
+                                && (planIds.Count == 0 || (pd.IdPlanProducto.HasValue && planIds.Contains(pd.IdPlanProducto.Value)))
+                          select new VentaCancelacionVendedorFila
+                          {
+                              IdClientePlanProducto = cpp.IdClientePlanProducto,
+                              IdSponsor = p.IdEmpresa,
+                              Sponsor = emp != null ? emp.CmpNombreEmpresa : null,
+                              IdProducto = p.IdProducto,
+                              Producto = p.CmpProducto,
+                              IdGrupoProducto = p.IdGrupoProducto,
+                              GrupoProducto = grp != null ? grp.CmpNombreGrupoProducto : null,
+                              IdPlan = pd.IdPlanProducto,
+                              Plan = pp != null ? pp.CmpPlanProducto : null,
+                              IdentificacionVendedor = usu != null ? usu.CmpIdentificacionUsuario : null,
+                              NombreVendedor = usu != null ? usu.CmpNickUsuario : null,
+                              IdSucursal = cpp.IdAgencia,
+                              Sucursal = zs != null ? zs.CmpZonaSucursal : null,
+                              IdJson = zj != null ? zj.ZonificacionJsonCol : null,
+                              DescripcionJson = zj != null ? zj.ZonificacionDescripcionJson : null
+                          };
 
-        return query;
+        return AplicarFiltrosDinamicos(ventasQuery, request.FiltrosDinamicos, x => x.IdJson);
     }
 
     /// <summary>
-    /// Agrega la consulta base con GROUP BY y estadísticas (misma lógica que el proveedor).
-    /// Solo se agrupa por columnas escalares; DescripcionJson se toma con Max para zonificación.
+    /// Construye el resultado completo de cancelaciones por vendedor siguiendo el script:
+    /// ventas (CPP+joins) → LEFT JOIN cancelaciones → agregación → DTOs.
     /// </summary>
-    private static IQueryable<CancelacionesVendedorAgregado> ConstruirQueryCancelacionesVendedorAgregada(
-        IQueryable<AlertaCancelacionAsesor> queryBase)
+    private static async Task<List<ReporteAlertasCancelacionesVendedorItemDto>> ConstruirQueryCancelacionesVendedor(
+        ReportesDbContext context,
+        ReporteAlertasCancelacionesVendedorConsultaRequest request,
+        DateTime? fechaDesde,
+        DateTime fechaHasta,
+        CancellationToken cancellationToken)
     {
-        return queryBase
+        var ventas = await ConstruirQueryBaseVentasCancelacionesVendedor(context, request, fechaDesde, fechaHasta)
+            .ToListAsync(cancellationToken);
+
+        if (ventas.Count == 0)
+            return new List<ReporteAlertasCancelacionesVendedorItemDto>();
+
+        var idsVentas = ventas.Select(v => v.IdClientePlanProducto).Distinct().ToHashSet();
+        var cancelacionesDict = await context.AlertasCancelacionesAsesor
+            .AsNoTracking()
+            .Where(c => c.IdClientePlanProducto != null && idsVentas.Contains(c.IdClientePlanProducto.Value))
+            .Select(c => new { c.IdClientePlanProducto, c.CategoriaCancelacion })
+            .ToListAsync(cancellationToken);
+
+        var catPorId = cancelacionesDict
+            .Where(c => c.IdClientePlanProducto.HasValue)
+            .GroupBy(c => c.IdClientePlanProducto!.Value)
+            .ToDictionary(g => g.Key, g => g.First().CategoriaCancelacion);
+
+        // GROUP BY idéntico al script SQL (sin IdGrupoProducto, GrupoProducto, IdPlan, Plan)
+        var agregados = ventas
+            .Select(v => new
+            {
+                Venta = v,
+                CategoriaCancelacion = catPorId.TryGetValue(v.IdClientePlanProducto, out var cat) ? cat : null
+            })
             .GroupBy(x => new
             {
-                x.IdSponsor,
-                x.Sponsor,
-                x.IdPlan,
-                x.Plan,
-                x.IdGrupoProducto,
-                x.GrupoProducto,
-                x.IdVendedor,
-                x.IdentificacionVendedor,
-                x.NombreVendedor,
-                x.IdSucursal,
-                x.Sucursal
+                x.Venta.IdSponsor,
+                x.Venta.Sponsor,
+                x.Venta.IdProducto,
+                x.Venta.Producto,
+                IdentificacionVendedor = x.Venta.IdentificacionVendedor ?? string.Empty,
+                NombreVendedor = x.Venta.NombreVendedor ?? string.Empty,
+                x.Venta.IdSucursal,
+                Sucursal = x.Venta.Sucursal ?? string.Empty,
+                IdJson = x.Venta.IdJson ?? string.Empty,
+                DescripcionJson = x.Venta.DescripcionJson ?? string.Empty
             })
             .Select(g => new CancelacionesVendedorAgregado
             {
-                GrupoProducto = g.Key.GrupoProducto,
-                Plan = g.Key.Plan,
+                IdSponsor = g.Key.IdSponsor,
+                Sponsor = g.Key.Sponsor,
+                IdProducto = g.Key.IdProducto,
+                Producto = g.Key.Producto,
+                IdGrupoProducto = g.Max(x => x.Venta.IdGrupoProducto),
+                GrupoProducto = g.Select(x => x.Venta.GrupoProducto).FirstOrDefault(x => !string.IsNullOrEmpty(x)),
+                IdPlan = g.Max(x => x.Venta.IdPlan),
+                Plan = g.Select(x => x.Venta.Plan).FirstOrDefault(x => !string.IsNullOrEmpty(x)),
                 IdentificacionVendedor = g.Key.IdentificacionVendedor,
                 NombreVendedor = g.Key.NombreVendedor,
+                IdSucursal = g.Key.IdSucursal,
                 Sucursal = g.Key.Sucursal,
-                DescripcionJson = g.Max(x => x.DescripcionJson),
+                DescripcionJson = g.Key.DescripcionJson,
                 NumeroVentas = g.Count(),
                 NumeroCancelacionesCon02 = g.Count(x => x.CategoriaCancelacion == Categoria0_2),
                 NumeroCancelacionesCon3Mas = g.Count(x => x.CategoriaCancelacion == Categoria3Mas)
-            });
+            })
+            .ToList();
+
+        return agregados
+            .OrderBy(x => x.NombreVendedor)
+            .Select(MapearAgregadoAVendedorDto)
+            .ToList();
     }
 
     /// <summary>
     /// Resultado de la agregación por vendedor (GROUP BY); los porcentajes se calculan después.
     /// </summary>
-    [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Usado por proyección EF Core")]
+    [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Usado por proyección y agregación en memoria")]
     private sealed class CancelacionesVendedorAgregado
     {
+        public short? IdSponsor { get; set; }
+        public string? Sponsor { get; set; }
+        public int? IdProducto { get; set; }
+        public string? Producto { get; set; }
+        public short? IdGrupoProducto { get; set; }
         public string? GrupoProducto { get; set; }
+        public int? IdPlan { get; set; }
         public string? Plan { get; set; }
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }
+        public short? IdSucursal { get; set; }
         public string? Sucursal { get; set; }
         public string? DescripcionJson { get; set; }
         public int NumeroVentas { get; set; }
@@ -916,8 +1008,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         var dto = new ReporteAlertasCancelacionesVendedorItemDto
         {
             GrupoProducto = x.GrupoProducto,
-            // La tabla no expone PRODUCTO; se incluye el campo en el reporte aunque venga vacío
-            Producto = null,
+            Producto = x.Producto,
             Plan = x.Plan,
             IdentificacionVendedor = x.IdentificacionVendedor,
             NombreVendedor = x.NombreVendedor,

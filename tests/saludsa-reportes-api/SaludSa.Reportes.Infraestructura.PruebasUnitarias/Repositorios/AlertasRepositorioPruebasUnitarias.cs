@@ -377,6 +377,153 @@ public class AlertasRepositorioPruebasUnitarias
             _repositorio.ConsultarCancelacionesVendedorAsync(request, fechaDesde, fechaHasta, 1, 25, cancellationToken));
     }
 
+    [Fact]
+    public async Task ConsultarCancelacionesVendedorAsync_ConDatosValidos_DeberiaRetornarResultadosAgrupados()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        SeedDatosPruebaCancelacionesVendedor(dbContext);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasCancelacionesVendedorConsultaRequest(
+            TipoReporte: TipoReporteAlertas.CancelacionesVendedor,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024");
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarCancelacionesVendedorAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(1, resultado.TotalRegistros);
+        Assert.Equal(1, resultado.Datos.Count);
+        var item = resultado.Datos[0];
+        Assert.Equal("Grupo A", item.GrupoProducto);
+        Assert.Equal("Producto A", item.Producto);
+        Assert.Equal("Plan A", item.Plan);
+        Assert.Equal("1234567890", item.IdentificacionVendedor);
+        Assert.Equal("Vendedor 1", item.NombreVendedor);
+        Assert.Equal("Sucursal 1", item.Sucursal);
+        Assert.Equal(2, item.NumVentas);
+        Assert.Equal(1, item.CancelacionesCuota02);
+        Assert.Equal(0, item.CancelacionesCuota3Mas);
+    }
+
+    [Fact]
+    public async Task ConsultarCancelacionesVendedorAsync_ConFiltroPorSponsor_DeberiaFiltrarCorrectamente()
+    {
+        // Arrange - 2 CPP con sponsors 1 y 2; filtro por sponsor 1
+        var dbContext = CrearDbContextEnMemoria();
+        SeedDatosPruebaCancelacionesVendedor(dbContext);
+        dbContext.ClientesPlanProducto.Add(new ClientePlanProducto
+        {
+            IdClientePlanProducto = 1002,
+            FechaVigencia = new DateTime(2024, 2, 6),
+            IdPlanDetalle = 2,
+            IdVendedor = 2,
+            IdAgencia = 2
+        });
+        dbContext.PlanesDetalle.Add(new PlanDetalle { IdPlanDetalle = 2, IdPlanProducto = 20 });
+        dbContext.PlanesProducto.Add(new PlanProducto { IdPlanProducto = 20, IdProducto = 200, CmpPlanProducto = "Plan B" });
+        dbContext.Productos.Add(new Producto { IdProducto = 200, IdEmpresa = 2, IdGrupoProducto = 2, CmpProducto = "Producto B" });
+        dbContext.GruposProducto.Add(new GrupoProducto { IdGrupoProducto = 2, CmpNombreGrupoProducto = "Grupo B" });
+        dbContext.Empresas.Add(new Empresa { IdEmpresa = 2, CmpNombreEmpresa = "Empresa 2" });
+        dbContext.Usuarios.Add(new Usuario { IdUsuario = 2, CmpIdentificacionUsuario = "9876543210", CmpNickUsuario = "Vendedor 2" });
+        dbContext.ZonasSucursal.Add(new ZonaSucursal { IdZonaSucursal = 2, CmpZonaSucursal = "Sucursal 2" });
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasCancelacionesVendedorConsultaRequest(
+            TipoReporte: TipoReporteAlertas.CancelacionesVendedor,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024",
+            Sponsors: ["1"]);
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarCancelacionesVendedorAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert - Solo sponsor 1 (empresa 1)
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(1, resultado.TotalRegistros);
+        Assert.All(resultado.Datos, d => Assert.Equal("Empresa Test", d.GrupoProducto == "Grupo A" ? "Empresa Test" : "Empresa 2"));
+    }
+
+    [Fact]
+    public async Task ConsultarCancelacionesVendedorAsync_ConFechaHastaExclusiva_DeberiaExcluirRegistrosDelDiaFinal()
+    {
+        // Arrange - FechaHasta 06/02/2024 exclusiva: CPP con FechaVigencia 05 y 06; el 06 debe excluirse
+        var dbContext = CrearDbContextEnMemoria();
+        SeedDatosPruebaCancelacionesVendedor(dbContext);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasCancelacionesVendedorConsultaRequest(
+            TipoReporte: TipoReporteAlertas.CancelacionesVendedor,
+            FechaHasta: "06/02/2024",
+            FechaDesde: "01/02/2024");
+        var fechaHasta = new DateTime(2024, 2, 6); // Excluye vigencia del 6
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarCancelacionesVendedorAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
+
+        // Assert - Los datos de prueba tienen vigencia 05 y 06 feb; con fechaHasta 06 exclusiva solo entra el 05
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(1, resultado.TotalRegistros);
+        Assert.Equal(1, resultado.Datos[0].NumVentas);
+    }
+
+    [Fact]
+    public async Task ConsultarCancelacionesVendedorParaExportarAsync_ConDatosValidos_DeberiaRetornarTodosLosResultados()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        SeedDatosPruebaCancelacionesVendedor(dbContext);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var request = new ReporteAlertasCancelacionesVendedorExportarRequest(
+            TipoReporte: TipoReporteAlertas.CancelacionesVendedor,
+            FechaHasta: "13/02/2024",
+            FechaDesde: "01/02/2024");
+        var fechaHasta = DateTime.Parse("2024-02-13");
+        var fechaDesde = DateTime.Parse("2024-02-01");
+
+        // Act
+        var resultado = await repositorio.ConsultarCancelacionesVendedorParaExportarAsync(request, fechaDesde, fechaHasta, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.Equal(1, resultado.Count);
+        Assert.NotNull(resultado[0].Producto);
+        Assert.Equal("Producto A", resultado[0].Producto);
+    }
+
     #endregion
 
     #region ConsultarDevolucionesAsync
@@ -631,6 +778,26 @@ public class AlertasRepositorioPruebasUnitarias
                 entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
                 entity.HasKey(ClaveShadowParaInMemory);
             });
+
+            // Configurar entidades LAKEHOUSE para cancelaciones por vendedor (permiten seeding en InMemory)
+            modelBuilder.Entity<ClientePlanProducto>(entity => entity.HasKey(e => e.IdClientePlanProducto));
+            modelBuilder.Entity<PlanDetalle>(entity => entity.HasKey(e => e.IdPlanDetalle));
+            modelBuilder.Entity<PlanProducto>(entity => entity.HasKey(e => e.IdPlanProducto));
+            modelBuilder.Entity<Producto>(entity => entity.HasKey(e => e.IdProducto));
+            modelBuilder.Entity<GrupoProducto>(entity => entity.HasKey(e => e.IdGrupoProducto));
+            modelBuilder.Entity<Empresa>(entity => entity.HasKey(e => e.IdEmpresa));
+            modelBuilder.Entity<Usuario>(entity => entity.HasKey(e => e.IdUsuario));
+            modelBuilder.Entity<ZonaSucursal>(entity => entity.HasKey(e => e.IdZonaSucursal));
+            modelBuilder.Entity<ZonificacionJson>(entity =>
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            });
+            modelBuilder.Entity<AlertaCancelacionAsesor>(entity =>
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            });
         }
     }
 
@@ -644,6 +811,29 @@ public class AlertasRepositorioPruebasUnitarias
             .UseInMemoryDatabase(nombreDb ?? Guid.NewGuid().ToString())
             .Options;
         return new ReportesDbContextParaPruebas(options);
+    }
+
+    /// <summary>
+    /// Inserta datos de prueba para el reporte de cancelaciones por vendedor.
+    /// Incluye ClientePlanProducto, PlanDetalle, PlanProducto, Producto, GrupoProducto,
+    /// Empresa, Usuario, ZonaSucursal, ZonificacionJson y AlertaCancelacionAsesor.
+    /// </summary>
+    private static void SeedDatosPruebaCancelacionesVendedor(ReportesDbContext context)
+    {
+        context.Empresas.Add(new Empresa { IdEmpresa = 1, CmpNombreEmpresa = "Empresa Test" });
+        context.GruposProducto.Add(new GrupoProducto { IdGrupoProducto = 1, CmpNombreGrupoProducto = "Grupo A" });
+        context.Productos.Add(new Producto { IdProducto = 100, IdEmpresa = 1, IdGrupoProducto = 1, CmpProducto = "Producto A" });
+        context.PlanesProducto.Add(new PlanProducto { IdPlanProducto = 10, IdProducto = 100, CmpPlanProducto = "Plan A" });
+        context.PlanesDetalle.Add(new PlanDetalle { IdPlanDetalle = 1, IdPlanProducto = 10 });
+        context.Usuarios.Add(new Usuario { IdUsuario = 1, CmpIdentificacionUsuario = "1234567890", CmpNickUsuario = "Vendedor 1" });
+        context.ZonasSucursal.Add(new ZonaSucursal { IdZonaSucursal = 1, CmpZonaSucursal = "Sucursal 1" });
+        context.ZonificacionesJson.Add(new ZonificacionJson { IdZonaSucursalHoja = 1, IdEmpresa = 1, ZonificacionJsonCol = "{}", ZonificacionDescripcionJson = "{}" });
+
+        context.ClientesPlanProducto.AddRange(
+            new ClientePlanProducto { IdClientePlanProducto = 1001, FechaVigencia = new DateTime(2024, 2, 5), IdPlanDetalle = 1, IdVendedor = 1, IdAgencia = 1 },
+            new ClientePlanProducto { IdClientePlanProducto = 1002, FechaVigencia = new DateTime(2024, 2, 6), IdPlanDetalle = 1, IdVendedor = 1, IdAgencia = 1 });
+
+        context.AlertasCancelacionesAsesor.Add(new AlertaCancelacionAsesor { IdClientePlanProducto = 1001, CategoriaCancelacion = "0-2 CUOTAS" });
     }
 
     /// <summary>
