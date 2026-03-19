@@ -1,14 +1,16 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using DatosInterviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.DatosInterviniente;
@@ -22,28 +24,34 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class CrearVentaConClienteCasoDeUso
 {
     private const string ValorPorDefectoNoAplica = "NO_APLICA";
-    
+    private const long IdSponsorAffinityPorDefecto = 9L;
+
     private readonly ProcesadorClienteHelper _procesadorCliente;
     private readonly CreadorVentaCompletaHelper _creadorVentaCompleta;
-    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
-    private readonly IClienteRepositorio _clienteRepositorio;
-    private readonly IContactoRepositorio _contactoRepositorio;
-    private readonly IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio _enricherAffinity;
+    private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IServicioUsuarios _servicioUsuarios;
+    private readonly IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio _registroPersonaAffinityPostVenta;
+    private readonly CrearVentaConClienteRepositoriosCliente _repositoriosCliente;
 
+    /// <summary>
+    /// Crea el caso de uso de venta con cliente.
+    /// </summary>
+    /// <param name="servicioUsuarios">Resuelve sponsor (IdAffinity) por compañía para catálogo de planes.</param>
+    /// <param name="repositoriosCliente">Repositorios de interviniente, cliente y contacto.</param>
     public CrearVentaConClienteCasoDeUso(
         ProcesadorClienteHelper procesadorCliente,
         CreadorVentaCompletaHelper creadorVentaCompleta,
-        IIntervinienteRepositorio intervinienteRepositorio,
-        IClienteRepositorio clienteRepositorio,
-        IContactoRepositorio contactoRepositorio,
-        IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio enricherAffinity)
+        IServicioCatalogos servicioCatalogos,
+        IServicioUsuarios servicioUsuarios,
+        IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio registroPersonaAffinityPostVenta,
+        CrearVentaConClienteRepositoriosCliente repositoriosCliente)
     {
         _procesadorCliente = procesadorCliente ?? throw new ArgumentNullException(nameof(procesadorCliente));
         _creadorVentaCompleta = creadorVentaCompleta ?? throw new ArgumentNullException(nameof(creadorVentaCompleta));
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
-        _enricherAffinity = enricherAffinity ?? throw new ArgumentNullException(nameof(enricherAffinity));
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
+        _registroPersonaAffinityPostVenta = registroPersonaAffinityPostVenta ?? throw new ArgumentNullException(nameof(registroPersonaAffinityPostVenta));
+        _repositoriosCliente = repositoriosCliente ?? throw new ArgumentNullException(nameof(repositoriosCliente));
     }
 
     public async Task<Resultado<CrearVentaConClienteResponse>> EjecutarAsync(
@@ -160,7 +168,7 @@ public class CrearVentaConClienteCasoDeUso
             return Resultado<(ClienteInfo?, Guid?)>.Fallo(empresa.Errores);
 
         var idIntervinienteEmpresa = empresa.Valor!;
-        var intervinienteEmpresa = await _intervinienteRepositorio.ObtenerPorIdAsync(
+        var intervinienteEmpresa = await _repositoriosCliente.IntervinienteRepositorio.ObtenerPorIdAsync(
             idIntervinienteEmpresa, cancellationToken);
         
         var contratanteInfo = new ClienteInfo
@@ -260,7 +268,7 @@ public class CrearVentaConClienteCasoDeUso
 
         if (contratanteInfo.IdInterviniente != Guid.Empty)
         {
-            return await _intervinienteRepositorio.ObtenerPorIdAsync(
+            return await _repositoriosCliente.IntervinienteRepositorio.ObtenerPorIdAsync(
                 contratanteInfo.IdInterviniente, cancellationToken);
         }
 
@@ -340,7 +348,7 @@ public class CrearVentaConClienteCasoDeUso
         // Si viene IdIntervinientes, usar ese
         if (empresaRequest.IdIntervinientes.HasValue && empresaRequest.IdIntervinientes.Value != Guid.Empty)
         {
-            var intervinienteExistente = await _intervinienteRepositorio.ObtenerPorIdAsync(
+            var intervinienteExistente = await _repositoriosCliente.IntervinienteRepositorio.ObtenerPorIdAsync(
                 empresaRequest.IdIntervinientes.Value, cancellationToken);
 
             if (intervinienteExistente == null || !intervinienteExistente.Activo)
@@ -559,7 +567,7 @@ public class CrearVentaConClienteCasoDeUso
         CancellationToken cancellationToken)
     {
         // Buscar si ya existe un cliente para este interviniente
-        var clienteExistente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+        var clienteExistente = await _repositoriosCliente.ClienteRepositorio.ObtenerPorIdIntervinienteAsync(
             titularInfo.IntervinienteExistente!.IdIntervinientes, cancellationToken);
 
         if (clienteExistente != null)
@@ -853,7 +861,7 @@ public class CrearVentaConClienteCasoDeUso
         CancellationToken cancellationToken)
     {
         // Buscar si ya existe un cliente para este interviniente
-        var clienteExistente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+        var clienteExistente = await _repositoriosCliente.ClienteRepositorio.ObtenerPorIdIntervinienteAsync(
             facturacionInfo.IntervinienteExistente!.IdIntervinientes, cancellationToken);
 
         if (clienteExistente != null)
@@ -903,13 +911,34 @@ public class CrearVentaConClienteCasoDeUso
 
         // Validaciones de venta eliminadas - no se requieren validaciones para crear la venta
         var ventaRequest = CrearVentaRequestConIds(
-            request.Venta, clientesInfo.Contratante, clientesInfo.Titular, 
+            request.Venta, clientesInfo.Contratante, clientesInfo.Titular,
             clientesInfo.Facturacion, clientesInfo.IdIntervinienteEmpresa, idCompania);
+
+        var (idAffinity, encontradoAffinity) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+            idCompania, cancellationToken).ConfigureAwait(false);
+        var idSponsorPlanes = encontradoAffinity && idAffinity.HasValue
+            ? (long)idAffinity.Value
+            : IdSponsorAffinityPorDefecto;
+        var planesCompletos = await _servicioCatalogos.ObtenerPlanesCompletosAsync(
+            idSponsorPlanes, cancellationToken).ConfigureAwait(false);
+        var esGrupoFamiliaProtegidaNominaSegunPlanes = EsFamiliaProtegidaNominaSegunPlanesCompletos(
+            request.Venta.IdGrupoProducto, request.Venta.IdPlan, planesCompletos);
+
+        var esGrupoFamiliaProtegidaNomina = esGrupoFamiliaProtegidaNominaSegunPlanes;
+        if (!esGrupoFamiliaProtegidaNomina)
+        {
+            var idGrupoDesdeCatalogo = await _servicioCatalogos.ObtenerIdGrupoProductoCatalogoPorCodigoVariableAsync(
+                GrupoProductoCatalogoConstantes.CodigoCatalogoGrupoProductoVentaEspecial,
+                GrupoProductoCatalogoConstantes.CodigoVariableFamiliaProtegidaNomina,
+                cancellationToken).ConfigureAwait(false);
+            esGrupoFamiliaProtegidaNomina = idGrupoDesdeCatalogo.HasValue
+                && idGrupoDesdeCatalogo.Value == request.Venta.IdGrupoProducto;
+        }
 
         // Si viene Contratante, usar su ClienteInfo para crear la venta
         // Si viene Empresa, usar null (no hay cliente contratante)
         var contratanteParaVenta = clientesInfo.Contratante;
-        
+
         var resultadoVenta = await _creadorVentaCompleta.CrearVentaCompletaAsync(
             ventaRequest, contratanteParaVenta, idCompania, usuarioAuditoria, cancellationToken);
 
@@ -919,14 +948,67 @@ public class CrearVentaConClienteCasoDeUso
                 $"Clientes procesados exitosamente, pero error al crear venta: {string.Join(", ", resultadoVenta.Errores)}");
         }
 
-        var ventaCreada = resultadoVenta.Valor!;
-        if (ventaRequest.IdGrupoProducto == IdGrupoProductoConstantes.IdGrupoProductoNomina)
+        if (esGrupoFamiliaProtegidaNomina)
         {
-            await _enricherAffinity.RegistrarVentaEnAffinityComoPersonaAsync(ventaCreada.IdVentas, cancellationToken);
+            await EjecutarLogicaAdicionalFamiliaProtegidaNominaAsync(resultadoVenta.Valor!, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         return CrearRespuestaExito(
-            clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion, ventaCreada);
+            clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion, resultadoVenta.Valor!);
+    }
+
+    /// <summary>
+    /// Indica si el grupo de la venta es Familia Protegida Nómina según el catálogo de planes del sponsor (Affinity).
+    /// </summary>
+    private static bool EsFamiliaProtegidaNominaSegunPlanesCompletos(
+        int idGrupoProducto,
+        int idPlan,
+        IReadOnlyDictionary<int, PlanCompletoInfo> planesCompletos)
+    {
+        if (planesCompletos.Count == 0)
+            return false;
+
+        if (planesCompletos.TryGetValue(idPlan, out var planVenta)
+            && CoincidePlanConGrupoFamiliaProtegidaNomina(idGrupoProducto, planVenta))
+            return true;
+
+        return planesCompletos.Values.Any(p => CoincidePlanConGrupoFamiliaProtegidaNomina(idGrupoProducto, p));
+    }
+
+    private static bool CoincidePlanConGrupoFamiliaProtegidaNomina(int idGrupoProducto, PlanCompletoInfo plan)
+    {
+        if (!plan.GrupoProductoId.HasValue || plan.GrupoProductoId.Value != idGrupoProducto)
+            return false;
+        return CoincideNombreGrupoFamiliaProtegidaNomina(plan.GrupoProductoNombre);
+    }
+
+    private static bool CoincideNombreGrupoFamiliaProtegidaNomina(string? nombreGrupo)
+    {
+        if (string.IsNullOrWhiteSpace(nombreGrupo))
+            return false;
+        var nombre = nombreGrupo.Trim();
+        if (!nombre.Contains(GrupoProductoCatalogoConstantes.TextoParcialNombreGrupoFamiliaProtegida, StringComparison.OrdinalIgnoreCase))
+            return false;
+        return nombre.Contains(GrupoProductoCatalogoConstantes.TextoParcialNombreGrupoNominaConTilde, StringComparison.OrdinalIgnoreCase)
+            || nombre.Contains(GrupoProductoCatalogoConstantes.TextoParcialNombreGrupoNominaSinTilde, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Mismo registro en Affinity (sales/person vía catálogos) que generar certificado; persiste contrato y EstadoAffinity en la venta.
+    /// </summary>
+    private async Task EjecutarLogicaAdicionalFamiliaProtegidaNominaAsync(
+        VentaDto ventaCreada,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ventaCreada);
+        cancellationToken.ThrowIfCancellationRequested();
+        const bool aceptacionDigitalAffinity = false;
+        await _registroPersonaAffinityPostVenta.RegistrarPersonaAffinityYPersistirEnVentaAsync(
+            ventaCreada.IdVentas,
+            aceptacionDigitalAffinity,
+            usarCuentaPorDefectoSiSinMetodoPagoNomina: true,
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static GuardarVentaCompletaRequest CrearVentaRequestConIds(
@@ -1116,7 +1198,7 @@ public class CrearVentaConClienteCasoDeUso
         // con el mismo IdCompania + NumeroIdentificacion para reactivarlo y evitar violar el índice único
         if (!string.IsNullOrWhiteSpace(requestConValoresPorDefecto.NumeroIdentificacion))
         {
-            var intervinienteInactivo = await _intervinienteRepositorio
+            var intervinienteInactivo = await _repositoriosCliente.IntervinienteRepositorio
                 .ObtenerPorNumeroIdentificacionYCompaniaIncluyendoInactivosAsync(
                     requestConValoresPorDefecto.NumeroIdentificacion.Trim(),
                     idCompania,
@@ -1124,7 +1206,7 @@ public class CrearVentaConClienteCasoDeUso
 
             if (intervinienteInactivo != null && !intervinienteInactivo.Activo)
             {
-                var intervinienteConTracking = await _intervinienteRepositorio.ObtenerPorIdConTrackingAsync(
+                var intervinienteConTracking = await _repositoriosCliente.IntervinienteRepositorio.ObtenerPorIdConTrackingAsync(
                     intervinienteInactivo.IdIntervinientes, cancellationToken);
 
                 if (intervinienteConTracking != null)
@@ -1151,7 +1233,7 @@ public class CrearVentaConClienteCasoDeUso
         CancellationToken cancellationToken)
     {
         // Obtener el interviniente con tracking para que Entity Framework pueda detectar los cambios
-        var intervinienteConTracking = await _intervinienteRepositorio.ObtenerPorIdConTrackingAsync(
+        var intervinienteConTracking = await _repositoriosCliente.IntervinienteRepositorio.ObtenerPorIdConTrackingAsync(
             intervinienteExistente.IdIntervinientes, cancellationToken);
         
         if (intervinienteConTracking == null)
@@ -1168,7 +1250,7 @@ public class CrearVentaConClienteCasoDeUso
         intervinienteConTracking.Actualizar(datosIntervinienteActualizados, usuarioAuditoria);
         
         // Guardar cambios
-        await _intervinienteRepositorio.ActualizarAsync(intervinienteConTracking, cancellationToken);
+        await _repositoriosCliente.IntervinienteRepositorio.ActualizarAsync(intervinienteConTracking, cancellationToken);
         
         return intervinienteConTracking;
     }
@@ -1300,7 +1382,7 @@ public class CrearVentaConClienteCasoDeUso
         var filtros = new ConsultarIntervinientesFiltros(
             IdCompania: idCompania,
             NumeroIdentificacion: numeroIdentificacion.Trim());
-        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
+        var intervinientes = await _repositoriosCliente.IntervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
         var interviniente = intervinientes.FirstOrDefault();
 
         if (interviniente != null && interviniente.Activo)
@@ -1320,7 +1402,7 @@ public class CrearVentaConClienteCasoDeUso
         CancellationToken cancellationToken)
     {
         var filtros = new ConsultarIntervinientesFiltros(IdCompania: idCompania);
-        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
+        var intervinientes = await _repositoriosCliente.IntervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
         
         var intervinienteEncontrado = intervinientes.FirstOrDefault(i => 
             i.NumeroIdentificacion == null &&
@@ -1346,7 +1428,7 @@ public class CrearVentaConClienteCasoDeUso
     {
         var nuevoInterviniente = ConstructorEntidadesHelper.ConstruirInterviniente(
             request, idCompania, null, usuarioAuditoria);
-        return await _intervinienteRepositorio.CrearAsync(nuevoInterviniente, cancellationToken);
+        return await _repositoriosCliente.IntervinienteRepositorio.CrearAsync(nuevoInterviniente, cancellationToken);
     }
 
     private async Task<ClienteEntity?> ObtenerOCrearClienteAsync(
@@ -1412,7 +1494,7 @@ public class CrearVentaConClienteCasoDeUso
 
             var nuevoCliente = ConstructorEntidadesHelper.ConstruirCliente(
                 requestConCliente, idInterviniente, null, usuarioAuditoria);
-            var clienteCreado = await _clienteRepositorio.CrearAsync(nuevoCliente, cancellationToken);
+            var clienteCreado = await _repositoriosCliente.ClienteRepositorio.CrearAsync(nuevoCliente, cancellationToken);
             
             return clienteCreado;
         }
@@ -1435,7 +1517,7 @@ public class CrearVentaConClienteCasoDeUso
         CancellationToken cancellationToken)
     {
         // Obtener el cliente con tracking para que Entity Framework pueda detectar los cambios
-        var clienteConTracking = await _clienteRepositorio.ObtenerPorIdConTrackingAsync(
+        var clienteConTracking = await _repositoriosCliente.ClienteRepositorio.ObtenerPorIdConTrackingAsync(
             clienteExistente.IdClientes, cancellationToken);
         
         if (clienteConTracking == null)
@@ -1452,7 +1534,7 @@ public class CrearVentaConClienteCasoDeUso
         clienteConTracking.Actualizar(configuracionActualizada, usuarioAuditoria);
         
         // Guardar cambios
-        await _clienteRepositorio.ActualizarAsync(clienteConTracking, cancellationToken);
+        await _repositoriosCliente.ClienteRepositorio.ActualizarAsync(clienteConTracking, cancellationToken);
         
         return clienteConTracking;
     }
@@ -1499,7 +1581,7 @@ public class CrearVentaConClienteCasoDeUso
         var identificacion = contactoRequest.Identificacion?.Trim() ?? string.Empty;
 
         // Evitar duplicado por índice único (IdClientes + Identificacion): si ya existe, actualizar
-        var existentes = await _contactoRepositorio.ConsultarTodosAsync(
+        var existentes = await _repositoriosCliente.ContactoRepositorio.ConsultarTodosAsync(
             cliente.IdClientes,
             new ConsultarContactosFiltros(Identificacion: identificacion),
             cancellationToken);
@@ -1507,7 +1589,7 @@ public class CrearVentaConClienteCasoDeUso
 
         if (contactoExistente != null)
         {
-            var conTracking = await _contactoRepositorio.ObtenerPorIdConTrackingAsync(contactoExistente.IdContactos, cancellationToken);
+            var conTracking = await _repositoriosCliente.ContactoRepositorio.ObtenerPorIdConTrackingAsync(contactoExistente.IdContactos, cancellationToken);
             if (conTracking != null)
             {
                 var configuracion = new Contacto.ContactoConfiguracion
@@ -1520,7 +1602,7 @@ public class CrearVentaConClienteCasoDeUso
                     Telefonos = contactoRequest.Telefonos ?? string.Empty
                 };
                 conTracking.Actualizar(configuracion, usuarioAuditoria);
-                await _contactoRepositorio.ActualizarAsync(conTracking, cancellationToken);
+                await _repositoriosCliente.ContactoRepositorio.ActualizarAsync(conTracking, cancellationToken);
             }
             return;
         }
@@ -1537,7 +1619,7 @@ public class CrearVentaConClienteCasoDeUso
 
         var contacto = new Contacto(cliente.IdClientes, configuracionNuevo, usuarioAuditoria);
 
-        await _contactoRepositorio.CrearAsync(contacto, cancellationToken);
+        await _repositoriosCliente.ContactoRepositorio.CrearAsync(contacto, cancellationToken);
     }
 
     private async Task<Resultado<ClienteInfo>?> ActualizarContactoAsync(
@@ -1546,7 +1628,7 @@ public class CrearVentaConClienteCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var contacto = await _contactoRepositorio.ObtenerPorIdConTrackingAsync(
+        var contacto = await _repositoriosCliente.ContactoRepositorio.ObtenerPorIdConTrackingAsync(
             contactoRequest.IdContactos!.Value, cancellationToken);
 
         if (contacto == null)
@@ -1572,7 +1654,7 @@ public class CrearVentaConClienteCasoDeUso
 
         contacto.Actualizar(configuracion, usuarioAuditoria);
 
-        await _contactoRepositorio.ActualizarAsync(contacto, cancellationToken);
+        await _repositoriosCliente.ContactoRepositorio.ActualizarAsync(contacto, cancellationToken);
         return null;
     }
 
@@ -1602,7 +1684,7 @@ public class CrearVentaConClienteCasoDeUso
         var interviniente = await ObtenerOCrearIntervinienteAsync(
             request, clienteInfo.IntervinienteExistente, idCompania, usuarioAuditoria, cancellationToken);
 
-        var clienteExistente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+        var clienteExistente = await _repositoriosCliente.ClienteRepositorio.ObtenerPorIdIntervinienteAsync(
             interviniente.IdIntervinientes, cancellationToken);
 
         var cliente = await ObtenerOCrearClienteAsync(
@@ -1657,7 +1739,7 @@ public class CrearVentaConClienteCasoDeUso
                 {
                     var nuevoCliente = ConstructorEntidadesHelper.ConstruirCliente(
                         requestConClienteBasico, interviniente.IdIntervinientes, null, usuarioAuditoria);
-                    cliente = await _clienteRepositorio.CrearAsync(nuevoCliente, cancellationToken);
+                    cliente = await _repositoriosCliente.ClienteRepositorio.CrearAsync(nuevoCliente, cancellationToken);
                 }
                 catch
                 {
@@ -1680,7 +1762,7 @@ public class CrearVentaConClienteCasoDeUso
                             TelefonoTrabajo: null,
                             Contactos: null)
                     };
-                    cliente = await _clienteRepositorio.CrearAsync(
+                    cliente = await _repositoriosCliente.ClienteRepositorio.CrearAsync(
                         ConstructorEntidadesHelper.ConstruirCliente(requestMinimo, interviniente.IdIntervinientes, null, usuarioAuditoria),
                         cancellationToken);
                 }

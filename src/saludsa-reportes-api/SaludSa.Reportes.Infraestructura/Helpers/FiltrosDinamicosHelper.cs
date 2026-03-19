@@ -7,14 +7,16 @@ using Microsoft.Extensions.Logging;
 namespace Reportes.Infraestructura.Helpers;
 
 /// <summary>
-/// Helper para procesar filtros dinámicos de zonificación basados en el campo ID_JSON de Fabric.
-/// El campo ID_JSON puede tener diferentes estructuras:
-/// - {"zona": "630", "sucursal": "631", "agencia": "632"}
-/// - {"provincia": "680", "ciudad": "681", "agencia": "682"}
-/// - {"region": "144", "zona": "193", "agencia": "657"}
+/// Helper para procesar filtros dinámicos de zonificación sobre ID_JSON.
+/// Las claves que envía el front (sucursal, agencia, provincia, ciudad, etc.) se aplican tal cual al JSON.
+/// Solo <c>region</c> y <c>zona</c> son equivalentes para el LIKE: si el filtro es uno, también se busca el otro
+/// con los mismos ids (ej. JSON {"zona":"11",...} o {"region":"144",...}).
 /// </summary>
 public static class FiltrosDinamicosHelper
 {
+    private const string ClaveJsonRegion = "region";
+    private const string ClaveJsonZona = "zona";
+
     /// <summary>
     /// Clave del filtro sucursal en el JSON de Fabric (variantes zona/sucursal, zona_sucursal, zonasucursal se mapean a esta clave).
     /// </summary>
@@ -98,12 +100,35 @@ public static class FiltrosDinamicosHelper
             return null;
         }
 
-        var patrones = valores
-            .SelectMany(valor => ConstruirPatronesLike(keyMapeado, valor, logger, key))
-            .ToList();
+        List<string> patrones;
+        if (EsParAliasRegionZona(keyMapeado))
+        {
+            var claveAlias = ClaveAliasRegionZona(keyMapeado);
+            patrones = new List<string>();
+            foreach (var valor in valores)
+            {
+                patrones.AddRange(ConstruirPatronesLike(keyMapeado, valor, logger, key));
+                patrones.AddRange(ConstruirPatronesLike(claveAlias, valor, logger, key));
+            }
+        }
+        else
+        {
+            patrones = valores
+                .SelectMany(valor => ConstruirPatronesLike(keyMapeado, valor, logger, key))
+                .ToList();
+        }
 
         return patrones.Count > 0 ? patrones : null;
     }
+
+    private static bool EsParAliasRegionZona(string keyMapeado) =>
+        string.Equals(keyMapeado, ClaveJsonRegion, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(keyMapeado, ClaveJsonZona, StringComparison.OrdinalIgnoreCase);
+
+    private static string ClaveAliasRegionZona(string keyMapeado) =>
+        string.Equals(keyMapeado, ClaveJsonRegion, StringComparison.OrdinalIgnoreCase)
+            ? ClaveJsonZona
+            : ClaveJsonRegion;
 
     private static bool ValidarFiltroBasico(KeyValuePair<string, JsonElement> filtro)
     {
@@ -172,13 +197,18 @@ public static class FiltrosDinamicosHelper
         var valorLimpio = value.Trim().Trim('"').Trim();
         var valorEscapado = EscaparParaLike(valorLimpio);
 
+        // Primero el formato legible en Fabric/JSON: espacio tras ':' y valor entre comillas ("region": "142").
+        const string cierreObjetoJson = "}%";
         var list = new List<string>
         {
+            $"%\"{keyMapeado}\": \"{valorEscapado}\"%",
+            $"%\"{keyMapeado}\": \"{valorEscapado}\",%",
+            $"%\"{keyMapeado}\": \"{valorEscapado}\"" + cierreObjetoJson,
             $"%\"{keyMapeado}\":%\"{valorEscapado}\"%",
             $"%\"{keyMapeado}\": {valorEscapado},%",
             $"%\"{keyMapeado}\":{valorEscapado},%",
-            $"%\"{keyMapeado}\": {valorEscapado}}}%",
-            $"%\"{keyMapeado}\":{valorEscapado}}}%"
+            $"%\"{keyMapeado}\": " + valorEscapado + cierreObjetoJson,
+            "%\"" + keyMapeado + "\":" + valorEscapado + cierreObjetoJson
         };
 
         if (logger != null && logger.IsEnabled(LogLevel.Information))
