@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Azure.Core;
 using Azure.Identity;
 using Microsoft.Data.SqlClient;
@@ -74,48 +75,54 @@ public class ReportesFabricDbContextFactory : IFabricDbContextFactory<ReportesDb
     /// <inheritdoc/>
     public ReportesDbContext CreateDbContext()
     {
-        if (_tokenCredential == null)
-            throw new InvalidOperationException("TokenCredential no está configurado");
-
-        try
-        {
-            var tokenRequestContext = new TokenRequestContext(SqlDatabaseScope);
-            var token = _tokenCredential.GetToken(tokenRequestContext, CancellationToken.None);
-
-            var connection = new SqlConnection(_connectionString)
-            {
-                AccessToken = token.Token
-            };
-
-            var optionsBuilder = new DbContextOptionsBuilder<ReportesDbContext>()
-                .UseSqlServer(
-                    connection,
-                    sqlOptions => sqlOptions.CommandTimeout(_options.CommandTimeout))
-                .AddInterceptors(_interceptor)
-                .EnableSensitiveDataLogging(false);
-
-            return new ReportesDbContext(optionsBuilder.Options);
-        }
-        catch (Exception ex)
-        {
-            var mensaje = ex.Message;
-            if (_logger != null && _logger.IsEnabled(LogLevel.Error))
-                _logger.LogError(ex, "Error al crear ReportesDbContext: {Mensaje}", mensaje);
-            throw new InvalidOperationException($"Error al crear ReportesDbContext para Microsoft Fabric: {mensaje}", ex);
-        }
+        var token = ObtenerTokenSync();
+        return CrearContextoConToken(token);
     }
 
     /// <inheritdoc/>
     public async Task<ReportesDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
     {
+        var token = await ObtenerTokenAsync(cancellationToken);
+        return CrearContextoConToken(token);
+    }
+
+    /// <summary>
+    /// Valida que TokenCredential esté configurado y lo retorna.
+    /// </summary>
+    private TokenCredential ObtenerTokenCredentialValidado()
+    {
         if (_tokenCredential == null)
             throw new InvalidOperationException("TokenCredential no está configurado");
+        return _tokenCredential;
+    }
 
+    /// <summary>
+    /// Obtiene el token de acceso síncronamente.
+    /// </summary>
+    private AccessToken ObtenerTokenSync()
+    {
+        var credential = ObtenerTokenCredentialValidado();
+        var tokenRequestContext = new TokenRequestContext(SqlDatabaseScope);
+        return credential.GetToken(tokenRequestContext, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Obtiene el token de acceso de forma asíncrona.
+    /// </summary>
+    private async Task<AccessToken> ObtenerTokenAsync(CancellationToken cancellationToken)
+    {
+        var credential = ObtenerTokenCredentialValidado();
+        var tokenRequestContext = new TokenRequestContext(SqlDatabaseScope);
+        return await credential.GetTokenAsync(tokenRequestContext, cancellationToken);
+    }
+
+    /// <summary>
+    /// Crea el ReportesDbContext usando el token de acceso.
+    /// </summary>
+    private ReportesDbContext CrearContextoConToken(AccessToken token)
+    {
         try
         {
-            var tokenRequestContext = new TokenRequestContext(SqlDatabaseScope);
-            var token = await _tokenCredential.GetTokenAsync(tokenRequestContext, cancellationToken);
-
             var connection = new SqlConnection(_connectionString)
             {
                 AccessToken = token.Token
@@ -132,10 +139,20 @@ public class ReportesFabricDbContextFactory : IFabricDbContextFactory<ReportesDb
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger != null && _logger.IsEnabled(LogLevel.Error))
-                _logger.LogError(ex, "Error al crear ReportesDbContext: {Mensaje}", mensaje);
-            throw new InvalidOperationException($"Error al crear ReportesDbContext para Microsoft Fabric: {mensaje}", ex);
+            RelanzarConMensaje(ex);
+            throw; // Inalcanzable; satisface al compilador porque [DoesNotReturn] puede no reconocerse
         }
+    }
+
+    /// <summary>
+    /// Registra el error y relanza como InvalidOperationException.
+    /// </summary>
+    [DoesNotReturn]
+    private void RelanzarConMensaje(Exception ex)
+    {
+        var mensaje = ex.Message;
+        if (_logger != null && _logger.IsEnabled(LogLevel.Error))
+            _logger.LogError(ex, "Error al crear ReportesDbContext: {Mensaje}", mensaje);
+        throw new InvalidOperationException($"Error al crear ReportesDbContext para Microsoft Fabric: {mensaje}", ex);
     }
 }
