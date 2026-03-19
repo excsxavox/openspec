@@ -1640,24 +1640,20 @@ public record ReporteDigitalizacionItemDto(
     string? Estado,
     [property: ExcelColumn(Name = "Sponsor", Order = 4)]
     string? Sponsor,
-    [property: ExcelColumn(Name = "Sucursal", Order = 5)]
+    [property: ExcelColumn(Hidden = true)]
     string? Sucursal,
-    [property: ExcelColumn(Name = "ID Producto", Order = 6)]
+    [property: ExcelColumn(Name = "ID Producto", Order = 6, Hidden = true)]
     int? IdProducto = null,
     [property: ExcelColumn(Name = "Producto", Order = 7)]
     string? Producto = null,
-    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 8)]
+    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 8, Hidden = true)]
     short? IdGrupoProducto = null,
     [property: ExcelColumn(Name = "Grupo Producto", Order = 9)]
     string? GrupoProducto = null,
     [property: ExcelColumn(Name = "Plan", Order = 10)]
     string? Plan = null,
-    [property: ExcelColumn(Name = "Región", Order = 11)]
-    string? Region = null,
-    [property: ExcelColumn(Name = "Zona", Order = 12)]
-    string? Zona = null,
-    [property: ExcelColumn(Name = "Agencia", Order = 13)]
-    string? Agencia = null,
+    [property: ExcelColumn(Hidden = true)]
+    Dictionary<string, object>? CamposDinamicos = null,
     [property: ExcelColumn(Name = "Identificación Vendedor", Order = 14)]
     string? IdentificacionVendedor = null,
     [property: ExcelColumn(Name = "Nombre Vendedor", Order = 15)]

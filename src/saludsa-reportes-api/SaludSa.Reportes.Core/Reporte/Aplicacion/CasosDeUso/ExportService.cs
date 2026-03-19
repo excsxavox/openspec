@@ -651,7 +651,7 @@ public class ExportService : IExportService
 
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES, "asesor"))
         {
-            listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
+            listaFiltrosZonificacion.Insert(0, ("Asesor", ValorFiltroTodos));
             return;
         }
 
@@ -659,7 +659,7 @@ public class ExportService : IExportService
 
         if (DebeMostrarTodosVendedores(tipoReporte, tieneFiltro, esArrayMultiples))
         {
-            listaFiltrosZonificacion.Insert(0, ("Vendedor", ValorFiltroTodos));
+            listaFiltrosZonificacion.Insert(0, ("Asesor", ValorFiltroTodos));
             return;
         }
 
@@ -667,7 +667,7 @@ public class ExportService : IExportService
             tieneFiltro, elemento, vendedoresNormalizado, cancellationToken);
 
         if (vendedores != null)
-            listaFiltrosZonificacion.Insert(0, ("Vendedor", vendedores!));
+            listaFiltrosZonificacion.Insert(0, ("Asesor", vendedores!));
     }
 
     private static (bool TieneFiltro, bool EsArrayMultiples, JsonElement? Elemento, string? VendedoresNormalizado) ExtraerFiltroVendedoresDesdeJson(JsonElement filtros)
@@ -1361,7 +1361,8 @@ public class ExportService : IExportService
             TipoReporte.VentasDesempeno,
             TipoReporte.Cancelaciones,
             TipoReporte.Totales,
-            TipoReporte.CuotasCobradas
+            TipoReporte.CuotasCobradas,
+            TipoReporte.Digitalizacion
         };
 
         return tiposConColumnasDinamicas.Contains(tipoReporte);
