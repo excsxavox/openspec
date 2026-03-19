@@ -1,13 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.DTOs;
-using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
-using Reportes.Infraestructura.Entidades;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Infraestructura.Repositorios;
 
@@ -99,46 +96,13 @@ public class LiquidacionPagosMensualesSegundoPagoDesgloseRepositorio : ILiquidac
         ReportesDbContext context,
         LiquidacionTotalesCabeceraConsultaRequest request)
     {
-        DateTime? fechaDesde = null;
-        if (!string.IsNullOrWhiteSpace(request.FechaDesde))
-        {
-            fechaDesde = Formato.StringToDateTime(request.FechaDesde)
-                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
-            if (request.FechaDesde.Trim().Length == 10)
-                fechaDesde = fechaDesde.Value.Date;
-        }
-
-        var fechaHasta = Formato.StringToDateTime(request.FechaHasta)
-            ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
-        var fechaHastaExclusiva = FechaHelper.ObtenerLimiteExclusivoFinDiaFechaHasta(fechaHasta);
-
-        var query = context.LiquidacionPagosMensualesSegundoPagoDesglose
+        var consulta = context.LiquidacionPagosMensualesSegundoPagoDesglose
             .AsNoTracking()
             .AsQueryable()
             .Where(t => t.PrimerPago == 0);
+        consulta = LiquidacionPagosMensualesDesgloseConsultaComun.AplicarFiltrosConsultaTotalesCabecera(consulta, request);
 
-        if (fechaDesde.HasValue)
-            query = query.Where(t => t.CmpFechaPagada >= fechaDesde.Value && t.CmpFechaPagada < fechaHastaExclusiva);
-        else
-            query = query.Where(t => t.CmpFechaPagada != null && t.CmpFechaPagada < fechaHastaExclusiva);
-
-        var idsProductos = ParsearIdsInt(request.Productos);
-        if (idsProductos.Count > 0)
-            query = query.Where(t => t.IdProducto != null && idsProductos.Contains(t.IdProducto.Value));
-
-        var idsPlanes = ParsearIdsInt(request.Planes);
-        if (idsPlanes.Count > 0)
-            query = query.Where(t => t.IdPlanProducto != null && idsPlanes.Contains(t.IdPlanProducto.Value));
-
-        var idsSponsors = ParsearIdsShort(request.Sponsors);
-        if (idsSponsors.Count > 0)
-            query = query.Where(t => t.IdEmpresa != null && idsSponsors.Contains(t.IdEmpresa.Value));
-
-        var idsGrupoProducto = ParsearIdsShort(request.GrupoProducto);
-        if (idsGrupoProducto.Count > 0)
-            query = query.Where(t => t.IdGrupoProducto != null && idsGrupoProducto.Contains(t.IdGrupoProducto.Value));
-
-        return query
+        return consulta
             .GroupBy(t => new { t.IdEmpresa, t.IdProducto, t.IdGrupoProducto, t.IdPlanProducto, t.IdPlanDetalle, t.Mes, t.Anio, t.MesLetras })
             .Select(g => new LiquidacionPagosMensualesSegundoPagoDesgloseItemDto
             {
@@ -152,25 +116,5 @@ public class LiquidacionPagosMensualesSegundoPagoDesgloseRepositorio : ILiquidac
                 MesLetras = g.Key.MesLetras,
                 Cantidad = g.Count(x => x.IdClientePlanProducto != null)
             });
-    }
-
-    private static List<int> ParsearIdsInt(List<string>? valores)
-    {
-        if (valores == null || valores.Count == 0)
-            return new List<int>();
-        return valores
-            .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
-            .Select(int.Parse)
-            .ToList();
-    }
-
-    private static List<short> ParsearIdsShort(List<string>? valores)
-    {
-        if (valores == null || valores.Count == 0)
-            return new List<short>();
-        return valores
-            .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
-            .Select(short.Parse)
-            .ToList();
     }
 }
