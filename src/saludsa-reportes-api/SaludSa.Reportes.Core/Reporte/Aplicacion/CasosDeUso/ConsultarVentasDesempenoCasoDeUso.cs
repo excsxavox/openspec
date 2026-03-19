@@ -73,9 +73,8 @@ public class ConsultarVentasDesempenoCasoDeUso
                     Sponsors: request.Sponsors,
                     Vendedores: request.Vendedores,
                     GruposProducto: request.GruposProducto,
-                    Region: request.Region,
-                    Zona: request.Zona,
-                    Agencia: request.Agencia
+                    Zonificaciones: request.Zonificaciones,
+                    SeleccionadoTodos: request.SeleccionadoTodos
                 )
                 {
                     FiltrosDinamicos = request.FiltrosDinamicos

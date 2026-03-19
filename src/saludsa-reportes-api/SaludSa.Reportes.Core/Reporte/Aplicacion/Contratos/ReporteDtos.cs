@@ -484,16 +484,22 @@ public class ReporteCancelacionesItemDto
 /// <summary>
 /// Respuesta con todas las opciones de filtros para Reporte de Ventas y Desempeño
 /// </summary>
+/// <param name="Sponsors">Lista de sponsors disponibles para filtrado</param>
+/// <param name="TiposProducto">Lista de tipos de producto disponibles</param>
+/// <param name="Productos">Lista de productos disponibles para filtrado</param>
+/// <param name="Planes">Lista de planes disponibles para filtrado</param>
+/// <param name="Zonificaciones">Lista de opciones de zonificación disponibles para filtrado (dinámica por sponsor)</param>
 public record ReporteVentasDesempenoFiltrosDto(
     List<SponsorFiltroDto> Sponsors,
     List<TipoProductoFiltroDto> TiposProducto,
     List<ProductoFiltroDto> Productos,
-    List<PlanFiltroDto> Planes
+    List<PlanFiltroDto> Planes,
+    List<ZonificacionFiltroDto> Zonificaciones
 );
 
 /// <summary>
 /// Filtros comunes para consulta y exportación del Reporte de Ventas y Desempeño.
-/// Region, Zona, Agencia y GruposProducto permiten filtrar por zonificación e ID_JSON.
+/// Zonificación dinámica: region, zona, agencia, provincia, ciudad, etc. se envían en FiltrosDinamicos según el sponsor.
 /// </summary>
 public record ReporteVentasDesempenoFiltrosRequest(
     string FechaHasta,
@@ -503,9 +509,9 @@ public record ReporteVentasDesempenoFiltrosRequest(
     List<string>? Sponsors = null,
     List<string>? Vendedores = null,
     List<string>? GruposProducto = null,
-    List<string>? Region = null,
-    List<string>? Zona = null,
-    List<string>? Agencia = null
+    List<string>? Zonificaciones = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -520,10 +526,9 @@ public record ReporteVentasDesempenoConsultaRequest(
     List<string>? Sponsors = null,
     List<string>? Vendedores = null,
     List<string>? GruposProducto = null,
-    List<string>? Region = null,
-    List<string>? Zona = null,
-    List<string>? Agencia = null
-) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores, GruposProducto, Region, Zona, Agencia);
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores, GruposProducto, Zonificaciones, SeleccionadoTodos);
 
 /// <summary>
 /// Item de resultado del reporte de Ventas y Desempeño.
@@ -582,10 +587,9 @@ public record ReporteVentasDesempenoExportarRequest(
     List<string>? Sponsors = null,
     List<string>? Vendedores = null,
     List<string>? GruposProducto = null,
-    List<string>? Region = null,
-    List<string>? Zona = null,
-    List<string>? Agencia = null
-) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores, GruposProducto, Region, Zona, Agencia);
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores, GruposProducto, Zonificaciones, SeleccionadoTodos);
 
 #endregion
 

@@ -83,6 +83,7 @@ public class ObtenerFiltrosVentasDesempenoCasoDeUsoPruebasUnitarias
             Sponsors: [new SponsorFiltroDto("1", "SP001", "Sponsor Test")],
             TiposProducto: [new TipoProductoFiltroDto("1", "Persona")],
             Productos: [new ProductoFiltroDto("1", "PRD001", "Producto Test", "1")],
-            Planes: [new PlanFiltroDto("1", "PLN001", "Plan Test", "1")]);
+            Planes: [new PlanFiltroDto("1", "PLN001", "Plan Test", "1")],
+            Zonificaciones: []);
     }
 }

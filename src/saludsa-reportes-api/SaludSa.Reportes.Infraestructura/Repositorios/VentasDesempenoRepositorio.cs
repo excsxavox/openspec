@@ -45,11 +45,15 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             var productos = new List<ProductoFiltroDto>();
             var planes = new List<PlanFiltroDto>();
 
+            // Zonificaciones - Por ahora vacío, se debe obtener de forma dinámica según sponsor
+            var zonificaciones = new List<ZonificacionFiltroDto>();
+
             return new ReporteVentasDesempenoFiltrosDto(
                 Sponsors: sponsors,
                 TiposProducto: tiposProducto,
                 Productos: productos,
-                Planes: planes
+                Planes: planes,
+                Zonificaciones: zonificaciones
             );
         }
         catch (Exception ex)
@@ -115,9 +119,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 Sponsors: request.Sponsors,
                 Vendedores: request.Vendedores,
                 GruposProducto: request.GruposProducto,
-                Region: request.Region,
-                Zona: request.Zona,
-                Agencia: request.Agencia
+                Zonificaciones: request.Zonificaciones,
+                SeleccionadoTodos: request.SeleccionadoTodos
             )
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
