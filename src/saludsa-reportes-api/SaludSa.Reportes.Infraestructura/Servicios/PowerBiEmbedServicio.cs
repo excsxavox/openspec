@@ -72,7 +72,7 @@ public class PowerBiEmbedServicio : IPowerBiEmbedServicio
         if (!_opciones.Reportes.TryGetValue(reporteKey, out var nombreSecreto))
             throw new KeyNotFoundException(
                 $"Reporte '{reporteKey}' no encontrado en configuración. " +
-                $"Claves válidas: adm_indicadores, grc_indicadores, ven_indicadores.");
+                $"Claves válidas: {string.Join(", ", _opciones.Reportes.Keys)}.");
 
         if (string.IsNullOrWhiteSpace(nombreSecreto))
         {

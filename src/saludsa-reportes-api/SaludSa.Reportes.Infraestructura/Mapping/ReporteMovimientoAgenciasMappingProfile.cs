@@ -34,7 +34,7 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
 
                 var sucursalValue = string.IsNullOrWhiteSpace(agenciaValue) && string.IsNullOrWhiteSpace(zonaValue)
                     ? ""
-                    : $"ag {agenciaValue} {zonaValue}".Trim().Replace("  ", " ").ToLower();
+                    : $"AG {agenciaValue} {zonaValue}".Trim().Replace("  ", " ").ToUpper();
 
                 dest.Sucursal = sucursalValue;
                 dest.NombreAgencia = sucursalValue;

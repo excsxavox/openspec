@@ -234,7 +234,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
         return query.Where(ma => ma.FechaEntrada != null &&
             ma.FechaEntrada <= fechaHasta &&
-            (!fechaDesde.HasValue || ma.FechaSalida >= fechaDesde.Value || ma.FechaSalida == fechaNull));
+            (!fechaDesde.HasValue || !ma.FechaSalida.HasValue || ma.FechaSalida >= fechaDesde.Value || ma.FechaSalida == fechaNull));
     }
 
     private sealed class FiltrosMovimientoAgenciasConfig
