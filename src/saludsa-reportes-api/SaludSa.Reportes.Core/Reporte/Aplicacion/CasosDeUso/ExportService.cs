@@ -47,6 +47,9 @@ public class ExportService : IExportService
         /// <summary>Clave del filtro de vendedores (IDs o nombres).</summary>
         public const string VENDEDORES = "vendedores";
 
+        /// <summary>Clave del filtro de asesores (alternativa a vendedores en zonificación).</summary>
+        public const string ASESOR = "asesor";
+
         public const string GRUPO_PRODUCTO = "grupoProducto";
         public const string GRUPO_PRODUCTO_PASCAL = "GrupoProducto";
         public const string GRUPOS_PRODUCTO = "gruposProducto";
@@ -571,13 +574,13 @@ public class ExportService : IExportService
     /// Extrae nombres de zonificación desde filtrosNombres cuando el frontend los envía (region, zona, agencia, etc.).
     /// Permite mostrar nombres en lugar de IDs sin depender de gRPC.
     /// </summary>
-    private static IReadOnlyDictionary<string, string> ExtraerNombresZonificacionDesdeFiltrosNombres(System.Text.Json.JsonElement filtros)
+    private static Dictionary<string, string> ExtraerNombresZonificacionDesdeFiltrosNombres(System.Text.Json.JsonElement filtros)
     {
         var resultado = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (!filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) || fn.ValueKind != System.Text.Json.JsonValueKind.Object)
             return resultado;
 
-        var clavesZonificacion = new[] { "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad", "asesor", ClavesFiltros.VENDEDORES };
+        var clavesZonificacion = new[] { "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad", ClavesFiltros.ASESOR, ClavesFiltros.VENDEDORES };
         foreach (var clave in clavesZonificacion)
         {
             var nombre = BuscarNombreEnFiltrosNombres(fn, clave);
@@ -585,7 +588,7 @@ public class ExportService : IExportService
             {
                 resultado[clave] = nombre;
                 if (clave == ClavesFiltros.VENDEDORES)
-                    resultado["asesor"] = nombre;
+                    resultado[ClavesFiltros.ASESOR] = nombre;
             }
         }
 
@@ -684,7 +687,7 @@ public class ExportService : IExportService
         if (tipoReporte == TipoReporte.Siniestros)
             return;
 
-        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES, "asesor"))
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES, ClavesFiltros.ASESOR))
         {
             listaFiltrosZonificacion.Insert(0, (EtiquetaFiltroAsesor, ValorFiltroTodos));
             return;
@@ -1036,7 +1039,7 @@ public class ExportService : IExportService
             "agencia" => "Agencia",
             "provincia" => "Provincia",
             "ciudad" => "Ciudad",
-            "asesor" => EtiquetaFiltroAsesor,
+            ClavesFiltros.ASESOR => EtiquetaFiltroAsesor,
             _ => FormatearNombrePropiedad(clave)
         };
     }
@@ -1053,7 +1056,7 @@ public class ExportService : IExportService
     /// </summary>
     private static readonly HashSet<string> ClavesZonificacion = new(StringComparer.OrdinalIgnoreCase)
     {
-        "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad", "asesor"
+        "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad", ClavesFiltros.ASESOR
     };
 
     /// <summary>
