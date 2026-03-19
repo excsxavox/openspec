@@ -1,3 +1,4 @@
+using System.Dynamic;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -439,7 +440,7 @@ public class ExportServicePruebasUnitarias
     }
 
     /// <summary>
-    /// Verifica que cuando seleccionadoTodos contiene "asesor", el filtro Vendedor muestre "Todos"
+    /// Verifica que cuando seleccionadoTodos contiene "asesor", el filtro Asesor muestre "Todos"
     /// en lugar de listar los nombres de los vendedores.
     /// </summary>
     [Fact]
@@ -482,12 +483,12 @@ public class ExportServicePruebasUnitarias
         await servicio.ExportAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(TipoReporte.Ventas, request);
 
         Assert.NotNull(filtrosZonificacionRecibidos);
-        var vendedorFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Vendedor", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("Todos", vendedorFiltro.Valor);
+        var asesorFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Asesor", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Todos", asesorFiltro.Valor);
     }
 
     /// <summary>
-    /// Verifica que cuando seleccionadoTodos contiene "vendedores", el filtro Vendedor muestre "Todos".
+    /// Verifica que cuando seleccionadoTodos contiene "vendedores", el filtro Asesor muestre "Todos".
     /// </summary>
     [Fact]
     public async Task ExportAsync_ConSeleccionadoTodosVendedores_DeberiaPasarTodosEnFiltroVendedor()
@@ -525,8 +526,8 @@ public class ExportServicePruebasUnitarias
         await servicio.ExportAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(TipoReporte.Ventas, request);
 
         Assert.NotNull(filtrosZonificacionRecibidos);
-        var vendedorFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Vendedor", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("Todos", vendedorFiltro.Valor);
+        var asesorFiltro = filtrosZonificacionRecibidos.FirstOrDefault(f => f.Etiqueta.Equals("Asesor", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Todos", asesorFiltro.Valor);
     }
 
     /// <summary>
@@ -651,6 +652,8 @@ public class ExportServicePruebasUnitarias
         services.AddSingleton(Mock.Of<IExportStrategy>());
         services.AddSingleton(sp => new ExportStrategyFactory(sp));
         services.AddSingleton(mockResolver.Object);
+        services.AddSingleton(Mock.Of<ILoggerPort>());
+        services.AddSingleton<ProcesarColumnasDinamicasService>();
         var serviceProvider = services.BuildServiceProvider();
 
         var mockConfiguration = new Mock<IConfiguration>();
@@ -710,6 +713,8 @@ public class ExportServicePruebasUnitarias
         services.AddSingleton(Mock.Of<IExportStrategy>());
         services.AddSingleton(sp => new ExportStrategyFactory(sp));
         services.AddSingleton(mockResolver.Object);
+        services.AddSingleton(Mock.Of<ILoggerPort>());
+        services.AddSingleton<ProcesarColumnasDinamicasService>();
         var serviceProvider = services.BuildServiceProvider();
 
         var mockConfiguration = new Mock<IConfiguration>();
@@ -737,6 +742,105 @@ public class ExportServicePruebasUnitarias
         Assert.Contains("144", regionFiltro.Valor);
         Assert.Contains("193", zonaFiltro.Valor);
 
+    }
+
+    /// <summary>
+    /// Verifica que la exportación de Digitalización incluya columnas dinámicas (ZONA, AGENCIA, etc.)
+    /// desde DescripcionJson cuando hay datos con zonificación.
+    /// </summary>
+    [Fact]
+    public async Task ExportAsync_DigitalizacionConDatosYDescripcionJson_DeberiaIncluirColumnasDinamicasEnExcel()
+    {
+        var datosConZonificacion = new List<ReporteDigitalizacionItemDto>
+        {
+            new(
+                "CERT-001",
+                "1234567890",
+                "Titular Digitalización",
+                "10/02/2025 09:00",
+                "05/01/2025 14:30",
+                "Digitalizado",
+                "Sponsor Test",
+                null,
+                1,
+                "Producto X",
+                1,
+                "Grupo A",
+                "Plan Estándar",
+                new Dictionary<string, object> { ["region"] = "REGION 01", ["zona"] = "ZONA SUR", ["agencia"] = "AGENCIA CENTRO" },
+                "0987654321",
+                "Vendedor Test",
+                "DOC-001.pdf",
+                12345,
+                "{\"region\":\"REGION 01\",\"zona\":\"ZONA SUR\",\"agencia\":\"AGENCIA CENTRO\"}"
+            )
+        };
+
+        List<object>? datosRecibidosEnAddTable = null;
+        Dictionary<string, string>? mapeoRecibidoEnAddTable = null;
+
+        var mockProvider = new Mock<IReporteDataProvider<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>>();
+        mockProvider.Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteDigitalizacionExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(datosConZonificacion);
+
+        var mockBuilder = new Mock<IReporteBuilder>();
+        mockBuilder.Setup(b => b.AddTable(It.IsAny<List<ExpandoObject>>(), It.IsAny<Dictionary<string, string>?>()))
+            .Callback<object, object?>((datos, mapeo) =>
+            {
+                datosRecibidosEnAddTable = (datos as System.Collections.IEnumerable)?.Cast<object>().ToList();
+                mapeoRecibidoEnAddTable = mapeo as Dictionary<string, string>;
+            });
+        mockBuilder.Setup(b => b.Build()).Returns([1, 2, 3, 4, 5]);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(mockProvider.Object);
+        services.AddSingleton(Mock.Of<IObtenerDatosSponsorParaReporteServicio>());
+        services.AddSingleton(mockBuilder.Object);
+        services.AddSingleton(Mock.Of<IExportStrategy>());
+        services.AddSingleton(sp => new ExportStrategyFactory(sp));
+        services.AddSingleton(Mock.Of<ILoggerPort>());
+        services.AddSingleton<ProcesarColumnasDinamicasService>();
+        var serviceProvider = services.BuildServiceProvider();
+
+        var mockConfiguration = new Mock<IConfiguration>();
+        var filtrosJson = """
+            {
+                "fechaHasta": "31/12/2025",
+                "fechaDesde": "01/01/2025"
+            }
+            """;
+        using var doc = JsonDocument.Parse(filtrosJson);
+        var request = new ExportarReporteRequest(ExportType.Excel, "REPORTE DE DIGITALIZACIÓN", "test.xlsx", doc.RootElement.Clone());
+
+        var servicio = new ExportService(serviceProvider, mockConfiguration.Object, null);
+        var (archivoBytes, cantidadRegistros) = await servicio.ExportAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(TipoReporte.Digitalizacion, request);
+
+        Assert.NotNull(archivoBytes);
+        Assert.Equal(1, cantidadRegistros);
+        Assert.NotNull(datosRecibidosEnAddTable);
+        Assert.NotEmpty(datosRecibidosEnAddTable);
+
+        var primerRegistro = datosRecibidosEnAddTable[0] as IDictionary<string, object>;
+        Assert.NotNull(primerRegistro);
+        // Las claves dinámicas se convierten a PascalCase en ProcesarColumnasDinamicasService
+        var regionKey = primerRegistro.Keys.FirstOrDefault(k => string.Equals(k, "region", StringComparison.OrdinalIgnoreCase));
+        var zonaKey = primerRegistro.Keys.FirstOrDefault(k => string.Equals(k, "zona", StringComparison.OrdinalIgnoreCase));
+        var agenciaKey = primerRegistro.Keys.FirstOrDefault(k => string.Equals(k, "agencia", StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(regionKey);
+        Assert.NotNull(zonaKey);
+        Assert.NotNull(agenciaKey);
+        Assert.Equal("REGION 01", primerRegistro[regionKey]?.ToString());
+        Assert.Equal("ZONA SUR", primerRegistro[zonaKey]?.ToString());
+        Assert.Equal("AGENCIA CENTRO", primerRegistro[agenciaKey]?.ToString());
+
+        Assert.NotNull(mapeoRecibidoEnAddTable);
+        // El mapeo usa las claves originales del ExpandoObject (PascalCase) y valores en mayúsculas para headers
+        var tieneRegion = mapeoRecibidoEnAddTable.Keys.Any(k => string.Equals(k, "region", StringComparison.OrdinalIgnoreCase));
+        var tieneZona = mapeoRecibidoEnAddTable.Keys.Any(k => string.Equals(k, "zona", StringComparison.OrdinalIgnoreCase));
+        var tieneAgencia = mapeoRecibidoEnAddTable.Keys.Any(k => string.Equals(k, "agencia", StringComparison.OrdinalIgnoreCase));
+        Assert.True(tieneRegion, "El mapeo debe incluir region");
+        Assert.True(tieneZona, "El mapeo debe incluir zona");
+        Assert.True(tieneAgencia, "El mapeo debe incluir agencia");
     }
 
     /// <summary>

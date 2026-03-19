@@ -64,10 +64,11 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         Assert.Equal(origen.NumeroDocumento, resultado.NumeroDocumento);
         Assert.Equal(origen.DescripcionJson, resultado.DescripcionJson);
         
-        // Verificar campos extraídos del JSON
-        Assert.Equal("REGION 01", resultado.Region);
-        Assert.Equal("ZONA SUR", resultado.Zona);
-        Assert.Equal("AGENCIA CENTRO", resultado.Agencia);
+        // Verificar campos dinámicos (region, zona, agencia dentro de CamposDinamicos como en Ventas Desempeño)
+        Assert.NotNull(resultado.CamposDinamicos);
+        Assert.Equal("REGION 01", resultado.CamposDinamicos.GetValueOrDefault("region")?.ToString());
+        Assert.Equal("ZONA SUR", resultado.CamposDinamicos.GetValueOrDefault("zona")?.ToString());
+        Assert.Equal("AGENCIA CENTRO", resultado.CamposDinamicos.GetValueOrDefault("agencia")?.ToString());
     }
 
     [Fact]
@@ -113,7 +114,7 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
     }
 
     [Fact]
-    public void Mapear_DetalleDigitalizacionConDescripcionJsonVacio_DeberiaMapearCamposZonificacionComoNull()
+    public void Mapear_DetalleDigitalizacionConDescripcionJsonVacio_DeberiaMapearCamposDinamicosComoNull()
     {
         var origen = new DetalleDigitalizacion
         {
@@ -124,13 +125,11 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
 
         Assert.NotNull(resultado);
-        Assert.Null(resultado.Region);
-        Assert.Null(resultado.Zona);
-        Assert.Null(resultado.Agencia);
+        Assert.Null(resultado.CamposDinamicos);
     }
 
     [Fact]
-    public void Mapear_DetalleDigitalizacionConDescripcionJsonInvalido_DeberiaMapearCamposZonificacionComoNull()
+    public void Mapear_DetalleDigitalizacionConDescripcionJsonInvalido_DeberiaMapearCamposDinamicosComoNull()
     {
         var origen = new DetalleDigitalizacion
         {
@@ -141,13 +140,11 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
 
         Assert.NotNull(resultado);
-        Assert.Null(resultado.Region);
-        Assert.Null(resultado.Zona);
-        Assert.Null(resultado.Agencia);
+        Assert.Null(resultado.CamposDinamicos);
     }
 
     [Fact]
-    public void Mapear_DetalleDigitalizacionConDescripcionJsonSoloRegion_DeberiaMapearSoloRegion()
+    public void Mapear_DetalleDigitalizacionConDescripcionJsonSoloRegion_DeberiaMapearSoloRegionEnCamposDinamicos()
     {
         var origen = new DetalleDigitalizacion
         {
@@ -158,13 +155,12 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
 
         Assert.NotNull(resultado);
-        Assert.Equal("REGION 02", resultado.Region);
-        Assert.Null(resultado.Zona);
-        Assert.Null(resultado.Agencia);
+        Assert.NotNull(resultado.CamposDinamicos);
+        Assert.Equal("REGION 02", resultado.CamposDinamicos.GetValueOrDefault("region")?.ToString());
     }
 
     [Fact]
-    public void Mapear_DetalleDigitalizacionConDescripcionJsonCompleto_DeberiaMapearTodosLosCamposZonificacion()
+    public void Mapear_DetalleDigitalizacionConDescripcionJsonCompleto_DeberiaMapearTodosLosCamposEnCamposDinamicos()
     {
         var origen = new DetalleDigitalizacion
         {
@@ -175,14 +171,14 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
 
         Assert.NotNull(resultado);
-        Assert.Equal("REGION 03", resultado.Region);
-        Assert.Equal("ZONA NORTE", resultado.Zona);
-        Assert.Equal("AGENCIA NORTE", resultado.Agencia);
+        Assert.NotNull(resultado.CamposDinamicos);
+        Assert.Equal("REGION 03", resultado.CamposDinamicos.GetValueOrDefault("region")?.ToString());
+        Assert.Equal("ZONA NORTE", resultado.CamposDinamicos.GetValueOrDefault("zona")?.ToString());
+        Assert.Equal("AGENCIA NORTE", resultado.CamposDinamicos.GetValueOrDefault("agencia")?.ToString());
     }
 
     /// <summary>
     /// Verifica que cuando no hay ID_SUCURSAL ni ID_JSON con sucursal/agencia, el campo Sucursal sea null.
-    /// El mapeo usa ID_SUCURSAL como prioridad; fallback desde ID_JSON (sucursal, zona/sucursal, agencia).
     /// </summary>
     [Fact]
     public void Mapear_DetalleDigitalizacionSinIdSucursalNiIdJson_DeberiaRetornarSucursalNull()
@@ -202,11 +198,42 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
     }
 
     /// <summary>
-    /// Verifica que cuando DESCRIPCION_JSON usa provincia/ciudad/agencia (estructura alternativa),
-    /// se mapeen correctamente a Region, Zona y Agencia.
+    /// Verifica que el campo Sucursal no se mapee (siempre null) aunque IdSucursal o IdJson tengan valores.
+    /// Por decisión de diseño, Sucursal se omite temporalmente para evitar problemas.
     /// </summary>
     [Fact]
-    public void Mapear_DetalleDigitalizacionConProvinciaCiudadAgencia_DeberiaMapearZonificacionCorrectamente()
+    public void Mapear_DetalleDigitalizacionConIdSucursalOIdJson_DeberiaRetornarSucursalNull()
+    {
+        var origenConIdSucursal = new DetalleDigitalizacion
+        {
+            NumeroCertificado = "CERT-SUC-980",
+            IdSucursal = 980,
+            DescripcionJson = "{\"region\":\"REGION 01\",\"agencia\":\"AG. CENTRO\"}"
+        };
+
+        var resultadoConIdSucursal = _mapper.Map<ReporteDigitalizacionItemDto>(origenConIdSucursal);
+        Assert.NotNull(resultadoConIdSucursal);
+        Assert.Null(resultadoConIdSucursal.Sucursal);
+
+        var origenConIdJson = new DetalleDigitalizacion
+        {
+            NumeroCertificado = "CERT-ID-JSON",
+            IdSucursal = null,
+            IdJson = "{\"sucursal\":\"196\",\"agencia\":\"530\"}",
+            DescripcionJson = "{\"sucursal\":\"SUC. MACHALA\",\"agencia\":\"530 AG.ATAHUALPA\"}"
+        };
+
+        var resultadoConIdJson = _mapper.Map<ReporteDigitalizacionItemDto>(origenConIdJson);
+        Assert.NotNull(resultadoConIdJson);
+        Assert.Null(resultadoConIdJson.Sucursal);
+    }
+
+    /// <summary>
+    /// Verifica que cuando DESCRIPCION_JSON usa provincia/ciudad/agencia (estructura alternativa),
+    /// se mapeen correctamente en CamposDinamicos.
+    /// </summary>
+    [Fact]
+    public void Mapear_DetalleDigitalizacionConProvinciaCiudadAgencia_DeberiaMapearEnCamposDinamicos()
     {
         var origen = new DetalleDigitalizacion
         {
@@ -217,17 +244,18 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
 
         Assert.NotNull(resultado);
-        Assert.Equal("PICHINCHA", resultado.Region);
-        Assert.Equal("QUITO", resultado.Zona);
-        Assert.Equal("660 AG. JOYA DE LOS SACHAS", resultado.Agencia);
+        Assert.NotNull(resultado.CamposDinamicos);
+        Assert.Equal("PICHINCHA", resultado.CamposDinamicos.GetValueOrDefault("provincia")?.ToString());
+        Assert.Equal("QUITO", resultado.CamposDinamicos.GetValueOrDefault("ciudad")?.ToString());
+        Assert.Equal("660 AG. JOYA DE LOS SACHAS", resultado.CamposDinamicos.GetValueOrDefault("agencia")?.ToString());
     }
 
     /// <summary>
     /// Verifica que cuando DESCRIPCION_JSON usa zona/sucursal (estructura alternativa),
-    /// se mapee correctamente a Zona.
+    /// se mapee correctamente en CamposDinamicos.
     /// </summary>
     [Fact]
-    public void Mapear_DetalleDigitalizacionConZonaSucursal_DeberiaMapearZonaCorrectamente()
+    public void Mapear_DetalleDigitalizacionConZonaSucursal_DeberiaMapearEnCamposDinamicos()
     {
         var origen = new DetalleDigitalizacion
         {
@@ -238,17 +266,18 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
 
         Assert.NotNull(resultado);
-        Assert.Equal("REGION 04", resultado.Region);
-        Assert.Equal("SUCURSAL ORIENTE", resultado.Zona);
-        Assert.Equal("216 AG. CENTRO", resultado.Agencia);
+        Assert.NotNull(resultado.CamposDinamicos);
+        Assert.Equal("REGION 04", resultado.CamposDinamicos.GetValueOrDefault("region")?.ToString());
+        Assert.Equal("SUCURSAL ORIENTE", resultado.CamposDinamicos.GetValueOrDefault("sucursal")?.ToString());
+        Assert.Equal("216 AG. CENTRO", resultado.CamposDinamicos.GetValueOrDefault("agencia")?.ToString());
     }
 
     /// <summary>
-    /// Verifica que cuando DESCRIPCION_JSON tiene claves que no corresponden a region/zona/agencia,
-    /// no se lance excepción y se retornen null para los campos no encontrados.
+    /// Verifica que cuando DESCRIPCION_JSON tiene claves diversas,
+    /// se mapeen todas en CamposDinamicos sin excepción.
     /// </summary>
     [Fact]
-    public void Mapear_DetalleDigitalizacionConJsonEstructuraDistinta_DeberiaMapearSinExcepcion()
+    public void Mapear_DetalleDigitalizacionConJsonEstructuraDistinta_DeberiaMapearEnCamposDinamicos()
     {
         var origen = new DetalleDigitalizacion
         {
@@ -259,8 +288,9 @@ public class ReporteDigitalizacionMappingProfilePruebasUnitarias
         var resultado = _mapper.Map<ReporteDigitalizacionItemDto>(origen);
 
         Assert.NotNull(resultado);
-        Assert.Null(resultado.Region);
-        Assert.Null(resultado.Zona);
-        Assert.Null(resultado.Agencia);
+        Assert.NotNull(resultado.CamposDinamicos);
+        Assert.Equal("valor1", resultado.CamposDinamicos.GetValueOrDefault("campo1")?.ToString());
+        Assert.Equal("valor2", resultado.CamposDinamicos.GetValueOrDefault("campo2")?.ToString());
+        Assert.Equal("dato", resultado.CamposDinamicos.GetValueOrDefault("otro")?.ToString());
     }
 }

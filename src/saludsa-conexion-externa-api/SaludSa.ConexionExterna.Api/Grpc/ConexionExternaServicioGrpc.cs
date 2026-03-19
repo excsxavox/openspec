@@ -519,7 +519,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                     Status = i.Status ?? string.Empty,
                     NotificationDate = i.NotificationDate ?? string.Empty,
                     IncidentDate = i.IncidentDate ?? string.Empty,
-                    IncidentNumber = (int)i.IncidentNumber,
+                    IncidentNumber = i.IncidentNumber ?? string.Empty,
                     CompanyId = (int)i.CompanyId,
                     CompanyName = i.CompanyName ?? string.Empty,
                     PlanId = (int)i.PlanId,

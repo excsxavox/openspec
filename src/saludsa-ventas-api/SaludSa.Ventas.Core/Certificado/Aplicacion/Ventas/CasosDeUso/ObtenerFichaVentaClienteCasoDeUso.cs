@@ -31,12 +31,13 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     private readonly IObtencionMetodosPagoServicio _obtencionMetodosPagoServicio;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IServicioUsuarios _servicioUsuarios;
+    private readonly IServicioCompania _servicioCompania;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ObtenerFichaVentaClienteCasoDeUso"/>.
     /// </summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Caso de uso con dependencias de repositorios y servicios; ILoggerPort añadido para registro de excepciones en ExtraerBancoYTipoCuenta.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Caso de uso con dependencias de repositorios y servicios; ILoggerPort para registro de JsonException en parseo de InformacionMetodoPago.")]
     public ObtenerFichaVentaClienteCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IClienteRepositorio clienteRepositorio,
@@ -45,6 +46,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         IObtencionMetodosPagoServicio obtencionMetodosPagoServicio,
         IServicioCatalogos servicioCatalogos,
         IServicioUsuarios servicioUsuarios,
+        IServicioCompania servicioCompania,
         ILoggerPort loggerEventGrid)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
@@ -54,6 +56,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         _obtencionMetodosPagoServicio = obtencionMetodosPagoServicio ?? throw new ArgumentNullException(nameof(obtencionMetodosPagoServicio));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
+        _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -259,26 +262,47 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             return null;
         }
 
-        string? tipoCuenta = null;
         string? numeroCuenta = null;
+        long idTipoPagoLeido = 0;
         var metodosPago = await _obtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
         var primerMetodo = metodosPago.FirstOrDefault();
+        string? tipoDesdeServicio = null;
         if (primerMetodo != null)
         {
             var extraccion = await _obtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(primerMetodo, cancellationToken);
-            tipoCuenta = extraccion.tipoCuenta;
+            idTipoPagoLeido = extraccion.idTipoPago;
+            tipoDesdeServicio = extraccion.tipoCuenta;
             numeroCuenta = extraccion.numeroCuenta;
         }
 
-        var (nombreBanco, tipoCuentaDesc) = ExtraerBancoYTipoCuenta(primerMetodo);
-        var tipoCuentaTexto = tipoCuentaDesc ?? tipoCuenta ?? string.Empty;
-        var numeroEnmascarado = EnmascararNumeroCuenta(numeroCuenta);
+        var (nombreBanco, tipoCuentaDesdeJson) = ExtraerBancoYTipoCuenta(primerMetodo);
+        var idTipoEfectivo = ResolverIdTipoPagoEfectivo(primerMetodo, idTipoPagoLeido);
+        var tipoCuentaTexto = await ResolverTextoTipoPagoParaFichaAsync(
+            primerMetodo,
+            idTipoEfectivo,
+            tipoDesdeServicio,
+            tipoCuentaDesdeJson,
+            cancellationToken).ConfigureAwait(false);
+
+        if (string.IsNullOrWhiteSpace(nombreBanco) && venta.IdCompania != Guid.Empty)
+        {
+            var resultadoCompania = await _servicioCompania
+                .ObtenerNombreCompaniaAsync(venta.IdCompania, cancellationToken)
+                .ConfigureAwait(false);
+            if (resultadoCompania.EsExitoso && !string.IsNullOrWhiteSpace(resultadoCompania.Valor))
+            {
+                nombreBanco = resultadoCompania.Valor;
+            }
+        }
+
+        var ultimos4Payload = ExtraerUltimos4DigitosDesdeMetodoPago(primerMetodo);
+        var numeroEnmascarado = EnmascararNumeroCuenta(numeroCuenta, ultimos4Payload);
 
         // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
         var (direccionCompleta, _, _) = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
 
-        var esTarjeta = ConstructorDiccionarioVariables.EsTipoTarjeta(tipoCuentaTexto);
-        var esNumeroCuenta = ConstructorDiccionarioVariables.EsTipoCuenta(tipoCuentaTexto);
+        var esTarjeta = idTipoEfectivo == 1;
+        var esNumeroCuenta = idTipoEfectivo == 2;
 
         return new InformacionIntervinienteBaseDto
         {
@@ -325,7 +349,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         var (direccionCompleta, _, _) = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
 
         // Si titular y contratante son la misma persona, reutilizar datos de método de pago del contratante
-        var numeroEnmascarado = "XXXX XXXX XXXX";
+        var numeroEnmascarado = string.Empty;
         var nombreBanco = string.Empty;
         var tipoCuentaTexto = string.Empty;
         var esTarjeta = false;
@@ -518,6 +542,198 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         return string.Empty;
     }
 
+    /// <summary>
+    /// Determina si el método es tarjeta (1), cuenta/transferencia (2) u otro, priorizando el payload JSON
+    /// sobre <c>idTipoPago</c> por defecto (1) cuando el JSON no traía el campo.
+    /// </summary>
+    private long ResolverIdTipoPagoEfectivo(MetodoPagoCliente? metodo, long idTipoPagoLeido)
+    {
+        if (metodo == null || string.IsNullOrWhiteSpace(metodo.InformacionMetodoPago))
+        {
+            return idTipoPagoLeido;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(metodo.InformacionMetodoPago);
+            var root = doc.RootElement;
+            var p = root.TryGetProperty("payload", out var payload) && payload.ValueKind == JsonValueKind.Object
+                ? payload
+                : root;
+            var idDesdeJson = ResolverIdTipoPagoDesdePayloadJson(p);
+            if (idDesdeJson.HasValue)
+            {
+                return idDesdeJson.Value;
+            }
+        }
+        catch (JsonException ex)
+        {
+            _loggerEventGrid.Error(
+                "JSON inválido en InformacionMetodoPago al resolver tipo de pago; se usa catálogo o id leído.",
+                ex);
+        }
+
+        return ResolverIdTipoPagoDesdeCatalogoMetodo(metodo.IdCatTipoMetodoPago, idTipoPagoLeido);
+    }
+
+    /// <summary>
+    /// Resuelve 1 (tarjeta) o 2 (cuenta) desde el JSON del método de pago; null si no hay señal clara.
+    /// </summary>
+    private static long? ResolverIdTipoPagoDesdePayloadJson(JsonElement p)
+    {
+        var tieneTarjeta = p.TryGetProperty("NumeroTarjeta", out var nt)
+            && nt.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(nt.GetString());
+        var tieneCuenta = p.TryGetProperty("NumeroCuenta", out var nc)
+            && nc.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(nc.GetString());
+        if (tieneTarjeta && !tieneCuenta)
+        {
+            return 1;
+        }
+
+        if (tieneCuenta && !tieneTarjeta)
+        {
+            return 2;
+        }
+
+        if (tieneTarjeta)
+        {
+            return 1;
+        }
+
+        return tieneCuenta ? 2 : null;
+    }
+
+    /// <summary>
+    /// Resuelve el id de tipo de pago efectivo usando el código de catálogo del método.
+    /// </summary>
+    private static long ResolverIdTipoPagoDesdeCatalogoMetodo(string? idCatTipoMetodoPago, long idTipoPagoLeido)
+    {
+        var cat = idCatTipoMetodoPago ?? string.Empty;
+        if (cat.Contains("TARJETA", StringComparison.OrdinalIgnoreCase))
+        {
+            return 1;
+        }
+
+        if (cat.Contains("TRANSFER", StringComparison.OrdinalIgnoreCase)
+            || cat.Contains("BANCARIA", StringComparison.OrdinalIgnoreCase)
+            || cat.Contains("DEBITO", StringComparison.OrdinalIgnoreCase))
+        {
+            return 2;
+        }
+
+        return idTipoPagoLeido;
+    }
+
+    /// <summary>
+    /// Texto para <see cref="IInformacionContratanteDto.TipoCuenta"/>: marca de tarjeta o tipo de cuenta; vacío si no hay dato (la UI muestra el texto por defecto).
+    /// </summary>
+    private async Task<string> ResolverTextoTipoPagoParaFichaAsync(
+        MetodoPagoCliente? metodo,
+        long idTipoEfectivo,
+        string? tipoDesdeServicio,
+        string? tipoCuentaNombreBancoJson,
+        CancellationToken cancellationToken)
+    {
+        if (metodo == null)
+        {
+            return string.Empty;
+        }
+
+        if (idTipoEfectivo == 1)
+        {
+            return NormalizarTextoTipoPagoTarjetaFicha(tipoDesdeServicio, tipoCuentaNombreBancoJson);
+        }
+
+        if (idTipoEfectivo == 2)
+        {
+            return await ResolverTextoTipoPagoCuentaParaFichaAsync(
+                tipoCuentaNombreBancoJson,
+                tipoDesdeServicio,
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        return string.Empty;
+    }
+
+    /// <summary>
+    /// Texto de tipo para tarjeta en ficha: prioriza servicio y cae al JSON.
+    /// </summary>
+    private static string NormalizarTextoTipoPagoTarjetaFicha(string? tipoDesdeServicio, string? tipoCuentaNombreBancoJson)
+    {
+        var t = !string.IsNullOrWhiteSpace(tipoDesdeServicio)
+            ? tipoDesdeServicio
+            : tipoCuentaNombreBancoJson;
+        return string.IsNullOrWhiteSpace(t) ? string.Empty : t.Trim();
+    }
+
+    /// <summary>
+    /// Texto de tipo para cuenta/transferencia: resuelve descripción por id o devuelve el literal.
+    /// </summary>
+    private async Task<string> ResolverTextoTipoPagoCuentaParaFichaAsync(
+        string? tipoCuentaNombreBancoJson,
+        string? tipoDesdeServicio,
+        CancellationToken cancellationToken)
+    {
+        var raw = !string.IsNullOrWhiteSpace(tipoCuentaNombreBancoJson)
+            ? tipoCuentaNombreBancoJson
+            : tipoDesdeServicio;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return string.Empty;
+        }
+
+        var valor = raw.Trim();
+        if (!long.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+        {
+            return valor;
+        }
+
+        var desc = await _obtencionMetodosPagoServicio
+            .ResolverDescripcionTipoCuentaAsync(valor, cancellationToken)
+            .ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(desc) || string.Equals(desc.Trim(), valor, StringComparison.Ordinal))
+        {
+            return string.Empty;
+        }
+
+        return desc;
+    }
+
+    /// <summary>
+    /// Obtiene los últimos 4 dígitos almacenados en el JSON del método de pago (sin desencriptar).
+    /// </summary>
+    private string? ExtraerUltimos4DigitosDesdeMetodoPago(MetodoPagoCliente? metodoPago)
+    {
+        if (metodoPago == null || string.IsNullOrWhiteSpace(metodoPago.InformacionMetodoPago))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(metodoPago.InformacionMetodoPago);
+            var root = doc.RootElement;
+            var p = root.TryGetProperty("payload", out var payload) && payload.ValueKind == JsonValueKind.Object
+                ? payload
+                : root;
+            if (p.TryGetProperty("Ultimos4Digitos", out var u4) && u4.ValueKind == JsonValueKind.String)
+            {
+                return u4.GetString();
+            }
+        }
+        catch (JsonException ex)
+        {
+            _loggerEventGrid.Error(
+                "JSON inválido en InformacionMetodoPago al extraer últimos 4 dígitos; se retorna null.",
+                ex);
+            return null;
+        }
+
+        return null;
+    }
+
     private (string? NombreBanco, string? TipoCuenta) ExtraerBancoYTipoCuenta(MetodoPagoCliente? metodoPago)
     {
         if (metodoPago == null || string.IsNullOrWhiteSpace(metodoPago.InformacionMetodoPago))
@@ -541,20 +757,28 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         }
     }
 
-    private static string EnmascararNumeroCuenta(string? numeroCuenta)
+    private static string EnmascararNumeroCuenta(string? numeroCuenta, string? ultimos4DigitosPayload)
     {
-        if (string.IsNullOrWhiteSpace(numeroCuenta))
+        if (!string.IsNullOrWhiteSpace(numeroCuenta))
         {
-            return "XXXX XXXX XXXX";
+            var limpio = new string(numeroCuenta.Where(char.IsDigit).ToArray());
+            if (limpio.Length >= 4)
+            {
+                var ultimos4 = limpio.Substring(limpio.Length - 4);
+                return $"XXXX XXXX XX{ultimos4}";
+            }
         }
 
-        var limpio = new string(numeroCuenta.Where(char.IsDigit).ToArray());
-        if (limpio.Length < 4)
+        if (!string.IsNullOrWhiteSpace(ultimos4DigitosPayload))
         {
-            return "XXXX XXXX XXXX";
+            var soloDigitos = new string(ultimos4DigitosPayload.Where(char.IsDigit).ToArray());
+            if (soloDigitos.Length >= 4)
+            {
+                var u4 = soloDigitos.Substring(soloDigitos.Length - 4);
+                return $"XXXX XXXX XX{u4}";
+            }
         }
 
-        var ultimos4 = limpio.Substring(limpio.Length - 4);
-        return $"XXXX XXXX XX{ultimos4}";
+        return string.Empty;
     }
 }
