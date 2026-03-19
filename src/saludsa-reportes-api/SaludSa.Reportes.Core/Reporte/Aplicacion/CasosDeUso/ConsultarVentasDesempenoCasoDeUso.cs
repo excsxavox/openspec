@@ -67,11 +67,15 @@ public class ConsultarVentasDesempenoCasoDeUso
             {
                 var requestExportar = new ReporteVentasDesempenoExportarRequest(
                     FechaHasta: request.FechaHasta,
-                    FechaDesde: request.FechaDesde,  // Puede ser null
+                    FechaDesde: request.FechaDesde,
                     Productos: request.Productos,
                     Planes: request.Planes,
                     Sponsors: request.Sponsors,
-                    Vendedores: request.Vendedores
+                    Vendedores: request.Vendedores,
+                    GruposProducto: request.GruposProducto,
+                    Region: request.Region,
+                    Zona: request.Zona,
+                    Agencia: request.Agencia
                 )
                 {
                     FiltrosDinamicos = request.FiltrosDinamicos

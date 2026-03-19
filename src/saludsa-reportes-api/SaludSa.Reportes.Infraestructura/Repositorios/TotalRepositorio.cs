@@ -63,6 +63,8 @@ public class TotalRepositorio : ITotalRepositorio
         public string? IdentificacionTitular { get; set; }
         public string? NombreTitular { get; set; }
         public short? NacionalidadTitular { get; set; }
+        /// <summary>Nombre del país desde sl_rp_dim_clientes (PAIS). Prioridad sobre código NacionalidadTitular.</summary>
+        public string? NacionalidadNombre { get; set; }
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }
         public string? CargoVendedor { get; set; }
@@ -321,6 +323,9 @@ public class TotalRepositorio : ITotalRepositorio
     private static IQueryable<JoinResult> ConstruirQueryBaseConJoins(ReportesDbContext context)
     {
         return from hechos in context.HechosContratos.AsNoTracking()
+               join dim in context.DimClientes.AsNoTracking()
+                   on hechos.IdCliente equals dim.IdCliente into dimGroup
+               from dim in dimGroup.DefaultIfEmpty()
                join pagos in context.MetricasPagos
                    on hechos.IdClientePlanProducto equals pagos.IdClientePlanProducto into pagosGroup
                from pag in pagosGroup.DefaultIfEmpty()
@@ -359,6 +364,7 @@ public class TotalRepositorio : ITotalRepositorio
                        IdentificacionTitular = hechos.IdentificacionTitular,
                        NombreTitular = hechos.NombreTitular,
                        NacionalidadTitular = hechos.NacionalidadTitular,
+                       NacionalidadNombre = dim != null ? dim.Nacionalidad : null,
                        IdentificacionVendedor = hechos.IdentificacionVendedor,
                        NombreVendedor = hechos.NombreVendedor,
                        CargoVendedor = hechos.CargoVendedor,
@@ -390,6 +396,9 @@ public class TotalRepositorio : ITotalRepositorio
     private static IQueryable<JoinResult> ConstruirQueryFechaCobroConJoins(ReportesDbContext context)
     {
         return from hechos in context.HechosContratosPagos.AsNoTracking()
+               join dim in context.DimClientes.AsNoTracking()
+                   on hechos.IdCliente equals dim.IdCliente into dimGroup
+               from dim in dimGroup.DefaultIfEmpty()
                join pagos in context.MetricasPagos
                    on hechos.IdClientePlanProducto equals pagos.IdClientePlanProducto into pagosGroup
                from pag in pagosGroup.DefaultIfEmpty()
@@ -428,6 +437,7 @@ public class TotalRepositorio : ITotalRepositorio
                        IdentificacionTitular = hechos.IdentificacionTitular,
                        NombreTitular = hechos.NombreTitular,
                        NacionalidadTitular = hechos.NacionalidadTitular,
+                       NacionalidadNombre = dim != null ? dim.Nacionalidad : null,
                        IdentificacionVendedor = hechos.IdentificacionVendedor,
                        NombreVendedor = hechos.NombreVendedor,
                        CargoVendedor = hechos.CargoVendedor,

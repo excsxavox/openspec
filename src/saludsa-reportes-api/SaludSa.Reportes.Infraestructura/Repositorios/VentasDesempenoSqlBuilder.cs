@@ -247,19 +247,41 @@ HAVING SUM(TOTAL_VENDIDAS) > 0 OR SUM(COBROS_MISMO_MES) > 0 OR SUM(COBROS_MES_AN
     }
 
     /// <summary>
-    /// Obtiene los patrones LIKE para ID_JSON a partir de FiltrosDinamicos del request (misma lógica que FiltrosDinamicosHelper).
+    /// Obtiene los patrones LIKE para ID_JSON a partir de FiltrosDinamicos y propiedades explícitas (Region, Zona, Agencia).
+    /// Prioridad: propiedades explícitas; si no, FiltrosDinamicos (para compatibilidad con frontend que envía en body).
     /// </summary>
     public static List<string> ObtenerPatronesIdJson(ReporteVentasDesempenoConsultaRequest request)
     {
         var patrones = new List<string>();
-        if (request.FiltrosDinamicos == null || request.FiltrosDinamicos.Count == 0)
-            return patrones;
-        foreach (var filtro in request.FiltrosDinamicos)
+
+        // Propiedades explícitas de zonificación (region, zona, agencia)
+        AgregarPatronesDesdeLista(patrones, "region", request.Region);
+        AgregarPatronesDesdeLista(patrones, "zona", request.Zona);
+        AgregarPatronesDesdeLista(patrones, "agencia", request.Agencia);
+
+        // FiltrosDinamicos (captura campos extra del JSON: region, zona, agencia si vienen como raíz)
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
         {
-            var lista = FiltrosDinamicosHelper.ProcesarFiltroMultiplesValores(filtro, null);
-            if (lista != null)
-                patrones.AddRange(lista);
+            foreach (var filtro in request.FiltrosDinamicos)
+            {
+                var lista = FiltrosDinamicosHelper.ProcesarFiltroMultiplesValores(filtro, null);
+                if (lista != null)
+                    patrones.AddRange(lista);
+            }
         }
+
         return patrones;
+    }
+
+    private static void AgregarPatronesDesdeLista(List<string> patrones, string clave, List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return;
+        var filtro = new KeyValuePair<string, System.Text.Json.JsonElement>(
+            clave,
+            System.Text.Json.JsonSerializer.SerializeToElement(valores));
+        var lista = FiltrosDinamicosHelper.ProcesarFiltroMultiplesValores(filtro, null);
+        if (lista != null)
+            patrones.AddRange(lista);
     }
 }

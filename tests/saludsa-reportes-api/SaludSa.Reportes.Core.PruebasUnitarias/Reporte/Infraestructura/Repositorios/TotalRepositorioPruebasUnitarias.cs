@@ -1005,6 +1005,106 @@ public class TotalRepositorioPruebasUnitarias
         Assert.DoesNotContain("CERT006", certificadosIncluidos);
     }
 
+    [Fact]
+    public async Task ConsultarTotalesAsync_ConFechaVentaYDimCliente_DeberiaMapearNacionalidadDesdeDimCliente()
+    {
+        // Arrange: El registro CERT001 tiene IdCliente=5001; DimCliente con IdCliente=5001 tiene Nacionalidad="ECUADOR"
+        var dbContext = CrearContextoInMemory();
+        var datos = CrearDatosPruebaTotales();
+        dbContext.HechosContratos.AddRange(datos);
+
+        var dimClientes = new List<DimCliente>
+        {
+            new()
+            {
+                IdCliente = 5001,
+                Nacionalidad = "ECUADOR",
+                NombresApellidos = "Juan Pérez"
+            }
+        };
+        dbContext.DimClientes.AddRange(dimClientes);
+
+        var metricasPagos = CrearDatosPruebaMetricasPagos();
+        dbContext.MetricasPagos.AddRange(metricasPagos);
+        var metricasServicio = CrearDatosPruebaMetricasServicio();
+        dbContext.MetricasServicio.AddRange(metricasServicio);
+        var metricasDevolucion = CrearDatosPruebaMetricasDevolucion();
+        dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
+
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
+        var request = new ReporteTotalConsultaRequest(
+            FechaHasta: "13/02/2024",
+            TipoFecha: TipoFecha.FechaVenta,
+            FechaDesde: "01/02/2024"
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarTotalesAsync(request, 1, 10);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(1, resultado.TotalRegistros);
+        Assert.Equal("CERT001", resultado.Datos[0].NumeroCertificado);
+        Assert.Equal("ECUADOR", resultado.Datos[0].Nacionalidad);
+    }
+
+    [Fact]
+    public async Task ConsultarTotalesParaExportarAsync_ConFechaVentaYDimCliente_DeberiaMapearNacionalidadDesdeDimCliente()
+    {
+        // Arrange: El registro CERT001 tiene IdCliente=5001; DimCliente con IdCliente=5001 tiene Nacionalidad="ECUADOR"
+        var dbContext = CrearContextoInMemory();
+        var datos = CrearDatosPruebaTotales();
+        dbContext.HechosContratos.AddRange(datos);
+
+        var dimClientes = new List<DimCliente>
+        {
+            new()
+            {
+                IdCliente = 5001,
+                Nacionalidad = "ECUADOR",
+                NombresApellidos = "Juan Pérez"
+            }
+        };
+        dbContext.DimClientes.AddRange(dimClientes);
+
+        var metricasPagos = CrearDatosPruebaMetricasPagos();
+        dbContext.MetricasPagos.AddRange(metricasPagos);
+        var metricasServicio = CrearDatosPruebaMetricasServicio();
+        dbContext.MetricasServicio.AddRange(metricasServicio);
+        var metricasDevolucion = CrearDatosPruebaMetricasDevolucion();
+        dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
+
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
+        var request = new ReporteTotalExportarRequest(
+            FechaHasta: "13/02/2024",
+            TipoFecha: TipoFecha.FechaVenta,
+            FechaDesde: "01/02/2024"
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarTotalesParaExportarAsync(request);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        Assert.Equal("CERT001", resultado[0].NumeroCertificado);
+        Assert.Equal("ECUADOR", resultado[0].Nacionalidad);
+    }
+
     #endregion
 
 }

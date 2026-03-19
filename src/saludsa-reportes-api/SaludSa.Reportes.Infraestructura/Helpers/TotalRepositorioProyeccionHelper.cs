@@ -74,7 +74,7 @@ internal static class TotalRepositorioProyeccionHelper
             TipoIdentificacion = x.hechos.TipoIdentificacion,
             Identificacion = x.hechos.IdentificacionTitular,
             NombresApellidos = x.hechos.NombreTitular,
-            Nacionalidad = x.hechos.NacionalidadTitular?.ToString(),
+            Nacionalidad = x.hechos.NacionalidadNombre ?? x.hechos.NacionalidadTitular?.ToString(),
 
             // Datos del vendedor (desde hechos desnormalizados)
             CedulaEjecutivo = x.hechos.IdentificacionVendedor,

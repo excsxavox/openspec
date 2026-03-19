@@ -493,6 +493,7 @@ public record ReporteVentasDesempenoFiltrosDto(
 
 /// <summary>
 /// Filtros comunes para consulta y exportación del Reporte de Ventas y Desempeño.
+/// Region, Zona, Agencia y GruposProducto permiten filtrar por zonificación e ID_JSON.
 /// </summary>
 public record ReporteVentasDesempenoFiltrosRequest(
     string FechaHasta,
@@ -500,7 +501,11 @@ public record ReporteVentasDesempenoFiltrosRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
-    List<string>? Vendedores = null
+    List<string>? Vendedores = null,
+    List<string>? GruposProducto = null,
+    List<string>? Region = null,
+    List<string>? Zona = null,
+    List<string>? Agencia = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -513,8 +518,12 @@ public record ReporteVentasDesempenoConsultaRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
-    List<string>? Vendedores = null
-) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+    List<string>? Vendedores = null,
+    List<string>? GruposProducto = null,
+    List<string>? Region = null,
+    List<string>? Zona = null,
+    List<string>? Agencia = null
+) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores, GruposProducto, Region, Zona, Agencia);
 
 /// <summary>
 /// Item de resultado del reporte de Ventas y Desempeño.
@@ -571,8 +580,12 @@ public record ReporteVentasDesempenoExportarRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
-    List<string>? Vendedores = null
-) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+    List<string>? Vendedores = null,
+    List<string>? GruposProducto = null,
+    List<string>? Region = null,
+    List<string>? Zona = null,
+    List<string>? Agencia = null
+) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores, GruposProducto, Region, Zona, Agencia);
 
 #endregion
 
