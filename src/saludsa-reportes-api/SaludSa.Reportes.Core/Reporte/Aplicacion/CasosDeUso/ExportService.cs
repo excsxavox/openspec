@@ -602,7 +602,7 @@ public class ExportService : IExportService
     private async Task<IReadOnlyList<(string Etiqueta, string Valor)>> ResolverFiltrosZonificacionAsync(
         List<(string Clave, string Etiqueta, string Valor)> filtrosConClaves,
         HashSet<string> seleccionadoTodos,
-        IReadOnlyDictionary<string, string> nombresDesdeFiltrosNombres,
+        Dictionary<string, string> nombresDesdeFiltrosNombres,
         CancellationToken cancellationToken)
     {
         if (filtrosConClaves.Count == 0)
