@@ -35,8 +35,10 @@ public static class InyeccionDependencias
         services.AddAutoMapper(typeof(ReporteDigitalizacionMappingProfile));
         services.AddAutoMapper(typeof(ReporteRequerimientosMappingProfile));
 
-        // Registrar DbContext factory para Entity Framework
-        services.AgregarFabricDbContext<ReportesDbContext>(options => new ReportesDbContext(options));
+        // Registrar DbContext factory para Entity Framework (con interceptor cross-database para LAKEHOUSE_NEXSA)
+        services.AddScoped<ReportesFabricDbContextFactory>();
+        services.AddScoped<SaludSa.Compartido.Infraestructura.Conexiones.Fabric.IFabricDbContextFactory<ReportesDbContext>>(
+            sp => sp.GetRequiredService<ReportesFabricDbContextFactory>());
         
         // Registrar repositorios
         services.AddScoped<IVentaRepositorio, VentaRepositorio>();

@@ -118,6 +118,43 @@ public class ServicioCatalogos : IServicioCatalogos
     }
 
     /// <inheritdoc />
+    public async Task<int?> ObtenerIdGrupoProductoCatalogoPorCodigoVariableAsync(
+        string codigoCatalogo,
+        string codigoVariable,
+        CancellationToken cancellationToken = default)
+    {
+        var catalogo = await ObtenerCatalogoCompletoAsync(codigoCatalogo, cancellationToken);
+        if (catalogo?.Variables == null || string.IsNullOrWhiteSpace(codigoVariable))
+        {
+            return null;
+        }
+
+        var codigoBuscado = codigoVariable.Trim();
+        var variable = catalogo.Variables
+            .FirstOrDefault(v => v.EstaActiva
+                && (string.Equals(v.CodigoVariable?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(v.Descripcion?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)));
+
+        if (variable == null)
+        {
+            return null;
+        }
+
+        if (IntentarParsearIdGrupo(variable.CodigoAffinity, out var idDesdeAffinity))
+        {
+            return idDesdeAffinity;
+        }
+
+        return IntentarParsearIdGrupo(variable.Descripcion, out var idDesdeDesc) ? idDesdeDesc : null;
+    }
+
+    private static bool IntentarParsearIdGrupo(string? texto, out int id)
+    {
+        id = 0;
+        return !string.IsNullOrWhiteSpace(texto) && int.TryParse(texto.Trim(), out id);
+    }
+
+    /// <inheritdoc />
     public async Task<string?> ObtenerCodigoVariableParaFiltroAsync(
         string codigoCatalogo,
         string codigoBuscado,

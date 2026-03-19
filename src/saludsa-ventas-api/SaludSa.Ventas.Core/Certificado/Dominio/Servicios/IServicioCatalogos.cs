@@ -90,6 +90,19 @@ public interface IServicioCatalogos
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene el IdGrupoProducto (numérico, ej. de planes/Affinity) definido en un detalle de catálogo.
+    /// Se busca por <paramref name="codigoVariable"/>; el id se toma de CodigoAffinity o, si no parsea, de Descripcion.
+    /// </summary>
+    /// <param name="codigoCatalogo">Código del catálogo maestro.</param>
+    /// <param name="codigoVariable">CodigoVariable del detalle (ej. FAMILIA_PROTEGIDA_NOMINA).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Id numérico o null si no existe el catálogo, la variable o no hay entero válido.</returns>
+    Task<int?> ObtenerIdGrupoProductoCatalogoPorCodigoVariableAsync(
+        string codigoCatalogo,
+        string codigoVariable,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene información completa de planes con productos y grupos de productos por sponsorId
     /// </summary>
     Task<Dictionary<int, PlanCompletoInfo>> ObtenerPlanesCompletosAsync(
