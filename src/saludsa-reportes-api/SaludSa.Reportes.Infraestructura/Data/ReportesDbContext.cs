@@ -1,7 +1,7 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 
 namespace Reportes.Infraestructura.Data;
@@ -128,24 +128,8 @@ public class ReportesDbContext : DbContext
     /// Conversor para fechas que en Fabric/Synapse pueden materializarse como cadena (evita cast String → DateTime al leer).
     /// </summary>
     private static readonly ValueConverter<DateTime?, string?> ConversorDateTimeNullableDesdeString = new(
-        v => v.HasValue ? v.Value.ToString("O", CultureInfo.InvariantCulture) : null,
-        v => StringADateTimeNullable(v));
-
-    private static DateTime? StringADateTimeNullable(string? v)
-    {
-        if (string.IsNullOrWhiteSpace(v))
-            return null;
-        var s = v.Trim();
-        if (DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind | DateTimeStyles.AllowWhiteSpaces, out var dt))
-            return DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
-        if (DateTime.TryParse(s, CultureInfo.GetCultureInfo("es-EC"), DateTimeStyles.AllowWhiteSpaces, out dt))
-            return DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
-        if (DateTime.TryParse(s, CultureInfo.GetCultureInfo("es-ES"), DateTimeStyles.AllowWhiteSpaces, out dt))
-            return DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
-        if (DateTime.TryParse(s, CultureInfo.CurrentCulture, DateTimeStyles.AllowWhiteSpaces, out dt))
-            return DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
-        return null;
-    }
+        FabricDateTimeConversionHelper.DateTimeNullableAString,
+        FabricDateTimeConversionHelper.StringADateTimeNullable);
 
     /// <summary>
     /// Conversor para columnas que en el modelo son <see cref="short"/> pero Fabric/SQL materializan como <see cref="int"/> (evita cast Int32 → Int16).
