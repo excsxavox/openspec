@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Moq;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Data;
@@ -18,25 +17,22 @@ public class DetallePagosRepositorioPruebasUnitarias
 {
     private readonly Mock<IFabricDbContextFactory<ReportesDbContext>> _mockDbContextFactory;
     private readonly Mock<ILoggerPort> _mockLoggerPort;
-    private readonly Mock<ILogger<DetallePagosRepositorio>> _mockLogger;
     private readonly DetallePagosRepositorio _repositorio;
 
     public DetallePagosRepositorioPruebasUnitarias()
     {
         _mockDbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         _mockLoggerPort = new Mock<ILoggerPort>();
-        _mockLogger = new Mock<ILogger<DetallePagosRepositorio>>();
         _repositorio = new DetallePagosRepositorio(
             _mockDbContextFactory.Object,
-            _mockLoggerPort.Object,
-            _mockLogger.Object);
+            _mockLoggerPort.Object);
     }
 
     [Fact]
     public void Constructor_ConDbContextFactoryNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new DetallePagosRepositorio(null!, _mockLoggerPort.Object, _mockLogger.Object));
+            new DetallePagosRepositorio(null!, _mockLoggerPort.Object));
 
         Assert.Equal("dbContextFactory", ex.ParamName);
     }
@@ -45,18 +41,9 @@ public class DetallePagosRepositorioPruebasUnitarias
     public void Constructor_ConLoggerEventGridNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new DetallePagosRepositorio(_mockDbContextFactory.Object, null!, _mockLogger.Object));
+            new DetallePagosRepositorio(_mockDbContextFactory.Object, null!));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new DetallePagosRepositorio(_mockDbContextFactory.Object, _mockLoggerPort.Object, null!));
-
-        Assert.Equal("logger", ex.ParamName);
     }
 
     [Fact]

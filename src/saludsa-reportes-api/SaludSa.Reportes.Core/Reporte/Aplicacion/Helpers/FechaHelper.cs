@@ -99,8 +99,8 @@ public static class FechaHelper
 
     /// <summary>
     /// Fecha hasta exclusiva para Detalle de Pagos, alineada a <c>CMP_FECHA_PAGADA &lt; @FechaHastaExclusiva</c> en Fabric cuando la UI
-    /// muestra rangos tipo «01/03/2025 – 01/04/2025»: el segundo valor es el <b>primer día fuera del período</b> (mismo sentido que
-    /// <c>@FechaHastaExclusiva = '2025-04-01'</c> para «todo marzo»), no el último día inclusive.
+    /// muestra rangos tipo «01/03/2025 – 01/04/2025»: el segundo valor es el <b>primer día fuera del período</b> (p. ej.
+    /// <c>@FechaHastaExclusiva = '2025-04-01'</c> para cubrir el mes de marzo completo), no el último día inclusive.
     /// Si <paramref name="fechaHasta"/> es día 1 del mes, hay <paramref name="fechaDesde"/> y es estrictamente posterior a «desde»,
     /// se usa <paramref name="fechaHasta"/> tal cual como límite exclusivo (sin sumar un día).
     /// En cualquier otro caso se asume «hasta» = último día <b>inclusive</b> y se aplica <see cref="CalcularFechaHastaExclusiva"/>.
