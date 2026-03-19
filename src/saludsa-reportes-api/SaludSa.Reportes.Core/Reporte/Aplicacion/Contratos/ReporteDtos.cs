@@ -1956,6 +1956,85 @@ public class LiquidacionTotalesCabeceraItemDto
 }
 
 /// <summary>
+/// Ítem del reporte de liquidación totales prima (<c>sl_rp_liquidacion_totales_prima</c>).
+/// Agrupado por dimensiones de negocio, prima y total tarifa; incluye sumas de prima y monto pagado (estado de pago 6).
+/// </summary>
+public class LiquidacionTotalesPrimaItemDto
+{
+    /// <summary>
+    /// Nombre comercial del sponsor (<c>CMP_NOMBRE_EMPRESA</c>).
+    /// </summary>
+    [property: ExcelColumn(Name = "SPONSOR", Order = 1)]
+    public string? Sponsor { get; set; }
+
+    /// <summary>
+    /// Nombre del producto (<c>CMP_PRODUCTO</c>).
+    /// </summary>
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 2)]
+    public string? Producto { get; set; }
+
+    /// <summary>
+    /// Nombre del grupo de producto (<c>CMP_NOMBRE_GRUPO_PRODUCTO</c>).
+    /// </summary>
+    [property: ExcelColumn(Name = "GRUPO_PRODUCTO", Order = 3)]
+    public string? GrupoProducto { get; set; }
+
+    /// <summary>
+    /// Descripción del plan.
+    /// </summary>
+    [property: ExcelColumn(Name = "PLAN", Order = 4)]
+    public string? Plan { get; set; }
+
+    /// <summary>
+    /// Prima por dimensión de agrupación (valor del grupo).
+    /// </summary>
+    [property: ExcelColumn(Name = "PRIMA", Order = 5)]
+    public decimal? Prima { get; set; }
+
+    /// <summary>
+    /// Suma de <c>PRIMA</c> en el grupo.
+    /// </summary>
+    [property: ExcelColumn(Name = "TOTAL_PRIMA", Order = 6)]
+    public decimal TotalPrima { get; set; }
+
+    /// <summary>
+    /// Total tarifa del grupo (<c>TOTAL_TARIFA</c>).
+    /// </summary>
+    [property: ExcelColumn(Name = "TOTAL_TARIFA", Order = 7)]
+    public decimal? TotalTarifa { get; set; }
+
+    /// <summary>
+    /// Suma de <c>CMP_MONTO</c> cuando <c>ID_ESTADO_DE_PAGO</c> = 6.
+    /// </summary>
+    [property: ExcelColumn(Name = "TOTAL_PAGADO", Order = 8)]
+    public decimal TotalPagado { get; set; }
+
+    /// <summary>
+    /// Identificador de empresa (sponsor).
+    /// </summary>
+    [property: ExcelColumn(Name = "ID_EMPRESA", Order = 9)]
+    public short? IdEmpresa { get; set; }
+
+    /// <summary>
+    /// Identificador de producto.
+    /// </summary>
+    [property: ExcelColumn(Name = "ID_PRODUCTO", Order = 10)]
+    public int? IdProducto { get; set; }
+
+    /// <summary>
+    /// Identificador de plan producto.
+    /// </summary>
+    [property: ExcelColumn(Name = "ID_PLAN_PRODUCTO", Order = 11)]
+    public int? IdPlanProducto { get; set; }
+
+    /// <summary>
+    /// Identificador de grupo de producto.
+    /// </summary>
+    [property: ExcelColumn(Name = "ID_GRUPO_PRODUCTO", Order = 12)]
+    public short? IdGrupoProducto { get; set; }
+}
+
+/// <summary>
 /// Ítem del Reporte de Liquidación Pagos Mensuales Primer Pago Desglose (sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose).
 /// Agrupado por ID_EMPRESA, ID_PRODUCTO, ID_GRUPO_PRODUCTO, ID_PLAN_PRODUCTO, ID_PLAN_DETALLE, MES, ANIO, MES_LETRAS.
 /// </summary>
@@ -2024,22 +2103,146 @@ public class LiquidacionPagosMensualesSegundoPagoDesgloseItemDto
 }
 
 /// <summary>
+/// Ítem del Reporte de Liquidación Cabecera Sub Detalle Diario (sl_rp_liquidacion_cabecera_sub_detalle_diario).
+/// Agrupado por ID_EMPRESA, NOMBRE_EMPRESA, ID_PRODUCTO, ID_GRUPO_PRODUCTO, ID_PLAN_PRODUCTO, PRODUCTO, FECHA_ANIO;
+/// filtro por rango de FECHA_VIGENCIA (inclusive). Tarifas distintas concatenadas como en COLLECT_SET + CONCAT_WS.
+/// </summary>
+public class LiquidacionCabeceraSubDetalleDiarioItemDto
+{
+    [property: ExcelColumn(Name = "ID_EMPRESA", Order = 1)]
+    public short? IdEmpresa { get; set; }
+
+    [property: ExcelColumn(Name = "NOMBRE_EMPRESA", Order = 2)]
+    public string? NombreEmpresa { get; set; }
+
+    [property: ExcelColumn(Name = "ID_PRODUCTO", Order = 3)]
+    public int? IdProducto { get; set; }
+
+    [property: ExcelColumn(Name = "ID_GRUPO_PRODUCTO", Order = 4)]
+    public short? IdGrupoProducto { get; set; }
+
+    [property: ExcelColumn(Name = "ID_PLAN_PRODUCTO", Order = 5)]
+    public int? IdPlanProducto { get; set; }
+
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 6)]
+    public string? Producto { get; set; }
+
+    [property: ExcelColumn(Name = "PLANES_VENDIDO", Order = 7)]
+    public int PlanesVendido { get; set; }
+
+    [property: ExcelColumn(Name = "TARIFA", Order = 8)]
+    public string? Tarifa { get; set; }
+
+    [property: ExcelColumn(Name = "FECHA_ANIO", Order = 9)]
+    public string? FechaAnio { get; set; }
+
+    [property: ExcelColumn(Name = "FECHA_DESDE", Order = 10)]
+    public DateTime? FechaDesde { get; set; }
+
+    [property: ExcelColumn(Name = "FECHA_HASTA", Order = 11)]
+    public DateTime? FechaHasta { get; set; }
+}
+
+/// <summary>
+/// Parámetros de consulta en query string para el reporte cobros no realizados desglose (<c>POST .../consultar?...</c>, sin body).
+/// El mes del periodo se toma de <see cref="FechaHasta"/> (cualquier día del mes, formato dd/MM/yyyy).
+/// Listas opcionales: repetir el parámetro (<c>?sponsors=42&amp;sponsors=43</c>) o un valor por clave según el cliente HTTP.
+/// </summary>
+public sealed class CobrosNoRealizadosDesgloseConsultaQuery
+{
+    /// <summary>
+    /// Fecha que define el mes del periodo (obligatoria).
+    /// </summary>
+    public string FechaHasta { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Filtro opcional por <c>ID_PRODUCTO</c>.
+    /// </summary>
+    public List<string>? Productos { get; set; }
+
+    /// <summary>
+    /// Filtro opcional por <c>ID_PLAN_PRODUCTO</c>.
+    /// </summary>
+    public List<string>? Planes { get; set; }
+
+    /// <summary>
+    /// Filtro opcional por <c>ID_EMPRESA</c> (sponsor).
+    /// </summary>
+    public List<string>? Sponsors { get; set; }
+
+    /// <summary>
+    /// Filtro opcional por <c>ID_GRUPO_PRODUCTO</c>.
+    /// </summary>
+    public List<string>? GrupoProducto { get; set; }
+
+    /// <summary>
+    /// Construye el request usado por repositorio y caso de uso (este reporte no utiliza <c>FechaDesde</c>).
+    /// </summary>
+    /// <returns>Request de facturación reutilizado por el repositorio de cobros no realizados.</returns>
+    public LiquidacionTotalesCabeceraConsultaRequest ComoLiquidacionTotalesCabeceraConsultaRequest()
+    {
+        return new LiquidacionTotalesCabeceraConsultaRequest(
+            FechaHasta,
+            FechaDesde: null,
+            Productos,
+            Planes,
+            Sponsors,
+            GrupoProducto);
+    }
+}
+
+/// <summary>
 /// Ítem del Reporte de Liquidación Cobros No Realizados Desglose (sl_rp_liquidacion_cobros_no_realizados_desgloce).
-/// Resultado del query con dos niveles de agregación: agrupado por ANIO, ID (mes), FECHA (MES_LETRAS); orden ANIO, ID.
+/// Lista agregada: <c>GROUP BY ID</c> (mes de <c>FECHA_VIGENCIA</c>), <c>FECHA</c> (<c>MES_LETRAS</c>); <c>CANTIDAD</c> = <c>COUNT(ID_CLIENTE_PLAN_PRODUCTO)</c>; orden por ID.
+/// La propiedad <see cref="Anio"/> no forma parte del resultado del query actual; se mantiene nula por compatibilidad.
 /// </summary>
 public class LiquidacionCobrosNoRealizadosDesgloceItemDto
 {
-    [property: ExcelColumn(Name = "ANIO", Order = 1)]
+    [property: ExcelColumn(Name = "ANIO", Order = 0, Hidden = true)]
     public int? Anio { get; set; }
 
-    [property: ExcelColumn(Name = "ID", Order = 2)]
+    [property: ExcelColumn(Name = "ID", Order = 1)]
     public int? Id { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA", Order = 3)]
+    [property: ExcelColumn(Name = "FECHA", Order = 2)]
     public string? Fecha { get; set; }
 
-    [property: ExcelColumn(Name = "CANTIDAD", Order = 4)]
+    [property: ExcelColumn(Name = "CANTIDAD", Order = 3)]
     public int Cantidad { get; set; }
+}
+
+/// <summary>
+/// Ítem del reporte de componentes de tarifa y primas (join <c>sl_rp_tarifas_plan_producto</c>, componente tarifa, plan detalle, cliente plan producto, pago cuota).
+/// Los filtros <c>Productos</c> y <c>GrupoProducto</c> del request no tienen columna equivalente en el join documentado y se ignoran en el repositorio.
+/// </summary>
+public class TarifaPlanProductoComponentesPrimasItemDto
+{
+    [property: ExcelColumn(Name = "NOMBRE_EMPRESA_COMPONENTE", Order = 1)]
+    public string? NombreEmpresaComponente { get; set; }
+
+    [property: ExcelColumn(Name = "CMP_COMPONENTE_TARIFA", Order = 2)]
+    public string? CmpComponenteTarifa { get; set; }
+
+    [property: ExcelColumn(Name = "CMP_PORCENTAJE", Order = 3)]
+    public decimal? CmpPorcentaje { get; set; }
+
+    [property: ExcelColumn(Name = "TOTAL_DEBE", Order = 4)]
+    public decimal? TotalDebe { get; set; }
+
+    [property: ExcelColumn(Name = "TOTAL_HABER", Order = 5)]
+    public decimal? TotalHaber { get; set; }
+
+    [property: ExcelColumn(Name = "TOTAL", Order = 6)]
+    public decimal? Total { get; set; }
+
+    [property: ExcelColumn(Name = "CMP_ES_PRINCIPAL", Order = 7)]
+    public short? CmpEsPrincipal { get; set; }
+
+    [property: ExcelColumn(Name = "PRIMA_TOTAL", Order = 8)]
+    public decimal? PrimaTotal { get; set; }
+
+    [property: ExcelColumn(Name = "PRIMA_NETA", Order = 9)]
+    public decimal? PrimaNeta { get; set; }
 }
 
 #endregion

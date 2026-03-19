@@ -46,14 +46,14 @@ public class LiquidacionTotalesCabeceraRepositorio : ILiquidacionTotalesCabecera
             var totalRegistros = await queryAgregado.CountAsync(cancellationToken);
             var offset = (pagina - 1) * tamanoPagina;
 
-            var datos = await queryAgregado
+            var queryPagina = queryAgregado
                 .OrderBy(x => x.Sponsor)
                 .ThenBy(x => x.Producto)
                 .ThenBy(x => x.GrupoProducto)
                 .ThenBy(x => x.Plan)
                 .Skip(offset)
-                .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+                .Take(tamanoPagina);
+            var datos = await queryPagina.ToListAsync(cancellationToken);
 
             return (datos, totalRegistros);
         }
@@ -81,12 +81,12 @@ public class LiquidacionTotalesCabeceraRepositorio : ILiquidacionTotalesCabecera
                 request.GrupoProducto);
             var queryAgregado = AplicarFiltrosYAgregar(context, consultaRequest);
 
-            return await queryAgregado
+            var queryExportar = queryAgregado
                 .OrderBy(x => x.Sponsor)
                 .ThenBy(x => x.Producto)
                 .ThenBy(x => x.GrupoProducto)
-                .ThenBy(x => x.Plan)
-                .ToListAsync(cancellationToken);
+                .ThenBy(x => x.Plan);
+            return await queryExportar.ToListAsync(cancellationToken);
         }
         catch (Exception ex)
         {
@@ -113,7 +113,7 @@ public class LiquidacionTotalesCabeceraRepositorio : ILiquidacionTotalesCabecera
 
         var fechaHasta = Formato.StringToDateTime(request.FechaHasta)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
-        var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusiva(fechaHasta);
+        var fechaHastaExclusiva = FechaHelper.ObtenerLimiteExclusivoFinDiaFechaHasta(fechaHasta);
 
         var query = context.LiquidacionTotalesCabecera.AsNoTracking().AsQueryable();
 

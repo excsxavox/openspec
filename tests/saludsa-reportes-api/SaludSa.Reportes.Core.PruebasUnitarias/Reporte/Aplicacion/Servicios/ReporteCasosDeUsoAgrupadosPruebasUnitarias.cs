@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.CasosUso;
+using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Servicios;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -609,10 +610,25 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
             new Mock<ILiquidacionCobrosNoRealizadosDesgloceRepositorio>().Object,
             new Mock<ILoggerPort>().Object);
         var cobrosNoRealizadosDesgloce = new ReporteCasosDeUsoCobrosNoRealizadosDesgloce(mockCobros.Object);
+        var mockCabeceraSubDetalle = new Mock<ConsultarLiquidacionCabeceraSubDetalleDiarioCasoDeUso>(
+            new Mock<ILiquidacionCabeceraSubDetalleDiarioRepositorio>().Object,
+            new Mock<ILoggerPort>().Object);
+        var cabeceraSubDetalleDiario = new ReporteCasosDeUsoLiquidacionCabeceraSubDetalleDiario(mockCabeceraSubDetalle.Object);
+        var mockTarifaComp = new Mock<ConsultarTarifaPlanProductoComponentesPrimasCasoDeUso>(
+            new Mock<ITarifaPlanProductoComponentesPrimasRepositorio>().Object,
+            new Mock<ILoggerPort>().Object);
+        var tarifaPlanProductoComponentesPrimas = new ReporteCasosDeUsoTarifaPlanProductoComponentesPrimas(mockTarifaComp.Object);
+        var mockLiquidacionTotalesPrima = new Mock<ConsultarLiquidacionTotalesPrimaCasoDeUso>(
+            new Mock<ILiquidacionTotalesPrimaRepositorio>().Object,
+            new Mock<ILoggerPort>().Object);
+        var liquidacionTotalesPrima = new ReporteCasosDeUsoLiquidacionTotalesPrima(mockLiquidacionTotalesPrima.Object);
         return new ReporteCasosDeUsoFacturacion(
             ltc,
             pagosMensualesPrimerPagoDesglose,
             pagosMensualesSegundoPagoDesglose,
-            cobrosNoRealizadosDesgloce);
+            cobrosNoRealizadosDesgloce,
+            cabeceraSubDetalleDiario,
+            tarifaPlanProductoComponentesPrimas,
+            liquidacionTotalesPrima);
     }
 }

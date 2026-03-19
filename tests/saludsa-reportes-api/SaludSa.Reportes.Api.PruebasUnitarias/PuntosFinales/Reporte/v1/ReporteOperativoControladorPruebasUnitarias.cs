@@ -192,11 +192,44 @@ public class ReporteOperativoControladorPruebasUnitarias
         var cobrosNoRealizadosDesgloce = new ReporteCasosDeUsoCobrosNoRealizadosDesgloce(
             new ConsultarLiquidacionCobrosNoRealizadosDesgloceCasoDeUso(mockCobrosNoRealizadosRepo.Object, mockLoggerPort.Object));
 
+        var mockCabeceraSubDetalleDiarioRepo = new Mock<ILiquidacionCabeceraSubDetalleDiarioRepositorio>();
+        mockCabeceraSubDetalleDiarioRepo
+            .Setup(r => r.ConsultarCabeceraSubDetalleDiarioAsync(It.IsAny<LiquidacionTotalesCabeceraConsultaRequest>(), 1, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<LiquidacionCabeceraSubDetalleDiarioItemDto>(), 0));
+        mockCabeceraSubDetalleDiarioRepo
+            .Setup(r => r.ConsultarCabeceraSubDetalleDiarioParaExportarAsync(It.IsAny<LiquidacionTotalesCabeceraExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<LiquidacionCabeceraSubDetalleDiarioItemDto>());
+        var cabeceraSubDetalleDiario = new ReporteCasosDeUsoLiquidacionCabeceraSubDetalleDiario(
+            new ConsultarLiquidacionCabeceraSubDetalleDiarioCasoDeUso(mockCabeceraSubDetalleDiarioRepo.Object, mockLoggerPort.Object));
+
+        var mockTarifaComponentesRepo = new Mock<ITarifaPlanProductoComponentesPrimasRepositorio>();
+        mockTarifaComponentesRepo
+            .Setup(r => r.ConsultarAsync(It.IsAny<LiquidacionTotalesCabeceraConsultaRequest>(), 1, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<TarifaPlanProductoComponentesPrimasItemDto>(), 0));
+        mockTarifaComponentesRepo
+            .Setup(r => r.ConsultarParaExportarAsync(It.IsAny<LiquidacionTotalesCabeceraExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<TarifaPlanProductoComponentesPrimasItemDto>());
+        var tarifaPlanProductoComponentesPrimas = new ReporteCasosDeUsoTarifaPlanProductoComponentesPrimas(
+            new ConsultarTarifaPlanProductoComponentesPrimasCasoDeUso(mockTarifaComponentesRepo.Object, mockLoggerPort.Object));
+
+        var mockLiquidacionTotalesPrimaRepo = new Mock<ILiquidacionTotalesPrimaRepositorio>();
+        mockLiquidacionTotalesPrimaRepo
+            .Setup(r => r.ConsultarLiquidacionTotalesPrimaAsync(It.IsAny<LiquidacionTotalesCabeceraConsultaRequest>(), 1, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<LiquidacionTotalesPrimaItemDto>(), 0));
+        mockLiquidacionTotalesPrimaRepo
+            .Setup(r => r.ConsultarLiquidacionTotalesPrimaParaExportarAsync(It.IsAny<LiquidacionTotalesCabeceraExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<LiquidacionTotalesPrimaItemDto>());
+        var liquidacionTotalesPrima = new ReporteCasosDeUsoLiquidacionTotalesPrima(
+            new ConsultarLiquidacionTotalesPrimaCasoDeUso(mockLiquidacionTotalesPrimaRepo.Object, mockLoggerPort.Object));
+
         var facturacion = new ReporteCasosDeUsoFacturacion(
             liquidacionTotalesCabecera,
             pagosMensualesPrimerPagoDesglose,
             pagosMensualesSegundoPagoDesglose,
-            cobrosNoRealizadosDesgloce);
+            cobrosNoRealizadosDesgloce,
+            cabeceraSubDetalleDiario,
+            tarifaPlanProductoComponentesPrimas,
+            liquidacionTotalesPrima);
 
         var operativos = new ReporteCasosDeUsoOperativos(ventas, desempeno, cuotasCobradas, alertas);
         var administrativos = new ReporteCasosDeUsoAdministrativos(
@@ -313,8 +346,17 @@ public class ReporteOperativoControladorPruebasUnitarias
         var mockCobrosEx = new Mock<ILiquidacionCobrosNoRealizadosDesgloceRepositorio>();
         var cobrosEx = new ReporteCasosDeUsoCobrosNoRealizadosDesgloce(
             new ConsultarLiquidacionCobrosNoRealizadosDesgloceCasoDeUso(mockCobrosEx.Object, mockLoggerPort.Object));
+        var mockCabeceraSubDetEx = new Mock<ILiquidacionCabeceraSubDetalleDiarioRepositorio>();
+        var cabeceraSubDetEx = new ReporteCasosDeUsoLiquidacionCabeceraSubDetalleDiario(
+            new ConsultarLiquidacionCabeceraSubDetalleDiarioCasoDeUso(mockCabeceraSubDetEx.Object, mockLoggerPort.Object));
+        var mockTarifaCompEx = new Mock<ITarifaPlanProductoComponentesPrimasRepositorio>();
+        var tarifaCompEx = new ReporteCasosDeUsoTarifaPlanProductoComponentesPrimas(
+            new ConsultarTarifaPlanProductoComponentesPrimasCasoDeUso(mockTarifaCompEx.Object, mockLoggerPort.Object));
+        var mockLiquidacionTotalesPrimaRepoEx = new Mock<ILiquidacionTotalesPrimaRepositorio>();
+        var liquidacionTotalesPrimaEx = new ReporteCasosDeUsoLiquidacionTotalesPrima(
+            new ConsultarLiquidacionTotalesPrimaCasoDeUso(mockLiquidacionTotalesPrimaRepoEx.Object, mockLoggerPort.Object));
         var facturacionEx = new ReporteCasosDeUsoFacturacion(
-            liquidacionTotalesCabeceraEx, pagosPrimerEx, pagosSegundoEx, cobrosEx);
+            liquidacionTotalesCabeceraEx, pagosPrimerEx, pagosSegundoEx, cobrosEx, cabeceraSubDetEx, tarifaCompEx, liquidacionTotalesPrimaEx);
 
         var operativos = new ReporteCasosDeUsoOperativos(ventas, desempeno, cuotasCobradas, alertas);
         var administrativos = new ReporteCasosDeUsoAdministrativos(

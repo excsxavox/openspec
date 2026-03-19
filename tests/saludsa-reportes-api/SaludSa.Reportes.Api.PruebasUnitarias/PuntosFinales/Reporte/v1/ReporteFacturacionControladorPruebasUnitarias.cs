@@ -154,9 +154,9 @@ public class ReporteFacturacionControladorPruebasUnitarias
     public async Task ConsultarCobrosNoRealizadosDesgloce_ConFechaHastaVacia_DeberiaRetornarBadRequest()
     {
         var (controlador, _) = CrearControladorConEjecutorReal();
-        var request = new LiquidacionTotalesCabeceraConsultaRequest("");
+        var consulta = new CobrosNoRealizadosDesgloseConsultaQuery { FechaHasta = string.Empty };
 
-        var resultado = await controlador.ConsultarCobrosNoRealizadosDesgloce(request, null, null, CancellationToken.None);
+        var resultado = await controlador.ConsultarCobrosNoRealizadosDesgloce(consulta, null, null, CancellationToken.None);
 
         Assert.IsType<BadRequestObjectResult>(resultado);
     }
@@ -165,9 +165,65 @@ public class ReporteFacturacionControladorPruebasUnitarias
     public async Task ConsultarCobrosNoRealizadosDesgloce_ConRequestValido_DeberiaRetornarOk()
     {
         var (controlador, _) = CrearControladorConEjecutorReal();
-        var request = new LiquidacionTotalesCabeceraConsultaRequest("15/07/2024");
+        var consulta = new CobrosNoRealizadosDesgloseConsultaQuery { FechaHasta = "15/07/2024" };
 
-        var resultado = await controlador.ConsultarCobrosNoRealizadosDesgloce(request, 1, 10, CancellationToken.None);
+        var resultado = await controlador.ConsultarCobrosNoRealizadosDesgloce(consulta, 1, 10, CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarTarifaPlanProductoComponentesPrimas_ConFechaHastaVacia_DeberiaRetornarBadRequest()
+    {
+        var (controlador, _) = CrearControladorConEjecutorReal();
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("");
+
+        var resultado = await controlador.ConsultarTarifaPlanProductoComponentesPrimas(request, null, null, CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarTarifaPlanProductoComponentesPrimas_ConRequestValido_DeberiaRetornarOk()
+    {
+        var (controlador, _) = CrearControladorConEjecutorReal();
+        var request = new LiquidacionTotalesCabeceraConsultaRequest(
+            "31/07/2024",
+            "01/07/2024",
+            null,
+            ["156"],
+            ["42"],
+            null);
+
+        var resultado = await controlador.ConsultarTarifaPlanProductoComponentesPrimas(request, 1, 10, CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarLiquidacionTotalesPrima_ConFechaHastaVacia_DeberiaRetornarBadRequest()
+    {
+        var (controlador, _) = CrearControladorConEjecutorReal();
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("");
+
+        var resultado = await controlador.ConsultarLiquidacionTotalesPrima(request, null, null, CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarLiquidacionTotalesPrima_ConRequestValido_DeberiaRetornarOk()
+    {
+        var (controlador, _) = CrearControladorConEjecutorReal();
+        var request = new LiquidacionTotalesCabeceraConsultaRequest(
+            "31/07/2024",
+            "01/07/2024",
+            null,
+            null,
+            ["8"],
+            null);
+
+        var resultado = await controlador.ConsultarLiquidacionTotalesPrima(request, 1, 10, CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(resultado);
     }

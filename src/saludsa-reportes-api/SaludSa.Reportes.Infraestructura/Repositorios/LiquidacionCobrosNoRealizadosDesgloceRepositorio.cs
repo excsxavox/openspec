@@ -11,11 +11,51 @@ using SaludSa.Compartido.Utilities.Fecha;
 namespace Reportes.Infraestructura.Repositorios;
 
 /// <summary>
-/// Implementación del repositorio de Liquidación Cobros No Realizados Desglose (sl_rp_liquidacion_cobros_no_realizados_desgloce).
-/// Respeta el query: periodo = mes con fin = min(último día del mes, fecha actual); CMP_FECHA_A_PAGAR en periodo; CMP_FECHA_PAGADA nula o fuera del periodo; dos niveles de agregación; orden ANIO, ID.
+/// Implementación del repositorio de Liquidación Cobros No Realizados Desglose (<c>sl_rp_liquidacion_cobros_no_realizados_desgloce</c>).
+/// Consulta con SQL directo (<c>FromSqlRaw</c>): periodo = día 1 del mes de <c>FechaHasta</c> hasta <c>min(último día del mes, hoy)</c> inclusive;
+/// <c>CMP_FECHA_A_PAGAR</c> en periodo; <c>CMP_FECHA_PAGADA</c> nula o fuera del periodo; agregación por mes de <c>FECHA_VIGENCIA</c> y <c>MES_LETRAS</c> como en el README.
+/// Los filtros opcionales se concatenan como condiciones SQL (listas <c>IN</c>), sin LINQ sobre la agregación.
 /// </summary>
 public class LiquidacionCobrosNoRealizadosDesgloceRepositorio : ILiquidacionCobrosNoRealizadosDesgloceRepositorio
 {
+    private const string MarcadorFiltrosDinamicos = "__FILTROS_DINAMICOS__";
+
+    private const string SqlAgregadoBase = @"
+SELECT
+    MONTH(DAT.FECHA_VIGENCIA) AS Id,
+    DAT.MES_LETRAS AS Fecha,
+    COUNT(DAT.ID_CLIENTE_PLAN_PRODUCTO) AS Cantidad
+FROM sl_rp_liquidacion_cobros_no_realizados_desgloce DAT
+WHERE
+    CAST(DAT.CMP_FECHA_A_PAGAR AS date) BETWEEN CAST({0} AS date) AND CAST({1} AS date)
+    AND (
+        DAT.CMP_FECHA_PAGADA IS NULL
+        OR CAST(DAT.CMP_FECHA_PAGADA AS date) NOT BETWEEN CAST({0} AS date) AND CAST({1} AS date)
+    )
+    AND DAT.FECHA_VIGENCIA IS NOT NULL
+    __FILTROS_DINAMICOS__
+GROUP BY
+    MONTH(DAT.FECHA_VIGENCIA),
+    DAT.MES_LETRAS";
+
+    private const string SqlConteoGrupos = @"
+SELECT COUNT(0) AS [Value]
+FROM (
+    SELECT 1 AS X
+    FROM sl_rp_liquidacion_cobros_no_realizados_desgloce DAT
+    WHERE
+        CAST(DAT.CMP_FECHA_A_PAGAR AS date) BETWEEN CAST({0} AS date) AND CAST({1} AS date)
+        AND (
+            DAT.CMP_FECHA_PAGADA IS NULL
+            OR CAST(DAT.CMP_FECHA_PAGADA AS date) NOT BETWEEN CAST({0} AS date) AND CAST({1} AS date)
+        )
+        AND DAT.FECHA_VIGENCIA IS NOT NULL
+        __FILTROS_DINAMICOS__
+    GROUP BY
+        MONTH(DAT.FECHA_VIGENCIA),
+        DAT.MES_LETRAS
+) Grupos";
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -39,14 +79,27 @@ public class LiquidacionCobrosNoRealizadosDesgloceRepositorio : ILiquidacionCobr
     {
         try
         {
-            var listaCompleta = await ObtenerResultadoAgregadoAsync(request, cancellationToken);
-            var totalRegistros = listaCompleta.Count;
+            var (fechaInicio, fechaFin) = ObtenerRangoPeriodoMes(request);
+            var filtros = ConstruirFiltrosDinamicos(request);
+            var sqlBase = SqlAgregadoBase.Replace(MarcadorFiltrosDinamicos, filtros, StringComparison.Ordinal);
+            var sqlCount = SqlConteoGrupos.Replace(MarcadorFiltrosDinamicos, filtros, StringComparison.Ordinal);
             var offset = (pagina - 1) * tamanoPagina;
-            var datos = listaCompleta
-                .Skip(offset)
-                .Take(tamanoPagina)
-                .ToList();
-            return (datos, totalRegistros);
+            var sqlPaginado = sqlBase + @"
+ORDER BY Id
+OFFSET {2} ROWS FETCH NEXT {3} ROWS ONLY";
+
+            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+            var totalRegistros = await context.Database
+                .SqlQueryRaw<int>(sqlCount, fechaInicio, fechaFin)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var filas = await context.Set<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow>()
+                .FromSqlRaw(sqlPaginado, fechaInicio, fechaFin, offset, tamanoPagina)
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+
+            return (MapearFilas(filas), totalRegistros);
         }
         catch (Exception ex)
         {
@@ -69,7 +122,20 @@ public class LiquidacionCobrosNoRealizadosDesgloceRepositorio : ILiquidacionCobr
                 request.Planes,
                 request.Sponsors,
                 request.GrupoProducto);
-            return await ObtenerResultadoAgregadoAsync(consultaRequest, cancellationToken);
+            var (fechaInicio, fechaFin) = ObtenerRangoPeriodoMes(consultaRequest);
+            var filtros = ConstruirFiltrosDinamicos(consultaRequest);
+            var sqlBase = SqlAgregadoBase.Replace(MarcadorFiltrosDinamicos, filtros, StringComparison.Ordinal);
+            var sqlOrdenado = sqlBase + @"
+ORDER BY Id";
+
+            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+            var filas = await context.Set<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow>()
+                .FromSqlRaw(sqlOrdenado, fechaInicio, fechaFin)
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+
+            return MapearFilas(filas);
         }
         catch (Exception ex)
         {
@@ -78,93 +144,53 @@ public class LiquidacionCobrosNoRealizadosDesgloceRepositorio : ILiquidacionCobr
         }
     }
 
-    /// <summary>
-    /// Obtiene el resultado con la lógica del query: periodo = mes (fin = min(último día mes, hoy)), filtros por no cobrado en periodo, dos niveles de agregación, orden ANIO, ID.
-    /// </summary>
-    private async Task<List<LiquidacionCobrosNoRealizadosDesgloceItemDto>> ObtenerResultadoAgregadoAsync(
-        LiquidacionTotalesCabeceraConsultaRequest request,
-        CancellationToken cancellationToken)
+    private static (DateTime FechaInicio, DateTime FechaFin) ObtenerRangoPeriodoMes(LiquidacionTotalesCabeceraConsultaRequest request)
     {
         var fechaHasta = Formato.StringToDateTime(request.FechaHasta)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
-        var fechaHastaDate = request.FechaHasta.Trim().Length == 10 ? fechaHasta.Date : fechaHasta;
+        var fechaReferencia = request.FechaHasta.Trim().Length == 10 ? fechaHasta.Date : fechaHasta;
 
-        // Periodo: primer día del mes y fin = min(último día del mes, fecha actual) — respeta el query
-        var periodStart = new DateTime(fechaHastaDate.Year, fechaHastaDate.Month, 1, 0, 0, 0, DateTimeKind.Unspecified);
-        var lastDayOfMonth = periodStart.AddMonths(1).AddDays(-1);
-        var today = DateTime.Today;
-        var periodEnd = lastDayOfMonth > today ? today : lastDayOfMonth;
-
-        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
-        var query = context.LiquidacionCobrosNoRealizadosDesgloce
-            .AsNoTracking()
-            .AsQueryable();
-
-        // CMP_FECHA_A_PAGAR entre inicio y fin del periodo
-        query = query.Where(t =>
-            t.CmpFechaAPagar >= periodStart
-            && t.CmpFechaAPagar <= periodEnd);
-
-        // CMP_FECHA_PAGADA IS NULL OR CMP_FECHA_PAGADA NOT BETWEEN periodStart AND periodEnd (no cobrado en periodo)
-        query = query.Where(t =>
-            t.CmpFechaPagada == null
-            || t.CmpFechaPagada < periodStart
-            || t.CmpFechaPagada > periodEnd);
-
-        query = AplicarFiltrosListas(query, request);
-
-        // Primer nivel: GROUP BY FECHA_VIGENCIA, MES_LETRAS; SELECT month, year, MES_LETRAS, COUNT(ID_CLIENTE_PLAN_PRODUCTO)
-        var queryConVigencia = query.Where(t => t.FechaVigencia != null);
-        var innerResult = await queryConVigencia
-            .GroupBy(t => new { t.FechaVigencia, t.MesLetras })
-            .Select(g => new
-            {
-                Id = g.Key.FechaVigencia!.Value.Month,
-                Anio = g.Key.FechaVigencia!.Value.Year,
-                Fecha = g.Key.MesLetras,
-                Cantidad = g.Count(x => x.IdClientePlanProducto != null)
-            })
-            .ToListAsync(cancellationToken);
-
-        // Segundo nivel: GROUP BY ANIO, ID, FECHA; SELECT ID, FECHA, COUNT(CANTIDAD) AS CANTIDAD; ORDER BY ANIO, ID
-        var resultado = innerResult
-            .GroupBy(x => new { x.Anio, x.Id, x.Fecha })
-            .Select(g => new LiquidacionCobrosNoRealizadosDesgloceItemDto
-            {
-                Anio = g.Key.Anio,
-                Id = g.Key.Id,
-                Fecha = g.Key.Fecha,
-                Cantidad = g.Count()
-            })
-            .OrderBy(x => x.Anio)
-            .ThenBy(x => x.Id)
-            .ToList();
-
-        return resultado;
+        var fechaInicio = new DateTime(fechaReferencia.Year, fechaReferencia.Month, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        var ultimoDiaDelMes = fechaInicio.AddMonths(1).AddDays(-1).Date;
+        var hoy = DateTime.Today;
+        var fechaFin = ultimoDiaDelMes > hoy ? hoy : ultimoDiaDelMes;
+        return (fechaInicio, fechaFin);
     }
 
-    private static IQueryable<LiquidacionCobrosNoRealizadosDesgloce> AplicarFiltrosListas(
-        IQueryable<LiquidacionCobrosNoRealizadosDesgloce> query,
-        LiquidacionTotalesCabeceraConsultaRequest request)
+    private static string ConstruirFiltrosDinamicos(LiquidacionTotalesCabeceraConsultaRequest request)
     {
+        var condiciones = new List<string>();
         var idsProductos = ParsearIdsInt(request.Productos);
         if (idsProductos.Count > 0)
-            query = query.Where(t => t.IdProducto != null && idsProductos.Contains(t.IdProducto.Value));
+            condiciones.Add($"AND DAT.ID_PRODUCTO IN ({string.Join(",", idsProductos)})");
 
         var idsPlanes = ParsearIdsInt(request.Planes);
         if (idsPlanes.Count > 0)
-            query = query.Where(t => t.IdPlanProducto != null && idsPlanes.Contains(t.IdPlanProducto.Value));
+            condiciones.Add($"AND DAT.ID_PLAN_PRODUCTO IN ({string.Join(",", idsPlanes)})");
 
         var idsSponsors = ParsearIdsShort(request.Sponsors);
         if (idsSponsors.Count > 0)
-            query = query.Where(t => t.IdEmpresa != null && idsSponsors.Contains(t.IdEmpresa.Value));
+            condiciones.Add($"AND DAT.ID_EMPRESA IN ({string.Join(",", idsSponsors)})");
 
         var idsGrupoProducto = ParsearIdsShort(request.GrupoProducto);
         if (idsGrupoProducto.Count > 0)
-            query = query.Where(t => t.IdGrupoProducto != null && idsGrupoProducto.Contains(t.IdGrupoProducto.Value));
+            condiciones.Add($"AND DAT.ID_GRUPO_PRODUCTO IN ({string.Join(",", idsGrupoProducto)})");
 
-        return query;
+        return condiciones.Count == 0 ? string.Empty : Environment.NewLine + string.Join(Environment.NewLine, condiciones);
+    }
+
+    private static List<LiquidacionCobrosNoRealizadosDesgloceItemDto> MapearFilas(
+        List<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow> filas)
+    {
+        return filas
+            .Select(x => new LiquidacionCobrosNoRealizadosDesgloceItemDto
+            {
+                Anio = null,
+                Id = x.Id,
+                Fecha = x.Fecha,
+                Cantidad = x.Cantidad
+            })
+            .ToList();
     }
 
     private static List<int> ParsearIdsInt(List<string>? valores)

@@ -360,6 +360,65 @@ public class ReporteCasosDeUsoCobrosNoRealizadosDesgloce
 }
 
 /// <summary>
+/// Agrupa el caso de uso del reporte sl_rp_liquidacion_cabecera_sub_detalle_diario (vigencia + filtros por listas).
+/// </summary>
+public class ReporteCasosDeUsoLiquidacionCabeceraSubDetalleDiario
+{
+    /// <summary>
+    /// Caso de uso de consulta / exportación lógica del sub detalle diario.
+    /// </summary>
+    public ConsultarLiquidacionCabeceraSubDetalleDiarioCasoDeUso Consultar { get; }
+
+    /// <summary>
+    /// Inicializa el grupo con el caso de uso de consulta.
+    /// </summary>
+    public ReporteCasosDeUsoLiquidacionCabeceraSubDetalleDiario(
+        ConsultarLiquidacionCabeceraSubDetalleDiarioCasoDeUso consultar)
+    {
+        Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
+    }
+}
+
+/// <summary>
+/// Agrupa el caso de uso del reporte de componentes de tarifa y primas (tarifas plan producto + ASB + pagos cuota).
+/// </summary>
+public class ReporteCasosDeUsoTarifaPlanProductoComponentesPrimas
+{
+    /// <summary>
+    /// Caso de uso de consulta (mismo <c>LiquidacionTotalesCabeceraConsultaRequest</c> que el resto de facturación).
+    /// </summary>
+    public ConsultarTarifaPlanProductoComponentesPrimasCasoDeUso Consultar { get; }
+
+    /// <summary>
+    /// Inicializa el grupo con el caso de uso de consulta.
+    /// </summary>
+    public ReporteCasosDeUsoTarifaPlanProductoComponentesPrimas(
+        ConsultarTarifaPlanProductoComponentesPrimasCasoDeUso consultar)
+    {
+        Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
+    }
+}
+
+/// <summary>
+/// Agrupa el caso de uso del reporte <c>sl_rp_liquidacion_totales_prima</c> (totales prima / pop-up tarifas, LINQ).
+/// </summary>
+public class ReporteCasosDeUsoLiquidacionTotalesPrima
+{
+    /// <summary>
+    /// Caso de uso de consulta con el mismo body que el resto de facturación.
+    /// </summary>
+    public ConsultarLiquidacionTotalesPrimaCasoDeUso Consultar { get; }
+
+    /// <summary>
+    /// Inicializa el grupo con el caso de uso de consulta.
+    /// </summary>
+    public ReporteCasosDeUsoLiquidacionTotalesPrima(ConsultarLiquidacionTotalesPrimaCasoDeUso consultar)
+    {
+        Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
+    }
+}
+
+/// <summary>
 /// Agrupa los casos de uso de reportes de facturación (liquidación totales cabecera, pagos mensuales primer y segundo pago desglose, cobros no realizados desglose).
 /// Base de datos: misma conexión Fabric (reportes/facturación).
 /// </summary>
@@ -386,17 +445,38 @@ public class ReporteCasosDeUsoFacturacion
     public ReporteCasosDeUsoCobrosNoRealizadosDesgloce CobrosNoRealizadosDesgloce { get; }
 
     /// <summary>
+    /// Cabecera Sub Detalle Diario (sl_rp_liquidacion_cabecera_sub_detalle_diario; rango FECHA_VIGENCIA).
+    /// </summary>
+    public ReporteCasosDeUsoLiquidacionCabeceraSubDetalleDiario CabeceraSubDetalleDiario { get; }
+
+    /// <summary>
+    /// Componentes de tarifa y primas (sl_rp_tarifas_plan_producto + joins ASB y pagos cuota).
+    /// </summary>
+    public ReporteCasosDeUsoTarifaPlanProductoComponentesPrimas TarifaPlanProductoComponentesPrimas { get; }
+
+    /// <summary>
+    /// Liquidación totales prima (<c>sl_rp_liquidacion_totales_prima</c>; agregación LINQ).
+    /// </summary>
+    public ReporteCasosDeUsoLiquidacionTotalesPrima LiquidacionTotalesPrima { get; }
+
+    /// <summary>
     /// Inicializa el grupo con los casos de uso de facturación.
     /// </summary>
     public ReporteCasosDeUsoFacturacion(
         ReporteCasosDeUsoLiquidacionTotalesCabecera liquidacionTotalesCabecera,
         ReporteCasosDeUsoPagosMensualesPrimerPagoDesglose pagosMensualesPrimerPagoDesglose,
         ReporteCasosDeUsoPagosMensualesSegundoPagoDesglose pagosMensualesSegundoPagoDesglose,
-        ReporteCasosDeUsoCobrosNoRealizadosDesgloce cobrosNoRealizadosDesgloce)
+        ReporteCasosDeUsoCobrosNoRealizadosDesgloce cobrosNoRealizadosDesgloce,
+        ReporteCasosDeUsoLiquidacionCabeceraSubDetalleDiario cabeceraSubDetalleDiario,
+        ReporteCasosDeUsoTarifaPlanProductoComponentesPrimas tarifaPlanProductoComponentesPrimas,
+        ReporteCasosDeUsoLiquidacionTotalesPrima liquidacionTotalesPrima)
     {
         LiquidacionTotalesCabecera = liquidacionTotalesCabecera ?? throw new ArgumentNullException(nameof(liquidacionTotalesCabecera));
         PagosMensualesPrimerPagoDesglose = pagosMensualesPrimerPagoDesglose ?? throw new ArgumentNullException(nameof(pagosMensualesPrimerPagoDesglose));
         PagosMensualesSegundoPagoDesglose = pagosMensualesSegundoPagoDesglose ?? throw new ArgumentNullException(nameof(pagosMensualesSegundoPagoDesglose));
         CobrosNoRealizadosDesgloce = cobrosNoRealizadosDesgloce ?? throw new ArgumentNullException(nameof(cobrosNoRealizadosDesgloce));
+        CabeceraSubDetalleDiario = cabeceraSubDetalleDiario ?? throw new ArgumentNullException(nameof(cabeceraSubDetalleDiario));
+        TarifaPlanProductoComponentesPrimas = tarifaPlanProductoComponentesPrimas ?? throw new ArgumentNullException(nameof(tarifaPlanProductoComponentesPrimas));
+        LiquidacionTotalesPrima = liquidacionTotalesPrima ?? throw new ArgumentNullException(nameof(liquidacionTotalesPrima));
     }
 }

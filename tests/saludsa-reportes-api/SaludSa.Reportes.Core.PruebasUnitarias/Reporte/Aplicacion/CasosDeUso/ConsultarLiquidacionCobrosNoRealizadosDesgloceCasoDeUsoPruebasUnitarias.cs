@@ -121,10 +121,10 @@ public class ConsultarLiquidacionCobrosNoRealizadosDesgloceCasoDeUsoPruebasUnita
         [
             new LiquidacionCobrosNoRealizadosDesgloceItemDto
             {
-                Anio = 2024,
+                Anio = null,
                 Id = 7,
                 Fecha = "Julio",
-                Cantidad = 1
+                Cantidad = 12
             }
         ];
     }

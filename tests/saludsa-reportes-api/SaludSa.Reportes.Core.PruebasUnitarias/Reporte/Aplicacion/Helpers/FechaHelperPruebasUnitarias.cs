@@ -56,6 +56,26 @@ public class FechaHelperPruebasUnitarias
     }
 
     [Fact]
+    public void ObtenerLimiteExclusivoFinDiaFechaHasta_ConHoraIntermediaEnMismoDia_DeberiaExcluirDespuesDelDiaCalendario()
+    {
+        var fechaHasta = new DateTime(2024, 7, 31, 14, 30, 0);
+
+        var resultado = FechaHelper.ObtenerLimiteExclusivoFinDiaFechaHasta(fechaHasta);
+
+        Assert.Equal(new DateTime(2024, 8, 1, 0, 0, 0), resultado);
+    }
+
+    [Fact]
+    public void ObtenerLimiteExclusivoFinDiaFechaHasta_ConMedianoche_DeberiaCoincidirConFinDiaInclusive()
+    {
+        var fechaHasta = new DateTime(2024, 7, 31, 0, 0, 0);
+
+        var resultado = FechaHelper.ObtenerLimiteExclusivoFinDiaFechaHasta(fechaHasta);
+
+        Assert.Equal(new DateTime(2024, 8, 1, 0, 0, 0), resultado);
+    }
+
+    [Fact]
     public void ConvertirYValidarFechas_ConFormatoValido_DeberiaRetornarFechasConvertidas()
     {
         const string fechaDesde = "01/02/2024";

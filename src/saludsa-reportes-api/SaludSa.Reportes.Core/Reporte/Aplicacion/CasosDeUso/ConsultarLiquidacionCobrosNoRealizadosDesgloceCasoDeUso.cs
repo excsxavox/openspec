@@ -9,7 +9,7 @@ namespace Reportes.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para consultar el Reporte de Liquidación Cobros No Realizados Desglose (sl_rp_liquidacion_cobros_no_realizados_desgloce).
-/// Se recibe siempre el mismo mes (FechaHasta define el mes); periodo fin = min(último día del mes, fecha actual). Filtros: Productos, Planes, Sponsors, GrupoProducto.
+/// Se recibe el mes con <c>FechaHasta</c> (API expone parámetros en query string); periodo fin = min(último día del mes, fecha actual). Filtros: Productos, Planes, Sponsors, GrupoProducto. No usa <c>FechaDesde</c>.
 /// </summary>
 public class ConsultarLiquidacionCobrosNoRealizadosDesgloceCasoDeUso
 {
@@ -37,7 +37,7 @@ public class ConsultarLiquidacionCobrosNoRealizadosDesgloceCasoDeUso
         CancellationToken cancellationToken = default)
     {
         FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
-        (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+        _ = FechaHelper.ConvertirFecha(request.FechaHasta, nameof(request.FechaHasta));
 
         try
         {
