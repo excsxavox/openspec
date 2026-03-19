@@ -340,13 +340,15 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     }
 
     /// <summary>
-    /// Filtra por estado; si es null o vacío no aplica filtro.
+    /// Filtra por estado (columna ESTADO); si es null, vacío o "todos" no aplica filtro.
     /// </summary>
     private static IQueryable<DetalleDigitalizacion> AplicarFiltroEstadoDigitalizacion(
         IQueryable<DetalleDigitalizacion> query,
         string? estado)
     {
         if (string.IsNullOrWhiteSpace(estado))
+            return query;
+        if (estado.Trim().Equals(Todos, StringComparison.OrdinalIgnoreCase))
             return query;
         return query.Where(dd => dd.Estado != null && dd.Estado == estado);
     }

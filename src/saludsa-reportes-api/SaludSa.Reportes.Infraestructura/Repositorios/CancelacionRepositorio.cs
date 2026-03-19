@@ -118,20 +118,21 @@ public class CancelacionRepositorio : ICancelacionRepositorio
 
     /// <summary>
     /// Construye los filtros de consulta a partir del request.
+    /// Las fechas se normalizan a solo año/mes/día (sin hora): desde = inicio del día, hasta = fin del día inclusive.
     /// </summary>
     private static CancelacionesFiltrosConsulta ConstruirFiltrosConsulta(ReporteCancelacionesFiltrosRequest request)
     {
         DateTime? fechaDesde = null;
         if (!string.IsNullOrWhiteSpace(request.FechaDesde))
         {
-            fechaDesde = Formato.StringToDateTime(request.FechaDesde)
+            var parsedDesde = Formato.StringToDateTime(request.FechaDesde)
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+            fechaDesde = parsedDesde.Date;
         }
 
         var fechaHasta = Formato.StringToDateTime(request.FechaHasta)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
-
-        var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusiva(fechaHasta);
+        var fechaHastaExclusiva = fechaHasta.Date.AddDays(1);
 
         return new CancelacionesFiltrosConsulta(
             fechaDesde,

@@ -28,8 +28,6 @@ public class ReporteDigitalizacionMappingProfile : Profile
     private static ReporteDigitalizacionItemDto MapearDetalleDigitalizacionADto(DetalleDigitalizacion src, ResolutionContext context)
     {
         var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(src.DescripcionJson, null);
-        var (region, zona, agencia) = DescripcionJsonHelper.ExtraerZonificacion(camposDinamicos);
-        var sucursal = ObtenerSucursal(src);
 
         return new ReporteDigitalizacionItemDto(
             NumeroCertificado: src.NumeroCertificado,
@@ -39,42 +37,18 @@ public class ReporteDigitalizacionMappingProfile : Profile
             FechaVenta: Formato.DateTimeToString(src.FechaVenta),
             Estado: src.Estado,
             Sponsor: src.Sponsor,
-            Sucursal: sucursal,
+            Sucursal: null,
             IdProducto: src.IdProducto,
             Producto: src.Producto,
             IdGrupoProducto: src.IdGrupoProducto,
             GrupoProducto: src.GrupoProducto,
             Plan: PlanHelper.NormalizarPlanProducto(src.Plan, src.Producto),
-            Region: region,
-            Zona: zona,
-            Agencia: agencia,
+            CamposDinamicos: camposDinamicos,
             IdentificacionVendedor: src.IdentificacionVendedor,
             NombreVendedor: src.NombreVendedor,
             DocumentoDigitalizado: src.DocumentoDigitalizado,
             NumeroDocumento: src.NumeroDocumento,
             DescripcionJson: src.DescripcionJson
         );
-    }
-
-    private static string? ObtenerSucursal(DetalleDigitalizacion src)
-    {
-        var sucursal = src.IdSucursal?.ToString();
-        if (!string.IsNullOrWhiteSpace(sucursal))
-            return sucursal;
-        var idsDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(src.IdJson, null);
-        return ObtenerSucursalDesdeIdsDinamicos(idsDinamicos);
-    }
-
-    private static string? ObtenerSucursalDesdeIdsDinamicos(Dictionary<string, object>? idsDinamicos)
-    {
-        if (idsDinamicos == null)
-            return null;
-        var claves = new[] { "sucursal", "zona/sucursal", "zona_sucursal", "agencia" };
-        foreach (var clave in claves)
-        {
-            if (idsDinamicos.TryGetValue(clave, out var val))
-                return val?.ToString();
-        }
-        return null;
     }
 }

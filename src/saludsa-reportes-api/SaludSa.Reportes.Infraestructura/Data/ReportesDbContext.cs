@@ -53,6 +53,16 @@ public class ReportesDbContext : DbContext
     // Entidad para tabla cross-database sl_asb_cliente_plan_producto (LAKEHOUSE_NEXSA)
     public DbSet<ClientePlanProducto> ClientesPlanProducto { get; set; }
 
+    // Entidades LAKEHOUSE_NEXSA para reporte de cancelaciones por vendedor
+    public DbSet<PlanDetalle> PlanesDetalle { get; set; }
+    public DbSet<PlanProducto> PlanesProducto { get; set; }
+    public DbSet<Producto> Productos { get; set; }
+    public DbSet<GrupoProducto> GruposProducto { get; set; }
+    public DbSet<Empresa> Empresas { get; set; }
+    public DbSet<Usuario> Usuarios { get; set; }
+    public DbSet<ZonaSucursal> ZonasSucursal { get; set; }
+    public DbSet<ZonificacionJson> ZonificacionesJson { get; set; }
+
     // Entidades para Reporte de Siniestros
     public DbSet<DetalleSiniestro> DetalleSiniestros { get; set; }
 
@@ -692,6 +702,10 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.CategoriaCancelacion)
                 .HasColumnName("CATEGORIA_CANCELACION")
                 .HasColumnType(TipoNvarcharMax);
+
+            entity.Property(e => e.IdClientePlanProducto)
+                .HasColumnName("ID_CLIENTE_PLAN_PRODUCTO")
+                .HasColumnType(TipoInt);
         });
 
         // Configurar la entidad AlertaDevolucion (Reporte de Alertas - Devoluciones)
@@ -767,6 +781,84 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_asb_cliente_plan_producto", "dbo");
             entity.HasNoKey();
         });
+
+        ConfigureEntidadesLakehouseCancelacionesVendedor(modelBuilder);
+    }
+
+    /// <summary>
+    /// Configura las entidades LAKEHOUSE_NEXSA para el reporte de cancelaciones por vendedor.
+    /// </summary>
+    private static void ConfigureEntidadesLakehouseCancelacionesVendedor(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<PlanDetalle>(entity =>
+        {
+            entity.ToTable("sl_asb_plan_detalle", "dbo");
+            entity.HasNoKey();
+            entity.Property(e => e.IdPlanDetalle).HasColumnName("ID_PLAN_DETALLE").HasColumnType(TipoInt);
+            entity.Property(e => e.IdPlanProducto).HasColumnName("ID_PLAN_PRODUCTO").HasColumnType(TipoInt);
+        });
+
+        modelBuilder.Entity<PlanProducto>(entity =>
+        {
+            entity.ToTable("sl_asb_plan_producto", "dbo");
+            entity.HasNoKey();
+            entity.Property(e => e.IdPlanProducto).HasColumnName("ID_PLAN_PRODUCTO").HasColumnType(TipoInt);
+            entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO").HasColumnType(TipoInt);
+            entity.Property(e => e.CmpPlanProducto).HasColumnName("CMP_PLAN_PRODUCTO").HasColumnType(TipoNvarcharMax);
+        });
+
+        modelBuilder.Entity<Producto>(entity =>
+        {
+            entity.ToTable("sl_asb_producto", "dbo");
+            entity.HasNoKey();
+            entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO").HasColumnType(TipoInt);
+            entity.Property(e => e.IdEmpresa).HasColumnName("ID_EMPRESA").HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdGrupoProducto).HasColumnName(ColumnaIdGrupoProducto).HasColumnType(TipoSmallint);
+            entity.Property(e => e.CmpProducto).HasColumnName("CMP_PRODUCTO").HasColumnType(TipoNvarcharMax);
+        });
+
+        modelBuilder.Entity<GrupoProducto>(entity =>
+        {
+            entity.ToTable("sl_asb_grupo_producto", "dbo");
+            entity.HasNoKey();
+            entity.Property(e => e.IdGrupoProducto).HasColumnName(ColumnaIdGrupoProducto).HasColumnType(TipoSmallint);
+            entity.Property(e => e.CmpNombreGrupoProducto).HasColumnName("CMP_NOMBRE_GRUPO_PRODUCTO").HasColumnType(TipoNvarcharMax);
+        });
+
+        modelBuilder.Entity<Empresa>(entity =>
+        {
+            entity.ToTable("sl_asb_empresa", "dbo");
+            entity.HasNoKey();
+            entity.Property(e => e.IdEmpresa).HasColumnName("ID_EMPRESA").HasColumnType(TipoSmallint);
+            entity.Property(e => e.CmpNombreEmpresa).HasColumnName("CMP_NOMBRE_EMPRESA").HasColumnType(TipoNvarcharMax);
+        });
+
+        modelBuilder.Entity<Usuario>(entity =>
+        {
+            entity.ToTable("sl_sad_usuario", "dbo");
+            entity.HasNoKey();
+            entity.Property(e => e.IdUsuario).HasColumnName("ID_USUARIO").HasColumnType(TipoSmallint);
+            entity.Property(e => e.CmpIdentificacionUsuario).HasColumnName("CMP_IDENTIFICACION_USUARIO").HasColumnType(TipoNvarcharMax);
+            entity.Property(e => e.CmpNickUsuario).HasColumnName("CMP_NICK_USUARIO").HasColumnType(TipoNvarcharMax);
+        });
+
+        modelBuilder.Entity<ZonaSucursal>(entity =>
+        {
+            entity.ToTable("sl_svo_zona_sucursal", "dbo");
+            entity.HasNoKey();
+            entity.Property(e => e.IdZonaSucursal).HasColumnName("ID_ZONA_SUCURSAL").HasColumnType(TipoSmallint);
+            entity.Property(e => e.CmpZonaSucursal).HasColumnName("CMP_ZONA_SUCURSAL").HasColumnType(TipoNvarcharMax);
+        });
+
+        modelBuilder.Entity<ZonificacionJson>(entity =>
+        {
+            entity.ToTable("sl_zonificacion_json", "dbo");
+            entity.HasNoKey();
+            entity.Property(e => e.IdZonaSucursalHoja).HasColumnName("ID_ZONA_SUCURSAL_HOJA").HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdEmpresa).HasColumnName("ID_EMPRESA").HasColumnType(TipoSmallint);
+            entity.Property(e => e.ZonificacionJsonCol).HasColumnName("ZONIFICACION_JSON").HasColumnType(TipoNvarcharMax);
+            entity.Property(e => e.ZonificacionDescripcionJson).HasColumnName("ZONIFICACION_DESCRIPCION_JSON").HasColumnType(TipoNvarcharMax);
+        });
     }
 
     private void ConfigureSiniestrosDigitalizacionYRequerimientos(ModelBuilder modelBuilder)
@@ -802,7 +894,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint
             entity.Property(e => e.IdGrupoProducto)
-                .HasColumnName("ID_GRUPO_PRODUCTO")
+                .HasColumnName(ColumnaIdGrupoProducto)
                 .HasColumnType(TipoSmallint);
 
             // Configuración explícita del tipo de columna POLIZA como int
