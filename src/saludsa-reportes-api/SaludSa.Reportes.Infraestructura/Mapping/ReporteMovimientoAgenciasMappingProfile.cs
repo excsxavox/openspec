@@ -2,6 +2,7 @@ using AutoMapper;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
+using System.Text.RegularExpressions;
 
 namespace Reportes.Infraestructura.Mapping;
 
@@ -21,13 +22,22 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
                 dest.IdentificacionVendedor = src.IdentificacionVendedor;
                 dest.NombreVendedor = src.NombreVendedor;
                 var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(src.DescripcionJson, null);
-                string? agencia = null;
-                if (camposDinamicos != null && camposDinamicos.TryGetValue("agencia", out var age))
-                {
-                    agencia = age?.ToString();
-                }
+                var zonificacion = DescripcionJsonHelper.ExtraerZonificacion(camposDinamicos);
 
-                dest.Sucursal = !string.IsNullOrWhiteSpace(agencia) ? agencia : src.NombreAgencia;
+                // Normalizar Agencia (ej: "650 AG.GRANADOS" -> "GRANADOS")
+                string agenciaRaw = !string.IsNullOrWhiteSpace(zonificacion.Agencia) ? zonificacion.Agencia : src.NombreAgencia ?? "";
+                string agenciaValue = NormalizarNombreAgencia(agenciaRaw);
+
+                // Normalizar Zona (ej: "ZONA QUITO" -> "QUITO")
+                string zonaRaw = zonificacion.Zona ?? "";
+                string zonaValue = NormalizarNombreZona(zonaRaw);
+
+                var sucursalValue = string.IsNullOrWhiteSpace(agenciaValue) && string.IsNullOrWhiteSpace(zonaValue)
+                    ? ""
+                    : $"ag {agenciaValue} {zonaValue}".Trim().Replace("  ", " ").ToLower();
+
+                dest.Sucursal = sucursalValue;
+                dest.NombreAgencia = sucursalValue;
 
                 var (prmFechaIni, prmFechaFin) = ObtenerParametrosConsulta(context);
 
@@ -91,5 +101,29 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
         dest.DiasEnSucursal = (dias < 0) ? "0" : dias.ToString();
 
         dest.FechasEnSucursal = $"Del: {fechaEntradaEfectiva:dd/MM/yyyy} al: {fechaSalidaEfectiva:dd/MM/yyyy}";
+    }
+
+    private static string NormalizarNombreAgencia(string? agencia)
+    {
+        if (string.IsNullOrWhiteSpace(agencia)) return "";
+        string val = agencia.ToUpper();
+
+        // Quitar prefijos comunes
+        if (val.Contains("AG.")) val = val.Substring(val.IndexOf("AG.") + 3);
+        else if (val.Contains("AGENCIA ")) val = val.Substring(val.IndexOf("AGENCIA ") + 8);
+
+        // Quitar códigos numéricos al inicio si existen
+        return Regex.Replace(val, @"^\d+\s+", "").Trim();
+    }
+
+    private static string NormalizarNombreZona(string? zona)
+    {
+        if (string.IsNullOrWhiteSpace(zona)) return "";
+        string val = zona.ToUpper();
+
+        // Quitar prefijo "ZONA "
+        if (val.StartsWith("ZONA ")) val = val.Substring(5);
+
+        return val.Trim();
     }
 }

@@ -67,7 +67,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
             };
 
             var query = AplicarFiltrosMovimientoAgencias(context, configFiltros);
-   
+
             // Optimización: Usar helper centralizado para COUNT optimizado
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
@@ -78,7 +78,8 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
-            var datos = _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados, opt => {
+            var datos = _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados, opt =>
+            {
                 opt.Items["FechaDesde"] = fechaDesde;
                 opt.Items["FechaHasta"] = fechaHasta;
             });
@@ -126,7 +127,8 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
                 .ThenBy(ma => ma.NombreVendedor)
                 .ToListAsync(cancellationToken);
 
-            var datos = _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados, opt => {
+            var datos = _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados, opt =>
+            {
                 opt.Items["FechaDesde"] = fechaDesde;
                 opt.Items["FechaHasta"] = fechaHasta;
             });
@@ -181,7 +183,9 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
                         IdSponsor = ma.IdSponsor,
                         Sponsor = ma.Sponsor,
                         IdAgencia = ma.IdAgencia,
-                        NombreAgencia = ag != null ? ag.NombreAgencia : ma.NombreAgencia,
+                        // Se usa ag.IdAgencia != null en lugar de ag != null porque DimAgencia es una entidad sin clave (keyless)
+                        // y EF Core no puede traducir comparaciones directas de la entidad a SQL.
+                        NombreAgencia = ag.IdAgencia != null ? ag.NombreAgencia : ma.NombreAgencia,
                         IdVendedor = ma.IdVendedor,
                         IdentificacionVendedor = ma.IdentificacionVendedor,
                         NombreVendedor = ma.NombreVendedor,
@@ -230,7 +234,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
         return query.Where(ma => ma.FechaEntrada != null &&
             ma.FechaEntrada <= fechaHasta &&
-            (!fechaDesde.HasValue || ma.FechaSalida >= fechaDesde.Value || ma.FechaSalida == fechaNull || ma.FechaSalida == null));
+            (!fechaDesde.HasValue || ma.FechaSalida >= fechaDesde.Value || ma.FechaSalida == fechaNull));
     }
 
     private sealed class FiltrosMovimientoAgenciasConfig
@@ -261,10 +265,20 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         if (perfiles == null || perfiles.Count == 0)
             return query;
 
-        var perfilesLimpios = perfiles.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToList();
-        if (perfilesLimpios.Count == 0)
-            return query;
+        // El usuario solicita filtrar por ID de perfil (ID_PERFIL)
+        // Intentamos parsear los valores a short. Si son IDs, filtramos por IdPerfil.
+        var idsValidos = perfiles
+            .Where(p => !string.IsNullOrWhiteSpace(p) && short.TryParse(p.Trim(), out _))
+            .Select(p => short.Parse(p.Trim()))
+            .ToList();
 
+        if (idsValidos.Count > 0)
+        {
+            return query.Where(ma => ma.IdPerfil != null && idsValidos.Contains(ma.IdPerfil.Value));
+        }
+
+        // Si no son IDs (p.ej. nombres), filtramos por el nombre del perfil como fallback
+        var perfilesLimpios = perfiles.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToList();
         return query.Where(ma => ma.Perfil != null && perfilesLimpios.Contains(ma.Perfil));
     }
 

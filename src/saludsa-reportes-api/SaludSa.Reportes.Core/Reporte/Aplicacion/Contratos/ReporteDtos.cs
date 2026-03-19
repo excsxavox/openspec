@@ -1398,6 +1398,9 @@ public class ReporteMovimientoAgenciasItemDto
     [ExcelColumn(Name = "FECHAS EN SUCURSAL", Order = 6)]
     public string? FechasEnSucursal { get; set; }
 
+    [ExcelColumn(Hidden = true)]
+    public string? NombreAgencia { get; set; }
+
     [JsonExtensionData]
     [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
