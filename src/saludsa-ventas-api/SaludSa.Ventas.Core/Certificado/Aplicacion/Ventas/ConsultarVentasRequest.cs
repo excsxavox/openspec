@@ -7,6 +7,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// </summary>
 public record ConsultarVentasRequest(
     Guid? IdCompania = null,
+    /// <summary>Tenants (IdCompania en tabla Ventas) permitidos; reemplaza un solo <see cref="IdCompania"/> cuando aplica jerarquía de negocios.</summary>
+    IEnumerable<Guid>? IdsCompania = null,
     Guid? IdVentas = null,
     Guid? IdCliente = null,
     IEnumerable<Guid>? IdsClientes = null, // Para buscar por múltiples clientes (contratante o titular)

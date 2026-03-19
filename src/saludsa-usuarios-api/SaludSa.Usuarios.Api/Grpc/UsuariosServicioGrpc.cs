@@ -364,6 +364,12 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             {
                 respuesta.IdsLugaresVisibles.AddRange(resultado.IdsLugaresVisibles.Select(g => g.ToString()));
             }
+
+            if (resultado.IgnorarZonificacion && resultado.IdsTenantsVentasJerarquia != null)
+            {
+                respuesta.IdsTenantsVentasJerarquia.AddRange(resultado.IdsTenantsVentasJerarquia.Select(g => g.ToString()));
+            }
+
             return respuesta;
         }
         catch (Exception ex)

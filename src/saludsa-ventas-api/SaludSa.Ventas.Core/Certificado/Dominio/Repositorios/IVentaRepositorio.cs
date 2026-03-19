@@ -148,6 +148,8 @@ public record VentaConDocumentoPrincipal(Venta Venta, Documento? DocumentoPrinci
 /// </summary>
 public record ConsultarVentasFiltros(
     Guid? IdCompania = null,
+    /// <summary>Si tiene valores, filtra <c>Ventas.IdCompania IN (...)</c> (ej. tenants hijos de Administrador de Servicios). Tiene prioridad sobre <see cref="IdCompania"/>.</summary>
+    IEnumerable<Guid>? IdsCompania = null,
     Guid? IdVentas = null,
     Guid? IdCliente = null,
     IEnumerable<Guid>? IdsClientes = null, // Para buscar por múltiples clientes (contratante o titular)

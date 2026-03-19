@@ -184,12 +184,22 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 .ToList()
             : null;
 
+        IReadOnlyList<Guid>? idsTenantsJerarquia = null;
+        if (respuesta.IgnorarZonificacion)
+        {
+            idsTenantsJerarquia = respuesta.IdsTenantsVentasJerarquia
+                .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty)
+                .Where(g => g != Guid.Empty)
+                .ToList();
+        }
+
         return new ContextoZonaUsuarioDto(
             IdZona: idZona,
             EsUltimoNivel: respuesta.EsUltimoNivel,
             IdsZonasVisibles: idsZonasVisibles,
             IgnorarZonificacion: respuesta.IgnorarZonificacion,
-            IdsLugaresVisibles: idsLugaresVisibles);
+            IdsLugaresVisibles: idsLugaresVisibles,
+            IdsTenantsVentasJerarquia: idsTenantsJerarquia);
     }
 
     /// <inheritdoc />
