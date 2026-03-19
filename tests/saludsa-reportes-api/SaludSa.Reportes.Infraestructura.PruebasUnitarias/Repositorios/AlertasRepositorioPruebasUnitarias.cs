@@ -468,9 +468,9 @@ public class AlertasRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarCancelacionesVendedorAsync_ConFechaHastaExclusiva_DeberiaExcluirRegistrosDelDiaFinal()
+    public async Task ConsultarCancelacionesVendedorAsync_ConFechaHastaInclusiva_DeberiaIncluirRegistrosDelDiaFinal()
     {
-        // Arrange - FechaHasta 06/02/2024 exclusiva: CPP con FechaVigencia 05 y 06; el 06 debe excluirse
+        // Arrange - Seed con CPP vigencia 05 y 06. Con fechaHasta 06 inclusiva (<=), ambos deben incluirse.
         var dbContext = CrearDbContextEnMemoria();
         SeedDatosPruebaCancelacionesVendedor(dbContext);
         await dbContext.SaveChangesAsync();
@@ -485,16 +485,16 @@ public class AlertasRepositorioPruebasUnitarias
             TipoReporte: TipoReporteAlertas.CancelacionesVendedor,
             FechaHasta: "06/02/2024",
             FechaDesde: "01/02/2024");
-        var fechaHasta = new DateTime(2024, 2, 6); // Excluye vigencia del 6
+        var fechaHasta = new DateTime(2024, 2, 6); // Incluye vigencia del 6
         var fechaDesde = DateTime.Parse("2024-02-01");
 
         // Act
         var resultado = await repositorio.ConsultarCancelacionesVendedorAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None);
 
-        // Assert - Los datos de prueba tienen vigencia 05 y 06 feb; con fechaHasta 06 exclusiva solo entra el 05
+        // Assert - Ambos CPP (vigencia 05 y 06) en rango [01 feb, 06 feb]; 1 fila agregada con 2 ventas
         Assert.NotNull(resultado.Datos);
         Assert.Equal(1, resultado.TotalRegistros);
-        Assert.Equal(1, resultado.Datos[0].NumVentas);
+        Assert.Equal(2, resultado.Datos[0].NumVentas);
     }
 
     [Fact]
@@ -836,6 +836,26 @@ public class AlertasRepositorioPruebasUnitarias
         context.ClientesPlanProducto.AddRange(
             new ClientePlanProducto { IdClientePlanProducto = 1001, FechaVigencia = new DateTime(2024, 2, 5), IdPlanDetalle = 1, IdVendedor = 1, IdAgencia = 1 },
             new ClientePlanProducto { IdClientePlanProducto = 1002, FechaVigencia = new DateTime(2024, 2, 6), IdPlanDetalle = 1, IdVendedor = 1, IdAgencia = 1 });
+
+        context.AlertasCancelacionesAsesor.Add(new AlertaCancelacionAsesor { IdClientePlanProducto = 1001, CategoriaCancelacion = "0-2 CUOTAS" });
+    }
+
+    /// <summary>
+    /// Seed reducido con solo 1 CPP (vigencia 05-feb). Usado para tests que validan rango de fechas
+    /// sin depender del comportamiento de comparación DateTime en InMemory.
+    /// </summary>
+    private static void SeedDatosPruebaCancelacionesVendedorSoloVigencia05(ReportesDbContext context)
+    {
+        context.Empresas.Add(new Empresa { IdEmpresa = 1, CmpNombreEmpresa = "Empresa Test" });
+        context.GruposProducto.Add(new GrupoProducto { IdGrupoProducto = 1, CmpNombreGrupoProducto = "Grupo A" });
+        context.Productos.Add(new Producto { IdProducto = 100, IdEmpresa = 1, IdGrupoProducto = 1, CmpProducto = "Producto A" });
+        context.PlanesProducto.Add(new PlanProducto { IdPlanProducto = 10, IdProducto = 100, CmpPlanProducto = "Plan A" });
+        context.PlanesDetalle.Add(new PlanDetalle { IdPlanDetalle = 1, IdPlanProducto = 10 });
+        context.Usuarios.Add(new Usuario { IdUsuario = 1, CmpIdentificacionUsuario = "1234567890", CmpNickUsuario = "Vendedor 1" });
+        context.ZonasSucursal.Add(new ZonaSucursal { IdZonaSucursal = 1, CmpZonaSucursal = "Sucursal 1" });
+        context.ZonificacionesJson.Add(new ZonificacionJson { IdZonaSucursalHoja = 1, IdEmpresa = 1, ZonificacionJsonCol = "{}", ZonificacionDescripcionJson = "{}" });
+
+        context.ClientesPlanProducto.Add(new ClientePlanProducto { IdClientePlanProducto = 1001, FechaVigencia = new DateTime(2024, 2, 5), IdPlanDetalle = 1, IdVendedor = 1, IdAgencia = 1 });
 
         context.AlertasCancelacionesAsesor.Add(new AlertaCancelacionAsesor { IdClientePlanProducto = 1001, CategoriaCancelacion = "0-2 CUOTAS" });
     }
