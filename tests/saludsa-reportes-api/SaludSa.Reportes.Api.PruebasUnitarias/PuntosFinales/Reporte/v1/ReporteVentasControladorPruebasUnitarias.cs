@@ -132,12 +132,59 @@ public class ReporteVentasControladorPruebasUnitarias
         var liquidacionDistribucionPrimas = new ReporteCasosDeUsoLiquidacionDistribucionPrimas(
             new ConsultarLiquidacionDistribucionPrimasCasoDeUso(mockLiquidacionDistribucionPrimasRepo.Object, mockLoggerPort.Object));
 
+        var mockLiquidacionTotalesCabeceraRepo = new Mock<ILiquidacionTotalesCabeceraRepositorio>();
+        mockLiquidacionTotalesCabeceraRepo
+            .Setup(r => r.ConsultarLiquidacionTotalesCabeceraAsync(It.IsAny<LiquidacionTotalesCabeceraConsultaRequest>(), 1, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<LiquidacionTotalesCabeceraItemDto>(), 0));
+        mockLiquidacionTotalesCabeceraRepo
+            .Setup(r => r.ConsultarLiquidacionTotalesCabeceraParaExportarAsync(It.IsAny<LiquidacionTotalesCabeceraExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<LiquidacionTotalesCabeceraItemDto>());
+        var liquidacionTotalesCabecera = new ReporteCasosDeUsoLiquidacionTotalesCabecera(
+            new ConsultarLiquidacionTotalesCabeceraCasoDeUso(mockLiquidacionTotalesCabeceraRepo.Object, mockLoggerPort.Object));
+
+        var mockPrimerPagoDesgloseRepo = new Mock<ILiquidacionPagosMensualesPrimerPagoDesgloseRepositorio>();
+        mockPrimerPagoDesgloseRepo
+            .Setup(r => r.ConsultarPagosMensualesPrimerPagoDesgloseAsync(It.IsAny<LiquidacionTotalesCabeceraConsultaRequest>(), 1, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<LiquidacionPagosMensualesPrimerPagoDesgloseItemDto>(), 0));
+        mockPrimerPagoDesgloseRepo
+            .Setup(r => r.ConsultarPagosMensualesPrimerPagoDesgloseParaExportarAsync(It.IsAny<LiquidacionTotalesCabeceraExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<LiquidacionPagosMensualesPrimerPagoDesgloseItemDto>());
+        var pagosMensualesPrimerPagoDesglose = new ReporteCasosDeUsoPagosMensualesPrimerPagoDesglose(
+            new ConsultarLiquidacionPagosMensualesPrimerPagoDesgloseCasoDeUso(mockPrimerPagoDesgloseRepo.Object, mockLoggerPort.Object));
+
+        var mockSegundoPagoDesgloseRepo = new Mock<ILiquidacionPagosMensualesSegundoPagoDesgloseRepositorio>();
+        mockSegundoPagoDesgloseRepo
+            .Setup(r => r.ConsultarPagosMensualesSegundoPagoDesgloseAsync(It.IsAny<LiquidacionTotalesCabeceraConsultaRequest>(), 1, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<LiquidacionPagosMensualesSegundoPagoDesgloseItemDto>(), 0));
+        mockSegundoPagoDesgloseRepo
+            .Setup(r => r.ConsultarPagosMensualesSegundoPagoDesgloseParaExportarAsync(It.IsAny<LiquidacionTotalesCabeceraExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<LiquidacionPagosMensualesSegundoPagoDesgloseItemDto>());
+        var pagosMensualesSegundoPagoDesglose = new ReporteCasosDeUsoPagosMensualesSegundoPagoDesglose(
+            new ConsultarLiquidacionPagosMensualesSegundoPagoDesgloseCasoDeUso(mockSegundoPagoDesgloseRepo.Object, mockLoggerPort.Object));
+
+        var mockCobrosNoRealizadosRepo = new Mock<ILiquidacionCobrosNoRealizadosDesgloceRepositorio>();
+        mockCobrosNoRealizadosRepo
+            .Setup(r => r.ConsultarCobrosNoRealizadosDesgloceAsync(It.IsAny<LiquidacionTotalesCabeceraConsultaRequest>(), 1, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<LiquidacionCobrosNoRealizadosDesgloceItemDto>(), 0));
+        mockCobrosNoRealizadosRepo
+            .Setup(r => r.ConsultarCobrosNoRealizadosDesgloceParaExportarAsync(It.IsAny<LiquidacionTotalesCabeceraExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<LiquidacionCobrosNoRealizadosDesgloceItemDto>());
+        var cobrosNoRealizadosDesgloce = new ReporteCasosDeUsoCobrosNoRealizadosDesgloce(
+            new ConsultarLiquidacionCobrosNoRealizadosDesgloceCasoDeUso(mockCobrosNoRealizadosRepo.Object, mockLoggerPort.Object));
+
+        var facturacion = new ReporteCasosDeUsoFacturacion(
+            liquidacionTotalesCabecera,
+            pagosMensualesPrimerPagoDesglose,
+            pagosMensualesSegundoPagoDesglose,
+            cobrosNoRealizadosDesgloce);
+
         var operativos = new ReporteCasosDeUsoOperativos(ventas, desempeno, cuotasCobradas, alertas);
         var administrativos = new ReporteCasosDeUsoAdministrativos(
             movimientoAgencias, siniestros, digitalizacion, requerimientos,
-            liquidacionResumen, liquidacionMensualProducto, liquidacionDistribucionPrimas);
+            liquidacionResumen, liquidacionMensualProducto, liquidacionDistribucionPrimas,
+            liquidacionTotalesCabecera);
 
-        return new ReporteCasosDeUsoAgrupados(operativos, administrativos);
+        return new ReporteCasosDeUsoAgrupados(operativos, administrativos, facturacion);
     }
 
     #region ConsultarReporteDigitalizacion
