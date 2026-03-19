@@ -16,7 +16,7 @@ public interface IConversionCodigosAffinityServicio
     Task<int?> ConvertirCodigoCiudadAIdAffinityAsync(string codigoCiudad, int provinciaIdAffinity, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Convierte código de género a ID de Affinity
+    /// Convierte código de género a ID de Affinity usando el catálogo maestro SQL GENEROS (CodigoAffinity), alineado con generar certificado desde venta.
     /// </summary>
     Task<int?> ConvertirCodigoGeneroAIdAffinityAsync(string codigoGenero, CancellationToken cancellationToken = default);
 

@@ -52,6 +52,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var filtros = ConstruirFiltrosConsulta(request);
+
             var query = CancelacionesQueryBuilder.ConstruirQuery(context, filtros);
 
             var totalRegistros = await query.CountAsync(cancellationToken);
@@ -92,6 +93,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var filtros = ConstruirFiltrosConsulta(request);
+
             var query = CancelacionesQueryBuilder.ConstruirQuery(context, filtros);
 
             var filas = await query.ToListAsync(cancellationToken);

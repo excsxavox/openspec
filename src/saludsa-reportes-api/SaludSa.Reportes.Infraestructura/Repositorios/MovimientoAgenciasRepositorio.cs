@@ -169,7 +169,32 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         ReportesDbContext context,
         FiltrosMovimientoAgenciasConfig filtros)
     {
-        var query = context.MovimientosAgencias.AsNoTracking().AsQueryable();
+        var baseQuery = context.MovimientosAgencias.AsNoTracking().AsQueryable();
+
+        // Realizamos el JOIN con DimAgencias para asegurar el nombre correcto de la agencia
+        // Esto responde al requerimiento de mostrar NOMBRE_AGENCIA de la tabla maestra
+        var query = from ma in baseQuery
+                    join ag in context.DimAgencias.AsNoTracking() on ma.IdAgencia equals ag.IdAgencia into agGroup
+                    from ag in agGroup.DefaultIfEmpty()
+                    select new MovimientoAgencia
+                    {
+                        IdSponsor = ma.IdSponsor,
+                        Sponsor = ma.Sponsor,
+                        IdAgencia = ma.IdAgencia,
+                        NombreAgencia = ag != null ? ag.NombreAgencia : ma.NombreAgencia,
+                        IdVendedor = ma.IdVendedor,
+                        IdentificacionVendedor = ma.IdentificacionVendedor,
+                        NombreVendedor = ma.NombreVendedor,
+                        IdPerfil = ma.IdPerfil,
+                        Perfil = ma.Perfil,
+                        IdUsuarioHistorico = ma.IdUsuarioHistorico,
+                        IdJson = ma.IdJson,
+                        DescripcionJson = ma.DescripcionJson,
+                        FechaEntrada = ma.FechaEntrada,
+                        FechaSalida = ma.FechaSalida,
+                        FechaCarga = ma.FechaCarga
+                    };
+
         query = AplicarFiltroFechaMovimientoAgencias(query, filtros.FechaDesde, filtros.FechaHasta);
 
         var seleccionadoTodos = filtros.SeleccionadoTodos ?? new List<string>();

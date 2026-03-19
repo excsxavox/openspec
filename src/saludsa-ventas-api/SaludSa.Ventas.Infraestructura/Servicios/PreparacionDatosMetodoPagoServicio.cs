@@ -23,31 +23,32 @@ public class PreparacionDatosMetodoPagoServicio : IPreparacionDatosMetodoPagoSer
 
     public async Task<(string? tipoCuenta, string numeroCuenta, int tipoCuentaId)> PrepararDatosMetodoPagoAsync(
         MetodoPagoCliente? metodoPagoActivo,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool usarCuentaPorDefectoRegistroNominaSiSinMetodoPago = false)
     {
-        // Logging detallado del método de pago recibido
-        string metodoPagoInfo;
-        if (metodoPagoActivo != null)
+        if (usarCuentaPorDefectoRegistroNominaSiSinMetodoPago && metodoPagoActivo == null)
         {
-            var informacionMetodoPago = metodoPagoActivo.InformacionMetodoPago != null && metodoPagoActivo.InformacionMetodoPago.Length > 200 
-                ? string.Concat(metodoPagoActivo.InformacionMetodoPago.AsSpan(0, 200), "...") 
-                : metodoPagoActivo.InformacionMetodoPago ?? "null";
-            metodoPagoInfo = $"IdMetodosPago: {metodoPagoActivo.IdMetodosPago}, Activo: {metodoPagoActivo.Activo}, InformacionMetodoPago: {informacionMetodoPago}";
+            var idTipoNullable = await _conversionCodigosAffinityServicio.ConvertirCodigoTipoCuentaAIdAffinityAsync(
+                ValoresAdicionales.TipoCuentaRegistroPersonaSinMetodoPagoNomina,
+                cancellationToken).ConfigureAwait(false);
+            if (!idTipoNullable.HasValue)
+            {
+                throw new InvalidOperationException(
+                    $"No se pudo resolver el tipo de cuenta '{ValoresAdicionales.TipoCuentaRegistroPersonaSinMetodoPagoNomina}' " +
+                    "para registro en Affinity sin método de pago (nómina). Verifique el catálogo de tipos de cuenta.");
+            }
+
+            return (
+                ValoresAdicionales.TipoCuentaRegistroPersonaSinMetodoPagoNomina,
+                ValoresAdicionales.NumeroCuentaRegistroPersonaSinMetodoPagoNomina,
+                idTipoNullable.Value);
         }
-        else
-        {
-            metodoPagoInfo = "null";
-        }
-        
+
         (long _, string? tipoCuenta, string? numeroCuenta, int? idAffinityDelJson) = await _obtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodoPagoActivo, cancellationToken);
-        
-        // Logging de los datos extraídos
-        var datosExtraidos = $"TipoCuenta: {tipoCuenta ?? "null"}, NumeroCuenta: {(string.IsNullOrWhiteSpace(numeroCuenta) ? "null/vacío" : numeroCuenta)}, IdAffinity: {idAffinityDelJson?.ToString() ?? "null"}";
-        
+
         if (string.IsNullOrWhiteSpace(numeroCuenta))
         {
-            var mensajeError = $"No se puede registrar: el número de cuenta es requerido. MétodoPago: {metodoPagoInfo}, DatosExtraidos: {datosExtraidos}";
-            throw new InvalidOperationException(mensajeError);
+            throw new InvalidOperationException("No se puede registrar: el número de cuenta es requerido.");
         }
 
         int tipoCuentaId;
