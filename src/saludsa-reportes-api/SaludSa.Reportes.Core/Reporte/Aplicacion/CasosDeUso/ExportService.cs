@@ -33,6 +33,9 @@ public class ExportService : IExportService
     /// <summary>Valor mostrado cuando un filtro tiene "Todos" seleccionado.</summary>
     private const string ValorFiltroTodos = "Todos";
 
+    /// <summary>Etiqueta del filtro de asesores en la sección de zonificación del reporte.</summary>
+    private const string EtiquetaFiltroAsesor = "Asesor";
+
     /// <summary>
     /// Claves de filtros JSON para grupo de productos, productos y plan (evita literales repetidos S1192).
     /// </summary>
@@ -499,12 +502,13 @@ public class ExportService : IExportService
             plan = ValorFiltroTodos;
         }
 
-        // Zonificación: SIEMPRE resolver desde IDs (filtros) vía Usuarios gRPC para mostrar Región, Zona, Agencia, etc. con nombres
+        // Zonificación: prioridad 1) filtrosNombres (nombres enviados por frontend), 2) resolver IDs vía Usuarios gRPC
         var filtrosConClaves = ExtraerFiltrosZonificacionConClaves(filtros);
+        var nombresDesdeFiltrosNombres = ExtraerNombresZonificacionDesdeFiltrosNombres(filtros);
         IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion;
         try
         {
-            filtrosZonificacion = await ResolverFiltrosZonificacionAsync(filtrosConClaves, seleccionadoTodos, cancellationToken);
+            filtrosZonificacion = await ResolverFiltrosZonificacionAsync(filtrosConClaves, seleccionadoTodos, nombresDesdeFiltrosNombres, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -564,18 +568,46 @@ public class ExportService : IExportService
     }
 
     /// <summary>
-    /// Resuelve IDs de zonificación a nombres usando la tabla Lugares y JerarquiaZonas (IdAffinity) vía Usuarios gRPC.
+    /// Extrae nombres de zonificación desde filtrosNombres cuando el frontend los envía (region, zona, agencia, etc.).
+    /// Permite mostrar nombres en lugar de IDs sin depender de gRPC.
+    /// </summary>
+    private static IReadOnlyDictionary<string, string> ExtraerNombresZonificacionDesdeFiltrosNombres(System.Text.Json.JsonElement filtros)
+    {
+        var resultado = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (!filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) || fn.ValueKind != System.Text.Json.JsonValueKind.Object)
+            return resultado;
+
+        var clavesZonificacion = new[] { "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad", "asesor", ClavesFiltros.VENDEDORES };
+        foreach (var clave in clavesZonificacion)
+        {
+            var nombre = BuscarNombreEnFiltrosNombres(fn, clave);
+            if (!string.IsNullOrWhiteSpace(nombre))
+            {
+                resultado[clave] = nombre;
+                if (clave == ClavesFiltros.VENDEDORES)
+                    resultado["asesor"] = nombre;
+            }
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Resuelve IDs de zonificación a nombres. Prioridad: 1) filtrosNombres, 2) Usuarios gRPC (Lugares/JerarquiaZonas).
     /// Si la clave está en seleccionadoTodos, retorna "Todos" en lugar del detalle.
     /// </summary>
     private async Task<IReadOnlyList<(string Etiqueta, string Valor)>> ResolverFiltrosZonificacionAsync(
         List<(string Clave, string Etiqueta, string Valor)> filtrosConClaves,
         HashSet<string> seleccionadoTodos,
+        IReadOnlyDictionary<string, string> nombresDesdeFiltrosNombres,
         CancellationToken cancellationToken)
     {
         if (filtrosConClaves.Count == 0)
             return Array.Empty<(string, string)>();
 
-        var paraResolver = filtrosConClaves.Where(x => !seleccionadoTodos.Contains(x.Clave)).ToList();
+        var paraResolver = filtrosConClaves
+            .Where(x => !seleccionadoTodos.Contains(x.Clave) && !nombresDesdeFiltrosNombres.ContainsKey(x.Clave))
+            .ToList();
         var dictParaResolver = paraResolver.ToDictionary(x => x.Clave, x => x.Valor, StringComparer.OrdinalIgnoreCase);
         var resolver = _serviceProvider.GetService<IResolverNombresFiltrosServicio>();
 
@@ -596,6 +628,9 @@ public class ExportService : IExportService
                 {
                     return (x.Etiqueta, ValorFiltroTodos);
                 }
+
+                if (nombresDesdeFiltrosNombres.TryGetValue(x.Clave, out var nombreFn))
+                    return (x.Etiqueta, nombreFn);
 
                 var valor = nombresResueltos.TryGetValue(x.Clave, out var n) ? n : x.Valor;
                 return (x.Etiqueta, valor);
@@ -651,7 +686,7 @@ public class ExportService : IExportService
 
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES, "asesor"))
         {
-            listaFiltrosZonificacion.Insert(0, ("Asesor", ValorFiltroTodos));
+            listaFiltrosZonificacion.Insert(0, (EtiquetaFiltroAsesor, ValorFiltroTodos));
             return;
         }
 
@@ -659,7 +694,7 @@ public class ExportService : IExportService
 
         if (DebeMostrarTodosVendedores(tipoReporte, tieneFiltro, esArrayMultiples))
         {
-            listaFiltrosZonificacion.Insert(0, ("Asesor", ValorFiltroTodos));
+            listaFiltrosZonificacion.Insert(0, (EtiquetaFiltroAsesor, ValorFiltroTodos));
             return;
         }
 
@@ -667,7 +702,7 @@ public class ExportService : IExportService
             tieneFiltro, elemento, vendedoresNormalizado, cancellationToken);
 
         if (vendedores != null)
-            listaFiltrosZonificacion.Insert(0, ("Asesor", vendedores!));
+            listaFiltrosZonificacion.Insert(0, (EtiquetaFiltroAsesor, vendedores!));
     }
 
     private static (bool TieneFiltro, bool EsArrayMultiples, JsonElement? Elemento, string? VendedoresNormalizado) ExtraerFiltroVendedoresDesdeJson(JsonElement filtros)
@@ -1001,7 +1036,7 @@ public class ExportService : IExportService
             "agencia" => "Agencia",
             "provincia" => "Provincia",
             "ciudad" => "Ciudad",
-            "asesor" => "Asesor",
+            "asesor" => EtiquetaFiltroAsesor,
             _ => FormatearNombrePropiedad(clave)
         };
     }
