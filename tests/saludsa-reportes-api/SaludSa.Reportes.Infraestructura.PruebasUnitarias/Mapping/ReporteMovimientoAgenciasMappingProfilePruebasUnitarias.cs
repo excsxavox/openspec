@@ -37,7 +37,7 @@ public class ReporteMovimientoAgenciasMappingProfilePruebasUnitarias
         Assert.Equal("Administrador", dto.Perfil);
         Assert.Equal("1234567890", dto.IdentificacionVendedor);
         Assert.Equal("Juan Perez", dto.NombreVendedor);
-        Assert.Equal("ag Agencia Central", dto.Sucursal);
+        Assert.Equal("AG CENTRAL", dto.Sucursal);
     }
 
     [Fact]
@@ -54,8 +54,8 @@ public class ReporteMovimientoAgenciasMappingProfilePruebasUnitarias
         var dto = _mapper.Map<ReporteMovimientoAgenciasItemDto>(entity);
 
         // Assert
-        // El formato debe ser "ag {Agencia} {Zona}"
-        Assert.Equal("ag GRANADOS QUITO", dto.Sucursal);
+        // El formato debe ser "AG {Agencia} {Zona}"
+        Assert.Equal("AG GRANADOS QUITO", dto.Sucursal);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class ReporteMovimientoAgenciasMappingProfilePruebasUnitarias
         var dto = _mapper.Map<ReporteMovimientoAgenciasItemDto>(entity);
 
         // Assert
-        Assert.Equal("ag GRANADOS", dto.Sucursal);
+        Assert.Equal("AG GRANADOS", dto.Sucursal);
     }
 
     [Fact]
