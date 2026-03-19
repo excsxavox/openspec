@@ -185,15 +185,15 @@ public class ExportServicePruebasUnitarias
     [Fact]
     public async Task ExportAsync_TipoReporteDetallePagos_DeberiaUsarProviderYRetornarArchivo()
     {
-        var mockProvider = new Mock<IReporteDataProvider<ReporteDetallePagosExportarRequest, ReporteDetallePagosItemDto>>();
-        mockProvider.Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteDetallePagosExportarRequest>(), It.IsAny<CancellationToken>()))
+        var mockProvider = new Mock<IReporteDataProvider<ReporteDetallePagosFiltrosRequest, ReporteDetallePagosItemDto>>();
+        mockProvider.Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteDetallePagosFiltrosRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<ReporteDetallePagosItemDto>());
 
         var mockBuilder = new Mock<IReporteBuilder>();
         mockBuilder.Setup(b => b.Build()).Returns([1, 2, 3, 4, 5]);
 
         var services = new ServiceCollection();
-        services.AddSingleton<IReporteDataProvider<ReporteDetallePagosExportarRequest, ReporteDetallePagosItemDto>>(mockProvider.Object);
+        services.AddSingleton<IReporteDataProvider<ReporteDetallePagosFiltrosRequest, ReporteDetallePagosItemDto>>(mockProvider.Object);
         services.AddSingleton(Mock.Of<IObtenerDatosSponsorParaReporteServicio>());
         services.AddSingleton(mockBuilder.Object);
         services.AddSingleton(Mock.Of<IExportStrategy>());
@@ -211,13 +211,13 @@ public class ExportServicePruebasUnitarias
             "RptDetallePagos.xlsx",
             doc.RootElement.Clone());
 
-        var (archivoBytes, cantidadRegistros) = await servicio.ExportAsync<ReporteDetallePagosExportarRequest, ReporteDetallePagosItemDto>(
+        var (archivoBytes, cantidadRegistros) = await servicio.ExportAsync<ReporteDetallePagosFiltrosRequest, ReporteDetallePagosItemDto>(
             TipoReporte.DetallePagos, request);
 
         Assert.NotNull(archivoBytes);
         Assert.Equal(5, archivoBytes.Length);
         Assert.Equal(0, cantidadRegistros);
-        mockProvider.Verify(p => p.ObtenerDatosAsync(It.IsAny<ReporteDetallePagosExportarRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+        mockProvider.Verify(p => p.ObtenerDatosAsync(It.IsAny<ReporteDetallePagosFiltrosRequest>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

@@ -53,7 +53,7 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ConsultarDetallePagosAsync(
-                It.IsAny<ReporteDetallePagosConsultaRequest>(),
+                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<int>(),
@@ -79,7 +79,7 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ConsultarDetallePagosParaExportarAsync(
-                It.IsAny<ReporteDetallePagosExportarRequest>(),
+                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
@@ -95,7 +95,7 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConFechaHastaVacia_DeberiaLanzarArgumentException()
     {
-        var request = new ReporteDetallePagosConsultaRequest(
+        var request = new ReporteDetallePagosFiltrosRequest(
             FechaHasta: "",
             FechaDesde: "01/02/2024");
 
@@ -106,7 +106,7 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConFechaHastaNull_DeberiaLanzarArgumentException()
     {
-        var request = new ReporteDetallePagosConsultaRequest(
+        var request = new ReporteDetallePagosFiltrosRequest(
             FechaHasta: null!,
             FechaDesde: "01/02/2024");
 
@@ -122,7 +122,7 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ConsultarDetallePagosAsync(
-                It.IsAny<ReporteDetallePagosConsultaRequest>(),
+                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<int>(),
@@ -149,7 +149,7 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ConsultarDetallePagosAsync(
-                It.IsAny<ReporteDetallePagosConsultaRequest>(),
+                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<int>(),
@@ -164,9 +164,9 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
         Assert.IsType<OperationCanceledException>(ex.InnerException);
     }
 
-    private static ReporteDetallePagosConsultaRequest CrearRequestValido()
+    private static ReporteDetallePagosFiltrosRequest CrearRequestValido()
     {
-        return new ReporteDetallePagosConsultaRequest(
+        return new ReporteDetallePagosFiltrosRequest(
             FechaHasta: "09/02/2026",
             FechaDesde: "01/02/2026");
     }

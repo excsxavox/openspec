@@ -47,7 +47,7 @@ public class DetallePagosDataProviderPruebasUnitarias
         var mockRepositorio = new Mock<IDetallePagosRepositorio>();
         mockRepositorio
             .Setup(r => r.ConsultarDetallePagosParaExportarAsync(
-                It.IsAny<ReporteDetallePagosExportarRequest>(),
+                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
@@ -56,7 +56,7 @@ public class DetallePagosDataProviderPruebasUnitarias
         var mockLogger = new Mock<ILoggerPort>();
         var casoDeUso = new ConsultarDetallePagosCasoDeUso(mockRepositorio.Object, mockLogger.Object);
         var provider = new DetallePagosDataProvider(casoDeUso);
-        var request = new ReporteDetallePagosExportarRequest(
+        var request = new ReporteDetallePagosFiltrosRequest(
             FechaHasta: "09/02/2026",
             FechaDesde: "01/02/2026");
 

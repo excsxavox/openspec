@@ -44,7 +44,7 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConRequestValido_DeberiaRetornarTotalesDelRepositorio()
     {
-        var request = new ReporteDetallePagosConsultaRequest(
+        var request = new ReporteDetallePagosFiltrosRequest(
             FechaHasta: "09/02/2026",
             FechaDesde: "01/02/2026");
         var totalesEsperados = new ReporteDetallePagosTotalesDto
@@ -58,7 +58,7 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ObtenerTotalesDetallePagosAsync(
-                It.IsAny<ReporteDetallePagosConsultaRequest>(),
+                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
@@ -74,7 +74,7 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConFechaHastaVacia_DeberiaLanzarArgumentException()
     {
-        var request = new ReporteDetallePagosConsultaRequest(
+        var request = new ReporteDetallePagosFiltrosRequest(
             FechaHasta: "",
             FechaDesde: null);
 
@@ -85,14 +85,14 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaRegistrarErrorYLanzar()
     {
-        var request = new ReporteDetallePagosConsultaRequest(
+        var request = new ReporteDetallePagosFiltrosRequest(
             FechaHasta: "09/02/2026",
             FechaDesde: null);
         var excepcion = new InvalidOperationException("Error de base de datos");
 
         _mockRepositorio
             .Setup(r => r.ObtenerTotalesDetallePagosAsync(
-                It.IsAny<ReporteDetallePagosConsultaRequest>(),
+                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
