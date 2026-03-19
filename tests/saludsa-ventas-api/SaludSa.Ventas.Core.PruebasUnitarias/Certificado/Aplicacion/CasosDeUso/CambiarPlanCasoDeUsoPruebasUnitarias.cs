@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Moq;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
@@ -5,6 +6,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -47,17 +49,33 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
             new Mock<ISeguridadGrpcClient>().Object);
         var creadorVentaCompleta = new CreadorVentaCompletaHelper(creadorVentaContext);
 
-        var mockEnricher = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
-        mockEnricher
-            .Setup(s => s.RegistrarVentaEnAffinityComoPersonaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+        var mockCatalogos = new Mock<IServicioCatalogos>();
+        mockCatalogos
+            .Setup(s => s.ObtenerPlanesCompletosAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());
+        mockCatalogos
+            .Setup(s => s.ObtenerIdGrupoProductoCatalogoPorCodigoVariableAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((int?)null);
+        var mockUsuarios = new Mock<IServicioUsuarios>();
+        mockUsuarios
+            .Setup(s => s.ObtenerIdAffinityPorCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((null, false));
+        var mockEnriquecer = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
+        mockEnriquecer
+            .Setup(s => s.RegistrarPersonaAffinityYPersistirEnVentaAsync(
+                It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         _crearVentaCasoDeUso = new CrearVentaConClienteCasoDeUso(
             procesadorCliente,
             creadorVentaCompleta,
-            new Mock<IIntervinienteRepositorio>().Object,
-            new Mock<IClienteRepositorio>().Object,
-            new Mock<IContactoRepositorio>().Object,
-            mockEnricher.Object);
+            mockCatalogos.Object,
+            mockUsuarios.Object,
+            mockEnriquecer.Object,
+            new CrearVentaConClienteRepositoriosCliente(
+                new Mock<IIntervinienteRepositorio>().Object,
+                new Mock<IClienteRepositorio>().Object,
+                new Mock<IContactoRepositorio>().Object));
 
         _casoDeUso = new CambiarPlanCasoDeUso(
             _mockServicioVenta.Object,

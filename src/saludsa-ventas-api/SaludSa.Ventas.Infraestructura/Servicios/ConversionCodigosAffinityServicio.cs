@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text.Json;
 using Grpc.Core;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -179,6 +181,10 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         }
     }
 
+    /// <summary>
+    /// Convierte código de género al id Affinity usando el catálogo SQL <c>GENEROS</c> (<c>CodigoAffinity</c>),
+    /// igual que el flujo de generar certificado desde venta.
+    /// </summary>
     public async Task<int?> ConvertirCodigoGeneroAIdAffinityAsync(
         string codigoGenero,
         CancellationToken cancellationToken = default)
@@ -190,66 +196,87 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
         try
         {
-            var catalogoCompleto = await ObtenerCatalogoCompletoConTimeoutAsync(
+            var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
                 CodigoCatalogoGeneros,
-                timeoutSegundos: 15,
+                idEmpresa: null,
                 cancellationToken);
+
+            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
+            {
+                return null;
+            }
+
+            var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(
+                respuesta.DatosJson,
+                JsonSerializerOptionsHelper.CaseInsensitive);
 
             if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
             {
                 return null;
             }
 
-            var codigoNormalizado = codigoGenero.Trim().ToUpperInvariant();
-            var idAffinity = BuscarIdAffinityGeneroEnDetalles(catalogoCompleto.Detalles, codigoNormalizado);
-            return idAffinity;
+            var etiqueta = NormalizacionCodigosAffinityHelper.NormalizarCodigoGenero(codigoGenero);
+            return BuscarIdAffinityGeneroEnDetallesCatalogo(catalogoCompleto.Detalles, etiqueta);
+        }
+        catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
+        {
+            _loggerEventGrid.Warning(
+                MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
+                new Dictionary<string, string>
+                {
+                    { ClavesLoggingInfra.CodigoGenero, codigoGenero },
+                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
+                });
+            return null;
         }
         catch (Exception ex)
         {
-            if (ex is RpcException rpcEx &&
-                (rpcEx.StatusCode == StatusCode.Unavailable || rpcEx.StatusCode == StatusCode.DeadlineExceeded))
-            {
-                _loggerEventGrid.Warning(
-                    MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
-                    new Dictionary<string, string>
-                    {
-                        { ClavesLoggingInfra.CodigoGenero, codigoGenero },
-                        { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
-                        { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
-                    });
-            }
-            else
-            {
-                _loggerEventGrid.Error(
-                    "Error al convertir código de género a ID de Affinity",
-                    ex,
-                    new Dictionary<string, string> { { ClavesLoggingInfra.CodigoGenero, codigoGenero } });
-            }
-
+            _loggerEventGrid.Error(
+                "Error al convertir código de género a ID de Affinity",
+                ex,
+                new Dictionary<string, string> { { ClavesLoggingInfra.CodigoGenero, codigoGenero } });
             return null;
         }
     }
 
     /// <summary>
-    /// Busca en los detalles del catálogo GENEROS (por código de catálogo) un detalle que coincida por Valor, Codigo o CodigoAffinity y retorna el Id de Affinity.
+    /// Obtiene el id numérico de Affinity desde los detalles del catálogo <c>GENEROS</c> en SQL.
     /// </summary>
-    private static int? BuscarIdAffinityGeneroEnDetalles(
-        List<SaludSa.Compartido.Grpc.Contratos.CatalogoDetalleDto> detalles,
-        string codigoNormalizado)
+    private static int? BuscarIdAffinityGeneroEnDetallesCatalogo(
+        List<CatalogoDetalleDto> detalles,
+        string etiquetaGeneroNormalizada)
     {
-        foreach (var detalle in detalles)
+        var esMasculino = string.Equals(etiquetaGeneroNormalizada, ValoresGenero.Masculino, StringComparison.Ordinal);
+        var esFemenino = string.Equals(etiquetaGeneroNormalizada, ValoresGenero.Femenino, StringComparison.Ordinal);
+
+        foreach (var d in detalles)
         {
-            if (!detalle.Activo || string.IsNullOrWhiteSpace(detalle.CodigoAffinity))
+            if (!d.Activo || string.IsNullOrWhiteSpace(d.CodigoAffinity))
             {
                 continue;
             }
 
-            var valorNorm = (detalle.Valor ?? string.Empty).Trim().ToUpperInvariant();
-            var codigoNorm = (detalle.Codigo ?? string.Empty).Trim().ToUpperInvariant();
-            var codigoAffinityNorm = (detalle.CodigoAffinity ?? string.Empty).Trim();
+            if (!int.TryParse(
+                    d.CodigoAffinity.Trim(),
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out var idAffinity))
+            {
+                continue;
+            }
 
-            if ((valorNorm == codigoNormalizado || codigoNorm == codigoNormalizado || codigoAffinityNorm == codigoNormalizado)
-                && int.TryParse(detalle.CodigoAffinity, out var idAffinity))
+            var cod = (d.Codigo ?? string.Empty).Trim().ToUpperInvariant();
+            var val = (d.Valor ?? string.Empty).Trim().ToUpperInvariant();
+            var detalleEsMasculino = cod == ValoresGenero.Masculino || val == ValoresGenero.Masculino || cod == "M";
+            var detalleEsFemenino = cod == ValoresGenero.Femenino || val == ValoresGenero.Femenino || cod == "F";
+
+            if (esMasculino && detalleEsMasculino)
+            {
+                return idAffinity;
+            }
+
+            if (esFemenino && detalleEsFemenino)
             {
                 return idAffinity;
             }

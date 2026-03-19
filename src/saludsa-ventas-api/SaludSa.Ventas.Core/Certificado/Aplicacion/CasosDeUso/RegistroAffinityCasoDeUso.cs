@@ -47,12 +47,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         {
             return await RegistrarPersonaEnAffinityAsync(
                 venta,
-                datosRegistro.DatosTitular,
-                datosRegistro.IntervinienteFacturacion,
-                datosRegistro.ClienteTitular,
-                datosRegistro.MetodoPagoActivo,
+                datosRegistro,
                 aceptacionDigital,
-                cancellationToken);
+                cancellationToken: cancellationToken);
         }
         else
         {
@@ -68,13 +65,16 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
 
     public async Task<(string? NumeroCertificado, long? ContractId, int? IdEstadoAffinity)> RegistrarPersonaEnAffinityAsync(
         Venta venta,
-        DatosCliente datosTitular,
-        Interviniente? intervinienteFacturacion,
-        ClienteEntity? clienteTitular,
-        MetodoPagoCliente? metodoPagoActivo,
+        DatosRegistroAffinity datosRegistro,
         bool aceptacionDigital = false,
+        bool usarCuentaPorDefectoSiSinMetodoPagoNomina = false,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(datosRegistro);
+        var datosTitular = datosRegistro.DatosTitular;
+        var intervinienteFacturacion = datosRegistro.IntervinienteFacturacion;
+        var clienteTitular = datosRegistro.ClienteTitular;
+        var metodoPagoActivo = datosRegistro.MetodoPagoActivo;
         try
         {
             var intervinienteTitular = await ObtenerIntervinienteTitularAsync(
@@ -94,7 +94,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                     IdProvincia = idProvincia,
                     IdCiudad = idCiudad,
                     IdClienteTipoTitular = venta.IdClienteTipoTitular,
-                    MetodoPagoActivo = metodoPagoActivo
+                    MetodoPagoActivo = metodoPagoActivo,
+                    UsarCuentaPorDefectoSiSinMetodoPagoNomina = usarCuentaPorDefectoSiSinMetodoPagoNomina
                 },
                 cancellationToken);
             
@@ -138,7 +139,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var registrarPersonaRequest = _dependencias.ConstruccionRequestServicio.ConstruirRequestRegistrarPersona(datosRequest);
             
             (string? numeroCertificado, long? contractId, int? idEstadoAffinity) = await EnviarRegistroPersonaAsync(
-                registrarPersonaRequest, cancellationToken);
+                registrarPersonaRequest,
+                cancellationToken);
 
             return (numeroCertificado, contractId, idEstadoAffinity);
         }
@@ -260,12 +262,11 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         object registrarPersonaRequest,
         CancellationToken cancellationToken)
     {
-        var (numeroCertificado, contractId, contractStatusId) = await EnviarRegistroAffinityAsync(
+        return await EnviarRegistroAffinityAsync(
             registrarPersonaRequest,
             async (jsonBody, ct) => await _dependencias.CatalogosGrpcClient.RegistrarPersonaAsync(jsonBody, ct),
             "persona",
-            cancellationToken);
-        return (numeroCertificado, contractId, contractStatusId);
+            cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Inmueble> ObtenerInmuebleDeVentaAsync(
@@ -363,10 +364,10 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         string tipoRegistro,
         CancellationToken cancellationToken)
     {
+        var jsonBody = JsonSerializer.Serialize(request);
         try
         {
-            var jsonBody = JsonSerializer.Serialize(request);
-            var respuestaGrpc = await llamadaGrpc(jsonBody, cancellationToken);
+            var respuestaGrpc = await llamadaGrpc(jsonBody, cancellationToken).ConfigureAwait(false);
 
             if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
             {
@@ -376,6 +377,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
 
             var respuesta = JsonSerializer.Deserialize<JsonElement>(respuestaGrpc.DatosJson);
             var (numeroCertificado, contractId, contractStatusId) = RespuestaAffinityHelper.ExtraerDatosRespuesta(respuesta);
+
             return (numeroCertificado, contractId, contractStatusId);
         }
         catch (Exception ex)
@@ -477,6 +479,11 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         public Guid? IdCiudad { get; init; }
         public required Guid IdClienteTipoTitular { get; init; }
         public MetodoPagoCliente? MetodoPagoActivo { get; init; }
+
+        /// <summary>
+        /// Familia Protegida Nómina: sin método de pago aún, usar cuenta placeholder para sales/person.
+        /// </summary>
+        public bool UsarCuentaPorDefectoSiSinMetodoPagoNomina { get; init; }
     }
 
     private async Task<(int GeneroIdAffinity, DatosUbicacionAffinity DatosUbicacion, DatosContactoAffinity DatosContacto, DatosMetodoPagoAffinity DatosMetodoPago, DatosVendedorZonaAffinity DatosVendedorZona)> PrepararDatosComunesParaRegistroAsync(
@@ -496,7 +503,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         var (telefono, tipoTelefonoAcronimo, email) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosContactoServicio.PrepararDatosContactoAsync(
             parametros.IntervinienteTitular, parametros.IntervinienteFacturacion, parametros.IdClienteTipoTitular, telefonoTrabajo, cancellationToken);
         var (_, numeroCuentaFinal, tipoCuentaIdAffinity) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoAsync(
-            parametros.MetodoPagoActivo, cancellationToken);
+            parametros.MetodoPagoActivo,
+            cancellationToken,
+            parametros.UsarCuentaPorDefectoSiSinMetodoPagoNomina).ConfigureAwait(false);
         
         return (
             generoIdAffinity,
