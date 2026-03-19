@@ -328,35 +328,27 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 oldClrType: typeof(DateTime),
                 oldType: TypeDatetime2);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Ventas_Activo_IdCompania_IdClienteTipoContratante",
-                schema: SchemaVentas,
-                table: TablaVentas,
-                columns: new[] { "Activo", "IdCompania", "IdClienteTipoContratante" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Ventas_Activo_IdCompania_IdClienteTipoTitular",
-                schema: SchemaVentas,
-                table: TablaVentas,
-                columns: new[] { "Activo", "IdCompania", "IdClienteTipoTitular" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Ventas_IdClienteTipoContratante",
-                schema: SchemaVentas,
-                table: TablaVentas,
-                column: "IdClienteTipoContratante");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Ventas_IdClienteTipoTitular",
-                schema: SchemaVentas,
-                table: TablaVentas,
-                column: "IdClienteTipoTitular");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Ventas_IdCompania_Activo",
-                schema: SchemaVentas,
-                table: TablaVentas,
-                columns: new[] { "IdCompania", "Activo" });
+            // Crear índices solo si no existen (pueden existir si se usó EsquemaInicial que ya los creaba antes de recortarse)
+            migrationBuilder.Sql($@"
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Ventas_Activo_IdCompania_IdClienteTipoContratante' AND object_id = OBJECT_ID('[{SchemaVentas}].[{TablaVentas}]'))
+                    CREATE INDEX [IX_Ventas_Activo_IdCompania_IdClienteTipoContratante] ON [{SchemaVentas}].[{TablaVentas}] ([Activo], [IdCompania], [IdClienteTipoContratante]);
+            ");
+            migrationBuilder.Sql($@"
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Ventas_Activo_IdCompania_IdClienteTipoTitular' AND object_id = OBJECT_ID('[{SchemaVentas}].[{TablaVentas}]'))
+                    CREATE INDEX [IX_Ventas_Activo_IdCompania_IdClienteTipoTitular] ON [{SchemaVentas}].[{TablaVentas}] ([Activo], [IdCompania], [IdClienteTipoTitular]);
+            ");
+            migrationBuilder.Sql($@"
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Ventas_IdClienteTipoContratante' AND object_id = OBJECT_ID('[{SchemaVentas}].[{TablaVentas}]'))
+                    CREATE INDEX [IX_Ventas_IdClienteTipoContratante] ON [{SchemaVentas}].[{TablaVentas}] ([IdClienteTipoContratante]);
+            ");
+            migrationBuilder.Sql($@"
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Ventas_IdClienteTipoTitular' AND object_id = OBJECT_ID('[{SchemaVentas}].[{TablaVentas}]'))
+                    CREATE INDEX [IX_Ventas_IdClienteTipoTitular] ON [{SchemaVentas}].[{TablaVentas}] ([IdClienteTipoTitular]);
+            ");
+            migrationBuilder.Sql($@"
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Ventas_IdCompania_Activo' AND object_id = OBJECT_ID('[{SchemaVentas}].[{TablaVentas}]'))
+                    CREATE INDEX [IX_Ventas_IdCompania_Activo] ON [{SchemaVentas}].[{TablaVentas}] ([IdCompania], [Activo]);
+            ");
         }
 
         /// <inheritdoc />

@@ -700,6 +700,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasDatabaseName("IX_Contactos_IdAffinity")
                         .HasFilter("[IdAffinity] IS NOT NULL");
 
+                    b.HasIndex("IdVentas")
+                        .HasDatabaseName("IX_Contactos_IdVentas");
+
                     b.HasIndex("IdClientes", "Identificacion")
                         .IsUnique()
                         .HasDatabaseName("IX_Contactos_IdClientes_Identificacion");
