@@ -241,14 +241,15 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
 
         // Limpiar número de identificación (eliminar guiones, espacios, etc.)
         var numeroIdentificacionLimpio = LimpiarNumeroIdentificacion(datos.DatosTitular.NumeroIdentificacion);
+        var (nombreTitularAffinity, apellidoTitularAffinity) = ResolverNombreApellidoParaAffinity(datos.DatosTitular);
 
         // Construir request en formato camelCase que espera Catalogos
         return new
         {
             codigoIdentificacion = codigoIdentificacionFinal,
             identificacion = numeroIdentificacionLimpio,
-            nombre = datos.DatosTitular.Nombres,
-            apellido = datos.DatosTitular.Apellidos,
+            nombre = nombreTitularAffinity,
+            apellido = apellidoTitularAffinity,
             generoId = datos.GeneroId,
             fechaNacimiento = datos.DatosTitular.FechaNacimiento!.Value.ToString("yyyy-MM-ddTHH:mm:ssZ"),
             provinciaId = datos.DatosUbicacion.ProvinciaId,
@@ -534,20 +535,48 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         return ConstruirObjetoTitular(datos);
     }
 
+    /// <summary>
+    /// Persona natural: nombres + apellidos. Empresa / mismo criterio que certificado: razón social como nombre.
+    /// </summary>
+    private static (string Nombre, string Apellido) ResolverNombreApellidoParaAffinity(DatosCliente datosCliente)
+    {
+        var nombres = datosCliente.Nombres?.Trim();
+        var apellidos = datosCliente.Apellidos?.Trim();
+        var razon = datosCliente.RazonSocial?.Trim();
+
+        if (!string.IsNullOrWhiteSpace(nombres) && !string.IsNullOrWhiteSpace(apellidos))
+        {
+            return (nombres!, apellidos!);
+        }
+
+        if (!string.IsNullOrWhiteSpace(razon)
+            && (string.IsNullOrWhiteSpace(nombres) || string.IsNullOrWhiteSpace(apellidos)))
+        {
+            return (razon!, ValoresAdicionales.ApellidoPlaceholderTitularEmpresaAffinity);
+        }
+
+        if (!string.IsNullOrWhiteSpace(nombres))
+        {
+            return (nombres!, ValoresAdicionales.ApellidoPlaceholderTitularEmpresaAffinity);
+        }
+
+        return (string.Empty, string.Empty);
+    }
+
     private static void ValidarDatosTitular(DatosCliente datosTitular)
     {
         if (string.IsNullOrWhiteSpace(datosTitular.NumeroIdentificacion))
         {
             throw new InvalidOperationException("El número de identificación del titular es requerido");
         }
-        if (string.IsNullOrWhiteSpace(datosTitular.Nombres))
+
+        var (nombreResuelto, _) = ResolverNombreApellidoParaAffinity(datosTitular);
+        if (string.IsNullOrWhiteSpace(nombreResuelto))
         {
-            throw new InvalidOperationException("El nombre del titular es requerido");
+            throw new InvalidOperationException(
+                "El nombre del titular es requerido: indique nombres y apellidos, o razón social si el titular es empresa.");
         }
-        if (string.IsNullOrWhiteSpace(datosTitular.Apellidos))
-        {
-            throw new InvalidOperationException("El apellido del titular es requerido");
-        }
+
         if (string.IsNullOrWhiteSpace(datosTitular.TipoIdentificacion))
         {
             throw new InvalidOperationException("El tipo de identificación del titular es requerido");
@@ -568,14 +597,14 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         {
             throw new InvalidOperationException("El número de identificación del contratante es requerido cuando idTipoCliente = 2");
         }
-        if (string.IsNullOrWhiteSpace(datosContratante.Nombres))
+
+        var (nombreContr, _) = ResolverNombreApellidoParaAffinity(datosContratante);
+        if (string.IsNullOrWhiteSpace(nombreContr))
         {
-            throw new InvalidOperationException("El nombre del contratante es requerido cuando idTipoCliente = 2");
+            throw new InvalidOperationException(
+                "El nombre del contratante es requerido cuando idTipoCliente = 2 (nombres y apellidos o razón social de empresa).");
         }
-        if (string.IsNullOrWhiteSpace(datosContratante.Apellidos))
-        {
-            throw new InvalidOperationException("El apellido del contratante es requerido cuando idTipoCliente = 2");
-        }
+
         if (string.IsNullOrWhiteSpace(datosContratante.TipoIdentificacion))
         {
             throw new InvalidOperationException("El tipo de identificación del contratante es requerido cuando idTipoCliente = 2");
@@ -592,13 +621,14 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         var direccionContratante = string.IsNullOrWhiteSpace(datos.IntervinienteContratante!.Direccion)
             ? ValoresAdicionales.DireccionSinEspecificar
             : datos.IntervinienteContratante.Direccion;
+        var (nombreContratanteAffinity, apellidoContratanteAffinity) = ResolverNombreApellidoParaAffinity(datos.DatosContratante);
 
         return new
         {
             codigoIdentificacion = codigoIdentificacionContratante,
             identificacion = numeroIdentificacionLimpio,
-            nombre = datos.DatosContratante.Nombres,
-            apellido = datos.DatosContratante.Apellidos,
+            nombre = nombreContratanteAffinity,
+            apellido = apellidoContratanteAffinity,
             generoId = datos.GeneroIdContratante!.Value,
             fechaNacimiento = datos.DatosContratante.FechaNacimiento?.ToString("yyyy-MM-ddTHH:mm:ssZ"),
             provinciaId = datos.DatosUbicacionContratante!.ProvinciaId,

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Moq;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
@@ -5,8 +6,10 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -24,16 +27,31 @@ public class CrearVentaConClienteCasoDeUsoPruebasUnitarias
     private readonly Mock<IIntervinienteRepositorio> _mockIntervinienteRepositorio;
     private readonly Mock<IClienteRepositorio> _mockClienteRepositorio;
     private readonly Mock<IContactoRepositorio> _mockContactoRepositorio;
-    private readonly Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio> _mockEnricherAffinity;
+    private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
+    private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
+    private readonly Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio> _mockRegistroAffinityPostVenta;
 
     public CrearVentaConClienteCasoDeUsoPruebasUnitarias()
     {
         _mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
         _mockClienteRepositorio = new Mock<IClienteRepositorio>();
         _mockContactoRepositorio = new Mock<IContactoRepositorio>();
-        _mockEnricherAffinity = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
-        _mockEnricherAffinity
-            .Setup(s => s.RegistrarVentaEnAffinityComoPersonaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+        _mockServicioCatalogos = new Mock<IServicioCatalogos>();
+        _mockServicioUsuarios = new Mock<IServicioUsuarios>();
+        _mockServicioUsuarios
+            .Setup(s => s.ObtenerIdAffinityPorCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((null, false));
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerPlanesCompletosAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerIdGrupoProductoCatalogoPorCodigoVariableAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((int?)null);
+        _mockRegistroAffinityPostVenta = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
+        _mockRegistroAffinityPostVenta
+            .Setup(s => s.RegistrarPersonaAffinityYPersistirEnVentaAsync(
+                It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         _procesadorCliente = new ProcesadorClienteHelper(
@@ -51,14 +69,21 @@ public class CrearVentaConClienteCasoDeUsoPruebasUnitarias
         _creadorVentaCompleta = new CreadorVentaCompletaHelper(creadorVentaContext);
     }
 
+    private CrearVentaConClienteRepositoriosCliente CrearRepositoriosCliente() =>
+        new(
+            _mockIntervinienteRepositorio.Object,
+            _mockClienteRepositorio.Object,
+            _mockContactoRepositorio.Object);
+
     [Fact]
     public void Constructor_ConProcesadorClienteNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new CrearVentaConClienteCasoDeUso(
-                null!, _creadorVentaCompleta, _mockIntervinienteRepositorio.Object,
-                _mockClienteRepositorio.Object, _mockContactoRepositorio.Object,
-                _mockEnricherAffinity.Object));
+                null!, _creadorVentaCompleta, _mockServicioCatalogos.Object,
+                _mockServicioUsuarios.Object,
+                _mockRegistroAffinityPostVenta.Object,
+                CrearRepositoriosCliente()));
         Assert.Equal("procesadorCliente", ex.ParamName);
     }
 
@@ -67,64 +92,69 @@ public class CrearVentaConClienteCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new CrearVentaConClienteCasoDeUso(
-                _procesadorCliente, null!, _mockIntervinienteRepositorio.Object,
-                _mockClienteRepositorio.Object, _mockContactoRepositorio.Object,
-                _mockEnricherAffinity.Object));
+                _procesadorCliente, null!, _mockServicioCatalogos.Object,
+                _mockServicioUsuarios.Object,
+                _mockRegistroAffinityPostVenta.Object,
+                CrearRepositoriosCliente()));
         Assert.Equal("creadorVentaCompleta", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConIntervinienteRepositorioNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConServicioCatalogosNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new CrearVentaConClienteCasoDeUso(
                 _procesadorCliente, _creadorVentaCompleta, null!,
-                _mockClienteRepositorio.Object, _mockContactoRepositorio.Object,
-                _mockEnricherAffinity.Object));
-        Assert.Equal("intervinienteRepositorio", ex.ParamName);
+                _mockServicioUsuarios.Object,
+                _mockRegistroAffinityPostVenta.Object,
+                CrearRepositoriosCliente()));
+        Assert.Equal("servicioCatalogos", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConClienteRepositorioNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConServicioUsuariosNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new CrearVentaConClienteCasoDeUso(
-                _procesadorCliente, _creadorVentaCompleta, _mockIntervinienteRepositorio.Object,
-                null!, _mockContactoRepositorio.Object,
-                _mockEnricherAffinity.Object));
-        Assert.Equal("clienteRepositorio", ex.ParamName);
+                _procesadorCliente, _creadorVentaCompleta, _mockServicioCatalogos.Object,
+                null!,
+                _mockRegistroAffinityPostVenta.Object,
+                CrearRepositoriosCliente()));
+        Assert.Equal("servicioUsuarios", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConContactoRepositorioNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConRegistroPersonaAffinityPostVentaNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new CrearVentaConClienteCasoDeUso(
-                _procesadorCliente, _creadorVentaCompleta, _mockIntervinienteRepositorio.Object,
-                _mockClienteRepositorio.Object, null!,
-                _mockEnricherAffinity.Object));
-        Assert.Equal("contactoRepositorio", ex.ParamName);
+                _procesadorCliente, _creadorVentaCompleta, _mockServicioCatalogos.Object,
+                _mockServicioUsuarios.Object,
+                null!,
+                CrearRepositoriosCliente()));
+        Assert.Equal("registroPersonaAffinityPostVenta", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConEnricherAffinityNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConRepositoriosClienteNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new CrearVentaConClienteCasoDeUso(
-                _procesadorCliente, _creadorVentaCompleta, _mockIntervinienteRepositorio.Object,
-                _mockClienteRepositorio.Object, _mockContactoRepositorio.Object,
+                _procesadorCliente, _creadorVentaCompleta, _mockServicioCatalogos.Object,
+                _mockServicioUsuarios.Object,
+                _mockRegistroAffinityPostVenta.Object,
                 null!));
-        Assert.Equal("enricherAffinity", ex.ParamName);
+        Assert.Equal("repositoriosCliente", ex.ParamName);
     }
 
     [Fact]
     public async Task EjecutarAsync_SinContratanteNiEmpresa_DeberiaRetornarFallo()
     {
         var casoDeUso = new CrearVentaConClienteCasoDeUso(
-            _procesadorCliente, _creadorVentaCompleta,
-            _mockIntervinienteRepositorio.Object, _mockClienteRepositorio.Object,
-            _mockContactoRepositorio.Object,
-            _mockEnricherAffinity.Object);
+            _procesadorCliente, _creadorVentaCompleta, _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
+            _mockRegistroAffinityPostVenta.Object,
+            CrearRepositoriosCliente());
 
         var request = new CrearVentaConClienteRequest
         {

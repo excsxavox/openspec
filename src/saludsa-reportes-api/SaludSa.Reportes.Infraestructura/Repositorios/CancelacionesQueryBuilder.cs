@@ -231,8 +231,8 @@ internal static class CancelacionesQueryBuilder
 
         return tipoReporte.Value switch
         {
-            TipoReporteCancelaciones.Retenido => query.Where(x =>
-                x.Estado != null && EF.Functions.Like(x.Estado, EstadoRetenido)),
+            // Retenido: no se filtra por ESTADO (la vista ya es la fuente adecuada según tipo cancelación).
+            TipoReporteCancelaciones.Retenido => query,
             TipoReporteCancelaciones.Cancelado => query.Where(x =>
                 x.Estado == null || !EF.Functions.Like(x.Estado, EstadoRetenido)),
             _ => query
