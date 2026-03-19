@@ -28,6 +28,11 @@ public class AlertasRepositorio : IAlertasRepositorio
     private const string Categoria0_2 = "0-2 CUOTAS";
     private const string Categoria3Mas = "3+ CUOTAS";
 
+    /// <summary>
+    /// Valor del filtro sponsors que indica "Todos" (no filtrar por sponsor).
+    /// </summary>
+    private const string ValorSponsorTodos = "0";
+
     #region Helpers de parseo de filtros
     
     /// <summary>
@@ -129,6 +134,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         public string? Estado { get; set; }
         public decimal ValorDevolucion { get; set; }
         public DateTime? FechaUltimaDevolucion { get; set; }
+        public DateTime? FechaCancelacion { get; set; }
         public string? IdJson { get; set; }
         public string? DescripcionJson { get; set; }
     }
@@ -1074,39 +1080,44 @@ public class AlertasRepositorio : IAlertasRepositorio
             .Select(g => new
             {
                 IdClientePlanProducto = g.Key,
-                FechasDevolucion = string.Join("; ", g.OrderBy(x => x.FechaPago)
+                FechasDevolucion = string.Join(" - ", g.OrderBy(x => x.FechaPago)
                     .Select(x => $"{x.FechaPago:dd/MM/yyyy} ({x.Cantidad})"))
             })
             .ToDictionary(x => x.IdClientePlanProducto!.Value, x => x.FechasDevolucion);
 
-        // Paso 4: Agrupar por ID_CLIENTE_PLAN_PRODUCTO usando MAX y SUM(MONTO) (contratos)
-        var contratosAgrupados = await pagosPeriodo
-            .Where(x => x.IdClientePlanProducto != null)
-            .GroupBy(x => x.IdClientePlanProducto!.Value)
-            .Select(g => new DevolucionContratoAgrupado
-            {
-                IdClientePlanProducto = g.Key,
-                IdSponsor = g.Max(x => x.IdSponsor),
-                Sponsor = g.Max(x => x.Sponsor),
-                IdPlan = g.Max(x => x.IdPlan),
-                Plan = g.Max(x => x.Plan),
-                IdProducto = g.Max(x => x.IdProducto),
-                Producto = g.Max(x => x.Producto),
-                IdGrupoProducto = g.Max(x => x.IdGrupoProducto),
-                GrupoProducto = g.Max(x => x.GrupoProducto),
-                IdVendedor = g.Max(x => x.IdVendedor),
-                IdentificacionVendedor = g.Max(x => x.IdentificacionVendedor),
-                NombreVendedor = g.Max(x => x.NombreVendedor),
-                IdSucursal = g.Max(x => x.IdSucursal),
-                Sucursal = g.Max(x => x.Sucursal),
-                IdentificacionTitular = g.Max(x => x.IdentificacionTitular),
-                NombreTitular = g.Max(x => x.NombreTitular),
-                Estado = g.Max(x => x.Estado),
-                ValorDevolucion = g.Sum(x => x.Monto ?? 0m),
-                FechaUltimaDevolucion = g.Max(x => x.FechaPago),
-                IdJson = g.Max(x => x.IdJson),
-                DescripcionJson = g.Max(x => x.DescripcionJson)
-            })
+        // Paso 4: Agrupar por ID_CLIENTE_PLAN_PRODUCTO con LEFT JOIN a ClientePlanProducto (CMP_FECHA_CANCELACION)
+        var contratosAgrupados = await (from pp in pagosPeriodo
+                                       join cc in context.ClientesPlanProducto
+                                       on pp.IdClientePlanProducto equals cc.IdClientePlanProducto
+                                       into ccGroup
+                                       from cc in ccGroup.DefaultIfEmpty()
+                                       where pp.IdClientePlanProducto != null
+                                       group new { pp, cc } by pp.IdClientePlanProducto!.Value into g
+                                       select new DevolucionContratoAgrupado
+                                       {
+                                           IdClientePlanProducto = g.Key,
+                                           IdSponsor = g.Max(x => x.pp.IdSponsor),
+                                           Sponsor = g.Max(x => x.pp.Sponsor),
+                                           IdPlan = g.Max(x => x.pp.IdPlan),
+                                           Plan = g.Max(x => x.pp.Plan),
+                                           IdProducto = g.Max(x => x.pp.IdProducto),
+                                           Producto = g.Max(x => x.pp.Producto),
+                                           IdGrupoProducto = g.Max(x => x.pp.IdGrupoProducto),
+                                           GrupoProducto = g.Max(x => x.pp.GrupoProducto),
+                                           IdVendedor = g.Max(x => x.pp.IdVendedor),
+                                           IdentificacionVendedor = g.Max(x => x.pp.IdentificacionVendedor),
+                                           NombreVendedor = g.Max(x => x.pp.NombreVendedor),
+                                           IdSucursal = g.Max(x => x.pp.IdSucursal),
+                                           Sucursal = g.Max(x => x.pp.Sucursal),
+                                           IdentificacionTitular = g.Max(x => x.pp.IdentificacionTitular),
+                                           NombreTitular = g.Max(x => x.pp.NombreTitular),
+                                           Estado = g.Max(x => x.pp.Estado),
+                                           ValorDevolucion = g.Sum(x => x.pp.Monto ?? 0m),
+                                           FechaUltimaDevolucion = g.Max(x => x.pp.FechaPago),
+                                           FechaCancelacion = g.Max(x => x.cc != null ? x.cc.CmpFechaCancelacion : null),
+                                           IdJson = g.Max(x => x.pp.IdJson),
+                                           DescripcionJson = g.Max(x => x.pp.DescripcionJson)
+                                       })
             .ToListAsync(cancellationToken);
 
         // Paso 5: Hacer LEFT JOIN con las fechas formateadas y mapear a DTOs
@@ -1117,8 +1128,8 @@ public class AlertasRepositorio : IAlertasRepositorio
                 NombreTitular = c.NombreTitular,
                 ValoresDevueltos = c.ValorDevolucion,
                 Estado = c.Estado,
-                FechaCancelacion = c.FechaUltimaDevolucion.HasValue 
-                    ? Formato.DateTimeToString(c.FechaUltimaDevolucion.Value) 
+                FechaCancelacion = c.FechaCancelacion.HasValue
+                    ? Formato.DateTimeToString(c.FechaCancelacion.Value)
                     : null,
                 IdentificacionVendedor = c.IdentificacionVendedor,
                 NombreVendedor = c.NombreVendedor,
@@ -1167,8 +1178,14 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
-    /// Aplica filtros de fecha basados en FECHA_PAGO (según lógica del SQL)
+    /// Aplica filtros de fecha basados en FECHA_PAGO (según lógica del SQL).
+    /// Rango inclusivo-exclusivo: [fechaDesde 00:00:00, fechaHasta 00:00:00).
+    /// El límite superior exclusivo (FECHA_PAGO &lt; fechaHasta.Date) excluye el día entero de fechaHasta.
     /// </summary>
+    [SuppressMessage(
+        "Maintainability",
+        "S1135:Track uses of TODO tags",
+        Justification = "Implementación completa. No existe TODO; el comentario describe el rango exclusivo de fechas.")]
     private static IQueryable<AlertaDevolucion> AplicarFiltrosFechaDevoluciones(
         IQueryable<AlertaDevolucion> query,
         DateTime? fechaDesde,
@@ -1176,10 +1193,12 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         if (fechaDesde.HasValue)
         {
-            query = query.Where(x => x.FechaPago != null && x.FechaPago >= fechaDesde.Value);
+            var fechaDesdeInicio = fechaDesde.Value.Date;
+            query = query.Where(x => x.FechaPago != null && x.FechaPago >= fechaDesdeInicio);
         }
 
-        query = query.Where(x => x.FechaPago != null && x.FechaPago <= fechaHasta);
+        var fechaHastaExclusiva = fechaHasta.Date;
+        query = query.Where(x => x.FechaPago != null && x.FechaPago < fechaHastaExclusiva);
 
         return query;
     }
@@ -1189,6 +1208,9 @@ public class AlertasRepositorio : IAlertasRepositorio
         List<string>? sponsors)
     {
         if (sponsors == null || sponsors.Count == 0)
+            return query;
+
+        if (sponsors.Contains(ValorSponsorTodos))
             return query;
 
         var sponsorIds = sponsors
