@@ -109,7 +109,7 @@ public class ExportService : IExportService
             { TipoReporte.Cancelaciones, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCancelacionesFiltrosRequest, Reportes.Aplicacion.DTOs.ReporteCancelacionesItemDto>) },
             { TipoReporte.VentasDesempeno, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasDesempenoExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasDesempenoItemDto>) },
             { TipoReporte.CuotasCobradas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCuotasCobradasExportarRequest, Reportes.Aplicacion.DTOs.ReporteCuotasCobradasItemDto>) },
-            { TipoReporte.DetallePagos, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDetallePagosExportarRequest, Reportes.Aplicacion.DTOs.ReporteDetallePagosItemDto>) },
+            { TipoReporte.DetallePagos, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDetallePagosFiltrosRequest, Reportes.Aplicacion.DTOs.ReporteDetallePagosItemDto>) },
             // Alertas
             { TipoReporte.AlertasReventas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasReventasExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasReventasItemDto>) },
             { TipoReporte.AlertasCancelacionesCuota01, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ItemDto>) },
@@ -286,31 +286,11 @@ public class ExportService : IExportService
     {
         try
         {
-            // Deserializar filtros como ReporteDetallePagosExportarRequest
-            var filtrosExportar = DeserializarFiltros<Reportes.Aplicacion.DTOs.ReporteDetallePagosExportarRequest>(request.Filtros);
+            var filtrosDetallePagos = DeserializarFiltros<Reportes.Aplicacion.DTOs.ReporteDetallePagosFiltrosRequest>(request.Filtros);
 
-            // Convertir a ReporteDetallePagosConsultaRequest para el caso de uso
-            var consultaRequest = new Reportes.Aplicacion.DTOs.ReporteDetallePagosConsultaRequest(
-                filtrosExportar.FechaHasta,
-                filtrosExportar.FechaDesde,
-                filtrosExportar.TipoReporte,
-                filtrosExportar.Sponsors,
-                filtrosExportar.Perfiles,
-                filtrosExportar.NombreUsuario,
-                filtrosExportar.SeleccionadoTodos,
-                filtrosExportar.Zona,
-                filtrosExportar.Sucursal,
-                filtrosExportar.Agencia,
-                filtrosExportar.GruposProducto)
-            {
-                FiltrosDinamicos = filtrosExportar.FiltrosDinamicos
-            };
-
-            // Obtener el caso de uso desde el service provider
             var casoDeUsoTotales = _serviceProvider.GetRequiredService<ConsultarTotalesDetallePagosCasoDeUso>();
 
-            // Consultar totales
-            var totales = await casoDeUsoTotales.EjecutarAsync(consultaRequest, cancellationToken);
+            var totales = await casoDeUsoTotales.EjecutarAsync(filtrosDetallePagos, cancellationToken);
 
             // Agregar totales al builder
             builder.AddTotalesDetallePagos(totales);

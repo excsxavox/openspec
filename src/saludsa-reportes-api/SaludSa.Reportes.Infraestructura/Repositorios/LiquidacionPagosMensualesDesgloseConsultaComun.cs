@@ -1,5 +1,7 @@
+using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
+using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
 using SaludSa.Compartido.Utilities.Fecha;
 
@@ -40,6 +42,118 @@ internal static class LiquidacionPagosMensualesDesgloseConsultaComun
 
         return consulta;
     }
+
+    /// <summary>
+    /// Construye la solicitud de consulta a partir de los parámetros de exportación.
+    /// </summary>
+    internal static LiquidacionTotalesCabeceraConsultaRequest CrearConsultaRequestDesdeExportar(
+        LiquidacionTotalesCabeceraExportarRequest solicitudExportar)
+        => new(
+            solicitudExportar.FechaHasta,
+            solicitudExportar.FechaDesde,
+            solicitudExportar.Productos,
+            solicitudExportar.Planes,
+            solicitudExportar.Sponsors,
+            solicitudExportar.GrupoProducto);
+
+    /// <summary>
+    /// Consulta agregada de liquidación pagos mensuales primer pago desglose (filtros + agrupación).
+    /// </summary>
+    internal static IQueryable<LiquidacionPagosMensualesPrimerPagoDesgloseItemDto> ConstruirConsultaAgregadaPrimerPago(
+        ReportesDbContext contexto,
+        LiquidacionTotalesCabeceraConsultaRequest solicitud)
+    {
+        var consulta = contexto.LiquidacionPagosMensualesPrimerPagoDesglose.AsNoTracking().AsQueryable();
+        consulta = AplicarFiltrosConsultaTotalesCabecera(consulta, solicitud);
+        return ProyectarPrimerPago(AgregarAgrupacionDesglosePagosMensuales(consulta));
+    }
+
+    /// <summary>
+    /// Consulta agregada de liquidación pagos mensuales segundo pago desglose (PRIMER_PAGO = 0, filtros + agrupación).
+    /// </summary>
+    internal static IQueryable<LiquidacionPagosMensualesSegundoPagoDesgloseItemDto> ConstruirConsultaAgregadaSegundoPago(
+        ReportesDbContext contexto,
+        LiquidacionTotalesCabeceraConsultaRequest solicitud)
+    {
+        var consulta = contexto.LiquidacionPagosMensualesSegundoPagoDesglose
+            .AsNoTracking()
+            .AsQueryable()
+            .Where(t => t.PrimerPago == 0);
+        consulta = AplicarFiltrosConsultaTotalesCabecera(consulta, solicitud);
+        return ProyectarSegundoPago(AgregarAgrupacionDesglosePagosMensuales(consulta));
+    }
+
+    /// <summary>
+    /// Orden estable para listados paginados y exportación (primer pago desglose).
+    /// </summary>
+    internal static IOrderedQueryable<LiquidacionPagosMensualesPrimerPagoDesgloseItemDto> OrdenarResultadoDesglose(
+        IQueryable<LiquidacionPagosMensualesPrimerPagoDesgloseItemDto> consulta)
+        => consulta
+            .OrderBy(x => x.Anio)
+            .ThenBy(x => x.Mes)
+            .ThenBy(x => x.IdEmpresa)
+            .ThenBy(x => x.IdPlanProducto);
+
+    /// <summary>
+    /// Orden estable para listados paginados y exportación (segundo pago desglose).
+    /// </summary>
+    internal static IOrderedQueryable<LiquidacionPagosMensualesSegundoPagoDesgloseItemDto> OrdenarResultadoDesglose(
+        IQueryable<LiquidacionPagosMensualesSegundoPagoDesgloseItemDto> consulta)
+        => consulta
+            .OrderBy(x => x.Anio)
+            .ThenBy(x => x.Mes)
+            .ThenBy(x => x.IdEmpresa)
+            .ThenBy(x => x.IdPlanProducto);
+
+    private static IQueryable<LiquidacionPagosMensualesDesgloseFilaAgregada> AgregarAgrupacionDesglosePagosMensuales<TEntidad>(
+        IQueryable<TEntidad> consultaFiltrada)
+        where TEntidad : LiquidacionDesgloseFacturacionComun
+    {
+        return consultaFiltrada
+            .GroupBy(t => new { t.IdEmpresa, t.IdProducto, t.IdGrupoProducto, t.IdPlanProducto, t.IdPlanDetalle, t.Mes, t.Anio, t.MesLetras })
+            .Select(g => new LiquidacionPagosMensualesDesgloseFilaAgregada
+            {
+                IdEmpresa = g.Key.IdEmpresa,
+                IdProducto = g.Key.IdProducto,
+                IdGrupoProducto = g.Key.IdGrupoProducto,
+                IdPlanProducto = g.Key.IdPlanProducto,
+                IdPlanDetalle = g.Key.IdPlanDetalle,
+                Mes = g.Key.Mes,
+                Anio = g.Key.Anio,
+                MesLetras = g.Key.MesLetras,
+                Cantidad = g.Count(x => x.IdClientePlanProducto != null)
+            });
+    }
+
+    private static IQueryable<LiquidacionPagosMensualesPrimerPagoDesgloseItemDto> ProyectarPrimerPago(
+        IQueryable<LiquidacionPagosMensualesDesgloseFilaAgregada> filas)
+        => filas.Select(r => new LiquidacionPagosMensualesPrimerPagoDesgloseItemDto
+        {
+            IdEmpresa = r.IdEmpresa,
+            IdProducto = r.IdProducto,
+            IdGrupoProducto = r.IdGrupoProducto,
+            IdPlanProducto = r.IdPlanProducto,
+            IdPlanDetalle = r.IdPlanDetalle,
+            Mes = r.Mes,
+            Anio = r.Anio,
+            MesLetras = r.MesLetras,
+            Cantidad = r.Cantidad
+        });
+
+    private static IQueryable<LiquidacionPagosMensualesSegundoPagoDesgloseItemDto> ProyectarSegundoPago(
+        IQueryable<LiquidacionPagosMensualesDesgloseFilaAgregada> filas)
+        => filas.Select(r => new LiquidacionPagosMensualesSegundoPagoDesgloseItemDto
+        {
+            IdEmpresa = r.IdEmpresa,
+            IdProducto = r.IdProducto,
+            IdGrupoProducto = r.IdGrupoProducto,
+            IdPlanProducto = r.IdPlanProducto,
+            IdPlanDetalle = r.IdPlanDetalle,
+            Mes = r.Mes,
+            Anio = r.Anio,
+            MesLetras = r.MesLetras,
+            Cantidad = r.Cantidad
+        });
 
     private static (DateTime? FechaDesde, DateTime FechaHastaExclusiva) ObtenerRangoFechasCmpPagada(
         LiquidacionTotalesCabeceraConsultaRequest request)

@@ -34,7 +34,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
 
     /// <inheritdoc />
     public async Task<(List<ReporteDetallePagosItemDto> Datos, int TotalRegistros)> ConsultarDetallePagosAsync(
-        ReporteDetallePagosConsultaRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
@@ -69,7 +69,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
 
     /// <inheritdoc />
     public async Task<List<ReporteDetallePagosItemDto>> ConsultarDetallePagosParaExportarAsync(
-        ReporteDetallePagosExportarRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
@@ -97,7 +97,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
 
     /// <inheritdoc />
     public async Task<ReporteDetallePagosTotalesDto> ObtenerTotalesDetallePagosAsync(
-        ReporteDetallePagosConsultaRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)

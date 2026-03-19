@@ -81,6 +81,7 @@ FROM (
         {
             var (fechaInicio, fechaFin) = ObtenerRangoPeriodoMes(request);
             var (fragmentoSqlConteo, fragmentoSqlPaginado, parametrosFiltro) = ConstruirFiltrosParametrizados(request);
+#pragma warning disable S2077 // Formato SQL dinámico seguro: placeholders {n} los enlaza EF Core como parámetros; fechas, OFFSET/FETCH e IN reciben valores tipados; nombres de columna fijos en código (sin entrada de usuario en el texto SQL).
             var sqlBase = SqlAgregadoBase.Replace(MarcadorFiltrosDinamicos, fragmentoSqlPaginado, StringComparison.Ordinal);
             var sqlCount = SqlConteoGrupos.Replace(MarcadorFiltrosDinamicos, fragmentoSqlConteo, StringComparison.Ordinal);
             var offset = (pagina - 1) * tamanoPagina;
@@ -92,14 +93,15 @@ OFFSET {2} ROWS FETCH NEXT {3} ROWS ONLY";
 
             var parametrosConteo = UnirParametrosConsulta(fechaInicio, fechaFin, parametrosFiltro, paginacion: null);
             var totalRegistros = await context.Database
-                .SqlQueryRaw<int>(sqlCount, parametrosConteo)
+                .SqlQueryRaw<int>(sqlCount, parametrosConteo) // NOSONAR
                 .FirstOrDefaultAsync(cancellationToken);
 
             var parametrosPagina = UnirParametrosConsulta(fechaInicio, fechaFin, parametrosFiltro, (offset, tamanoPagina));
             var filas = await context.Set<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow>()
-                .FromSqlRaw(sqlPaginado, parametrosPagina)
+                .FromSqlRaw(sqlPaginado, parametrosPagina) // NOSONAR
                 .AsNoTracking()
                 .ToListAsync(cancellationToken);
+#pragma warning restore S2077
 
             return (MapearFilas(filas), totalRegistros);
         }
@@ -126,6 +128,7 @@ OFFSET {2} ROWS FETCH NEXT {3} ROWS ONLY";
                 request.GrupoProducto);
             var (fechaInicio, fechaFin) = ObtenerRangoPeriodoMes(consultaRequest);
             var (fragmentoSql, _, parametrosFiltro) = ConstruirFiltrosParametrizados(consultaRequest);
+#pragma warning disable S2077 // Formato SQL dinámico seguro: placeholders {n} enlazados por EF Core; valores tipados; columnas fijas en código.
             var sqlBase = SqlAgregadoBase.Replace(MarcadorFiltrosDinamicos, fragmentoSql, StringComparison.Ordinal);
             var sqlOrdenado = sqlBase + @"
 ORDER BY Id";
@@ -134,9 +137,10 @@ ORDER BY Id";
 
             var parametrosExportar = UnirParametrosConsulta(fechaInicio, fechaFin, parametrosFiltro, paginacion: null);
             var filas = await context.Set<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow>()
-                .FromSqlRaw(sqlOrdenado, parametrosExportar)
+                .FromSqlRaw(sqlOrdenado, parametrosExportar) // NOSONAR
                 .AsNoTracking()
                 .ToListAsync(cancellationToken);
+#pragma warning restore S2077
 
             return MapearFilas(filas);
         }

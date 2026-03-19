@@ -18,7 +18,7 @@ public interface IDetallePagosRepositorio
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de ítems y total de registros</returns>
     Task<(List<ReporteDetallePagosItemDto> Datos, int TotalRegistros)> ConsultarDetallePagosAsync(
-        ReporteDetallePagosConsultaRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
@@ -29,7 +29,7 @@ public interface IDetallePagosRepositorio
     /// Consulta todos los registros de detalle de pagos para exportación (sin límite).
     /// </summary>
     Task<List<ReporteDetallePagosItemDto>> ConsultarDetallePagosParaExportarAsync(
-        ReporteDetallePagosExportarRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default);
@@ -38,7 +38,7 @@ public interface IDetallePagosRepositorio
     /// Obtiene los totales agregados del reporte de detalle de pagos para el período y filtros indicados.
     /// </summary>
     Task<ReporteDetallePagosTotalesDto> ObtenerTotalesDetallePagosAsync(
-        ReporteDetallePagosConsultaRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default);

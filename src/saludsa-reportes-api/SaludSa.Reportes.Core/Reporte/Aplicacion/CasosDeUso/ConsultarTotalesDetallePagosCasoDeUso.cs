@@ -32,7 +32,7 @@ public class ConsultarTotalesDetallePagosCasoDeUso
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>DTO con los totales agregados</returns>
     public async Task<ReporteDetallePagosTotalesDto> EjecutarAsync(
-        ReporteDetallePagosConsultaRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         CancellationToken cancellationToken = default)
     {
         FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));

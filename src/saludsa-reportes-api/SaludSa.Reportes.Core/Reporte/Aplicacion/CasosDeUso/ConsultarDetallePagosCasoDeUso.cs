@@ -36,7 +36,7 @@ public class ConsultarDetallePagosCasoDeUso
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta con datos y, si aplica, paginación</returns>
     public async Task<RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>> EjecutarAsync(
-        ReporteDetallePagosConsultaRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         int? pagina = null,
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
@@ -62,7 +62,7 @@ public class ConsultarDetallePagosCasoDeUso
     }
 
     private async Task<RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>> ConsultarConPaginacion(
-        ReporteDetallePagosConsultaRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
@@ -77,29 +77,13 @@ public class ConsultarDetallePagosCasoDeUso
     }
 
     private async Task<RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>> ConsultarSinPaginacion(
-        ReporteDetallePagosConsultaRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken)
     {
-        var exportRequest = new ReporteDetallePagosExportarRequest(
-            request.FechaHasta,
-            request.FechaDesde,
-            request.TipoReporte,
-            request.Sponsors,
-            request.Perfiles,
-            request.NombreUsuario,
-            request.SeleccionadoTodos,
-            request.Zona,
-            request.Sucursal,
-            request.Agencia,
-            request.GruposProducto)
-        {
-            FiltrosDinamicos = request.FiltrosDinamicos
-        };
-
         var datos = await _repositorio.ConsultarDetallePagosParaExportarAsync(
-            exportRequest, fechaDesde, fechaHasta, cancellationToken);
+            request, fechaDesde, fechaHasta, cancellationToken);
 
         return RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>.SinPaginacion(datos);
     }

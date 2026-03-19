@@ -40,6 +40,8 @@ public class ReporteCasosDeUsoAdministrativos
     public ReporteCasosDeUsoLiquidacionDistribucionPrimas LiquidacionDistribucionPrimas { get; }
     public ReporteCasosDeUsoLiquidacionTotalesCabecera LiquidacionTotalesCabecera { get; }
 
+    // Agrupa ocho subgrupos de casos de uso administrativos; csharpsquid:S107
+#pragma warning disable S107
     public ReporteCasosDeUsoAdministrativos(
         ReporteCasosDeUsoMovimientoAgencias movimientoAgencias,
         ReporteCasosDeUsoSiniestros siniestros,
@@ -59,6 +61,7 @@ public class ReporteCasosDeUsoAdministrativos
         LiquidacionDistribucionPrimas = liquidacionDistribucionPrimas ?? throw new ArgumentNullException(nameof(liquidacionDistribucionPrimas));
         LiquidacionTotalesCabecera = liquidacionTotalesCabecera ?? throw new ArgumentNullException(nameof(liquidacionTotalesCabecera));
     }
+#pragma warning restore S107
 }
 
 /// <summary>

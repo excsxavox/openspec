@@ -797,7 +797,8 @@ public record ReporteCuotasCobradasMetadataDto(
 #region DTOs para Reporte de Detalle de Pagos
 
 /// <summary>
-/// Filtros comunes para consulta y exportación del Reporte de Detalle de Pagos.
+/// Filtros del Reporte de Detalle de Pagos para consulta (paginada o completa), totales y exportación.
+/// Un solo contrato evita duplicar la misma lista de parámetros en tipos distintos.
 /// </summary>
 /// <param name="FechaHasta">Fecha hasta (obligatoria). Filtro por FECHA_EFECTIVA_PAGO.</param>
 /// <param name="FechaDesde">Fecha desde (opcional). Si no se envía, no se aplica filtro desde.</param>
@@ -823,42 +824,6 @@ public record ReporteDetallePagosFiltrosRequest(
     List<string>? Agencia = null,
     List<string>? GruposProducto = null
 ) : ReporteFiltrosBase;
-
-/// <summary>
-/// Request para consultar el Reporte de Detalle de Pagos.
-/// Acepta filtros estándar (sponsors, zona, sucursal, agencia) y un solo tipo de reporte por consulta.
-/// </summary>
-public record ReporteDetallePagosConsultaRequest(
-    string FechaHasta,
-    string? FechaDesde = null,
-    string? TipoReporte = null,
-    List<string>? Sponsors = null,
-    List<string>? Perfiles = null,
-    List<string>? NombreUsuario = null,
-    List<string>? SeleccionadoTodos = null,
-    List<string>? Zona = null,
-    List<string>? Sucursal = null,
-    List<string>? Agencia = null,
-    List<string>? GruposProducto = null
-) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto);
-
-/// <summary>
-/// Request para exportar el Reporte de Detalle de Pagos.
-/// Mismos filtros estándar que la consulta.
-/// </summary>
-public record ReporteDetallePagosExportarRequest(
-    string FechaHasta,
-    string? FechaDesde = null,
-    string? TipoReporte = null,
-    List<string>? Sponsors = null,
-    List<string>? Perfiles = null,
-    List<string>? NombreUsuario = null,
-    List<string>? SeleccionadoTodos = null,
-    List<string>? Zona = null,
-    List<string>? Sucursal = null,
-    List<string>? Agencia = null,
-    List<string>? GruposProducto = null
-) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto);
 
 /// <summary>
 /// Item de opción "Tipo de Reporte" para el Reporte de Detalle de Pagos (origen: catálogo TIPO_REPORTE_DETALLE_PAGOS).

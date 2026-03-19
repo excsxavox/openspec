@@ -6,7 +6,7 @@ namespace Reportes.Aplicacion.CasosDeUso.Providers;
 /// <summary>
 /// Proveedor de datos para el Reporte de Detalle de Pagos (exportación).
 /// </summary>
-public class DetallePagosDataProvider : IReporteDataProvider<ReporteDetallePagosExportarRequest, ReporteDetallePagosItemDto>
+public class DetallePagosDataProvider : IReporteDataProvider<ReporteDetallePagosFiltrosRequest, ReporteDetallePagosItemDto>
 {
     private readonly ConsultarDetallePagosCasoDeUso _consultarDetallePagosCasoDeUso;
 
@@ -27,27 +27,11 @@ public class DetallePagosDataProvider : IReporteDataProvider<ReporteDetallePagos
 
     /// <inheritdoc />
     public async Task<List<ReporteDetallePagosItemDto>> ObtenerDatosAsync(
-        ReporteDetallePagosExportarRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         CancellationToken cancellationToken = default)
     {
-        var consultaRequest = new ReporteDetallePagosConsultaRequest(
-            request.FechaHasta,
-            request.FechaDesde,
-            request.TipoReporte,
-            request.Sponsors,
-            request.Perfiles,
-            request.NombreUsuario,
-            request.SeleccionadoTodos,
-            request.Zona,
-            request.Sucursal,
-            request.Agencia,
-            request.GruposProducto)
-        {
-            FiltrosDinamicos = request.FiltrosDinamicos
-        };
-
         var respuesta = await _consultarDetallePagosCasoDeUso.EjecutarAsync(
-            consultaRequest,
+            request,
             pagina: null,
             tamanoPagina: null,
             cancellationToken);
