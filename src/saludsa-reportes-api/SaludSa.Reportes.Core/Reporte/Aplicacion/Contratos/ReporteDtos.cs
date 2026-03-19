@@ -121,7 +121,7 @@ public record ReporteVentasConsultaResponse(
 );
 
 /// <summary>
-/// Request para exportar Reporte de Ventas
+/// Request para exportar Reporte de Ventas. Mismos filtros que <see cref="ReporteVentasConsultaRequest"/>.
 /// </summary>
 public record ReporteVentasExportarRequest(
     string FechaHasta,
@@ -131,7 +131,7 @@ public record ReporteVentasExportarRequest(
     List<string>? Sponsors = null,
     List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteVentasFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
+) : ReporteVentasConsultaRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 #endregion
 
@@ -234,7 +234,7 @@ public record ReporteTotalConsultaRequest(
 ) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
-/// Request para exportar Reporte Total
+/// Request para exportar Reporte Total. Mismos filtros que <see cref="ReporteTotalConsultaRequest"/>.
 /// </summary>
 public record ReporteTotalExportarRequest(
     string FechaHasta,
@@ -245,7 +245,7 @@ public record ReporteTotalExportarRequest(
     List<string>? Sponsors = null,
     List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
+) : ReporteTotalConsultaRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
 /// Item de resultado del reporte Total.
@@ -484,15 +484,22 @@ public class ReporteCancelacionesItemDto
 /// <summary>
 /// Respuesta con todas las opciones de filtros para Reporte de Ventas y Desempeño
 /// </summary>
+/// <param name="Sponsors">Lista de sponsors disponibles para filtrado</param>
+/// <param name="TiposProducto">Lista de tipos de producto disponibles</param>
+/// <param name="Productos">Lista de productos disponibles para filtrado</param>
+/// <param name="Planes">Lista de planes disponibles para filtrado</param>
+/// <param name="Zonificaciones">Lista de opciones de zonificación disponibles para filtrado (dinámica por sponsor)</param>
 public record ReporteVentasDesempenoFiltrosDto(
     List<SponsorFiltroDto> Sponsors,
     List<TipoProductoFiltroDto> TiposProducto,
     List<ProductoFiltroDto> Productos,
-    List<PlanFiltroDto> Planes
+    List<PlanFiltroDto> Planes,
+    List<ZonificacionFiltroDto> Zonificaciones
 );
 
 /// <summary>
 /// Filtros comunes para consulta y exportación del Reporte de Ventas y Desempeño.
+/// Zonificación dinámica: region, zona, agencia, provincia, ciudad, etc. se envían en FiltrosDinamicos según el sponsor.
 /// </summary>
 public record ReporteVentasDesempenoFiltrosRequest(
     string FechaHasta,
@@ -500,7 +507,11 @@ public record ReporteVentasDesempenoFiltrosRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
-    List<string>? Vendedores = null
+    List<string>? Vendedores = null,
+    List<string>? GruposProducto = null,
+    List<string>? Zonificaciones = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -513,8 +524,11 @@ public record ReporteVentasDesempenoConsultaRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
-    List<string>? Vendedores = null
-) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+    List<string>? Vendedores = null,
+    List<string>? GruposProducto = null,
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores, GruposProducto, Zonificaciones, SeleccionadoTodos);
 
 /// <summary>
 /// Item de resultado del reporte de Ventas y Desempeño.
@@ -571,8 +585,11 @@ public record ReporteVentasDesempenoExportarRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
-    List<string>? Vendedores = null
-) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+    List<string>? Vendedores = null,
+    List<string>? GruposProducto = null,
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores, GruposProducto, Zonificaciones, SeleccionadoTodos);
 
 #endregion
 
@@ -1640,24 +1657,20 @@ public record ReporteDigitalizacionItemDto(
     string? Estado,
     [property: ExcelColumn(Name = "Sponsor", Order = 4)]
     string? Sponsor,
-    [property: ExcelColumn(Name = "Sucursal", Order = 5)]
+    [property: ExcelColumn(Hidden = true)]
     string? Sucursal,
-    [property: ExcelColumn(Name = "ID Producto", Order = 6)]
+    [property: ExcelColumn(Name = "ID Producto", Order = 6, Hidden = true)]
     int? IdProducto = null,
     [property: ExcelColumn(Name = "Producto", Order = 7)]
     string? Producto = null,
-    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 8)]
+    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 8, Hidden = true)]
     short? IdGrupoProducto = null,
     [property: ExcelColumn(Name = "Grupo Producto", Order = 9)]
     string? GrupoProducto = null,
     [property: ExcelColumn(Name = "Plan", Order = 10)]
     string? Plan = null,
-    [property: ExcelColumn(Name = "Región", Order = 11)]
-    string? Region = null,
-    [property: ExcelColumn(Name = "Zona", Order = 12)]
-    string? Zona = null,
-    [property: ExcelColumn(Name = "Agencia", Order = 13)]
-    string? Agencia = null,
+    [property: ExcelColumn(Hidden = true)]
+    Dictionary<string, object>? CamposDinamicos = null,
     [property: ExcelColumn(Name = "Identificación Vendedor", Order = 14)]
     string? IdentificacionVendedor = null,
     [property: ExcelColumn(Name = "Nombre Vendedor", Order = 15)]

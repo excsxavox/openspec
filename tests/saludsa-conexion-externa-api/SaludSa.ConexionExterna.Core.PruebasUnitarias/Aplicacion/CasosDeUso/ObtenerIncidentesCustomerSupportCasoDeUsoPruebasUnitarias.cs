@@ -172,7 +172,7 @@ public class ObtenerIncidentesCustomerSupportCasoDeUsoPruebasUnitarias
                 Status = "Abierto",
                 NotificationDate = "2025-01-15T10:00:00Z",
                 IncidentDate = "2025-01-14T09:00:00Z",
-                IncidentNumber = 1001,
+                IncidentNumber = "1001",
                 CompanyId = 1,
                 CompanyName = "Compañía",
                 PlanId = 2,
@@ -202,7 +202,57 @@ public class ObtenerIncidentesCustomerSupportCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Single(resultado);
         Assert.Equal("Incidente prueba", resultado[0].Title);
-        Assert.Equal(1001, resultado[0].IncidentNumber);
+        Assert.Equal("1001", resultado[0].IncidentNumber);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_Respuesta200ConIncidentNumberTextoCompuesto_DevuelveValorCorrecto()
+    {
+        const string json = """
+            {"status":true,"data":[{"titule":"SINIESTROS","status":"PENDIENTE","notification_date":"2026-02-19T15:39:56.787","incident_date":"2020-01-03T00:00:00","incident_number":"1077_1","company_id":8,"company_name":"X","plan_id":1,"plan_name":"P","observation":"O","operator":"Op","entry_date":"2026-02-19T15:39:56.787"}]}
+            """;
+        _affinityClienteMock.Setup(x => x.AutenticarAsync(It.IsAny<CancellationToken>())).ReturnsAsync("token");
+        _clienteHttpMock
+            .Setup(x => x.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LlamadaExternaRespuesta
+            {
+                CodigoEstado = 200,
+                Contenido = Encoding.UTF8.GetBytes(json)
+            });
+        var sut = CrearCasoDeUso(
+            _clienteHttpMock.Object,
+            _opciones,
+            _affinityClienteMock.Object);
+
+        var resultado = await sut.EjecutarAsync("241134");
+
+        Assert.Single(resultado);
+        Assert.Equal("1077_1", resultado[0].IncidentNumber);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_Respuesta200ConIncidentNumberNumericoEnJson_DevuelveString()
+    {
+        const string json = """
+            {"status":true,"data":[{"titule":"S","status":"A","notification_date":"x","incident_date":"x","incident_number":655,"company_id":1,"company_name":"C","plan_id":1,"plan_name":"P","observation":"","operator":"O","entry_date":"x"}]}
+            """;
+        _affinityClienteMock.Setup(x => x.AutenticarAsync(It.IsAny<CancellationToken>())).ReturnsAsync("token");
+        _clienteHttpMock
+            .Setup(x => x.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LlamadaExternaRespuesta
+            {
+                CodigoEstado = 200,
+                Contenido = Encoding.UTF8.GetBytes(json)
+            });
+        var sut = CrearCasoDeUso(
+            _clienteHttpMock.Object,
+            _opciones,
+            _affinityClienteMock.Object);
+
+        var resultado = await sut.EjecutarAsync("1");
+
+        Assert.Single(resultado);
+        Assert.Equal("655", resultado[0].IncidentNumber);
     }
 
     [Fact]

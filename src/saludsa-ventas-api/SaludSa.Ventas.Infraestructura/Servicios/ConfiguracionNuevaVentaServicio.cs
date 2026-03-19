@@ -164,7 +164,8 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                     Grupos = new List<GrupoProducto>(),
                     AccordionItemsByGrupo = new Dictionary<string, List<AccordionItem>>(),
                     AccordionItemsByTipoProducto = accordionItemsByTipoProducto,
-                    DescripcionesPorTipoProducto = descripcionesPorTipoProducto
+                    DescripcionesPorTipoProducto = descripcionesPorTipoProducto,
+                    TarjetasGrupoProducto = configTipoCliente.TarjetasGrupoProducto
                 };
             }).ConfigureAwait(false);
     }
@@ -192,7 +193,8 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     private sealed record GruposProductosTipoCliente(
         Dictionary<string, List<AccordionItemJson>>? AccordionItemsByTipoProducto,
-        Dictionary<string, string>? DescripcionesPorTipoProducto);
+        Dictionary<string, string>? DescripcionesPorTipoProducto,
+        TarjetasGrupoProductoVisibilidadDto? TarjetasGrupoProducto = null);
 
     private sealed record AccordionItemJson(string Id, string Title, string Icon);
 
