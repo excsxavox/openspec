@@ -128,8 +128,8 @@ public class ReportesDbContext : DbContext
     /// Conversor para fechas que en Fabric/Synapse pueden materializarse como cadena (evita cast String → DateTime al leer).
     /// </summary>
     private static readonly ValueConverter<DateTime?, string?> ConversorDateTimeNullableDesdeString = new(
-        FabricDateTimeConversionHelper.DateTimeNullableAString,
-        FabricDateTimeConversionHelper.StringADateTimeNullable);
+        v => FabricDateTimeConversionHelper.DateTimeNullableAString(v),
+        v => FabricDateTimeConversionHelper.StringADateTimeNullable(v));
 
     /// <summary>
     /// Conversor para columnas que en el modelo son <see cref="short"/> pero Fabric/SQL materializan como <see cref="int"/> (evita cast Int32 → Int16).
