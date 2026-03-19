@@ -76,6 +76,18 @@ public class ReportesDbContext : DbContext
     // Entidad para la tabla sl_rp_liquidacion_distribucion_primas (consulta vía LINQ/EF)
     public DbSet<LiquidacionDistribucionPrima> LiquidacionDistribucionPrimasBase { get; set; }
 
+    // Entidad para la tabla sl_rp_liquidacion_totales_cabecera (consulta vía LINQ/EF con GroupBy)
+    public DbSet<LiquidacionTotalesCabecera> LiquidacionTotalesCabecera { get; set; }
+
+    // Entidad para la tabla sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose (consulta vía LINQ/EF con GroupBy)
+    public DbSet<LiquidacionPagosMensualesPrimerPagoDesglose> LiquidacionPagosMensualesPrimerPagoDesglose { get; set; }
+
+    // Entidad para la tabla sl_rp_liquidacion_pagos_mensuales_segundo_pago_desglose (consulta vía LINQ/EF con GroupBy; PRIMER_PAGO = 0)
+    public DbSet<LiquidacionPagosMensualesSegundoPagoDesglose> LiquidacionPagosMensualesSegundoPagoDesglose { get; set; }
+
+    // Entidad para la tabla sl_rp_liquidacion_cobros_no_realizados_desgloce (cobros no realizados; periodo = mes con fin min(último día, hoy))
+    public DbSet<LiquidacionCobrosNoRealizadosDesgloce> LiquidacionCobrosNoRealizadosDesgloce { get; set; }
+
     private const string ColumnaIdJson = "ID_JSON";
     private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
     private const string ColumnaCuotasCobradas = "CUOTAS_COBRADAS";
@@ -998,6 +1010,34 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<LiquidacionDistribucionPrima>(entity =>
         {
             entity.ToTable("sl_rp_liquidacion_distribucion_primas");
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionTotalesCabecera (tabla sl_rp_liquidacion_totales_cabecera; consulta vía LINQ/EF con GroupBy)
+        modelBuilder.Entity<LiquidacionTotalesCabecera>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_totales_cabecera");
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionPagosMensualesPrimerPagoDesglose (tabla sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose; consulta vía LINQ/EF con GroupBy)
+        modelBuilder.Entity<LiquidacionPagosMensualesPrimerPagoDesglose>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose");
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionPagosMensualesSegundoPagoDesglose (tabla sl_rp_liquidacion_pagos_mensuales_segundo_pago_desglose; consulta vía LINQ/EF con GroupBy; PRIMER_PAGO = 0)
+        modelBuilder.Entity<LiquidacionPagosMensualesSegundoPagoDesglose>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_pagos_mensuales_segundo_pago_desglose");
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionCobrosNoRealizadosDesgloce (tabla sl_rp_liquidacion_cobros_no_realizados_desgloce)
+        modelBuilder.Entity<LiquidacionCobrosNoRealizadosDesgloce>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_cobros_no_realizados_desgloce");
             entity.HasNoKey();
         });
     }

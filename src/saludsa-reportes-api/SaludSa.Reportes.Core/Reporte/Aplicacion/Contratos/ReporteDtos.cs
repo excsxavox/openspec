@@ -1897,6 +1897,151 @@ public class ReporteLiquidacionDistribucionPrimasItemDto
     public string? DescripcionJson { get; set; }
 }
 
+/// <summary>
+/// Request para consultar el Reporte de Liquidación Totales Cabecera (sl_rp_liquidacion_totales_cabecera).
+/// Alineado con ventas/consultar sin zonificación ni vendedores.
+/// </summary>
+public record LiquidacionTotalesCabeceraConsultaRequest(
+    string FechaHasta,
+    string? FechaDesde = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null
+) : ReporteFiltrosBase;
+
+/// <summary>
+/// Request para exportar el Reporte de Liquidación Totales Cabecera (mismo filtros que consulta).
+/// </summary>
+public record LiquidacionTotalesCabeceraExportarRequest(
+    string FechaHasta,
+    string? FechaDesde = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Sponsors = null,
+    List<string>? GrupoProducto = null
+) : ReporteFiltrosBase;
+
+/// <summary>
+/// Ítem del Reporte de Liquidación Totales Cabecera (agrupado por sponsor, producto, grupo producto, plan).
+/// </summary>
+public class LiquidacionTotalesCabeceraItemDto
+{
+    [property: ExcelColumn(Name = "SPONSOR", Order = 1)]
+    public string? Sponsor { get; set; }
+
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 2)]
+    public string? Producto { get; set; }
+
+    [property: ExcelColumn(Name = "GRUPO_PRODUCTO", Order = 3)]
+    public string? GrupoProducto { get; set; }
+
+    [property: ExcelColumn(Name = "PLAN", Order = 4)]
+    public string? Plan { get; set; }
+
+    [property: ExcelColumn(Name = "TOTAL_PAGOS", Order = 5)]
+    public decimal? TotalPagos { get; set; }
+
+    [property: ExcelColumn(Name = "TOTAL_DEVOLUCIONES", Order = 6)]
+    public decimal? TotalDevoluciones { get; set; }
+
+    [property: ExcelColumn(Name = "TOTAL_NUMERO_PAGOS", Order = 7)]
+    public long? TotalNumeroPagos { get; set; }
+
+    [property: ExcelColumn(Name = "TOTAL_NUMERO_DEVOLUCIONES", Order = 8)]
+    public long? TotalNumeroDevoluciones { get; set; }
+
+    [property: ExcelColumn(Name = "VENTA_TOTAL", Order = 9)]
+    public decimal? VentaTotal { get; set; }
+}
+
+/// <summary>
+/// Ítem del Reporte de Liquidación Pagos Mensuales Primer Pago Desglose (sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose).
+/// Agrupado por ID_EMPRESA, ID_PRODUCTO, ID_GRUPO_PRODUCTO, ID_PLAN_PRODUCTO, ID_PLAN_DETALLE, MES, ANIO, MES_LETRAS.
+/// </summary>
+public class LiquidacionPagosMensualesPrimerPagoDesgloseItemDto
+{
+    [property: ExcelColumn(Name = "ID_EMPRESA", Order = 1)]
+    public short? IdEmpresa { get; set; }
+
+    [property: ExcelColumn(Name = "ID_PRODUCTO", Order = 2)]
+    public int? IdProducto { get; set; }
+
+    [property: ExcelColumn(Name = "ID_GRUPO_PRODUCTO", Order = 3)]
+    public short? IdGrupoProducto { get; set; }
+
+    [property: ExcelColumn(Name = "ID_PLAN_PRODUCTO", Order = 4)]
+    public int? IdPlanProducto { get; set; }
+
+    [property: ExcelColumn(Name = "ID_PLAN_DETALLE", Order = 5)]
+    public int? IdPlanDetalle { get; set; }
+
+    [property: ExcelColumn(Name = "MES", Order = 6)]
+    public int? Mes { get; set; }
+
+    [property: ExcelColumn(Name = "ANIO", Order = 7)]
+    public int? Anio { get; set; }
+
+    [property: ExcelColumn(Name = "MES_LETRAS", Order = 8)]
+    public string? MesLetras { get; set; }
+
+    [property: ExcelColumn(Name = "CANTIDAD", Order = 9)]
+    public int Cantidad { get; set; }
+}
+
+/// <summary>
+/// Ítem del Reporte de Liquidación Pagos Mensuales Segundo Pago Desglose (sl_rp_liquidacion_pagos_mensuales_segundo_pago_desglose).
+/// Agrupado por ID_EMPRESA, ID_PRODUCTO, ID_GRUPO_PRODUCTO, ID_PLAN_PRODUCTO, ID_PLAN_DETALLE, MES, ANIO, MES_LETRAS (filtro PRIMER_PAGO = 0).
+/// </summary>
+public class LiquidacionPagosMensualesSegundoPagoDesgloseItemDto
+{
+    [property: ExcelColumn(Name = "ID_EMPRESA", Order = 1)]
+    public short? IdEmpresa { get; set; }
+
+    [property: ExcelColumn(Name = "ID_PRODUCTO", Order = 2)]
+    public int? IdProducto { get; set; }
+
+    [property: ExcelColumn(Name = "ID_GRUPO_PRODUCTO", Order = 3)]
+    public short? IdGrupoProducto { get; set; }
+
+    [property: ExcelColumn(Name = "ID_PLAN_PRODUCTO", Order = 4)]
+    public int? IdPlanProducto { get; set; }
+
+    [property: ExcelColumn(Name = "ID_PLAN_DETALLE", Order = 5)]
+    public int? IdPlanDetalle { get; set; }
+
+    [property: ExcelColumn(Name = "MES", Order = 6)]
+    public int? Mes { get; set; }
+
+    [property: ExcelColumn(Name = "ANIO", Order = 7)]
+    public int? Anio { get; set; }
+
+    [property: ExcelColumn(Name = "MES_LETRAS", Order = 8)]
+    public string? MesLetras { get; set; }
+
+    [property: ExcelColumn(Name = "CANTIDAD", Order = 9)]
+    public int Cantidad { get; set; }
+}
+
+/// <summary>
+/// Ítem del Reporte de Liquidación Cobros No Realizados Desglose (sl_rp_liquidacion_cobros_no_realizados_desgloce).
+/// Resultado del query con dos niveles de agregación: agrupado por ANIO, ID (mes), FECHA (MES_LETRAS); orden ANIO, ID.
+/// </summary>
+public class LiquidacionCobrosNoRealizadosDesgloceItemDto
+{
+    [property: ExcelColumn(Name = "ANIO", Order = 1)]
+    public int? Anio { get; set; }
+
+    [property: ExcelColumn(Name = "ID", Order = 2)]
+    public int? Id { get; set; }
+
+    [property: ExcelColumn(Name = "FECHA", Order = 3)]
+    public string? Fecha { get; set; }
+
+    [property: ExcelColumn(Name = "CANTIDAD", Order = 4)]
+    public int Cantidad { get; set; }
+}
+
 #endregion
 
 #region DTOs de Respuesta Común

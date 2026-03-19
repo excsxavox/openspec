@@ -39,22 +39,33 @@ static void ConfigurarDbContext(WebApplicationBuilder builder)
     // Configuración común para DbContext
     Action<IServiceProvider, DbContextOptionsBuilder> configurarOptions = (sp, options) =>
     {
-        var nombreSecreto = builder.Configuration["KeyVault:VentasConnectionSecret"];
-        if (string.IsNullOrEmpty(nombreSecreto))
+        string? cadenaConexion = null;
+
+        // En Development: priorizar ConnectionStrings:VentasDb (misma cadena que usan las migraciones EF)
+        if (builder.Environment.IsDevelopment())
         {
-            throw new InvalidOperationException(
-                "No se encontró la configuración de KeyVault:VentasConnectionSecret en appsettings.json");
+            cadenaConexion = builder.Configuration["ConnectionStrings:VentasDb"];
         }
 
-        var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-        var cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
-            .GetAwaiter()
-            .GetResult();
-
-        if (string.IsNullOrEmpty(cadenaConexion))
+        if (string.IsNullOrWhiteSpace(cadenaConexion))
         {
-            throw new InvalidOperationException(
-                $"No se encontró el secreto '{nombreSecreto}' en Key Vault o está vacío");
+            var nombreSecreto = builder.Configuration["KeyVault:VentasConnectionSecret"];
+            if (string.IsNullOrEmpty(nombreSecreto))
+            {
+                throw new InvalidOperationException(
+                    "No se encontró la configuración de KeyVault:VentasConnectionSecret en appsettings.json");
+            }
+
+            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+            cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
+                .GetAwaiter()
+                .GetResult();
+
+            if (string.IsNullOrEmpty(cadenaConexion))
+            {
+                throw new InvalidOperationException(
+                    $"No se encontró el secreto '{nombreSecreto}' en Key Vault o está vacío");
+            }
         }
 
         options.UseSqlServer(cadenaConexion, sqlOptions =>

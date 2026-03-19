@@ -54,6 +54,10 @@ public static class InyeccionDependencias
         services.AddScoped<ILiquidacionResumenRepositorio, LiquidacionResumenRepositorio>();
         services.AddScoped<ILiquidacionMensualProductoRepositorio, LiquidacionMensualProductoRepositorio>();
         services.AddScoped<ILiquidacionDistribucionPrimasRepositorio, LiquidacionDistribucionPrimasRepositorio>();
+        services.AddScoped<ILiquidacionTotalesCabeceraRepositorio, LiquidacionTotalesCabeceraRepositorio>();
+        services.AddScoped<ILiquidacionPagosMensualesPrimerPagoDesgloseRepositorio, LiquidacionPagosMensualesPrimerPagoDesgloseRepositorio>();
+        services.AddScoped<ILiquidacionPagosMensualesSegundoPagoDesgloseRepositorio, LiquidacionPagosMensualesSegundoPagoDesgloseRepositorio>();
+        services.AddScoped<ILiquidacionCobrosNoRealizadosDesgloceRepositorio, LiquidacionCobrosNoRealizadosDesgloceRepositorio>();
 
         // Registrar servicios de infraestructura
         services.AddScoped<IBlobStorageService, BlobStorageService>();
