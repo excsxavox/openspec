@@ -148,7 +148,7 @@ public class ReporteFacturacionControlador : ReporteBaseControlador
 
     /// <summary>
     /// Consulta el Reporte de Liquidación Cabecera Sub Detalle Diario (sl_rp_liquidacion_cabecera_sub_detalle_diario).
-    /// Filtro por rango de FECHA_VIGENCIA: <c>FechaHasta</c> incluye todo el día (hasta 23:59:59 del calendario); <c>FechaDesde</c> desde inicio de día.
+    /// Filtro por rango de FECHA_VIGENCIA: <c>FechaHasta</c> incluye el día (hasta 23:59:59 del calendario); <c>FechaDesde</c> desde inicio de día.
     /// Con ambas fechas (dd/MM/yyyy), rango en vigencia; si solo <c>FechaHasta</c>, desde el día 1 del mes hasta fin de día de <c>FechaHasta</c>. Mismos filtros opcionales Productos, Planes, Sponsors, GrupoProducto.
     /// </summary>
     [HttpPost("liquidacion-cabecera-sub-detalle-diario/consultar")]
@@ -204,7 +204,7 @@ public class ReporteFacturacionControlador : ReporteBaseControlador
     /// <summary>
     /// Consulta el reporte de liquidación totales prima (<c>sl_rp_liquidacion_totales_prima</c>): agrupación por dimensiones + prima + total tarifa,
     /// con <c>SUM(PRIMA)</c> y suma condicional de <c>CMP_MONTO</c> cuando <c>ID_ESTADO_DE_PAGO</c> = 6.
-    /// Filtro de fechas sobre <c>CMP_FECHA_PAGADA</c>: <c>FechaHasta</c> incluye todo el día; mes completo si solo <c>FechaHasta</c>; rango con <c>FechaDesde</c> y <c>FechaHasta</c>.
+    /// Filtro de fechas sobre <c>CMP_FECHA_PAGADA</c>: <c>FechaHasta</c> incluye el día; mes completo si solo <c>FechaHasta</c>; rango con <c>FechaDesde</c> y <c>FechaHasta</c>.
     /// Mismos filtros opcionales por listas que el resto de facturación.
     /// </summary>
     [HttpPost("liquidacion-totales-prima/consultar")]

@@ -14,7 +14,7 @@ namespace Reportes.Infraestructura.Repositorios;
 /// Implementación del repositorio de Liquidación Cobros No Realizados Desglose (<c>sl_rp_liquidacion_cobros_no_realizados_desgloce</c>).
 /// Consulta con SQL directo (<c>FromSqlRaw</c>): periodo = día 1 del mes de <c>FechaHasta</c> hasta <c>min(último día del mes, hoy)</c> inclusive;
 /// <c>CMP_FECHA_A_PAGAR</c> en periodo; <c>CMP_FECHA_PAGADA</c> nula o fuera del periodo; agregación por mes de <c>FECHA_VIGENCIA</c> y <c>MES_LETRAS</c> como en el README.
-/// Los filtros opcionales se concatenan como condiciones SQL (listas <c>IN</c>), sin LINQ sobre la agregación.
+/// Los filtros opcionales son condiciones <c>IN</c> con placeholders <c>{n}</c> de EF Core (parámetros enlazados), sin LINQ sobre la agregación.
 /// </summary>
 public class LiquidacionCobrosNoRealizadosDesgloceRepositorio : ILiquidacionCobrosNoRealizadosDesgloceRepositorio
 {
@@ -80,9 +80,9 @@ FROM (
         try
         {
             var (fechaInicio, fechaFin) = ObtenerRangoPeriodoMes(request);
-            var filtros = ConstruirFiltrosDinamicos(request);
-            var sqlBase = SqlAgregadoBase.Replace(MarcadorFiltrosDinamicos, filtros, StringComparison.Ordinal);
-            var sqlCount = SqlConteoGrupos.Replace(MarcadorFiltrosDinamicos, filtros, StringComparison.Ordinal);
+            var (fragmentoSqlConteo, fragmentoSqlPaginado, parametrosFiltro) = ConstruirFiltrosParametrizados(request);
+            var sqlBase = SqlAgregadoBase.Replace(MarcadorFiltrosDinamicos, fragmentoSqlPaginado, StringComparison.Ordinal);
+            var sqlCount = SqlConteoGrupos.Replace(MarcadorFiltrosDinamicos, fragmentoSqlConteo, StringComparison.Ordinal);
             var offset = (pagina - 1) * tamanoPagina;
             var sqlPaginado = sqlBase + @"
 ORDER BY Id
@@ -90,12 +90,14 @@ OFFSET {2} ROWS FETCH NEXT {3} ROWS ONLY";
 
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+            var parametrosConteo = UnirParametrosConsulta(fechaInicio, fechaFin, parametrosFiltro, paginacion: null);
             var totalRegistros = await context.Database
-                .SqlQueryRaw<int>(sqlCount, fechaInicio, fechaFin)
+                .SqlQueryRaw<int>(sqlCount, parametrosConteo)
                 .FirstOrDefaultAsync(cancellationToken);
 
+            var parametrosPagina = UnirParametrosConsulta(fechaInicio, fechaFin, parametrosFiltro, (offset, tamanoPagina));
             var filas = await context.Set<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow>()
-                .FromSqlRaw(sqlPaginado, fechaInicio, fechaFin, offset, tamanoPagina)
+                .FromSqlRaw(sqlPaginado, parametrosPagina)
                 .AsNoTracking()
                 .ToListAsync(cancellationToken);
 
@@ -123,15 +125,16 @@ OFFSET {2} ROWS FETCH NEXT {3} ROWS ONLY";
                 request.Sponsors,
                 request.GrupoProducto);
             var (fechaInicio, fechaFin) = ObtenerRangoPeriodoMes(consultaRequest);
-            var filtros = ConstruirFiltrosDinamicos(consultaRequest);
-            var sqlBase = SqlAgregadoBase.Replace(MarcadorFiltrosDinamicos, filtros, StringComparison.Ordinal);
+            var (fragmentoSql, _, parametrosFiltro) = ConstruirFiltrosParametrizados(consultaRequest);
+            var sqlBase = SqlAgregadoBase.Replace(MarcadorFiltrosDinamicos, fragmentoSql, StringComparison.Ordinal);
             var sqlOrdenado = sqlBase + @"
 ORDER BY Id";
 
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+            var parametrosExportar = UnirParametrosConsulta(fechaInicio, fechaFin, parametrosFiltro, paginacion: null);
             var filas = await context.Set<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow>()
-                .FromSqlRaw(sqlOrdenado, fechaInicio, fechaFin)
+                .FromSqlRaw(sqlOrdenado, parametrosExportar)
                 .AsNoTracking()
                 .ToListAsync(cancellationToken);
 
@@ -157,26 +160,73 @@ ORDER BY Id";
         return (fechaInicio, fechaFin);
     }
 
-    private static string ConstruirFiltrosDinamicos(LiquidacionTotalesCabeceraConsultaRequest request)
+    /// <summary>
+    /// Construye fragmentos <c>IN</c> con placeholders indexados de EF Core y un único arreglo de valores
+    /// (las fechas y la paginación se anteponen al arreglo de parámetros al ejecutar la consulta).
+    /// </summary>
+    /// <returns>
+    /// Fragmento para conteo (placeholders desde el índice 2 tras <c>{0}</c>/<c>{1}</c> fechas);
+    /// fragmento para consulta paginada (desde el índice 4 tras fechas y <c>OFFSET</c>/<c>FETCH</c>);
+    /// parámetros de filtro en orden de aparición.
+    /// </returns>
+    private static (string FragmentoSqlConteo, string FragmentoSqlPaginado, object[] ParametrosFiltro) ConstruirFiltrosParametrizados(
+        LiquidacionTotalesCabeceraConsultaRequest request)
     {
-        var condiciones = new List<string>();
+        var segmentos = new List<(string Columna, List<object> Valores)>();
+
         var idsProductos = ParsearIdsInt(request.Productos);
         if (idsProductos.Count > 0)
-            condiciones.Add($"AND DAT.ID_PRODUCTO IN ({string.Join(",", idsProductos)})");
+            segmentos.Add(("DAT.ID_PRODUCTO", idsProductos.Cast<object>().ToList()));
 
         var idsPlanes = ParsearIdsInt(request.Planes);
         if (idsPlanes.Count > 0)
-            condiciones.Add($"AND DAT.ID_PLAN_PRODUCTO IN ({string.Join(",", idsPlanes)})");
+            segmentos.Add(("DAT.ID_PLAN_PRODUCTO", idsPlanes.Cast<object>().ToList()));
 
         var idsSponsors = ParsearIdsShort(request.Sponsors);
         if (idsSponsors.Count > 0)
-            condiciones.Add($"AND DAT.ID_EMPRESA IN ({string.Join(",", idsSponsors)})");
+            segmentos.Add(("DAT.ID_EMPRESA", idsSponsors.Cast<object>().ToList()));
 
         var idsGrupoProducto = ParsearIdsShort(request.GrupoProducto);
         if (idsGrupoProducto.Count > 0)
-            condiciones.Add($"AND DAT.ID_GRUPO_PRODUCTO IN ({string.Join(",", idsGrupoProducto)})");
+            segmentos.Add(("DAT.ID_GRUPO_PRODUCTO", idsGrupoProducto.Cast<object>().ToList()));
 
-        return condiciones.Count == 0 ? string.Empty : Environment.NewLine + string.Join(Environment.NewLine, condiciones);
+        if (segmentos.Count == 0)
+            return (string.Empty, string.Empty, Array.Empty<object>());
+
+        var parametrosFiltro = segmentos.SelectMany(s => s.Valores).ToArray();
+
+        string FragmentoDesdeIndice(int indiceInicio)
+        {
+            var condiciones = new List<string>();
+            var indice = indiceInicio;
+            foreach (var (columna, valores) in segmentos)
+            {
+                var placeholders = string.Join(", ", Enumerable.Range(indice, valores.Count).Select(i => $"{{{i}}}"));
+                condiciones.Add($"AND {columna} IN ({placeholders})");
+                indice += valores.Count;
+            }
+
+            return Environment.NewLine + string.Join(Environment.NewLine, condiciones);
+        }
+
+        return (FragmentoDesdeIndice(2), FragmentoDesdeIndice(4), parametrosFiltro);
+    }
+
+    private static object[] UnirParametrosConsulta(
+        DateTime fechaInicio,
+        DateTime fechaFin,
+        object[] parametrosFiltro,
+        (int Offset, int TamanoPagina)? paginacion)
+    {
+        var lista = new List<object> { fechaInicio, fechaFin };
+        if (paginacion is { } p)
+        {
+            lista.Add(p.Offset);
+            lista.Add(p.TamanoPagina);
+        }
+
+        lista.AddRange(parametrosFiltro);
+        return lista.ToArray();
     }
 
     private static List<LiquidacionCobrosNoRealizadosDesgloceItemDto> MapearFilas(

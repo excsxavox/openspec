@@ -112,7 +112,7 @@ public static class FechaHelper
 
     /// <summary>
     /// Límite exclusivo para filtros <c>&gt;= inicio</c> y <c>&lt; limite</c> de modo que <c>FechaHasta</c> incluya
-    /// todo el día calendario (23:59:59.999 del día de <paramref name="fechaHasta"/>), aunque el valor convertido traiga hora intermedia.
+    /// el día calendario (23:59:59.999 del día de <paramref name="fechaHasta"/>), aunque el valor convertido traiga hora intermedia.
     /// Usar en reportes de facturación y liquidación con el mismo criterio.
     /// </summary>
     /// <param name="fechaHasta">Instante o fecha cuyo <see cref="DateTime.Date"/> define el último día inclusive.</param>

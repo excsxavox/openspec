@@ -186,7 +186,17 @@ ORDER BY ad.CMP_ES_PRINCIPAL DESC";
             ? "LAKEHOUSE_NEXSA"
             : nombreBaseDatosLakehouseNexsa.Trim();
         var escapado = nombre.Replace("]", "]]", StringComparison.Ordinal);
-        return FormattableString.Invariant($"[{escapado}].[dbo].");
+        const int longitudPrefijoCorchete = 1;
+        const int longitudSufijoCalificado = 8; // "].[dbo]."
+        return string.Create(
+            longitudPrefijoCorchete + escapado.Length + longitudSufijoCalificado,
+            escapado,
+            static (destino, nombreEscapado) =>
+            {
+                destino[0] = '[';
+                nombreEscapado.AsSpan().CopyTo(destino.Slice(1, nombreEscapado.Length));
+                "].[dbo].".AsSpan().CopyTo(destino.Slice(1 + nombreEscapado.Length));
+            });
     }
 
     private static (DateTime FechaInicio, DateTime FechaFinExclusivo) ObtenerRangoFechaPagada(
