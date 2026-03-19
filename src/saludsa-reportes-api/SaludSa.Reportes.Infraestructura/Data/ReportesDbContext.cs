@@ -1131,25 +1131,28 @@ public class ReportesDbContext : DbContext
             entity.HasNoKey();
         });
 
+        // Herencia TPC: una tabla por tipo concreto; columnas comunes en LiquidacionDesgloseFacturacionComun.
+        modelBuilder.Entity<LiquidacionDesgloseFacturacionComun>()
+            .UseTpcMappingStrategy()
+            .HasNoKey();
+
+        // Keyless solo en la raíz (LiquidacionDesgloseFacturacionComun); los tipos derivados heredan el mismo criterio.
         // Configurar la entidad LiquidacionPagosMensualesPrimerPagoDesglose (tabla sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose; consulta vía LINQ/EF con GroupBy)
         modelBuilder.Entity<LiquidacionPagosMensualesPrimerPagoDesglose>(entity =>
         {
             entity.ToTable("sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose");
-            entity.HasNoKey();
         });
 
         // Configurar la entidad LiquidacionPagosMensualesSegundoPagoDesglose (tabla sl_rp_liquidacion_pagos_mensuales_segundo_pago_desglose; consulta vía LINQ/EF con GroupBy; PRIMER_PAGO = 0)
         modelBuilder.Entity<LiquidacionPagosMensualesSegundoPagoDesglose>(entity =>
         {
             entity.ToTable("sl_rp_liquidacion_pagos_mensuales_segundo_pago_desglose");
-            entity.HasNoKey();
         });
 
         // Configurar la entidad LiquidacionCobrosNoRealizadosDesgloce (tabla sl_rp_liquidacion_cobros_no_realizados_desgloce)
         modelBuilder.Entity<LiquidacionCobrosNoRealizadosDesgloce>(entity =>
         {
             entity.ToTable("sl_rp_liquidacion_cobros_no_realizados_desgloce");
-            entity.HasNoKey();
         });
 
         // Configurar la entidad LiquidacionCabeceraSubDetalleDiario (tabla sl_rp_liquidacion_cabecera_sub_detalle_diario)
