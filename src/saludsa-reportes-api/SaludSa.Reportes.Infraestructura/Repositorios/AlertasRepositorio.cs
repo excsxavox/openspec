@@ -167,6 +167,27 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
+    /// Resultado del join CPP + PlanDetalle + PlanProducto + Producto + GrupoProducto + Empresa + Usuario + ZonaSucursal + ZonificacionJson.
+    /// Usado para aplicar filtros y proyectar a VentaCancelacionVendedorFila.
+    /// </summary>
+    [SuppressMessage(
+        "Code Smell",
+        "S1144:Unused private types or members should be removed",
+        Justification = "Las propiedades son usadas por Entity Framework Core para proyección LINQ.")]
+    private sealed class VentasCancelacionesVendedorJoinRow
+    {
+        public ClientePlanProducto Cpp { get; set; } = null!;
+        public PlanDetalle Pd { get; set; } = null!;
+        public PlanProducto Pp { get; set; } = null!;
+        public Producto P { get; set; } = null!;
+        public GrupoProducto? Grp { get; set; }
+        public Empresa? Emp { get; set; }
+        public Usuario? Usu { get; set; }
+        public ZonaSucursal? Zs { get; set; }
+        public ZonificacionJson? Zj { get; set; }
+    }
+
+    /// <summary>
     /// Tipo intermedio para proyección de cancelaciones cuota 01
     /// </summary>
     private sealed class CancelacionesCuota01ProyeccionIntermedia
@@ -844,59 +865,150 @@ public class AlertasRepositorio : IAlertasRepositorio
         var grupoIds = ParsearFiltrosShort(request.GruposProducto);
         var planIds = ParsearFiltrosInt(request.Planes);
 
-        var joinQuery = from cpp in context.ClientesPlanProducto.AsNoTracking()
-                        join pd in context.PlanesDetalle on cpp.IdPlanDetalle equals pd.IdPlanDetalle
-                        join pp in context.PlanesProducto on pd.IdPlanProducto equals pp.IdPlanProducto
-                        join p in context.Productos on pp.IdProducto equals p.IdProducto
-                        join grp in context.GruposProducto on p.IdGrupoProducto equals grp.IdGrupoProducto into grpGroup
-                        from grp in grpGroup.DefaultIfEmpty()
-                        join emp in context.Empresas on p.IdEmpresa equals emp.IdEmpresa into empGroup
-                        from emp in empGroup.DefaultIfEmpty()
-                        join usu in context.Usuarios on cpp.IdVendedor equals usu.IdUsuario into usuGroup
-                        from usu in usuGroup.DefaultIfEmpty()
-                        join zs in context.ZonasSucursal on cpp.IdAgencia equals zs.IdZonaSucursal into zsGroup
-                        from zs in zsGroup.DefaultIfEmpty()
-                        join zj in context.ZonificacionesJson
-                            on new { Hoja = cpp.IdAgencia, Empresa = p.IdEmpresa }
-                            equals new { Hoja = zj.IdZonaSucursalHoja, Empresa = zj.IdEmpresa }
-                            into zjGroup
-                        from zj in zjGroup.DefaultIfEmpty()
-                        where cpp.FechaVigencia != null
-                              && cpp.FechaVigencia >= fechaDesdeDate
-                              && cpp.FechaVigencia <= fechaHastaExclusiva
-                        select new { cpp, pd, pp, p, grp, emp, usu, zs, zj };
-
-        if (sponsorIds.Count > 0)
-            joinQuery = joinQuery.Where(x => x.p.IdEmpresa.HasValue && sponsorIds.Contains(x.p.IdEmpresa!.Value));
-        if (vendedorIds.Count > 0)
-            joinQuery = joinQuery.Where(x => x.cpp.IdVendedor.HasValue && vendedorIds.Contains(x.cpp.IdVendedor!.Value));
-        if (productoIds.Count > 0)
-            joinQuery = joinQuery.Where(x => x.pp.IdProducto.HasValue && productoIds.Contains(x.pp.IdProducto!.Value));
-        if (grupoIds.Count > 0)
-            joinQuery = joinQuery.Where(x => x.p.IdGrupoProducto.HasValue && grupoIds.Contains(x.p.IdGrupoProducto!.Value));
-        if (planIds.Count > 0)
-            joinQuery = joinQuery.Where(x => x.pd.IdPlanProducto.HasValue && planIds.Contains(x.pd.IdPlanProducto!.Value));
-
-        var ventasQuery = joinQuery.Select(x => new VentaCancelacionVendedorFila
-        {
-            IdClientePlanProducto = x.cpp.IdClientePlanProducto,
-            IdSponsor = x.p.IdEmpresa,
-            Sponsor = x.emp != null ? x.emp.CmpNombreEmpresa : null,
-            IdProducto = x.p.IdProducto,
-            Producto = x.p.CmpProducto,
-            IdGrupoProducto = x.p.IdGrupoProducto,
-            GrupoProducto = x.grp != null ? x.grp.CmpNombreGrupoProducto : null,
-            IdPlan = x.pd.IdPlanProducto,
-            Plan = x.pp != null ? x.pp.CmpPlanProducto : null,
-            IdentificacionVendedor = x.usu != null ? x.usu.CmpIdentificacionUsuario : null,
-            NombreVendedor = x.usu != null ? x.usu.CmpNickUsuario : null,
-            IdSucursal = x.cpp.IdAgencia,
-            Sucursal = x.zs != null ? x.zs.CmpZonaSucursal : null,
-            IdJson = x.zj != null ? x.zj.ZonificacionJsonCol : null,
-            DescripcionJson = x.zj != null ? x.zj.ZonificacionDescripcionJson : null
-        });
+        var joinQuery = ConstruirJoinsVentasCancelacionesVendedor(context, fechaDesdeDate, fechaHastaExclusiva);
+        joinQuery = AplicarFiltrosOpcionalesVentasVendedor(joinQuery, sponsorIds, vendedorIds, productoIds, grupoIds, planIds);
+        var ventasQuery = ProyectarAVentaCancelacionVendedorFila(joinQuery);
 
         return AplicarFiltrosDinamicos(ventasQuery, request.FiltrosDinamicos, x => x.IdJson);
+    }
+
+    /// <summary>
+    /// Construye los joins CPP + PlanDetalle + PlanProducto + Producto + GrupoProducto + Empresa + Usuario + ZonaSucursal + ZonificacionJson
+    /// con filtro por FECHA_VIGENCIA.
+    /// </summary>
+    private static IQueryable<VentasCancelacionesVendedorJoinRow> ConstruirJoinsVentasCancelacionesVendedor(
+        ReportesDbContext context,
+        DateTime fechaDesdeDate,
+        DateTime fechaHastaExclusiva)
+    {
+        return from cpp in context.ClientesPlanProducto.AsNoTracking()
+               join pd in context.PlanesDetalle on cpp.IdPlanDetalle equals pd.IdPlanDetalle
+               join pp in context.PlanesProducto on pd.IdPlanProducto equals pp.IdPlanProducto
+               join p in context.Productos on pp.IdProducto equals p.IdProducto
+               join grp in context.GruposProducto on p.IdGrupoProducto equals grp.IdGrupoProducto into grpGroup
+               from grp in grpGroup.DefaultIfEmpty()
+               join emp in context.Empresas on p.IdEmpresa equals emp.IdEmpresa into empGroup
+               from emp in empGroup.DefaultIfEmpty()
+               join usu in context.Usuarios on cpp.IdVendedor equals usu.IdUsuario into usuGroup
+               from usu in usuGroup.DefaultIfEmpty()
+               join zs in context.ZonasSucursal on cpp.IdAgencia equals zs.IdZonaSucursal into zsGroup
+               from zs in zsGroup.DefaultIfEmpty()
+               join zj in context.ZonificacionesJson
+                   on new { Hoja = cpp.IdAgencia, Empresa = p.IdEmpresa }
+                   equals new { Hoja = zj.IdZonaSucursalHoja, Empresa = zj.IdEmpresa }
+                   into zjGroup
+               from zj in zjGroup.DefaultIfEmpty()
+               where cpp.FechaVigencia != null
+                     && cpp.FechaVigencia >= fechaDesdeDate
+                     && cpp.FechaVigencia <= fechaHastaExclusiva
+               select new VentasCancelacionesVendedorJoinRow
+               {
+                   Cpp = cpp,
+                   Pd = pd,
+                   Pp = pp,
+                   P = p,
+                   Grp = grp,
+                   Emp = emp,
+                   Usu = usu,
+                   Zs = zs,
+                   Zj = zj
+               };
+    }
+
+    /// <summary>
+    /// Aplica los filtros opcionales de sponsor, vendedor, producto, grupo y plan.
+    /// </summary>
+    private static IQueryable<VentasCancelacionesVendedorJoinRow> AplicarFiltrosOpcionalesVentasVendedor(
+        IQueryable<VentasCancelacionesVendedorJoinRow> query,
+        IReadOnlyList<short> sponsorIds,
+        IReadOnlyList<short> vendedorIds,
+        IReadOnlyList<int> productoIds,
+        IReadOnlyList<short> grupoIds,
+        IReadOnlyList<int> planIds)
+    {
+        query = AplicarFiltroSponsorVentasVendedor(query, sponsorIds);
+        query = AplicarFiltroVendedorVentasVendedor(query, vendedorIds);
+        query = AplicarFiltroProductoVentasVendedor(query, productoIds);
+        query = AplicarFiltroGrupoVentasVendedor(query, grupoIds);
+        query = AplicarFiltroPlanVentasVendedor(query, planIds);
+        return query;
+    }
+
+    private static IQueryable<VentasCancelacionesVendedorJoinRow> AplicarFiltroSponsorVentasVendedor(
+        IQueryable<VentasCancelacionesVendedorJoinRow> query,
+        IReadOnlyList<short> ids)
+    {
+        if (ids.Count == 0)
+            return query;
+        return query.Where(x => x.P.IdEmpresa.HasValue && ids.Contains(x.P.IdEmpresa!.Value));
+    }
+
+    private static IQueryable<VentasCancelacionesVendedorJoinRow> AplicarFiltroVendedorVentasVendedor(
+        IQueryable<VentasCancelacionesVendedorJoinRow> query,
+        IReadOnlyList<short> ids)
+    {
+        if (ids.Count == 0)
+            return query;
+        return query.Where(x => x.Cpp.IdVendedor.HasValue && ids.Contains(x.Cpp.IdVendedor!.Value));
+    }
+
+    private static IQueryable<VentasCancelacionesVendedorJoinRow> AplicarFiltroProductoVentasVendedor(
+        IQueryable<VentasCancelacionesVendedorJoinRow> query,
+        IReadOnlyList<int> ids)
+    {
+        if (ids.Count == 0)
+            return query;
+        return query.Where(x => x.Pp.IdProducto.HasValue && ids.Contains(x.Pp.IdProducto!.Value));
+    }
+
+    private static IQueryable<VentasCancelacionesVendedorJoinRow> AplicarFiltroGrupoVentasVendedor(
+        IQueryable<VentasCancelacionesVendedorJoinRow> query,
+        IReadOnlyList<short> ids)
+    {
+        if (ids.Count == 0)
+            return query;
+        return query.Where(x => x.P.IdGrupoProducto.HasValue && ids.Contains(x.P.IdGrupoProducto!.Value));
+    }
+
+    private static IQueryable<VentasCancelacionesVendedorJoinRow> AplicarFiltroPlanVentasVendedor(
+        IQueryable<VentasCancelacionesVendedorJoinRow> query,
+        IReadOnlyList<int> ids)
+    {
+        if (ids.Count == 0)
+            return query;
+        return query.Where(x => x.Pd.IdPlanProducto.HasValue && ids.Contains(x.Pd.IdPlanProducto!.Value));
+    }
+
+    /// <summary>
+    /// Proyecta el resultado del join a VentaCancelacionVendedorFila.
+    /// La alta complejidad cognitiva se debe a las verificaciones null necesarias para entidades relacionadas
+    /// (Emp, Grp, Pp, Usu, Zs, Zj) requeridas por Entity Framework Core para traducir correctamente a SQL.
+    /// </summary>
+    [SuppressMessage(
+        "Major Code Smell",
+        "S3776:Cognitive Complexity of methods should not be too high",
+        Justification = "Las verificaciones null son requeridas por Entity Framework Core para traducir las expresiones LINQ a SQL. No pueden simplificarse sin afectar la traducción.")]
+    private static IQueryable<VentaCancelacionVendedorFila> ProyectarAVentaCancelacionVendedorFila(
+        IQueryable<VentasCancelacionesVendedorJoinRow> query)
+    {
+        return query.Select(x => new VentaCancelacionVendedorFila
+        {
+            IdClientePlanProducto = x.Cpp.IdClientePlanProducto,
+            IdSponsor = x.P.IdEmpresa,
+            Sponsor = x.Emp != null ? x.Emp.CmpNombreEmpresa : null,
+            IdProducto = x.P.IdProducto,
+            Producto = x.P.CmpProducto,
+            IdGrupoProducto = x.P.IdGrupoProducto,
+            GrupoProducto = x.Grp != null ? x.Grp.CmpNombreGrupoProducto : null,
+            IdPlan = x.Pd.IdPlanProducto,
+            Plan = x.Pp != null ? x.Pp.CmpPlanProducto : null,
+            IdentificacionVendedor = x.Usu != null ? x.Usu.CmpIdentificacionUsuario : null,
+            NombreVendedor = x.Usu != null ? x.Usu.CmpNickUsuario : null,
+            IdSucursal = x.Cpp.IdAgencia,
+            Sucursal = x.Zs != null ? x.Zs.CmpZonaSucursal : null,
+            IdJson = x.Zj != null ? x.Zj.ZonificacionJsonCol : null,
+            DescripcionJson = x.Zj != null ? x.Zj.ZonificacionDescripcionJson : null
+        });
     }
 
     /// <summary>
