@@ -121,7 +121,7 @@ public record ReporteVentasConsultaResponse(
 );
 
 /// <summary>
-/// Request para exportar Reporte de Ventas
+/// Request para exportar Reporte de Ventas. Mismos filtros que <see cref="ReporteVentasConsultaRequest"/>.
 /// </summary>
 public record ReporteVentasExportarRequest(
     string FechaHasta,
@@ -131,7 +131,7 @@ public record ReporteVentasExportarRequest(
     List<string>? Sponsors = null,
     List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteVentasFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
+) : ReporteVentasConsultaRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 #endregion
 
@@ -234,7 +234,7 @@ public record ReporteTotalConsultaRequest(
 ) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
-/// Request para exportar Reporte Total
+/// Request para exportar Reporte Total. Mismos filtros que <see cref="ReporteTotalConsultaRequest"/>.
 /// </summary>
 public record ReporteTotalExportarRequest(
     string FechaHasta,
@@ -245,7 +245,7 @@ public record ReporteTotalExportarRequest(
     List<string>? Sponsors = null,
     List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
+) : ReporteTotalConsultaRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
 /// Item de resultado del reporte Total.
