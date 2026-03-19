@@ -809,7 +809,9 @@ public record ReporteCuotasCobradasMetadataDto(
 /// <param name="Zona">Lista de IDs de zona para filtro por zonificación (ID_JSON).</param>
 /// <param name="Sucursal">Lista de IDs de sucursal para filtro por zonificación (ID_JSON).</param>
 /// <param name="Agencia">Lista de IDs de agencia para filtro por zonificación (ID_JSON).</param>
-/// <param name="GruposProducto">Lista de IDs de grupo de producto (opcional).</param>
+/// <param name="GruposProducto">Lista de IDs de grupo de producto (opcional). El front puede enviar "grupoProducto".</param>
+/// <param name="Productos">Lista de IDs o nombres de producto para filtrar (igual que Cuotas Cobradas / Siniestros).</param>
+/// <param name="Planes">Lista de IDs o nombres de plan para filtrar (igual que Cuotas Cobradas / Siniestros).</param>
 public record ReporteDetallePagosFiltrosRequest(
     string FechaHasta,
     string? FechaDesde = null,
@@ -821,7 +823,9 @@ public record ReporteDetallePagosFiltrosRequest(
     List<string>? Zona = null,
     List<string>? Sucursal = null,
     List<string>? Agencia = null,
-    List<string>? GruposProducto = null
+    [property: JsonPropertyName("grupoProducto")] List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -839,8 +843,10 @@ public record ReporteDetallePagosConsultaRequest(
     List<string>? Zona = null,
     List<string>? Sucursal = null,
     List<string>? Agencia = null,
-    List<string>? GruposProducto = null
-) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto);
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto, Productos, Planes);
 
 /// <summary>
 /// Request para exportar el Reporte de Detalle de Pagos.
@@ -857,8 +863,10 @@ public record ReporteDetallePagosExportarRequest(
     List<string>? Zona = null,
     List<string>? Sucursal = null,
     List<string>? Agencia = null,
-    List<string>? GruposProducto = null
-) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto);
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto, Productos, Planes);
 
 /// <summary>
 /// Item de opción "Tipo de Reporte" para el Reporte de Detalle de Pagos (origen: catálogo TIPO_REPORTE_DETALLE_PAGOS).

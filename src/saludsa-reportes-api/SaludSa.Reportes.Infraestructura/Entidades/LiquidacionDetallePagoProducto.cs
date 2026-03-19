@@ -73,11 +73,19 @@ public class LiquidacionDetallePagoProducto
     [Column("PLAN")]
     public string? Plan { get; set; }
 
-    /// <summary>Producto.</summary>
+    /// <summary>Identificador del producto (ID_PRODUCTO).</summary>
+    [Column("ID_PRODUCTO")]
+    public int? IdProducto { get; set; }
+
+    /// <summary>Producto (nombre).</summary>
     [Column("PRODUCTO")]
     public string? Producto { get; set; }
 
-    /// <summary>Grupo de producto (texto).</summary>
+    /// <summary>Identificador del grupo de producto (ID_GRUPO_PRODUCTO). Fabric puede devolver int.</summary>
+    [Column("ID_GRUPO_PRODUCTO")]
+    public int? IdGrupoProducto { get; set; }
+
+    /// <summary>Grupo de producto (nombre).</summary>
     [Column("GRUPO_PRODUCTO")]
     public string? GrupoProducto { get; set; }
 

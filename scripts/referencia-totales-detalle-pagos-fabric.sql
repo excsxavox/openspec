@@ -8,9 +8,10 @@
 
   IMPORTANTE — Los números solo coinciden si el WHERE usa LAS MISMAS FECHAS que la petición a la API.
 
-  - Ejemplo A: un mes calendario completo (marzo 2025) → ~19k cobros, no ~386k.
+  - Ejemplo A: un mes calendario completo (marzo 2025) → @FechaDesde = '2025-03-01', @FechaHastaExclusiva = '2025-04-01'.
 
-  - Ejemplo B: rango largo en UI (ej. 19/03/2024 – 19/03/2026) → cientos de miles de filas.
+  - Ejemplo B: rango largo en UI (ej. 19/03/2024 – 19/03/2026) → @FechaDesde = '2024-03-19', @FechaHastaExclusiva = '2026-03-20'.
+    En ese caso los totales serán del orden de ~385k registros (depende de ID_SPONSOR y datos en Fabric).
 
 
 

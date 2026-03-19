@@ -53,22 +53,14 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(fechaDesde, fechaHasta);
-            var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos);
+            var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
+            var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos, seleccionadoTodos);
+            var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "producto", "productos");
+            var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "plan", "planes");
             var query = ConstruirQueryLiquidacion(
-                context, fechaDesde, fechaHastaExclusiva, request.Sponsors, request.GruposProducto, filtros);
+                context, fechaDesde, fechaHastaExclusiva, request.Sponsors, request.GruposProducto, productosEfectivos, planesEfectivos, filtros, request.FiltrosDinamicos, seleccionadoTodos);
 
             var totalRegistros = await query.CountAsync(cancellationToken);
-            LogConsolaCriteriosDetallePagos(
-                "Consultar",
-                totalRegistros,
-                fechaDesde,
-                fechaHasta,
-                fechaHastaExclusiva,
-                request.Sponsors,
-                request.Zona,
-                request.Sucursal,
-                request.Agencia,
-                filtros);
 
             var resultados = await query
                 .OrderByDescending(x => x.CmpFechaPagada)
@@ -98,22 +90,14 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(fechaDesde, fechaHasta);
-            var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos);
+            var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
+            var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos, seleccionadoTodos);
+            var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "producto", "productos");
+            var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "plan", "planes");
             var query = ConstruirQueryLiquidacion(
-                context, fechaDesde, fechaHastaExclusiva, request.Sponsors, request.GruposProducto, filtros);
+                context, fechaDesde, fechaHastaExclusiva, request.Sponsors, request.GruposProducto, productosEfectivos, planesEfectivos, filtros, request.FiltrosDinamicos, seleccionadoTodos);
 
             var totalCoincidentes = await query.CountAsync(cancellationToken);
-            LogConsolaCriteriosDetallePagos(
-                "Exportar",
-                totalCoincidentes,
-                fechaDesde,
-                fechaHasta,
-                fechaHastaExclusiva,
-                request.Sponsors,
-                request.Zona,
-                request.Sucursal,
-                request.Agencia,
-                filtros);
 
             var resultados = await query
                 .OrderByDescending(x => x.CmpFechaPagada)
@@ -144,9 +128,12 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(fechaDesde, fechaHasta);
-            var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos);
+            var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
+            var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos, seleccionadoTodos);
+            var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "producto", "productos");
+            var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "plan", "planes");
             var query = ConstruirQueryLiquidacion(
-                context, fechaDesde, fechaHastaExclusiva, request.Sponsors, request.GruposProducto, filtros);
+                context, fechaDesde, fechaHastaExclusiva, request.Sponsors, request.GruposProducto, productosEfectivos, planesEfectivos, filtros, request.FiltrosDinamicos, seleccionadoTodos);
 
             // Misma semántica que el SQL: GroupBy(x => 1) + Select con CASE/SUM/COUNT equivalentes.
             // TOT_PER_NUM_COB = COUNT(CASE WHEN 6 THEN ID_PAGO_CUOTA END); SUM con (decimal?) para que NULL no cuente como 0.
@@ -176,7 +163,15 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
             if (totales == null)
                 totales = new ReporteDetallePagosTotalesDto();
 
-            if (filtros == null || filtros.Count == 0)
+            // Solo usar SQL crudo cuando no hay filtros de zonificación NI de grupo/producto/plan (el SQL crudo no aplica estos últimos).
+            var gruposProductoEfectivos = request.GruposProducto ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "grupoProducto", "gruposProducto", "grupoProductos");
+            var tieneFiltroGrupo = !EstaEnSeleccionadoTodos(seleccionadoTodos, "grupoProducto", "gruposProducto", "grupoProductos") && gruposProductoEfectivos != null && gruposProductoEfectivos.Count > 0;
+            var tieneFiltroProducto = !EstaEnSeleccionadoTodos(seleccionadoTodos, "producto", "productos") && productosEfectivos != null && productosEfectivos.Count > 0;
+            var tieneFiltroPlan = !EstaEnSeleccionadoTodos(seleccionadoTodos, "plan", "planes") && planesEfectivos != null && planesEfectivos.Count > 0;
+            var tieneFiltrosProductoGrupoPlan = tieneFiltroGrupo || tieneFiltroProducto || tieneFiltroPlan;
+            var usarRawSql = (filtros == null || filtros.Count == 0) && !tieneFiltrosProductoGrupoPlan;
+
+            if (usarRawSql)
             {
                 var sponsorIds = ObtenerSponsorIdsParaQuery(request.Sponsors);
                 var totalesSql = await ObtenerTotalesCompletosRawSqlAsync(
@@ -206,18 +201,6 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
                 totales.PrimaTotalTarjetasValor = totales.TotalCobrosTarjetasValor - totales.TotalImpuestosValor;
             }
 
-            LogConsolaCriteriosDetallePagos(
-                "Totales",
-                totales.TotalRegistros,
-                fechaDesde,
-                fechaHasta,
-                fechaHastaExclusiva,
-                request.Sponsors,
-                request.Zona,
-                request.Sucursal,
-                request.Agencia,
-                filtros);
-
             _logger.LogInformation(
                 "[DetallePagos:Totales] CobrosPeriodoCnt={CobPerCnt} CobrosPeriodoVal={CobPerVal} TarjCnt={TarjCnt} TarjVal={TarjVal} ImpVal={ImpVal} PrimaTarjVal={PrimaTarj} DevCnt={DevCnt} DevVal={DevVal}",
                 totales.TotalCobrosPeriodoCantidad,
@@ -239,60 +222,53 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
     }
 
     /// <summary>
-    /// Escribe en consola (vía <see cref="ILogger{TCategoryName}"/> nivel Information) los criterios aplicados
-    /// para comparar con Fabric: fechas ISO, sponsors, zonificación y claves de filtros dinámicos sobre <c>ID_JSON</c>.
+    /// Claves que corresponden a zonificación (ID_JSON). Grupo/producto/plan no se envían al helper de ID_JSON.
     /// </summary>
-    /// <param name="origen">Etiqueta: Consultar, Totales o Exportar.</param>
-    /// <param name="totalRegistros">Filas que cumplen el <c>WHERE</c> antes de paginar o agregar.</param>
-    private void LogConsolaCriteriosDetallePagos(
-        string origen,
-        int totalRegistros,
-        DateTime? fechaDesde,
-        DateTime fechaHasta,
-        DateTime fechaHastaExclusiva,
-        List<string>? sponsors,
-        List<string>? zona,
-        List<string>? sucursal,
-        List<string>? agencia,
-        IReadOnlyDictionary<string, JsonElement>? filtros)
+    private static readonly HashSet<string> ClavesZonificacion = new(StringComparer.OrdinalIgnoreCase)
     {
-        var clavesFiltros = filtros == null || filtros.Count == 0
-            ? "(ninguna)"
-            : string.Join(", ", filtros.Keys);
-        _logger.LogInformation(
-            "[DetallePagos:{Origen}] TotalRegistros={TotalRegistros} | FechaDesde={FechaDesde} | FechaHastaDiaCalendario={FechaHastaDia} | FechaHastaExclusiva={FechaHastaExcl} | Sponsors={Sponsors} | Zona={Zona} | Sucursal={Sucursal} | Agencia={Agencia} | FiltrosDinamicosClaves=[{FiltrosClaves}]",
-            origen,
-            totalRegistros,
-            fechaDesde.HasValue ? Formato.DateToIsoDateString(fechaDesde.Value) : "(null)",
-            Formato.DateToIsoDateString(fechaHasta),
-            Formato.DateToIsoDateString(fechaHastaExclusiva),
-            sponsors == null ? "(null)" : string.Join(", ", sponsors),
-            zona == null ? "(null)" : string.Join(", ", zona),
-            sucursal == null ? "(null)" : string.Join(", ", sucursal),
-            agencia == null ? "(null)" : string.Join(", ", agencia),
-            clavesFiltros);
+        "zona", "sucursal", "agencia", "region"
+    };
+
+    /// <summary>
+    /// Indica si alguna de las claves está en la lista SeleccionadoTodos (comparación sin importar mayúsculas).
+    /// </summary>
+    private static bool EstaEnSeleccionadoTodos(List<string>? seleccionadoTodos, params string[] claves)
+    {
+        if (seleccionadoTodos == null || seleccionadoTodos.Count == 0) return false;
+        var set = seleccionadoTodos.Select(s => s?.Trim()).Where(s => !string.IsNullOrEmpty(s))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return claves.Any(c => set.Contains(c?.Trim() ?? ""));
     }
 
     /// <summary>
     /// Construye el diccionario de filtros dinámicos solo para zonificación (ID_JSON).
-    /// Igual que en CuotasCobradas y Siniestros: zona, sucursal, agencia se fusionan con FiltrosDinamicos del request.
-    /// Los filtros de grupo de producto, producto y plan se aplican por columna, no vía este diccionario.
+    /// Solo se incluyen zona, sucursal, agencia, region; se excluyen grupoProducto, producto, plan.
+    /// Se respeta SeleccionadoTodos: no se añade una clave si está en esa lista.
     /// </summary>
     private static Dictionary<string, JsonElement>? BuildFiltrosDinamicos(
         List<string>? zona,
         List<string>? sucursal,
         List<string>? agencia,
-        Dictionary<string, JsonElement>? filtrosExistentes)
+        Dictionary<string, JsonElement>? filtrosExistentes,
+        List<string>? seleccionadoTodos)
     {
-        var dict = filtrosExistentes != null
-            ? new Dictionary<string, JsonElement>(filtrosExistentes)
-            : new Dictionary<string, JsonElement>();
+        var dict = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
 
-        if (zona != null && zona.Count > 0)
+        if (filtrosExistentes != null)
+        {
+            foreach (var kv in filtrosExistentes)
+            {
+                if (!ClavesZonificacion.Contains(kv.Key)) continue;
+                if (EstaEnSeleccionadoTodos(seleccionadoTodos, kv.Key)) continue;
+                dict[kv.Key] = kv.Value;
+            }
+        }
+
+        if (zona != null && zona.Count > 0 && !EstaEnSeleccionadoTodos(seleccionadoTodos, "zona", "region"))
             dict["zona"] = JsonSerializer.SerializeToElement(zona);
-        if (sucursal != null && sucursal.Count > 0)
+        if (sucursal != null && sucursal.Count > 0 && !EstaEnSeleccionadoTodos(seleccionadoTodos, "sucursal"))
             dict["sucursal"] = JsonSerializer.SerializeToElement(sucursal);
-        if (agencia != null && agencia.Count > 0)
+        if (agencia != null && agencia.Count > 0 && !EstaEnSeleccionadoTodos(seleccionadoTodos, "agencia"))
             dict["agencia"] = JsonSerializer.SerializeToElement(agencia);
 
         return dict.Count > 0 ? dict : null;
@@ -301,6 +277,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
     /// <summary>
     /// Filtros sobre sl_rp_liquidacion_detalle_pago_producto (CMP_FECHA_PAGADA, ID_SPONSOR, ID_JSON, GRUPO_PRODUCTO, PRODUCTO, PLAN/ID_PLAN).
     /// Igual que en CuotasCobradas y Siniestros: grupo/producto/plan por columna; zonificación vía FiltrosDinamicos sobre ID_JSON.
+    /// Se respeta SeleccionadoTodos: no se aplica filtro de sponsor/grupo/producto/plan si está en esa lista.
     /// </summary>
     private static IQueryable<LiquidacionDetallePagoProducto> ConstruirQueryLiquidacion(
         ReportesDbContext context,
@@ -308,7 +285,11 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
         DateTime fechaHastaExclusiva,
         List<string>? sponsors,
         List<string>? gruposProducto,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
+        List<string>? productos,
+        List<string>? planes,
+        Dictionary<string, JsonElement>? filtrosZonificacion,
+        Dictionary<string, JsonElement>? filtrosCompletosRequest,
+        List<string>? seleccionadoTodos)
     {
         var query = context.LiquidacionDetallePagoProducto.AsNoTracking().AsQueryable();
 
@@ -320,46 +301,97 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
                 p.CmpFechaPagada != null && p.CmpFechaPagada.Value >= fechaDesde.Value);
         }
 
-        query = AplicarFiltroSponsorsLiquidacion(query, sponsors);
-        query = AplicarFiltrosProductoGrupoYPlan(query, gruposProducto, filtrosDinamicos);
+        if (!EstaEnSeleccionadoTodos(seleccionadoTodos, "sponsor", "sponsors"))
+            query = AplicarFiltroSponsorsLiquidacion(query, sponsors);
+        // El front puede enviar grupoProducto (singular) en FiltrosDinamicos; usarlo si GruposProducto viene null.
+        var gruposProductoEfectivos = gruposProducto ?? ExtraerListaDesdeFiltro(filtrosCompletosRequest, "grupoProducto", "gruposProducto", "grupoProductos");
+        query = AplicarFiltrosProductoGrupoYPlan(query, gruposProductoEfectivos, productos, planes, filtrosCompletosRequest, seleccionadoTodos);
 
         // LIKE sobre ID_JSON (zonificación: zona, sucursal, agencia).
-        query = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, p => p.IdJson!, null, preferirLike: true);
+        query = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosZonificacion, p => p.IdJson!, null, preferirLike: true);
 
         return query;
     }
 
     /// <summary>
     /// Aplica filtros por columnas GRUPO_PRODUCTO, PRODUCTO y PLAN/ID_PLAN.
-    /// GruposProducto viene del request (igual que en CuotasCobradas/Siniestros); producto y plan se extraen de FiltrosDinamicos si el front los envía ahí.
+    /// Igual que CuotasCobradas/Siniestros: Productos y Planes vienen del request (o de FiltrosDinamicos como respaldo).
+    /// No se aplica filtro cuando la clave está en SeleccionadoTodos (ej. "Todos" en productos).
     /// </summary>
     private static IQueryable<LiquidacionDetallePagoProducto> AplicarFiltrosProductoGrupoYPlan(
         IQueryable<LiquidacionDetallePagoProducto> query,
         List<string>? gruposProducto,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
+        List<string>? productos,
+        List<string>? planes,
+        Dictionary<string, JsonElement>? filtrosDinamicos,
+        List<string>? seleccionadoTodos)
     {
-        if (gruposProducto != null && gruposProducto.Count > 0)
+        // Grupo de producto: el front suele enviar IDs (ej. ["46", "39", "3"]); soportar ID_GRUPO_PRODUCTO y nombre.
+        if (!EstaEnSeleccionadoTodos(seleccionadoTodos, "grupoProducto", "gruposProducto", "grupoProductos")
+            && gruposProducto != null && gruposProducto.Count > 0)
         {
-            var setGrupo = gruposProducto.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (setGrupo.Count > 0)
-                query = query.Where(p => p.GrupoProducto != null && setGrupo.Contains(p.GrupoProducto.Trim()));
+            var valoresLimpios = gruposProducto.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()).ToList();
+            if (valoresLimpios.Count > 0)
+            {
+                var idsGrupo = new List<int>();
+                var nombresGrupo = new List<string>();
+                foreach (var v in valoresLimpios)
+                {
+                    if (int.TryParse(v, out var id))
+                        idsGrupo.Add(id);
+                    else
+                        nombresGrupo.Add(v);
+                }
+                if (idsGrupo.Count > 0 && nombresGrupo.Count > 0)
+                    query = query.Where(p => (p.IdGrupoProducto != null && idsGrupo.Contains(p.IdGrupoProducto.Value)) || (p.GrupoProducto != null && nombresGrupo.ToHashSet(StringComparer.OrdinalIgnoreCase).Contains(p.GrupoProducto.Trim())));
+                else if (idsGrupo.Count > 0)
+                    query = query.Where(p => p.IdGrupoProducto != null && idsGrupo.Contains(p.IdGrupoProducto.Value));
+                else if (nombresGrupo.Count > 0)
+                {
+                    var setGrupo = nombresGrupo.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    query = query.Where(p => p.GrupoProducto != null && setGrupo.Contains(p.GrupoProducto.Trim()));
+                }
+            }
         }
 
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return query;
-
-        var listaProducto = ExtraerListaDesdeFiltro(filtrosDinamicos, "producto", "productos");
-        if (listaProducto != null && listaProducto.Count > 0)
+        // Productos: request.Productos tiene prioridad (como en CuotasCobradas/Siniestros); si no, FiltrosDinamicos.
+        if (!EstaEnSeleccionadoTodos(seleccionadoTodos, "producto", "productos"))
         {
-            var setProducto = listaProducto.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (setProducto.Count > 0)
-                query = query.Where(p => p.Producto != null && setProducto.Contains(p.Producto.Trim()));
+            var listaProducto = productos ?? ExtraerListaDesdeFiltro(filtrosDinamicos, "producto", "productos");
+            if (listaProducto != null && listaProducto.Count > 0)
+            {
+                var valoresLimpios = listaProducto.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()).ToList();
+                if (valoresLimpios.Count > 0)
+                {
+                    var idsProducto = new List<int>();
+                    var nombresProducto = new List<string>();
+                    foreach (var v in valoresLimpios)
+                    {
+                        if (int.TryParse(v, out var id))
+                            idsProducto.Add(id);
+                        else
+                            nombresProducto.Add(v);
+                    }
+                    if (idsProducto.Count > 0 && nombresProducto.Count > 0)
+                        query = query.Where(p => (p.IdProducto != null && idsProducto.Contains(p.IdProducto.Value)) || (p.Producto != null && nombresProducto.ToHashSet(StringComparer.OrdinalIgnoreCase).Contains(p.Producto.Trim())));
+                    else if (idsProducto.Count > 0)
+                        query = query.Where(p => p.IdProducto != null && idsProducto.Contains(p.IdProducto.Value));
+                    else if (nombresProducto.Count > 0)
+                    {
+                        var setProducto = nombresProducto.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                        query = query.Where(p => p.Producto != null && setProducto.Contains(p.Producto.Trim()));
+                    }
+                }
+            }
         }
 
-        var listaPlan = ExtraerListaDesdeFiltro(filtrosDinamicos, "plan", "planes");
-        if (listaPlan != null && listaPlan.Count > 0)
+        // Planes: request.Planes tiene prioridad; si no, FiltrosDinamicos.
+        if (!EstaEnSeleccionadoTodos(seleccionadoTodos, "plan", "planes"))
         {
-            var valoresLimpios = listaPlan.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()).ToList();
+            var listaPlan = planes ?? ExtraerListaDesdeFiltro(filtrosDinamicos, "plan", "planes");
+            if (listaPlan != null && listaPlan.Count > 0)
+            {
+                var valoresLimpios = listaPlan.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()).ToList();
             if (valoresLimpios.Count > 0)
             {
                 var idsPlan = new List<int>();
@@ -381,6 +413,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
                     query = query.Where(p => p.Plan != null && setPlan.Contains(p.Plan.Trim()));
                 }
             }
+            }
         }
 
         return query;
@@ -388,11 +421,14 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
 
     /// <summary>
     /// Extrae una lista de cadenas desde el diccionario de filtros, probando las claves indicadas (orden de prioridad).
+    /// Retorna null si el diccionario es null o está vacío.
     /// </summary>
     private static List<string>? ExtraerListaDesdeFiltro(
-        Dictionary<string, JsonElement> filtrosDinamicos,
+        Dictionary<string, JsonElement>? filtrosDinamicos,
         params string[] claves)
     {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return null;
         foreach (var clave in claves)
         {
             var key = filtrosDinamicos.Keys.FirstOrDefault(k => string.Equals(k, clave, StringComparison.OrdinalIgnoreCase));
