@@ -44,7 +44,7 @@ public class ConsultarLiquidacionPagosMensualesPrimerPagoDesgloseCasoDeUsoPrueba
     [Fact]
     public async Task EjecutarAsync_ConPaginacion_DeberiaRetornarRespuestaPaginada()
     {
-        var request = new LiquidacionTotalesCabeceraConsultaRequest("2024-07-31", "2024-07-01");
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("31/07/2024", "01/07/2024");
         var datos = CrearDatos();
         const int totalRegistros = 20;
 
@@ -67,7 +67,7 @@ public class ConsultarLiquidacionPagosMensualesPrimerPagoDesgloseCasoDeUsoPrueba
     [Fact]
     public async Task EjecutarAsync_SinPaginacion_DeberiaLlamarExportar()
     {
-        var request = new LiquidacionTotalesCabeceraConsultaRequest("2024-07-31");
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("31/07/2024");
         var datos = CrearDatos();
 
         _mockRepositorio
@@ -98,7 +98,7 @@ public class ConsultarLiquidacionPagosMensualesPrimerPagoDesgloseCasoDeUsoPrueba
     [Fact]
     public async Task EjecutarAsync_ConExcepcion_DeberiaEnvolverEnErrorOperacionException()
     {
-        var request = new LiquidacionTotalesCabeceraConsultaRequest("2024-07-31");
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("31/07/2024");
         var excepcion = new InvalidOperationException("db");
 
         _mockRepositorio

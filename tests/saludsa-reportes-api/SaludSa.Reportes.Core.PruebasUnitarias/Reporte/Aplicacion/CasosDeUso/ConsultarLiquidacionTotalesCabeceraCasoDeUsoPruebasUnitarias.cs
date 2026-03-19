@@ -44,7 +44,7 @@ public class ConsultarLiquidacionTotalesCabeceraCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConPaginacion_DeberiaRetornarRespuestaPaginada()
     {
-        var request = new LiquidacionTotalesCabeceraConsultaRequest("2024-07-31", "2024-07-01");
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("31/07/2024", "01/07/2024");
         var datos = CrearDatos();
         const int totalRegistros = 30;
 
@@ -68,7 +68,7 @@ public class ConsultarLiquidacionTotalesCabeceraCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_SinPaginacion_DeberiaRetornarRespuestaCompleta()
     {
-        var request = new LiquidacionTotalesCabeceraConsultaRequest("2024-07-31");
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("31/07/2024");
         var datos = CrearDatos();
 
         _mockRepositorio
@@ -96,7 +96,7 @@ public class ConsultarLiquidacionTotalesCabeceraCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConExcepcion_DeberiaEnvolverEnErrorOperacionException()
     {
-        var request = new LiquidacionTotalesCabeceraConsultaRequest("2024-07-31");
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("31/07/2024");
         var excepcion = new InvalidOperationException("Error de base de datos");
 
         _mockRepositorio
@@ -118,8 +118,8 @@ public class ConsultarLiquidacionTotalesCabeceraCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConFiltros_DeberiaPasarRequestAlRepositorio()
     {
         var request = new LiquidacionTotalesCabeceraConsultaRequest(
-            "2024-08-31",
-            "2024-08-01",
+            "31/08/2024",
+            "01/08/2024",
             Productos: ["1"],
             Planes: ["156"],
             Sponsors: ["42"],
@@ -129,8 +129,8 @@ public class ConsultarLiquidacionTotalesCabeceraCasoDeUsoPruebasUnitarias
         _mockRepositorio
             .Setup(r => r.ConsultarLiquidacionTotalesCabeceraAsync(
                 It.Is<LiquidacionTotalesCabeceraConsultaRequest>(req =>
-                    req.FechaHasta == "2024-08-31"
-                    && req.FechaDesde == "2024-08-01"
+                    req.FechaHasta == "31/08/2024"
+                    && req.FechaDesde == "01/08/2024"
                     && req.Productos!.Contains("1")
                     && req.Planes!.Contains("156")),
                 1,
@@ -142,7 +142,7 @@ public class ConsultarLiquidacionTotalesCabeceraCasoDeUsoPruebasUnitarias
 
         _mockRepositorio.Verify(
             r => r.ConsultarLiquidacionTotalesCabeceraAsync(
-                It.Is<LiquidacionTotalesCabeceraConsultaRequest>(req => req.FechaHasta == "2024-08-31"),
+                It.Is<LiquidacionTotalesCabeceraConsultaRequest>(req => req.FechaHasta == "31/08/2024"),
                 1,
                 10,
                 It.IsAny<CancellationToken>()),
