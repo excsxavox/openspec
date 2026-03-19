@@ -666,10 +666,11 @@ public record IncidenteCustomerSupportDto : CompanyPlanCustomerSupportDto
     public string IncidentDate { get; init; } = string.Empty;
 
     /// <summary>
-    /// Número de incidente (API puede devolver como número)
+    /// Número de incidente (API puede devolver número o texto compuesto, ej. <c>1077_1</c>)
     /// </summary>
     [JsonPropertyName("incident_number")]
-    public double IncidentNumber { get; init; }
+    [JsonConverter(typeof(IncidentNumberCustomerSupportJsonConverter))]
+    public string IncidentNumber { get; init; } = string.Empty;
 
     /// <summary>
     /// Observación del incidente

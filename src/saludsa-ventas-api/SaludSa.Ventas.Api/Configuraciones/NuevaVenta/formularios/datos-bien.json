@@ -104,6 +104,18 @@
       "icon": "lucideMapPin",
       "orden": 3,
       "enabled": true,
+      "tablaTiposConstruccion": {
+        "titulo": "Tipos de construcción",
+        "encabezadoPrimeraColumna": "Partes / Materiales",
+        "tooltipTipoNoDisponible": "Tipo construcción no disponible para el tipo de estructura seleccionado",
+        "materialesPorDefecto": [
+          { "id": 1, "name": "Hormigón" },
+          { "id": 2, "name": "Metálica" },
+          { "id": 3, "name": "Madera" },
+          { "id": 4, "name": "Ladrillo / Bloque" },
+          { "id": 5, "name": "Eternit" }
+        ]
+      },
       "columns": 2,
       "padding": "lg",
       "bgColor": "white",

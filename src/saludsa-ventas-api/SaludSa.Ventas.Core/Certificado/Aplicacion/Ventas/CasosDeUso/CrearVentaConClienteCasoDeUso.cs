@@ -935,6 +935,17 @@ public class CrearVentaConClienteCasoDeUso
                 && idGrupoDesdeCatalogo.Value == request.Venta.IdGrupoProducto;
         }
 
+        // Familia Protegida Nómina: guardar la venta como "venta de oficina" (IdCatTipoVenta desde catálogo CLASIFICACION_TIPO_VENTA).
+        if (esGrupoFamiliaProtegidaNomina)
+        {
+            var idCatTipoVentaOficina = await _servicioCatalogos.ObtenerIdCatalogoDetallePorCodigoVariableAsync(
+                TipoVentaCatalogoConstantes.CodigoCatalogoTipoVenta,
+                TipoVentaCatalogoConstantes.CodigoVariableVentaOficina,
+                cancellationToken).ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(idCatTipoVentaOficina))
+                ventaRequest = ventaRequest with { IdCatTipoVenta = idCatTipoVentaOficina.Trim() };
+        }
+
         // Si viene Contratante, usar su ClienteInfo para crear la venta
         // Si viene Empresa, usar null (no hay cliente contratante)
         var contratanteParaVenta = clientesInfo.Contratante;
