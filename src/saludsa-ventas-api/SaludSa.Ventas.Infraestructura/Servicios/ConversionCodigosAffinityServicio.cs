@@ -190,42 +190,72 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
         try
         {
-            var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerGenerosAsync<AffinityDtos.GeneroDto>(cancellationToken);
-            if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count == 0)
+            var catalogoCompleto = await ObtenerCatalogoCompletoConTimeoutAsync(
+                CodigoCatalogoGeneros,
+                timeoutSegundos: 15,
+                cancellationToken);
+
+            if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
             {
                 return null;
             }
 
             var codigoNormalizado = codigoGenero.Trim().ToUpperInvariant();
-
-            var resultado = BuscarGeneroEnLista(respuesta.Datos, codigoNormalizado);
-            if (resultado.HasValue)
+            var idAffinity = BuscarIdAffinityGeneroEnDetalles(catalogoCompleto.Detalles, codigoNormalizado);
+            return idAffinity;
+        }
+        catch (Exception ex)
+        {
+            if (ex is RpcException rpcEx &&
+                (rpcEx.StatusCode == StatusCode.Unavailable || rpcEx.StatusCode == StatusCode.DeadlineExceeded))
             {
-                return resultado.Value;
+                _loggerEventGrid.Warning(
+                    MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
+                    new Dictionary<string, string>
+                    {
+                        { ClavesLoggingInfra.CodigoGenero, codigoGenero },
+                        { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                        { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
+                    });
+            }
+            else
+            {
+                _loggerEventGrid.Error(
+                    "Error al convertir código de género a ID de Affinity",
+                    ex,
+                    new Dictionary<string, string> { { ClavesLoggingInfra.CodigoGenero, codigoGenero } });
             }
 
             return null;
         }
-        catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
+    }
+
+    /// <summary>
+    /// Busca en los detalles del catálogo GENEROS (por código de catálogo) un detalle que coincida por Valor, Codigo o CodigoAffinity y retorna el Id de Affinity.
+    /// </summary>
+    private static int? BuscarIdAffinityGeneroEnDetalles(
+        List<SaludSa.Compartido.Grpc.Contratos.CatalogoDetalleDto> detalles,
+        string codigoNormalizado)
+    {
+        foreach (var detalle in detalles)
         {
-            _loggerEventGrid.Warning(
-                MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.CodigoGenero, codigoGenero },
-                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
-                });
-            return null;
+            if (!detalle.Activo || string.IsNullOrWhiteSpace(detalle.CodigoAffinity))
+            {
+                continue;
+            }
+
+            var valorNorm = (detalle.Valor ?? string.Empty).Trim().ToUpperInvariant();
+            var codigoNorm = (detalle.Codigo ?? string.Empty).Trim().ToUpperInvariant();
+            var codigoAffinityNorm = (detalle.CodigoAffinity ?? string.Empty).Trim();
+
+            if ((valorNorm == codigoNormalizado || codigoNorm == codigoNormalizado || codigoAffinityNorm == codigoNormalizado)
+                && int.TryParse(detalle.CodigoAffinity, out var idAffinity))
+            {
+                return idAffinity;
+            }
         }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al convertir código de género a ID de Affinity",
-                ex,
-                new Dictionary<string, string> { { ClavesLoggingInfra.CodigoGenero, codigoGenero } });
-            return null;
-        }
+
+        return null;
     }
 
     public async Task<int?> ConvertirCodigoTipoCuentaAIdAffinityAsync(
@@ -400,13 +430,6 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
     {
         var ciudadesEncontradas = new List<string>();
         return BusquedaListaAffinityHelper.BuscarEnLista(ciudades, codigoNormalizado, true, ciudadesEncontradas);
-    }
-
-    private static int? BuscarGeneroEnLista(
-        List<AffinityDtos.GeneroDto> generos,
-        string codigoNormalizado)
-    {
-        return BusquedaListaAffinityHelper.BuscarEnLista(generos, codigoNormalizado, false, null);
     }
 
     // Método BuscarTipoCuentaEnCatalogo ahora se usa desde TipoCuentaAffinityHelper para eliminar duplicación
