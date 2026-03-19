@@ -421,16 +421,11 @@ public class AlertasRepositorioPruebasUnitarias
     public async Task ConsultarCancelacionesVendedorAsync_ConFiltroPorSponsor_DeberiaFiltrarCorrectamente()
     {
         // Arrange - 2 CPP con sponsors 1 y 2; filtro por sponsor 1
+        // Nota: SeedDatosPruebaCancelacionesVendedor ya agrega CPP 1001 y 1002. Se usa 1003 para evitar conflicto de tracking.
         var dbContext = CrearDbContextEnMemoria();
         SeedDatosPruebaCancelacionesVendedor(dbContext);
-        dbContext.ClientesPlanProducto.Add(new ClientePlanProducto
-        {
-            IdClientePlanProducto = 1002,
-            FechaVigencia = new DateTime(2024, 2, 6),
-            IdPlanDetalle = 2,
-            IdVendedor = 2,
-            IdAgencia = 2
-        });
+
+        // Agregar entidades dependientes primero (PlanDetalle 2 y su cadena) para evitar conflictos en el grafo de EF
         dbContext.PlanesDetalle.Add(new PlanDetalle { IdPlanDetalle = 2, IdPlanProducto = 20 });
         dbContext.PlanesProducto.Add(new PlanProducto { IdPlanProducto = 20, IdProducto = 200, CmpPlanProducto = "Plan B" });
         dbContext.Productos.Add(new Producto { IdProducto = 200, IdEmpresa = 2, IdGrupoProducto = 2, CmpProducto = "Producto B" });
@@ -438,6 +433,15 @@ public class AlertasRepositorioPruebasUnitarias
         dbContext.Empresas.Add(new Empresa { IdEmpresa = 2, CmpNombreEmpresa = "Empresa 2" });
         dbContext.Usuarios.Add(new Usuario { IdUsuario = 2, CmpIdentificacionUsuario = "9876543210", CmpNickUsuario = "Vendedor 2" });
         dbContext.ZonasSucursal.Add(new ZonaSucursal { IdZonaSucursal = 2, CmpZonaSucursal = "Sucursal 2" });
+        dbContext.ClientesPlanProducto.Add(new ClientePlanProducto
+        {
+            IdClientePlanProducto = 1003,
+            FechaVigencia = new DateTime(2024, 2, 6),
+            IdPlanDetalle = 2,
+            IdVendedor = 2,
+            IdAgencia = 2
+        });
+
         await dbContext.SaveChangesAsync();
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
