@@ -1,10 +1,9 @@
-using System.Diagnostics.CodeAnalysis;
 using Azure.Core;
 using Azure.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Reportes.Infraestructura.Interceptors;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 
 namespace Reportes.Infraestructura.Data;
@@ -21,17 +20,13 @@ public class ReportesFabricDbContextFactory : IFabricDbContextFactory<ReportesDb
     private readonly TokenCredential? _tokenCredential;
     private readonly CrossDatabaseTableInterceptor _interceptor;
     private readonly string _connectionString;
-    private readonly ILogger<ReportesFabricDbContextFactory>? _logger;
 
     /// <summary>
     /// Crea una instancia de la fábrica.
     /// </summary>
-    public ReportesFabricDbContextFactory(
-        FabricConnectionOptions options,
-        ILogger<ReportesFabricDbContextFactory>? logger = null)
+    public ReportesFabricDbContextFactory(FabricConnectionOptions options)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        _logger = logger;
 
         if (string.IsNullOrWhiteSpace(_options.Server))
             throw new ArgumentException("Server es requerido", nameof(options));
@@ -139,20 +134,16 @@ public class ReportesFabricDbContextFactory : IFabricDbContextFactory<ReportesDb
         }
         catch (Exception ex)
         {
-            RelanzarConMensaje(ex);
-            throw; // Inalcanzable; satisface al compilador porque [DoesNotReturn] puede no reconocerse
+            throw CrearExcepcionDominio(ex);
         }
     }
 
     /// <summary>
-    /// Registra el error y relanza como InvalidOperationException.
+    /// Crea una excepción de dominio para re-lanzar.
     /// </summary>
-    [DoesNotReturn]
-    private void RelanzarConMensaje(Exception ex)
+    private static ErrorOperacionException CrearExcepcionDominio(Exception ex)
     {
         var mensaje = ex.Message;
-        if (_logger != null && _logger.IsEnabled(LogLevel.Error))
-            _logger.LogError(ex, "Error al crear ReportesDbContext: {Mensaje}", mensaje);
-        throw new InvalidOperationException($"Error al crear ReportesDbContext para Microsoft Fabric: {mensaje}", ex);
+        return new ErrorOperacionException($"Error al crear ReportesDbContext para Microsoft Fabric: {mensaje}", ex);
     }
 }

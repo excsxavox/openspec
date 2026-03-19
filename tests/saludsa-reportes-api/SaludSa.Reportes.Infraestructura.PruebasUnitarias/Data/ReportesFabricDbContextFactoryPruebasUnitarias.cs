@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging;
-using Moq;
 using Reportes.Infraestructura.Data;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 
@@ -15,7 +13,7 @@ public class ReportesFabricDbContextFactoryPruebasUnitarias
     public void Constructor_ConOptionsNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ReportesFabricDbContextFactory(null!, null));
+            new ReportesFabricDbContextFactory(null!));
 
         Assert.Equal("options", ex.ParamName);
     }
@@ -97,22 +95,6 @@ public class ReportesFabricDbContextFactoryPruebasUnitarias
         };
 
         var fabrica = new ReportesFabricDbContextFactory(opciones);
-
-        Assert.NotNull(fabrica);
-    }
-
-    [Fact]
-    public void Constructor_ConLogger_DeberiaAceptarLoggerOpcional()
-    {
-        var opciones = new FabricConnectionOptions
-        {
-            Server = "servidor",
-            Database = "baseReportes",
-            UseManagedIdentity = true
-        };
-        var mockLogger = new Mock<ILogger<ReportesFabricDbContextFactory>>();
-
-        var fabrica = new ReportesFabricDbContextFactory(opciones, mockLogger.Object);
 
         Assert.NotNull(fabrica);
     }
