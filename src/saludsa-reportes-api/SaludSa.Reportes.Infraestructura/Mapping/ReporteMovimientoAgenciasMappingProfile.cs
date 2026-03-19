@@ -10,8 +10,11 @@ namespace Reportes.Infraestructura.Mapping;
 /// Perfil de AutoMapper para Reporte de Movimiento de Agencias
 /// Configura el mapeo automático de MovimientoAgencia a ReporteMovimientoAgenciasItemDto
 /// </summary>
-public class ReporteMovimientoAgenciasMappingProfile : Profile
+public partial class ReporteMovimientoAgenciasMappingProfile : Profile
 {
+    [GeneratedRegex(@"^\d+\s+")]
+    private static partial Regex CodigosNumericosRegex();
+
     public ReporteMovimientoAgenciasMappingProfile()
     {
         CreateMap<MovimientoAgencia, ReporteMovimientoAgenciasItemDto>()
@@ -113,7 +116,7 @@ public class ReporteMovimientoAgenciasMappingProfile : Profile
         else if (val.Contains("AGENCIA ")) val = val.Substring(val.IndexOf("AGENCIA ") + 8);
 
         // Quitar códigos numéricos al inicio si existen
-        return Regex.Replace(val, @"^\d+\s+", "").Trim();
+        return CodigosNumericosRegex().Replace(val, "").Trim();
     }
 
     private static string NormalizarNombreZona(string? zona)
