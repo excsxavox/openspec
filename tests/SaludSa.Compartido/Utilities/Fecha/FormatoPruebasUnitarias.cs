@@ -246,6 +246,28 @@ public class FormatoPruebasUnitarias
         Assert.Equal(31, resultado.Value.Day);
     }
 
+    [Fact]
+    public void StringToDateTimeInicioDiaRango_ConSoloFecha_DeberiaUsarMedianoche()
+    {
+        var resultado = Formato.StringToDateTimeInicioDiaRango("19/03/2024");
+
+        Assert.Equal(new DateTime(2024, 3, 19, 0, 0, 0), resultado);
+    }
+
+    [Fact]
+    public void StringToDateTimeInicioDiaRango_ConFechaHora_DeberiaConservarHora()
+    {
+        var resultado = Formato.StringToDateTimeInicioDiaRango("19/03/2024 10:30:00");
+
+        Assert.Equal(new DateTime(2024, 3, 19, 10, 30, 0), resultado);
+    }
+
+    [Fact]
+    public void StringToDateTimeInicioDiaRango_ConNull_DeberiaLanzarArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => Formato.StringToDateTimeInicioDiaRango(null!));
+    }
+
     #endregion
 
     #region NormalizarFechaString

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Reportes.Infraestructura.Entidades;
@@ -64,6 +65,9 @@ public class ReportesDbContext : DbContext
     // Entidades para detalle de pagos (sl_rp_detalle_pagos)
     public DbSet<DetallePago> DetallePagos { get; set; }
 
+    /// <summary>Tabla sl_rp_liquidacion_detalle_pago_producto (totales del reporte detalle de pagos).</summary>
+    public DbSet<LiquidacionDetallePagoProducto> LiquidacionDetallePagoProducto { get; set; }
+
     // Resultado del query de Liquidación Resumen (keyless, solo FromSqlRaw)
     public DbSet<LiquidacionResumenRow> LiquidacionResumen { get; set; }
 
@@ -118,6 +122,46 @@ public class ReportesDbContext : DbContext
     {
         if (string.IsNullOrWhiteSpace(v)) return null;
         return short.TryParse(v, out var val) ? (short?)val : null;
+    }
+
+    /// <summary>
+    /// Conversor para fechas que en Fabric/Synapse pueden materializarse como cadena (evita cast String → DateTime al leer).
+    /// </summary>
+    private static readonly ValueConverter<DateTime?, string?> ConversorDateTimeNullableDesdeString = new(
+        v => v.HasValue ? v.Value.ToString("O", CultureInfo.InvariantCulture) : null,
+        v => StringADateTimeNullable(v));
+
+    private static DateTime? StringADateTimeNullable(string? v)
+    {
+        if (string.IsNullOrWhiteSpace(v))
+            return null;
+        var s = v.Trim();
+        if (DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind | DateTimeStyles.AllowWhiteSpaces, out var dt))
+            return DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
+        if (DateTime.TryParse(s, CultureInfo.GetCultureInfo("es-EC"), DateTimeStyles.AllowWhiteSpaces, out dt))
+            return DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
+        if (DateTime.TryParse(s, CultureInfo.GetCultureInfo("es-ES"), DateTimeStyles.AllowWhiteSpaces, out dt))
+            return DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
+        if (DateTime.TryParse(s, CultureInfo.CurrentCulture, DateTimeStyles.AllowWhiteSpaces, out dt))
+            return DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
+        return null;
+    }
+
+    /// <summary>
+    /// Conversor para columnas que en el modelo son <see cref="short"/> pero Fabric/SQL materializan como <see cref="int"/> (evita cast Int32 → Int16).
+    /// </summary>
+    private static readonly ValueConverter<short?, int?> ConversorShortNullableDesdeInt = new(
+        v => v.HasValue ? (int)v.Value : null,
+        v => IntNullableAShortNullable(v));
+
+    private static short? IntNullableAShortNullable(int? v)
+    {
+        if (!v.HasValue)
+            return null;
+        var i = v.Value;
+        if (i < short.MinValue || i > short.MaxValue)
+            return null;
+        return (short)i;
     }
 
     public ReportesDbContext(DbContextOptions<ReportesDbContext> options)
@@ -973,6 +1017,18 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_detalle_pagos");
             entity.HasNoKey();
+        });
+
+        // sl_rp_liquidacion_detalle_pago_producto: fechas pueden venir como varchar desde Fabric
+        modelBuilder.Entity<LiquidacionDetallePagoProducto>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_detalle_pago_producto");
+            entity.HasNoKey();
+            entity.Property(e => e.CmpFechaPagada).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.FechaVigencia).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.PrimerPago).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.IdSponsor).HasConversion(ConversorShortNullableDesdeInt);
+            entity.Property(e => e.IdSucursal).HasConversion(ConversorShortNullableDesdeInt);
         });
 
         // Configurar la entidad LiquidacionResumenRow (keyless, solo para FromSqlRaw)

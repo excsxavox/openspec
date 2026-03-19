@@ -73,9 +73,56 @@ BEGIN
     (NEWID(), @IdReporteDetallePagos, 'REPORTE_DETALLE_PAGOS_EXPORTAR', 'Exportar Detalle de Pagos', NULL, NULL, 3, 1, 1, @FechaCreacion, @FechaModificacion, NULL, @UsuarioAuditoria, @UsuarioAuditoria, NULL);
 END;
 
+-- ============================================================================
+-- Permisos (tabla Permiso): el middleware valida por API; sin estos INSERT el 403 persiste.
+-- SoloRequiereAutenticacion = 1: cualquier usuario autenticado puede acceder.
+-- ============================================================================
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Permiso WHERE CodigoRecurso = 'REPORTES' AND CodigoAccion = 'DETALLE_PAGOS_TOTALES' AND API = '/api/reportes/v1/detalle-pagos/totales')
+BEGIN
+    INSERT INTO dbo.Permiso (
+        IdPermiso, CodigoRecurso, NombreRecurso, CodigoAccion, NombreAccion, API, DescripcionPermiso,
+        SoloRequiereAutenticacion, Activo, FechaCreacion, FechaModificacion, UsuarioCreacion, UsuarioModificacion
+    )
+    VALUES (
+        NEWID(), 'REPORTES', 'Reportes', 'DETALLE_PAGOS_TOTALES', 'Totales Detalle de Pagos',
+        '/api/reportes/v1/detalle-pagos/totales', 'Totales agregados del reporte detalle de pagos',
+        1, 1, @FechaCreacion, @FechaModificacion, @UsuarioAuditoria, @UsuarioAuditoria
+    );
+    PRINT '✓ Permiso creado: DETALLE_PAGOS_TOTALES';
+END;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Permiso WHERE CodigoRecurso = 'REPORTES' AND CodigoAccion = 'DETALLE_PAGOS_CONSULTAR' AND API = '/api/reportes/v1/detalle-pagos/consultar')
+BEGIN
+    INSERT INTO dbo.Permiso (
+        IdPermiso, CodigoRecurso, NombreRecurso, CodigoAccion, NombreAccion, API, DescripcionPermiso,
+        SoloRequiereAutenticacion, Activo, FechaCreacion, FechaModificacion, UsuarioCreacion, UsuarioModificacion
+    )
+    VALUES (
+        NEWID(), 'REPORTES', 'Reportes', 'DETALLE_PAGOS_CONSULTAR', 'Consultar Detalle de Pagos',
+        '/api/reportes/v1/detalle-pagos/consultar', 'Consulta el reporte detalle de pagos (datos/detalle)',
+        1, 1, @FechaCreacion, @FechaModificacion, @UsuarioAuditoria, @UsuarioAuditoria
+    );
+    PRINT '✓ Permiso creado: DETALLE_PAGOS_CONSULTAR';
+END;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Permiso WHERE CodigoRecurso = 'REPORTES' AND CodigoAccion = 'DETALLE_PAGOS_EXPORTAR' AND API = '/api/reportes/v1/detalle-pagos/exportar')
+BEGIN
+    INSERT INTO dbo.Permiso (
+        IdPermiso, CodigoRecurso, NombreRecurso, CodigoAccion, NombreAccion, API, DescripcionPermiso,
+        SoloRequiereAutenticacion, Activo, FechaCreacion, FechaModificacion, UsuarioCreacion, UsuarioModificacion
+    )
+    VALUES (
+        NEWID(), 'REPORTES', 'Reportes', 'DETALLE_PAGOS_EXPORTAR', 'Exportar Detalle de Pagos',
+        '/api/reportes/v1/detalle-pagos/exportar', 'Exporta el reporte detalle de pagos a Excel',
+        1, 1, @FechaCreacion, @FechaModificacion, @UsuarioAuditoria, @UsuarioAuditoria
+    );
+    PRINT '✓ Permiso creado: DETALLE_PAGOS_EXPORTAR';
+END;
+
 COMMIT TRAN;
 
--- Verificación
+-- Verificación ComponentesUI
 SELECT
     IdComponenteUI,
     IdComponentePadre,
@@ -88,3 +135,9 @@ SELECT
 FROM dbo.ComponentesUI
 WHERE CodigoComponente IN ('REPORTE_DETALLE_PAGOS', 'REPORTE_DETALLE_PAGOS_TOTALES', 'REPORTE_DETALLE_PAGOS_CONSULTAR', 'REPORTE_DETALLE_PAGOS_EXPORTAR')
 ORDER BY CodigoComponente;
+
+-- Verificación Permiso (rutas que valida el middleware)
+SELECT IdPermiso, CodigoAccion, API, SoloRequiereAutenticacion, Activo
+FROM dbo.Permiso
+WHERE API LIKE '/api/reportes/v1/detalle-pagos/%'
+ORDER BY API;
