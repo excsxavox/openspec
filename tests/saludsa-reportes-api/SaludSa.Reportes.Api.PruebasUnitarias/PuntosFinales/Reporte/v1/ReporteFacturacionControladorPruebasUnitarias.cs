@@ -154,9 +154,9 @@ public class ReporteFacturacionControladorPruebasUnitarias
     public async Task ConsultarCobrosNoRealizadosDesgloce_ConFechaHastaVacia_DeberiaRetornarBadRequest()
     {
         var (controlador, _) = CrearControladorConEjecutorReal();
-        var consulta = new CobrosNoRealizadosDesgloseConsultaQuery { FechaHasta = string.Empty };
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("");
 
-        var resultado = await controlador.ConsultarCobrosNoRealizadosDesgloce(consulta, null, null, CancellationToken.None);
+        var resultado = await controlador.ConsultarCobrosNoRealizadosDesgloce(request, null, null, CancellationToken.None);
 
         Assert.IsType<BadRequestObjectResult>(resultado);
     }
@@ -165,9 +165,31 @@ public class ReporteFacturacionControladorPruebasUnitarias
     public async Task ConsultarCobrosNoRealizadosDesgloce_ConRequestValido_DeberiaRetornarOk()
     {
         var (controlador, _) = CrearControladorConEjecutorReal();
-        var consulta = new CobrosNoRealizadosDesgloseConsultaQuery { FechaHasta = "15/07/2024" };
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("15/07/2024");
 
-        var resultado = await controlador.ConsultarCobrosNoRealizadosDesgloce(consulta, 1, 10, CancellationToken.None);
+        var resultado = await controlador.ConsultarCobrosNoRealizadosDesgloce(request, 1, 10, CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarLiquidacionCabeceraSubDetalleDiario_ConFechaHastaVacia_DeberiaRetornarBadRequest()
+    {
+        var (controlador, _) = CrearControladorConEjecutorReal();
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("");
+
+        var resultado = await controlador.ConsultarLiquidacionCabeceraSubDetalleDiario(request, null, null, CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarLiquidacionCabeceraSubDetalleDiario_ConRequestValido_DeberiaRetornarOk()
+    {
+        var (controlador, _) = CrearControladorConEjecutorReal();
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("31/01/2025", "01/01/2025");
+
+        var resultado = await controlador.ConsultarLiquidacionCabeceraSubDetalleDiario(request, 1, 10, CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(resultado);
     }
@@ -226,5 +248,38 @@ public class ReporteFacturacionControladorPruebasUnitarias
         var resultado = await controlador.ConsultarLiquidacionTotalesPrima(request, 1, 10, CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarLiquidacionTotalesCabecera_ConEjecutorMockeado_DeberiaDelegarConTipoReporteCorrecto()
+    {
+        var mockLogger = new Mock<ILoggerPort>();
+        var casosDeUso = ReporteCasosDeUsoAgrupadosFabricaParaPruebasApi.Crear();
+        var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
+        var respuestaEsperada = new OkObjectResult(new object());
+        mockEjecutorConsulta.Setup(e => e.EjecutarAsync(
+                It.IsAny<LiquidacionTotalesCabeceraConsultaRequest>(),
+                It.IsAny<Func<LiquidacionTotalesCabeceraConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<LiquidacionTotalesCabeceraItemDto>>>>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuestaEsperada);
+
+        var controlador = CrearControlador(mockLogger.Object, casosDeUso, mockEjecutorConsulta.Object);
+        var request = new LiquidacionTotalesCabeceraConsultaRequest("31/07/2024");
+
+        var resultado = await controlador.ConsultarLiquidacionTotalesCabecera(request, 2, 20, CancellationToken.None);
+
+        Assert.Same(respuestaEsperada, resultado);
+        mockEjecutorConsulta.Verify(e => e.EjecutarAsync(
+            It.Is<LiquidacionTotalesCabeceraConsultaRequest>(r => r.FechaHasta == "31/07/2024"),
+            It.IsAny<Func<LiquidacionTotalesCabeceraConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<LiquidacionTotalesCabeceraItemDto>>>>(),
+            "Reporte de Liquidación Totales Cabecera",
+            "LiquidacionTotalesCabecera",
+            2,
+            20,
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 }
