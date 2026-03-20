@@ -1,5 +1,7 @@
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
+using SaludSa.Ventas.Infraestructura.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 
@@ -39,7 +41,7 @@ public class IncidentesCallCenterManejador : FichaClienteCallCenterManejadorBase
                 {
                     Exito = false,
                     Mensaje = ex.Message ?? "Error inesperado al obtener incidentes",
-                    Datos = new List<SaludSa.Compartido.Grpc.ConexionExterna.IncidenteCustomerSupportDto>()
+                    Datos = new List<IncidenteExternoDto>()
                 });
         }
     }

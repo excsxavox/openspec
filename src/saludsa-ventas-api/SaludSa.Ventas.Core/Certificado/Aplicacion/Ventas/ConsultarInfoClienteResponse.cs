@@ -132,6 +132,8 @@ public interface IInformacionIntervinienteDto
     bool EsNumeroCuenta { get; }
     /// <summary>Correo electrónico del interviniente (desde interviniente).</summary>
     string Email { get; }
+    /// <summary>Fecha de nacimiento del cliente (tabla Cliente), formato dd/MM/yyyy; vacío si no existe.</summary>
+    string FechaNacimiento { get; }
 }
 
 /// <summary>
@@ -181,6 +183,8 @@ public record InformacionIntervinienteBaseDto : IInformacionContratanteDto, IInf
     public bool EsNumeroCuenta { get; init; }
     /// <summary>Correo electrónico del interviniente (desde interviniente).</summary>
     public string Email { get; init; } = string.Empty;
+    /// <summary>Fecha de nacimiento del cliente (tabla Cliente), formato dd/MM/yyyy; vacío si no existe.</summary>
+    public string FechaNacimiento { get; init; } = string.Empty;
 }
 
 /// <summary>
