@@ -465,10 +465,10 @@ public class ReporteCancelacionesItemDto
     public string? NombreVendedor { get; set; }
 
     /// <summary>
-    /// Texto a mostrar como estado (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos).
+    /// Estado de la cancelación (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos).
     /// </summary>
-    [property: ExcelColumn(Name = "Amostrar", Order = 1)]
-    public string? Amostrar { get; set; }
+    [property: ExcelColumn(Name = "Estado", Order = 1)]
+    public string? Estado { get; set; }
 
     [property: ExcelColumn(Name = "FECHA REGISTRO", Order = 2)]
     public string? FechaRegistro { get; set; }
@@ -809,7 +809,7 @@ public record ReporteCuotasCobradasMetadataDto(
 /// <summary>
 /// Filtros comunes para consulta y exportación del Reporte de Detalle de Pagos.
 /// </summary>
-/// <param name="FechaHasta">Fecha hasta (obligatoria). Filtro por FECHA_EFECTIVA_PAGO.</param>
+/// <param name="FechaHasta">Fecha hasta (obligatoria). Filtro por CMP_FECHA_PAGADA (tabla liquidación detalle pago producto).</param>
 /// <param name="FechaDesde">Fecha desde (opcional). Si no se envía, no se aplica filtro desde.</param>
 /// <param name="TipoReporte">Código del tipo de reporte: DETALLE_PAGOS_GRUPALES o DETALLE_PAGO_POR_PRODUCTO.</param>
 /// <param name="Sponsors">Lista de IDs de sponsor para filtrar.</param>
@@ -819,7 +819,9 @@ public record ReporteCuotasCobradasMetadataDto(
 /// <param name="Zona">Lista de IDs de zona para filtro por zonificación (ID_JSON).</param>
 /// <param name="Sucursal">Lista de IDs de sucursal para filtro por zonificación (ID_JSON).</param>
 /// <param name="Agencia">Lista de IDs de agencia para filtro por zonificación (ID_JSON).</param>
-/// <param name="GruposProducto">Lista de IDs de grupo de producto (opcional).</param>
+/// <param name="GruposProducto">Lista de IDs de grupo de producto (opcional). El front puede enviar "grupoProducto".</param>
+/// <param name="Productos">Lista de IDs o nombres de producto para filtrar (igual que Cuotas Cobradas / Siniestros).</param>
+/// <param name="Planes">Lista de IDs o nombres de plan para filtrar (igual que Cuotas Cobradas / Siniestros).</param>
 public record ReporteDetallePagosFiltrosRequest(
     string FechaHasta,
     string? FechaDesde = null,
@@ -831,7 +833,9 @@ public record ReporteDetallePagosFiltrosRequest(
     List<string>? Zona = null,
     List<string>? Sucursal = null,
     List<string>? Agencia = null,
-    List<string>? GruposProducto = null
+    [property: JsonPropertyName("grupoProducto")] List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -849,8 +853,10 @@ public record ReporteDetallePagosConsultaRequest(
     List<string>? Zona = null,
     List<string>? Sucursal = null,
     List<string>? Agencia = null,
-    List<string>? GruposProducto = null
-) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto);
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto, Productos, Planes);
 
 /// <summary>
 /// Request para exportar el Reporte de Detalle de Pagos.
@@ -867,8 +873,10 @@ public record ReporteDetallePagosExportarRequest(
     List<string>? Zona = null,
     List<string>? Sucursal = null,
     List<string>? Agencia = null,
-    List<string>? GruposProducto = null
-) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto);
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto, Productos, Planes);
 
 /// <summary>
 /// Item de opción "Tipo de Reporte" para el Reporte de Detalle de Pagos (origen: catálogo TIPO_REPORTE_DETALLE_PAGOS).
@@ -888,7 +896,7 @@ public record ReporteDetallePagosFiltrosDto(
 );
 
 /// <summary>
-/// Item individual del Reporte de Detalle de Pagos (tabla sl_rp_detalle_pagos).
+/// Item individual del Reporte de Detalle de Pagos (tabla sl_rp_liquidacion_detalle_pago_producto).
 /// </summary>
 public class ReporteDetallePagosItemDto
 {
@@ -945,6 +953,10 @@ public class ReporteDetallePagosItemDto
     public string? TipoCuenta { get; set; }
     public decimal? CobroTarjeta { get; set; }
     public string? IdJson { get; set; }
+
+    /// <summary>DESCRIPCION_JSON en Fabric (liquidación detalle pago producto).</summary>
+    public string? DescripcionJson { get; set; }
+
     public string? FechaAnioMes { get; set; }
     public string? FechaCarga { get; set; }
     public string? Sponsor2 { get; set; }
@@ -960,9 +972,20 @@ public class ReporteDetallePagosItemDto
 
 /// <summary>
 /// Totales agregados del Reporte de Detalle de Pagos (respuesta del endpoint de totales).
+/// Origen de cálculo: tabla sl_rp_liquidacion_detalle_pago_producto (misma lógica que el SQL de negocio sobre PAG).
 /// </summary>
 public class ReporteDetallePagosTotalesDto
 {
+    /// <summary>
+    /// Inicio del período consultado (solo fecha, formato ISO yyyy-MM-dd). Null si no se envió FechaDesde.
+    /// </summary>
+    public string? FechaDesde { get; set; }
+
+    /// <summary>
+    /// Fin del período consultado (solo fecha, formato ISO yyyy-MM-dd), alineado al día calendario del filtro FechaHasta.
+    /// </summary>
+    public string FechaHasta { get; set; } = string.Empty;
+
     public int TotalRegistros { get; set; }
     public int TotalCobrosPeriodoCantidad { get; set; }
     public decimal TotalCobrosPeriodoValor { get; set; }
@@ -970,8 +993,17 @@ public class ReporteDetallePagosTotalesDto
     public decimal TotalCobrosCuentasValor { get; set; }
     public int TotalCobrosTarjetasCantidad { get; set; }
     public decimal TotalCobrosTarjetasValor { get; set; }
+    /// <summary>
+    /// Cantidad de filas cobrado + tarjeta con retención no nula y distinta de 0 (métrica de UI; no está en el SELECT agregado SQL de negocio).
+    /// </summary>
     public int TotalImpuestosCantidad { get; set; }
+    /// <summary>
+    /// Equivale a TOT_IMP_VAL: suma de ROUND(CMP_VALOR_RETENCION, 2) por fila (estado cobrado, medio tarjeta).
+    /// </summary>
     public decimal TotalImpuestosValor { get; set; }
+    /// <summary>
+    /// Equivale a PRIM_TAR_TOT_VAL: TOT_TARJ_VAL − TOT_IMP_VAL (misma definición que en el SQL de negocio).
+    /// </summary>
     public decimal PrimaTotalTarjetasValor { get; set; }
     public int TotalDevolucionesCantidad { get; set; }
     public decimal TotalDevolucionesValor { get; set; }

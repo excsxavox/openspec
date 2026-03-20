@@ -466,6 +466,8 @@ public class ReporteVentasControladorPruebasUnitarias
         Assert.NotNull(respuesta.Data);
         Assert.Equal(32, respuesta.Data.TotalRegistros);
         Assert.Equal(1488.50m, respuesta.Data.TotalCobrosPeriodoValor);
+        Assert.Equal("2026-02-01", respuesta.Data.FechaDesde);
+        Assert.Equal("2026-02-09", respuesta.Data.FechaHasta);
     }
 
     [Fact]
