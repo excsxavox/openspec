@@ -17,7 +17,8 @@ public class FabricConnectionOptions
 
     /// <summary>
     /// Nombre de la base de datos secundaria (Lakehouse NEXSA) para consultas cross-database.
-    /// Usado por el interceptor para reescribir referencias a sl_asb_cliente_plan_producto.
+    /// Usado por el interceptor para reescribir referencias a sl_asb_cliente_plan_producto y por SQL raw (p. ej. tarifa plan producto)
+    /// como prefijo calificado <c>[nombre].[dbo].</c>. Si está vacío o null, el código asume por defecto <c>LAKEHOUSE_NEXSA</c>; indique el nombre real de la base en el SQL endpoint de Fabric si difiere.
     /// </summary>
     public string? DatabaseLakehouseNexsa { get; set; }
 

@@ -35,6 +35,13 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarLiquidacionResumenCasoDeUso>();
         services.AddScoped<ConsultarLiquidacionMensualProductoCasoDeUso>();
         services.AddScoped<ConsultarLiquidacionDistribucionPrimasCasoDeUso>();
+        services.AddScoped<ConsultarLiquidacionTotalesCabeceraCasoDeUso>();
+        services.AddScoped<ConsultarLiquidacionPagosMensualesPrimerPagoDesgloseCasoDeUso>();
+        services.AddScoped<ConsultarLiquidacionPagosMensualesSegundoPagoDesgloseCasoDeUso>();
+        services.AddScoped<ConsultarLiquidacionCobrosNoRealizadosDesgloceCasoDeUso>();
+        services.AddScoped<ConsultarLiquidacionCabeceraSubDetalleDiarioCasoDeUso>();
+        services.AddScoped<ConsultarTarifaPlanProductoComponentesPrimasCasoDeUso>();
+        services.AddScoped<ConsultarLiquidacionTotalesPrimaCasoDeUso>();
 
         // Registrar servicios de agrupación de casos de uso (reduce parámetros del constructor)
         services.AddScoped<ReporteCasosDeUsoVentas>();
@@ -48,6 +55,14 @@ public static class InyeccionDependencias
         services.AddScoped<ReporteCasosDeUsoLiquidacionResumen>();
         services.AddScoped<ReporteCasosDeUsoLiquidacionMensualProducto>();
         services.AddScoped<ReporteCasosDeUsoLiquidacionDistribucionPrimas>();
+        services.AddScoped<ReporteCasosDeUsoLiquidacionTotalesCabecera>();
+        services.AddScoped<ReporteCasosDeUsoPagosMensualesPrimerPagoDesglose>();
+        services.AddScoped<ReporteCasosDeUsoPagosMensualesSegundoPagoDesglose>();
+        services.AddScoped<ReporteCasosDeUsoCobrosNoRealizadosDesgloce>();
+        services.AddScoped<ReporteCasosDeUsoLiquidacionCabeceraSubDetalleDiario>();
+        services.AddScoped<ReporteCasosDeUsoTarifaPlanProductoComponentesPrimas>();
+        services.AddScoped<ReporteCasosDeUsoLiquidacionTotalesPrima>();
+        services.AddScoped<ReporteCasosDeUsoFacturacion>();
 
         // Registrar grupos de casos de uso (reduce parámetros del constructor principal)
         services.AddScoped<ReporteCasosDeUsoOperativos>();
