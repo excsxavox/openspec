@@ -376,7 +376,7 @@ public class ReporteVentasControladorPruebasUnitarias
             mockRegistrador.Object,
             exportService);
 
-        var request = new ReporteDetallePagosFiltrosRequest(
+        var request = new ReporteDetallePagosConsultaRequest(
             FechaHasta: "09/02/2026",
             FechaDesde: "01/02/2026");
 
@@ -409,7 +409,7 @@ public class ReporteVentasControladorPruebasUnitarias
             mockRegistrador.Object,
             exportService);
 
-        var request = new ReporteDetallePagosFiltrosRequest(
+        var request = new ReporteDetallePagosConsultaRequest(
             FechaHasta: "",
             FechaDesde: null);
 
@@ -428,8 +428,8 @@ public class ReporteVentasControladorPruebasUnitarias
         var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
         var respuestaEsperada = new OkObjectResult(new object());
         mockEjecutorConsulta.Setup(e => e.EjecutarAsync(
-                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
-                It.IsAny<Func<ReporteDetallePagosFiltrosRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>>>>(),
+                It.IsAny<ReporteDetallePagosConsultaRequest>(),
+                It.IsAny<Func<ReporteDetallePagosConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>>>>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<int?>(),
@@ -448,7 +448,7 @@ public class ReporteVentasControladorPruebasUnitarias
             mockRegistrador.Object,
             exportService);
 
-        var request = new ReporteDetallePagosFiltrosRequest(
+        var request = new ReporteDetallePagosConsultaRequest(
             FechaHasta: "09/02/2026",
             FechaDesde: "01/02/2026");
 
@@ -456,8 +456,8 @@ public class ReporteVentasControladorPruebasUnitarias
 
         Assert.Same(respuestaEsperada, resultado);
         mockEjecutorConsulta.Verify(e => e.EjecutarAsync(
-            It.IsAny<ReporteDetallePagosFiltrosRequest>(),
-            It.IsAny<Func<ReporteDetallePagosFiltrosRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>>>>(),
+            It.IsAny<ReporteDetallePagosConsultaRequest>(),
+            It.IsAny<Func<ReporteDetallePagosConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>>>>(),
             It.IsAny<string>(),
             "DetallePagos",
             1,
@@ -472,7 +472,7 @@ public class ReporteVentasControladorPruebasUnitarias
         var casosDeUso = CrearCasosDeUsoConMocks();
         var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
         var respuestaEsperada = new OkObjectResult(new ExportarReporteRespuestaDto("RptDetallePagos.xlsx", "base64..."));
-        mockEjecutorExport.Setup(e => e.EjecutarAsync<ReporteDetallePagosFiltrosRequest, ReporteDetallePagosItemDto>(
+        mockEjecutorExport.Setup(e => e.EjecutarAsync<ReporteDetallePagosExportarRequest, ReporteDetallePagosItemDto>(
                 It.IsAny<ExportarReporteRequest>(),
                 TipoReporte.DetallePagos,
                 It.IsAny<string>(),
@@ -502,7 +502,7 @@ public class ReporteVentasControladorPruebasUnitarias
 
         Assert.Same(respuestaEsperada, resultado);
         mockEjecutorExport.Verify(
-            e => e.EjecutarAsync<ReporteDetallePagosFiltrosRequest, ReporteDetallePagosItemDto>(
+            e => e.EjecutarAsync<ReporteDetallePagosExportarRequest, ReporteDetallePagosItemDto>(
                 It.IsAny<ExportarReporteRequest>(),
                 TipoReporte.DetallePagos,
                 It.IsAny<string>(),

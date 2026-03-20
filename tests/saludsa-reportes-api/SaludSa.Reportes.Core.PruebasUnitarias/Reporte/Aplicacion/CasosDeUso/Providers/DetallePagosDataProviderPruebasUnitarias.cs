@@ -56,7 +56,7 @@ public class DetallePagosDataProviderPruebasUnitarias
         var mockLogger = new Mock<ILoggerPort>();
         var casoDeUso = new ConsultarDetallePagosCasoDeUso(mockRepositorio.Object, mockLogger.Object);
         var provider = new DetallePagosDataProvider(casoDeUso);
-        var request = new ReporteDetallePagosFiltrosRequest(
+        var request = new ReporteDetallePagosExportarRequest(
             FechaHasta: "09/02/2026",
             FechaDesde: "01/02/2026");
 

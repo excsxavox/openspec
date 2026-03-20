@@ -36,7 +36,7 @@ public class ConsultarDetallePagosCasoDeUso
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta con datos y, si aplica, paginación</returns>
     public async Task<RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>> EjecutarAsync(
-        ReporteDetallePagosFiltrosRequest request,
+        ReporteDetallePagosConsultaRequest request,
         int? pagina = null,
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
@@ -62,7 +62,7 @@ public class ConsultarDetallePagosCasoDeUso
     }
 
     private async Task<RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>> ConsultarConPaginacion(
-        ReporteDetallePagosFiltrosRequest request,
+        ReporteDetallePagosConsultaRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
@@ -77,7 +77,7 @@ public class ConsultarDetallePagosCasoDeUso
     }
 
     private async Task<RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>> ConsultarSinPaginacion(
-        ReporteDetallePagosFiltrosRequest request,
+        ReporteDetallePagosConsultaRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken)
@@ -101,7 +101,7 @@ public class ConsultarDetallePagosCasoDeUso
         };
 
         var datos = await _repositorio.ConsultarDetallePagosParaExportarAsync(
-            request, fechaDesde, fechaHasta, cancellationToken);
+            exportRequest, fechaDesde, fechaHasta, cancellationToken);
 
         return RespuestaConsultaRepositorio<ReporteDetallePagosItemDto>.SinPaginacion(datos);
     }

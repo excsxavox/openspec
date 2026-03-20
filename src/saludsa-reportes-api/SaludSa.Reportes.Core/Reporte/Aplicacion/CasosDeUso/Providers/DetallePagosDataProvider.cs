@@ -6,7 +6,7 @@ namespace Reportes.Aplicacion.CasosDeUso.Providers;
 /// <summary>
 /// Proveedor de datos para el Reporte de Detalle de Pagos (exportación).
 /// </summary>
-public class DetallePagosDataProvider : IReporteDataProvider<ReporteDetallePagosFiltrosRequest, ReporteDetallePagosItemDto>
+public class DetallePagosDataProvider : IReporteDataProvider<ReporteDetallePagosExportarRequest, ReporteDetallePagosItemDto>
 {
     private readonly ConsultarDetallePagosCasoDeUso _consultarDetallePagosCasoDeUso;
 
@@ -27,7 +27,7 @@ public class DetallePagosDataProvider : IReporteDataProvider<ReporteDetallePagos
 
     /// <inheritdoc />
     public async Task<List<ReporteDetallePagosItemDto>> ObtenerDatosAsync(
-        ReporteDetallePagosFiltrosRequest request,
+        ReporteDetallePagosExportarRequest request,
         CancellationToken cancellationToken = default)
     {
         var consultaRequest = new ReporteDetallePagosConsultaRequest(
@@ -49,7 +49,7 @@ public class DetallePagosDataProvider : IReporteDataProvider<ReporteDetallePagos
         };
 
         var respuesta = await _consultarDetallePagosCasoDeUso.EjecutarAsync(
-            request,
+            consultaRequest,
             pagina: null,
             tamanoPagina: null,
             cancellationToken);

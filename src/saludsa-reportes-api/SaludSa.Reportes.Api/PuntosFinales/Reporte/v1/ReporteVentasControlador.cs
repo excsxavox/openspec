@@ -157,7 +157,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarTotalesReporteDetallePagos(
-        [FromBody] ReporteDetallePagosFiltrosRequest request,
+        [FromBody] ReporteDetallePagosConsultaRequest request,
         CancellationToken cancellationToken = default)
     {
         try
@@ -182,7 +182,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarReporteDetallePagos(
-        [FromBody] ReporteDetallePagosFiltrosRequest request,
+        [FromBody] ReporteDetallePagosConsultaRequest request,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
@@ -209,7 +209,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutorExportacion.EjecutarAsync<ReporteDetallePagosFiltrosRequest, ReporteDetallePagosItemDto>(
+        return await EjecutorExportacion.EjecutarAsync<ReporteDetallePagosExportarRequest, ReporteDetallePagosItemDto>(
             request,
             TipoReporte.DetallePagos,
             ReporteDetallePagos,

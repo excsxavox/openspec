@@ -95,7 +95,7 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConFechaHastaVacia_DeberiaLanzarArgumentException()
     {
-        var request = new ReporteDetallePagosFiltrosRequest(
+        var request = new ReporteDetallePagosConsultaRequest(
             FechaHasta: "",
             FechaDesde: "01/02/2024");
 
@@ -106,7 +106,7 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConFechaHastaNull_DeberiaLanzarArgumentException()
     {
-        var request = new ReporteDetallePagosFiltrosRequest(
+        var request = new ReporteDetallePagosConsultaRequest(
             FechaHasta: null!,
             FechaDesde: "01/02/2024");
 
@@ -164,9 +164,9 @@ public class ConsultarDetallePagosCasoDeUsoPruebasUnitarias
         Assert.IsType<OperationCanceledException>(ex.InnerException);
     }
 
-    private static ReporteDetallePagosFiltrosRequest CrearRequestValido()
+    private static ReporteDetallePagosConsultaRequest CrearRequestValido()
     {
-        return new ReporteDetallePagosFiltrosRequest(
+        return new ReporteDetallePagosConsultaRequest(
             FechaHasta: "09/02/2026",
             FechaDesde: "01/02/2026");
     }
