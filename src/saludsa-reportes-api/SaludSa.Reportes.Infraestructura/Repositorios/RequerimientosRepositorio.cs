@@ -21,13 +21,6 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     /// <summary>Valor del backend que indica no filtrar por estado (solo sponsor y fecha).</summary>
     private const string ESTADO_TODOS = "TODOS";
 
-    /// <summary>Mapeo de valores del backend a valores en BD para la columna ESTADO.</summary>
-    private static readonly Dictionary<string, string> MapeoEstadosBackendABd = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-    {
-        { "EN_PROCESO", "En proceso" },
-        { "REPORTADO", "Reportado" },
-        { "RESUELTO", "Resuelto" }
-    };
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly IMapper _mapper;
 
@@ -66,24 +59,16 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         };
         var queryBase = AplicarFiltrosRequerimientos(context, filtros);
 
-        // Materializar requerimientos (sin deduplicar)
-        var requerimientos = await queryBase
+        var totalRegistros = await queryBase.CountAsync(cancellationToken);
+
+        // Aplicar paginación y materializar requerimientos
+        var requerimientosPaginados = await queryBase
             .OrderByDescending(r => r.FechaNotificacionRequerimiento)
-            .ToListAsync(cancellationToken);
-
-        var totalRegistros = requerimientos.Count;
-
-        // Aplicar paginación
-        var requerimientosPaginados = requerimientos
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina)
-            .ToList();
+            .ToListAsync(cancellationToken);
 
-        // Obtener datos adicionales mediante JOINs en memoria
-        var resultadosConDatosAdicionales = await ObtenerDatosAdicionalesAsync(
-            context, requerimientosPaginados, cancellationToken);
-
-        var datos = MapearAReporteRequerimientosItemDto(resultadosConDatosAdicionales);
+        var datos = _mapper.Map<List<ReporteRequerimientosItemDto>>(requerimientosPaginados);
 
         return (datos, totalRegistros);
     }
@@ -110,16 +95,11 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         };
         var queryBase = AplicarFiltrosRequerimientos(context, filtros);
 
-        // Materializar requerimientos (sin deduplicar)
         var requerimientos = await queryBase
             .OrderByDescending(r => r.FechaNotificacionRequerimiento)
             .ToListAsync(cancellationToken);
 
-        // Obtener datos adicionales mediante JOINs en memoria
-        var resultadosConDatosAdicionales = await ObtenerDatosAdicionalesAsync(
-            context, requerimientos, cancellationToken);
-
-        var datos = MapearAReporteRequerimientosItemDto(resultadosConDatosAdicionales);
+        var datos = _mapper.Map<List<ReporteRequerimientosItemDto>>(requerimientos);
 
         return datos;
     }
@@ -137,19 +117,6 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         public string? Usuario { get; set; }
         public string? TipoUsuario { get; set; }
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
-    }
-
-    /// <summary>
-    /// Clase de proyección que incluye datos de requerimiento y campos adicionales de los JOINs
-    /// </summary>
-    private sealed class RequerimientoConDatosAdicionales
-    {
-        public DetalleRequerimiento Requerimiento { get; set; } = null!;
-        public string? NombreTitular { get; set; }
-        public string? Producto { get; set; }
-        public string? Plan { get; set; }
-        public string? NombreEjecutivo { get; set; }
-        public string? CargoEjecutivo { get; set; }
     }
 
     /// <summary>
@@ -181,128 +148,6 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     }
 
     /// <summary>
-    /// Obtiene datos adicionales (titular, producto, plan, ejecutivo) mediante JOINs directos en SQL
-    /// Si un cliente tiene múltiples contratos, toma el más reciente (por FECHA_COBERTURA_DESDE)
-    /// </summary>
-    private static async Task<List<RequerimientoConDatosAdicionales>> ObtenerDatosAdicionalesAsync(
-        ReportesDbContext context,
-        List<DetalleRequerimiento> requerimientos,
-        CancellationToken cancellationToken)
-    {
-        if (requerimientos.Count == 0)
-            return new List<RequerimientoConDatosAdicionales>();
-
-        var idsClientes = requerimientos
-            .Where(r => r.IdSolicitante.HasValue && r.IdSponsor.HasValue)
-            .Select(r => new { IdCliente = r.IdSolicitante!.Value, IdSponsor = r.IdSponsor!.Value })
-            .Distinct()
-            .ToList();
-
-        if (idsClientes.Count == 0)
-            return requerimientos.Select(r => new RequerimientoConDatosAdicionales { Requerimiento = r }).ToList();
-
-        var idsClienteList = idsClientes.Select(id => id.IdCliente).Distinct().ToList();
-        var idsSponsorList = idsClientes.Select(id => id.IdSponsor).Distinct().ToList();
-        var paresValidos = new HashSet<(int IdCliente, short IdSponsor)>(
-            idsClientes.Select(id => (id.IdCliente, id.IdSponsor)));
-
-        var contratosMasRecientes = await ObtenerContratosMasRecientesAsync(
-            context, idsClienteList, idsSponsorList, paresValidos, cancellationToken);
-
-        var ejecutivosDict = await ObtenerEjecutivosPorVendedorAsync(
-            context, contratosMasRecientes, cancellationToken);
-
-        var contratosPorCliente = contratosMasRecientes
-            .GroupBy(hc => (hc.IdCliente!.Value, hc.IdSponsor!.Value))
-            .ToDictionary(g => g.Key, g => g.First());
-
-        return requerimientos
-            .Select(req => CrearRequerimientoConDatos(req, contratosPorCliente, ejecutivosDict))
-            .ToList();
-    }
-
-    private static async Task<List<HechoContrato>> ObtenerContratosMasRecientesAsync(
-        ReportesDbContext context,
-        List<int> idsClienteList,
-        List<short> idsSponsorList,
-        HashSet<(int IdCliente, short IdSponsor)> paresValidos,
-        CancellationToken cancellationToken)
-    {
-        var fechasMaximasSubquery = from hc in context.HechosContratos.AsNoTracking()
-                                    where hc.IdCliente != null && hc.IdSponsor != null && hc.FechaCoberturaDesde != null
-                                    && idsClienteList.Contains(hc.IdCliente.Value)
-                                    && idsSponsorList.Contains(hc.IdSponsor.Value)
-                                    group hc by new { hc.IdCliente, hc.IdSponsor } into g
-                                    select new { g.Key.IdCliente, g.Key.IdSponsor, FechaMaxima = g.Max(x => x.FechaCoberturaDesde!.Value) };
-
-        var contratos = await (
-            from hc in context.HechosContratos.AsNoTracking()
-            where hc.IdCliente != null && hc.IdSponsor != null && hc.FechaCoberturaDesde != null
-            && idsClienteList.Contains(hc.IdCliente.Value)
-            && idsSponsorList.Contains(hc.IdSponsor.Value)
-            && fechasMaximasSubquery.Any(fm =>
-                fm.IdCliente == hc.IdCliente && fm.IdSponsor == hc.IdSponsor && fm.FechaMaxima == hc.FechaCoberturaDesde!.Value)
-            select hc
-        ).ToListAsync(cancellationToken);
-
-        return contratos
-            .Where(hc => paresValidos.Contains((hc.IdCliente!.Value, hc.IdSponsor!.Value)))
-            .GroupBy(hc => new { hc.IdCliente, hc.IdSponsor })
-            .Select(g => g.OrderByDescending(x => x.FechaCoberturaDesde!.Value).First())
-            .ToList();
-    }
-
-    private static async Task<Dictionary<short, DimEjecutivo>> ObtenerEjecutivosPorVendedorAsync(
-        ReportesDbContext context,
-        List<HechoContrato> contratosMasRecientes,
-        CancellationToken cancellationToken)
-    {
-        var idsVendedores = contratosMasRecientes
-            .Where(hc => hc.IdVendedor.HasValue)
-            .Select(hc => hc.IdVendedor!.Value)
-            .Distinct()
-            .ToList();
-
-        if (idsVendedores.Count == 0)
-            return new Dictionary<short, DimEjecutivo>();
-
-        var ejecutivos = await (
-            from ej in context.DimEjecutivos.AsNoTracking()
-            where ej.IdVendedor != null && idsVendedores.Contains(ej.IdVendedor.Value)
-            select ej
-        ).ToListAsync(cancellationToken);
-
-        return ejecutivos
-            .Where(ej => ej.IdVendedor.HasValue)
-            .GroupBy(ej => ej.IdVendedor!.Value)
-            .ToDictionary(g => g.Key, g => g.Last());
-    }
-
-    private static RequerimientoConDatosAdicionales CrearRequerimientoConDatos(
-        DetalleRequerimiento req,
-        Dictionary<(int IdCliente, short IdSponsor), HechoContrato> contratosPorCliente,
-        Dictionary<short, DimEjecutivo> ejecutivosDict)
-    {
-        var contrato = req.IdSolicitante.HasValue && req.IdSponsor.HasValue
-            ? contratosPorCliente.GetValueOrDefault((req.IdSolicitante.Value, req.IdSponsor.Value))
-            : null;
-
-        DimEjecutivo? ejecutivo = null;
-        if (contrato?.IdVendedor.HasValue == true)
-            ejecutivosDict.TryGetValue(contrato.IdVendedor.Value, out ejecutivo);
-
-        return new RequerimientoConDatosAdicionales
-        {
-            Requerimiento = req,
-            NombreTitular = contrato?.NombreTitular,
-            Producto = contrato?.Producto,
-            Plan = contrato?.Plan,
-            NombreEjecutivo = contrato?.NombreVendedor,
-            CargoEjecutivo = ejecutivo?.CargoEjecutivo
-        };
-    }
-
-    /// <summary>
     /// Aplica filtro por rango de fechas (FechaNotificacionRequerimiento entre fechaDesde y fechaHasta).
     /// </summary>
     private static IQueryable<DetalleRequerimiento> AplicarFiltroFechaRequerimientos(
@@ -323,9 +168,8 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     }
 
     /// <summary>
-    /// Filtra por estados (columna ESTADO, string).
-    /// El backend envía: EN_PROCESO, REPORTADO, RESUELTO (mapeados a "En proceso", "Reportado", "Resuelto").
-    /// Si contiene TODOS o la lista es null/vacía, no aplica filtro de estado.
+    /// Filtra por estados (texto del campo ESTADO).
+    /// El frontend envía los códigos de estado como texto.
     /// </summary>
     private static IQueryable<DetalleRequerimiento> AplicarFiltroEstadosRequerimientos(
         IQueryable<DetalleRequerimiento> query,
@@ -334,28 +178,11 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         if (estados == null || estados.Count == 0)
             return query;
 
-        var estadosNormalizados = estados
-            .Where(e => !string.IsNullOrWhiteSpace(e))
-            .Select(e => e.Trim().ToUpperInvariant())
-            .Distinct()
-            .ToList();
-
-        if (estadosNormalizados.Count == 0)
+        if (estados.Any(e => e?.ToUpperInvariant() == ESTADO_TODOS))
             return query;
 
-        if (estadosNormalizados.Contains(ESTADO_TODOS))
-            return query;
-
-        var valoresBd = estadosNormalizados
-            .Where(k => MapeoEstadosBackendABd.ContainsKey(k))
-            .Select(k => MapeoEstadosBackendABd[k])
-            .Distinct()
-            .ToList();
-
-        if (valoresBd.Count == 0)
-            return query;
-
-        return query.Where(r => r.Estado != null && valoresBd.Contains(r.Estado));
+        // Filtro directo por la lista de strings (campo Estado)
+        return query.Where(r => r.Estado != null && estados.Contains(r.Estado));
     }
 
     /// <summary>
@@ -430,13 +257,15 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
 
         if (filtrarPorNombre)
         {
-            return query.Where(r => r.NombreSolicitante != null && 
-                r.NombreSolicitante.Contains(usuarioNormalizado));
+            return query.Where(r => 
+                (r.NombreSolicitante != null && r.NombreSolicitante.Contains(usuarioNormalizado)) ||
+                (r.NombreTutular != null && r.NombreTutular.Contains(usuarioNormalizado)));
         }
         else if (filtrarPorIdentificacion)
         {
-            return query.Where(r => r.IdentificacionSolicitante != null && 
-                r.IdentificacionSolicitante.Contains(usuarioNormalizado));
+            return query.Where(r => 
+                (r.IdentificacionSolicitante != null && r.IdentificacionSolicitante.Contains(usuarioNormalizado)) ||
+                (r.IdentificacionTitular != null && r.IdentificacionTitular.Contains(usuarioNormalizado)));
         }
 
         return query;
@@ -465,43 +294,5 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     {
         // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; filtros dinámicos ignorados
         return query;
-    }
-
-    /// <summary>
-    /// Mapea los resultados con datos adicionales al DTO del reporte
-    /// </summary>
-    private List<ReporteRequerimientosItemDto> MapearAReporteRequerimientosItemDto(
-        List<RequerimientoConDatosAdicionales> resultados)
-    {
-        return resultados.Select(r =>
-        {
-            var dtoBase = _mapper.Map<ReporteRequerimientosItemDto>(r.Requerimiento);
-            
-            // Crear nuevo DTO con los campos adicionales
-            return new ReporteRequerimientosItemDto(
-                Solicitud: dtoBase.Solicitud,
-                TipoSolicitud: dtoBase.TipoSolicitud,
-                Estado: dtoBase.Estado,
-                IdEstado: dtoBase.IdEstado,
-                IdTipoEvento: dtoBase.IdTipoEvento,
-                IdSolicitante: dtoBase.IdSolicitante,
-                IdentificacionSolicitante: dtoBase.IdentificacionSolicitante,
-                NombreSolicitante: dtoBase.NombreSolicitante,
-                TelefonoSolicitante: dtoBase.TelefonoSolicitante,
-                RelacionTitular: dtoBase.RelacionTitular,
-                IdSponsor: dtoBase.IdSponsor,
-                Sponsor: dtoBase.Sponsor,
-                FechaNotificacionRequerimiento: dtoBase.FechaNotificacionRequerimiento,
-                IdGestorSolicitud: dtoBase.IdGestorSolicitud,
-                GestorSolicitud: dtoBase.GestorSolicitud,
-                Observacion: dtoBase.Observacion,
-                ObservacionFechaUsuario: dtoBase.ObservacionFechaUsuario,
-                NombreTitular: r.NombreTitular,
-                Producto: r.Producto,
-                Plan: r.Plan,
-                NombreEjecutivo: r.NombreEjecutivo,
-                CargoEjecutivo: r.CargoEjecutivo
-            );
-        }).ToList();
     }
 }
