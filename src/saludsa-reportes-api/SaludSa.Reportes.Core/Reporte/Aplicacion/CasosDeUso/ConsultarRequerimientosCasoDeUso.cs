@@ -39,7 +39,7 @@ public class ConsultarRequerimientosCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-z        // Validar y convertir fechas solo si no se proporciona un usuario (titular)
+        // Validar y convertir fechas solo si no se proporciona un usuario (titular)
         if (string.IsNullOrWhiteSpace(request.Usuario))
         {
             FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
