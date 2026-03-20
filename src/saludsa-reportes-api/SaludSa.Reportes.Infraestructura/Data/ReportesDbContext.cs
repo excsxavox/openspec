@@ -155,6 +155,10 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_rp_detalle_ventas");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
 
+            entity.Property(e => e.FechaPrimerPago)
+                .HasColumnName("FECHA_PRIMER_PAGO")
+                .HasColumnType(TipoDate);
+
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
                 .HasColumnName(ColumnaIdJson)
