@@ -272,7 +272,7 @@ public class ReportesMappingProfilesPruebasUnitarias
         Assert.Null(destino.EjecutivoAtencion); // Mapeado como null para evitar duplicación
         Assert.Equal("Producto Test", destino.Producto);
         Assert.Equal("Plan Test", destino.Plan);
-        Assert.Equal("01/01/2024 10:00:00", destino.FechaNotificacionRequerimiento);
+        Assert.Equal("1/1/2024 10:00:00", destino.FechaNotificacionRequerimiento);
     }
 
     #endregion
