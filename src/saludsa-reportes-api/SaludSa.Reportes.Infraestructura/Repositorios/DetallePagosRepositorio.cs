@@ -111,8 +111,6 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
             };
             var query = ConstruirQueryLiquidacion(context, fechaDesde, fechaHastaExclusiva, criterios);
 
-            var totalCoincidentes = await query.CountAsync(cancellationToken);
-
             var resultados = await query
                 .OrderByDescending(x => x.CmpFechaPagada)
                 .ToListAsync(cancellationToken);
@@ -289,6 +287,43 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
     }
 
     /// <summary>
+    /// Copia entradas de zonificación desde el request (solo claves en <see cref="ClavesZonificacion"/>).
+    /// </summary>
+    private static void CopiarFiltrosZonificacionDesdeExistentes(
+        Dictionary<string, JsonElement> destino,
+        Dictionary<string, JsonElement>? filtrosExistentes,
+        List<string>? seleccionadoTodos)
+    {
+        if (filtrosExistentes == null)
+            return;
+        foreach (var kv in filtrosExistentes)
+        {
+            if (!ClavesZonificacion.Contains(kv.Key))
+                continue;
+            if (EstaEnSeleccionadoTodos(seleccionadoTodos, kv.Key))
+                continue;
+            destino[kv.Key] = kv.Value;
+        }
+    }
+
+    /// <summary>
+    /// Añade una lista como filtro JSON si tiene elementos y la clave no está en SeleccionadoTodos.
+    /// </summary>
+    private static void AgregarListaZonificacionSiAplica(
+        Dictionary<string, JsonElement> destino,
+        List<string>? lista,
+        string claveJson,
+        List<string>? seleccionadoTodos,
+        params string[] clavesSeleccionadoTodos)
+    {
+        if (lista == null || lista.Count == 0)
+            return;
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, clavesSeleccionadoTodos))
+            return;
+        destino[claveJson] = JsonSerializer.SerializeToElement(lista);
+    }
+
+    /// <summary>
     /// Construye el diccionario de filtros dinámicos solo para zonificación (ID_JSON).
     /// Solo se incluyen zona, sucursal, agencia, region; se excluyen grupoProducto, producto, plan.
     /// Se respeta SeleccionadoTodos: no se añade una clave si está en esa lista.
@@ -301,24 +336,10 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
         List<string>? seleccionadoTodos)
     {
         var dict = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-
-        if (filtrosExistentes != null)
-        {
-            foreach (var kv in filtrosExistentes)
-            {
-                if (!ClavesZonificacion.Contains(kv.Key)) continue;
-                if (EstaEnSeleccionadoTodos(seleccionadoTodos, kv.Key)) continue;
-                dict[kv.Key] = kv.Value;
-            }
-        }
-
-        if (zona != null && zona.Count > 0 && !EstaEnSeleccionadoTodos(seleccionadoTodos, "zona", "region"))
-            dict["zona"] = JsonSerializer.SerializeToElement(zona);
-        if (sucursal != null && sucursal.Count > 0 && !EstaEnSeleccionadoTodos(seleccionadoTodos, "sucursal"))
-            dict["sucursal"] = JsonSerializer.SerializeToElement(sucursal);
-        if (agencia != null && agencia.Count > 0 && !EstaEnSeleccionadoTodos(seleccionadoTodos, "agencia"))
-            dict["agencia"] = JsonSerializer.SerializeToElement(agencia);
-
+        CopiarFiltrosZonificacionDesdeExistentes(dict, filtrosExistentes, seleccionadoTodos);
+        AgregarListaZonificacionSiAplica(dict, zona, "zona", seleccionadoTodos, "zona", "region");
+        AgregarListaZonificacionSiAplica(dict, sucursal, "sucursal", seleccionadoTodos, "sucursal");
+        AgregarListaZonificacionSiAplica(dict, agencia, "agencia", seleccionadoTodos, "agencia");
         return dict.Count > 0 ? dict : null;
     }
 
