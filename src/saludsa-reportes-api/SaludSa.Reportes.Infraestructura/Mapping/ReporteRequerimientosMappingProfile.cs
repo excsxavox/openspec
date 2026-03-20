@@ -14,6 +14,8 @@ public class ReporteRequerimientosMappingProfile : Profile
     public ReporteRequerimientosMappingProfile()
     {
         CreateMap<DetalleRequerimiento, ReporteRequerimientosItemDto>()
+            .ForMember(dest => dest.EjecutivoAtencion, opt => opt.Ignore())
+            .ForMember(dest => dest.SponsorId, opt => opt.Ignore())
             .ConstructUsing(src => new ReporteRequerimientosItemDto(
                 Formato.DateTimeToString(src.FechaNotificacionRequerimiento),
                 src.IdentificacionTitular,

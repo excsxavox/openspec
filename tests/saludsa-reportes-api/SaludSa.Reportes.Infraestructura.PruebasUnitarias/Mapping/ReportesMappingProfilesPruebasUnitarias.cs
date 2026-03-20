@@ -269,7 +269,7 @@ public class ReportesMappingProfilesPruebasUnitarias
         Assert.Equal("En proceso", destino.Estado);
         Assert.Equal("Sponsor Test", destino.Sponsor);
         Assert.Equal("Solicitante Test", destino.NombreSolicitante);
-        Assert.Equal("Solicitante Test", destino.EjecutivoAtencion); // Mapeado desde NombreSolicitante
+        Assert.Null(destino.EjecutivoAtencion); // Mapeado como null para evitar duplicación
         Assert.Equal("Producto Test", destino.Producto);
         Assert.Equal("Plan Test", destino.Plan);
         Assert.Equal("01/01/2024 10:00:00", destino.FechaNotificacionRequerimiento);
