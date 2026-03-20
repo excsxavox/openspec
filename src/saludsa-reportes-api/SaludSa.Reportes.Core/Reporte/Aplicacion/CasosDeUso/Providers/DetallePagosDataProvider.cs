@@ -30,6 +30,24 @@ public class DetallePagosDataProvider : IReporteDataProvider<ReporteDetallePagos
         ReporteDetallePagosFiltrosRequest request,
         CancellationToken cancellationToken = default)
     {
+        var consultaRequest = new ReporteDetallePagosConsultaRequest(
+            request.FechaHasta,
+            request.FechaDesde,
+            request.TipoReporte,
+            request.Sponsors,
+            request.Perfiles,
+            request.NombreUsuario,
+            request.SeleccionadoTodos,
+            request.Zona,
+            request.Sucursal,
+            request.Agencia,
+            request.GruposProducto,
+            request.Productos,
+            request.Planes)
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+
         var respuesta = await _consultarDetallePagosCasoDeUso.EjecutarAsync(
             request,
             pagina: null,

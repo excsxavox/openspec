@@ -27,16 +27,13 @@ public class ReporteCancelacionesMappingProfile : Profile
             // Mapear DescripcionJson para procesamiento de columnas dinámicas en Excel
             .ForMember(dest => dest.DescripcionJson, opt => opt.MapFrom(src => src.DescripcionJson))
 
-            // Ignorar propiedades del destino que no existen en el origen (debe ir antes que Amostrar:
-            // si no, Amostrar se ignora al no tener homónimo en origen).
             .IgnoreNonMatchingProperties()
-            .ForMember(dest => dest.Amostrar, opt => opt.MapFrom(src => src.Estado));
+            .ForMember(dest => dest.Estado, opt => opt.MapFrom(src => src.Estado));
 
             // Todos los demás campos se mapean automáticamente porque tienen el mismo nombre:
             // ResponsableCancelacion, Sponsor, CmpNombreGrupoProducto, CmpProducto, CmpPlanProducto,
             // NumeroCertificado, IdentificacionTitular, NombreTitular, CuotasCobradas,
-            // IdentificacionVendedor, NombreVendedor, MotivoCancelacion,
-            // Observaciones, Canal (Estado origen → Amostrar destino)
+            // IdentificacionVendedor, NombreVendedor, MotivoCancelacion, Observaciones, Canal, Estado
             //
             // Nota: FechaDigitalizacion no está en el DTO y no se mapea.
             // DescripcionJson se mapea pero no se serializa en JSON (solo para procesamiento interno)
@@ -47,7 +44,7 @@ public class ReporteCancelacionesMappingProfile : Profile
                 PlanHelper.NormalizarPlanProducto(src.CmpPlanProducto, src.CmpProducto)))
             .ForMember(dest => dest.DescripcionJson, opt => opt.MapFrom(src => src.DescripcionJson))
             .IgnoreNonMatchingProperties()
-            .ForMember(dest => dest.Amostrar, opt => opt.MapFrom(src => src.Estado));
+            .ForMember(dest => dest.Estado, opt => opt.MapFrom(src => src.Estado));
     }
 }
 

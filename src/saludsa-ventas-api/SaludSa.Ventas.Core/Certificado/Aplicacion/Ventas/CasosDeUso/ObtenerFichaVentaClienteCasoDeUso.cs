@@ -319,7 +319,8 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             TipoCuenta = tipoCuentaTexto,
             EsTarjeta = esTarjeta,
             EsNumeroCuenta = esNumeroCuenta,
-            Email = interviniente.CorreoElectronico ?? string.Empty
+            Email = interviniente.CorreoElectronico ?? string.Empty,
+            FechaNacimiento = FormatearFechaNacimientoCliente(cliente.FechaNacimiento)
         };
     }
 
@@ -378,9 +379,18 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             TipoCuenta = tipoCuentaTexto,
             EsTarjeta = esTarjeta,
             EsNumeroCuenta = esNumeroCuenta,
-            Email = interviniente.CorreoElectronico ?? string.Empty
+            Email = interviniente.CorreoElectronico ?? string.Empty,
+            FechaNacimiento = FormatearFechaNacimientoCliente(cliente.FechaNacimiento)
         };
     }
+
+    /// <summary>
+    /// Formatea la fecha de nacimiento del cliente para la ficha (mismo criterio que datos generales: dd/MM/yyyy).
+    /// </summary>
+    private static string FormatearFechaNacimientoCliente(DateTime? fechaNacimiento) =>
+        fechaNacimiento.HasValue
+            ? fechaNacimiento.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+            : string.Empty;
 
     private async Task<DatosFacturacionDto?> ConstruirDatosFacturacionAsync(Venta venta, CancellationToken cancellationToken)
     {

@@ -39,7 +39,7 @@ public class ReportesMappingProfilesPruebasUnitarias
         Assert.Equal("CERT-001", destino.NumeroCertificado);
         Assert.Equal("Admin", destino.ResponsableCancelacion);
         Assert.Equal("Sponsor Test", destino.Sponsor);
-        Assert.Equal("Activo", destino.Amostrar);
+        Assert.Equal("Activo", destino.Estado);
     }
 
     #endregion
@@ -149,6 +149,130 @@ public class ReportesMappingProfilesPruebasUnitarias
         Assert.Equal("VTA-001", destino.NumeroCertificado);
         Assert.Equal("Sucursal 1", destino.Sucursal);
         Assert.Equal("Completado", destino.Estado);
+        Assert.Null(destino.FechaPrimerPago);
+        Assert.Null(destino.PrimerPago);
+        Assert.Null(destino.Plan);
+        Assert.Null(destino.NombrePlanNormalizado);
+    }
+
+    [Fact]
+    public void ReporteVentasMappingProfile_FechaPrimerPagoPrimerPagoYFechaVenta_DeberianMapearse()
+    {
+        var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteVentasMappingProfile>());
+        var mapper = config.CreateMapper();
+        var fechaPrimer = new DateTime(2024, 6, 15, 14, 30, 0, DateTimeKind.Unspecified);
+        var fechaVenta = new DateTime(2024, 6, 20, 0, 0, 0, DateTimeKind.Unspecified);
+        var origen = new DetalleVenta
+        {
+            FechaPrimerPago = fechaPrimer,
+            PrimerPago = "Contado",
+            FechaVenta = fechaVenta
+        };
+
+        var destino = mapper.Map<ReporteVentasItemDto>(origen);
+
+        Assert.NotNull(destino);
+        Assert.Equal(fechaPrimer, destino.FechaPrimerPago);
+        Assert.Equal("Contado", destino.PrimerPago);
+        Assert.Equal("20/06/2024", destino.FechaVenta);
+    }
+
+    [Fact]
+    public void ReporteVentasMappingProfile_PlanDefinido_DeberiaIgualarPlanYNombrePlanNormalizado()
+    {
+        var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteVentasMappingProfile>());
+        var mapper = config.CreateMapper();
+        var origen = new DetalleVenta
+        {
+            Plan = "Plan Preferente",
+            Producto = "Producto dental"
+        };
+
+        var destino = mapper.Map<ReporteVentasItemDto>(origen);
+
+        Assert.NotNull(destino);
+        Assert.Equal("Plan Preferente", destino.Plan);
+        Assert.Equal("Plan Preferente", destino.NombrePlanNormalizado);
+    }
+
+    [Fact]
+    public void ReporteVentasMappingProfile_ProductoSinPlanCaseInsensitive_DeberiaNormalizarConProducto()
+    {
+        var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteVentasMappingProfile>());
+        var mapper = config.CreateMapper();
+        var origen = new DetalleVenta
+        {
+            Plan = "  producto sin plan  ",
+            Producto = "Otro producto"
+        };
+
+        var destino = mapper.Map<ReporteVentasItemDto>(origen);
+
+        Assert.NotNull(destino);
+        Assert.Equal("  producto sin plan  ", destino.Plan);
+        Assert.Equal("Otro producto", destino.NombrePlanNormalizado);
+    }
+
+    [Fact]
+    public void ReporteVentasMappingProfile_ProductoSinPlan_DeberiaNormalizarNombrePlanEnDestino()
+    {
+        var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteVentasMappingProfile>());
+        var mapper = config.CreateMapper();
+        var origen = new DetalleVenta
+        {
+            Plan = "PRODUCTO SIN PLAN",
+            Producto = "Mi Producto"
+        };
+
+        var destino = mapper.Map<ReporteVentasItemDto>(origen);
+
+        Assert.NotNull(destino);
+        Assert.Equal("PRODUCTO SIN PLAN", destino.Plan);
+        Assert.Equal("Mi Producto", destino.NombrePlanNormalizado);
+    }
+
+    #endregion
+    
+    #region ReporteRequerimientosMappingProfile
+
+    [Fact]
+    public void ReporteRequerimientosMappingProfile_Configuracion_DeberiaSerValida()
+    {
+        var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteRequerimientosMappingProfile>());
+        config.AssertConfigurationIsValid();
+    }
+
+    [Fact]
+    public void ReporteRequerimientosMappingProfile_DetalleRequerimientoAMapeo_DeberiaMapearPropiedadesClave()
+    {
+        var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteRequerimientosMappingProfile>());
+        var mapper = config.CreateMapper();
+        var origen = new DetalleRequerimiento
+        {
+            Solicitud = 12345,
+            IdentificacionTitular = "1712345678",
+            NombreTutular = "Perez Juan",
+            Estado = "En proceso",
+            Sponsor = "Sponsor Test",
+            NombreSolicitante = "Solicitante Test",
+            Producto = "Producto Test",
+            Plan = "Plan Test",
+            FechaNotificacionRequerimiento = new DateTime(2024, 1, 1, 10, 0, 0)
+        };
+
+        var destino = mapper.Map<ReporteRequerimientosItemDto>(origen);
+
+        Assert.NotNull(destino);
+        Assert.Equal("12345", destino.Solicitud);
+        Assert.Equal("1712345678", destino.IdentificacionTitular);
+        Assert.Equal("Perez Juan", destino.NombreTutular);
+        Assert.Equal("En proceso", destino.Estado);
+        Assert.Equal("Sponsor Test", destino.Sponsor);
+        Assert.Equal("Solicitante Test", destino.NombreSolicitante);
+        Assert.Null(destino.EjecutivoAtencion); // Mapeado como null para evitar duplicación
+        Assert.Equal("Producto Test", destino.Producto);
+        Assert.Equal("Plan Test", destino.Plan);
+        Assert.Equal("1/1/2024 10:00:00", destino.FechaNotificacionRequerimiento);
     }
 
     #endregion

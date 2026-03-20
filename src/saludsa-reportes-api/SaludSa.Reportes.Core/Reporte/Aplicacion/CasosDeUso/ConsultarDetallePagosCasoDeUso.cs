@@ -82,6 +82,24 @@ public class ConsultarDetallePagosCasoDeUso
         DateTime fechaHasta,
         CancellationToken cancellationToken)
     {
+        var exportRequest = new ReporteDetallePagosExportarRequest(
+            request.FechaHasta,
+            request.FechaDesde,
+            request.TipoReporte,
+            request.Sponsors,
+            request.Perfiles,
+            request.NombreUsuario,
+            request.SeleccionadoTodos,
+            request.Zona,
+            request.Sucursal,
+            request.Agencia,
+            request.GruposProducto,
+            request.Productos,
+            request.Planes)
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+
         var datos = await _repositorio.ConsultarDetallePagosParaExportarAsync(
             request, fechaDesde, fechaHasta, cancellationToken);
 

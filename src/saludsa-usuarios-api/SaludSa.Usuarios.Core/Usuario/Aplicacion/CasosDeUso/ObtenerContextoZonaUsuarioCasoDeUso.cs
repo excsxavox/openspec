@@ -14,6 +14,9 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
 {
     private const string RolQueIgnoraZonificacion = "Administrador de Servicios";
 
+    /// <summary>Código ROL_COMPANIA para Administrador de Servicios (catálogo maestro-detalles).</summary>
+    private const string CodigoRolAdministradorServicios = "1";
+
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
@@ -40,16 +43,21 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
         CancellationToken cancellationToken = default)
     {
         var ignorarZonificacion = await ObtenerIgnorarZonificacionAsync(idUsuario, cancellationToken);
+        IReadOnlyList<Guid>? idsTenantsVentasJerarquia = null;
+        if (ignorarZonificacion)
+        {
+            idsTenantsVentasJerarquia = await ObtenerIdsTenantsVentasJerarquiaAsync(idUsuario, cancellationToken);
+        }
 
         if (idUsuario == Guid.Empty)
         {
-            return CrearContextoVacio(ignorarZonificacion);
+            return CrearContextoVacio(ignorarZonificacion, idsTenantsVentasJerarquia);
         }
 
         var (idZona, esUltimoNivel) = await ObtenerZonaUltimoNivelDesdeLugaresActivosAsync(idUsuario, cancellationToken);
         if (!idZona.HasValue)
         {
-            return CrearContextoVacio(ignorarZonificacion);
+            return CrearContextoVacio(ignorarZonificacion, idsTenantsVentasJerarquia);
         }
 
         var idsZonasVisibles = await ConstruirIdsZonasVisiblesAsync(idZona.Value, esUltimoNivel, cancellationToken);
@@ -57,7 +65,13 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
             ? null
             : await ObtenerIdsLugaresVisiblesSegunMiLugarYZonificacionAsync(idUsuario, cancellationToken);
 
-        return new ContextoZonaUsuarioDto(idZona.Value, esUltimoNivel, idsZonasVisibles, ignorarZonificacion, idsLugaresVisibles);
+        return new ContextoZonaUsuarioDto(
+            idZona.Value,
+            esUltimoNivel,
+            idsZonasVisibles,
+            ignorarZonificacion,
+            idsLugaresVisibles,
+            idsTenantsVentasJerarquia);
     }
 
     /// <summary>
@@ -129,9 +143,43 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
         return idsVisibles;
     }
 
-    private static ContextoZonaUsuarioDto CrearContextoVacio(bool ignorarZonificacion)
+    private static ContextoZonaUsuarioDto CrearContextoVacio(
+        bool ignorarZonificacion,
+        IReadOnlyList<Guid>? idsTenantsVentasJerarquia = null)
     {
-        return new ContextoZonaUsuarioDto(Guid.Empty, true, Array.Empty<Guid>(), ignorarZonificacion, IdsLugaresVisibles: null);
+        return new ContextoZonaUsuarioDto(
+            Guid.Empty,
+            true,
+            Array.Empty<Guid>(),
+            ignorarZonificacion,
+            IdsLugaresVisibles: null,
+            idsTenantsVentasJerarquia);
+    }
+
+    /// <summary>
+    /// IdTenant de negocios hijos (CompaniaNegocios donde IdCompaniaRelacionada = tenant del usuario).
+    /// Invocar solo si el usuario ya es Administrador de Servicios (ignorar zonificación).
+    /// </summary>
+    private async Task<IReadOnlyList<Guid>> ObtenerIdsTenantsVentasJerarquiaAsync(
+        Guid idUsuario,
+        CancellationToken cancellationToken)
+    {
+        if (idUsuario == Guid.Empty)
+        {
+            return Array.Empty<Guid>();
+        }
+
+        var usuario = await _usuarioRepositorio.ObtenerPorIdAsync(idUsuario, cancellationToken);
+        if (usuario == null)
+        {
+            return Array.Empty<Guid>();
+        }
+
+        var hijos = await _companiaNegocioRepositorio.ObtenerPorCompaniaRelacionadaAsync(usuario.IdCompania, cancellationToken);
+        return hijos
+            .Select(n => n.IdTenant)
+            .Distinct()
+            .ToList();
     }
 
     /// <summary>
@@ -197,12 +245,16 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
         }
 
         var negocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(usuario.IdCompania, cancellationToken);
-        if (negocio == null || string.IsNullOrWhiteSpace(negocio.NombreRol))
+        if (negocio == null)
         {
             return false;
         }
 
-        return string.Equals(negocio.NombreRol.Trim(), RolQueIgnoraZonificacion, StringComparison.OrdinalIgnoreCase);
+        var porCodigo = !string.IsNullOrWhiteSpace(negocio.CodigoRol) &&
+            string.Equals(negocio.CodigoRol.Trim(), CodigoRolAdministradorServicios, StringComparison.OrdinalIgnoreCase);
+        var porNombre = !string.IsNullOrWhiteSpace(negocio.NombreRol) &&
+            string.Equals(negocio.NombreRol.Trim(), RolQueIgnoraZonificacion, StringComparison.OrdinalIgnoreCase);
+        return porCodigo || porNombre;
     }
 
     /// <summary>

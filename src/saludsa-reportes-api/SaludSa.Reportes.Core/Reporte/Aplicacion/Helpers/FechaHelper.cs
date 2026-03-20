@@ -24,10 +24,11 @@ public static class FechaHelper
     /// <summary>
     /// Convierte y valida fechas para reportes.
     /// FechaDesde es opcional, FechaHasta es obligatoria.
+    /// El filtro es <b>solo por calendario</b> (día, mes, año): se descarta la hora de ambos límites.
     /// </summary>
     /// <param name="fechaDesdeStr">Fecha desde (opcional, puede ser null o vacío)</param>
     /// <param name="fechaHastaStr">Fecha hasta (obligatoria)</param>
-    /// <returns>Tupla con fechaDesde (nullable) y fechaHasta</returns>
+    /// <returns>Tupla con fechaDesde (nullable) y fechaHasta, ambas normalizadas a 00:00:00 del día calendario.</returns>
     /// <exception cref="ArgumentException">Si las fechas son inválidas o están fuera de rango</exception>
     public static (DateTime? fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(
         string? fechaDesdeStr, 
@@ -35,18 +36,17 @@ public static class FechaHelper
     {
         DateTime? fechaDesde = null;
         
-        // Convertir FechaDesde solo si viene (es opcional)
+        // FechaDesde: solo día calendario (00:00:00), sin usar hora aunque venga en el string.
         if (!string.IsNullOrWhiteSpace(fechaDesdeStr))
         {
-            fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
-                ?? throw new ArgumentException(
-                    string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaDesde"));
+            fechaDesde = Formato.StringToDateTimeInicioDiaRango(fechaDesdeStr).Date;
         }
 
-        // FechaHasta es obligatoria
+        // FechaHasta es obligatoria: misma semántica — solo el día calendario (no 23:59:59).
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
             ?? throw new ArgumentException(
                 string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaHasta"));
+        fechaHasta = fechaHasta.Date;
 
         // Validar que FechaDesde <= FechaHasta (solo si FechaDesde viene)
         if (fechaDesde.HasValue && fechaDesde.Value > fechaHasta)
@@ -86,28 +86,34 @@ public static class FechaHelper
     }
 
     /// <summary>
-    /// Calcula la fecha hasta exclusiva para filtros de rango de fechas.
-    /// Si fechaHasta tiene hora 23:59:59 (fin del día), establece el límite exclusivo al inicio del día siguiente (00:00:00).
-    /// De lo contrario, agrega 1 día normalmente.
-    /// 
-    /// Esto asegura que cuando se filtra hasta "13/02/2024", se incluyan todos los registros del día 13
-    /// pero se excluyan los del día 14.
+    /// Calcula la fecha hasta exclusiva para filtros de rango: inicio del día siguiente al día calendario de <paramref name="fechaHasta"/>.
+    /// La hora de <paramref name="fechaHasta"/> no afecta (se usa solo <see cref="DateTime.Date"/>), alineado a filtrar por día/mes/año.
+    /// Equivale a <c>WHERE fecha &lt; DATEADD(day, 1, CAST(@hasta AS DATE))</c> en SQL.
     /// </summary>
-    /// <param name="fechaHasta">Fecha hasta (inclusive) para el filtro</param>
-    /// <returns>Fecha hasta exclusiva que se usará en el filtro &lt; fechaHastaExclusiva</returns>
+    /// <param name="fechaHasta">Día calendario inclusive del filtro (típicamente 00:00:00 de ese día).</param>
+    /// <returns>Inicio del día siguiente (00:00:00) para usar en <c>&lt; fechaHastaExclusiva</c>.</returns>
     public static DateTime CalcularFechaHastaExclusiva(DateTime fechaHasta)
     {
-        // Si fechaHasta tiene hora 23:59:59 (fin del día), establecer fechaHastaExclusiva al inicio del día siguiente
-        // De lo contrario, agregar 1 día normalmente
-        if (fechaHasta.Hour == 23 && fechaHasta.Minute == 59 && fechaHasta.Second == 59)
-        {
-            // Establecer al inicio del día siguiente (00:00:00)
-            return fechaHasta.Date.AddDays(1);
-        }
-        else
-        {
-            return fechaHasta.AddDays(1);
-        }
+        return fechaHasta.Date.AddDays(1);
+    }
+
+    /// <summary>
+    /// Fecha hasta exclusiva para Detalle de Pagos, alineada a <c>CMP_FECHA_PAGADA &lt; @FechaHastaExclusiva</c> en Fabric cuando la UI
+    /// muestra rangos tipo «01/03/2025 – 01/04/2025»: el segundo valor es el <b>primer día fuera del período</b> (p. ej.
+    /// <c>@FechaHastaExclusiva = '2025-04-01'</c> para cubrir el mes de marzo completo), no el último día inclusive.
+    /// Si <paramref name="fechaHasta"/> es día 1 del mes, hay <paramref name="fechaDesde"/> y es estrictamente posterior a «desde»,
+    /// se usa <paramref name="fechaHasta"/> tal cual como límite exclusivo (sin sumar un día).
+    /// En cualquier otro caso se asume «hasta» = último día <b>inclusive</b> y se aplica <see cref="CalcularFechaHastaExclusiva"/>.
+    /// </summary>
+    public static DateTime CalcularFechaHastaExclusivaDetallePagos(DateTime? fechaDesde, DateTime fechaHasta)
+    {
+        var hasta = fechaHasta.Date;
+        if (fechaDesde.HasValue
+            && hasta.Day == 1
+            && hasta > fechaDesde.Value.Date)
+            return hasta;
+
+        return CalcularFechaHastaExclusiva(fechaHasta);
     }
 
     /// <summary>

@@ -46,13 +46,14 @@ public class FechaHelperPruebasUnitarias
     }
 
     [Fact]
-    public void CalcularFechaHastaExclusiva_ConHoraIntermedia_DeberiaAgregarUnDia()
+    public void CalcularFechaHastaExclusiva_ConHoraIntermedia_DeberiaUsarSoloDiaCalendario()
     {
         var fechaHasta = new DateTime(2024, 2, 13, 12, 0, 0);
 
         var resultado = FechaHelper.CalcularFechaHastaExclusiva(fechaHasta);
 
-        Assert.Equal(new DateTime(2024, 2, 14, 12, 0, 0), resultado);
+        // La hora no cuenta: el "hasta" inclusive es el día 13; exclusivo = inicio del 14.
+        Assert.Equal(new DateTime(2024, 2, 14, 0, 0, 0), resultado);
     }
 
     [Fact]
@@ -84,8 +85,8 @@ public class FechaHelperPruebasUnitarias
         var (desde, hasta) = FechaHelper.ConvertirYValidarFechas(fechaDesde, fechaHasta);
 
         Assert.NotNull(desde);
-        Assert.Equal(new DateTime(2024, 2, 1), desde!.Value.Date);
-        Assert.Equal(new DateTime(2024, 2, 13), hasta.Date);
+        Assert.Equal(new DateTime(2024, 2, 1, 0, 0, 0), desde!.Value);
+        Assert.Equal(new DateTime(2024, 2, 13, 0, 0, 0), hasta);
     }
 
     [Fact]
@@ -96,7 +97,7 @@ public class FechaHelperPruebasUnitarias
         var (desde, hasta) = FechaHelper.ConvertirYValidarFechas(null, fechaHasta);
 
         Assert.Null(desde);
-        Assert.Equal(new DateTime(2024, 2, 13), hasta.Date);
+        Assert.Equal(new DateTime(2024, 2, 13, 0, 0, 0), hasta);
     }
 
     [Fact]
@@ -120,5 +121,49 @@ public class FechaHelperPruebasUnitarias
             FechaHelper.ConvertirYValidarFechas(null, fechaHasta));
 
         Assert.Contains("incorrecto", ex.Message);
+    }
+
+    [Fact]
+    public void CalcularFechaHastaExclusivaDetallePagos_RangoMesPrimerDiaHasta_DeberiaTratarHastaComoExclusivo()
+    {
+        var desde = new DateTime(2025, 3, 1, 0, 0, 0);
+        var hasta = new DateTime(2025, 4, 1, 0, 0, 0);
+
+        var resultado = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(desde, hasta);
+
+        // Igual que SQL: CMP_FECHA_PAGADA < '2025-04-01' (marzo completo; no incluir 1-abr).
+        Assert.Equal(new DateTime(2025, 4, 1, 0, 0, 0), resultado);
+    }
+
+    [Fact]
+    public void CalcularFechaHastaExclusivaDetallePagos_HastaUltimoDiaMes_DeberiaSumarUnDia()
+    {
+        var desde = new DateTime(2025, 3, 1, 0, 0, 0);
+        var hasta = new DateTime(2025, 3, 31, 0, 0, 0);
+
+        var resultado = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(desde, hasta);
+
+        Assert.Equal(new DateTime(2025, 4, 1, 0, 0, 0), resultado);
+    }
+
+    [Fact]
+    public void CalcularFechaHastaExclusivaDetallePagos_RangoLargoNoPrimerDia_DeberiaSumarUnDia()
+    {
+        var desde = new DateTime(2024, 3, 19, 0, 0, 0);
+        var hasta = new DateTime(2026, 3, 19, 0, 0, 0);
+
+        var resultado = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(desde, hasta);
+
+        Assert.Equal(new DateTime(2026, 3, 20, 0, 0, 0), resultado);
+    }
+
+    [Fact]
+    public void CalcularFechaHastaExclusivaDetallePagos_SinFechaDesde_DeberiaComportarseComoExclusivaEstandar()
+    {
+        var hasta = new DateTime(2025, 4, 1, 0, 0, 0);
+
+        var resultado = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(null, hasta);
+
+        Assert.Equal(new DateTime(2025, 4, 2, 0, 0, 0), resultado);
     }
 }

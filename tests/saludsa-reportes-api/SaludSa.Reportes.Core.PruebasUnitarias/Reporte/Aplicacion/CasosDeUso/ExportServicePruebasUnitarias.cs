@@ -227,8 +227,8 @@ public class ExportServicePruebasUnitarias
         {
             new ReporteVentasItemDto(
                 "Sucursal A", "V001", "Vendedor 1", "C001", "Cliente 1",
-                "CERT-001", "01/01/2024", "Contado", "Cuenta Ahorros",
-                "15/01/2024", "Directa", "Activo", 100.50m, "Plan Básico")
+                "CERT-001", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), "Sí", "Contado", "Cuenta Ahorros",
+                "15/01/2024", "Directa", "Activo", 100.50m, "Plan Básico", "Plan Básico")
         };
 
         var mockProvider = new Mock<IReporteDataProvider<ReporteVentasExportarRequest, ReporteVentasItemDto>>();

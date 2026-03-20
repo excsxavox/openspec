@@ -247,6 +247,29 @@ public class ExportService : IExportService
             { "TipoReporte", tipoReporte.ToString() },
             { "Paso", "4b_DespuesExtraerFiltrosProductos" }
         });
+
+        // Add explicit headers for Requerimientos as requested by user
+        if (tipoReporte == TipoReporte.Requerimientos)
+        {
+            var filtrosReq = new List<(string Etiqueta, string Valor)>(filtrosZonificacion);
+
+            // Extract "estados" and add
+            var estadosStr = BuscarYNormalizarValor(request.Filtros, new[] { "estados", "estado" });
+            if (!string.IsNullOrWhiteSpace(estadosStr))
+            {
+                filtrosReq.Insert(0, ("Estado", estadosStr));
+            }
+
+            // Extract "nombreTitular" or "identificacionTitular" and add
+            var nombreTitular = BuscarYNormalizarValor(request.Filtros, new[] { "nombreTitular" });
+            if (!string.IsNullOrWhiteSpace(nombreTitular))
+            {
+                filtrosReq.Insert(0, ("Nombre Titular", nombreTitular));
+            }
+
+            filtrosZonificacion = filtrosReq.AsReadOnly();
+        }
+
         builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, filtrosZonificacion);
 
         // Si es Detalle de Pagos, consultar y agregar totales antes de la tabla

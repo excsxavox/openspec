@@ -3,7 +3,8 @@ using Reportes.Aplicacion.DTOs;
 namespace Reportes.Dominio.Repositorios;
 
 /// <summary>
-/// Puerto de salida para consultas del Reporte de Detalle de Pagos (tabla sl_rp_detalle_pagos).
+/// Puerto de salida para consultas del Reporte de Detalle de Pagos.
+/// Consulta, exportación y totales: sl_rp_liquidacion_detalle_pago_producto.
 /// </summary>
 public interface IDetallePagosRepositorio
 {
@@ -11,8 +12,8 @@ public interface IDetallePagosRepositorio
     /// Consulta detalle de pagos con paginación.
     /// </summary>
     /// <param name="request">Criterios de la consulta (fechas)</param>
-    /// <param name="fechaDesde">Fecha desde para filtro por FECHA_EFECTIVA_PAGO (opcional)</param>
-    /// <param name="fechaHasta">Fecha hasta para filtro por FECHA_EFECTIVA_PAGO</param>
+    /// <param name="fechaDesde">Fecha desde para filtro por CMP_FECHA_PAGADA (opcional)</param>
+    /// <param name="fechaHasta">Fecha hasta para filtro por CMP_FECHA_PAGADA</param>
     /// <param name="pagina">Página solicitada (base 1)</param>
     /// <param name="tamanoPagina">Cantidad de registros por página</param>
     /// <param name="cancellationToken">Token de cancelación</param>
@@ -28,6 +29,8 @@ public interface IDetallePagosRepositorio
     /// <summary>
     /// Consulta todos los registros de detalle de pagos para exportación (sin límite).
     /// </summary>
+    /// <param name="fechaDesde">Fecha desde para filtro por CMP_FECHA_PAGADA (opcional)</param>
+    /// <param name="fechaHasta">Fecha hasta para filtro por CMP_FECHA_PAGADA</param>
     Task<List<ReporteDetallePagosItemDto>> ConsultarDetallePagosParaExportarAsync(
         ReporteDetallePagosFiltrosRequest request,
         DateTime? fechaDesde,
@@ -35,7 +38,7 @@ public interface IDetallePagosRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene los totales agregados del reporte de detalle de pagos para el período y filtros indicados.
+    /// Obtiene los totales agregados (tabla sl_rp_liquidacion_detalle_pago_producto, CMP_FECHA_PAGADA, ID_SPONSOR, ID_JSON).
     /// </summary>
     Task<ReporteDetallePagosTotalesDto> ObtenerTotalesDetallePagosAsync(
         ReporteDetallePagosFiltrosRequest request,
