@@ -12,6 +12,7 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 internal static class LiquidacionPagosMensualesDesgloseRepositorioEjecucion
 {
+#pragma warning disable S107 // Ejecución compartida entre repositorios: factoría, logger, mensaje, solicitud, paginación o exportación, construcción de consulta, orden y cancelación son dependencias explícitas del call site.
     /// <summary>
     /// Ejecuta la consulta agregada con paginación y orden estable.
     /// </summary>
@@ -75,4 +76,5 @@ internal static class LiquidacionPagosMensualesDesgloseRepositorioEjecucion
             throw new ErrorOperacionException(mensajeError, ex);
         }
     }
+#pragma warning restore S107
 }
