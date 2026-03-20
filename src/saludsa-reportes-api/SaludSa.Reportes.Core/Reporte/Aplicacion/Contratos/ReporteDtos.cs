@@ -66,6 +66,10 @@ public record ReporteVentasConsultaRequest(
 /// <summary>
 /// Item de resultado del reporte de Ventas.
 /// </summary>
+/// <param name="FechaPrimerPago">Fecha del primer pago (<c>FECHA_PRIMER_PAGO</c>) expuesta en JSON como fecha ISO 8601.</param>
+/// <param name="PrimerPago">Valor textual del campo <c>PRIMER_PAGO</c> en el detalle de ventas.</param>
+/// <param name="Plan">Plan tal como viene en el detalle de ventas (lake).</param>
+/// <param name="NombrePlanNormalizado">Plan mostrable: si en origen es <c>PRODUCTO SIN PLAN</c>, se reemplaza por el nombre del producto.</param>
 public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "Sucursal / Agencia", Order = 1)]
     string? Sucursal,
@@ -86,28 +90,34 @@ public record ReporteVentasItemDto(
     string? NumeroCertificado,
 
     [property: ExcelColumn(Name = "Primer Pago", Order = 7)]
-    string? FechaPrimerPago,
+    DateTime? FechaPrimerPago,
 
-    [property: ExcelColumn(Name = "Forma Pago", Order = 8)]
+    [property: ExcelColumn(Name = "Indicación primer pago", Order = 8)]
+    string? PrimerPago,
+
+    [property: ExcelColumn(Name = "Forma Pago", Order = 9)]
     string? FormaPago,
 
-    [property: ExcelColumn(Name = "Cuenta", Order = 9)]
+    [property: ExcelColumn(Name = "Cuenta", Order = 10)]
     string? TipoDeCuenta,
 
-    [property: ExcelColumn(Name = "Fecha Venta", Order = 10)]
+    [property: ExcelColumn(Name = "Fecha Venta", Order = 11)]
     string? FechaVenta,
 
-    [property: ExcelColumn(Name = "Tipo de Venta", Order = 11)]
+    [property: ExcelColumn(Name = "Tipo de Venta", Order = 12)]
     string? TipoVenta,
 
-    [property: ExcelColumn(Name = "Estado", Order = 12)]
+    [property: ExcelColumn(Name = "Estado", Order = 13)]
     string? Estado,
 
-    [property: ExcelColumn(Name = "Monto de Pago", Order = 13)]
+    [property: ExcelColumn(Name = "Monto de Pago", Order = 14)]
     decimal? MontoPago,
 
-    [property: ExcelColumn(Name = "Plan", Order = 14)]
-    string? Plan
+    [property: ExcelColumn(Name = "Plan", Order = 15)]
+    string? Plan,
+
+    [property: ExcelColumn(Name = "Nombre plan normalizado", Order = 16)]
+    string? NombrePlanNormalizado
 );
 
 /// <summary>

@@ -147,8 +147,10 @@ message ObtenerContextoZonaUsuarioRespuesta {
   string id_zona = 1;                    // GUID de la zona del usuario (vacío si no tiene)
   bool es_ultimo_nivel = 2;               // true = solo ve sus ventas (filtrar por IdVendedor)
   repeated string ids_zonas_visibles = 3; // Zona del usuario + zonas hijas (para filtrar ventas por jerarquía)
-  bool ignorar_zonificacion = 4;          // true = mismo rol que oculta empresa en header (ej. Administrador de Servicios): mostrar todas las ventas sin filtrar por zona
+  bool ignorar_zonificacion = 4;          // true = Administrador de Servicios (u homólogo): no filtrar por zona/lugar/vendedor según jerarquía de zonas
   repeated string ids_lugares_visibles = 5; // Lugares del usuario + lugares hijos; si no está vacío, filtrar ventas solo por estos lugares (además de zona)
+  // IdTenant (CompaniaNegocio) de negocios hijos donde IdCompaniaRelacionada = tenant del usuario. Ventas: WHERE IdCompania IN (...). Vacío si no aplica.
+  repeated string ids_tenants_ventas_jerarquia = 6;
 }
 
 // Solicitud para obtener IDs de un lugar y todos sus descendientes (para filtro "lugar y sucursales hijas" en ventas)
