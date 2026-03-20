@@ -22,6 +22,9 @@ public class ExportarPagosFichaClientePdfCasoDeUso : IExportarPagosFichaClienteP
 
     private const string TITULO_HISTORIAL_PAGOS_Y_PROXIMO_PAGO = "Historial de pagos y próximo pago";
 
+    /// <summary>Color corporativo del título (PDF ficha cliente / pagos).</summary>
+    private const string ColorTituloPdfPagos = "#00338D";
+
     /// <summary>Misma clave que ExportarVentasExcelServicio (logo Nexsa vía Blob / Digitalización).</summary>
     private const string CLAVE_CONFIGURACION_LOGO_NEXA = "Exportacion:LogoUrlIzquierdo";
 
@@ -197,7 +200,7 @@ public class ExportarPagosFichaClientePdfCasoDeUso : IExportarPagosFichaClienteP
         sb.Append(".pagos-ficha-pdf{font-family:Segoe UI,Arial,sans-serif;margin:0;padding:12px 20px 20px 20px;}");
         sb.Append(".pagos-ficha-pdf .cabecera-logo{margin-bottom:16px;}");
         sb.Append(".pagos-ficha-pdf .cabecera-logo img{max-width:190px;height:auto;display:block;}");
-        sb.Append(".pagos-ficha-pdf h1{font-size:18px;color:#333;margin:8px 0 0 0;text-align:center;width:100%;}");
+        sb.Append(CultureInfo.InvariantCulture, $".pagos-ficha-pdf h1{{font-size:18px;color:{ColorTituloPdfPagos};margin:8px 0 0 0;text-align:center;width:100%;}}");
         sb.Append(".pagos-ficha-pdf table{border-collapse:collapse;width:100%;margin-top:16px;}");
         sb.Append(".pagos-ficha-pdf th,.pagos-ficha-pdf td{border:1px solid #ddd;padding:8px;text-align:left;}");
         sb.Append(".pagos-ficha-pdf th{background:#f5f5f5;}");

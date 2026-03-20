@@ -315,6 +315,7 @@ public class ExportarPagosFichaClientePdfCasoDeUsoPruebasUnitarias
         var html = htmlCapturado;
         Assert.Contains("Historial de pagos y próximo pago", html, StringComparison.Ordinal);
         Assert.Contains("text-align:center", html, StringComparison.Ordinal);
+        Assert.Contains("#00338D", html, StringComparison.Ordinal);
         Assert.Contains("data:image/png;base64,", html, StringComparison.Ordinal);
         mockPdf.Verify(
             p => p.ConvertirHtmlAPdfAsync(
