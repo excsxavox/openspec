@@ -206,7 +206,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
     /// </summary>
     private static bool DebeUsarTotalesRawSql(
         Dictionary<string, JsonElement>? filtros,
-        ReporteDetallePagosConsultaRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         List<string> seleccionadoTodos,
         List<string>? productosEfectivos,
         List<string>? planesEfectivos)
@@ -224,7 +224,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
     /// </summary>
     private static async Task AplicarTotalesDesdeRawSqlAsync(
         ReportesDbContext context,
-        ReporteDetallePagosConsultaRequest request,
+        ReporteDetallePagosFiltrosRequest request,
         IQueryable<LiquidacionDetallePagoProducto> query,
         ReporteDetallePagosTotalesDto totales,
         DateTime? fechaDesde,
