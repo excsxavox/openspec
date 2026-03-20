@@ -71,6 +71,9 @@ public class VentasControlador : VentasControladorBase
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             var idUsuario = User.ObtenerIdUsuario();
             var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
+            var idsCompaniaVentasJerarquia = contextoZona.IgnorarZonificacion
+                ? (contextoZona.IdsTenantsVentasJerarquia ?? Array.Empty<Guid>())
+                : null;
 
             var (idVendedorFiltro, idsJerarquiaZonaFiltro) = ObtenerFiltrosZonaVendedor(contextoZona, idUsuario, request.SoloZonasHijas);
             var (idLugarFiltro, idsLugaresFiltro) = await ObtenerFiltrosLugarAsync(
@@ -89,7 +92,9 @@ public class VentasControlador : VentasControladorBase
                 IdLugar: idLugarFiltro,
                 IdsLugares: idsLugaresFiltro,
                 Pagina: request.Pagina,
-                TamanoPagina: request.TamanoPagina);
+                TamanoPagina: request.TamanoPagina,
+                IdsCompaniaVentasJerarquia: idsCompaniaVentasJerarquia,
+                IgnorarEnriquecimientoZonificacion: contextoZona.IgnorarZonificacion);
 
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
                 consultarVentasRequest,
@@ -339,6 +344,9 @@ public class VentasControlador : VentasControladorBase
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             var idUsuario = User.ObtenerIdUsuario();
             var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
+            var idsCompaniaVentasJerarquia = contextoZona.IgnorarZonificacion
+                ? (contextoZona.IdsTenantsVentasJerarquia ?? Array.Empty<Guid>())
+                : null;
 
             // Usar la misma lógica de filtros que la consulta: zona/vendedor, lugar y zonificación
             var (idVendedorFiltro, idsJerarquiaZonaFiltro) = ObtenerFiltrosZonaVendedor(contextoZona, idUsuario, request.SoloZonasHijas);
@@ -367,7 +375,8 @@ public class VentasControlador : VentasControladorBase
                 IdLugar: idLugarFiltro,
                 IdsLugares: idsLugaresFiltro,
                 Pagina: null,
-                TamanoPagina: null);
+                TamanoPagina: null,
+                IdsCompaniaVentasJerarquia: idsCompaniaVentasJerarquia);
 
             // Obtener todas las ventas sin paginación para la exportación completa
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
