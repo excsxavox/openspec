@@ -356,7 +356,7 @@ public class ReporteVentasControladorPruebasUnitarias
         var mockDetallePagosRepo = new Mock<IDetallePagosRepositorio>();
         mockDetallePagosRepo
             .Setup(r => r.ObtenerTotalesDetallePagosAsync(
-                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
+                It.IsAny<ReporteDetallePagosConsultaRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))

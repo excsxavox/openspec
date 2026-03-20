@@ -37,7 +37,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
 
     /// <inheritdoc />
     public async Task<(List<ReporteDetallePagosItemDto> Datos, int TotalRegistros)> ConsultarDetallePagosAsync(
-        ReporteDetallePagosFiltrosRequest request,
+        ReporteDetallePagosConsultaRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
@@ -85,7 +85,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
 
     /// <inheritdoc />
     public async Task<List<ReporteDetallePagosItemDto>> ConsultarDetallePagosParaExportarAsync(
-        ReporteDetallePagosFiltrosRequest request,
+        ReporteDetallePagosExportarRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
@@ -126,7 +126,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
 
     /// <inheritdoc />
     public async Task<ReporteDetallePagosTotalesDto> ObtenerTotalesDetallePagosAsync(
-        ReporteDetallePagosFiltrosRequest request,
+        ReporteDetallePagosConsultaRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
@@ -206,7 +206,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
     /// </summary>
     private static bool DebeUsarTotalesRawSql(
         Dictionary<string, JsonElement>? filtros,
-        ReporteDetallePagosFiltrosRequest request,
+        ReporteDetallePagosConsultaRequest request,
         List<string> seleccionadoTodos,
         List<string>? productosEfectivos,
         List<string>? planesEfectivos)
@@ -224,7 +224,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
     /// </summary>
     private static async Task AplicarTotalesDesdeRawSqlAsync(
         ReportesDbContext context,
-        ReporteDetallePagosFiltrosRequest request,
+        ReporteDetallePagosConsultaRequest request,
         IQueryable<LiquidacionDetallePagoProducto> query,
         ReporteDetallePagosTotalesDto totales,
         DateTime? fechaDesde,

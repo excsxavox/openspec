@@ -47,7 +47,7 @@ public class DetallePagosDataProviderPruebasUnitarias
         var mockRepositorio = new Mock<IDetallePagosRepositorio>();
         mockRepositorio
             .Setup(r => r.ConsultarDetallePagosParaExportarAsync(
-                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
+                It.IsAny<ReporteDetallePagosExportarRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))

@@ -58,7 +58,7 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ObtenerTotalesDetallePagosAsync(
-                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
+                It.IsAny<ReporteDetallePagosConsultaRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
@@ -83,7 +83,7 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ObtenerTotalesDetallePagosAsync(
-                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
+                It.IsAny<ReporteDetallePagosConsultaRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
@@ -116,7 +116,7 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
 
         _mockRepositorio
             .Setup(r => r.ObtenerTotalesDetallePagosAsync(
-                It.IsAny<ReporteDetallePagosFiltrosRequest>(),
+                It.IsAny<ReporteDetallePagosConsultaRequest>(),
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
