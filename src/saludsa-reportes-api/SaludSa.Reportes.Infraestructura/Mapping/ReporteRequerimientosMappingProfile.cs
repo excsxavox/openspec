@@ -25,7 +25,7 @@ public class ReporteRequerimientosMappingProfile : Profile
                 src.RelacionTitular,
                 src.TelefonoSolicitante,
                 src.GestorSolicitud,
-                src.NombreSolicitante, // EjecutivoAtencion mapped from NombreSolicitante
+                null, // EjecutivoAtencion (No disponible en DetalleRequerimiento)
                 src.Observacion,
                 src.Estado,
                 // Campos opcionales
