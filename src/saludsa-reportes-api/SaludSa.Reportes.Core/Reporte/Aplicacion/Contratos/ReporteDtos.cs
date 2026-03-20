@@ -89,10 +89,10 @@ public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "N° Certificado", Order = 6)]
     string? NumeroCertificado,
 
-    [property: ExcelColumn(Name = "Primer Pago", Order = 7)]
+    [property: ExcelColumn(Name = "Primer Pago", Order = 7, Hidden = true)]
     DateTime? FechaPrimerPago,
 
-    [property: ExcelColumn(Name = "Indicación primer pago", Order = 8)]
+    [property: ExcelColumn(Name = "Primer pago", Order = 8)]
     string? PrimerPago,
 
     [property: ExcelColumn(Name = "Forma Pago", Order = 9)]
@@ -116,7 +116,7 @@ public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "Plan", Order = 15)]
     string? Plan,
 
-    [property: ExcelColumn(Name = "Nombre plan normalizado", Order = 16)]
+    [property: ExcelColumn(Name = "Nombre plan normalizado", Order = 16, Hidden = true)]
     string? NombrePlanNormalizado
 );
 
@@ -897,76 +897,115 @@ public record ReporteDetallePagosFiltrosDto(
 
 /// <summary>
 /// Item individual del Reporte de Detalle de Pagos (tabla sl_rp_liquidacion_detalle_pago_producto).
+/// La exportación a Excel incluye solo columnas marcadas con nombre y orden; el resto va con <c>Hidden</c>.
 /// </summary>
 public class ReporteDetallePagosItemDto
 {
-    [property: ExcelColumn(Name = "ID_PAGO_CUOTA", Order = 1)]
+    [property: ExcelColumn(Hidden = true)]
     public int? IdPagoCuota { get; set; }
 
-    [property: ExcelColumn(Name = "ID_CLIENTE_PLAN_PRODUCTO", Order = 2)]
+    [property: ExcelColumn(Hidden = true)]
     public int? IdClientePlanProducto { get; set; }
 
-    [property: ExcelColumn(Name = "NUMERO_CERTIFICADO", Order = 3)]
+    [property: ExcelColumn(Name = "N° Poliza", Order = 1)]
+    public string? NumeroPoliza { get; set; }
+
+    [property: ExcelColumn(Name = "N° Certificado", Order = 2)]
     public string? NumeroCertificado { get; set; }
 
-    [property: ExcelColumn(Name = "NUMERO_IDENTIFICACION", Order = 4)]
+    [property: ExcelColumn(Name = "Tipo Identificación", Order = 3)]
+    public string? TipoIdentificacion { get; set; }
+
+    [property: ExcelColumn(Name = "Número Identificación", Order = 4)]
     public string? NumeroIdentificacion { get; set; }
 
-    [property: ExcelColumn(Name = "NOMBRES_TITULAR", Order = 5)]
+    [property: ExcelColumn(Name = "Nombre Titular", Order = 5)]
     public string? NombresTitular { get; set; }
 
-    [property: ExcelColumn(Name = "PRODUCTO", Order = 6)]
-    public string? Producto { get; set; }
+    [property: ExcelColumn(Name = "Tipo de Cuenta", Order = 6)]
+    public string? TipoCuenta { get; set; }
 
-    [property: ExcelColumn(Name = "PLAN", Order = 7)]
-    public string? Plan { get; set; }
-
-    [property: ExcelColumn(Name = "PRIMA_TOTAL", Order = 8)]
-    public decimal? PrimaTotal { get; set; }
-
-    [property: ExcelColumn(Name = "PRIMA_NETA", Order = 9)]
-    public decimal? PrimaNeta { get; set; }
-
-    [property: ExcelColumn(Name = "FECHA_EFECTIVA_PAGO", Order = 10)]
+    [property: ExcelColumn(Name = "Fecha Efectiva de Pago", Order = 7)]
     public string? FechaEfectivaPago { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA_A_PAGAR", Order = 11)]
-    public string? FechaAPagar { get; set; }
+    [property: ExcelColumn(Name = "Prima Total", Order = 8)]
+    public decimal? PrimaTotal { get; set; }
 
-    [property: ExcelColumn(Name = "SPONSOR", Order = 12)]
+    [property: ExcelColumn(Name = "Impuesto Retenido", Order = 9)]
+    public decimal? ImpuestoRetenido { get; set; }
+
+    [property: ExcelColumn(Name = "Prima Neta", Order = 10)]
+    public decimal? PrimaNeta { get; set; }
+
+    [property: ExcelColumn(Name = "Cobro Tarjeta", Order = 11)]
+    public decimal? CobroTarjeta { get; set; }
+
+    [property: ExcelColumn(Name = "Grupo Producto", Order = 12)]
+    public string? GrupoProducto { get; set; }
+
+    [property: ExcelColumn(Name = "Producto", Order = 13)]
+    public string? Producto { get; set; }
+
+    [property: ExcelColumn(Name = "Plan", Order = 14)]
+    public string? Plan { get; set; }
+
+    /// <summary>Nombre del sponsor en origen; en Excel se exporta como columna "Contratante".</summary>
+    [property: ExcelColumn(Name = "Contratante", Order = 15)]
     public string? Sponsor { get; set; }
 
-    [property: ExcelColumn(Name = "PERIODO", Order = 13)]
+    [property: ExcelColumn(Name = "Fecha cobertura desde", Order = 16)]
+    public string? FechaCobertura { get; set; }
+
+    [property: ExcelColumn(Name = "Fecha Real del primer pago", Order = 17)]
+    public string? FechaRealPrimerPago { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
+    public string? FechaAPagar { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public int? Periodo { get; set; }
 
-    [property: ExcelColumn(Name = "ANIO_PAGO", Order = 14)]
+    [property: ExcelColumn(Hidden = true)]
     public int? AnioPago { get; set; }
 
-    [property: ExcelColumn(Name = "MES_PAGO", Order = 15)]
+    [property: ExcelColumn(Hidden = true)]
     public int? MesPago { get; set; }
 
+    [property: ExcelColumn(Hidden = true)]
     public int? IdPlanProducto { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public int? IdProducto { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public short? IdSponsor { get; set; }
-    public string? NumeroPoliza { get; set; }
-    public string? TipoIdentificacion { get; set; }
-    public string? TipoCuenta { get; set; }
-    public decimal? CobroTarjeta { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public string? IdJson { get; set; }
 
     /// <summary>DESCRIPCION_JSON en Fabric (liquidación detalle pago producto).</summary>
+    [property: ExcelColumn(Hidden = true)]
     public string? DescripcionJson { get; set; }
 
+    [property: ExcelColumn(Hidden = true)]
     public string? FechaAnioMes { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public string? FechaCarga { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public string? Sponsor2 { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public short? IdSucursal { get; set; }
-    public string? FechaCobertura { get; set; }
-    public string? FechaRealPrimerPago { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public string? FechaProceso { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public short? IdGrupoProducto { get; set; }
-    public string? GrupoProducto { get; set; }
-    public decimal? ImpuestoRetenido { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public short? IdEstadoDePago { get; set; }
 }
 
@@ -1766,50 +1805,47 @@ public record ReporteRequerimientosConsultaRequest(
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteRequerimientosItemDto(
-    [property: ExcelColumn(Name = "Solicitud", Order = 1)]
-    string? Solicitud,
-    [property: ExcelColumn(Name = "Tipo Solicitud", Order = 2)]
-    string? TipoSolicitud,
-    [property: ExcelColumn(Name = "Estado", Order = 3)]
-    string? Estado,
-    [property: ExcelColumn(Name = "ID Estado", Order = 4)]
-    string? IdEstado,
-    [property: ExcelColumn(Name = "ID Tipo Evento", Order = 5)]
-    string? IdTipoEvento,
-    [property: ExcelColumn(Name = "ID Solicitante", Order = 6)]
-    string? IdSolicitante,
-    [property: ExcelColumn(Name = "Identificación Solicitante", Order = 7)]
-    string? IdentificacionSolicitante,
-    [property: ExcelColumn(Name = "Nombre Solicitante", Order = 8)]
-    string? NombreSolicitante,
-    [property: ExcelColumn(Name = "Teléfono Solicitante", Order = 9)]
-    string? TelefonoSolicitante,
-    [property: ExcelColumn(Name = "Relación Titular", Order = 10)]
-    string? RelacionTitular,
-    [property: ExcelColumn(Name = "ID Sponsor", Order = 11)]
-    string? IdSponsor,
-    [property: ExcelColumn(Name = "Sponsor", Order = 12)]
-    string? Sponsor,
-    [property: ExcelColumn(Name = "Fecha Notificación Requerimiento", Order = 13)]
+    [property: ExcelColumn(Name = "Fecha Notificación", Order = 1)]
     string? FechaNotificacionRequerimiento,
-    [property: ExcelColumn(Name = "ID Gestor Solicitud", Order = 14)]
-    string? IdGestorSolicitud,
-    [property: ExcelColumn(Name = "Gestor Solicitud", Order = 15)]
+    [property: ExcelColumn(Name = "Identificación Titular", Order = 2)]
+    string? IdentificacionTitular,
+    [property: ExcelColumn(Name = "Nombre Titular", Order = 3)]
+    string? NombreTutular,
+    [property: ExcelColumn(Name = "Solicitud", Order = 4)]
+    string? Solicitud,
+    [property: ExcelColumn(Name = "Producto", Order = 5)]
+    string? Producto,
+    [property: ExcelColumn(Name = "Plan", Order = 6)]
+    string? Plan,
+    [property: ExcelColumn(Name = "Nombre Solicitante", Order = 7)]
+    string? NombreSolicitante,
+    [property: ExcelColumn(Name = "Relación con Titular", Order = 8)]
+    string? RelacionTitular,
+    [property: ExcelColumn(Name = "Teléfono", Order = 9)]
+    string? TelefonoSolicitante,
+    [property: ExcelColumn(Name = "Gestor Solicitud", Order = 10)]
     string? GestorSolicitud,
-    [property: ExcelColumn(Name = "Observación", Order = 16)]
+    [property: ExcelColumn(Name = "Ejecutivo de Atencion", Order = 11)]
+    string? EjecutivoAtencion,
+    [property: ExcelColumn(Name = "Observación", Order = 12)]
     string? Observacion,
-    [property: ExcelColumn(Name = "Observación Fecha Usuario", Order = 17)]
-    string? ObservacionFechaUsuario,
-    [property: ExcelColumn(Name = "Nombre Titular", Order = 18)]
-    string? NombreTitular = null,
-    [property: ExcelColumn(Name = "Producto", Order = 19)]
-    string? Producto = null,
-    [property: ExcelColumn(Name = "Plan", Order = 20)]
-    string? Plan = null,
-    [property: ExcelColumn(Name = "Nombre Ejecutivo", Order = 21)]
-    string? NombreEjecutivo = null,
-    [property: ExcelColumn(Name = "Cargo Ejecutivo", Order = 22)]
-    string? CargoEjecutivo = null
+    [property: ExcelColumn(Name = "Estado", Order = 13)]
+    string? Estado,
+
+    // Campos adicionales no solicitados en la vista principal pero que pueden ser útiles
+    [property: ExcelColumn(Hidden = true)] string? TipoSolicitud = null,
+    [property: ExcelColumn(Hidden = true)] string? IdEstado = null,
+    [property: ExcelColumn(Hidden = true)] string? IdTipoEvento = null,
+    [property: ExcelColumn(Hidden = true)] string? IdentificacionSolicitante = null,
+    [property: ExcelColumn(Hidden = true)] string? IdSponsor = null,
+    [property: ExcelColumn(Hidden = true)] string? Sponsor = null,
+    [property: ExcelColumn(Hidden = true)] string? IdGestorSolicitud = null,
+    [property: ExcelColumn(Hidden = true)] string? ObservacionFechaUsuario = null,
+    [property: ExcelColumn(Hidden = true)] string? FechaCarga = null,
+    [property: ExcelColumn(Hidden = true)] string? IdCliente = null,
+    [property: ExcelColumn(Hidden = true)] string? IdPlan = null,
+    [property: ExcelColumn(Hidden = true)] string? IdProducto = null,
+    [property: ExcelColumn(Hidden = true)] string? SponsorId = null
 );
 
 /// <summary>
