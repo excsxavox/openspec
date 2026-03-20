@@ -26,6 +26,8 @@ public record GuardarVentaCompletaRequest(
     Guid? IdIntervinienteEmpresa = null,
     DateTime? FechaVenta = null,  // Opcional: fecha de la venta
     string? IdCatEstado = null,  // Opcional: si no se envía, se establece "PENDIENTE" por defecto
+    string? NumeroPoliza = null,
+    DateTime? FechaCancelacion = null,
    // List<Guid>? IdMetodosPago = null,  // IDs de los métodos de pago guardados en MetodosPago (se llena después de guardar)
     
     // OPCIONAL - Los métodos de pago pueden ir vacíos o null

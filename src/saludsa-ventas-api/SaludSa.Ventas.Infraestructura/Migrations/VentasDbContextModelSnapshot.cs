@@ -315,6 +315,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<DateTime?>("FechaCancelacion")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
 
@@ -400,6 +403,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<decimal>("Monto")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("NumeroPoliza")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("UsuarioCreacion")
                         .IsRequired()
@@ -588,6 +595,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("Parroquia")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("Referencia")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -742,6 +753,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaFallecimiento")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("FechaModificacion")

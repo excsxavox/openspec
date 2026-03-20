@@ -66,6 +66,10 @@ public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente
         builder.Property(p => p.IdAffinity)
                .IsRequired(false);
 
+        builder.Property(p => p.FechaFallecimiento)
+               .HasColumnType("datetime2")
+               .IsRequired(false);
+
         builder.ConfigureAuditoria();
 
         builder.HasIndex(p => p.IdAffinity)

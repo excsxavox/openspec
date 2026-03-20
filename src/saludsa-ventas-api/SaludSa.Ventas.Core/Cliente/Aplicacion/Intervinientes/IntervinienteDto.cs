@@ -20,6 +20,7 @@ public record IntervinienteDto(
     string Telefono,
     string? Celular,
     string CorreoElectronico,
+    DateTime? FechaFallecimiento,
     bool Activo,
     DateTime? FechaCreacion,
     DateTime? FechaModificacion,
