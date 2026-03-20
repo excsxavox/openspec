@@ -64,6 +64,12 @@ public class AlertaCancelacionAsesor
     public string? CategoriaCancelacion { get; set; }
 
     /// <summary>
+    /// Identificador del cliente plan producto; se usa para LEFT JOIN con ventas en el reporte de cancelaciones por vendedor.
+    /// </summary>
+    [Column("ID_CLIENTE_PLAN_PRODUCTO")]
+    public int? IdClientePlanProducto { get; set; }
+
+    /// <summary>
     /// Columna JSON que contiene atributos dinámicos (zona, sucursal, agencia, etc.) - Códigos para filtrado
     /// </summary>
     [Column("ID_JSON")]

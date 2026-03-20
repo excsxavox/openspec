@@ -66,6 +66,10 @@ public record ReporteVentasConsultaRequest(
 /// <summary>
 /// Item de resultado del reporte de Ventas.
 /// </summary>
+/// <param name="FechaPrimerPago">Fecha del primer pago (<c>FECHA_PRIMER_PAGO</c>) expuesta en JSON como fecha ISO 8601.</param>
+/// <param name="PrimerPago">Valor textual del campo <c>PRIMER_PAGO</c> en el detalle de ventas.</param>
+/// <param name="Plan">Plan tal como viene en el detalle de ventas (lake).</param>
+/// <param name="NombrePlanNormalizado">Plan mostrable: si en origen es <c>PRODUCTO SIN PLAN</c>, se reemplaza por el nombre del producto.</param>
 public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "Sucursal / Agencia", Order = 1)]
     string? Sucursal,
@@ -86,28 +90,34 @@ public record ReporteVentasItemDto(
     string? NumeroCertificado,
 
     [property: ExcelColumn(Name = "Primer Pago", Order = 7)]
-    string? FechaPrimerPago,
+    DateTime? FechaPrimerPago,
 
-    [property: ExcelColumn(Name = "Forma Pago", Order = 8)]
+    [property: ExcelColumn(Name = "Indicación primer pago", Order = 8)]
+    string? PrimerPago,
+
+    [property: ExcelColumn(Name = "Forma Pago", Order = 9)]
     string? FormaPago,
 
-    [property: ExcelColumn(Name = "Cuenta", Order = 9)]
+    [property: ExcelColumn(Name = "Cuenta", Order = 10)]
     string? TipoDeCuenta,
 
-    [property: ExcelColumn(Name = "Fecha Venta", Order = 10)]
+    [property: ExcelColumn(Name = "Fecha Venta", Order = 11)]
     string? FechaVenta,
 
-    [property: ExcelColumn(Name = "Tipo de Venta", Order = 11)]
+    [property: ExcelColumn(Name = "Tipo de Venta", Order = 12)]
     string? TipoVenta,
 
-    [property: ExcelColumn(Name = "Estado", Order = 12)]
+    [property: ExcelColumn(Name = "Estado", Order = 13)]
     string? Estado,
 
-    [property: ExcelColumn(Name = "Monto de Pago", Order = 13)]
+    [property: ExcelColumn(Name = "Monto de Pago", Order = 14)]
     decimal? MontoPago,
 
-    [property: ExcelColumn(Name = "Plan", Order = 14)]
-    string? Plan
+    [property: ExcelColumn(Name = "Plan", Order = 15)]
+    string? Plan,
+
+    [property: ExcelColumn(Name = "Nombre plan normalizado", Order = 16)]
+    string? NombrePlanNormalizado
 );
 
 /// <summary>
@@ -121,7 +131,7 @@ public record ReporteVentasConsultaResponse(
 );
 
 /// <summary>
-/// Request para exportar Reporte de Ventas
+/// Request para exportar Reporte de Ventas. Mismos filtros que <see cref="ReporteVentasConsultaRequest"/>.
 /// </summary>
 public record ReporteVentasExportarRequest(
     string FechaHasta,
@@ -131,7 +141,7 @@ public record ReporteVentasExportarRequest(
     List<string>? Sponsors = null,
     List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteVentasFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
+) : ReporteVentasConsultaRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 #endregion
 
@@ -234,7 +244,7 @@ public record ReporteTotalConsultaRequest(
 ) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
-/// Request para exportar Reporte Total
+/// Request para exportar Reporte Total. Mismos filtros que <see cref="ReporteTotalConsultaRequest"/>.
 /// </summary>
 public record ReporteTotalExportarRequest(
     string FechaHasta,
@@ -245,7 +255,7 @@ public record ReporteTotalExportarRequest(
     List<string>? Sponsors = null,
     List<string>? GrupoProducto = null,
     List<string>? Vendedores = null
-) : ReporteTotalFiltrosRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
+) : ReporteTotalConsultaRequest(FechaHasta, TipoFecha, FechaDesde, Productos, Planes, Sponsors, GrupoProducto, Vendedores);
 
 /// <summary>
 /// Item de resultado del reporte Total.
@@ -455,10 +465,10 @@ public class ReporteCancelacionesItemDto
     public string? NombreVendedor { get; set; }
 
     /// <summary>
-    /// Texto a mostrar como estado (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos).
+    /// Estado de la cancelación (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos).
     /// </summary>
-    [property: ExcelColumn(Name = "Amostrar", Order = 1)]
-    public string? Amostrar { get; set; }
+    [property: ExcelColumn(Name = "Estado", Order = 1)]
+    public string? Estado { get; set; }
 
     [property: ExcelColumn(Name = "FECHA REGISTRO", Order = 2)]
     public string? FechaRegistro { get; set; }
@@ -484,15 +494,22 @@ public class ReporteCancelacionesItemDto
 /// <summary>
 /// Respuesta con todas las opciones de filtros para Reporte de Ventas y Desempeño
 /// </summary>
+/// <param name="Sponsors">Lista de sponsors disponibles para filtrado</param>
+/// <param name="TiposProducto">Lista de tipos de producto disponibles</param>
+/// <param name="Productos">Lista de productos disponibles para filtrado</param>
+/// <param name="Planes">Lista de planes disponibles para filtrado</param>
+/// <param name="Zonificaciones">Lista de opciones de zonificación disponibles para filtrado (dinámica por sponsor)</param>
 public record ReporteVentasDesempenoFiltrosDto(
     List<SponsorFiltroDto> Sponsors,
     List<TipoProductoFiltroDto> TiposProducto,
     List<ProductoFiltroDto> Productos,
-    List<PlanFiltroDto> Planes
+    List<PlanFiltroDto> Planes,
+    List<ZonificacionFiltroDto> Zonificaciones
 );
 
 /// <summary>
 /// Filtros comunes para consulta y exportación del Reporte de Ventas y Desempeño.
+/// Zonificación dinámica: region, zona, agencia, provincia, ciudad, etc. se envían en FiltrosDinamicos según el sponsor.
 /// </summary>
 public record ReporteVentasDesempenoFiltrosRequest(
     string FechaHasta,
@@ -500,7 +517,11 @@ public record ReporteVentasDesempenoFiltrosRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
-    List<string>? Vendedores = null
+    List<string>? Vendedores = null,
+    List<string>? GruposProducto = null,
+    List<string>? Zonificaciones = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("seleccionadoTodos")]
+    List<string>? SeleccionadoTodos = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -513,8 +534,11 @@ public record ReporteVentasDesempenoConsultaRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
-    List<string>? Vendedores = null
-) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+    List<string>? Vendedores = null,
+    List<string>? GruposProducto = null,
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores, GruposProducto, Zonificaciones, SeleccionadoTodos);
 
 /// <summary>
 /// Item de resultado del reporte de Ventas y Desempeño.
@@ -571,8 +595,11 @@ public record ReporteVentasDesempenoExportarRequest(
     List<string>? Productos = null,
     List<string>? Planes = null,
     List<string>? Sponsors = null,
-    List<string>? Vendedores = null
-) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores);
+    List<string>? Vendedores = null,
+    List<string>? GruposProducto = null,
+    List<string>? Zonificaciones = null,
+    List<string>? SeleccionadoTodos = null
+) : ReporteVentasDesempenoFiltrosRequest(FechaHasta, FechaDesde, Productos, Planes, Sponsors, Vendedores, GruposProducto, Zonificaciones, SeleccionadoTodos);
 
 #endregion
 
@@ -782,7 +809,7 @@ public record ReporteCuotasCobradasMetadataDto(
 /// <summary>
 /// Filtros comunes para consulta y exportación del Reporte de Detalle de Pagos.
 /// </summary>
-/// <param name="FechaHasta">Fecha hasta (obligatoria). Filtro por FECHA_EFECTIVA_PAGO.</param>
+/// <param name="FechaHasta">Fecha hasta (obligatoria). Filtro por CMP_FECHA_PAGADA (tabla liquidación detalle pago producto).</param>
 /// <param name="FechaDesde">Fecha desde (opcional). Si no se envía, no se aplica filtro desde.</param>
 /// <param name="TipoReporte">Código del tipo de reporte: DETALLE_PAGOS_GRUPALES o DETALLE_PAGO_POR_PRODUCTO.</param>
 /// <param name="Sponsors">Lista de IDs de sponsor para filtrar.</param>
@@ -792,7 +819,9 @@ public record ReporteCuotasCobradasMetadataDto(
 /// <param name="Zona">Lista de IDs de zona para filtro por zonificación (ID_JSON).</param>
 /// <param name="Sucursal">Lista de IDs de sucursal para filtro por zonificación (ID_JSON).</param>
 /// <param name="Agencia">Lista de IDs de agencia para filtro por zonificación (ID_JSON).</param>
-/// <param name="GruposProducto">Lista de IDs de grupo de producto (opcional).</param>
+/// <param name="GruposProducto">Lista de IDs de grupo de producto (opcional). El front puede enviar "grupoProducto".</param>
+/// <param name="Productos">Lista de IDs o nombres de producto para filtrar (igual que Cuotas Cobradas / Siniestros).</param>
+/// <param name="Planes">Lista de IDs o nombres de plan para filtrar (igual que Cuotas Cobradas / Siniestros).</param>
 public record ReporteDetallePagosFiltrosRequest(
     string FechaHasta,
     string? FechaDesde = null,
@@ -804,7 +833,9 @@ public record ReporteDetallePagosFiltrosRequest(
     List<string>? Zona = null,
     List<string>? Sucursal = null,
     List<string>? Agencia = null,
-    List<string>? GruposProducto = null
+    [property: JsonPropertyName("grupoProducto")] List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
 ) : ReporteFiltrosBase;
 
 /// <summary>
@@ -822,8 +853,10 @@ public record ReporteDetallePagosConsultaRequest(
     List<string>? Zona = null,
     List<string>? Sucursal = null,
     List<string>? Agencia = null,
-    List<string>? GruposProducto = null
-) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto);
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto, Productos, Planes);
 
 /// <summary>
 /// Request para exportar el Reporte de Detalle de Pagos.
@@ -840,8 +873,10 @@ public record ReporteDetallePagosExportarRequest(
     List<string>? Zona = null,
     List<string>? Sucursal = null,
     List<string>? Agencia = null,
-    List<string>? GruposProducto = null
-) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto);
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+) : ReporteDetallePagosFiltrosRequest(FechaHasta, FechaDesde, TipoReporte, Sponsors, Perfiles, NombreUsuario, SeleccionadoTodos, Zona, Sucursal, Agencia, GruposProducto, Productos, Planes);
 
 /// <summary>
 /// Item de opción "Tipo de Reporte" para el Reporte de Detalle de Pagos (origen: catálogo TIPO_REPORTE_DETALLE_PAGOS).
@@ -861,7 +896,7 @@ public record ReporteDetallePagosFiltrosDto(
 );
 
 /// <summary>
-/// Item individual del Reporte de Detalle de Pagos (tabla sl_rp_detalle_pagos).
+/// Item individual del Reporte de Detalle de Pagos (tabla sl_rp_liquidacion_detalle_pago_producto).
 /// </summary>
 public class ReporteDetallePagosItemDto
 {
@@ -918,6 +953,10 @@ public class ReporteDetallePagosItemDto
     public string? TipoCuenta { get; set; }
     public decimal? CobroTarjeta { get; set; }
     public string? IdJson { get; set; }
+
+    /// <summary>DESCRIPCION_JSON en Fabric (liquidación detalle pago producto).</summary>
+    public string? DescripcionJson { get; set; }
+
     public string? FechaAnioMes { get; set; }
     public string? FechaCarga { get; set; }
     public string? Sponsor2 { get; set; }
@@ -933,9 +972,20 @@ public class ReporteDetallePagosItemDto
 
 /// <summary>
 /// Totales agregados del Reporte de Detalle de Pagos (respuesta del endpoint de totales).
+/// Origen de cálculo: tabla sl_rp_liquidacion_detalle_pago_producto (misma lógica que el SQL de negocio sobre PAG).
 /// </summary>
 public class ReporteDetallePagosTotalesDto
 {
+    /// <summary>
+    /// Inicio del período consultado (solo fecha, formato ISO yyyy-MM-dd). Null si no se envió FechaDesde.
+    /// </summary>
+    public string? FechaDesde { get; set; }
+
+    /// <summary>
+    /// Fin del período consultado (solo fecha, formato ISO yyyy-MM-dd), alineado al día calendario del filtro FechaHasta.
+    /// </summary>
+    public string FechaHasta { get; set; } = string.Empty;
+
     public int TotalRegistros { get; set; }
     public int TotalCobrosPeriodoCantidad { get; set; }
     public decimal TotalCobrosPeriodoValor { get; set; }
@@ -943,8 +993,17 @@ public class ReporteDetallePagosTotalesDto
     public decimal TotalCobrosCuentasValor { get; set; }
     public int TotalCobrosTarjetasCantidad { get; set; }
     public decimal TotalCobrosTarjetasValor { get; set; }
+    /// <summary>
+    /// Cantidad de filas cobrado + tarjeta con retención no nula y distinta de 0 (métrica de UI; no está en el SELECT agregado SQL de negocio).
+    /// </summary>
     public int TotalImpuestosCantidad { get; set; }
+    /// <summary>
+    /// Equivale a TOT_IMP_VAL: suma de ROUND(CMP_VALOR_RETENCION, 2) por fila (estado cobrado, medio tarjeta).
+    /// </summary>
     public decimal TotalImpuestosValor { get; set; }
+    /// <summary>
+    /// Equivale a PRIM_TAR_TOT_VAL: TOT_TARJ_VAL − TOT_IMP_VAL (misma definición que en el SQL de negocio).
+    /// </summary>
     public decimal PrimaTotalTarjetasValor { get; set; }
     public int TotalDevolucionesCantidad { get; set; }
     public decimal TotalDevolucionesValor { get; set; }
@@ -1398,6 +1457,9 @@ public class ReporteMovimientoAgenciasItemDto
     [ExcelColumn(Name = "FECHAS EN SUCURSAL", Order = 6)]
     public string? FechasEnSucursal { get; set; }
 
+    [ExcelColumn(Hidden = true)]
+    public string? NombreAgencia { get; set; }
+
     [JsonExtensionData]
     [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
@@ -1640,24 +1702,20 @@ public record ReporteDigitalizacionItemDto(
     string? Estado,
     [property: ExcelColumn(Name = "Sponsor", Order = 4)]
     string? Sponsor,
-    [property: ExcelColumn(Name = "Sucursal", Order = 5)]
+    [property: ExcelColumn(Hidden = true)]
     string? Sucursal,
-    [property: ExcelColumn(Name = "ID Producto", Order = 6)]
+    [property: ExcelColumn(Name = "ID Producto", Order = 6, Hidden = true)]
     int? IdProducto = null,
     [property: ExcelColumn(Name = "Producto", Order = 7)]
     string? Producto = null,
-    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 8)]
+    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 8, Hidden = true)]
     short? IdGrupoProducto = null,
     [property: ExcelColumn(Name = "Grupo Producto", Order = 9)]
     string? GrupoProducto = null,
     [property: ExcelColumn(Name = "Plan", Order = 10)]
     string? Plan = null,
-    [property: ExcelColumn(Name = "Región", Order = 11)]
-    string? Region = null,
-    [property: ExcelColumn(Name = "Zona", Order = 12)]
-    string? Zona = null,
-    [property: ExcelColumn(Name = "Agencia", Order = 13)]
-    string? Agencia = null,
+    [property: ExcelColumn(Hidden = true)]
+    Dictionary<string, object>? CamposDinamicos = null,
     [property: ExcelColumn(Name = "Identificación Vendedor", Order = 14)]
     string? IdentificacionVendedor = null,
     [property: ExcelColumn(Name = "Nombre Vendedor", Order = 15)]

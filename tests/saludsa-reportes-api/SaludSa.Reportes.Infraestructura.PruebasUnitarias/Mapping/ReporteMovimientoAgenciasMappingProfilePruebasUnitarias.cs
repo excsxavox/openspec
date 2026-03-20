@@ -37,7 +37,41 @@ public class ReporteMovimientoAgenciasMappingProfilePruebasUnitarias
         Assert.Equal("Administrador", dto.Perfil);
         Assert.Equal("1234567890", dto.IdentificacionVendedor);
         Assert.Equal("Juan Perez", dto.NombreVendedor);
-        Assert.Equal("Agencia Central", dto.Sucursal);
+        Assert.Equal("AG CENTRAL", dto.Sucursal);
+    }
+
+    [Fact]
+    public void Mapeo_ConZonificacion_FormateaSucursalCorrectamente()
+    {
+        // Arrange
+        var entity = new MovimientoAgencia
+        {
+            NombreAgencia = "Agencia Central",
+            DescripcionJson = "{\"agencia\": \"GRANADOS\", \"zona\": \"QUITO\"}"
+        };
+
+        // Act
+        var dto = _mapper.Map<ReporteMovimientoAgenciasItemDto>(entity);
+
+        // Assert
+        // El formato debe ser "AG {Agencia} {Zona}"
+        Assert.Equal("AG GRANADOS QUITO", dto.Sucursal);
+    }
+
+    [Fact]
+    public void Mapeo_ConZonificacionSinZona_FormateaSucursalCorrectamente()
+    {
+        // Arrange
+        var entity = new MovimientoAgencia
+        {
+            DescripcionJson = "{\"agencia\": \"GRANADOS\"}"
+        };
+
+        // Act
+        var dto = _mapper.Map<ReporteMovimientoAgenciasItemDto>(entity);
+
+        // Assert
+        Assert.Equal("AG GRANADOS", dto.Sucursal);
     }
 
     [Fact]

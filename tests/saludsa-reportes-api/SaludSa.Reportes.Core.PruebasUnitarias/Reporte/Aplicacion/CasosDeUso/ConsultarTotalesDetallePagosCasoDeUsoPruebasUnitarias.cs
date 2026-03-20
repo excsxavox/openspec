@@ -69,6 +69,30 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Equal(totalesEsperados.TotalRegistros, resultado.TotalRegistros);
         Assert.Equal(totalesEsperados.TotalCobrosPeriodoValor, resultado.TotalCobrosPeriodoValor);
+        Assert.Equal("2026-02-01", resultado.FechaDesde);
+        Assert.Equal("2026-02-09", resultado.FechaHasta);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_SinFechaDesde_DeberiaRetornarFechaDesdeNullYFechaHastaIso()
+    {
+        var request = new ReporteDetallePagosConsultaRequest(
+            FechaHasta: "09/02/2026",
+            FechaDesde: null);
+        var totalesRepo = new ReporteDetallePagosTotalesDto { TotalRegistros = 1 };
+
+        _mockRepositorio
+            .Setup(r => r.ObtenerTotalesDetallePagosAsync(
+                It.IsAny<ReporteDetallePagosConsultaRequest>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(totalesRepo);
+
+        var resultado = await _casoDeUso.EjecutarAsync(request);
+
+        Assert.Null(resultado.FechaDesde);
+        Assert.Equal("2026-02-09", resultado.FechaHasta);
     }
 
     [Fact]

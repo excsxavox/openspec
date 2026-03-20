@@ -191,7 +191,7 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
         Assert.Equal(1, result.TotalRegistros);
         Assert.Single(result.Datos);
         Assert.Equal("JUAN PEREZ", result.Datos[0].NombreVendedor);
-        Assert.Equal("AG. ORELLANA - GUAYAQUIL", result.Datos[0].Sucursal);
+        Assert.Equal("AG ORELLANA - GUAYAQUIL", result.Datos[0].Sucursal);
     }
 
     [Fact]

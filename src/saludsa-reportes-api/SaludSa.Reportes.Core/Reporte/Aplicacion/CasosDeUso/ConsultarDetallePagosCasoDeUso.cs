@@ -93,7 +93,9 @@ public class ConsultarDetallePagosCasoDeUso
             request.Zona,
             request.Sucursal,
             request.Agencia,
-            request.GruposProducto)
+            request.GruposProducto,
+            request.Productos,
+            request.Planes)
         {
             FiltrosDinamicos = request.FiltrosDinamicos
         };

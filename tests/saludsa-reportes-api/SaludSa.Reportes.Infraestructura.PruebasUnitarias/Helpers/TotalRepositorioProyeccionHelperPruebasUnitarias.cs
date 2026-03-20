@@ -83,10 +83,35 @@ public class TotalRepositorioProyeccionHelperPruebasUnitarias
     {
         var joinResult = CrearJoinResultCompleto();
         joinResult.hechos.NacionalidadTitular = null;
+        joinResult.hechos.NacionalidadNombre = null;
 
         var resultado = TotalRepositorioProyeccionHelper.ProyectarJoinResultADatosMaterializados(joinResult);
 
         Assert.Null(resultado.Nacionalidad);
+    }
+
+    [Fact]
+    public void ProyectarJoinResultADatosMaterializados_ConNacionalidadNombre_DeberiaPriorizarNombreSobreCodigo()
+    {
+        var joinResult = CrearJoinResultCompleto();
+        joinResult.hechos.NacionalidadNombre = "ECUADOR";
+        joinResult.hechos.NacionalidadTitular = 593;
+
+        var resultado = TotalRepositorioProyeccionHelper.ProyectarJoinResultADatosMaterializados(joinResult);
+
+        Assert.Equal("ECUADOR", resultado.Nacionalidad);
+    }
+
+    [Fact]
+    public void ProyectarJoinResultADatosMaterializados_ConNacionalidadNombreNull_DeberiaUsarNacionalidadTitularComoFallback()
+    {
+        var joinResult = CrearJoinResultCompleto();
+        joinResult.hechos.NacionalidadNombre = null;
+        joinResult.hechos.NacionalidadTitular = 593;
+
+        var resultado = TotalRepositorioProyeccionHelper.ProyectarJoinResultADatosMaterializados(joinResult);
+
+        Assert.Equal("593", resultado.Nacionalidad);
     }
 
     [Fact]
