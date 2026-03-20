@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 
 namespace Reportes.Infraestructura.Data;
@@ -74,6 +75,9 @@ public class ReportesDbContext : DbContext
     // Entidades para detalle de pagos (sl_rp_detalle_pagos)
     public DbSet<DetallePago> DetallePagos { get; set; }
 
+    /// <summary>Tabla sl_rp_liquidacion_detalle_pago_producto (totales del reporte detalle de pagos).</summary>
+    public DbSet<LiquidacionDetallePagoProducto> LiquidacionDetallePagoProducto { get; set; }
+
     // Resultado del query de Liquidación Resumen (keyless, solo FromSqlRaw)
     public DbSet<LiquidacionResumenRow> LiquidacionResumen { get; set; }
 
@@ -130,6 +134,30 @@ public class ReportesDbContext : DbContext
         return short.TryParse(v, out var val) ? (short?)val : null;
     }
 
+    /// <summary>
+    /// Conversor para fechas que en Fabric/Synapse pueden materializarse como cadena (evita cast String → DateTime al leer).
+    /// </summary>
+    private static readonly ValueConverter<DateTime?, string?> ConversorDateTimeNullableDesdeString = new(
+        v => FabricDateTimeConversionHelper.DateTimeNullableAString(v),
+        v => FabricDateTimeConversionHelper.StringADateTimeNullable(v));
+
+    /// <summary>
+    /// Conversor para columnas que en el modelo son <see cref="short"/> pero Fabric/SQL materializan como <see cref="int"/> (evita cast Int32 → Int16).
+    /// </summary>
+    private static readonly ValueConverter<short?, int?> ConversorShortNullableDesdeInt = new(
+        v => v.HasValue ? (int)v.Value : null,
+        v => IntNullableAShortNullable(v));
+
+    private static short? IntNullableAShortNullable(int? v)
+    {
+        if (!v.HasValue)
+            return null;
+        var i = v.Value;
+        if (i < short.MinValue || i > short.MaxValue)
+            return null;
+        return (short)i;
+    }
+
     public ReportesDbContext(DbContextOptions<ReportesDbContext> options)
         : base(options)
     {
@@ -154,6 +182,10 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_detalle_ventas");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
+
+            entity.Property(e => e.FechaPrimerPago)
+                .HasColumnName("FECHA_PRIMER_PAGO")
+                .HasColumnType(TipoDate);
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
@@ -1074,6 +1106,18 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_detalle_pagos");
             entity.HasNoKey();
+        });
+
+        // sl_rp_liquidacion_detalle_pago_producto: fechas pueden venir como varchar desde Fabric
+        modelBuilder.Entity<LiquidacionDetallePagoProducto>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_detalle_pago_producto");
+            entity.HasNoKey();
+            entity.Property(e => e.CmpFechaPagada).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.FechaVigencia).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.PrimerPago).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.IdSponsor).HasConversion(ConversorShortNullableDesdeInt);
+            entity.Property(e => e.IdSucursal).HasConversion(ConversorShortNullableDesdeInt);
         });
 
         // Configurar la entidad LiquidacionResumenRow (keyless, solo para FromSqlRaw)

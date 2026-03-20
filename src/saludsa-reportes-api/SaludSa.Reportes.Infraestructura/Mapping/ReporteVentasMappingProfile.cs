@@ -49,7 +49,7 @@ public class ReporteVentasMappingProfile : Profile
 {
     public ReporteVentasMappingProfile()
     {
-        CreateMap<DetalleVenta, ReporteVentasItemDto>()
+        CreateMap<DetalleVenta, ReporteVentasItemDto>(MemberList.None)
             .ConstructUsing(src => new ReporteVentasItemDto(
                 Sucursal: src.Sucursal,
                 IdentificacionVendedor: src.IdentificacionVendedor,
@@ -57,15 +57,19 @@ public class ReporteVentasMappingProfile : Profile
                 IdentificacionTitular: src.IdentificacionTitular,
                 NombreTitular: src.NombreTitular,
                 NumeroCertificado: src.NumeroCertificado,
-                FechaPrimerPago: Formato.DateToString(src.FechaPrimerPago),
+                FechaPrimerPago: src.FechaPrimerPago,
+                PrimerPago: src.PrimerPago,
                 FormaPago: src.FormaPago,
                 TipoDeCuenta: src.TipoDeCuenta,
                 FechaVenta: Formato.DateToString(src.FechaVenta),
                 TipoVenta: src.TipoVenta,
                 Estado: src.Estado,
                 MontoPago: src.MontoPago,
-                Plan: PlanHelper.NormalizarPlanProducto(src.Plan, src.Producto)
-            ));
+                Plan: src.Plan,
+                NombrePlanNormalizado: PlanHelper.NormalizarPlanProducto(src.Plan, src.Producto)
+            ))
+            // Sin esto, AutoMapper reasigna FechaVenta con la conversión por defecto DateTime? → string (formato incorrecto).
+            .ForMember(dest => dest.FechaVenta, opt => opt.Ignore());
     }
 }
 

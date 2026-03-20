@@ -18,6 +18,12 @@ public static class Constantes
     public const string FORMATO_FECHA_HORA = "dd/MM/yyyy HH:mm:ss";
 
     /// <summary>
+    /// Formato de fecha ISO (solo día): yyyy-MM-dd.
+    /// Ejemplo: 2024-03-18
+    /// </summary>
+    public const string FORMATO_FECHA_ISO = "yyyy-MM-dd";
+
+    /// <summary>
     /// Constantes relacionadas con Affinity API
     /// </summary>
     public static class Affinity
