@@ -1752,19 +1752,19 @@ public record ReporteRequerimientosItemDto(
     string? Estado,
 
     // Campos adicionales no solicitados en la vista principal pero que pueden ser útiles
-    string? TipoSolicitud = null,
-    string? IdEstado = null,
-    string? IdTipoEvento = null,
-    string? IdentificacionSolicitante = null,
-    string? IdSponsor = null,
-    string? Sponsor = null,
-    string? IdGestorSolicitud = null,
-    string? ObservacionFechaUsuario = null,
-    string? FechaCarga = null,
-    string? IdCliente = null,
-    string? IdPlan = null,
-    string? IdProducto = null,
-    string? SponsorId = null
+    [property: ExcelColumn(Hidden = true)] string? TipoSolicitud = null,
+    [property: ExcelColumn(Hidden = true)] string? IdEstado = null,
+    [property: ExcelColumn(Hidden = true)] string? IdTipoEvento = null,
+    [property: ExcelColumn(Hidden = true)] string? IdentificacionSolicitante = null,
+    [property: ExcelColumn(Hidden = true)] string? IdSponsor = null,
+    [property: ExcelColumn(Hidden = true)] string? Sponsor = null,
+    [property: ExcelColumn(Hidden = true)] string? IdGestorSolicitud = null,
+    [property: ExcelColumn(Hidden = true)] string? ObservacionFechaUsuario = null,
+    [property: ExcelColumn(Hidden = true)] string? FechaCarga = null,
+    [property: ExcelColumn(Hidden = true)] string? IdCliente = null,
+    [property: ExcelColumn(Hidden = true)] string? IdPlan = null,
+    [property: ExcelColumn(Hidden = true)] string? IdProducto = null,
+    [property: ExcelColumn(Hidden = true)] string? SponsorId = null
 );
 
 /// <summary>
