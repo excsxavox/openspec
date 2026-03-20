@@ -66,21 +66,7 @@ public class ServicioIncidentesCustomerSupport : IServicioIncidentesCustomerSupp
                 return new List<IncidenteExternoDto>();
             }
 
-            return response.Incidentes.Select(i => new IncidenteExternoDto
-            {
-                Title = i.Title,
-                Status = i.Status,
-                NotificationDate = i.NotificationDate,
-                IncidentDate = i.IncidentDate,
-                IncidentNumber = i.IncidentNumber,
-                CompanyId = i.CompanyId,
-                CompanyName = i.CompanyName,
-                PlanId = i.PlanId,
-                PlanName = i.PlanName,
-                Observation = i.Observation,
-                Operator = i.OperatorName,
-                EntryDate = i.EntryDate
-            }).ToList();
+            return IncidenteCustomerSupportGrpcAExternoDtoMapeador.AListaExternoDto(response.Incidentes);
         }
         catch (Exception ex)
         {
