@@ -112,7 +112,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
         // Construir ConsultarVentasRequest desde el request con filtros de cliente
         var consultarVentasRequest = new ConsultarVentasRequest(
-            IdCompania: request.IdCompania,
+            IdCompania: request.IdsCompaniaVentasJerarquia != null ? null : request.IdCompania,
+            IdsCompania: request.IdsCompaniaVentasJerarquia,
             IdCatEstado: request.IdCatEstado,
             FechaVentaDesde: request.FechaVentaDesde,
             FechaVentaHasta: request.FechaVentaHasta,
@@ -124,12 +125,12 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IdLugar: request.IdLugar,
             IdsLugares: request.IdsLugares);
 
-        // Llamar al método existente
-        return await EjecutarAsync(
+        return await EjecutarConVentasRequestAsync(
             consultarVentasRequest,
             request.IdCompania,
             request.Pagina,
             request.TamanoPagina,
+            request.IgnorarEnriquecimientoZonificacion,
             cancellationToken);
     }
 
@@ -142,6 +143,26 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         int? pagina,
         int? tamanoPagina,
         CancellationToken cancellationToken = default)
+    {
+        return await EjecutarConVentasRequestAsync(
+            request,
+            idCompania,
+            pagina,
+            tamanoPagina,
+            ignorarEnriquecimientoZonificacion: false,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Núcleo de la consulta: repositorio + mapeo con opción de omitir enriquecimiento de zonificación (rendimiento).
+    /// </summary>
+    private async Task<RespuestaConsultaRepositorio<VentaConClienteDto>> EjecutarConVentasRequestAsync(
+        ConsultarVentasRequest request,
+        Guid? idCompania,
+        int? pagina,
+        int? tamanoPagina,
+        bool ignorarEnriquecimientoZonificacion,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -156,8 +177,12 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 tamanoPagina,
                 cancellationToken);
 
-            var ventasConCliente = await MapearVentasConClienteAsync(ventas, idCompania, cancellationToken);
-            
+            var ventasConCliente = await MapearVentasConClienteAsync(
+                ventas,
+                idCompania,
+                ignorarEnriquecimientoZonificacion,
+                cancellationToken);
+
             LogConsultaCompletada(ventasConCliente.Count, totalRegistros);
 
             return CrearRespuesta(ventasConCliente, totalRegistros, pagina, tamanoPagina);
@@ -226,7 +251,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         IEnumerable<string>? idsCatEstadoFiltro = null)
     {
         return new ConsultarVentasFiltros(
-            IdCompania: idCompania,
+            IdCompania: request.IdsCompania != null ? null : idCompania,
+            IdsCompania: request.IdsCompania,
             IdVentas: request.IdVentas,
             IdCliente: request.IdCliente,
             IdsClientes: request.IdsClientes,
@@ -354,6 +380,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     private async Task<List<VentaConClienteDto>> MapearVentasConClienteAsync(
         List<EntidadesVenta.Venta> ventas,
         Guid? idCompaniaUsuario,
+        bool ignorarEnriquecimientoZonificacion,
         CancellationToken cancellationToken)
     {
         if (ventas.Count == 0)
@@ -374,8 +401,10 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         var sponsorIdCompaniaDict = companiaSponsorDict
             .GroupBy(kvp => kvp.Value)
             .ToDictionary(g => g.Key, g => g.First().Key);
-        var zonificacionPorSponsor = await ObtenerZonificacionPorSponsorAsync(
-            ventas, sponsorIdsUnicos, sponsorIdCompaniaDict, idsCompaniasUnicos, cancellationToken);
+        var zonificacionPorSponsor = ignorarEnriquecimientoZonificacion
+            ? CrearZonificacionVaciaPorSponsor(sponsorIdsUnicos)
+            : await ObtenerZonificacionPorSponsorAsync(
+                ventas, sponsorIdsUnicos, sponsorIdCompaniaDict, idsCompaniasUnicos, cancellationToken);
 
         var tipoCuentaPorVenta = await ObtenerTipoCuentaPorVentaAsync(ventas, cancellationToken);
         var tipoVentaPorIdCatalogo = await ObtenerDiccionarioTipoVentaAsync(cancellationToken);
@@ -522,6 +551,19 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
         var resultadosZonificacion = await Task.WhenAll(tareasZonificacion);
         return resultadosZonificacion.ToDictionary(r => r.Item1, r => r.Item2);
+    }
+
+    /// <summary>
+    /// Diccionarios vacíos por sponsor cuando se omite el enriquecimiento de zonificación (misma forma que <see cref="ObtenerZonificacionPorSponsorAsync"/>).
+    /// </summary>
+    private static Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> RutasZonasDict, Dictionary<Guid, string> NombresLugaresDict)> CrearZonificacionVaciaPorSponsor(
+        IEnumerable<long> sponsorIdsUnicos)
+    {
+        return sponsorIdsUnicos
+            .Distinct()
+            .ToDictionary(
+                s => s,
+                _ => (new Dictionary<Guid, string>(), new Dictionary<Guid, string>(), new Dictionary<Guid, string>()));
     }
 
     private List<VentaConClienteDto> MapearVentasIndividuales(
@@ -722,13 +764,17 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             .Distinct()
             .ToList();
 
-        var dict = new Dictionary<Guid, string>();
-        foreach (var guid in guidsUnicos)
+        if (guidsUnicos.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        var tareas = guidsUnicos.Select(async guid =>
         {
             var detalle = await _servicioCatalogos.ObtenerDetalleCatalogoPorIdAsync(guid, cancellationToken);
             if (detalle == null)
             {
-                continue;
+                return (guid, (string?)null);
             }
 
             string valorMostrar;
@@ -742,9 +788,16 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 valorMostrar = detalle.Value.Valor;
             }
 
-            if (!string.IsNullOrEmpty(valorMostrar))
+            return (guid, string.IsNullOrEmpty(valorMostrar) ? null : valorMostrar);
+        });
+
+        var resultados = await Task.WhenAll(tareas);
+        var dict = new Dictionary<Guid, string>();
+        foreach (var (guid, valor) in resultados)
+        {
+            if (!string.IsNullOrEmpty(valor))
             {
-                dict[guid] = valorMostrar;
+                dict[guid] = valor!;
             }
         }
 

@@ -190,8 +190,6 @@ public class VentaRepositorio : IVentaRepositorio
                 { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
 
-            await RegistrarDiagnosticoFiltrosAsync(filtros, cancellationToken);
-
             // Contar total (optimizado)
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
             
@@ -225,64 +223,6 @@ public class VentaRepositorio : IVentaRepositorio
                     { ClaveLogMensaje, ex.Message }
                 });
             throw new ErrorOperacionException("Error al consultar ventas", ex);
-        }
-    }
-
-    /// <summary>
-    /// Registra en log información de diagnóstico sobre valores de IdCatEstado en BD cuando hay filtro por compañía y estado (solo para depuración).
-    /// </summary>
-    /// <param name="filtros">Filtros de la consulta (IdCompania e IdCatEstado).</param>
-    /// <param name="cancellationToken">Token de cancelación.</param>
-    private async Task RegistrarDiagnosticoFiltrosAsync(
-        ConsultarVentasFiltros filtros,
-        CancellationToken cancellationToken)
-    {
-        if (!filtros.IdCompania.HasValue || string.IsNullOrWhiteSpace(filtros.IdCatEstado))
-        {
-            return;
-        }
-
-        try
-        {
-            var idCompaniasEnBD = await _context.Ventas
-                .AsNoTracking()
-                .Where(v => v.Activo)
-                .Select(v => v.IdCompania)
-                .Distinct()
-                .OrderBy(id => id)
-                .Take(10)
-                .ToListAsync(cancellationToken);
-            _ = idCompaniasEnBD.Contains(filtros.IdCompania.Value);
-
-            var valoresReales = await _context.Ventas
-                .AsNoTracking()
-                .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value)
-                .Select(v => new { v.IdCatEstado })
-                .Distinct()
-                .ToListAsync(cancellationToken);
-            var valoresEncontrados = string.Join(", ", valoresReales.Select(v => $"'{v.IdCatEstado}'"));
-            _loggerEventGrid.Info("DIAGNÓSTICO: Valores de IdCatEstado que existen en la BD", new Dictionary<string, string>
-            {
-                { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
-                { "IdCatEstadoBuscado", filtros.IdCatEstado },
-                { "ValoresEncontrados", valoresEncontrados },
-                { "CantidadValoresDistintos", valoresReales.Count.ToString() }
-            });
-
-            var countConEstado = await _context.Ventas
-                .AsNoTracking()
-                .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value && v.IdCatEstado == filtros.IdCatEstado)
-                .CountAsync(cancellationToken);
-            _loggerEventGrid.Info("DIAGNÓSTICO: Conteo directo con filtros", new Dictionary<string, string>
-            {
-                { "CountConEstado", countConEstado.ToString() },
-                { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
-                { "IdCatEstado", filtros.IdCatEstado }
-            });
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error en consulta de diagnóstico", ex, new Dictionary<string, string>());
         }
     }
 
@@ -635,7 +575,22 @@ public class VentaRepositorio : IVentaRepositorio
     /// </summary>
     private static IQueryable<Venta> AplicarFiltroIdCompania(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
-        if (!filtros.IdCompania.HasValue) return query;
+        if (filtros.IdsCompania != null)
+        {
+            var ids = filtros.IdsCompania.Where(id => id != Guid.Empty).Distinct().ToList();
+            if (ids.Count == 0)
+            {
+                return query.Where(_ => false);
+            }
+
+            return query.Where(v => ids.Contains(v.IdCompania));
+        }
+
+        if (!filtros.IdCompania.HasValue)
+        {
+            return query;
+        }
+
         return query.Where(v => v.IdCompania == filtros.IdCompania!.Value);
     }
 
