@@ -40,6 +40,11 @@ public class FichaClienteControlador : ControllerBase
     private const string EstadoPlanActivo = "Activo";
     private const string EstadoPlanInactivo = "Inactivo";
 
+    /// <summary>
+    /// Valor normalizado del rol de contraparte &quot;titular&quot; (query <c>rol</c> en contrapartes).
+    /// </summary>
+    private const string RolContraparteTitular = "titular";
+
     private const string ContentTypePdf = "application/pdf";
 
     private readonly ILoggerPort _loggerEventGrid;
@@ -1082,9 +1087,9 @@ public class FichaClienteControlador : ControllerBase
         var tokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in partes)
         {
-            if (string.Equals(p, "titular", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(p, RolContraparteTitular, StringComparison.OrdinalIgnoreCase))
             {
-                tokens.Add("titular");
+                tokens.Add(RolContraparteTitular);
             }
             else if (string.Equals(p, "contratante", StringComparison.OrdinalIgnoreCase))
             {
@@ -1103,11 +1108,11 @@ public class FichaClienteControlador : ControllerBase
 
         if (tokens.Count == 1)
         {
-            rolNormalizado = tokens.Contains("titular") ? "titular" : "contratante";
+            rolNormalizado = tokens.Contains(RolContraparteTitular) ? RolContraparteTitular : "contratante";
             return true;
         }
 
-        rolNormalizado = "titular,contratante";
+        rolNormalizado = $"{RolContraparteTitular},contratante";
         return true;
     }
 }
