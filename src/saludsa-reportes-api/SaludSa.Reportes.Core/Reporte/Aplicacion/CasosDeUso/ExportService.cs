@@ -110,6 +110,7 @@ public class ExportService : IExportService
             { TipoReporte.VentasDesempeno, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasDesempenoExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasDesempenoItemDto>) },
             { TipoReporte.CuotasCobradas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCuotasCobradasExportarRequest, Reportes.Aplicacion.DTOs.ReporteCuotasCobradasItemDto>) },
             { TipoReporte.DetallePagos, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDetallePagosExportarRequest, Reportes.Aplicacion.DTOs.ReporteDetallePagosItemDto>) },
+            { TipoReporte.DetallePagosGrupales, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDetallePagosExportarRequest, Reportes.Aplicacion.DTOs.ReporteDetallePagosGrupalesItemDto>) },
             // Alertas
             { TipoReporte.AlertasReventas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasReventasExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasReventasItemDto>) },
             { TipoReporte.AlertasCancelacionesCuota01, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ItemDto>) },
@@ -1204,6 +1205,12 @@ public class ExportService : IExportService
             TipoReporte.DetallePagos => new ReporteDetallePagos(
                 titulo,
                 datos.Cast<Reportes.Aplicacion.DTOs.ReporteDetallePagosItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.DetallePagosGrupales => new ReporteDetallePagosGrupales(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteDetallePagosGrupalesItemDto>().ToList(),
                 logo,
                 fechaDesde,
                 fechaHasta),

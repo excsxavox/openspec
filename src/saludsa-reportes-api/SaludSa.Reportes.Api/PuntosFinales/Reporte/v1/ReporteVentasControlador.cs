@@ -28,6 +28,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     private const string ReporteVentasDesempeno = "VentasDesempeno";
     private const string ReporteCuotasCobradas = "CuotasCobradas";
     private const string ReporteDetallePagos = "DetallePagos";
+    private const string ReporteDetallePagosGrupales = "DetallePagosGrupales";
 
     /// <summary>
     /// Inicializa el controlador con dependencias compartidas.
@@ -198,6 +199,31 @@ public class ReporteVentasControlador : ReporteBaseControlador
     }
 
     /// <summary>
+    /// Consulta el reporte Detalle de Pagos Grupales (agregado por producto/plan y fila TOTAL). Mismos filtros que el detalle de pagos; la fecha de corte del script es <c>FechaHasta</c>.
+    /// </summary>
+    [HttpPost("detalle-pagos/grupales/consultar")]
+    [Tags("Reporte Detalle de Pagos")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteDetallePagosGrupalesItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteDetallePagosGrupalesItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteDetallePagosGrupales(
+        [FromBody] ReporteDetallePagosConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorConsulta.EjecutarAsync(
+            request,
+            (req, pag, tamPag, ct) => CasosDeUso.Ventas.ConsultarDetallePagosGrupales.EjecutarAsync(req, pag, tamPag, ct),
+            "detalle pagos grupales",
+            ReporteDetallePagosGrupales,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
     /// Exporta el Reporte de Detalle de Pagos a Excel
     /// </summary>
     [HttpPost("detalle-pagos/exportar")]
@@ -214,6 +240,26 @@ public class ReporteVentasControlador : ReporteBaseControlador
             TipoReporte.DetallePagos,
             ReporteDetallePagos,
             ReporteDetallePagos,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Exporta el reporte Detalle de Pagos Grupales a Excel (mismos filtros que la consulta grupales).
+    /// </summary>
+    [HttpPost("detalle-pagos/grupales/exportar")]
+    [Tags("Reporte Detalle de Pagos")]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteDetallePagosGrupales(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorExportacion.EjecutarAsync<ReporteDetallePagosExportarRequest, ReporteDetallePagosGrupalesItemDto>(
+            request,
+            TipoReporte.DetallePagosGrupales,
+            ReporteDetallePagosGrupales,
+            ReporteDetallePagosGrupales,
             cancellationToken);
     }
 

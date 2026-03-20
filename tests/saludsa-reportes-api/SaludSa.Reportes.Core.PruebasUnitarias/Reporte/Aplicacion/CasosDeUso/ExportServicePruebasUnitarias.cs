@@ -221,6 +221,44 @@ public class ExportServicePruebasUnitarias
     }
 
     [Fact]
+    public async Task ExportAsync_TipoReporteDetallePagosGrupales_DeberiaUsarProviderYRetornarArchivo()
+    {
+        var mockProvider = new Mock<IReporteDataProvider<ReporteDetallePagosExportarRequest, ReporteDetallePagosGrupalesItemDto>>();
+        mockProvider.Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteDetallePagosExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ReporteDetallePagosGrupalesItemDto>());
+
+        var mockBuilder = new Mock<IReporteBuilder>();
+        mockBuilder.Setup(b => b.Build()).Returns([1, 2, 3, 4, 5]);
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IReporteDataProvider<ReporteDetallePagosExportarRequest, ReporteDetallePagosGrupalesItemDto>>(mockProvider.Object);
+        services.AddSingleton(Mock.Of<IObtenerDatosSponsorParaReporteServicio>());
+        services.AddSingleton(mockBuilder.Object);
+        services.AddSingleton(Mock.Of<IExportStrategy>());
+        services.AddSingleton(sp => new ExportStrategyFactory(sp));
+        var serviceProvider = services.BuildServiceProvider();
+
+        var mockConfiguration = new Mock<IConfiguration>();
+        var mockLogger = new Mock<ILoggerPort>();
+        var servicio = new ExportService(serviceProvider, mockConfiguration.Object, mockLogger.Object);
+
+        using var doc = JsonDocument.Parse("{\"fechaHasta\": \"09/02/2026\", \"fechaDesde\": \"01/02/2026\"}");
+        var request = new ExportarReporteRequest(
+            ExportType.Excel,
+            "Detalle de Pagos Grupales",
+            "RptDetallePagosGrupales.xlsx",
+            doc.RootElement.Clone());
+
+        var (archivoBytes, cantidadRegistros) = await servicio.ExportAsync<ReporteDetallePagosExportarRequest, ReporteDetallePagosGrupalesItemDto>(
+            TipoReporte.DetallePagosGrupales, request);
+
+        Assert.NotNull(archivoBytes);
+        Assert.Equal(5, archivoBytes.Length);
+        Assert.Equal(0, cantidadRegistros);
+        mockProvider.Verify(p => p.ObtenerDatosAsync(It.IsAny<ReporteDetallePagosExportarRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task ExportAsync_ExitosoConDatos_DeberiaRetornarArchivoYCantidadCorrecta()
     {
         var datos = new List<ReporteVentasItemDto>

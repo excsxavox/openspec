@@ -897,6 +897,36 @@ public record ReporteDetallePagosFiltrosDto(
 );
 
 /// <summary>
+/// Fila del reporte Detalle de Pagos Grupales (agregado por producto/plan + fila TOTAL), equivalente al UNION del script sobre sl_rp_detalle_pagos_por_producto.
+/// </summary>
+public class ReporteDetallePagosGrupalesItemDto
+{
+    /// <summary>Nombre del producto o la constante TOTAL en la fila de totales.</summary>
+    [property: ExcelColumn(Name = "Producto", Order = 1)]
+    public string? Producto { get; set; }
+
+    /// <summary>Plan producto o cadena vacía en la fila TOTAL.</summary>
+    [property: ExcelColumn(Name = "Plan producto", Order = 2)]
+    public string? PlanProducto { get; set; }
+
+    /// <summary>Cantidad de titulares (COUNT de identificación) o total de filas en la fila TOTAL.</summary>
+    [property: ExcelColumn(Name = "Total titulares", Order = 3)]
+    public int TotalTitulares { get; set; }
+
+    /// <summary>Máximo de total tarifa por grupo; nulo en la fila TOTAL.</summary>
+    [property: ExcelColumn(Name = "Prima total", Order = 4)]
+    public decimal? PrimaTotal { get; set; }
+
+    /// <summary>Total calculado (titulares × prima máxima) o total global en la fila TOTAL.</summary>
+    [property: ExcelColumn(Name = "Total", Order = 5)]
+    public decimal? Total { get; set; }
+
+    /// <summary>1 = filas agrupadas; 2 = fila TOTAL.</summary>
+    [property: ExcelColumn(Name = "Orden", Order = 6, Hidden = true)]
+    public int Orden { get; set; }
+}
+
+/// <summary>
 /// Item individual del Reporte de Detalle de Pagos (tabla sl_rp_liquidacion_detalle_pago_producto).
 /// La exportación a Excel incluye solo columnas marcadas con nombre y orden; el resto va con <c>Hidden</c>.
 /// </summary>
