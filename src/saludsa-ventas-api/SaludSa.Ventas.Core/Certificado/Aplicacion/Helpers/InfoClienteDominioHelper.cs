@@ -10,6 +10,26 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// </summary>
 public static class InfoClienteDominioHelper
 {
+    /// <summary>Fragmentos para reconocer dirección de domicilio/residencia en <c>IdCatTipoDireccion</c>.</summary>
+    private static readonly string[] FragmentosTipoDomicilio =
+    [
+        "RESIDENCIA", "DOMICILIO", "CASA", "HOGAR", "RESIDENCIAL", "PARTICULAR"
+    ];
+
+    /// <summary>Fragmentos para reconocer dirección laboral en <c>IdCatTipoDireccion</c>.</summary>
+    private static readonly string[] FragmentosTipoLaboral =
+    [
+        "TRABAJO", "LABORAL", "OFICINA", "EMPRESA", "WORK", "OFFICE", "COMERCIAL", "NEGOCIO", "TRABAJ"
+    ];
+
+    /// <summary>
+    /// Tipos que no deben usarse como dirección laboral en el fallback (p. ej. facturación).
+    /// </summary>
+    private static readonly string[] FragmentosExcluirFallbackLaboral =
+    [
+        "FACTURACION", "FACTURACIÓN", "CORRESPONDENCIA"
+    ];
+
     /// <summary>
     /// Construye el objeto InfoClienteDominio desde las entidades obtenidas.
     /// </summary>
@@ -22,20 +42,29 @@ public static class InfoClienteDominioHelper
         var contactosInfo = contactos.Count > 0
             ? ConstruirContactosInfo(contactos)
             : ConstruirContactosInfoDesdeIntervinienteYCliente(interviniente, cliente);
-        return ConstruirInfoClienteDominio(interviniente, cliente, contactosInfo, direcciones);
+        var correoResuelto = ResolverCorreoElectronicoDesdeContactosOInterviniente(
+            contactos,
+            interviniente.CorreoElectronico);
+        return ConstruirInfoClienteDominio(interviniente, cliente, contactosInfo, direcciones, correoResuelto);
     }
 
     /// <summary>
     /// Construye InfoClienteDominio con lista de contactos ya resuelta (tabla Contactos o fallback Interviniente/Cliente).
     /// </summary>
+    /// <param name="correoElectronico">
+    /// Correo para datos generales; si es <see langword="null"/>, se usa <see cref="Interviniente.CorreoElectronico"/>.
+    /// Cuando se invoca desde <see cref="ConstruirInfoClienteDominio(Interviniente, ClienteEntidad, List{Contacto}, List{ClienteDireccion})"/>,
+    /// se pasa el correo priorizado desde la tabla <c>Clientes.Contactos</c>.
+    /// </param>
     public static InfoClienteDominio ConstruirInfoClienteDominio(
         Interviniente interviniente,
         ClienteEntidad cliente,
         List<ContactoInfoDominio> contactosInfo,
-        List<ClienteDireccion> direcciones)
+        List<ClienteDireccion> direcciones,
+        string? correoElectronico = null)
     {
-        var direccionDomicilio = ObtenerDireccionPorTipo(direcciones, "RESIDENCIA", "DOMICILIO");
-        var direccionLaboral = ObtenerDireccionPorTipo(direcciones, "TRABAJO", "LABORAL");
+        var direccionDomicilio = ResolverDireccionDomicilio(direcciones);
+        var direccionLaboral = ResolverDireccionLaboral(direcciones, direccionDomicilio);
 
         return new InfoClienteDominio
         {
@@ -45,7 +74,7 @@ public static class InfoClienteDominioHelper
             NumeroIdentificacion = interviniente.NumeroIdentificacion ?? string.Empty,
             IdCatProvincia = interviniente.IdCatProvincia ?? string.Empty,
             IdCatCiudad = interviniente.IdCatCiudad ?? string.Empty,
-            CorreoElectronico = interviniente.CorreoElectronico,
+            CorreoElectronico = correoElectronico ?? interviniente.CorreoElectronico ?? string.Empty,
             IdCliente = cliente.IdClientes,
             IdCatGenero = cliente.IdCatGenero ?? string.Empty,
             IdCatEstadoCivil = cliente.IdCatEstadoCivil ?? string.Empty,
@@ -60,6 +89,35 @@ public static class InfoClienteDominioHelper
             DireccionDomicilio = ConstruirDireccionDominio(direccionDomicilio),
             DireccionLaboral = ConstruirDireccionDominio(direccionLaboral)
         };
+    }
+
+    /// <summary>
+    /// Obtiene el correo desde la tabla <c>Clientes.Contactos</c> para el cliente; si no hay, usa el del interviniente.
+    /// Prioriza contacto tipo titular con correo, luego cualquier contacto con correo.
+    /// </summary>
+    private static string ResolverCorreoElectronicoDesdeContactosOInterviniente(
+        IReadOnlyList<Contacto> contactos,
+        string? correoInterviniente)
+    {
+        if (contactos.Count == 0)
+        {
+            return correoInterviniente ?? string.Empty;
+        }
+
+        static bool TieneCorreo(Contacto c) => !string.IsNullOrWhiteSpace(c.Correo);
+
+        static bool EsTipoTitular(Contacto c) =>
+            !string.IsNullOrWhiteSpace(c.IdCatTipoContacto) &&
+            c.IdCatTipoContacto.Contains("TITULAR", StringComparison.OrdinalIgnoreCase);
+
+        var titularConCorreo = contactos.FirstOrDefault(c => TieneCorreo(c) && EsTipoTitular(c));
+        if (titularConCorreo != null)
+        {
+            return titularConCorreo.Correo.Trim();
+        }
+
+        var conCorreo = contactos.FirstOrDefault(TieneCorreo);
+        return conCorreo != null ? conCorreo.Correo.Trim() : (correoInterviniente ?? string.Empty);
     }
 
     /// <summary>
@@ -116,14 +174,64 @@ public static class InfoClienteDominioHelper
     }
 
     /// <summary>
-    /// Obtiene una dirección por tipo (busca por palabras clave).
+    /// Obtiene una dirección por tipo (busca por palabras clave en <c>IdCatTipoDireccion</c>).
     /// </summary>
     public static ClienteDireccion? ObtenerDireccionPorTipo(
         List<ClienteDireccion> direcciones,
         params string[] tipos)
     {
         return direcciones.FirstOrDefault(d =>
-            tipos.Any(tipo => d.IdCatTipoDireccion.Contains(tipo, StringComparison.OrdinalIgnoreCase)));
+            tipos.Any(tipo => CoincideFragmentoTipo(d.IdCatTipoDireccion, tipo)));
+    }
+
+    /// <summary>
+    /// Resuelve la dirección de domicilio según fragmentos conocidos en catálogo.
+    /// </summary>
+    private static ClienteDireccion? ResolverDireccionDomicilio(List<ClienteDireccion> direcciones)
+    {
+        return direcciones.FirstOrDefault(d =>
+            ContieneAlgunFragmento(d.IdCatTipoDireccion, FragmentosTipoDomicilio));
+    }
+
+    /// <summary>
+    /// Resuelve la dirección laboral: primero por palabras clave; si no hay coincidencia pero existe
+    /// domicilio identificado y otra fila distinta (misma tabla por <c>IdClientes</c>), usa esa como laboral
+    /// salvo tipos excluidos (facturación, etc.).
+    /// </summary>
+    private static ClienteDireccion? ResolverDireccionLaboral(
+        List<ClienteDireccion> direcciones,
+        ClienteDireccion? direccionDomicilio)
+    {
+        var porClave = direcciones.FirstOrDefault(d =>
+            ContieneAlgunFragmento(d.IdCatTipoDireccion, FragmentosTipoLaboral));
+        if (porClave != null)
+        {
+            return porClave;
+        }
+
+        if (direcciones.Count < 2 || direccionDomicilio == null)
+        {
+            return null;
+        }
+
+        return direcciones.FirstOrDefault(d =>
+            d.IdClienteDireccion != direccionDomicilio.IdClienteDireccion
+            && !ContieneAlgunFragmento(d.IdCatTipoDireccion, FragmentosExcluirFallbackLaboral));
+    }
+
+    private static bool ContieneAlgunFragmento(string? idCatTipo, string[] fragmentos)
+    {
+        return fragmentos.Any(f => CoincideFragmentoTipo(idCatTipo, f));
+    }
+
+    private static bool CoincideFragmentoTipo(string? idCatTipo, string fragmento)
+    {
+        if (string.IsNullOrWhiteSpace(idCatTipo) || string.IsNullOrWhiteSpace(fragmento))
+        {
+            return false;
+        }
+
+        return idCatTipo.Contains(fragmento, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -157,10 +265,10 @@ public static class InfoClienteDominioHelper
 
         return new DireccionDominio
         {
-            CallePrincipal = direccion.CallePrincipal,
+            CallePrincipal = direccion.CallePrincipal ?? string.Empty,
             CalleSecundaria = direccion.CalleSecundaria,
-            NumeroCasa = direccion.NumeroCasa,
-            Sector = direccion.Sector,
+            NumeroCasa = direccion.NumeroCasa ?? string.Empty,
+            Sector = direccion.Sector ?? string.Empty,
             Referencia = direccion.Referencia
         };
     }

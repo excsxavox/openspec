@@ -83,6 +83,9 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     /// <summary>Código del catálogo estado de venta (ESTADO) para resolver COMPLETADO a código y GUID.</summary>
     private const string CodigoCatalogoEstadoVenta = "ESTADO";
 
+    /// <summary>Código del catálogo maestro PERIODICIDADES (misma clave que en ventas / front) para etiqueta de periodicidad de pago.</summary>
+    private const string CodigoCatalogoPeriodicidades = "PERIODICIDADES";
+
     private async Task<Venta?> ResolverVentaAsync(Guid idCliente, Guid? idVenta, CancellationToken cancellationToken)
     {
         if (idVenta.HasValue && idVenta.Value != Guid.Empty)
@@ -119,6 +122,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
 
         var (nombreVendedor, idLugar, nombreLugar) = await ObtenerDatosVendedorAsync(venta, cancellationToken);
         var (_, _, _, coverages, assistanceServices) = await ObtenerNombresYEnlacesPlanAsync(venta, cancellationToken);
+        var periodoContratoTexto = await ResolverTextoPeriodoContratoParaFichaAsync(venta, cancellationToken).ConfigureAwait(false);
 
         var ventaDto = new InformacionVentaDto
         {
@@ -130,7 +134,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             FechaVenta = FormatearFecha(fechaVenta),
             FechaVence = venceFormateado,
             Vence = venceFormateado,
-            Periodo = string.IsNullOrWhiteSpace(venta.IdCatPeriodo) ? string.Empty : venta.IdCatPeriodo,
+            Periodo = periodoContratoTexto,
             GraciaDias = venta.CoberturaMesGracia.HasValue ? $"{venta.CoberturaMesGracia} días" : string.Empty,
             Tarifa = venta.Monto.ToString("F2", CultureInfo.InvariantCulture),
             Moneda = MonedaDefault,
@@ -157,6 +161,58 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             Vendedor = vendedorDto,
             Documentacion = documentacionDto
         };
+    }
+
+    /// <summary>
+    /// Texto para el campo Período de la ficha: prioriza <see cref="Venta.IdCatPeriodicidadPago"/> resuelto contra catálogo PERIODICIDADES;
+    /// si no hay descripción (catálogo vacío o error), devuelve el valor almacenado; si no hay periodicidad, usa <see cref="Venta.IdCatPeriodo"/> con la misma lógica.
+    /// </summary>
+    private async Task<string> ResolverTextoPeriodoContratoParaFichaAsync(Venta venta, CancellationToken cancellationToken)
+    {
+        var desdePeriodicidad = await ResolverTextoDesdeIdCatalogoPeriodicidadesAsync(
+            venta.IdCatPeriodicidadPago,
+            cancellationToken).ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(desdePeriodicidad))
+        {
+            return desdePeriodicidad;
+        }
+
+        return await ResolverTextoDesdeIdCatalogoPeriodicidadesAsync(
+            venta.IdCatPeriodo,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Resuelve la descripción en catálogo PERIODICIDADES por GUID o código; ante fallo del servicio registra y devuelve el literal de BD si existe.
+    /// </summary>
+    private async Task<string> ResolverTextoDesdeIdCatalogoPeriodicidadesAsync(string? idCatalogoDetalleOCodigo, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(idCatalogoDetalleOCodigo))
+        {
+            return string.Empty;
+        }
+
+        var raw = idCatalogoDetalleOCodigo.Trim();
+        try
+        {
+            var catalogo = await _servicioCatalogos
+                .ObtenerCatalogoCompletoAsync(CodigoCatalogoPeriodicidades, cancellationToken)
+                .ConfigureAwait(false);
+            var descripcion = InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, raw);
+            if (!string.IsNullOrWhiteSpace(descripcion))
+            {
+                return descripcion.Trim();
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al resolver periodicidad de pago desde catálogo PERIODICIDADES; se usa valor almacenado en venta si existe.",
+                ex,
+                new Dictionary<string, string> { { "IdReferencia", raw } });
+        }
+
+        return raw;
     }
 
     /// <summary>
