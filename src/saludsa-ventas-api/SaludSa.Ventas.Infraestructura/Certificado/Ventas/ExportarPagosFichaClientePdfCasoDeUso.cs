@@ -126,11 +126,7 @@ public class ExportarPagosFichaClientePdfCasoDeUso : IExportarPagosFichaClienteP
                 "No se pudo obtener el logo para el PDF mediante el servicio de almacenamiento (gRPC). Verifique gRPC:BlobStorageUrl y acceso al blob.",
                 ex);
         }
-        catch (ErrorOperacionException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not ErrorOperacionException)
         {
             _loggerEventGrid.Error("Error al obtener logo Nexsa para PDF ficha cliente", ex);
             throw new ErrorOperacionException("No se pudo obtener el logo para el PDF.", ex);
