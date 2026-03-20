@@ -28,7 +28,7 @@ public class ReporteCancelacionesMappingProfile : Profile
             .ForMember(dest => dest.DescripcionJson, opt => opt.MapFrom(src => src.DescripcionJson))
 
             .IgnoreNonMatchingProperties()
-            .ForMember(dest => dest.Estado, opt => opt.MapFrom(src => src.Estado));
+            .ForMember(dest => dest.Estado, opt => opt.MapFrom(src => ConvertirEstadoAMayusculas(src.Estado)));
 
             // Todos los demás campos se mapean automáticamente porque tienen el mismo nombre:
             // ResponsableCancelacion, Sponsor, CmpNombreGrupoProducto, CmpProducto, CmpPlanProducto,
@@ -44,7 +44,10 @@ public class ReporteCancelacionesMappingProfile : Profile
                 PlanHelper.NormalizarPlanProducto(src.CmpPlanProducto, src.CmpProducto)))
             .ForMember(dest => dest.DescripcionJson, opt => opt.MapFrom(src => src.DescripcionJson))
             .IgnoreNonMatchingProperties()
-            .ForMember(dest => dest.Estado, opt => opt.MapFrom(src => src.Estado));
+            .ForMember(dest => dest.Estado, opt => opt.MapFrom(src => ConvertirEstadoAMayusculas(src.Estado)));
     }
+
+    private static string? ConvertirEstadoAMayusculas(string? valor) =>
+        string.IsNullOrWhiteSpace(valor) ? valor : valor.Trim().ToUpperInvariant();
 }
 
