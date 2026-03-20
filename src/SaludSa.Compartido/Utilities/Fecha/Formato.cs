@@ -38,6 +38,28 @@ public static partial class Formato
     }
 
     /// <summary>
+    /// Convierte un <see cref="DateTime"/> a cadena solo fecha en formato ISO (yyyy-MM-dd), sin componente de hora.
+    /// </summary>
+    /// <param name="fecha">Fecha a formatear</param>
+    /// <returns>Cadena yyyy-MM-dd</returns>
+    public static string DateToIsoDateString(DateTime fecha)
+    {
+        return fecha.Date.ToString(Constantes.FORMATO_FECHA_ISO, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Convierte un <see cref="DateTime"/> opcional a cadena solo fecha ISO (yyyy-MM-dd), sin componente de hora.
+    /// </summary>
+    /// <param name="fecha">Fecha a formatear</param>
+    /// <returns>Cadena yyyy-MM-dd o null si <paramref name="fecha"/> es null</returns>
+    public static string? DateToIsoDateString(DateTime? fecha)
+    {
+        if (!fecha.HasValue)
+            return null;
+        return DateToIsoDateString(fecha.Value);
+    }
+
+    /// <summary>
     /// Convierte un string a DateTime validando formato, rango y fechas inválidas.
     /// Acepta formatos: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     /// Si no viene hora, se establece a 23:59:59 (fin del día)
@@ -51,40 +73,8 @@ public static partial class Formato
         if (string.IsNullOrWhiteSpace(fechaStr))
             return null;
 
-        fechaStr = fechaStr.Trim();
-
-        DateTime fechaResultado;
-        bool tieneHora = false;
-
-        // Intentar parsear con formato de fecha y hora primero
-        if (DateTime.TryParseExact(
-            fechaStr,
-            Constantes.FORMATO_FECHA_HORA,
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.None,
-            out fechaResultado))
-        {
-            tieneHora = true;
-        }
-        // Si no, intentar con formato solo fecha
-        else if (DateTime.TryParseExact(
-            fechaStr,
-            Constantes.FORMATO_FECHA,
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.None,
-            out fechaResultado))
-        {
-            tieneHora = false;
-        }
-        else
-        {
-            // Formato incorrecto
-            throw new ArgumentException(
-                $"El formato de fecha enviado es incorrecto. " +
-                $"El formato esperado es: '{Constantes.FORMATO_FECHA}' o '{Constantes.FORMATO_FECHA_HORA}'. " +
-                $"Valor recibido: '{fechaStr}'",
-                nameof(fechaStr));
-        }
+        var fechaTrim = fechaStr.Trim();
+        var (fechaResultado, tieneHora) = ParseFechaDdMmYyyyOpcionalHora(fechaTrim, nameof(fechaStr));
 
         // Si no viene hora, establecer a 23:59:59 (fin del día)
         if (!tieneHora)
@@ -92,25 +82,78 @@ public static partial class Formato
             fechaResultado = fechaResultado.Date.AddHours(23).AddMinutes(59).AddSeconds(59);
         }
 
-        // Validar rango de año (1900-2100)
+        ValidarAnioYRangoFecha(fechaResultado, fechaTrim, nameof(fechaStr));
+        return fechaResultado;
+    }
+
+    /// <summary>
+    /// Convierte un string a <see cref="DateTime"/> para el límite inferior de un rango de reportes:
+    /// si solo viene la fecha (sin hora), usa 00:00:00 de ese día, alineado a SQL del tipo
+    /// <c>CMP_FECHA_PAGADA &gt;= 'yyyy-MM-dd'</c> (inicio de día). Si viene hora, se conserva.
+    /// </summary>
+    /// <param name="fechaStr">Cadena en <see cref="Constantes.FORMATO_FECHA"/> o <see cref="Constantes.FORMATO_FECHA_HORA"/>.</param>
+    /// <returns>Fecha/hora del límite inferior.</returns>
+    /// <exception cref="ArgumentException">Si el formato es incorrecto o el año está fuera de rango.</exception>
+    public static DateTime StringToDateTimeInicioDiaRango(string fechaStr)
+    {
+        if (string.IsNullOrWhiteSpace(fechaStr))
+        {
+            throw new ArgumentException(
+                "La fecha no puede ser null ni vacía.",
+                nameof(fechaStr));
+        }
+
+        var fechaTrim = fechaStr.Trim();
+        var (fechaResultado, tieneHora) = ParseFechaDdMmYyyyOpcionalHora(fechaTrim, nameof(fechaStr));
+        if (!tieneHora)
+            fechaResultado = fechaResultado.Date;
+
+        ValidarAnioYRangoFecha(fechaResultado, fechaTrim, nameof(fechaStr));
+        return fechaResultado;
+    }
+
+    private static (DateTime Fecha, bool TieneHora) ParseFechaDdMmYyyyOpcionalHora(string fechaTrim, string paramName)
+    {
+        if (DateTime.TryParseExact(
+            fechaTrim,
+            Constantes.FORMATO_FECHA_HORA,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out var conHora))
+            return (conHora, true);
+
+        if (DateTime.TryParseExact(
+            fechaTrim,
+            Constantes.FORMATO_FECHA,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out var soloFecha))
+            return (soloFecha, false);
+
+        throw new ArgumentException(
+            $"El formato de fecha enviado es incorrecto. " +
+            $"El formato esperado es: '{Constantes.FORMATO_FECHA}' o '{Constantes.FORMATO_FECHA_HORA}'. " +
+            $"Valor recibido: '{fechaTrim}'",
+            paramName);
+    }
+
+    private static void ValidarAnioYRangoFecha(DateTime fechaResultado, string fechaTrim, string paramName)
+    {
         if (fechaResultado.Year < 1900 || fechaResultado.Year > 2100)
         {
             throw new ArgumentException(
                 $"El año de la fecha está fuera del rango válido (1900-2100). " +
-                $"Valor recibido: '{fechaStr}' (año: {fechaResultado.Year})",
-                nameof(fechaStr));
+                $"Valor recibido: '{fechaTrim}' (año: {fechaResultado.Year})",
+                paramName);
         }
 
-        // Validar que la fecha sea válida (DateTime.TryParseExact ya valida esto, pero por seguridad)
-        if (fechaResultado == default(DateTime))
+        if (fechaResultado == default)
         {
             throw new ArgumentException(
                 $"La fecha enviada no es válida. " +
-                $"Valor recibido: '{fechaStr}'",
-                nameof(fechaStr));
+                $"Valor recibido: '{fechaTrim}'",
+                paramName);
         }
-
-        return fechaResultado;
     }
 
     /// <summary>

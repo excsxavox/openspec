@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 
 namespace Reportes.Infraestructura.Data;
@@ -74,6 +75,9 @@ public class ReportesDbContext : DbContext
     // Entidades para detalle de pagos (sl_rp_detalle_pagos)
     public DbSet<DetallePago> DetallePagos { get; set; }
 
+    /// <summary>Tabla sl_rp_liquidacion_detalle_pago_producto (totales del reporte detalle de pagos).</summary>
+    public DbSet<LiquidacionDetallePagoProducto> LiquidacionDetallePagoProducto { get; set; }
+
     // Resultado del query de Liquidación Resumen (keyless, solo FromSqlRaw)
     public DbSet<LiquidacionResumenRow> LiquidacionResumen { get; set; }
 
@@ -130,6 +134,30 @@ public class ReportesDbContext : DbContext
         return short.TryParse(v, out var val) ? (short?)val : null;
     }
 
+    /// <summary>
+    /// Conversor para fechas que en Fabric/Synapse pueden materializarse como cadena (evita cast String → DateTime al leer).
+    /// </summary>
+    private static readonly ValueConverter<DateTime?, string?> ConversorDateTimeNullableDesdeString = new(
+        v => FabricDateTimeConversionHelper.DateTimeNullableAString(v),
+        v => FabricDateTimeConversionHelper.StringADateTimeNullable(v));
+
+    /// <summary>
+    /// Conversor para columnas que en el modelo son <see cref="short"/> pero Fabric/SQL materializan como <see cref="int"/> (evita cast Int32 → Int16).
+    /// </summary>
+    private static readonly ValueConverter<short?, int?> ConversorShortNullableDesdeInt = new(
+        v => v.HasValue ? (int)v.Value : null,
+        v => IntNullableAShortNullable(v));
+
+    private static short? IntNullableAShortNullable(int? v)
+    {
+        if (!v.HasValue)
+            return null;
+        var i = v.Value;
+        if (i < short.MinValue || i > short.MaxValue)
+            return null;
+        return (short)i;
+    }
+
     public ReportesDbContext(DbContextOptions<ReportesDbContext> options)
         : base(options)
     {
@@ -144,7 +172,7 @@ public class ReportesDbContext : DbContext
         ConfigureCuotasCobradas(modelBuilder);
         ConfigureMovimientoYAlertas(modelBuilder);
         ConfigureSiniestrosDigitalizacionYRequerimientos(modelBuilder);
-        ConfigureLiquidacionesYPagos(modelBuilder);
+        ConfigureLiquidacionesYPagos(modelBuilder, Database.IsInMemory());
     }
 
     private static void ConfigureVentasYCancelaciones(ModelBuilder modelBuilder)
@@ -154,6 +182,10 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_detalle_ventas");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
+
+            entity.Property(e => e.FechaPrimerPago)
+                .HasColumnName("FECHA_PRIMER_PAGO")
+                .HasColumnType(TipoDate);
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
@@ -775,7 +807,7 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_asb_plan_producto", "dbo");
             entity.HasNoKey();
             entity.Property(e => e.IdPlanProducto).HasColumnName("ID_PLAN_PRODUCTO").HasColumnType(TipoInt);
-            entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO").HasColumnType(TipoInt);
+            entity.Property(e => e.IdProducto).HasColumnName(ColumnaIdProducto).HasColumnType(TipoInt);
             entity.Property(e => e.CmpPlanProducto).HasColumnName("CMP_PLAN_PRODUCTO").HasColumnType(TipoNvarcharMax);
         });
 
@@ -783,7 +815,7 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_asb_producto", "dbo");
             entity.HasNoKey();
-            entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO").HasColumnType(TipoInt);
+            entity.Property(e => e.IdProducto).HasColumnName(ColumnaIdProducto).HasColumnType(TipoInt);
             entity.Property(e => e.IdEmpresa).HasColumnName("ID_EMPRESA").HasColumnType(TipoSmallint);
             entity.Property(e => e.IdGrupoProducto).HasColumnName(ColumnaIdGrupoProducto).HasColumnType(TipoSmallint);
             entity.Property(e => e.CmpProducto).HasColumnName("CMP_PRODUCTO").HasColumnType(TipoNvarcharMax);
@@ -1032,10 +1064,6 @@ public class ReportesDbContext : DbContext
                 .HasColumnName("ID_TIPO_EVENTO")
                 .HasColumnType(TipoSmallint);
 
-            entity.Property(e => e.IdSolicitante)
-                .HasColumnName("ID_SOLICITANTE")
-                .HasColumnType(TipoInt);
-
             // ID_SPONSOR = smallint, ID_GESTOR_SOLICITUD = smallint; GESTOR_SOLICITUD = varchar (nombre)
             entity.Property(e => e.IdSponsor)
                 .HasColumnName("ID_SPONSOR")
@@ -1044,6 +1072,19 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.IdGestorSolicitud)
                 .HasColumnName("ID_GESTOR_SOLICITUD")
                 .HasColumnType(TipoSmallint);
+
+            // Columnas agregadas para el reporte
+            entity.Property(e => e.IdCliente)
+                .HasColumnName("ID_CLIENTE")
+                .HasColumnType(TipoInt);
+
+            entity.Property(e => e.IdPlan)
+                .HasColumnName("ID_PLAN")
+                .HasColumnType(TipoInt);
+
+            entity.Property(e => e.IdProducto)
+                .HasColumnName(ColumnaIdProducto)
+                .HasColumnType(TipoInt);
 
             // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; IdJson y DescripcionJson están [NotMapped]
 
@@ -1058,13 +1099,39 @@ public class ReportesDbContext : DbContext
         });
     }
 
-    private static void ConfigureLiquidacionesYPagos(ModelBuilder modelBuilder)
+    /// <summary>
+    /// Configura entidades de liquidación y pagos (detalle, liquidación resumen, etc.).
+    /// </summary>
+    /// <param name="modelBuilder">Constructor del modelo.</param>
+    /// <param name="baseDatosEnMemoria">Si es <see langword="true"/>, asigna clave sombra a <see cref="LiquidacionDetallePagoProducto"/> para permitir sembrado en pruebas InMemory.</param>
+    private static void ConfigureLiquidacionesYPagos(ModelBuilder modelBuilder, bool baseDatosEnMemoria)
     {
         // Configurar la entidad DetallePago (tabla sl_rp_detalle_pagos)
         modelBuilder.Entity<DetallePago>(entity =>
         {
             entity.ToTable("sl_rp_detalle_pagos");
             entity.HasNoKey();
+        });
+
+        // sl_rp_liquidacion_detalle_pago_producto: fechas pueden venir como varchar desde Fabric
+        modelBuilder.Entity<LiquidacionDetallePagoProducto>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_detalle_pago_producto");
+            if (baseDatosEnMemoria)
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
+
+            entity.Property(e => e.CmpFechaPagada).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.FechaVigencia).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.PrimerPago).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.IdSponsor).HasConversion(ConversorShortNullableDesdeInt);
+            entity.Property(e => e.IdSucursal).HasConversion(ConversorShortNullableDesdeInt);
         });
 
         // Configurar la entidad LiquidacionResumenRow (keyless, solo para FromSqlRaw)

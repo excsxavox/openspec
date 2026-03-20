@@ -81,7 +81,8 @@ public record ZonaDetalleDto(
 /// Contexto de zona del usuario para filtrar ventas por jerarquía.
 /// Si EsUltimoNivel es true, el usuario solo ve sus propias ventas (filtrar por IdVendedor).
 /// Si es false, ve ventas de su zona y zonas hijas (IdsZonasVisibles).
-/// Si IgnorarZonificacion es true (ej. rol "Administrador de Servicios"), no se aplica filtro por zona y se muestran todas las ventas.
+/// Si IgnorarZonificacion es true (ej. rol "Administrador de Servicios"), no se aplica filtro por zona/lugar/vendedor por zonificación.
+/// IdsTenantsVentasJerarquia: IdTenant de filas en CompaniaNegocios con IdCompaniaRelacionada = tenant del usuario (ventas de negocios hijos).
 /// IdsLugaresVisibles: lugares del usuario + hijos; si tiene valores, las ventas se filtran además por estos lugares.
 /// </summary>
 public record ContextoZonaUsuarioDto(
@@ -89,6 +90,7 @@ public record ContextoZonaUsuarioDto(
     bool EsUltimoNivel,
     IReadOnlyList<Guid> IdsZonasVisibles,
     bool IgnorarZonificacion = false,
-    IReadOnlyList<Guid>? IdsLugaresVisibles = null
+    IReadOnlyList<Guid>? IdsLugaresVisibles = null,
+    IReadOnlyList<Guid>? IdsTenantsVentasJerarquia = null
 );
 

@@ -14,55 +14,45 @@ public class ReporteRequerimientosMappingProfile : Profile
     public ReporteRequerimientosMappingProfile()
     {
         CreateMap<DetalleRequerimiento, ReporteRequerimientosItemDto>()
-            .ForMember(dest => dest.Solicitud, opt => opt.ConvertUsing(new IntToStringConverter()))
-            .ForMember(dest => dest.TipoSolicitud, opt => opt.MapFrom(src => src.TipoSolicitud))
-            .ForMember(dest => dest.Estado, opt => opt.MapFrom(src => src.Estado))
-            .ForMember(dest => dest.IdEstado, opt => opt.ConvertUsing(new ShortToStringConverter()))
-            .ForMember(dest => dest.IdTipoEvento, opt => opt.ConvertUsing(new ShortToStringConverter()))
-            .ForMember(dest => dest.IdSolicitante, opt => opt.ConvertUsing(new IntToStringConverter()))
-            .ForMember(dest => dest.IdentificacionSolicitante, opt => opt.MapFrom(src => src.IdentificacionSolicitante))
-            .ForMember(dest => dest.NombreSolicitante, opt => opt.MapFrom(src => src.NombreSolicitante))
-            .ForMember(dest => dest.TelefonoSolicitante, opt => opt.MapFrom(src => src.TelefonoSolicitante))
-            .ForMember(dest => dest.RelacionTitular, opt => opt.MapFrom(src => src.RelacionTitular))
-            .ForMember(dest => dest.IdSponsor, opt => opt.ConvertUsing(new ShortToStringConverter()))
-            .ForMember(dest => dest.Sponsor, opt => opt.MapFrom(src => src.Sponsor))
-            .ForMember(dest => dest.FechaNotificacionRequerimiento, opt => opt.ConvertUsing(new DateTimeToStringConverter()))
-            .ForMember(dest => dest.IdGestorSolicitud, opt => opt.ConvertUsing(new ShortToStringConverter()))
-            .ForMember(dest => dest.GestorSolicitud, opt => opt.MapFrom(src => src.GestorSolicitud))
-            .ForMember(dest => dest.Observacion, opt => opt.MapFrom(src => src.Observacion))
-            .ForMember(dest => dest.ObservacionFechaUsuario, opt => opt.MapFrom(src => src.ObservacionFechaUsuario));
+            .ForMember(dest => dest.EjecutivoAtencion, opt => opt.Ignore())
+            .ForMember(dest => dest.SponsorId, opt => opt.Ignore())
+            .ConstructUsing((src, _) => MapFromDetalle(src));
     }
 
-    /// <summary>
-    /// Converter para convertir int? a string?
-    /// </summary>
-    private sealed class IntToStringConverter : IValueConverter<int?, string?>
+    private static ReporteRequerimientosItemDto MapFromDetalle(DetalleRequerimiento src)
     {
-        public string? Convert(int? sourceMember, ResolutionContext context)
-        {
-            return sourceMember.HasValue ? sourceMember.Value.ToString() : null;
-        }
+        return new ReporteRequerimientosItemDto(
+            Formato.DateTimeToString(src.FechaNotificacionRequerimiento),
+            src.IdentificacionTitular,
+            src.NombreTutular,
+            EnteroNullableATexto(src.Solicitud),
+            src.Producto,
+            src.Plan,
+            src.NombreSolicitante,
+            src.RelacionTitular,
+            src.TelefonoSolicitante,
+            src.GestorSolicitud,
+            null,
+            src.Observacion,
+            src.Estado,
+            src.TipoSolicitud,
+            CortoNullableATexto(src.IdEstado),
+            CortoNullableATexto(src.IdTipoEvento),
+            src.IdentificacionSolicitante,
+            CortoNullableATexto(src.IdSponsor),
+            src.Sponsor,
+            CortoNullableATexto(src.IdGestorSolicitud),
+            src.ObservacionFechaUsuario,
+            Formato.DateTimeToString(src.FechaCarga),
+            EnteroNullableATexto(src.IdCliente),
+            EnteroNullableATexto(src.IdPlan),
+            EnteroNullableATexto(src.IdProducto),
+            CortoNullableATexto(src.IdSponsor));
     }
 
-    /// <summary>
-    /// Converter para convertir short? a string?
-    /// </summary>
-    private sealed class ShortToStringConverter : IValueConverter<short?, string?>
-    {
-        public string? Convert(short? sourceMember, ResolutionContext context)
-        {
-            return sourceMember.HasValue ? sourceMember.Value.ToString() : null;
-        }
-    }
+    private static string? EnteroNullableATexto(int? valor) =>
+        valor.HasValue ? valor.Value.ToString() : null;
 
-    /// <summary>
-    /// Converter para convertir DateTime? a string? usando Formato.DateTimeToString
-    /// </summary>
-    private sealed class DateTimeToStringConverter : IValueConverter<DateTime?, string?>
-    {
-        public string? Convert(DateTime? sourceMember, ResolutionContext context)
-        {
-            return Formato.DateTimeToString(sourceMember);
-        }
-    }
+    private static string? CortoNullableATexto(short? valor) =>
+        valor.HasValue ? valor.Value.ToString() : null;
 }

@@ -1,6 +1,7 @@
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Utilities.Fecha;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -40,8 +41,11 @@ public class ConsultarTotalesDetallePagosCasoDeUso
 
         try
         {
-            return await _repositorio.ObtenerTotalesDetallePagosAsync(
+            var totales = await _repositorio.ObtenerTotalesDetallePagosAsync(
                 request, fechaDesde, fechaHasta, cancellationToken);
+            totales.FechaDesde = Formato.DateToIsoDateString(fechaDesde);
+            totales.FechaHasta = Formato.DateToIsoDateString(fechaHasta);
+            return totales;
         }
         catch (Exception ex)
         {

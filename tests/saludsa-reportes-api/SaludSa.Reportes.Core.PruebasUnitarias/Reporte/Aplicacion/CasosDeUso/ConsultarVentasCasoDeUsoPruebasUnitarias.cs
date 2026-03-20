@@ -58,6 +58,33 @@ public class ConsultarVentasCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
+    public async Task EjecutarAsync_ConPaginacion_DeberiaIncluirFechaPrimerPagoPrimerPagoYNombrePlanNormalizadoEnItems()
+    {
+        var request = CrearRequestValido();
+        var datos = CrearDatosVentas();
+        const int totalRegistros = 50;
+        const int pagina = 2;
+        const int tamanoPagina = 10;
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarVentasAsync(
+                It.IsAny<ReporteVentasConsultaRequest>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((datos, totalRegistros));
+
+        var resultado = await _casoDeUso.EjecutarAsync(request, pagina, tamanoPagina);
+
+        Assert.NotNull(resultado.Datos);
+        var item = Assert.Single(resultado.Datos);
+        Assert.Equal(new DateTime(2024, 2, 1, 0, 0, 0, DateTimeKind.Unspecified), item.FechaPrimerPago);
+        Assert.Equal("Sí", item.PrimerPago);
+        Assert.Equal("Plan Test", item.Plan);
+        Assert.Equal("Plan Test", item.NombrePlanNormalizado);
+    }
+
+    [Fact]
     public async Task EjecutarAsync_SinPaginacion_DeberiaRetornarRespuestaCompleta()
     {
         var request = CrearRequestValido();
@@ -156,14 +183,16 @@ public class ConsultarVentasCasoDeUsoPruebasUnitarias
                 IdentificacionTitular: "0987654321",
                 NombreTitular: "Titular Test",
                 NumeroCertificado: "CERT-001",
-                FechaPrimerPago: "01/02/2024",
+                FechaPrimerPago: new DateTime(2024, 2, 1, 0, 0, 0, DateTimeKind.Unspecified),
+                PrimerPago: "Sí",
                 FormaPago: "Efectivo",
                 TipoDeCuenta: "Ahorros",
                 FechaVenta: "01/02/2024",
                 TipoVenta: "Directa",
                 Estado: "Activo",
                 MontoPago: 100.00m,
-                Plan: "Plan Test")
+                Plan: "Plan Test",
+                NombrePlanNormalizado: "Plan Test")
         ];
     }
 }
