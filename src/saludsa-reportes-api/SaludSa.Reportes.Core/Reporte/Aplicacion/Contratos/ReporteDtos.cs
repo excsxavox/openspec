@@ -92,10 +92,10 @@ public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "Primer Pago", Order = 7)]
     DateTime? FechaPrimerPago,
 
-    [property: ExcelColumn(Name = "Indicación primer pago", Order = 8)]
+    [property: ExcelColumn(Name = "Fecha primer pago", Order = 8, Hidden = true)]
     string? PrimerPago,
 
-    [property: ExcelColumn(Name = "Forma Pago", Order = 9)]
+    [property: ExcelColumn(Name = "Primer Pago", Order = 9)]
     string? FormaPago,
 
     [property: ExcelColumn(Name = "Cuenta", Order = 10)]
