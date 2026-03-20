@@ -51,10 +51,19 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
             var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(fechaDesde, fechaHasta);
             var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
             var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos, seleccionadoTodos);
-            var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "producto", "productos");
-            var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "plan", "planes");
-            var query = ConstruirQueryLiquidacion(
-                context, fechaDesde, fechaHastaExclusiva, request.Sponsors, request.GruposProducto, productosEfectivos, planesEfectivos, filtros, request.FiltrosDinamicos, seleccionadoTodos);
+            var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Producto, DetallePagosFiltroClavesConstantes.Productos);
+            var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Plan, DetallePagosFiltroClavesConstantes.Planes);
+            var criterios = new CriteriosQueryLiquidacionDetallePagos
+            {
+                Sponsors = request.Sponsors,
+                GruposProducto = request.GruposProducto,
+                Productos = productosEfectivos,
+                Planes = planesEfectivos,
+                FiltrosZonificacion = filtros,
+                FiltrosCompletosRequest = request.FiltrosDinamicos,
+                SeleccionadoTodos = seleccionadoTodos
+            };
+            var query = ConstruirQueryLiquidacion(context, fechaDesde, fechaHastaExclusiva, criterios);
 
             var totalRegistros = await query.CountAsync(cancellationToken);
 
@@ -88,10 +97,19 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
             var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(fechaDesde, fechaHasta);
             var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
             var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos, seleccionadoTodos);
-            var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "producto", "productos");
-            var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "plan", "planes");
-            var query = ConstruirQueryLiquidacion(
-                context, fechaDesde, fechaHastaExclusiva, request.Sponsors, request.GruposProducto, productosEfectivos, planesEfectivos, filtros, request.FiltrosDinamicos, seleccionadoTodos);
+            var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Producto, DetallePagosFiltroClavesConstantes.Productos);
+            var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Plan, DetallePagosFiltroClavesConstantes.Planes);
+            var criterios = new CriteriosQueryLiquidacionDetallePagos
+            {
+                Sponsors = request.Sponsors,
+                GruposProducto = request.GruposProducto,
+                Productos = productosEfectivos,
+                Planes = planesEfectivos,
+                FiltrosZonificacion = filtros,
+                FiltrosCompletosRequest = request.FiltrosDinamicos,
+                SeleccionadoTodos = seleccionadoTodos
+            };
+            var query = ConstruirQueryLiquidacion(context, fechaDesde, fechaHastaExclusiva, criterios);
 
             var totalCoincidentes = await query.CountAsync(cancellationToken);
 
@@ -122,36 +140,21 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
             var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(fechaDesde, fechaHasta);
             var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
             var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos, seleccionadoTodos);
-            var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "producto", "productos");
-            var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "plan", "planes");
-            var query = ConstruirQueryLiquidacion(
-                context, fechaDesde, fechaHastaExclusiva, request.Sponsors, request.GruposProducto, productosEfectivos, planesEfectivos, filtros, request.FiltrosDinamicos, seleccionadoTodos);
+            var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Producto, DetallePagosFiltroClavesConstantes.Productos);
+            var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Plan, DetallePagosFiltroClavesConstantes.Planes);
+            var criterios = new CriteriosQueryLiquidacionDetallePagos
+            {
+                Sponsors = request.Sponsors,
+                GruposProducto = request.GruposProducto,
+                Productos = productosEfectivos,
+                Planes = planesEfectivos,
+                FiltrosZonificacion = filtros,
+                FiltrosCompletosRequest = request.FiltrosDinamicos,
+                SeleccionadoTodos = seleccionadoTodos
+            };
+            var query = ConstruirQueryLiquidacion(context, fechaDesde, fechaHastaExclusiva, criterios);
 
-            // Misma semántica que el SQL: GroupBy(x => 1) + Select con CASE/SUM/COUNT equivalentes.
-            // TOT_PER_NUM_COB = COUNT(CASE WHEN 6 THEN ID_PAGO_CUOTA END); SUM con (decimal?) para que NULL no cuente como 0.
-            var cob = DetallePagosTotalesConstantes.EstadoPagoCobrado;
-            var dev = DetallePagosTotalesConstantes.EstadoPagoDevolucion;
-            var medioC = DetallePagosTotalesConstantes.MedioPagoCuenta;
-            var medioT = DetallePagosTotalesConstantes.MedioPagoTarjeta;
-
-            var totales = await query
-                .GroupBy(_ => 1)
-                .Select(g => new ReporteDetallePagosTotalesDto
-                {
-                    TotalRegistros = g.Count(),
-                    TotalCobrosPeriodoCantidad = g.Count(p => p.IdEstadoDePago == cob && p.IdPagoCuota != null),
-                    TotalCobrosPeriodoValor = g.Where(p => p.IdEstadoDePago == cob).Sum(p => p.CmpMonto) ?? 0m,
-                    TotalCobrosCuentasCantidad = g.Sum(p => p.IdEstadoDePago == cob && p.MedioDePago == medioC ? 1 : 0),
-                    TotalCobrosCuentasValor = g.Where(p => p.IdEstadoDePago == cob && p.MedioDePago == medioC).Sum(p => p.CmpMonto) ?? 0m,
-                    TotalCobrosTarjetasCantidad = g.Sum(p => p.IdEstadoDePago == cob && p.MedioDePago == medioT ? 1 : 0),
-                    TotalCobrosTarjetasValor = g.Where(p => p.IdEstadoDePago == cob && p.MedioDePago == medioT).Sum(p => p.CmpMonto) ?? 0m,
-                    TotalImpuestosCantidad = g.Count(p => p.IdEstadoDePago == cob && p.MedioDePago == medioT
-                        && p.CmpValorRetencion != null && p.CmpValorRetencion != 0m),
-                    TotalDevolucionesCantidad = g.Count(p => p.IdEstadoDePago == dev && p.IdPagoCuota != null),
-                    TotalDevolucionesValor = -(g.Where(p => p.IdEstadoDePago == dev).Sum(p => p.CmpMonto) ?? 0m)
-                })
-                .SingleOrDefaultAsync(cancellationToken);
-
+            var totales = await ObtenerTotalesAgregadosDesdeQueryAsync(query, cancellationToken);
             if (totales == null)
                 totales = new ReporteDetallePagosTotalesDto();
 
@@ -171,6 +174,36 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
     }
 
     /// <summary>
+    /// Ejecuta la agregación LINQ (GroupBy + Select) equivalente al SQL de totales (TOT_PER_*, TOT_CTAS_*, TOT_TARJ_*, TOT_DEV_*).
+    /// </summary>
+    private static async Task<ReporteDetallePagosTotalesDto?> ObtenerTotalesAgregadosDesdeQueryAsync(
+        IQueryable<LiquidacionDetallePagoProducto> query,
+        CancellationToken cancellationToken)
+    {
+        var cob = DetallePagosTotalesConstantes.EstadoPagoCobrado;
+        var dev = DetallePagosTotalesConstantes.EstadoPagoDevolucion;
+        var medioC = DetallePagosTotalesConstantes.MedioPagoCuenta;
+        var medioT = DetallePagosTotalesConstantes.MedioPagoTarjeta;
+        return await query
+            .GroupBy(_ => 1)
+            .Select(g => new ReporteDetallePagosTotalesDto
+            {
+                TotalRegistros = g.Count(),
+                TotalCobrosPeriodoCantidad = g.Count(p => p.IdEstadoDePago == cob && p.IdPagoCuota != null),
+                TotalCobrosPeriodoValor = g.Where(p => p.IdEstadoDePago == cob).Sum(p => p.CmpMonto) ?? 0m,
+                TotalCobrosCuentasCantidad = g.Sum(p => p.IdEstadoDePago == cob && p.MedioDePago == medioC ? 1 : 0),
+                TotalCobrosCuentasValor = g.Where(p => p.IdEstadoDePago == cob && p.MedioDePago == medioC).Sum(p => p.CmpMonto) ?? 0m,
+                TotalCobrosTarjetasCantidad = g.Sum(p => p.IdEstadoDePago == cob && p.MedioDePago == medioT ? 1 : 0),
+                TotalCobrosTarjetasValor = g.Where(p => p.IdEstadoDePago == cob && p.MedioDePago == medioT).Sum(p => p.CmpMonto) ?? 0m,
+                TotalImpuestosCantidad = g.Count(p => p.IdEstadoDePago == cob && p.MedioDePago == medioT
+                    && p.CmpValorRetencion != null && p.CmpValorRetencion != 0m),
+                TotalDevolucionesCantidad = g.Count(p => p.IdEstadoDePago == dev && p.IdPagoCuota != null),
+                TotalDevolucionesValor = -(g.Where(p => p.IdEstadoDePago == dev).Sum(p => p.CmpMonto) ?? 0m)
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// Determina si se deben obtener los totales mediante SQL crudo (sin filtros de zonificación ni grupo/producto/plan).
     /// </summary>
     private static bool DebeUsarTotalesRawSql(
@@ -180,10 +213,10 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
         List<string>? productosEfectivos,
         List<string>? planesEfectivos)
     {
-        var gruposProductoEfectivos = request.GruposProducto ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, "grupoProducto", "gruposProducto", "grupoProductos");
-        var tieneFiltroGrupo = !EstaEnSeleccionadoTodos(seleccionadoTodos, "grupoProducto", "gruposProducto", "grupoProductos") && gruposProductoEfectivos != null && gruposProductoEfectivos.Count > 0;
-        var tieneFiltroProducto = !EstaEnSeleccionadoTodos(seleccionadoTodos, "producto", "productos") && productosEfectivos != null && productosEfectivos.Count > 0;
-        var tieneFiltroPlan = !EstaEnSeleccionadoTodos(seleccionadoTodos, "plan", "planes") && planesEfectivos != null && planesEfectivos.Count > 0;
+        var gruposProductoEfectivos = request.GruposProducto ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.GrupoProducto, DetallePagosFiltroClavesConstantes.GruposProducto, DetallePagosFiltroClavesConstantes.GrupoProductos);
+        var tieneFiltroGrupo = !EstaEnSeleccionadoTodos(seleccionadoTodos, DetallePagosFiltroClavesConstantes.GrupoProducto, DetallePagosFiltroClavesConstantes.GruposProducto, DetallePagosFiltroClavesConstantes.GrupoProductos) && gruposProductoEfectivos != null && gruposProductoEfectivos.Count > 0;
+        var tieneFiltroProducto = !EstaEnSeleccionadoTodos(seleccionadoTodos, DetallePagosFiltroClavesConstantes.Producto, DetallePagosFiltroClavesConstantes.Productos) && productosEfectivos != null && productosEfectivos.Count > 0;
+        var tieneFiltroPlan = !EstaEnSeleccionadoTodos(seleccionadoTodos, DetallePagosFiltroClavesConstantes.Plan, DetallePagosFiltroClavesConstantes.Planes) && planesEfectivos != null && planesEfectivos.Count > 0;
         var tieneFiltrosProductoGrupoPlan = tieneFiltroGrupo || tieneFiltroProducto || tieneFiltroPlan;
         return (filtros == null || filtros.Count == 0) && !tieneFiltrosProductoGrupoPlan;
     }
@@ -290,6 +323,20 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
     }
 
     /// <summary>
+    /// Criterios de filtro para <see cref="ConstruirQueryLiquidacion"/> (≤7 parámetros en la firma).
+    /// </summary>
+    private readonly struct CriteriosQueryLiquidacionDetallePagos
+    {
+        internal List<string>? Sponsors { get; init; }
+        internal List<string>? GruposProducto { get; init; }
+        internal List<string>? Productos { get; init; }
+        internal List<string>? Planes { get; init; }
+        internal Dictionary<string, JsonElement>? FiltrosZonificacion { get; init; }
+        internal Dictionary<string, JsonElement>? FiltrosCompletosRequest { get; init; }
+        internal List<string>? SeleccionadoTodos { get; init; }
+    }
+
+    /// <summary>
     /// Filtros sobre sl_rp_liquidacion_detalle_pago_producto (CMP_FECHA_PAGADA, ID_SPONSOR, ID_JSON, GRUPO_PRODUCTO, PRODUCTO, PLAN/ID_PLAN).
     /// Igual que en CuotasCobradas y Siniestros: grupo/producto/plan por columna; zonificación vía FiltrosDinamicos sobre ID_JSON.
     /// Se respeta SeleccionadoTodos: no se aplica filtro de sponsor/grupo/producto/plan si está en esa lista.
@@ -298,13 +345,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
         ReportesDbContext context,
         DateTime? fechaDesde,
         DateTime fechaHastaExclusiva,
-        List<string>? sponsors,
-        List<string>? gruposProducto,
-        List<string>? productos,
-        List<string>? planes,
-        Dictionary<string, JsonElement>? filtrosZonificacion,
-        Dictionary<string, JsonElement>? filtrosCompletosRequest,
-        List<string>? seleccionadoTodos)
+        CriteriosQueryLiquidacionDetallePagos c)
     {
         var query = context.LiquidacionDetallePagoProducto.AsNoTracking().AsQueryable();
 
@@ -316,14 +357,12 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
                 p.CmpFechaPagada != null && p.CmpFechaPagada.Value >= fechaDesde.Value);
         }
 
-        if (!EstaEnSeleccionadoTodos(seleccionadoTodos, "sponsor", "sponsors"))
-            query = AplicarFiltroSponsorsLiquidacion(query, sponsors);
-        // El front puede enviar grupoProducto (singular) en FiltrosDinamicos; usarlo si GruposProducto viene null.
-        var gruposProductoEfectivos = gruposProducto ?? ExtraerListaDesdeFiltro(filtrosCompletosRequest, "grupoProducto", "gruposProducto", "grupoProductos");
-        query = AplicarFiltrosProductoGrupoYPlan(query, gruposProductoEfectivos, productos, planes, filtrosCompletosRequest, seleccionadoTodos);
+        if (!EstaEnSeleccionadoTodos(c.SeleccionadoTodos, "sponsor", "sponsors"))
+            query = AplicarFiltroSponsorsLiquidacion(query, c.Sponsors);
+        var gruposProductoEfectivos = c.GruposProducto ?? ExtraerListaDesdeFiltro(c.FiltrosCompletosRequest, DetallePagosFiltroClavesConstantes.GrupoProducto, DetallePagosFiltroClavesConstantes.GruposProducto, DetallePagosFiltroClavesConstantes.GrupoProductos);
+        query = AplicarFiltrosProductoGrupoYPlan(query, gruposProductoEfectivos, c.Productos, c.Planes, c.FiltrosCompletosRequest, c.SeleccionadoTodos);
 
-        // LIKE sobre ID_JSON (zonificación: zona, sucursal, agencia).
-        query = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosZonificacion, p => p.IdJson!, null, preferirLike: true);
+        query = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, c.FiltrosZonificacion, p => p.IdJson!, null, preferirLike: true);
 
         return query;
     }
@@ -372,7 +411,7 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
         List<string>? gruposProducto,
         List<string>? seleccionadoTodos)
     {
-        if (EstaEnSeleccionadoTodos(seleccionadoTodos, "grupoProducto", "gruposProducto", "grupoProductos")
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, DetallePagosFiltroClavesConstantes.GrupoProducto, DetallePagosFiltroClavesConstantes.GruposProducto, DetallePagosFiltroClavesConstantes.GrupoProductos)
             || gruposProducto == null || gruposProducto.Count == 0)
             return query;
         var valoresLimpios = gruposProducto.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()).ToList();
@@ -411,9 +450,9 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
         Dictionary<string, JsonElement>? filtrosDinamicos,
         List<string>? seleccionadoTodos)
     {
-        if (EstaEnSeleccionadoTodos(seleccionadoTodos, "producto", "productos"))
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, DetallePagosFiltroClavesConstantes.Producto, DetallePagosFiltroClavesConstantes.Productos))
             return query;
-        var lista = productos ?? ExtraerListaDesdeFiltro(filtrosDinamicos, "producto", "productos");
+        var lista = productos ?? ExtraerListaDesdeFiltro(filtrosDinamicos, DetallePagosFiltroClavesConstantes.Producto, DetallePagosFiltroClavesConstantes.Productos);
         if (lista == null || lista.Count == 0)
             return query;
         var valoresLimpios = lista.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()).ToList();
@@ -452,9 +491,9 @@ public class DetallePagosRepositorio : IDetallePagosRepositorio
         Dictionary<string, JsonElement>? filtrosDinamicos,
         List<string>? seleccionadoTodos)
     {
-        if (EstaEnSeleccionadoTodos(seleccionadoTodos, "plan", "planes"))
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, DetallePagosFiltroClavesConstantes.Plan, DetallePagosFiltroClavesConstantes.Planes))
             return query;
-        var lista = planes ?? ExtraerListaDesdeFiltro(filtrosDinamicos, "plan", "planes");
+        var lista = planes ?? ExtraerListaDesdeFiltro(filtrosDinamicos, DetallePagosFiltroClavesConstantes.Plan, DetallePagosFiltroClavesConstantes.Planes);
         if (lista == null || lista.Count == 0)
             return query;
         var valoresLimpios = lista.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()).ToList();
