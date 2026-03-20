@@ -41,7 +41,8 @@ public static class ConstructorEntidadesHelper
             GiroNegocio: request.GiroNegocio,
             Telefono: request.Telefono,
             CorreoElectronico: request.CorreoElectronico,
-            Celular: request.Celular);
+            Celular: request.Celular,
+            FechaFallecimiento: request.FechaFallecimiento);
 
         return new IntervinienteEntity(datosInterviniente, usuarioAuditoria);
     }

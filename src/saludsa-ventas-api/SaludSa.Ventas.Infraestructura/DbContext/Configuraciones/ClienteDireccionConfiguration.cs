@@ -47,6 +47,10 @@ public class ClienteDireccionConfiguration : IEntityTypeConfiguration<ClienteDir
                .HasMaxLength(500)
                .IsRequired(false);
 
+        builder.Property(cd => cd.Parroquia)
+               .HasMaxLength(200)
+               .IsRequired(false);
+
         builder.Property(cd => cd.IdAffinity)
                .IsRequired(false);
 
