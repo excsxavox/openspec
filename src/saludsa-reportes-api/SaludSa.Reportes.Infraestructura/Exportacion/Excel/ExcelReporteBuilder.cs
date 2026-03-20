@@ -1235,6 +1235,33 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
+    /// Dibuja la cabecera estándar de exportación (logos Nexsa y sponsor, título fusionado, período, filtros y borde)
+    /// igual que <c>ventas/exportar</c>, sin agregar tabla de datos.
+    /// Debe llamarse después de <see cref="AddHeader"/>, <see cref="AddLogo"/>, <see cref="AddSponsorNombre"/> y
+    /// <see cref="SetFiltrosProductosYZonificacion"/>.
+    /// </summary>
+    /// <param name="numeroColumnasAncho">Número de columnas del cuerpo del reporte (p. ej. 7) para fusiones y borde del encabezado.</param>
+    /// <returns>Fila 1-based donde debe comenzar el contenido adicional (tras el espacio posterior a los filtros).</returns>
+    internal int PrepararCabeceraEstandarSinTabla(int numeroColumnasAncho)
+    {
+        if (numeroColumnasAncho <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(numeroColumnasAncho));
+        }
+
+        AgregarResumenConLogo();
+        AplicarMergeCeldas(numeroColumnasAncho);
+        AplicarBordeHeader(numeroColumnasAncho);
+        _filaActual = _filaTablaEncabezados;
+        return _filaTablaEncabezados;
+    }
+
+    /// <summary>
+    /// Hoja activa del libro en construcción (contenido personalizado tras <see cref="PrepararCabeceraEstandarSinTabla"/>).
+    /// </summary>
+    internal IXLWorksheet ObtenerHojaActivaParaContenidoAdicional() => _worksheet;
+
+    /// <summary>
     /// Construye y retorna el documento Excel en bytes.
     /// </summary>
     /// <returns>Documento Excel en bytes</returns>
