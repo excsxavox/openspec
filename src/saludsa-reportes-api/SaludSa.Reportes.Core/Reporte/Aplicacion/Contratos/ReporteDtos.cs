@@ -92,10 +92,10 @@ public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "Primer Pago", Order = 7)]
     DateTime? FechaPrimerPago,
 
-    [property: ExcelColumn(Name = "Indicación primer pago", Order = 8)]
+    [property: ExcelColumn(Name = "Fecha primer pago", Order = 8, Hidden = true)]
     string? PrimerPago,
 
-    [property: ExcelColumn(Name = "Forma Pago", Order = 9)]
+    [property: ExcelColumn(Name = "Primer Pago", Order = 9)]
     string? FormaPago,
 
     [property: ExcelColumn(Name = "Cuenta", Order = 10)]
@@ -897,76 +897,115 @@ public record ReporteDetallePagosFiltrosDto(
 
 /// <summary>
 /// Item individual del Reporte de Detalle de Pagos (tabla sl_rp_liquidacion_detalle_pago_producto).
+/// La exportación a Excel incluye solo columnas marcadas con nombre y orden; el resto va con <c>Hidden</c>.
 /// </summary>
 public class ReporteDetallePagosItemDto
 {
-    [property: ExcelColumn(Name = "ID_PAGO_CUOTA", Order = 1)]
+    [property: ExcelColumn(Hidden = true)]
     public int? IdPagoCuota { get; set; }
 
-    [property: ExcelColumn(Name = "ID_CLIENTE_PLAN_PRODUCTO", Order = 2)]
+    [property: ExcelColumn(Hidden = true)]
     public int? IdClientePlanProducto { get; set; }
 
-    [property: ExcelColumn(Name = "NUMERO_CERTIFICADO", Order = 3)]
+    [property: ExcelColumn(Name = "N° Poliza", Order = 1)]
+    public string? NumeroPoliza { get; set; }
+
+    [property: ExcelColumn(Name = "N° Certificado", Order = 2)]
     public string? NumeroCertificado { get; set; }
 
-    [property: ExcelColumn(Name = "NUMERO_IDENTIFICACION", Order = 4)]
+    [property: ExcelColumn(Name = "Tipo Identificación", Order = 3)]
+    public string? TipoIdentificacion { get; set; }
+
+    [property: ExcelColumn(Name = "Número Identificación", Order = 4)]
     public string? NumeroIdentificacion { get; set; }
 
-    [property: ExcelColumn(Name = "NOMBRES_TITULAR", Order = 5)]
+    [property: ExcelColumn(Name = "Nombre Titular", Order = 5)]
     public string? NombresTitular { get; set; }
 
-    [property: ExcelColumn(Name = "PRODUCTO", Order = 6)]
-    public string? Producto { get; set; }
+    [property: ExcelColumn(Name = "Tipo de Cuenta", Order = 6)]
+    public string? TipoCuenta { get; set; }
 
-    [property: ExcelColumn(Name = "PLAN", Order = 7)]
-    public string? Plan { get; set; }
-
-    [property: ExcelColumn(Name = "PRIMA_TOTAL", Order = 8)]
-    public decimal? PrimaTotal { get; set; }
-
-    [property: ExcelColumn(Name = "PRIMA_NETA", Order = 9)]
-    public decimal? PrimaNeta { get; set; }
-
-    [property: ExcelColumn(Name = "FECHA_EFECTIVA_PAGO", Order = 10)]
+    [property: ExcelColumn(Name = "Fecha Efectiva de Pago", Order = 7)]
     public string? FechaEfectivaPago { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA_A_PAGAR", Order = 11)]
-    public string? FechaAPagar { get; set; }
+    [property: ExcelColumn(Name = "Prima Total", Order = 8)]
+    public decimal? PrimaTotal { get; set; }
 
-    [property: ExcelColumn(Name = "SPONSOR", Order = 12)]
+    [property: ExcelColumn(Name = "Impuesto Retenido", Order = 9)]
+    public decimal? ImpuestoRetenido { get; set; }
+
+    [property: ExcelColumn(Name = "Prima Neta", Order = 10)]
+    public decimal? PrimaNeta { get; set; }
+
+    [property: ExcelColumn(Name = "Cobro Tarjeta", Order = 11)]
+    public decimal? CobroTarjeta { get; set; }
+
+    [property: ExcelColumn(Name = "Grupo Producto", Order = 12)]
+    public string? GrupoProducto { get; set; }
+
+    [property: ExcelColumn(Name = "Producto", Order = 13)]
+    public string? Producto { get; set; }
+
+    [property: ExcelColumn(Name = "Plan", Order = 14)]
+    public string? Plan { get; set; }
+
+    /// <summary>Nombre del sponsor en origen; en Excel se exporta como columna "Contratante".</summary>
+    [property: ExcelColumn(Name = "Contratante", Order = 15)]
     public string? Sponsor { get; set; }
 
-    [property: ExcelColumn(Name = "PERIODO", Order = 13)]
+    [property: ExcelColumn(Name = "Fecha cobertura desde", Order = 16)]
+    public string? FechaCobertura { get; set; }
+
+    [property: ExcelColumn(Name = "Fecha Real del primer pago", Order = 17)]
+    public string? FechaRealPrimerPago { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
+    public string? FechaAPagar { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public int? Periodo { get; set; }
 
-    [property: ExcelColumn(Name = "ANIO_PAGO", Order = 14)]
+    [property: ExcelColumn(Hidden = true)]
     public int? AnioPago { get; set; }
 
-    [property: ExcelColumn(Name = "MES_PAGO", Order = 15)]
+    [property: ExcelColumn(Hidden = true)]
     public int? MesPago { get; set; }
 
+    [property: ExcelColumn(Hidden = true)]
     public int? IdPlanProducto { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public int? IdProducto { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public short? IdSponsor { get; set; }
-    public string? NumeroPoliza { get; set; }
-    public string? TipoIdentificacion { get; set; }
-    public string? TipoCuenta { get; set; }
-    public decimal? CobroTarjeta { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public string? IdJson { get; set; }
 
     /// <summary>DESCRIPCION_JSON en Fabric (liquidación detalle pago producto).</summary>
+    [property: ExcelColumn(Hidden = true)]
     public string? DescripcionJson { get; set; }
 
+    [property: ExcelColumn(Hidden = true)]
     public string? FechaAnioMes { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public string? FechaCarga { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public string? Sponsor2 { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public short? IdSucursal { get; set; }
-    public string? FechaCobertura { get; set; }
-    public string? FechaRealPrimerPago { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public string? FechaProceso { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public short? IdGrupoProducto { get; set; }
-    public string? GrupoProducto { get; set; }
-    public decimal? ImpuestoRetenido { get; set; }
+
+    [property: ExcelColumn(Hidden = true)]
     public short? IdEstadoDePago { get; set; }
 }
 
