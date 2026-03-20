@@ -20,7 +20,8 @@ public record DatosInterviniente(
     string? Telefono = null,
     string? CorreoElectronico = null,
     string? Celular = null,
-    int? IdAffinity = null);
+    int? IdAffinity = null,
+    DateTime? FechaFallecimiento = null);
 
 /// <summary>
 /// Entidad que representa un interviniente según el esquema Clientes_Intervinientes
@@ -44,6 +45,11 @@ public class Interviniente : EntidadAuditable
     public string? Celular { get; private set; }
     public string CorreoElectronico { get; private set; } = string.Empty;
     public int? IdAffinity { get; private set; }
+
+    /// <summary>
+    /// Fecha de fallecimiento del interviniente (persona natural), si aplica.
+    /// </summary>
+    public DateTime? FechaFallecimiento { get; private set; }
 
     // Navegación
     public Cliente? Cliente { get; }
@@ -74,6 +80,7 @@ public class Interviniente : EntidadAuditable
         Celular = datos.Celular?.Trim();
         CorreoElectronico = datos.CorreoElectronico?.Trim() ?? string.Empty;
         IdAffinity = datos.IdAffinity;
+        FechaFallecimiento = datos.FechaFallecimiento;
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -100,6 +107,7 @@ public class Interviniente : EntidadAuditable
         Celular = datos.Celular?.Trim();
         CorreoElectronico = datos.CorreoElectronico?.Trim() ?? string.Empty;
         IdAffinity = datos.IdAffinity;
+        FechaFallecimiento = datos.FechaFallecimiento;
 
         MarcarModificacion(usuarioAuditoria);
     }

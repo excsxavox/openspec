@@ -30,6 +30,7 @@ public class ActualizarIntervinienteCompletaRequest
     public string? Telefono { get; set; }
     public string? Celular { get; set; }
     public string? CorreoElectronico { get; set; }
+    public DateTime? FechaFallecimiento { get; set; }
     
     // Cliente OPCIONAL (solo se actualiza si viene)
     // Si viene con ID → actualizar cliente existente

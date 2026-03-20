@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.CasosUso;
+using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Servicios;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -101,7 +102,8 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
                 mockRequerimientos,
                 mockLiquidacionResumen,
                 mockLiquidacionMensualProducto,
-                mockLiquidacionDistribucionPrimas));
+                mockLiquidacionDistribucionPrimas,
+                CrearMockLiquidacionTotalesCabecera()));
 
         Assert.Equal("movimientoAgencias", ex.ParamName);
     }
@@ -124,7 +126,8 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
                 mockRequerimientos,
                 mockLiquidacionResumen,
                 mockLiquidacionMensualProducto,
-                mockLiquidacionDistribucionPrimas));
+                mockLiquidacionDistribucionPrimas,
+                CrearMockLiquidacionTotalesCabecera()));
 
         Assert.Equal("siniestros", ex.ParamName);
     }
@@ -147,7 +150,8 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
                 mockRequerimientos,
                 mockLiquidacionResumen,
                 mockLiquidacionMensualProducto,
-                mockLiquidacionDistribucionPrimas));
+                mockLiquidacionDistribucionPrimas,
+                CrearMockLiquidacionTotalesCabecera()));
 
         Assert.Equal("digitalizacion", ex.ParamName);
     }
@@ -170,7 +174,8 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
                 null!,
                 mockLiquidacionResumen,
                 mockLiquidacionMensualProducto,
-                mockLiquidacionDistribucionPrimas));
+                mockLiquidacionDistribucionPrimas,
+                CrearMockLiquidacionTotalesCabecera()));
 
         Assert.Equal("requerimientos", ex.ParamName);
     }
@@ -193,7 +198,8 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
                 mockRequerimientos,
                 null!,
                 mockLiquidacionMensualProducto,
-                mockLiquidacionDistribucionPrimas));
+                mockLiquidacionDistribucionPrimas,
+                CrearMockLiquidacionTotalesCabecera()));
 
         Assert.Equal("liquidacionResumen", ex.ParamName);
     }
@@ -216,7 +222,8 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
                 mockRequerimientos,
                 mockLiquidacionResumen,
                 null!,
-                mockLiquidacionDistribucionPrimas));
+                mockLiquidacionDistribucionPrimas,
+                CrearMockLiquidacionTotalesCabecera()));
 
         Assert.Equal("liquidacionMensualProducto", ex.ParamName);
     }
@@ -239,9 +246,35 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
                 mockRequerimientos,
                 mockLiquidacionResumen,
                 mockLiquidacionMensualProducto,
-                null!));
+                null!,
+                CrearMockLiquidacionTotalesCabecera()));
 
         Assert.Equal("liquidacionDistribucionPrimas", ex.ParamName);
+    }
+
+    [Fact]
+    public void ReporteCasosDeUsoAdministrativos_ConLiquidacionTotalesCabeceraNull_DeberiaLanzarArgumentNullException()
+    {
+        var mockMovimiento = CrearMockMovimientoAgencias();
+        var mockSiniestros = CrearMockSiniestros();
+        var mockDigitalizacion = CrearMockDigitalizacion();
+        var mockRequerimientos = CrearMockRequerimientos();
+        var mockLiquidacionResumen = CrearMockLiquidacionResumen();
+        var mockLiquidacionMensualProducto = CrearMockLiquidacionMensualProducto();
+        var mockLiquidacionDistribucionPrimas = CrearMockLiquidacionDistribucionPrimas();
+
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ReporteCasosDeUsoAdministrativos(
+                mockMovimiento,
+                mockSiniestros,
+                mockDigitalizacion,
+                mockRequerimientos,
+                mockLiquidacionResumen,
+                mockLiquidacionMensualProducto,
+                mockLiquidacionDistribucionPrimas,
+                null!));
+
+        Assert.Equal("liquidacionTotalesCabecera", ex.ParamName);
     }
 
     [Fact]
@@ -254,10 +287,11 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
             CrearMockRequerimientos(),
             CrearMockLiquidacionResumen(),
             CrearMockLiquidacionMensualProducto(),
-            CrearMockLiquidacionDistribucionPrimas());
+            CrearMockLiquidacionDistribucionPrimas(),
+            CrearMockLiquidacionTotalesCabecera());
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ReporteCasosDeUsoAgrupados(null!, administrativos));
+            new ReporteCasosDeUsoAgrupados(null!, administrativos, CrearMockFacturacion()));
 
         Assert.Equal("operativos", ex.ParamName);
     }
@@ -272,9 +306,33 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
             CrearMockAlertas());
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ReporteCasosDeUsoAgrupados(operativos, null!));
+            new ReporteCasosDeUsoAgrupados(operativos, null!, CrearMockFacturacion()));
 
         Assert.Equal("administrativos", ex.ParamName);
+    }
+
+    [Fact]
+    public void ReporteCasosDeUsoAgrupados_ConFacturacionNull_DeberiaLanzarArgumentNullException()
+    {
+        var operativos = new ReporteCasosDeUsoOperativos(
+            CrearMockVentas(),
+            CrearMockDesempeno(),
+            CrearMockCuotasCobradas(),
+            CrearMockAlertas());
+        var administrativos = new ReporteCasosDeUsoAdministrativos(
+            CrearMockMovimientoAgencias(),
+            CrearMockSiniestros(),
+            CrearMockDigitalizacion(),
+            CrearMockRequerimientos(),
+            CrearMockLiquidacionResumen(),
+            CrearMockLiquidacionMensualProducto(),
+            CrearMockLiquidacionDistribucionPrimas(),
+            CrearMockLiquidacionTotalesCabecera());
+
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ReporteCasosDeUsoAgrupados(operativos, administrativos, null!));
+
+        Assert.Equal("facturacion", ex.ParamName);
     }
 
     [Fact]
@@ -293,6 +351,7 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
         var liquidacionResumen = CrearMockLiquidacionResumen();
         var liquidacionMensualProducto = CrearMockLiquidacionMensualProducto();
         var liquidacionDistribucionPrimas = CrearMockLiquidacionDistribucionPrimas();
+        var liquidacionTotalesCabecera = CrearMockLiquidacionTotalesCabecera();
         var administrativos = new ReporteCasosDeUsoAdministrativos(
             movimientoAgencias,
             siniestros,
@@ -300,9 +359,11 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
             requerimientos,
             liquidacionResumen,
             liquidacionMensualProducto,
-            liquidacionDistribucionPrimas);
+            liquidacionDistribucionPrimas,
+            liquidacionTotalesCabecera);
 
-        var agrupados = new ReporteCasosDeUsoAgrupados(operativos, administrativos);
+        var facturacion = CrearMockFacturacion(liquidacionTotalesCabecera);
+        var agrupados = new ReporteCasosDeUsoAgrupados(operativos, administrativos, facturacion);
 
         Assert.Same(ventas, agrupados.Ventas);
         Assert.Same(desempeno, agrupados.Desempeno);
@@ -315,6 +376,8 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
         Assert.Same(liquidacionResumen, agrupados.LiquidacionResumen);
         Assert.Same(liquidacionMensualProducto, agrupados.LiquidacionMensualProducto);
         Assert.Same(liquidacionDistribucionPrimas, agrupados.LiquidacionDistribucionPrimas);
+        Assert.Same(liquidacionTotalesCabecera, agrupados.LiquidacionTotalesCabecera);
+        Assert.Same(facturacion, agrupados.Facturacion);
     }
 
     [Fact]
@@ -521,5 +584,51 @@ public class ReporteCasosDeUsoAgrupadosPruebasUnitarias
             new Mock<ILiquidacionDistribucionPrimasRepositorio>().Object,
             new Mock<ILoggerPort>().Object);
         return new ReporteCasosDeUsoLiquidacionDistribucionPrimas(mockConsultar.Object);
+    }
+
+    private static ReporteCasosDeUsoLiquidacionTotalesCabecera CrearMockLiquidacionTotalesCabecera()
+    {
+        var mockConsultar = new Mock<ConsultarLiquidacionTotalesCabeceraCasoDeUso>(
+            new Mock<ILiquidacionTotalesCabeceraRepositorio>().Object,
+            new Mock<ILoggerPort>().Object);
+        return new ReporteCasosDeUsoLiquidacionTotalesCabecera(mockConsultar.Object);
+    }
+
+    private static ReporteCasosDeUsoFacturacion CrearMockFacturacion(
+        ReporteCasosDeUsoLiquidacionTotalesCabecera? liquidacionTotalesCabecera = null)
+    {
+        var ltc = liquidacionTotalesCabecera ?? CrearMockLiquidacionTotalesCabecera();
+        var mockPrimer = new Mock<ConsultarLiquidacionPagosMensualesPrimerPagoDesgloseCasoDeUso>(
+            new Mock<ILiquidacionPagosMensualesPrimerPagoDesgloseRepositorio>().Object,
+            new Mock<ILoggerPort>().Object);
+        var pagosMensualesPrimerPagoDesglose = new ReporteCasosDeUsoPagosMensualesPrimerPagoDesglose(mockPrimer.Object);
+        var mockSegundo = new Mock<ConsultarLiquidacionPagosMensualesSegundoPagoDesgloseCasoDeUso>(
+            new Mock<ILiquidacionPagosMensualesSegundoPagoDesgloseRepositorio>().Object,
+            new Mock<ILoggerPort>().Object);
+        var pagosMensualesSegundoPagoDesglose = new ReporteCasosDeUsoPagosMensualesSegundoPagoDesglose(mockSegundo.Object);
+        var mockCobros = new Mock<ConsultarLiquidacionCobrosNoRealizadosDesgloceCasoDeUso>(
+            new Mock<ILiquidacionCobrosNoRealizadosDesgloceRepositorio>().Object,
+            new Mock<ILoggerPort>().Object);
+        var cobrosNoRealizadosDesgloce = new ReporteCasosDeUsoCobrosNoRealizadosDesgloce(mockCobros.Object);
+        var mockCabeceraSubDetalle = new Mock<ConsultarLiquidacionCabeceraSubDetalleDiarioCasoDeUso>(
+            new Mock<ILiquidacionCabeceraSubDetalleDiarioRepositorio>().Object,
+            new Mock<ILoggerPort>().Object);
+        var cabeceraSubDetalleDiario = new ReporteCasosDeUsoLiquidacionCabeceraSubDetalleDiario(mockCabeceraSubDetalle.Object);
+        var mockTarifaComp = new Mock<ConsultarTarifaPlanProductoComponentesPrimasCasoDeUso>(
+            new Mock<ITarifaPlanProductoComponentesPrimasRepositorio>().Object,
+            new Mock<ILoggerPort>().Object);
+        var tarifaPlanProductoComponentesPrimas = new ReporteCasosDeUsoTarifaPlanProductoComponentesPrimas(mockTarifaComp.Object);
+        var mockLiquidacionTotalesPrima = new Mock<ConsultarLiquidacionTotalesPrimaCasoDeUso>(
+            new Mock<ILiquidacionTotalesPrimaRepositorio>().Object,
+            new Mock<ILoggerPort>().Object);
+        var liquidacionTotalesPrima = new ReporteCasosDeUsoLiquidacionTotalesPrima(mockLiquidacionTotalesPrima.Object);
+        return new ReporteCasosDeUsoFacturacion(
+            ltc,
+            pagosMensualesPrimerPagoDesglose,
+            pagosMensualesSegundoPagoDesglose,
+            cobrosNoRealizadosDesgloce,
+            cabeceraSubDetalleDiario,
+            tarifaPlanProductoComponentesPrimas,
+            liquidacionTotalesPrima);
     }
 }

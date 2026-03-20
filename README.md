@@ -9,7 +9,7 @@ TODO: Guide users through getting your code up and running on their own system. 
 4.	API references
 
 # Build and Test
-TODO: Describe and show how to build your code and run the tests. 
+Describe and show how to build your code and run the tests. 
 
 # Contribute
 TODO: Explain how other users and developers can contribute to make your code better. 
@@ -37,3 +37,4 @@ DEFINICION DE DOMINIOS  GRPC            HTTP
 8. SEGURIDAD:           5009            7009
 9. REQUERIMIENTOS:      (sin asignar)   7011
 10. CONEXION EXTERNA:   (solo proxy)    7012
+

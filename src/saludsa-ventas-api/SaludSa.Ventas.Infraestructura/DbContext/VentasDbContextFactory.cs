@@ -63,37 +63,39 @@ public class VentasDbContextFactory : IDesignTimeDbContextFactory<VentasDbContex
             .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
             .Build();
 
-        // Obtener configuración de Key Vault
-        var keyVaultUrl = configuration["KeyVault:UrlKeyVault"];
-        var tenantId = configuration["KeyVault:TenantId"];
-        var clientId = configuration["KeyVault:ClientId"];
-        var clientSecret = configuration["KeyVault:ClientSecret"];
-        var connectionSecretName = configuration["KeyVault:VentasConnectionSecret"];
-
-        if (string.IsNullOrEmpty(keyVaultUrl))
+        // En design time (migraciones): priorizar ConnectionStrings:VentasDb para no depender de Key Vault
+        var connectionString = configuration["ConnectionStrings:VentasDb"];
+        if (string.IsNullOrWhiteSpace(connectionString))
         {
-            throw new InvalidOperationException(
-                "No se encontró la configuración de KeyVault:UrlKeyVault en appsettings.Development.json");
-        }
+            // Fallback: obtener desde Key Vault
+            var keyVaultUrl = configuration["KeyVault:UrlKeyVault"];
+            var tenantId = configuration["KeyVault:TenantId"];
+            var clientId = configuration["KeyVault:ClientId"];
+            var clientSecret = configuration["KeyVault:ClientSecret"];
+            var connectionSecretName = configuration["KeyVault:VentasConnectionSecret"];
 
-        if (string.IsNullOrEmpty(connectionSecretName))
-        {
-            throw new InvalidOperationException(
-                "No se encontró la configuración de KeyVault:VentasConnectionSecret en appsettings.Development.json");
-        }
+            if (string.IsNullOrEmpty(keyVaultUrl))
+            {
+                throw new InvalidOperationException(
+                    "No se encontró la configuración de KeyVault:UrlKeyVault en appsettings.Development.json");
+            }
 
-        // Crear credencial para Key Vault
-        Azure.Core.TokenCredential credential = CrearCredencial(tenantId, clientId, clientSecret);
+            if (string.IsNullOrEmpty(connectionSecretName))
+            {
+                throw new InvalidOperationException(
+                    "No se encontró la configuración de KeyVault:VentasConnectionSecret en appsettings.Development.json");
+            }
 
-        // Obtener cadena de conexión desde Key Vault
-        var secretClient = new SecretClient(new Uri(keyVaultUrl), credential);
-        var connectionStringSecret = secretClient.GetSecret(connectionSecretName);
-        var connectionString = connectionStringSecret.Value.Value;
+            var credential = CrearCredencial(tenantId, clientId, clientSecret);
+            var secretClient = new SecretClient(new Uri(keyVaultUrl), credential);
+            var connectionStringSecret = secretClient.GetSecret(connectionSecretName);
+            connectionString = connectionStringSecret.Value.Value;
 
-        if (string.IsNullOrEmpty(connectionString))
-        {
-            throw new InvalidOperationException(
-                $"No se encontró el secreto '{connectionSecretName}' en Key Vault o está vacío");
+            if (string.IsNullOrEmpty(connectionString))
+            {
+                throw new InvalidOperationException(
+                    $"No se encontró el secreto '{connectionSecretName}' en Key Vault o está vacío");
+            }
         }
 
         // Configurar DbContext con la cadena de conexión de Key Vault
@@ -133,8 +135,13 @@ public class VentasDbContextFactory : IDesignTimeDbContextFactory<VentasDbContex
                 "Este método solo está disponible cuando el factory se crea mediante inyección de dependencias.");
         }
 
-        var cadenaConexion = await _servicioKeyVault.ObtenerSecretoAsync(_nombreSecreto);
-        
+        // Priorizar ConnectionStrings:VentasDb si está definida (p. ej. en Development)
+        var cadenaConexion = _configuration["ConnectionStrings:VentasDb"];
+        if (string.IsNullOrWhiteSpace(cadenaConexion))
+        {
+            cadenaConexion = await _servicioKeyVault.ObtenerSecretoAsync(_nombreSecreto);
+        }
+
         if (string.IsNullOrEmpty(cadenaConexion))
         {
             throw new InvalidOperationException(

@@ -1174,7 +1174,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             NumeroCertificado: null,
             CantidadDocumentos: 0,
             Escaneado: string.Empty,
-            RazonSocialEmpresaContratante: razonSocialEmpresaContratante);
+            RazonSocialEmpresaContratante: razonSocialEmpresaContratante,
+            NumeroPoliza: venta.NumeroPoliza,
+            FechaCancelacion: venta.FechaCancelacion);
     }
 
 

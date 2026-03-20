@@ -17,6 +17,11 @@ public class ClienteDireccion : EntidadAuditable
     public string? Referencia { get; private set; }
 
     /// <summary>
+    /// Parroquia o subdivisión territorial (opcional).
+    /// </summary>
+    public string? Parroquia { get; private set; }
+
+    /// <summary>
     /// Identificador del cliente/dirección en el sistema Affinity (nullable).
     /// </summary>
 #pragma warning disable S1144 // Unused private types or members - Private setter required for EF Core mapping and test setup (reflection).
@@ -50,6 +55,7 @@ public class ClienteDireccion : EntidadAuditable
         NumeroCasa = configuracion.NumeroCasa.Trim();
         Sector = configuracion.Sector.Trim();
         Referencia = configuracion.Referencia?.Trim();
+        Parroquia = configuracion.Parroquia?.Trim();
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -81,6 +87,7 @@ public class ClienteDireccion : EntidadAuditable
         NumeroCasa = configuracion.NumeroCasa.Trim();
         Sector = configuracion.Sector.Trim();
         Referencia = configuracion.Referencia?.Trim();
+        Parroquia = configuracion.Parroquia?.Trim();
 
         MarcarModificacion(usuarioAuditoria);
     }
@@ -105,5 +112,6 @@ public class ClienteDireccion : EntidadAuditable
         public string NumeroCasa { get; set; } = string.Empty;
         public string Sector { get; set; } = string.Empty;
         public string? Referencia { get; set; }
+        public string? Parroquia { get; set; }
     }
 }

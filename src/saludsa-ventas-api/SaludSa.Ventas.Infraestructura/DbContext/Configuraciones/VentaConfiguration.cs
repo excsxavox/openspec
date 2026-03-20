@@ -113,6 +113,14 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .HasMaxLength(100)
                .IsRequired(false);
 
+        builder.Property(v => v.NumeroPoliza)
+               .HasMaxLength(100)
+               .IsRequired(false);
+
+        builder.Property(v => v.FechaCancelacion)
+               .HasColumnType("datetime2")
+               .IsRequired(false);
+
         // Configurar auditoría usando el método de extensión
         builder.ConfigureAuditoria();
 
