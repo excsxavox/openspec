@@ -37,20 +37,13 @@ public class ReporteFacturacionControladorPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         var exportService = CrearExportServiceMinimo();
-        var mockExportDetalleLiquidacion = new Mock<IExportarFacturacionDetalleLiquidacionServicio>();
-        var mockObtenerSponsor = new Mock<IObtenerDatosSponsorParaReporteServicio>();
-        mockObtenerSponsor
-            .Setup(s => s.ObtenerNombreYLogoAsync(It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(("General", (byte[]?)null));
         var controlador = new ReporteFacturacionControlador(
             logger,
             casosDeUso,
             mockEjecutorExport.Object,
             ejecutorConsulta,
             mockRegistrador.Object,
-            exportService,
-            mockExportDetalleLiquidacion.Object,
-            mockObtenerSponsor.Object);
+            exportService);
         controlador.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext()
