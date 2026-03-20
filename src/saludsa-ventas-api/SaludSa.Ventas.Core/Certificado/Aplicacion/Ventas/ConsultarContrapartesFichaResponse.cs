@@ -3,6 +3,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// <summary>
 /// Respuesta de consulta de contrapartes en ficha cliente.
 /// Si el rol fue "titular", se llena <see cref="Contratante"/> (uno). Si fue "contratante", se llena <see cref="Titulares"/>.
+/// Si se solicitaron ambos roles, pueden venir rellenados <see cref="Contratante"/> y <see cref="Titulares"/> a la vez.
 /// </summary>
 public record ConsultarContrapartesFichaResponse
 {

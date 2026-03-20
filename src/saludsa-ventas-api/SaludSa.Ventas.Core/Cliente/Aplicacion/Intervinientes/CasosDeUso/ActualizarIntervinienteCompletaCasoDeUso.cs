@@ -159,14 +159,16 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             GiroNegocio: valoresActualizados.GiroNegocio,
             Telefono: valoresActualizados.Telefono,
             CorreoElectronico: valoresActualizados.CorreoElectronico,
-            Celular: valoresActualizados.Celular);
+            Celular: valoresActualizados.Celular,
+            IdAffinity: interviniente.IdAffinity,
+            FechaFallecimiento: valoresActualizados.FechaFallecimiento);
 
         interviniente.Actualizar(datosInterviniente, usuarioAuditoria);
     }
 
     private static (string IdCatTipoIdentificacion, string? NumeroIdentificacion, string? Nombres, string? Apellidos,
         string? RazonSocial, string? NombreComercial, string? GiroNegocio, string IdCatProvincia, string IdCatCiudad,
-        string Direccion, string Telefono, string? Celular, string CorreoElectronico)
+        string Direccion, string Telefono, string? Celular, string CorreoElectronico, DateTime? FechaFallecimiento)
         CombinarValoresInterviniente(ActualizarIntervinienteCompletaRequest request, Interviniente interviniente)
     {
         return (
@@ -182,7 +184,8 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             Direccion: request.Direccion ?? interviniente.Direccion,
             Telefono: request.Telefono ?? interviniente.Telefono ?? string.Empty,
             Celular: request.Celular ?? interviniente.Celular,
-            CorreoElectronico: request.CorreoElectronico ?? interviniente.CorreoElectronico ?? string.Empty
+            CorreoElectronico: request.CorreoElectronico ?? interviniente.CorreoElectronico ?? string.Empty,
+            FechaFallecimiento: request.FechaFallecimiento ?? interviniente.FechaFallecimiento
         );
     }
 
@@ -326,6 +329,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             Telefono: interviniente.Telefono,
             Celular: interviniente.Celular,
             CorreoElectronico: interviniente.CorreoElectronico,
+            FechaFallecimiento: interviniente.FechaFallecimiento,
             Activo: interviniente.Activo,
             FechaCreacion: interviniente.FechaCreacion,
             FechaModificacion: interviniente.FechaModificacion,

@@ -996,6 +996,34 @@ public class FichaClienteControladorPruebasUnitarias
     }
 
     [Fact]
+    public async Task ObtenerContrapartesFicha_ConRolTitularYContratante_DeberiaNormalizarYRetornarOk()
+    {
+        var idCliente = Guid.NewGuid();
+        var respuesta = new ConsultarContrapartesFichaResponse
+        {
+            Contratante = new ContraparteContratanteItem(Guid.NewGuid(), new InformacionIntervinienteBaseDto { NombresApellidos = "C" }),
+            Titulares = new List<ContraparteTitularItem>()
+        };
+        _mockConsultarContrapartesFicha
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarContrapartesFichaRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+
+        var resultado = await _controlador.ObtenerContrapartesFicha(
+            idCliente,
+            "contratante, titular",
+            idVenta: null,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockConsultarContrapartesFicha.Verify(
+            x => x.EjecutarAsync(
+                It.Is<ConsultarContrapartesFichaRequest>(r => r.IdCliente == idCliente && r.Rol == "titular,contratante"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task ObtenerContrapartesFicha_ConExcepcion_DeberiaRetornarError500()
     {
         _mockConsultarContrapartesFicha
