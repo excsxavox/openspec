@@ -95,7 +95,7 @@ public class ExportarPagosFichaClientePdfCasoDeUso : IExportarPagosFichaClienteP
                 $"Falta la configuración {CLAVE_CONFIGURACION_LOGO_NEXA} para el logo del PDF (misma clave que exportación Excel de ventas).");
         }
 
-        var (contenedor, nombreBlob) = ExtraerContenedorYNombreBlob(urlLogo);
+        var (contenedor, nombreBlob) = ExtraerContenedorYNombreBlob(urlLogo, _loggerEventGrid);
         if (string.IsNullOrWhiteSpace(contenedor) || string.IsNullOrWhiteSpace(nombreBlob))
         {
             throw new ErrorOperacionException(
@@ -139,7 +139,9 @@ public class ExportarPagosFichaClientePdfCasoDeUso : IExportarPagosFichaClienteP
     /// <summary>
     /// Igual que <c>ObtenerDatosSponsorParaReporteServicio</c> en reportes-api: segmentos de URL de Azure Blob.
     /// </summary>
-    private static (string? Contenedor, string? NombreBlob) ExtraerContenedorYNombreBlob(string url)
+    /// <param name="url">URL configurada del blob.</param>
+    /// <param name="logger">Logger ante fallo al interpretar la URL (p. ej. escape inválido en <c>Uri.UnescapeDataString</c>).</param>
+    private static (string? Contenedor, string? NombreBlob) ExtraerContenedorYNombreBlob(string url, ILoggerPort logger)
     {
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -169,8 +171,11 @@ public class ExportarPagosFichaClientePdfCasoDeUso : IExportarPagosFichaClienteP
             blobName = Uri.UnescapeDataString(blobName);
             return (containerName, blobName);
         }
-        catch (UriFormatException)
+        catch (UriFormatException ex)
         {
+            logger.Error(
+                "No se pudo interpretar la URL del logo para extraer contenedor y nombre de blob (formato de URI o porcentajes inválidos).",
+                ex);
             return (null, null);
         }
     }
