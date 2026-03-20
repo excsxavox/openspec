@@ -39,9 +39,17 @@ public class ConsultarRequerimientosCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        // Validar y convertir fechas usando helper compartido (solo para validación)
-        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
-        (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+z        // Validar y convertir fechas solo si no se proporciona un usuario (titular)
+        if (string.IsNullOrWhiteSpace(request.Usuario))
+        {
+            FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
+            (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+        }
+        else if (!string.IsNullOrWhiteSpace(request.FechaHasta))
+        {
+            // Si hay usuario y viene FechaHasta, validamos el formato/rango
+            (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+        }
 
         try
         {
