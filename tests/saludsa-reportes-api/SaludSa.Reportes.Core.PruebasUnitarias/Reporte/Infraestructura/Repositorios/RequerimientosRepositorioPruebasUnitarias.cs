@@ -86,7 +86,7 @@ public class RequerimientosRepositorioPruebasUnitarias
             {
                 Solicitud = 1001,
                 TipoSolicitud = "Tipo A",
-                Estado = "En proceso",
+                Estado = "EN_PROCESO",
                 IdEstado = 1,
                 IdTipoEvento = 3,
                 IdentificacionSolicitante = "1234567890",
@@ -105,7 +105,7 @@ public class RequerimientosRepositorioPruebasUnitarias
             {
                 Solicitud = 1002,
                 TipoSolicitud = "Tipo B",
-                Estado = "Reportado",
+                Estado = "REPORTADO",
                 IdEstado = 2,
                 IdTipoEvento = 4,
                 IdentificacionSolicitante = "0987654321",
@@ -124,7 +124,7 @@ public class RequerimientosRepositorioPruebasUnitarias
             {
                 Solicitud = 1003,
                 TipoSolicitud = "Tipo A",
-                Estado = "En proceso",
+                Estado = "EN_PROCESO",
                 IdEstado = 1,
                 IdTipoEvento = 3,
                 IdentificacionSolicitante = "1122334455",
@@ -143,7 +143,7 @@ public class RequerimientosRepositorioPruebasUnitarias
             {
                 Solicitud = 1004,
                 TipoSolicitud = "Tipo C",
-                Estado = "Resuelto",
+                Estado = "RESUELTO",
                 IdEstado = 3,
                 IdTipoEvento = 5,
                 IdentificacionSolicitante = "5566778899",
@@ -162,7 +162,7 @@ public class RequerimientosRepositorioPruebasUnitarias
             {
                 Solicitud = 1005,
                 TipoSolicitud = "Tipo B",
-                Estado = "Reportado",
+                Estado = "REPORTADO",
                 IdEstado = 2,
                 IdTipoEvento = 4,
                 IdentificacionSolicitante = "9988776655",
@@ -560,7 +560,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         // Assert
         Assert.NotNull(resultado.Datos);
         Assert.Equal(2, resultado.TotalRegistros); // Solo 2 registros con estado "En proceso"
-        Assert.All(resultado.Datos, dto => Assert.Equal("En proceso", dto.Estado));
+        Assert.All(resultado.Datos, dto => Assert.Equal("EN_PROCESO", dto.Estado));
     }
 
     [Fact]
@@ -622,7 +622,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         // Assert
         Assert.NotNull(resultado.Datos);
         Assert.Equal(1, resultado.TotalRegistros);
-        Assert.All(resultado.Datos, dto => Assert.Equal("Resuelto", dto.Estado));
+        Assert.All(resultado.Datos, dto => Assert.Equal("RESUELTO", dto.Estado));
     }
 
     [Fact]
@@ -654,7 +654,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         Assert.NotNull(resultado.Datos);
         Assert.Equal(4, resultado.TotalRegistros);
         Assert.All(resultado.Datos, dto => Assert.True(
-            dto.Estado == "En proceso" || dto.Estado == "Reportado",
+            dto.Estado == "EN_PROCESO" || dto.Estado == "REPORTADO",
             $"Estado inesperado: {dto.Estado}"));
     }
 
@@ -905,7 +905,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         // Assert
         Assert.NotNull(resultado.Datos);
         Assert.Equal(1, resultado.TotalRegistros); // Solo 1 registro cumple todos los filtros (En proceso + Tipo 3 + Sponsor 9)
-        Assert.Equal("En proceso", resultado.Datos[0].Estado);
+        Assert.Equal("EN_PROCESO", resultado.Datos[0].Estado);
         Assert.Equal("3", resultado.Datos[0].IdTipoEvento);
         Assert.Equal("9", resultado.Datos[0].IdSponsor);
     }
@@ -967,7 +967,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         // Assert
         Assert.NotNull(resultado);
         Assert.Equal(2, resultado.Count); // Solo 2 registros con estado "Reportado"
-        Assert.All(resultado, dto => Assert.Equal("Reportado", dto.Estado));
+        Assert.All(resultado, dto => Assert.Equal("REPORTADO", dto.Estado));
     }
 
     [Fact]
@@ -1065,7 +1065,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         // Assert
         Assert.NotNull(resultado);
         Assert.Equal(1, resultado.Count); // Solo 1 registro cumple todos los filtros (Reportado + Tipo 4 + Sponsor 9 + María)
-        Assert.Equal("Reportado", resultado[0].Estado);
+        Assert.Equal("REPORTADO", resultado[0].Estado);
         Assert.Equal("4", resultado[0].IdTipoEvento);
         Assert.Equal("9", resultado[0].IdSponsor);
         Assert.Contains("María", resultado[0].NombreSolicitante!);
