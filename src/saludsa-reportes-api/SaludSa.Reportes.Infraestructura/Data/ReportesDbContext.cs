@@ -807,7 +807,7 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_asb_plan_producto", "dbo");
             entity.HasNoKey();
             entity.Property(e => e.IdPlanProducto).HasColumnName("ID_PLAN_PRODUCTO").HasColumnType(TipoInt);
-            entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO").HasColumnType(TipoInt);
+            entity.Property(e => e.IdProducto).HasColumnName(ColumnaIdProducto).HasColumnType(TipoInt);
             entity.Property(e => e.CmpPlanProducto).HasColumnName("CMP_PLAN_PRODUCTO").HasColumnType(TipoNvarcharMax);
         });
 
@@ -815,7 +815,7 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_asb_producto", "dbo");
             entity.HasNoKey();
-            entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO").HasColumnType(TipoInt);
+            entity.Property(e => e.IdProducto).HasColumnName(ColumnaIdProducto).HasColumnType(TipoInt);
             entity.Property(e => e.IdEmpresa).HasColumnName("ID_EMPRESA").HasColumnType(TipoSmallint);
             entity.Property(e => e.IdGrupoProducto).HasColumnName(ColumnaIdGrupoProducto).HasColumnType(TipoSmallint);
             entity.Property(e => e.CmpProducto).HasColumnName("CMP_PRODUCTO").HasColumnType(TipoNvarcharMax);
@@ -1083,7 +1083,7 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoInt);
 
             entity.Property(e => e.IdProducto)
-                .HasColumnName("ID_PRODUCTO")
+                .HasColumnName(ColumnaIdProducto)
                 .HasColumnType(TipoInt);
 
             // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; IdJson y DescripcionJson están [NotMapped]
