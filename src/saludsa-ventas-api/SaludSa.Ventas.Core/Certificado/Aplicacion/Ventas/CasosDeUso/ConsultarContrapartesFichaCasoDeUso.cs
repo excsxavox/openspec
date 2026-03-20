@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -49,23 +50,75 @@ public class ConsultarContrapartesFichaCasoDeUso : IConsultarContrapartesFichaCa
             return new ConsultarContrapartesFichaResponse();
         }
 
+        var rolesSolicitados = ParseRolesSolicitados(rol);
+        if (rolesSolicitados.Count == 0)
+        {
+            return new ConsultarContrapartesFichaResponse();
+        }
+
         var ventas = await ObtenerVentasCompletadasAsync(request.IdCliente, cancellationToken);
         if (ventas.Count == 0)
         {
             return new ConsultarContrapartesFichaResponse();
         }
 
-        if (string.Equals(rol, RolTitular, StringComparison.OrdinalIgnoreCase))
+        if (rolesSolicitados.Contains(RolTitular) && rolesSolicitados.Contains(RolContratante))
         {
-            return await ObtenerContratanteParaTitularAsync(request.IdCliente, request.IdVenta, ventas, cancellationToken);
+            // En serie: Task.WhenAll no es seguro aquí porque ambas ramas usan el mismo DbContext (scoped).
+            var comoTitular = await ObtenerContratanteParaTitularAsync(request.IdCliente, request.IdVenta, ventas, cancellationToken).ConfigureAwait(false);
+            var comoContratante = await ObtenerTitularesParaContratanteAsync(request.IdCliente, ventas, cancellationToken).ConfigureAwait(false);
+            return CombinarRespuestas(comoTitular, comoContratante);
         }
 
-        if (string.Equals(rol, RolContratante, StringComparison.OrdinalIgnoreCase))
+        if (rolesSolicitados.Contains(RolTitular))
         {
-            return await ObtenerTitularesParaContratanteAsync(request.IdCliente, ventas, cancellationToken);
+            return await ObtenerContratanteParaTitularAsync(request.IdCliente, request.IdVenta, ventas, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (rolesSolicitados.Contains(RolContratante))
+        {
+            return await ObtenerTitularesParaContratanteAsync(request.IdCliente, ventas, cancellationToken).ConfigureAwait(false);
         }
 
         return new ConsultarContrapartesFichaResponse();
+    }
+
+    /// <summary>
+    /// Interpreta el parámetro rol: valores separados por coma (p. ej. "titular,contratante").
+    /// Ignora duplicados; tokens distintos de titular/contratante hacen que el conjunto quede vacío.
+    /// </summary>
+    private static HashSet<string> ParseRolesSolicitados(string rol)
+    {
+        var partes = rol.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in partes)
+        {
+            if (string.Equals(p, RolTitular, StringComparison.OrdinalIgnoreCase))
+            {
+                set.Add(RolTitular);
+            }
+            else if (string.Equals(p, RolContratante, StringComparison.OrdinalIgnoreCase))
+            {
+                set.Add(RolContratante);
+            }
+            else
+            {
+                return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            }
+        }
+
+        return set;
+    }
+
+    private static ConsultarContrapartesFichaResponse CombinarRespuestas(
+        ConsultarContrapartesFichaResponse comoTitular,
+        ConsultarContrapartesFichaResponse comoContratante)
+    {
+        return new ConsultarContrapartesFichaResponse
+        {
+            Contratante = comoTitular.Contratante,
+            Titulares = comoContratante.Titulares ?? new List<ContraparteTitularItem>()
+        };
     }
 
     private async Task<List<Venta>> ObtenerVentasCompletadasAsync(Guid idCliente, CancellationToken cancellationToken)
@@ -134,6 +187,8 @@ public class ConsultarContrapartesFichaCasoDeUso : IConsultarContrapartesFichaCa
 
     /// <summary>
     /// Cuando el cliente es contratante: devuelve la lista de titulares de las ventas asignadas (sin duplicados por IdCliente).
+    /// No incluye a la persona consultada: si actúa como titular en alguna venta donde también es contratante,
+    /// ese ítem se omite para que "Ver titulares" solo muestre otros titulares.
     /// </summary>
     private async Task<ConsultarContrapartesFichaResponse> ObtenerTitularesParaContratanteAsync(
         Guid idClienteContratante,
@@ -164,6 +219,10 @@ public class ConsultarContrapartesFichaCasoDeUso : IConsultarContrapartesFichaCa
             }
         }
 
-        return new ConsultarContrapartesFichaResponse { Titulares = resultados };
+        var titularesSinConsultado = resultados
+            .Where(t => t.IdCliente != idClienteContratante)
+            .ToList();
+
+        return new ConsultarContrapartesFichaResponse { Titulares = titularesSinConsultado };
     }
 }

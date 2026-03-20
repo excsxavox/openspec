@@ -464,5 +464,54 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
         Assert.Same(infoTitular, resultado.Titulares[0].Info);
     }
 
+    /// <summary>
+    /// Si el titular de la venta es el mismo cliente consultado (titular y contratante en la misma póliza),
+    /// no debe aparecer en la lista de titulares (solo "otros" titulares).
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_RolContratante_CuandoTitularEsLaPersonaConsultada_NoDebeIncluirseEnTitulares()
+    {
+        var idMismaPersona = Guid.NewGuid();
+        var idVenta = Guid.NewGuid();
+        var ventas = new List<Venta>
+        {
+            new()
+            {
+                IdVentas = idVenta,
+                IdClienteTipoTitular = idMismaPersona,
+                IdClienteTipoContratante = idMismaPersona,
+                FechaVenta = DateTime.UtcNow
+            }
+        };
+        var infoTitular = new InformacionIntervinienteBaseDto { NombresApellidos = "Misma persona" };
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerValoresEstadoParaFiltroAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<string> { "1" });
+        _mockVentaRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ventas);
+        _mockObtenerFichaVentaCliente
+            .Setup(s => s.EjecutarAsync(idMismaPersona, idVenta, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((null, null, infoTitular, null));
+
+        var casoDeUso = CrearCasoDeUso(
+            _mockVentaRepositorio.Object,
+            _mockObtenerFichaVentaCliente.Object,
+            _mockServicioCatalogos.Object);
+
+        var request = new ConsultarContrapartesFichaRequest
+        {
+            IdCliente = idMismaPersona,
+            Rol = "contratante",
+            IdVenta = null
+        };
+
+        var resultado = await casoDeUso.EjecutarAsync(request, CancellationToken.None);
+
+        Assert.NotNull(resultado.Titulares);
+        Assert.Empty(resultado.Titulares);
+    }
+
     #endregion
 }
