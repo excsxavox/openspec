@@ -89,13 +89,13 @@ public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "N° Certificado", Order = 6)]
     string? NumeroCertificado,
 
-    [property: ExcelColumn(Name = "Primer Pago", Order = 7)]
+    [property: ExcelColumn(Name = "Primer Pago", Order = 7, Hidden = true)]
     DateTime? FechaPrimerPago,
 
-    [property: ExcelColumn(Name = "Fecha primer pago", Order = 8, Hidden = true)]
+    [property: ExcelColumn(Name = "Primer pago", Order = 8)]
     string? PrimerPago,
 
-    [property: ExcelColumn(Name = "Primer Pago", Order = 9)]
+    [property: ExcelColumn(Name = "Forma Pago", Order = 9)]
     string? FormaPago,
 
     [property: ExcelColumn(Name = "Cuenta", Order = 10)]
@@ -116,7 +116,7 @@ public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "Plan", Order = 15)]
     string? Plan,
 
-    [property: ExcelColumn(Name = "Nombre plan normalizado", Order = 16)]
+    [property: ExcelColumn(Name = "Nombre plan normalizado", Order = 16, Hidden = true)]
     string? NombrePlanNormalizado
 );
 
