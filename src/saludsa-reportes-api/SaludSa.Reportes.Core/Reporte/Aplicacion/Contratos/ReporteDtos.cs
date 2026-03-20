@@ -1776,7 +1776,7 @@ public record ReporteDigitalizacionItemDto(
 /// Filtros comunes para consulta y exportación del Reporte de Requerimientos.
 /// </summary>
 public record ReporteRequerimientosFiltrosRequest(
-    string FechaHasta,
+    string? FechaHasta = null,
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
@@ -1790,7 +1790,7 @@ public record ReporteRequerimientosFiltrosRequest(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteRequerimientosConsultaRequest(
-    string FechaHasta,
+    string? FechaHasta = null,
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
@@ -1852,7 +1852,7 @@ public record ReporteRequerimientosItemDto(
 /// Request para exportar Reporte de Requerimientos
 /// </summary>
 public record ReporteRequerimientosExportarRequest(
-    string FechaHasta,
+    string? FechaHasta = null,
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,

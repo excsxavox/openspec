@@ -252,6 +252,38 @@ public class ConsultarRequerimientosCasoDeUsoPruebasUnitarias
             Times.Once);
     }
 
+    [Fact]
+    public async Task ConsultarRequerimientosAsync_ConTitularSinFechas_DeberiaLlamarAlRepositorioCorrectamente()
+    {
+        // Arrange
+        var request = new ReporteRequerimientosConsultaRequest(
+            Usuario: "1712345678",
+            TipoUsuario: "identificacion"
+        );
+        var datos = CrearDatosRequerimientos();
+        
+        _mockRepositorio
+            .Setup(r => r.ConsultarRequerimientosAsync(
+                It.IsAny<ReporteRequerimientosConsultaRequest>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((datos, 1));
+
+        // Act
+        var resultado = await _casoDeUso.EjecutarAsync(request, 1, 10);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.Equal(1, resultado.TotalRegistros);
+        _mockRepositorio.Verify(r => r.ConsultarRequerimientosAsync(
+            It.Is<ReporteRequerimientosConsultaRequest>(req => 
+                req.Usuario == "1712345678" && 
+                req.FechaHasta == null && 
+                req.FechaDesde == null),
+            1, 10, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     private static ReporteRequerimientosConsultaRequest CrearRequestValido()
     {
         return new ReporteRequerimientosConsultaRequest(
