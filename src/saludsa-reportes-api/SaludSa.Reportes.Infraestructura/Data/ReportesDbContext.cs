@@ -1032,10 +1032,6 @@ public class ReportesDbContext : DbContext
                 .HasColumnName("ID_TIPO_EVENTO")
                 .HasColumnType(TipoSmallint);
 
-            entity.Property(e => e.IdSolicitante)
-                .HasColumnName("ID_SOLICITANTE")
-                .HasColumnType(TipoInt);
-
             // ID_SPONSOR = smallint, ID_GESTOR_SOLICITUD = smallint; GESTOR_SOLICITUD = varchar (nombre)
             entity.Property(e => e.IdSponsor)
                 .HasColumnName("ID_SPONSOR")
@@ -1044,6 +1040,19 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.IdGestorSolicitud)
                 .HasColumnName("ID_GESTOR_SOLICITUD")
                 .HasColumnType(TipoSmallint);
+
+            // Columnas agregadas para el reporte
+            entity.Property(e => e.IdCliente)
+                .HasColumnName("ID_CLIENTE")
+                .HasColumnType(TipoInt);
+
+            entity.Property(e => e.IdPlan)
+                .HasColumnName("ID_PLAN")
+                .HasColumnType(TipoInt);
+
+            entity.Property(e => e.IdProducto)
+                .HasColumnName("ID_PRODUCTO")
+                .HasColumnType(TipoInt);
 
             // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; IdJson y DescripcionJson están [NotMapped]
 

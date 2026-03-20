@@ -1724,50 +1724,47 @@ public record ReporteRequerimientosConsultaRequest(
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteRequerimientosItemDto(
-    [property: ExcelColumn(Name = "Solicitud", Order = 1)]
-    string? Solicitud,
-    [property: ExcelColumn(Name = "Tipo Solicitud", Order = 2)]
-    string? TipoSolicitud,
-    [property: ExcelColumn(Name = "Estado", Order = 3)]
-    string? Estado,
-    [property: ExcelColumn(Name = "ID Estado", Order = 4)]
-    string? IdEstado,
-    [property: ExcelColumn(Name = "ID Tipo Evento", Order = 5)]
-    string? IdTipoEvento,
-    [property: ExcelColumn(Name = "ID Solicitante", Order = 6)]
-    string? IdSolicitante,
-    [property: ExcelColumn(Name = "Identificación Solicitante", Order = 7)]
-    string? IdentificacionSolicitante,
-    [property: ExcelColumn(Name = "Nombre Solicitante", Order = 8)]
-    string? NombreSolicitante,
-    [property: ExcelColumn(Name = "Teléfono Solicitante", Order = 9)]
-    string? TelefonoSolicitante,
-    [property: ExcelColumn(Name = "Relación Titular", Order = 10)]
-    string? RelacionTitular,
-    [property: ExcelColumn(Name = "ID Sponsor", Order = 11)]
-    string? IdSponsor,
-    [property: ExcelColumn(Name = "Sponsor", Order = 12)]
-    string? Sponsor,
-    [property: ExcelColumn(Name = "Fecha Notificación Requerimiento", Order = 13)]
+    [property: ExcelColumn(Name = "Fecha Notificación", Order = 1)]
     string? FechaNotificacionRequerimiento,
-    [property: ExcelColumn(Name = "ID Gestor Solicitud", Order = 14)]
-    string? IdGestorSolicitud,
-    [property: ExcelColumn(Name = "Gestor Solicitud", Order = 15)]
+    [property: ExcelColumn(Name = "Identificación Titular", Order = 2)]
+    string? IdentificacionTitular,
+    [property: ExcelColumn(Name = "Nombre Titular", Order = 3)]
+    string? NombreTutular,
+    [property: ExcelColumn(Name = "Solicitud", Order = 4)]
+    string? Solicitud,
+    [property: ExcelColumn(Name = "Producto", Order = 5)]
+    string? Producto,
+    [property: ExcelColumn(Name = "Plan", Order = 6)]
+    string? Plan,
+    [property: ExcelColumn(Name = "Nombre Solicitante", Order = 7)]
+    string? NombreSolicitante,
+    [property: ExcelColumn(Name = "Relación con Titular", Order = 8)]
+    string? RelacionTitular,
+    [property: ExcelColumn(Name = "Teléfono", Order = 9)]
+    string? TelefonoSolicitante,
+    [property: ExcelColumn(Name = "Gestor Solicitud", Order = 10)]
     string? GestorSolicitud,
-    [property: ExcelColumn(Name = "Observación", Order = 16)]
+    [property: ExcelColumn(Name = "Ejecutivo de Atencion", Order = 11)]
+    string? EjecutivoAtencion,
+    [property: ExcelColumn(Name = "Observación", Order = 12)]
     string? Observacion,
-    [property: ExcelColumn(Name = "Observación Fecha Usuario", Order = 17)]
-    string? ObservacionFechaUsuario,
-    [property: ExcelColumn(Name = "Nombre Titular", Order = 18)]
-    string? NombreTitular = null,
-    [property: ExcelColumn(Name = "Producto", Order = 19)]
-    string? Producto = null,
-    [property: ExcelColumn(Name = "Plan", Order = 20)]
-    string? Plan = null,
-    [property: ExcelColumn(Name = "Nombre Ejecutivo", Order = 21)]
-    string? NombreEjecutivo = null,
-    [property: ExcelColumn(Name = "Cargo Ejecutivo", Order = 22)]
-    string? CargoEjecutivo = null
+    [property: ExcelColumn(Name = "Estado", Order = 13)]
+    string? Estado,
+
+    // Campos adicionales no solicitados en la vista principal pero que pueden ser útiles
+    string? TipoSolicitud = null,
+    string? IdEstado = null,
+    string? IdTipoEvento = null,
+    string? IdentificacionSolicitante = null,
+    string? IdSponsor = null,
+    string? Sponsor = null,
+    string? IdGestorSolicitud = null,
+    string? ObservacionFechaUsuario = null,
+    string? FechaCarga = null,
+    string? IdCliente = null,
+    string? IdPlan = null,
+    string? IdProducto = null,
+    string? SponsorId = null
 );
 
 /// <summary>
