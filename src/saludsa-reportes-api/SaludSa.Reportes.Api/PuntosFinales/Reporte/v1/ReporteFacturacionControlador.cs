@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.CasosDeUso;
+using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Aplicacion.Servicios;
