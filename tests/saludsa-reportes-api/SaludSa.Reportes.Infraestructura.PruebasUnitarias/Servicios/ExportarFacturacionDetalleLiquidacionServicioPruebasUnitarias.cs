@@ -91,6 +91,24 @@ public class ExportarFacturacionDetalleLiquidacionServicioPruebasUnitarias
     }
 
     [Fact]
+    public async Task ExportarAsync_ConTodosPorHojaSinPlanes_DeberiaLanzarArgumentException()
+    {
+        var servicio = CrearServicio();
+        var filtros = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+        {
+            ["fechaHasta"] = "31/12/2024",
+            ["reportePorProducto"] = false,
+            ["todosPorHoja"] = true,
+            ["planesPorHoja"] = Array.Empty<object>()
+        });
+        var request = new ExportarReporteRequest(ExportType.Excel, "", "", filtros);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => servicio.ExportarAsync(request));
+
+        Assert.Contains("todosPorHoja", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task ExportarAsync_ConFiltrosQueNoDeserializanAlDto_DeberiaLanzarArgumentException()
     {
         var servicio = CrearServicio();

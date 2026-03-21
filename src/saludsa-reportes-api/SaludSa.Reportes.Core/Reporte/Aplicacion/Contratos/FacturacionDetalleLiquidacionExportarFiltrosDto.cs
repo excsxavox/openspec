@@ -49,4 +49,18 @@ public sealed class FacturacionDetalleLiquidacionExportarFiltrosDto
     /// </summary>
     [JsonPropertyName("reportePorProducto")]
     public bool ReportePorProducto { get; set; }
+
+    /// <summary>
+    /// Si es <c>true</c>, el Excel incluye la pestaña "Consolidado" (filtros generales) y una pestaña por cada ítem de <see cref="PlanesPorHoja"/>.
+    /// La lista <see cref="PlanesPorHoja"/> solo se interpreta cuando este valor es <c>true</c>.
+    /// </summary>
+    [JsonPropertyName("todosPorHoja")]
+    public bool TodosPorHoja { get; set; }
+
+    /// <summary>
+    /// Planes para los que se genera una hoja adicional (mismo cuerpo del reporte filtrado por plan, producto y grupo).
+    /// Solo aplica si <see cref="TodosPorHoja"/> es <c>true</c>.
+    /// </summary>
+    [JsonPropertyName("planesPorHoja")]
+    public List<FacturacionDetalleLiquidacionPlanPorHojaDto>? PlanesPorHoja { get; set; }
 }

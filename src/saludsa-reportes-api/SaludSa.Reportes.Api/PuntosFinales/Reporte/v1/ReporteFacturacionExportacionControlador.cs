@@ -47,7 +47,8 @@ public class ReporteFacturacionExportacionControlador : ReporteBaseControlador
 
     /// <summary>
     /// Exporta un único Excel con resumen de valores, desglose de cobros y hojas tabulares de los reportes de facturación.
-    /// Filtros en <c>filtros</c>: mismos que consulta (<c>fechaHasta</c>, <c>fechaDesde</c>, listas opcionales) y <c>reportePorProducto</c> (por defecto <c>false</c>).
+    /// Filtros en <c>filtros</c>: mismos que consulta (<c>fechaHasta</c>, <c>fechaDesde</c>, listas opcionales), <c>reportePorProducto</c> (por defecto <c>false</c>),
+    /// y opcionalmente <c>todosPorHoja</c> con <c>planesPorHoja</c> para libro multi-pestaña (primera hoja "Consolidado", luego una por plan).
     /// </summary>
     [HttpPost("detalle-liquidacion/exportar")]
     [Tags("Facturación - Detalle liquidación")]

@@ -35,7 +35,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     private int _filaTablaEncabezados;
 
     private readonly XLWorkbook _workbook;
-    private readonly IXLWorksheet _worksheet;
+    private IXLWorksheet _worksheet;
     private int _filaActual;
     private int _filaEncabezadosTabla;
     private int _numeroColumnasTabla;
@@ -1244,10 +1244,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <returns>Fila 1-based donde debe comenzar el contenido adicional (tras el espacio posterior a los filtros).</returns>
     internal int PrepararCabeceraEstandarSinTabla(int numeroColumnasAncho)
     {
-        if (numeroColumnasAncho <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(numeroColumnasAncho));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(numeroColumnasAncho);
 
         AgregarResumenConLogo();
         AplicarMergeCeldas(numeroColumnasAncho);
@@ -1260,6 +1257,41 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// Hoja activa del libro en construcción (contenido personalizado tras <see cref="PrepararCabeceraEstandarSinTabla"/>).
     /// </summary>
     internal IXLWorksheet ObtenerHojaActivaParaContenidoAdicional() => _worksheet;
+
+    /// <summary>
+    /// Asigna el nombre visible a la hoja que se está editando (p. ej. "Consolidado" en exportaciones multi-hoja).
+    /// </summary>
+    /// <param name="nombreHoja">Nombre de la pestaña (válido para Excel).</param>
+    internal void RenombrarHojaActiva(string nombreHoja)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nombreHoja);
+        _worksheet.Name = nombreHoja;
+    }
+
+    /// <summary>
+    /// Crea una nueva hoja en el libro, la activa para siguientes llamadas y reinicia el estado de filas de cabecera/tabla.
+    /// </summary>
+    /// <param name="nombreHoja">Nombre de la pestaña (debe ser único en el libro y cumplir reglas de Excel).</param>
+    internal void AgregarNuevaHoja(string nombreHoja)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nombreHoja);
+        _worksheet = _workbook.Worksheets.Add(nombreHoja);
+        _worksheet.ShowGridLines = false;
+        ReiniciarEstadoLayoutParaNuevaHoja();
+    }
+
+    /// <summary>
+    /// Restablece cursores y metadatos usados por <see cref="PrepararCabeceraEstandarSinTabla"/> al agregar una hoja nueva.
+    /// </summary>
+    private void ReiniciarEstadoLayoutParaNuevaHoja()
+    {
+        _filaActual = FilaCabeceraInicio + 1;
+        _filaEncabezadosTabla = 0;
+        _numeroColumnasTabla = 0;
+        _filaCabeceraFin = 0;
+        _filaTablaEncabezados = 0;
+        _totalesDetallePagos = null;
+    }
 
     /// <summary>
     /// Construye y retorna el documento Excel en bytes.
