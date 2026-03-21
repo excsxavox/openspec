@@ -21,6 +21,7 @@ public record GuardarIntervinienteCompletaRequest(
     string? Telefono = null,
     string? CorreoElectronico = null,
     string? Celular = null,
+    DateTime? FechaFallecimiento = null,
     
     // OBLIGATORIO en creación, OPCIONAL en actualización
     ClienteCompletoRequest? Cliente = null,

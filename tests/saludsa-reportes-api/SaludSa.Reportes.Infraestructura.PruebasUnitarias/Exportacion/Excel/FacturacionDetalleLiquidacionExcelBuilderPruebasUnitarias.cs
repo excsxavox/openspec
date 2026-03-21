@@ -1,0 +1,116 @@
+using ClosedXML.Excel;
+using Reportes.Aplicacion.Contratos;
+using Reportes.Aplicacion.DTOs;
+using Reportes.Infraestructura.Exportacion.Excel;
+
+namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Exportacion.Excel;
+
+/// <summary>
+/// Pruebas unitarias para <see cref="FacturacionDetalleLiquidacionExcelBuilder"/> (vía InternalsVisibleTo).
+/// </summary>
+public class FacturacionDetalleLiquidacionExcelBuilderPruebasUnitarias
+{
+    [Fact]
+    public void NumeroColumnasAnchoCabecera_DeberiaSerSiete()
+    {
+        Assert.Equal(7, FacturacionDetalleLiquidacionExcelBuilder.NumeroColumnasAnchoCabecera);
+    }
+
+    [Fact]
+    public void EscribirCuerpoEnHoja_ConListasVacias_NoDeberiaLanzar()
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.AddWorksheet("Reporte");
+        var cuerpo = new FacturacionDetalleLiquidacionCuerpoHoja(
+            new FacturacionDetalleLiquidacionTablasParaExcel(
+                [],
+                [],
+                [],
+                [],
+                [],
+                []),
+            null,
+            "31/12/2024");
+
+        FacturacionDetalleLiquidacionExcelBuilder.EscribirCuerpoEnHoja(ws, 1, cuerpo);
+
+        Assert.False(ws.ShowGridLines);
+    }
+
+    [Fact]
+    public void EscribirCuerpoEnHoja_ConDatosMinimos_DeberiaGenerarCeldas()
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.AddWorksheet("Reporte");
+        var totales = new List<LiquidacionTotalesCabeceraItemDto>
+        {
+            new()
+            {
+                TotalDevoluciones = 10,
+                VentaTotal = 100
+            }
+        };
+        var subDet = new List<LiquidacionCabeceraSubDetalleDiarioItemDto> { new() { PlanesVendido = 3 } };
+        var comp = new List<TarifaPlanProductoComponentesPrimasItemDto>
+        {
+            new()
+            {
+                PrimaTotal = 1000,
+                PrimaNeta = 800,
+                CmpEsPrincipal = 1,
+                Total = 50,
+                NombreEmpresaComponente = "Superintendencia de Bancos",
+                CmpComponenteTarifa = "X",
+                TotalDebe = 1,
+                TotalHaber = 2,
+                CmpPorcentaje = 3.84m
+            }
+        };
+
+        var cuerpo = new FacturacionDetalleLiquidacionCuerpoHoja(
+            new FacturacionDetalleLiquidacionTablasParaExcel(
+                totales,
+                [new LiquidacionPagosMensualesPrimerPagoDesgloseItemDto { Cantidad = 1 }],
+                [new LiquidacionPagosMensualesSegundoPagoDesgloseItemDto { Cantidad = 2 }],
+                [new LiquidacionCobrosNoRealizadosDesgloceItemDto { Cantidad = 1 }],
+                subDet,
+                comp),
+            "01/12/2024",
+            "31/12/2024");
+
+        FacturacionDetalleLiquidacionExcelBuilder.EscribirCuerpoEnHoja(ws, 1, cuerpo);
+
+        var textoHoja = string.Join("|", ws.CellsUsed().Select(c => c.GetString()));
+        Assert.Contains("Resumen de valores", textoHoja, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Distribución de primas", textoHoja, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void EscribirCuerpoEnHoja_ConGrupoNoSuper_DeberiaRenderizarSinRamaSuper()
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.AddWorksheet("R");
+        var comp = new List<TarifaPlanProductoComponentesPrimasItemDto>
+        {
+            new()
+            {
+                PrimaTotal = 100,
+                PrimaNeta = 90,
+                NombreEmpresaComponente = "Otra empresa",
+                CmpComponenteTarifa = "Comp",
+                TotalDebe = 10,
+                TotalHaber = 5,
+                Total = 15,
+                CmpPorcentaje = 10m
+            }
+        };
+        var cuerpo = new FacturacionDetalleLiquidacionCuerpoHoja(
+            new FacturacionDetalleLiquidacionTablasParaExcel([], [], [], [], [], comp),
+            null,
+            "31/12/2024");
+
+        FacturacionDetalleLiquidacionExcelBuilder.EscribirCuerpoEnHoja(ws, 1, cuerpo);
+
+        Assert.True(ws.CellsUsed().Any());
+    }
+}

@@ -675,6 +675,27 @@ public class ExcelReporteBuilderPruebasUnitarias
         Assert.True(bytes.Length > 0);
     }
 
+    [Fact]
+    public void RenombrarHojaActiva_Y_AgregarNuevaHoja_DeberiaGenerarDosPestanas()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Hoja1");
+        builder.RenombrarHojaActiva("Consolidado");
+        builder.AgregarNuevaHoja("Plan B");
+        builder.AddHeader("Hoja2");
+        builder.AddTable(new List<DatoPruebaDto> { new() { Nombre = "X", Valor = 1 } });
+
+        var bytes = builder.Build();
+        Assert.NotNull(bytes);
+        using var stream = new MemoryStream(bytes);
+        using var workbook = new ClosedXML.Excel.XLWorkbook(stream);
+        Assert.Equal(2, workbook.Worksheets.Count);
+        Assert.Equal("Consolidado", workbook.Worksheet(1).Name);
+        Assert.Equal("Plan B", workbook.Worksheet(2).Name);
+    }
+
     /// <summary>
     /// DTO de prueba con atributos ExcelColumn para validar AddTable.
     /// </summary>

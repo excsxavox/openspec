@@ -67,6 +67,7 @@ public record InformacionVentaDto
     public string FechaVenta { get; init; } = string.Empty;
     public string FechaVence { get; init; } = string.Empty;
     public string Vence { get; init; } = string.Empty;
+    /// <summary>Periodicidad de pago del contrato (ej. Mensual): texto desde catálogo PERIODICIDADES según <c>Ventas.IdCatPeriodicidadPago</c>; si no hay, respaldo desde <c>IdCatPeriodo</c>.</summary>
     public string Periodo { get; init; } = string.Empty;
     public string GraciaDias { get; init; } = string.Empty;
     public string Tarifa { get; init; } = string.Empty;

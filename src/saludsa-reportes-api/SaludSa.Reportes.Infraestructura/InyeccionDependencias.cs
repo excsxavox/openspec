@@ -54,6 +54,13 @@ public static class InyeccionDependencias
         services.AddScoped<ILiquidacionResumenRepositorio, LiquidacionResumenRepositorio>();
         services.AddScoped<ILiquidacionMensualProductoRepositorio, LiquidacionMensualProductoRepositorio>();
         services.AddScoped<ILiquidacionDistribucionPrimasRepositorio, LiquidacionDistribucionPrimasRepositorio>();
+        services.AddScoped<ILiquidacionTotalesCabeceraRepositorio, LiquidacionTotalesCabeceraRepositorio>();
+        services.AddScoped<ILiquidacionPagosMensualesPrimerPagoDesgloseRepositorio, LiquidacionPagosMensualesPrimerPagoDesgloseRepositorio>();
+        services.AddScoped<ILiquidacionPagosMensualesSegundoPagoDesgloseRepositorio, LiquidacionPagosMensualesSegundoPagoDesgloseRepositorio>();
+        services.AddScoped<ILiquidacionCobrosNoRealizadosDesgloceRepositorio, LiquidacionCobrosNoRealizadosDesgloceRepositorio>();
+        services.AddScoped<ILiquidacionCabeceraSubDetalleDiarioRepositorio, LiquidacionCabeceraSubDetalleDiarioRepositorio>();
+        services.AddScoped<ITarifaPlanProductoComponentesPrimasRepositorio, TarifaPlanProductoComponentesPrimasRepositorio>();
+        services.AddScoped<ILiquidacionTotalesPrimaRepositorio, LiquidacionTotalesPrimaRepositorio>();
 
         // Registrar servicios de infraestructura
         services.AddScoped<IBlobStorageService, BlobStorageService>();
@@ -77,9 +84,12 @@ public static class InyeccionDependencias
         // DbContext para descargas (SQL Server transaccional; opcional si no hay conexión)
         ConfigurarReportesDescargasDbContext(services, configuration);
         
-        // Registrar implementaciones de exportación
+        // Registrar implementaciones de exportación (misma instancia para IReporteBuilder y ExcelReporteBuilder)
         services.AddScoped<IExportStrategy, ExportExcelStrategy>();
-        services.AddScoped<IReporteBuilder, ExcelReporteBuilder>();  // Era "ExceslReporteBuilder"
+        services.AddScoped<ExcelReporteBuilder>();
+        services.AddScoped<IReporteBuilder>(sp => sp.GetRequiredService<ExcelReporteBuilder>());
+
+        services.AddScoped<IExportarFacturacionDetalleLiquidacionServicio, ExportarFacturacionDetalleLiquidacionServicio>();
 
         // Registrar orquestador de exportación (se resuelve después de ConfigurarLoggingEventGrid)
         services.AddScoped<IRegistradorAuditoriaExportacion>(sp =>

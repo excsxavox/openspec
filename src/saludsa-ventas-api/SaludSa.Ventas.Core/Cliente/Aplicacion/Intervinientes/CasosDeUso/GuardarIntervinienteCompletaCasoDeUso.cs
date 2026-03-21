@@ -154,7 +154,8 @@ public class GuardarIntervinienteCompletaCasoDeUso
             GiroNegocio: request.GiroNegocio,
             Telefono: request.Telefono,
             CorreoElectronico: request.CorreoElectronico,
-            Celular: request.Celular);
+            Celular: request.Celular,
+            FechaFallecimiento: request.FechaFallecimiento);
 
         var interviniente = new Interviniente(datosInterviniente, usuarioAuditoria);
 
@@ -215,7 +216,8 @@ public class GuardarIntervinienteCompletaCasoDeUso
             GiroNegocio: request.GiroNegocio,
             Telefono: request.Telefono,
             CorreoElectronico: request.CorreoElectronico,
-            Celular: request.Celular);
+            Celular: request.Celular,
+            FechaFallecimiento: request.FechaFallecimiento);
 
         interviniente.Actualizar(datosInterviniente, usuarioAuditoria);
 
@@ -636,6 +638,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
             Telefono: interviniente.Telefono,
             Celular: interviniente.Celular,
             CorreoElectronico: interviniente.CorreoElectronico,
+            FechaFallecimiento: interviniente.FechaFallecimiento,
             Activo: interviniente.Activo,
             FechaCreacion: interviniente.FechaCreacion,
             FechaModificacion: interviniente.FechaModificacion,

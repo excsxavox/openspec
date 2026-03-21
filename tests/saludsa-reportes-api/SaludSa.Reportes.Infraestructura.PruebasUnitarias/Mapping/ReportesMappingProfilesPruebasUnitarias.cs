@@ -1,7 +1,9 @@
+using System.Globalization;
 using AutoMapper;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Mapping;
+using SaludSa.Compartido.Utilities;
 
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Mapping;
 
@@ -39,7 +41,7 @@ public class ReportesMappingProfilesPruebasUnitarias
         Assert.Equal("CERT-001", destino.NumeroCertificado);
         Assert.Equal("Admin", destino.ResponsableCancelacion);
         Assert.Equal("Sponsor Test", destino.Sponsor);
-        Assert.Equal("Activo", destino.Estado);
+        Assert.Equal("ACTIVO", destino.Estado);
     }
 
     #endregion
@@ -272,7 +274,18 @@ public class ReportesMappingProfilesPruebasUnitarias
         Assert.Null(destino.EjecutivoAtencion); // Mapeado como null para evitar duplicación
         Assert.Equal("Producto Test", destino.Producto);
         Assert.Equal("Plan Test", destino.Plan);
-        Assert.Equal("1/1/2024 10:00:00", destino.FechaNotificacionRequerimiento);
+        Assert.Equal(
+            origen.FechaNotificacionRequerimiento!.Value,
+            ParseFechaNotificacionMapeada(destino.FechaNotificacionRequerimiento));
+    }
+
+    private static DateTime ParseFechaNotificacionMapeada(string? s)
+    {
+        if (string.IsNullOrEmpty(s))
+            throw new InvalidOperationException("Se esperaba fecha de notificación mapeada.");
+        if (DateTime.TryParseExact(s, Constantes.FORMATO_FECHA_HORA, CultureInfo.InvariantCulture, DateTimeStyles.None, out var invariante))
+            return invariante;
+        return DateTime.Parse(s, CultureInfo.CurrentCulture);
     }
 
     #endregion

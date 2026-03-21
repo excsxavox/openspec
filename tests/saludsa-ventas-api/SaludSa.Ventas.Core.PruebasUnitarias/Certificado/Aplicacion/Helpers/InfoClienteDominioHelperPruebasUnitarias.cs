@@ -195,6 +195,29 @@ public class InfoClienteDominioHelperPruebasUnitarias
     }
 
     [Fact]
+    public void ConstruirInfoClienteDominio_ConLaboralSinPalabraClavePeroSegundaFilaDistintaDomicilio_DeberiaUsarFallbackComoLaboral()
+    {
+        var interviniente = CrearInterviniente("022345678", "0987654321");
+        var cliente = CrearCliente(interviniente.IdIntervinientes, null);
+        var contactosInfo = new List<ContactoInfoDominio>
+        {
+            new() { IdContacto = Guid.NewGuid(), Telefono = "0987654321", Telefono2 = null, Telefono3 = null }
+        };
+        var domicilio = CrearClienteDireccion("RESIDENCIA", "Calle Casa", "1", "Sur", null);
+        var laboralCodigoDesconocido = CrearClienteDireccion("TIPO_XYZ_SIN_TRABAJO", "Av. Oficina", "50", "Centro", "Junto al parque");
+        var direcciones = new List<ClienteDireccion> { domicilio, laboralCodigoDesconocido };
+
+        var resultado = InfoClienteDominioHelper.ConstruirInfoClienteDominio(
+            interviniente, cliente, contactosInfo, direcciones);
+
+        Assert.NotNull(resultado.DireccionDomicilio);
+        Assert.NotNull(resultado.DireccionLaboral);
+        Assert.Equal("Calle Casa", resultado.DireccionDomicilio!.CallePrincipal);
+        Assert.Equal("Av. Oficina", resultado.DireccionLaboral!.CallePrincipal);
+        Assert.Equal("Junto al parque", resultado.DireccionLaboral.Referencia);
+    }
+
+    [Fact]
     public void ConstruirInfoClienteDominio_ConListaContactosVacia_DeberiaUsarFallbackIntervinienteCliente()
     {
         var interviniente = CrearInterviniente("022345678", "0987654321");

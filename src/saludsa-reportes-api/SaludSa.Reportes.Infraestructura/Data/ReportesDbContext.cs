@@ -90,6 +90,30 @@ public class ReportesDbContext : DbContext
     // Entidad para la tabla sl_rp_liquidacion_distribucion_primas (consulta vía LINQ/EF)
     public DbSet<LiquidacionDistribucionPrima> LiquidacionDistribucionPrimasBase { get; set; }
 
+    // Entidad para la tabla sl_rp_liquidacion_totales_cabecera (consulta vía LINQ/EF con GroupBy)
+    public DbSet<LiquidacionTotalesCabecera> LiquidacionTotalesCabecera { get; set; }
+
+    // Entidad para la tabla sl_rp_liquidacion_totales_prima (consulta vía LINQ/EF con GroupBy)
+    public DbSet<LiquidacionTotalesPrima> LiquidacionTotalesPrima { get; set; }
+
+    // Entidad para la tabla sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose (consulta vía LINQ/EF con GroupBy)
+    public DbSet<LiquidacionPagosMensualesPrimerPagoDesglose> LiquidacionPagosMensualesPrimerPagoDesglose { get; set; }
+
+    // Entidad para la tabla sl_rp_liquidacion_pagos_mensuales_segundo_pago_desglose (consulta vía LINQ/EF con GroupBy; PRIMER_PAGO = 0)
+    public DbSet<LiquidacionPagosMensualesSegundoPagoDesglose> LiquidacionPagosMensualesSegundoPagoDesglose { get; set; }
+
+    // Entidad para la tabla sl_rp_liquidacion_cobros_no_realizados_desgloce (cobros no realizados; periodo = mes con fin min(último día, hoy))
+    public DbSet<LiquidacionCobrosNoRealizadosDesgloce> LiquidacionCobrosNoRealizadosDesgloce { get; set; }
+
+    // Entidad para la tabla sl_rp_liquidacion_cabecera_sub_detalle_diario (cabecera sub detalle diario; filtro por FECHA_VIGENCIA)
+    public DbSet<LiquidacionCabeceraSubDetalleDiario> LiquidacionCabeceraSubDetalleDiario { get; set; }
+
+    // Resultado del reporte componentes de tarifa y primas (solo FromSqlRaw)
+    public DbSet<TarifaPlanProductoComponentesPrimasRow> TarifaPlanProductoComponentesPrimasResultado { get; set; }
+
+    // Resultado agregado cobros no realizados desglose (solo FromSqlRaw)
+    public DbSet<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow> LiquidacionCobrosNoRealizadosDesgloseAgregado { get; set; }
+
     private const string ColumnaIdJson = "ID_JSON";
     private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
     private const string ColumnaCuotasCobradas = "CUOTAS_COBRADAS";
@@ -1157,6 +1181,63 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<LiquidacionDistribucionPrima>(entity =>
         {
             entity.ToTable("sl_rp_liquidacion_distribucion_primas");
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionTotalesCabecera (tabla sl_rp_liquidacion_totales_cabecera; consulta vía LINQ/EF con GroupBy)
+        modelBuilder.Entity<LiquidacionTotalesCabecera>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_totales_cabecera");
+            entity.HasNoKey();
+        });
+
+        // Configurar la entidad LiquidacionTotalesPrima (tabla sl_rp_liquidacion_totales_prima; consulta vía LINQ/EF con GroupBy)
+        modelBuilder.Entity<LiquidacionTotalesPrima>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_totales_prima");
+            entity.HasNoKey();
+        });
+
+        // Herencia TPC: una tabla por tipo concreto; columnas comunes en LiquidacionDesgloseFacturacionComun.
+        modelBuilder.Entity<LiquidacionDesgloseFacturacionComun>()
+            .UseTpcMappingStrategy()
+            .HasNoKey();
+
+        // Keyless solo en la raíz (LiquidacionDesgloseFacturacionComun); los tipos derivados heredan el mismo criterio.
+        // Configurar la entidad LiquidacionPagosMensualesPrimerPagoDesglose (tabla sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose; consulta vía LINQ/EF con GroupBy)
+        modelBuilder.Entity<LiquidacionPagosMensualesPrimerPagoDesglose>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose");
+        });
+
+        // Configurar la entidad LiquidacionPagosMensualesSegundoPagoDesglose (tabla sl_rp_liquidacion_pagos_mensuales_segundo_pago_desglose; consulta vía LINQ/EF con GroupBy; PRIMER_PAGO = 0)
+        modelBuilder.Entity<LiquidacionPagosMensualesSegundoPagoDesglose>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_pagos_mensuales_segundo_pago_desglose");
+        });
+
+        // Configurar la entidad LiquidacionCobrosNoRealizadosDesgloce (tabla sl_rp_liquidacion_cobros_no_realizados_desgloce)
+        modelBuilder.Entity<LiquidacionCobrosNoRealizadosDesgloce>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_cobros_no_realizados_desgloce");
+        });
+
+        // Configurar la entidad LiquidacionCabeceraSubDetalleDiario (tabla sl_rp_liquidacion_cabecera_sub_detalle_diario)
+        modelBuilder.Entity<LiquidacionCabeceraSubDetalleDiario>(entity =>
+        {
+            entity.ToTable("sl_rp_liquidacion_cabecera_sub_detalle_diario");
+            entity.HasNoKey();
+        });
+
+        // Resultado SQL del reporte tarifa plan producto / componentes primas (keyless)
+        modelBuilder.Entity<TarifaPlanProductoComponentesPrimasRow>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        // Resultado SQL agregado cobros no realizados desglose (keyless)
+        modelBuilder.Entity<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow>(entity =>
+        {
             entity.HasNoKey();
         });
     }
