@@ -96,7 +96,7 @@ public static class InfoClienteDominioHelper
     /// Prioriza contacto tipo titular con correo, luego cualquier contacto con correo.
     /// </summary>
     private static string ResolverCorreoElectronicoDesdeContactosOInterviniente(
-        IReadOnlyList<Contacto> contactos,
+        List<Contacto> contactos,
         string? correoInterviniente)
     {
         if (contactos.Count == 0)
