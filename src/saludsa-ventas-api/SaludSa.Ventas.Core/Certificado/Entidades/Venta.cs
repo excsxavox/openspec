@@ -36,6 +36,16 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public long? IdContratoAffinity { get; set; }
         public string? EstadoAffinity { get; set; }
 
+        /// <summary>
+        /// Número de póliza asociado a la venta (opcional).
+        /// </summary>
+        public string? NumeroPoliza { get; set; }
+
+        /// <summary>
+        /// Fecha de cancelación de la venta (opcional).
+        /// </summary>
+        public DateTime? FechaCancelacion { get; set; }
+
         // Navegación
         public Venta? VentaPadre { get; set; }
         public ICollection<Venta> VentasHijas { get; set; } = new List<Venta>();

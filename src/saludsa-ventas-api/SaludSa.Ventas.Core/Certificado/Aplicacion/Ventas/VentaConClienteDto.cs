@@ -77,4 +77,6 @@ public record VentaConClienteDto(
     string? NumeroCertificado = null,   // Número de certificado del documento relacionado (para digitalización)
     int CantidadDocumentos = 0,         // Cantidad de documentos asociados a la venta (para digitalización)
     string Escaneado = "",              // Códigos CodigoDigitalizacion de la tabla Documentos de la venta, separados por coma (vacío si no hay)
-    string? RazonSocialEmpresaContratante = null);  // Razón social de la empresa cuando el contratante es empresa (IdIntervinienteEmpresa)
+    string? RazonSocialEmpresaContratante = null,  // Razón social de la empresa cuando el contratante es empresa (IdIntervinienteEmpresa)
+    string? NumeroPoliza = null,
+    DateTime? FechaCancelacion = null);

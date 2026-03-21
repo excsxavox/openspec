@@ -40,6 +40,11 @@ public class FichaClienteControlador : ControllerBase
     private const string EstadoPlanActivo = "Activo";
     private const string EstadoPlanInactivo = "Inactivo";
 
+    /// <summary>
+    /// Valor normalizado del rol de contraparte &quot;titular&quot; (query <c>rol</c> en contrapartes).
+    /// </summary>
+    private const string RolContraparteTitular = "titular";
+
     private const string ContentTypePdf = "application/pdf";
 
     private readonly ILoggerPort _loggerEventGrid;
@@ -726,7 +731,7 @@ public class FichaClienteControlador : ControllerBase
     /// si es contratante devuelve la lista de titulares de las ventas asignadas.
     /// </summary>
     /// <param name="idCliente">ID del cliente (titular o contratante).</param>
-    /// <param name="rol">Rol: "titular" o "contratante".</param>
+    /// <param name="rol">Rol: "titular", "contratante" o ambos separados por coma (p. ej. "titular,contratante") para obtener contratante y titulares en una sola respuesta.</param>
     /// <param name="idVenta">ID de venta opcional; cuando rol es titular, si se envía se usa esta venta para obtener el contratante.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     [HttpGet("contrapartes")]
@@ -749,19 +754,18 @@ public class FichaClienteControlador : ControllerBase
             var rolTrim = rol?.Trim() ?? string.Empty;
             if (string.IsNullOrEmpty(rolTrim))
             {
-                return this.BadRequest("El rol es requerido (titular o contratante).");
+                return this.BadRequest("El rol es requerido (titular, contratante o titular,contratante).");
             }
 
-            if (!string.Equals(rolTrim, "titular", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(rolTrim, "contratante", StringComparison.OrdinalIgnoreCase))
+            if (!TryNormalizarRolContrapartes(rol, out var rolNormalizado))
             {
-                return this.BadRequest("El rol debe ser 'titular' o 'contratante'.");
+                return this.BadRequest("El rol debe ser 'titular', 'contratante' o ambos separados por coma (p. ej. titular,contratante).");
             }
 
             var request = new ConsultarContrapartesFichaRequest
             {
                 IdCliente = idCliente,
-                Rol = rolTrim,
+                Rol = rolNormalizado,
                 IdVenta = idVenta
             };
             var respuesta = await _casosDeUso.ConsultarContrapartesFicha.EjecutarAsync(request, cancellationToken);
@@ -1062,5 +1066,53 @@ public class FichaClienteControlador : ControllerBase
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener clientes");
         }
+    }
+
+    /// <summary>
+    /// Valida y normaliza el query <c>rol</c> para contrapartes: "titular", "contratante" o ambos separados por coma.
+    /// </summary>
+    /// <param name="rol">Valor recibido del query string.</param>
+    /// <param name="rolNormalizado">Salida: "titular", "contratante" o "titular,contratante".</param>
+    /// <returns>True si el valor es válido.</returns>
+    private static bool TryNormalizarRolContrapartes(string? rol, out string rolNormalizado)
+    {
+        rolNormalizado = string.Empty;
+        var rolTrim = rol?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(rolTrim))
+        {
+            return false;
+        }
+
+        var partes = rolTrim.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var tokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in partes)
+        {
+            if (string.Equals(p, RolContraparteTitular, StringComparison.OrdinalIgnoreCase))
+            {
+                tokens.Add(RolContraparteTitular);
+            }
+            else if (string.Equals(p, "contratante", StringComparison.OrdinalIgnoreCase))
+            {
+                tokens.Add("contratante");
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        if (tokens.Count == 0)
+        {
+            return false;
+        }
+
+        if (tokens.Count == 1)
+        {
+            rolNormalizado = tokens.Contains(RolContraparteTitular) ? RolContraparteTitular : "contratante";
+            return true;
+        }
+
+        rolNormalizado = $"{RolContraparteTitular},contratante";
+        return true;
     }
 }

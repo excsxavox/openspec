@@ -49,7 +49,9 @@ public static class VentaEntidadBuilderHelper
             IdVendedor = request.IdVendedor,
             IdJerarquiaZona = request.IdJerarquiaZona,
             IdLugar = request.IdLugar,
-            FechaVenta = fechaVenta
+            FechaVenta = fechaVenta,
+            NumeroPoliza = request.NumeroPoliza,
+            FechaCancelacion = request.FechaCancelacion
         };
         venta.MarcarCreacion(usuarioAuditoria);
         return venta;
@@ -93,6 +95,9 @@ public static class VentaEntidadBuilderHelper
             // Cuando se actualiza a COMPLETADO y no se envió FechaVenta, registrar la fecha actual
             venta.FechaVenta = DateTime.UtcNow;
         }
+
+        venta.NumeroPoliza = request.NumeroPoliza;
+        venta.FechaCancelacion = request.FechaCancelacion;
 
         venta.MarcarModificacion(usuarioAuditoria);
     }

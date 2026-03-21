@@ -51,7 +51,9 @@ public static class CombinacionDatosHelper
                 : intervinienteExistente.CorreoElectronico,
             Celular: !string.IsNullOrWhiteSpace(request.Celular) 
                 ? request.Celular 
-                : intervinienteExistente.Celular);
+                : intervinienteExistente.Celular,
+            IdAffinity: intervinienteExistente.IdAffinity,
+            FechaFallecimiento: request.FechaFallecimiento ?? intervinienteExistente.FechaFallecimiento);
     }
 
     /// <summary>
