@@ -8,6 +8,7 @@ using SaludSa.Compartido.Infraestructura.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Infraestructura.Servicios.Helpers;
 
 namespace SaludSa.Ventas.Infraestructura.Certificado.Ventas;
 
@@ -28,8 +29,6 @@ public class ExportarPagosFichaClientePdfCasoDeUso : IExportarPagosFichaClienteP
     /// <summary>Misma clave que ExportarVentasExcelServicio (logo Nexsa vía Blob / Digitalización).</summary>
     private const string CLAVE_CONFIGURACION_LOGO_NEXA = "Exportacion:LogoUrlIzquierdo";
 
-    private const string SUFIJO_HOST_BLOB = ".blob.core.windows.net";
-
     private readonly IConsultarPagosInstalmentosCasoDeUso _consultarPagosInstalmentos;
     private readonly IServicioPdf _servicioPdf;
     private readonly IConfiguration _configuration;
@@ -41,7 +40,7 @@ public class ExportarPagosFichaClientePdfCasoDeUso : IExportarPagosFichaClienteP
     /// </summary>
     /// <param name="consultarPagosInstalmentos">Caso de uso que consulta pagos e instalmentos por IdContratoAffinity</param>
     /// <param name="servicioPdf">Servicio para convertir HTML a PDF</param>
-    /// <param name="configuration">Configuración (logo Nexsa en <c>Exportacion:LogoUrlIzquierdo</c>).</param>
+    /// <param name="configuration">Configuración: <c>Exportacion:LogoUrlIzquierdo</c> y opcionalmente <c>Exportacion:AzureBlobHostSuffix</c> (o variable de entorno <c>Exportacion__AzureBlobHostSuffix</c>).</param>
     /// <param name="blobStorageGrpcClient">Cliente gRPC Blob (Digitalización) para descargar la imagen.</param>
     /// <param name="loggerEventGrid">Logger ante fallos al cargar el logo.</param>
     public ExportarPagosFichaClientePdfCasoDeUso(
@@ -83,8 +82,8 @@ public class ExportarPagosFichaClientePdfCasoDeUso : IExportarPagosFichaClienteP
     }
 
     /// <summary>
-    /// Obtiene el logo Nexsa en data URI con el mismo criterio que reportes:
-    /// URL en configuración y bytes vía gRPC Blob (digitalización-api). Sin logo no se genera el PDF.
+    /// Mismo uso que el logo en <see cref="ExportarVentasExcelServicio"/>: clave <c>Exportacion:LogoUrlIzquierdo</c>,
+    /// <c>AzureBlobUrlHelper.ExtraerContenedorYNombreBlob</c> y descarga por gRPC Blob. Sin logo no se genera el PDF.
     /// </summary>
     private async Task<string> ObtenerLogoNexaComoDataUriOExcepcionAsync(CancellationToken cancellationToken)
     {
@@ -95,7 +94,8 @@ public class ExportarPagosFichaClientePdfCasoDeUso : IExportarPagosFichaClienteP
                 $"Falta la configuración {CLAVE_CONFIGURACION_LOGO_NEXA} para el logo del PDF (misma clave que exportación Excel de ventas).");
         }
 
-        var (contenedor, nombreBlob) = ExtraerContenedorYNombreBlob(urlLogo, _loggerEventGrid);
+        var sufijoHostBlob = AzureBlobUrlHelper.ObtenerSufijoHostBlobAzure(_configuration);
+        var (contenedor, nombreBlob) = AzureBlobUrlHelper.ExtraerContenedorYNombreBlob(urlLogo, sufijoHostBlob);
         if (string.IsNullOrWhiteSpace(contenedor) || string.IsNullOrWhiteSpace(nombreBlob))
         {
             throw new ErrorOperacionException(
@@ -122,61 +122,15 @@ public class ExportarPagosFichaClientePdfCasoDeUso : IExportarPagosFichaClienteP
         }
         catch (RpcException ex)
         {
-            _loggerEventGrid.Error(
-                $"Error gRPC al obtener logo Nexsa (Blob/Digitalización). Contenedor: {contenedor}, Blob: {nombreBlob}, Status: {ex.StatusCode}",
-                ex);
+            _loggerEventGrid.Error("Error gRPC al obtener logo desde Blob Storage", ex);
             throw new ErrorOperacionException(
                 "No se pudo obtener el logo para el PDF mediante el servicio de almacenamiento (gRPC). Verifique gRPC:BlobStorageUrl y acceso al blob.",
                 ex);
         }
         catch (Exception ex) when (ex is not ErrorOperacionException)
         {
-            _loggerEventGrid.Error("Error al obtener logo Nexsa para PDF ficha cliente", ex);
+            _loggerEventGrid.Error("Error inesperado al obtener logo para PDF ficha cliente", ex);
             throw new ErrorOperacionException("No se pudo obtener el logo para el PDF.", ex);
-        }
-    }
-
-    /// <summary>
-    /// Igual que <c>ObtenerDatosSponsorParaReporteServicio</c> en reportes-api: segmentos de URL de Azure Blob.
-    /// </summary>
-    /// <param name="url">URL configurada del blob.</param>
-    /// <param name="logger">Logger ante fallo al interpretar la URL (p. ej. escape inválido en <c>Uri.UnescapeDataString</c>).</param>
-    private static (string? Contenedor, string? NombreBlob) ExtraerContenedorYNombreBlob(string url, ILoggerPort logger)
-    {
-        if (string.IsNullOrWhiteSpace(url))
-        {
-            return (null, null);
-        }
-
-        try
-        {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
-            {
-                return (null, null);
-            }
-
-            if (!uri.Host.Contains(SUFIJO_HOST_BLOB, StringComparison.OrdinalIgnoreCase))
-            {
-                return (null, null);
-            }
-
-            var segments = uri.Segments;
-            if (segments.Length < 3)
-            {
-                return (null, null);
-            }
-
-            var containerName = segments[1].TrimEnd('/');
-            var blobName = string.Join("", segments.Skip(2)).TrimStart('/');
-            blobName = Uri.UnescapeDataString(blobName);
-            return (containerName, blobName);
-        }
-        catch (UriFormatException ex)
-        {
-            logger.Error(
-                "No se pudo interpretar la URL del logo para extraer contenedor y nombre de blob (formato de URI o porcentajes inválidos).",
-                ex);
-            return (null, null);
         }
     }
 
