@@ -22,6 +22,8 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
         "Si 'todosPorHoja' es true, debe enviarse al menos un elemento en 'planesPorHoja'.";
     private const string NombreHojaConsolidado = "Consolidado";
     private const string CaracteresInvalidosNombreHojaExcel = ":\\/?*[]";
+    private const string ValorFiltroTodos = "Todos";
+    private const string ClaveFiltrosNombres = "filtrosNombres";
 
     private static readonly JsonSerializerOptions OpcionesJsonFiltros = new()
     {
@@ -31,20 +33,29 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
     private readonly ReporteCasosDeUsoFacturacion _facturacion;
     private readonly ExcelReporteBuilder _excelBuilder;
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
+    private readonly IResolverNombresGruposProductoServicio _resolverNombresGruposProducto;
+    private readonly IResolverNombresProductosServicio _resolverNombresProductos;
+    private readonly IResolverNombresPlanesServicio _resolverNombresPlanes;
     private readonly ILoggerPort _logger;
 
     /// <summary>
-    /// Inicializa el servicio con casos de uso de facturación, builder Excel, datos de sponsor y logger.
+    /// Inicializa el servicio con casos de uso de facturación, builder Excel, datos de sponsor, resolución de nombres para cabecera y logger.
     /// </summary>
     public ExportarFacturacionDetalleLiquidacionServicio(
         ReporteCasosDeUsoAgrupados casosDeUsoAgrupados,
         ExcelReporteBuilder excelReporteBuilder,
         IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsorParaReporteServicio,
+        IResolverNombresGruposProductoServicio resolverNombresGruposProducto,
+        IResolverNombresProductosServicio resolverNombresProductos,
+        IResolverNombresPlanesServicio resolverNombresPlanes,
         ILoggerPort logger)
     {
         _facturacion = casosDeUsoAgrupados?.Facturacion ?? throw new ArgumentNullException(nameof(casosDeUsoAgrupados));
         _excelBuilder = excelReporteBuilder ?? throw new ArgumentNullException(nameof(excelReporteBuilder));
         _obtenerDatosSponsor = obtenerDatosSponsorParaReporteServicio ?? throw new ArgumentNullException(nameof(obtenerDatosSponsorParaReporteServicio));
+        _resolverNombresGruposProducto = resolverNombresGruposProducto ?? throw new ArgumentNullException(nameof(resolverNombresGruposProducto));
+        _resolverNombresProductos = resolverNombresProductos ?? throw new ArgumentNullException(nameof(resolverNombresProductos));
+        _resolverNombresPlanes = resolverNombresPlanes ?? throw new ArgumentNullException(nameof(resolverNombresPlanes));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -101,13 +112,13 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
             if (!filtros.TodosPorHoja)
             {
                 var totalRegistros = ContarRegistrosEnTablas(tablasConsolidado);
-                EscribirHojaDetalleLiquidacion(titulo, consultaBase, tablasConsolidado, nombreSponsor, logoSponsor);
+                await EscribirHojaDetalleLiquidacionAsync(request, titulo, consultaBase, tablasConsolidado, nombreSponsor, logoSponsor, cancellationToken).ConfigureAwait(false);
                 RegistrarLogExportacion(totalRegistros);
                 return (_excelBuilder.Build(), totalRegistros);
             }
 
             var totalAcumulado = ContarRegistrosEnTablas(tablasConsolidado);
-            EscribirHojaDetalleLiquidacion(titulo, consultaBase, tablasConsolidado, nombreSponsor, logoSponsor);
+            await EscribirHojaDetalleLiquidacionAsync(request, titulo, consultaBase, tablasConsolidado, nombreSponsor, logoSponsor, cancellationToken).ConfigureAwait(false);
             _excelBuilder.RenombrarHojaActiva(NombreHojaConsolidado);
 
             var nombresHojasUsados = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { NombreHojaConsolidado };
@@ -118,7 +129,7 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
                 totalAcumulado += ContarRegistrosEnTablas(tablasPlan);
                 var nombreHoja = GenerarNombreHojaUnico(plan.NombrePlan, plan.PlanId, nombresHojasUsados);
                 _excelBuilder.AgregarNuevaHoja(nombreHoja);
-                EscribirHojaDetalleLiquidacion(titulo, consultaPlan, tablasPlan, nombreSponsor, logoSponsor);
+                await EscribirHojaDetalleLiquidacionAsync(request, titulo, consultaPlan, tablasPlan, nombreSponsor, logoSponsor, cancellationToken).ConfigureAwait(false);
             }
 
             RegistrarLogExportacion(totalAcumulado);
@@ -153,12 +164,14 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
             : nombrePlan.Trim();
         var baseSanitizado = SanitizarNombreHojaExcel(deseado);
         var candidato = baseSanitizado;
-        for (var i = 2; !nombresUsados.Add(candidato); i++)
+        var indiceSufijo = 2;
+        while (!nombresUsados.Add(candidato))
         {
-            var sufijo = $" ({i})";
+            var sufijo = $" ({indiceSufijo})";
             var maxBase = Math.Max(1, 31 - sufijo.Length);
             var prefijo = baseSanitizado.Length <= maxBase ? baseSanitizado : baseSanitizado[..maxBase].TrimEnd();
             candidato = SanitizarNombreHojaExcel(prefijo + sufijo);
+            indiceSufijo++;
         }
 
         return candidato;
@@ -199,12 +212,18 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
         t.DatosCabecera.Count + t.DatosPrimer.Count + t.DatosSegundo.Count + t.DatosCobrosNr.Count +
         t.DatosSubDet.Count + t.DatosComp.Count;
 
-    private void EscribirHojaDetalleLiquidacion(
+    /// <summary>
+    /// Construye los textos de grupo, productos y plan para la cabecera del Excel: igual que otros reportes vía
+    /// <see cref="ExportService"/> — prioridad a <c>filtrosNombres</c> en el JSON y, si no, resolución de IDs con Fabric.
+    /// </summary>
+    private async Task EscribirHojaDetalleLiquidacionAsync(
+        ExportarReporteRequest request,
         string titulo,
         LiquidacionTotalesCabeceraConsultaRequest consulta,
         TablasDetalleLiquidacionExport tablas,
         string? nombreSponsor,
-        byte[]? logoSponsor)
+        byte[]? logoSponsor,
+        CancellationToken cancellationToken)
     {
         _excelBuilder.AddHeader(titulo, ParsearFechaOpcional(consulta.FechaDesde), ParsearFechaOpcional(consulta.FechaHasta));
         if (logoSponsor is { Length: > 0 })
@@ -212,15 +231,13 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
         if (!string.IsNullOrWhiteSpace(nombreSponsor))
             _excelBuilder.AddSponsorNombre(nombreSponsor);
 
-        var filasZonificacion = new List<(string Etiqueta, string Valor)>
-        {
-            ("Sponsor", FormatearListaFiltro(consulta.Sponsors))
-        };
+        var (textoGrupo, textoProductos, textoPlan, filasZonificacion) =
+            await ObtenerTextosFiltrosCabeceraExcelAsync(request, consulta, nombreSponsor, cancellationToken).ConfigureAwait(false);
 
         _excelBuilder.SetFiltrosProductosYZonificacion(
-            FormatearListaFiltro(consulta.GrupoProducto),
-            FormatearListaFiltro(consulta.Productos),
-            FormatearListaFiltro(consulta.Planes),
+            textoGrupo,
+            textoProductos,
+            textoPlan,
             filasZonificacion);
 
         var filaCuerpo = _excelBuilder.PrepararCabeceraEstandarSinTabla(FacturacionDetalleLiquidacionExcelBuilder.NumeroColumnasAnchoCabecera);
@@ -239,6 +256,113 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
                 consulta.FechaDesde,
                 consulta.FechaHasta));
     }
+
+    /// <summary>
+    /// Obtiene textos legibles para la fila de filtros del Excel (alineado con <c>ExtraerFiltrosProductosYZonificacionAsync</c> en <see cref="ExportService"/>).
+    /// </summary>
+    private async Task<(string? Grupo, string? Productos, string? Plan, IReadOnlyList<(string Etiqueta, string Valor)> Zonificacion)> ObtenerTextosFiltrosCabeceraExcelAsync(
+        ExportarReporteRequest request,
+        LiquidacionTotalesCabeceraConsultaRequest consulta,
+        string? nombreSponsorDesdeLogo,
+        CancellationToken cancellationToken)
+    {
+        var (gFn, pFn, plFn, sponsorFn) = ExtraerTextosDesdeFiltrosNombresSiAplica(request.Filtros);
+
+        string? grupo = gFn;
+        string? productos = pFn;
+        string? plan = plFn;
+
+        if (grupo == null)
+        {
+            grupo = ListaAStringOTodos(consulta.GrupoProducto);
+            if (!EsValorTodos(grupo))
+                grupo = await _resolverNombresGruposProducto.ResolverNombresGruposProductoAsync(grupo, cancellationToken).ConfigureAwait(false) ?? grupo;
+        }
+
+        if (productos == null)
+        {
+            productos = ListaAStringOTodos(consulta.Productos);
+            if (!EsValorTodos(productos))
+                productos = await _resolverNombresProductos.ResolverNombresProductosAsync(productos, cancellationToken).ConfigureAwait(false) ?? productos;
+        }
+
+        if (plan == null)
+        {
+            plan = ListaAStringOTodos(consulta.Planes);
+            if (!EsValorTodos(plan))
+                plan = await _resolverNombresPlanes.ResolverNombresPlanesAsync(plan, cancellationToken).ConfigureAwait(false) ?? plan;
+        }
+
+        if (EsValorTodos(grupo))
+        {
+            productos = null;
+            plan = null;
+        }
+
+        string textoSponsor;
+        if (!string.IsNullOrWhiteSpace(sponsorFn))
+            textoSponsor = sponsorFn;
+        else if (consulta.Sponsors is { Count: 1 } && !string.IsNullOrWhiteSpace(nombreSponsorDesdeLogo))
+            textoSponsor = nombreSponsorDesdeLogo;
+        else
+            textoSponsor = FormatearListaFiltro(consulta.Sponsors);
+
+        var zonificacion = new List<(string Etiqueta, string Valor)> { ("Sponsor", textoSponsor) };
+        return (grupo, productos, plan, zonificacion);
+    }
+
+    /// <summary>
+    /// Lee grupo, productos, plan y sponsors desde <c>filtrosNombres</c> si el objeto existe (mismas claves que en exportaciones estándar).
+    /// </summary>
+    private static (string? Grupo, string? Productos, string? Plan, string? Sponsors) ExtraerTextosDesdeFiltrosNombresSiAplica(System.Text.Json.JsonElement filtros)
+    {
+        if (filtros.ValueKind != System.Text.Json.JsonValueKind.Object ||
+            !filtros.TryGetProperty(ClaveFiltrosNombres, out var fn) ||
+            fn.ValueKind != System.Text.Json.JsonValueKind.Object)
+            return (null, null, null, null);
+
+        return (
+            BuscarPrimeraPropiedadConValor(fn, "grupoProducto", "GrupoProducto", "gruposProducto", "GruposProducto", "grupoProductos", "GrupoProductos"),
+            BuscarPrimeraPropiedadConValor(fn, "productos", "Productos"),
+            BuscarPrimeraPropiedadConValor(fn, "planes", "Planes", "plan", "Plan"),
+            BuscarPrimeraPropiedadConValor(fn, "sponsors", "Sponsors", "sponsor", "Sponsor"));
+    }
+
+    private static string? BuscarPrimeraPropiedadConValor(System.Text.Json.JsonElement fn, params string[] nombresPropiedad)
+    {
+        foreach (var nombre in nombresPropiedad)
+        {
+            if (!fn.TryGetProperty(nombre, out var el) || el.ValueKind is System.Text.Json.JsonValueKind.Null)
+                continue;
+            var t = ElementoJsonATextoCabecera(el);
+            if (!string.IsNullOrWhiteSpace(t))
+                return t;
+        }
+
+        return null;
+    }
+
+    private static string? ElementoJsonATextoCabecera(System.Text.Json.JsonElement el) =>
+        el.ValueKind switch
+        {
+            System.Text.Json.JsonValueKind.String => el.GetString(),
+            System.Text.Json.JsonValueKind.Number => el.GetRawText(),
+            System.Text.Json.JsonValueKind.Array => string.Join(
+                ", ",
+                el.EnumerateArray().Select(e => e.ValueKind switch
+                {
+                    System.Text.Json.JsonValueKind.Number => e.GetRawText(),
+                    System.Text.Json.JsonValueKind.String => e.GetString() ?? string.Empty,
+                    _ => e.GetRawText()
+                }).Where(s => !string.IsNullOrWhiteSpace(s))),
+            _ => null
+        };
+
+    private static string ListaAStringOTodos(List<string>? lista) =>
+        lista == null || lista.Count == 0 ? ValorFiltroTodos : string.Join(", ", lista.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
+
+    private static bool EsValorTodos(string? valor) =>
+        !string.IsNullOrWhiteSpace(valor) && valor.Equals(ValorFiltroTodos, StringComparison.OrdinalIgnoreCase);
 
     private sealed record TablasDetalleLiquidacionExport(
         List<LiquidacionTotalesCabeceraItemDto> DatosCabecera,

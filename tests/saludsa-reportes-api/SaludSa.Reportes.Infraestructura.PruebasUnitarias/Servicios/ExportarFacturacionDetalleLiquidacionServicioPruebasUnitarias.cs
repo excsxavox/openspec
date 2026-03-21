@@ -30,10 +30,27 @@ public class ExportarFacturacionDetalleLiquidacionServicioPruebasUnitarias
         var builder = excelBuilder ?? new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
         var mockLogger = logger ?? new Mock<ILoggerPort>().Object;
         var mockSponsor = obtenerSponsor ?? new Mock<IObtenerDatosSponsorParaReporteServicio>().Object;
+
+        var mockGrupos = new Mock<IResolverNombresGruposProductoServicio>();
+        mockGrupos
+            .Setup(r => r.ResolverNombresGruposProductoAsync(It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string? v, CancellationToken _) => v);
+        var mockProductos = new Mock<IResolverNombresProductosServicio>();
+        mockProductos
+            .Setup(r => r.ResolverNombresProductosAsync(It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string? v, CancellationToken _) => v);
+        var mockPlanes = new Mock<IResolverNombresPlanesServicio>();
+        mockPlanes
+            .Setup(r => r.ResolverNombresPlanesAsync(It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string? v, CancellationToken _) => v);
+
         return new ExportarFacturacionDetalleLiquidacionServicio(
             casosDeUso ?? ReporteCasosDeUsoAgrupadosFabricaParaPruebasInfraestructura.Crear(),
             builder,
             mockSponsor,
+            mockGrupos.Object,
+            mockProductos.Object,
+            mockPlanes.Object,
             mockLogger);
     }
 
@@ -54,10 +71,20 @@ public class ExportarFacturacionDetalleLiquidacionServicioPruebasUnitarias
         var mockConfig = new Mock<IConfiguration>();
         var builder = new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
         var mockSponsor = new Mock<IObtenerDatosSponsorParaReporteServicio>();
+        var mockGrupos = new Mock<IResolverNombresGruposProductoServicio>();
+        var mockProductos = new Mock<IResolverNombresProductosServicio>();
+        var mockPlanes = new Mock<IResolverNombresPlanesServicio>();
         var mockLogger = new Mock<ILoggerPort>();
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ExportarFacturacionDetalleLiquidacionServicio(null!, builder, mockSponsor.Object, mockLogger.Object));
+            new ExportarFacturacionDetalleLiquidacionServicio(
+                null!,
+                builder,
+                mockSponsor.Object,
+                mockGrupos.Object,
+                mockProductos.Object,
+                mockPlanes.Object,
+                mockLogger.Object));
 
         Assert.Equal("casosDeUsoAgrupados", ex.ParamName);
     }
