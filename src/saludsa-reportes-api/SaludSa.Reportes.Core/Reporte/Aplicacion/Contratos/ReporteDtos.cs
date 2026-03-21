@@ -465,9 +465,9 @@ public class ReporteCancelacionesItemDto
     public string? NombreVendedor { get; set; }
 
     /// <summary>
-    /// Estado de la cancelación (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos).
+    /// Estado de la cancelación (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos). En Excel y respuestas API va en mayúsculas.
     /// </summary>
-    [property: ExcelColumn(Name = "Estado", Order = 1)]
+    [property: ExcelColumn(Name = "ESTADO", Order = 1)]
     public string? Estado { get; set; }
 
     [property: ExcelColumn(Name = "FECHA REGISTRO", Order = 2)]

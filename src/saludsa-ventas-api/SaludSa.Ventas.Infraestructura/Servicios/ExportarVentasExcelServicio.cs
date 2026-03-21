@@ -9,6 +9,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ExcelReportes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
+using SaludSa.Ventas.Infraestructura.Servicios.Helpers;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -366,7 +367,8 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
             return;
         }
 
-        var (contenedor, nombreBlob) = ExtraerContenedorYNombreBlob(logoUrlIzquierdo);
+        var sufijoHostBlob = AzureBlobUrlHelper.ObtenerSufijoHostBlobAzure(_configuration);
+        var (contenedor, nombreBlob) = AzureBlobUrlHelper.ExtraerContenedorYNombreBlob(logoUrlIzquierdo, sufijoHostBlob);
         if (string.IsNullOrWhiteSpace(contenedor) || string.IsNullOrWhiteSpace(nombreBlob))
         {
             return;
@@ -422,25 +424,5 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         using var stream = new MemoryStream();
         image.SaveAsPng(stream);
         return (stream.ToArray(), ancho, alto);
-    }
-
-    private static (string? contenedor, string? nombreBlob) ExtraerContenedorYNombreBlob(string url)
-    {
-        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
-            !uri.Host.Contains(".blob.core.windows.net", StringComparison.OrdinalIgnoreCase))
-        {
-            return (null, null);
-        }
-
-        var segments = uri.Segments;
-        if (segments.Length < 3)
-        {
-            return (null, null);
-        }
-
-        var containerName = segments[1].TrimEnd('/');
-        var blobName = string.Join("", segments.Skip(2)).TrimStart('/');
-        blobName = Uri.UnescapeDataString(blobName);
-        return (containerName, blobName);
     }
 }
