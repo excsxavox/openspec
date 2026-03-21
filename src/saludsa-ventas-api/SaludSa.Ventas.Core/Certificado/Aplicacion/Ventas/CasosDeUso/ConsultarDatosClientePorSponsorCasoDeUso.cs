@@ -200,10 +200,10 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
         // Cada contacto puede tener múltiples teléfonos, pero los agrupamos por tipo de contacto
         var contactosDominio = contactosActivos.SelectMany(c => ExpandirContactosPorTelefono(c)).ToList();
 
-        var emailDesdeTablaContactos = ResolverEmailDesdeContactosPorCliente(contactosActivos);
-        var email = !string.IsNullOrWhiteSpace(emailDesdeTablaContactos)
-            ? emailDesdeTablaContactos
-            : interviniente.CorreoElectronico ?? string.Empty;
+        var correoInterviniente = interviniente.CorreoElectronico;
+        var email = string.IsNullOrWhiteSpace(correoInterviniente)
+            ? string.Empty
+            : correoInterviniente.Trim();
 
         return new DatosClientePorSponsor
         {
@@ -214,33 +214,6 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
             Email = email,
             Contactos = contactosDominio
         };
-    }
-
-    /// <summary>
-    /// Obtiene el correo desde la tabla <c>Clientes.Contactos</c> asociada al cliente.
-    /// Prioriza un contacto activo de tipo titular con correo; si no hay, el primer contacto con correo.
-    /// </summary>
-    private static string ResolverEmailDesdeContactosPorCliente(IReadOnlyList<Contacto> contactos)
-    {
-        if (contactos.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        static bool TieneCorreo(Contacto c) => !string.IsNullOrWhiteSpace(c.Correo);
-
-        static bool EsTipoTitular(Contacto c) =>
-            !string.IsNullOrWhiteSpace(c.IdCatTipoContacto) &&
-            c.IdCatTipoContacto.Contains("TITULAR", StringComparison.OrdinalIgnoreCase);
-
-        var titularConCorreo = contactos.FirstOrDefault(c => TieneCorreo(c) && EsTipoTitular(c));
-        if (titularConCorreo != null)
-        {
-            return titularConCorreo.Correo.Trim();
-        }
-
-        var conCorreo = contactos.FirstOrDefault(TieneCorreo);
-        return conCorreo != null ? conCorreo.Correo.Trim() : string.Empty;
     }
 
     /// <summary>
