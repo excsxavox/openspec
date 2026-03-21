@@ -1159,5 +1159,56 @@ public class RequerimientosRepositorioPruebasUnitarias
         Assert.Equal(5, resultado.Count);
     }
 
+    [Fact]
+    public async Task ConsultarRequerimientosAsync_ConTitularSinFechas_DeberiaFuncionarCorrectamente()
+    {
+        // Arrange
+        var dbContext = CrearDbContextEnMemoria();
+        var mapper = CrearMapper();
+        var datos = CrearDatosPrueba();
+        // Registro específico para buscar por identificación titular
+        datos[0].IdentificacionTitular = "ID_TITULAR_TEST";
+        dbContext.DetalleRequerimientos.AddRange(datos);
+        await dbContext.SaveChangesAsync();
+
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        dbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dbContext);
+
+        var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
+        var request = new ReporteRequerimientosConsultaRequest(
+            Usuario: "ID_TITULAR_TEST",
+            TipoUsuario: "identificacion"
+            // FechaHasta y FechaDesde son null por defecto ahora
+        );
+
+        // Act
+        var resultado = await repositorio.ConsultarRequerimientosAsync(request, 1, 10);
+
+        // Assert
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(1, resultado.TotalRegistros);
+        Assert.Equal("ID_TITULAR_TEST", resultado.Datos[0].IdentificacionTitular);
+    }
+
+    [Fact]
+    public async Task ConsultarRequerimientosAsync_SinTitularYSinFechas_DeberiaLanzarArgumentException()
+    {
+        // Arrange
+        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, _mockMapper.Object);
+        var request = new ReporteRequerimientosConsultaRequest(
+            Usuario: null,
+            FechaHasta: null
+        );
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _repositorio.ConsultarRequerimientosAsync(request, 1, 10));
+        
+        Assert.Contains("El campo 'FechaHasta' es obligatorio", ex.Message);
+    }
+
     #endregion
 }

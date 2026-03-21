@@ -658,6 +658,54 @@ public class ReporteOperativoControladorPruebasUnitarias
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task ConsultarReporteRequerimientos_ConTitularSinFechas_DeberiaRetornarOk()
+    {
+        // Arrange
+        var mockLogger = new Mock<ILoggerPort>();
+        var casosDeUso = CrearCasosDeUsoConMocks();
+        var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
+        var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
+        var respuestaEsperada = new OkObjectResult(new RespuestaApi<DatosPaginados<ReporteRequerimientosItemDto>>(
+            new DatosPaginados<ReporteRequerimientosItemDto>(
+                new List<ReporteRequerimientosItemDto>(), 
+                new InformacionPaginacion(0, 1, 25, 0)),
+            200,
+            "Consulta exitosa"));
+        mockEjecutorConsulta.Setup(e => e.EjecutarAsync(
+                It.Is<ReporteRequerimientosConsultaRequest>(req => req.Usuario == "1712345678" && req.FechaHasta == null),
+                It.IsAny<Func<ReporteRequerimientosConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteRequerimientosItemDto>>>>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuestaEsperada);
+
+        var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
+        var exportService = CrearExportServiceMinimo();
+
+        var controlador = CrearControlador(
+            mockLogger.Object,
+            casosDeUso,
+            mockEjecutorExport.Object,
+            mockEjecutorConsulta.Object,
+            mockRegistrador.Object,
+            exportService);
+
+        var request = new ReporteRequerimientosConsultaRequest(
+            Usuario: "1712345678",
+            TipoUsuario: "identificacion"
+            // FechaHasta y FechaDesde omitidos
+        );
+
+        // Act
+        var resultado = await controlador.ConsultarReporteRequerimientos(request, 1, 25, CancellationToken.None);
+
+        // Assert
+        Assert.Same(respuestaEsperada, resultado);
+    }
+
     #endregion
 
     #region ExportarReporteRequerimientos
