@@ -23,6 +23,11 @@ public sealed class ProductoClienteDominio
     public Guid? IdClienteConsulta { get; init; } // ID del cliente que se está consultando
     public string? NumeroCertificado { get; init; } // Número de certificado para consultar dependientes
     public int? IdContratoAffinity { get; init; } // ID del contrato en Affinity para consultar pagos e instalmentos
+
+    /// <summary>
+    /// Número de póliza persistido en la venta (Ventas.Ventas.NumeroPoliza); se expone en ficha cliente como identificador bajo el nombre del plan.
+    /// </summary>
+    public string? NumeroPoliza { get; init; }
     /// <summary>
     /// Estado de la venta en Affinity (Ventas.Ventas.EstadoAffinity, nvarchar(100), null).
     /// </summary>

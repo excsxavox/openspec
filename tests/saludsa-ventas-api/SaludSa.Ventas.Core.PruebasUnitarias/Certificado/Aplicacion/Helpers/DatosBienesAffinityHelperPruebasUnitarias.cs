@@ -44,6 +44,33 @@ public class DatosBienesAffinityHelperPruebasUnitarias
 
     #endregion
 
+    #region ConstruirDireccionDesdeInmuebleParaFicha
+
+    [Fact]
+    public void ConstruirDireccionDesdeInmuebleParaFicha_ConVariosCampos_DeberiaUnirConComaSinForzarMayusculas()
+    {
+        var inmueble = new Inmueble
+        {
+            CallePrincipal = "Av. Naciones Unidas",
+            CalleSecundaria = "E10-30",
+            Sector = "Centro",
+            NumeroCasa = "12",
+            Numeracion = "Mz A",
+        };
+        var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmuebleParaFicha(inmueble);
+        Assert.Equal("Av. Naciones Unidas, E10-30, Centro, 12, Mz A", resultado);
+    }
+
+    [Fact]
+    public void ConstruirDireccionDesdeInmuebleParaFicha_SinDatos_DeberiaRetornarSoloNumeracionPorDefecto()
+    {
+        var inmueble = new Inmueble();
+        var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmuebleParaFicha(inmueble);
+        Assert.Equal("S/N, S/N", resultado);
+    }
+
+    #endregion
+
     #region ConstruirDireccionConPartes
 
     [Fact]

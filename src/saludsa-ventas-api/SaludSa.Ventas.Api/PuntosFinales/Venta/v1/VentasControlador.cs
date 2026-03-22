@@ -308,7 +308,9 @@ public class VentasControlador : VentasControladorBase
 
             if (!tieneAcceso)
             {
-                return this.Forbid("No tiene acceso a esta venta. Solo puede ver y editar ventas dentro de su jerarquía.");
+                return ControllerBaseExtensions.Forbid(
+                    this,
+                    "No tiene acceso a esta venta. Solo puede ver y editar ventas dentro de su jerarquía.");
             }
 
             return this.Ok(ventaCompleta, "Venta obtenida exitosamente");

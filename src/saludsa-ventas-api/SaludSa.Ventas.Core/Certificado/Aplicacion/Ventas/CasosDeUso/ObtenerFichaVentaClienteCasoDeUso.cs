@@ -127,7 +127,9 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         var ventaDto = new InformacionVentaDto
         {
             IdVenta = venta.IdVentas,
-            Poliza = GenerarIdPoliza(venta.IdVentas),
+            Poliza = string.IsNullOrWhiteSpace(venta.NumeroPoliza)
+                ? string.Empty
+                : venta.NumeroPoliza.Trim(),
             Estado = venta.Activo ? EstadoActivo : EstadoInactivo,
             Certificado = doc?.NumeroCertificado ?? string.Empty,
             FechaCreacion = FormatearFecha(fechaCreacion),
@@ -570,13 +572,6 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         if (!string.IsNullOrWhiteSpace(direccionTexto))
             partes.Add(direccionTexto);
         return partes;
-    }
-
-    private static string GenerarIdPoliza(Guid idVenta)
-    {
-        var año = DateTime.UtcNow.Year;
-        var guidString = idVenta.ToString("N", CultureInfo.InvariantCulture).Substring(0, 6).ToUpperInvariant();
-        return $"POL-{año}-{guidString}";
     }
 
     private static string FormatearFecha(DateTime? fecha)
