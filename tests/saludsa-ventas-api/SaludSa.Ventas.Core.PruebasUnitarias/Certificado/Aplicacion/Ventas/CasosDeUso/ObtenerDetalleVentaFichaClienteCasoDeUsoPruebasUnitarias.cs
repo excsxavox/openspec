@@ -342,7 +342,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
         Assert.NotNull(result.BienAsegurado);
         Assert.Equal("Guayaquil", result.BienAsegurado.Ciudad);
         Assert.Equal("Madera", result.BienAsegurado.Material);
-        Assert.Equal("Av 1, 100, S/N, S/N", result.BienAsegurado.Direccion);
+        Assert.Equal("Av 1, 100, S/N", result.BienAsegurado.Direccion);
     }
 
     #endregion
