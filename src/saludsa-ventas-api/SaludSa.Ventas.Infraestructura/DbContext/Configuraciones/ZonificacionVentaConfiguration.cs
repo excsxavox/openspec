@@ -54,6 +54,10 @@ public class ZonificacionVentaConfiguration : IEntityTypeConfiguration<Zonificac
         builder.Property(z => z.IdPerfil)
                .IsRequired(false);
 
+        builder.Property(z => z.CodigoPerfil)
+               .HasMaxLength(100)
+               .IsRequired(false);
+
         builder.Property(z => z.FechaInicioCambio)
                .IsRequired(false);
 
