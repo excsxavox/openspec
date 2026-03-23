@@ -60,6 +60,8 @@ public record InformacionProductoDto
 public record InformacionVentaDto
 {
     public Guid IdVenta { get; init; }
+
+    /// <summary>Número de póliza de la venta (<c>Ventas.Ventas.NumeroPoliza</c>); vacío si no está registrado.</summary>
     public string Poliza { get; init; } = string.Empty;
     public string Estado { get; init; } = string.Empty;
     public string Certificado { get; init; } = string.Empty;
@@ -250,6 +252,9 @@ public record DireccionDto
     public string NumeroCasa { get; init; } = string.Empty;
     public string Sector { get; init; } = string.Empty;
     public string Referencia { get; init; } = string.Empty;
+
+    /// <summary>Parroquia desde <c>ClienteDireccion.Parroquia</c> para esta fila de dirección.</summary>
+    public string Parroquia { get; init; } = string.Empty;
 }
 
 /// <summary>

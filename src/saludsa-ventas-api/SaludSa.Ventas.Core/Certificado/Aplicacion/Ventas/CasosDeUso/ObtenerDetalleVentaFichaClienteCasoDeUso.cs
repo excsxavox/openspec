@@ -4,8 +4,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using Interviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -16,6 +16,9 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFichaClienteCasoDeUso
 {
     private const string CodigoCatalogoEstadoVenta = "ESTADO";
+    private const string CodigoCatalogoTipoContacto = "TIPO_CONTACTO";
+    private const string CodigoVariableTipoContactoRepresentanteLegal = "REPRESENTANTE_LEGAL";
+    private const string FragmentoTextoTipoContactoRepresentante = "REPRESENTANTE";
     /// <summary>Sponsor por defecto para consultar nombres de producto/plan en catálogo (ProductoEspecificaciones).</summary>
     private const long DefaultSponsorIdParaCatalogos = 9L;
 
@@ -24,26 +27,40 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
+    private readonly IContactoRepositorio _contactoRepositorio;
     private readonly IObtencionDatosAgenciaAsesorServicio _obtencionDatosAgenciaAsesor;
     private readonly IServicioCatalogos _servicioCatalogos;
 
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ObtenerDetalleVentaFichaClienteCasoDeUso"/>.
     /// </summary>
+    /// <param name="obtenerFichaVentaCliente">Caso de uso base de ficha de venta.</param>
+    /// <param name="repositorios">Repositorios de venta, inmueble y cliente agrupados.</param>
+    /// <param name="obtencionDatosAgenciaAsesor">Servicio de datos de agencia/asesor para inmueble.</param>
+    /// <param name="servicioCatalogos">Servicio de catálogos.</param>
     public ObtenerDetalleVentaFichaClienteCasoDeUso(
         IObtenerFichaVentaClienteCasoDeUso obtenerFichaVentaCliente,
-        IVentaRepositorio ventaRepositorio,
-        IInmuebleRepositorio inmuebleRepositorio,
-        IClienteRepositorio clienteRepositorio,
-        IIntervinienteRepositorio intervinienteRepositorio,
+        RepositoriosDetalleVentaFichaCliente repositorios,
         IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor,
         IServicioCatalogos servicioCatalogos)
     {
         _obtenerFichaVentaCliente = obtenerFichaVentaCliente ?? throw new ArgumentNullException(nameof(obtenerFichaVentaCliente));
-        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
-        _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+        ArgumentNullException.ThrowIfNull(repositorios);
+        _ventaRepositorio = repositorios.VentaRepositorio ?? throw new ArgumentNullException(
+            nameof(repositorios),
+            $"{nameof(RepositoriosDetalleVentaFichaCliente.VentaRepositorio)} no puede ser null.");
+        _inmuebleRepositorio = repositorios.InmuebleRepositorio ?? throw new ArgumentNullException(
+            nameof(repositorios),
+            $"{nameof(RepositoriosDetalleVentaFichaCliente.InmuebleRepositorio)} no puede ser null.");
+        _clienteRepositorio = repositorios.ClienteRepositorio ?? throw new ArgumentNullException(
+            nameof(repositorios),
+            $"{nameof(RepositoriosDetalleVentaFichaCliente.ClienteRepositorio)} no puede ser null.");
+        _intervinienteRepositorio = repositorios.IntervinienteRepositorio ?? throw new ArgumentNullException(
+            nameof(repositorios),
+            $"{nameof(RepositoriosDetalleVentaFichaCliente.IntervinienteRepositorio)} no puede ser null.");
+        _contactoRepositorio = repositorios.ContactoRepositorio ?? throw new ArgumentNullException(
+            nameof(repositorios),
+            $"{nameof(RepositoriosDetalleVentaFichaCliente.ContactoRepositorio)} no puede ser null.");
         _obtencionDatosAgenciaAsesor = obtencionDatosAgenciaAsesor ?? throw new ArgumentNullException(nameof(obtencionDatosAgenciaAsesor));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
     }
@@ -142,20 +159,26 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
         var (_, _, tipoEstructura) = await _obtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, cancellationToken);
 
         string? giroNegocio = null;
-        string? representanteLegal = null;
+        Interviniente? intervinienteContratante = null;
         if (venta.IdClienteTipoContratante != Guid.Empty)
         {
             var clienteContratante = await _clienteRepositorio.ObtenerPorIdAsync(venta.IdClienteTipoContratante, cancellationToken);
             if (clienteContratante != null)
             {
-                var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(clienteContratante.IdIntervinientes, cancellationToken);
-                if (interviniente != null)
+                intervinienteContratante = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                    clienteContratante.IdIntervinientes,
+                    cancellationToken);
+                if (intervinienteContratante != null)
                 {
-                    giroNegocio = interviniente.GiroNegocio;
-                    representanteLegal = ConstruirRepresentanteLegal(interviniente);
+                    giroNegocio = intervinienteContratante.GiroNegocio;
                 }
             }
         }
+
+        var representanteLegal = await ResolverRepresentanteLegalParaVentaAsync(
+            venta,
+            intervinienteContratante,
+            cancellationToken);
 
         string? bienesAsegurados = null;
         var inmueble = await _inmuebleRepositorio.ObtenerPorIdVentasAsync(venta.IdVentas, cancellationToken);
@@ -209,16 +232,19 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
             ciudad = InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catCiudades, inmueble.IdCatCiudad);
         }
 
-        var direccion = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
+        var direccion = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmuebleParaFicha(inmueble);
 
         var intervinienteTitular = await ObtenerIntervinienteTitularAsync(venta, cancellationToken);
-        var representanteLegal = intervinienteTitular != null ? ConstruirRepresentanteLegal(intervinienteTitular) : null;
+        var representanteLegal = await ResolverRepresentanteLegalParaVentaAsync(
+            venta,
+            intervinienteTitular,
+            cancellationToken);
 
         return new BienAseguradoDto
         {
             Ciudad = ciudad,
             Direccion = direccion,
-            Material = inmueble.DetalleEstructura,
+            Material = DetalleEstructuraHelper.FormatearComoTextoLegibleParaFicha(inmueble.DetalleEstructura),
             RepresentanteLegal = representanteLegal
         };
     }
@@ -243,6 +269,81 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
         }
 
         return await _intervinienteRepositorio.ObtenerPorIdAsync(cliente.IdIntervinientes, cancellationToken);
+    }
+
+    /// <summary>
+    /// Resuelve el representante legal: primero contacto tipo REPRESENTANTE_LEGAL del cliente contratante
+    /// (<c>Clientes.Contactos</c>); si no hay, usa el interviniente de respaldo (contratante o titular según el llamador).
+    /// </summary>
+    private async Task<string?> ResolverRepresentanteLegalParaVentaAsync(
+        Venta venta,
+        Interviniente? intervinienteFallback,
+        CancellationToken cancellationToken)
+    {
+        var desdeContacto = await ResolverRepresentanteLegalDesdeContactosContratanteAsync(venta, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(desdeContacto))
+        {
+            return desdeContacto.Trim();
+        }
+
+        return intervinienteFallback != null ? ConstruirRepresentanteLegal(intervinienteFallback) : null;
+    }
+
+    /// <summary>
+    /// Busca en los contactos del contratante el detalle cuyo tipo coincide con REPRESENTANTE_LEGAL en catálogo
+    /// o contiene el texto "REPRESENTANTE" en <c>IdCatTipoContacto</c>.
+    /// </summary>
+    private async Task<string?> ResolverRepresentanteLegalDesdeContactosContratanteAsync(
+        Venta venta,
+        CancellationToken cancellationToken)
+    {
+        if (venta.IdClienteTipoContratante == Guid.Empty)
+        {
+            return null;
+        }
+
+        var idTipoRepresentanteCatalogo = await _servicioCatalogos.ObtenerIdCatalogoDetallePorCodigoVariableAsync(
+            CodigoCatalogoTipoContacto,
+            CodigoVariableTipoContactoRepresentanteLegal,
+            cancellationToken);
+
+        var contactos = await _contactoRepositorio.ConsultarTodosAsync(
+            venta.IdClienteTipoContratante,
+            new ConsultarContactosFiltros(),
+            cancellationToken);
+
+        var representante = contactos.FirstOrDefault(c =>
+            c.Activo && EsContactoTipoRepresentanteLegal(c.IdCatTipoContacto, idTipoRepresentanteCatalogo));
+        if (representante == null)
+        {
+            return null;
+        }
+
+        var nombre = ContactoHelper.ConstruirNombreCompletoDesdeContacto(representante);
+        var identificacion = representante.Identificacion?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(nombre))
+        {
+            return string.IsNullOrWhiteSpace(identificacion) ? null : identificacion;
+        }
+
+        return string.IsNullOrWhiteSpace(identificacion) ? nombre : $"{identificacion} - {nombre}";
+    }
+
+    private static bool EsContactoTipoRepresentanteLegal(string? idCatTipoContactoAlmacenado, string? idDetalleCatalogoRepresentante)
+    {
+        if (string.IsNullOrWhiteSpace(idCatTipoContactoAlmacenado))
+        {
+            return false;
+        }
+
+        var almacenado = idCatTipoContactoAlmacenado.Trim();
+        if (!string.IsNullOrWhiteSpace(idDetalleCatalogoRepresentante) &&
+            string.Equals(almacenado, idDetalleCatalogoRepresentante.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return almacenado.Contains(FragmentoTextoTipoContactoRepresentante, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

@@ -7,7 +7,6 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -127,41 +126,6 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
     }
 
     /// <summary>
-    /// Verifica que retorna fallo cuando no se puede cancelar la venta actual
-    /// </summary>
-    [Fact]
-    public async Task EjecutarAsync_ConErrorAlCancelarVenta_DeberiaRetornarFallo()
-    {
-        var idVenta = Guid.NewGuid();
-        var request = new CambiarPlanRequest(idVenta, new CrearVentaConClienteRequest());
-
-        _mockServicioVenta
-            .Setup(s => s.ObtenerEstadoActualAsync(idVenta, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new VentaEstadoActual
-            {
-                VentaId = idVenta,
-                EstadoActual = "PENDIENTE",
-                FechaCambio = DateTime.UtcNow
-            });
-
-        _mockServicioVenta
-            .Setup(s => s.ActualizarEstadoAsync(
-                idVenta,
-                "CANCELADO",
-                It.IsAny<int>(),
-                It.IsAny<string?>(),
-                It.IsAny<long?>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        var resultado = await _casoDeUso.EjecutarAsync(request, Guid.NewGuid(), "123", CancellationToken.None);
-
-        Assert.True(resultado.EsFallido);
-        Assert.Contains("No se pudo cancelar", resultado.Error);
-    }
-
-    /// <summary>
     /// Verifica que retorna fallo cuando ocurre una excepcion inesperada
     /// </summary>
     [Fact]
@@ -184,10 +148,10 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
     }
 
     /// <summary>
-    /// Verifica que ConvertirUsuarioIdAInt convierte correctamente un valor numerico
+    /// Verifica que no se intenta cambiar el estado de la venta origen (cambio de plan solo crea la nueva venta).
     /// </summary>
     [Fact]
-    public async Task EjecutarAsync_ConUsuarioAuditoriaNumerico_DeberiaUsarNumeroDirecto()
+    public async Task EjecutarAsync_ConVentaExistente_NoDebeInvocarActualizarEstadoAsync()
     {
         var idVenta = Guid.NewGuid();
         var request = new CambiarPlanRequest(idVenta, new CrearVentaConClienteRequest());
@@ -201,116 +165,17 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
                 FechaCambio = DateTime.UtcNow
             });
 
-        _mockServicioVenta
-            .Setup(s => s.ActualizarEstadoAsync(
-                idVenta,
-                "CANCELADO",
-                123,
-                It.IsAny<string?>(),
-                It.IsAny<long?>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        await _casoDeUso.EjecutarAsync(request, Guid.NewGuid(), "123", CancellationToken.None);
+        await _casoDeUso.EjecutarAsync(request, Guid.NewGuid(), Guid.NewGuid().ToString(), CancellationToken.None);
 
         _mockServicioVenta.Verify(
             s => s.ActualizarEstadoAsync(
-                idVenta,
-                "CANCELADO",
-                123,
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<int>(),
                 It.IsAny<string?>(),
                 It.IsAny<long?>(),
                 It.IsAny<string?>(),
                 It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
-
-    /// <summary>
-    /// Verifica que ConvertirUsuarioIdAInt usa el hash code cuando el usuario es un Guid
-    /// </summary>
-    [Fact]
-    public async Task EjecutarAsync_ConUsuarioAuditoriaGuid_DeberiaUsarHashCode()
-    {
-        var idVenta = Guid.NewGuid();
-        var guidUsuario = Guid.NewGuid();
-        var hashCodeEsperado = Math.Abs(guidUsuario.GetHashCode());
-        var request = new CambiarPlanRequest(idVenta, new CrearVentaConClienteRequest());
-
-        _mockServicioVenta
-            .Setup(s => s.ObtenerEstadoActualAsync(idVenta, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new VentaEstadoActual
-            {
-                VentaId = idVenta,
-                EstadoActual = "PENDIENTE",
-                FechaCambio = DateTime.UtcNow
-            });
-
-        _mockServicioVenta
-            .Setup(s => s.ActualizarEstadoAsync(
-                idVenta,
-                "CANCELADO",
-                hashCodeEsperado,
-                It.IsAny<string?>(),
-                It.IsAny<long?>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        await _casoDeUso.EjecutarAsync(request, Guid.NewGuid(), guidUsuario.ToString(), CancellationToken.None);
-
-        _mockServicioVenta.Verify(
-            s => s.ActualizarEstadoAsync(
-                idVenta,
-                "CANCELADO",
-                hashCodeEsperado,
-                It.IsAny<string?>(),
-                It.IsAny<long?>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
-
-    /// <summary>
-    /// Verifica que ConvertirUsuarioIdAInt usa cero cuando el usuario es texto no numerico ni Guid
-    /// </summary>
-    [Fact]
-    public async Task EjecutarAsync_ConUsuarioAuditoriaTexto_DeberiaUsarCero()
-    {
-        var idVenta = Guid.NewGuid();
-        var request = new CambiarPlanRequest(idVenta, new CrearVentaConClienteRequest());
-
-        _mockServicioVenta
-            .Setup(s => s.ObtenerEstadoActualAsync(idVenta, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new VentaEstadoActual
-            {
-                VentaId = idVenta,
-                EstadoActual = "PENDIENTE",
-                FechaCambio = DateTime.UtcNow
-            });
-
-        _mockServicioVenta
-            .Setup(s => s.ActualizarEstadoAsync(
-                idVenta,
-                "CANCELADO",
-                0,
-                It.IsAny<string?>(),
-                It.IsAny<long?>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        await _casoDeUso.EjecutarAsync(request, Guid.NewGuid(), "abc", CancellationToken.None);
-
-        _mockServicioVenta.Verify(
-            s => s.ActualizarEstadoAsync(
-                idVenta,
-                "CANCELADO",
-                0,
-                It.IsAny<string?>(),
-                It.IsAny<long?>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+            Times.Never);
     }
 }

@@ -4,6 +4,7 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -299,16 +300,25 @@ public class VentasControlador : VentasControladorBase
 
             var ventaCompleta = resultado.Valor!;
             var idUsuario = User.ObtenerIdUsuario();
+            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
 
-            var tieneAcceso = contextoZona.IgnorarZonificacion
-                || (EsZonaUltimoNivelOSoloMiZona(contextoZona)
+            // Ventas completadas: acceso por compañía del token (sin exigir zona/vendedor). Pendientes u otros estados: jerarquía como antes.
+            bool tieneAcceso;
+            if (contextoZona.IgnorarZonificacion)
+                tieneAcceso = true;
+            else if (VentaConsultaHelper.EsEstadoCompletado(ventaCompleta.Venta.IdCatEstado))
+                tieneAcceso = ventaCompleta.Venta.IdCompania == idCompania;
+            else
+                tieneAcceso = EsZonaUltimoNivelOSoloMiZona(contextoZona)
                     ? ventaCompleta.Venta.IdVendedor == idUsuario
-                    : contextoZona.IdsZonasVisibles.Count > 0 && contextoZona.IdsZonasVisibles.Contains(ventaCompleta.Venta.IdJerarquiaZona));
+                    : contextoZona.IdsZonasVisibles.Count > 0 && contextoZona.IdsZonasVisibles.Contains(ventaCompleta.Venta.IdJerarquiaZona);
 
             if (!tieneAcceso)
             {
-                return this.Forbid("No tiene acceso a esta venta. Solo puede ver y editar ventas dentro de su jerarquía.");
+                return ControllerBaseExtensions.Forbid(
+                    this,
+                    "No tiene acceso a esta venta. Solo puede ver y editar ventas dentro de su jerarquía.");
             }
 
             return this.Ok(ventaCompleta, "Venta obtenida exitosamente");
