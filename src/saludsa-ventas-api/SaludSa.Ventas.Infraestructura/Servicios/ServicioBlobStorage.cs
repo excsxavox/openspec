@@ -3,6 +3,7 @@ using Azure.Storage.Blobs.Models;
 using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -14,24 +15,32 @@ public class ServicioBlobStorage : IServicioBlobStorage
 {
     private const string NombreSecretoConnectionString = "AzureStorage--ConnectionString";
     private const string NombreContenedor = "certificados";
-    private const string RutaCertificados = "CERTIFICADOS/DESTINO";
+    private const string MensajeIdVentasRequerido =
+        "Se requiere IdVentas válido para guardar el certificado bajo la estructura de digitalización en Blob.";
+    private const string MensajePrefijoRutaNoResuelto =
+        "No se pudo resolver la carpeta de destino de digitalización en Blob para la venta indicada.";
     private const string ExtensionPdf = ".pdf";
     private const string ContentTypePdf = "application/pdf";
 
     private readonly IServicioKeyVault _servicioKeyVault;
+    private readonly IResolverPrefijoRutaCertificadoBlobPuerto _resolverPrefijoRutaCertificadoBlob;
     private readonly ILoggerPort _loggerEventGrid;
 
     public ServicioBlobStorage(
         IServicioKeyVault servicioKeyVault,
+        IResolverPrefijoRutaCertificadoBlobPuerto resolverPrefijoRutaCertificadoBlob,
         ILoggerPort loggerEventGrid)
     {
         _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
+        _resolverPrefijoRutaCertificadoBlob = resolverPrefijoRutaCertificadoBlob
+            ?? throw new ArgumentNullException(nameof(resolverPrefijoRutaCertificadoBlob));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<string> SubirCertificadoPdfAsync(
         byte[] pdfBytes,
         string nombreArchivo,
+        Guid? idVentas = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pdfBytes);
@@ -52,8 +61,21 @@ public class ServicioBlobStorage : IServicioBlobStorage
                     $"Secreto: {NombreSecretoConnectionString}");
             }
 
+            if (!idVentas.HasValue || idVentas.Value == Guid.Empty)
+            {
+                throw new InvalidOperationException(MensajeIdVentasRequerido);
+            }
+
+            var prefijoRuta = await _resolverPrefijoRutaCertificadoBlob.ObtenerPrefijoRutaVirtualDestinoAsync(
+                idVentas.Value,
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(prefijoRuta))
+            {
+                throw new InvalidOperationException(MensajePrefijoRutaNoResuelto);
+            }
+
             // Construir la ruta completa del blob
-            var nombreBlobCompleto = $"{RutaCertificados}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
+            var nombreBlobCompleto = $"{prefijoRuta}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
 
             // Crear cliente de Blob Storage usando SDK directo de Azure
             var blobServiceClient = new BlobServiceClient(connectionString);
@@ -105,9 +127,15 @@ public class ServicioBlobStorage : IServicioBlobStorage
 
     public async Task<bool> ExisteCertificadoAsync(
         string nombreArchivo,
+        Guid? idVentas = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(nombreArchivo))
+        {
+            return false;
+        }
+
+        if (!idVentas.HasValue || idVentas.Value == Guid.Empty)
         {
             return false;
         }
@@ -121,7 +149,15 @@ public class ServicioBlobStorage : IServicioBlobStorage
                 return false;
             }
 
-            var nombreBlobCompleto = $"{RutaCertificados}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
+            var prefijoRuta = await _resolverPrefijoRutaCertificadoBlob.ObtenerPrefijoRutaVirtualDestinoAsync(
+                idVentas.Value,
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(prefijoRuta))
+            {
+                return false;
+            }
+
+            var nombreBlobCompleto = $"{prefijoRuta}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
 
             // Verificar si el blob existe usando SDK directo de Azure
             var blobServiceClient = new BlobServiceClient(connectionString);
@@ -191,9 +227,7 @@ public class ServicioBlobStorage : IServicioBlobStorage
     }
 
     /// <summary>
-    /// Extrae el nombre del blob de una URL completa
-    /// Ejemplo: https://blnexsadev.blob.core.windows.net/certificados/CERTIFICADOS/DESTINO/CERT-001.pdf
-    /// Retorna: CERTIFICADOS/DESTINO/CERT-001.pdf
+    /// Extrae el nombre del blob de una URL completa (ruta relativa al contenedor).
     /// </summary>
     private static string? ExtraerNombreBlobDeUrl(string url)
     {

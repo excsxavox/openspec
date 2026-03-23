@@ -47,6 +47,10 @@ public class CompaniaNegocioMapeoConfigurador : IEntityTypeConfiguration<Compani
         builder.Property(e => e.IdAffinity)
             .HasColumnName("IdAffinity");
 
+        builder.Property(e => e.NombreCarpetaBlob)
+            .HasColumnName("NombreCarpetaBlob")
+            .HasMaxLength(500);
+
         // Campos de auditoría
         builder.ConfigureAuditoria();
 

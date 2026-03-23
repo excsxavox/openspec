@@ -1,5 +1,6 @@
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -10,23 +11,31 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioBlobStorageViaGrpc : IServicioBlobStorage
 {
     private const string NombreContenedor = "certificados";
-    private const string RutaCertificados = "CERTIFICADOS/DESTINO";
+    private const string MensajeIdVentasRequerido =
+        "Se requiere IdVentas válido para guardar el certificado bajo la estructura de digitalización en Blob.";
+    private const string MensajePrefijoRutaNoResuelto =
+        "No se pudo resolver la carpeta de destino de digitalización en Blob para la venta indicada.";
     private const string ExtensionPdf = ".pdf";
     private const string ContentTypePdf = "application/pdf";
 
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
+    private readonly IResolverPrefijoRutaCertificadoBlobPuerto _resolverPrefijoRutaCertificadoBlob;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del servicio
     /// </summary>
     /// <param name="blobStorageGrpcClient">Cliente gRPC para la API de Digitalización</param>
+    /// <param name="resolverPrefijoRutaCertificadoBlob">Resuelve carpeta <c>DESTINO</c> bajo la raíz de digitalización del tenant.</param>
     /// <param name="loggerEventGrid">Logger para registro de eventos</param>
     public ServicioBlobStorageViaGrpc(
         IBlobStorageGrpcClient blobStorageGrpcClient,
+        IResolverPrefijoRutaCertificadoBlobPuerto resolverPrefijoRutaCertificadoBlob,
         ILoggerPort loggerEventGrid)
     {
         _blobStorageGrpcClient = blobStorageGrpcClient ?? throw new ArgumentNullException(nameof(blobStorageGrpcClient));
+        _resolverPrefijoRutaCertificadoBlob = resolverPrefijoRutaCertificadoBlob
+            ?? throw new ArgumentNullException(nameof(resolverPrefijoRutaCertificadoBlob));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -34,6 +43,7 @@ public class ServicioBlobStorageViaGrpc : IServicioBlobStorage
     public async Task<string> SubirCertificadoPdfAsync(
         byte[] pdfBytes,
         string nombreArchivo,
+        Guid? idVentas = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pdfBytes);
@@ -45,9 +55,22 @@ public class ServicioBlobStorageViaGrpc : IServicioBlobStorage
 
         try
         {
+            if (!idVentas.HasValue || idVentas.Value == Guid.Empty)
+            {
+                throw new InvalidOperationException(MensajeIdVentasRequerido);
+            }
+
+            var prefijoRuta = await _resolverPrefijoRutaCertificadoBlob.ObtenerPrefijoRutaVirtualDestinoAsync(
+                idVentas.Value,
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(prefijoRuta))
+            {
+                throw new InvalidOperationException(MensajePrefijoRutaNoResuelto);
+            }
+
             // Usar GUID para evitar conflictos (la API de Digitalización no permite sobrescribir blobs existentes)
             var nombreBase = $"{Guid.NewGuid():N}_{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
-            var nombreBlobCompleto = $"{RutaCertificados}/{nombreBase}";
+            var nombreBlobCompleto = $"{prefijoRuta}/{nombreBase}";
 
             var metadatos = new Dictionary<string, string>
             {
@@ -83,6 +106,7 @@ public class ServicioBlobStorageViaGrpc : IServicioBlobStorage
     /// <inheritdoc />
     public async Task<bool> ExisteCertificadoAsync(
         string nombreArchivo,
+        Guid? idVentas = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(nombreArchivo))
@@ -90,9 +114,22 @@ public class ServicioBlobStorageViaGrpc : IServicioBlobStorage
             return false;
         }
 
+        if (!idVentas.HasValue || idVentas.Value == Guid.Empty)
+        {
+            return false;
+        }
+
         try
         {
-            var nombreBlobCompleto = $"{RutaCertificados}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
+            var prefijoRuta = await _resolverPrefijoRutaCertificadoBlob.ObtenerPrefijoRutaVirtualDestinoAsync(
+                idVentas.Value,
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(prefijoRuta))
+            {
+                return false;
+            }
+
+            var nombreBlobCompleto = $"{prefijoRuta}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
             var contenido = await _blobStorageGrpcClient.ObtenerBlobAsync(
                 NombreContenedor,
                 nombreBlobCompleto,
@@ -145,9 +182,7 @@ public class ServicioBlobStorageViaGrpc : IServicioBlobStorage
     }
 
     /// <summary>
-    /// Extrae el nombre del blob de una URL completa.
-    /// Ejemplo: https://xxx.blob.core.windows.net/certificados/CERTIFICADOS/DESTINO/CERT-001.pdf
-    /// Retorna: CERTIFICADOS/DESTINO/CERT-001.pdf
+    /// Extrae el nombre del blob de una URL completa (ruta relativa al contenedor).
     /// </summary>
     private static string? ExtraerNombreBlobDeUrl(string url)
     {

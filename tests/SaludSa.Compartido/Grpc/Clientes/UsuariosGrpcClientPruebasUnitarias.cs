@@ -277,7 +277,8 @@ public class UsuariosGrpcClientPruebasUnitarias
             IdAffinity = 42,
             Encontrado = true,
             NombreCompania = "Test SA",
-            LogoUrl = "https://logo.png"
+            LogoUrl = "https://logo.png",
+            NombreCarpetaBlob = "carpeta-blob"
         };
 
         _mockCliente
@@ -293,13 +294,14 @@ public class UsuariosGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        var (idAffinity, encontrado, nombreCompania, logoUrl) =
+        var (idAffinity, encontrado, nombreCompania, logoUrl, nombreCarpetaBlob) =
             await _cliente.ObtenerIdAffinityPorCompaniaAsync(idCompania);
 
         Assert.Equal(42, idAffinity);
         Assert.True(encontrado);
         Assert.Equal("Test SA", nombreCompania);
         Assert.Equal("https://logo.png", logoUrl);
+        Assert.Equal("carpeta-blob", nombreCarpetaBlob);
     }
 
     #endregion

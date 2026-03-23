@@ -21,6 +21,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     private readonly ServiciosEnriquecimientoCertificado _serviciosEnriquecimiento;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoVentaCasoDeUso;
     private readonly IConfiguration _configuration;
+    private readonly IAprovisionarEstructuraBlobDigitalizacionCertificadoServicio _aprovisionarEstructuraBlobDigitalizacionCertificado;
     private readonly ILoggerPort _loggerEventGrid;
 
     public OrquestarGeneracionCertificadoCasoDeUso(
@@ -30,6 +31,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         ServiciosEnriquecimientoCertificado serviciosEnriquecimiento,
         ICambiarEstadoVentaCasoDeUso cambiarEstadoVentaCasoDeUso,
         IConfiguration configuration,
+        IAprovisionarEstructuraBlobDigitalizacionCertificadoServicio aprovisionarEstructuraBlobDigitalizacionCertificado,
         ILoggerPort loggerEventGrid)
     {
         _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;
@@ -38,6 +40,8 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         _serviciosEnriquecimiento = serviciosEnriquecimiento ?? throw new ArgumentNullException(nameof(serviciosEnriquecimiento));
         _cambiarEstadoVentaCasoDeUso = cambiarEstadoVentaCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoVentaCasoDeUso));
         _configuration = configuration;
+        _aprovisionarEstructuraBlobDigitalizacionCertificado = aprovisionarEstructuraBlobDigitalizacionCertificado
+            ?? throw new ArgumentNullException(nameof(aprovisionarEstructuraBlobDigitalizacionCertificado));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -50,6 +54,8 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         {
             // 1. Enriquecer request: si idEmpresa es null, tomarlo del token (idAffinity)
             request = EnriquecerRequestDesdeToken(request, idAffinityDelToken);
+
+            await IntentarAprovisionarEstructuraBlobDigitalizacionSiCorrespondeAsync(request, cancellationToken);
 
             // 2. Intentar obtener certificado existente (solo si numeroCertificado está informado)
             byte[]? certificadoExistente = null;
@@ -170,6 +176,32 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         }
 
         return request;
+    }
+
+    /// <summary>
+    /// Si hay venta asociada y el negocio no tiene carpeta Blob configurada, crea la estructura de digitalización sin bloquear el flujo.
+    /// </summary>
+    private async Task IntentarAprovisionarEstructuraBlobDigitalizacionSiCorrespondeAsync(
+        GenerarCertificadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty)
+        {
+            return;
+        }
+
+        try
+        {
+            await _aprovisionarEstructuraBlobDigitalizacionCertificado.EjecutarSiCorrespondeAsync(
+                request.IdVentas.Value,
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al aprovisionar estructura Blob de digitalización antes de generar certificado (se continúa el flujo)",
+                ex);
+        }
     }
 
     /// <summary>

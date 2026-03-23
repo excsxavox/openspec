@@ -174,4 +174,53 @@ public class BlobStorageGrpcClient : IBlobStorageGrpcClient
             throw;
         }
     }
+
+    /// <inheritdoc />
+    public async Task<CrearEstructuraCarpetasDigitalizacionResultadoGrpc> CrearEstructuraCarpetasDigitalizacionAsync(
+        string nombreCarpetaRaiz,
+        string? contenedor = null,
+        string? nombreConexion = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new CrearEstructuraCarpetasDigitalizacionSolicitud
+            {
+                NombreCarpetaRaiz = nombreCarpetaRaiz ?? string.Empty
+            };
+
+            if (!string.IsNullOrWhiteSpace(contenedor))
+            {
+                solicitud.Contenedor = contenedor;
+            }
+
+            if (!string.IsNullOrWhiteSpace(nombreConexion))
+            {
+                solicitud.NombreConexion = nombreConexion;
+            }
+
+            var respuesta = await _cliente.CrearEstructuraCarpetasDigitalizacionAsync(
+                solicitud,
+                cancellationToken: cancellationToken);
+
+            return new CrearEstructuraCarpetasDigitalizacionResultadoGrpc(
+                respuesta.Exito,
+                respuesta.Mensaje ?? string.Empty,
+                respuesta.NombreCarpetaRaizSanitizado ?? string.Empty,
+                respuesta.RutasMarcadoresCreadas.ToList(),
+                respuesta.RutasMarcadoresExistentes.ToList());
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al crear estructura de carpetas de digitalización",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "NombreCarpetaRaiz", nombreCarpetaRaiz },
+                    { "Status", ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+    }
 }

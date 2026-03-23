@@ -228,7 +228,7 @@ public class ServicioUsuarios : IServicioUsuarios
     {
         try
         {
-            var (idAffinity, encontrado, _, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
+            var (idAffinity, encontrado, _, _, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
             return (idAffinity, encontrado);
         }
         catch (Exception ex)

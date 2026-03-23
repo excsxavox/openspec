@@ -40,4 +40,15 @@ public class BlobStorageGrpcClientStub : IBlobStorageGrpcClient
     {
         return Task.FromResult<byte[]?>(null);
     }
+
+    /// <inheritdoc />
+    public Task<CrearEstructuraCarpetasDigitalizacionResultadoGrpc> CrearEstructuraCarpetasDigitalizacionAsync(
+        string nombreCarpetaRaiz,
+        string? contenedor = null,
+        string? nombreConexion = null,
+        CancellationToken cancellationToken = default)
+    {
+        throw new NotSupportedException(
+            "Cliente gRPC Blob Storage no configurado (gRPC:BlobStorageUrl). No se puede crear estructura de carpetas de digitalización.");
+    }
 }

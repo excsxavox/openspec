@@ -52,4 +52,17 @@ public interface IBlobStorageGrpcClient
         string nombreBlob,
         string? nombreConexion = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Crea bajo una carpeta raíz las subcarpetas virtuales ACTUALIZADOS, DESTINO y ELIMINADOS (idempotente).
+    /// </summary>
+    /// <param name="nombreCarpetaRaiz">Nombre de la carpeta principal (el servidor sanitiza).</param>
+    /// <param name="contenedor">Opcional; vacío usa el contenedor por defecto del servicio.</param>
+    /// <param name="nombreConexion">Opcional, secreto Key Vault.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    Task<CrearEstructuraCarpetasDigitalizacionResultadoGrpc> CrearEstructuraCarpetasDigitalizacionAsync(
+        string nombreCarpetaRaiz,
+        string? contenedor = null,
+        string? nombreConexion = null,
+        CancellationToken cancellationToken = default);
 }

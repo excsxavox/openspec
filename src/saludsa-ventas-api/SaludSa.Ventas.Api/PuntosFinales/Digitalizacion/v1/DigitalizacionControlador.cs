@@ -37,6 +37,7 @@ public class DigitalizacionControlador : VentasControladorBase
     private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
     private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
     private readonly IObtenerPdfDocumentoPorIdDocumentoCasoDeUso _obtenerPdfDocumentoPorIdDocumentoCasoDeUso;
+    private readonly ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso _crearEstructuraCarpetasBlobDigitalizacionCasoDeUso;
 
     /// <summary>
     /// Inicializa el controlador de digitalización inyectando el puerto de consulta y los casos de uso de documentos.
@@ -48,6 +49,7 @@ public class DigitalizacionControlador : VentasControladorBase
     /// <param name="crearDocumentoCasoDeUso">Caso de uso para crear documento asociado a una venta</param>
     /// <param name="eliminarDocumentoCasoDeUso">Caso de uso para eliminar (soft delete) un documento</param>
     /// <param name="obtenerPdfDocumentoPorIdDocumentoCasoDeUso">Caso de uso para descargar el PDF de un documento por ID</param>
+    /// <param name="crearEstructuraCarpetasBlobDigitalizacionCasoDeUso">Caso de uso para crear la estructura virtual de carpetas en Blob Storage</param>
     public DigitalizacionControlador(
         ILoggerPort loggerEventGrid,
         IConsultarDigitalizacionCasoDeUso consultarDigitalizacionCasoDeUso,
@@ -56,7 +58,8 @@ public class DigitalizacionControlador : VentasControladorBase
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
         CrearDocumentoCasoDeUso crearDocumentoCasoDeUso,
         EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso,
-        IObtenerPdfDocumentoPorIdDocumentoCasoDeUso obtenerPdfDocumentoPorIdDocumentoCasoDeUso)
+        IObtenerPdfDocumentoPorIdDocumentoCasoDeUso obtenerPdfDocumentoPorIdDocumentoCasoDeUso,
+        ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso crearEstructuraCarpetasBlobDigitalizacionCasoDeUso)
         : base(loggerEventGrid)
     {
         _consultarDigitalizacionCasoDeUso = consultarDigitalizacionCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDigitalizacionCasoDeUso));
@@ -66,6 +69,7 @@ public class DigitalizacionControlador : VentasControladorBase
         _crearDocumentoCasoDeUso = crearDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(crearDocumentoCasoDeUso));
         _eliminarDocumentoCasoDeUso = eliminarDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(eliminarDocumentoCasoDeUso));
         _obtenerPdfDocumentoPorIdDocumentoCasoDeUso = obtenerPdfDocumentoPorIdDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerPdfDocumentoPorIdDocumentoCasoDeUso));
+        _crearEstructuraCarpetasBlobDigitalizacionCasoDeUso = crearEstructuraCarpetasBlobDigitalizacionCasoDeUso ?? throw new ArgumentNullException(nameof(crearEstructuraCarpetasBlobDigitalizacionCasoDeUso));
     }
 
     /// <summary>
@@ -246,6 +250,49 @@ public class DigitalizacionControlador : VentasControladorBase
                 .ToList();
         }
         return FiltrosZonificacionDigitalizacionHelper.ExtraerEstadosDesdeFiltrosDinamicos(request.FiltrosDinamicos);
+    }
+
+    /// <summary>
+    /// Crea en Blob Storage una carpeta raíz (nombre enviado por el cliente) con subcarpetas ACTUALIZADOS, DESTINO y ELIMINADOS.
+    /// Se materializan con blobs marcador de tamaño cero; si ya existen, no falla (idempotente).
+    /// </summary>
+    /// <param name="solicitud">Cuerpo con <c>nombreCarpetaRaiz</c> (se sanitiza: sin barras ni caracteres inválidos).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Rutas de marcadores creados y los que ya existían.</returns>
+    [HttpPost("estructura-blob")]
+    [ProducesResponseType(typeof(RespuestaApi<CrearEstructuraCarpetasBlobDigitalizacionResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> CrearEstructuraBlobDigitalizacion(
+        [FromBody] CrearEstructuraCarpetasBlobDigitalizacionRequest? solicitud,
+        CancellationToken cancellationToken = default)
+    {
+        if (solicitud == null || string.IsNullOrWhiteSpace(solicitud.NombreCarpetaRaiz))
+        {
+            return this.BadRequest(
+                "Solicitud inválida",
+                new List<string> { "Se requiere el cuerpo JSON con el campo nombreCarpetaRaiz." });
+        }
+
+        try
+        {
+            var resultado = await _crearEstructuraCarpetasBlobDigitalizacionCasoDeUso.EjecutarAsync(solicitud, cancellationToken);
+            if (resultado.EsFallido)
+            {
+                return this.BadRequest("No se pudo crear la estructura", resultado.Errores);
+            }
+
+            return this.Ok(resultado.Valor!, "Estructura de carpetas creada o verificada exitosamente");
+        }
+        catch (Exception ex)
+        {
+            if (ex is UnauthorizedAccessException uex)
+            {
+                return ManejarErrorAutorizacion(uex, "crear estructura blob digitalización");
+            }
+
+            return ManejarErrorGeneral(ex, "crear estructura blob digitalización");
+        }
     }
 
     /// <summary>

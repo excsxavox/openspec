@@ -46,6 +46,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     private readonly IObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
     private readonly IObtenerUsuarioPorIdAffinityCasoDeUso _obtenerUsuarioPorIdAffinityCasoDeUso;
     private readonly IObtenerIdAffinityPorCompaniaCasoDeUso _obtenerIdAffinityPorCompaniaCasoDeUso;
+    private readonly IActualizarNombreCarpetaBlobCompaniaNegocioCasoDeUso _actualizarNombreCarpetaBlobCompaniaNegocioCasoDeUso;
     private readonly IObtenerLogoUrlPorIdAffinityCasoDeUso _obtenerLogoUrlPorIdAffinityCasoDeUso;
     private readonly IObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
     private readonly IObtenerLugarPorIdAffinityCasoDeUso _obtenerLugarPorIdAffinityCasoDeUso;
@@ -62,6 +63,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     public UsuariosServicioGrpc(
         DependenciasUsuarioGrpc dependenciasUsuario,
         IObtenerIdAffinityPorCompaniaCasoDeUso obtenerIdAffinityPorCompaniaCasoDeUso,
+        IActualizarNombreCarpetaBlobCompaniaNegocioCasoDeUso actualizarNombreCarpetaBlobCompaniaNegocioCasoDeUso,
         IObtenerLogoUrlPorIdAffinityCasoDeUso obtenerLogoUrlPorIdAffinityCasoDeUso,
         DependenciasLugarYZonaGrpc dependenciasLugarYZona,
         IFiltrarUsuariosPorCompaniaYZonificacionCasoDeUso filtrarUsuariosPorCompaniaYZonificacionCasoDeUso,
@@ -72,6 +74,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         _obtenerUsuarioCasoDeUso = dependenciasUsuario.ObtenerUsuario;
         _obtenerUsuarioPorIdAffinityCasoDeUso = dependenciasUsuario.ObtenerUsuarioPorIdAffinity;
         _obtenerIdAffinityPorCompaniaCasoDeUso = obtenerIdAffinityPorCompaniaCasoDeUso;
+        _actualizarNombreCarpetaBlobCompaniaNegocioCasoDeUso = actualizarNombreCarpetaBlobCompaniaNegocioCasoDeUso
+            ?? throw new ArgumentNullException(nameof(actualizarNombreCarpetaBlobCompaniaNegocioCasoDeUso));
         _obtenerLogoUrlPorIdAffinityCasoDeUso = obtenerLogoUrlPorIdAffinityCasoDeUso;
         _obtenerLugarPorIdCasoDeUso = dependenciasLugarYZona.ObtenerLugarPorId;
         _obtenerLugarPorIdAffinityCasoDeUso = dependenciasLugarYZona.ObtenerLugarPorIdAffinity;
@@ -149,7 +153,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de compañía inválido"));
             }
 
-            var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania, logoUrl) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
+            var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania, logoUrl, nombreCarpetaBlob) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
                 idCompania,
                 context.CancellationToken);
 
@@ -173,12 +177,47 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 IdCodigoRol = idCodigoRol?.ToString() ?? string.Empty,
                 CodigoRol = codigoRol ?? string.Empty,
                 NombreCompania = nombreCompania ?? string.Empty,
-                LogoUrl = logoUrl ?? string.Empty
+                LogoUrl = logoUrl ?? string.Empty,
+                NombreCarpetaBlob = nombreCarpetaBlob ?? string.Empty
             };
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al obtener IdAffinity por compañía", ex);
+            throw new RpcException(new Status(StatusCode.Internal, ex.Message));
+        }
+    }
+
+    /// <inheritdoc />
+    public override async Task<UsuariosGrpc.ActualizarNombreCarpetaBlobPorIdTenantRespuesta> ActualizarNombreCarpetaBlobPorIdTenant(
+        UsuariosGrpc.ActualizarNombreCarpetaBlobPorIdTenantSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (!Guid.TryParse(request.IdTenant, out var idTenant))
+            {
+                return new UsuariosGrpc.ActualizarNombreCarpetaBlobPorIdTenantRespuesta
+                {
+                    Exito = false,
+                    Mensaje = "IdTenant inválido"
+                };
+            }
+
+            var (exito, mensaje) = await _actualizarNombreCarpetaBlobCompaniaNegocioCasoDeUso.EjecutarAsync(
+                idTenant,
+                request.NombreCarpetaBlob,
+                context.CancellationToken);
+
+            return new UsuariosGrpc.ActualizarNombreCarpetaBlobPorIdTenantRespuesta
+            {
+                Exito = exito,
+                Mensaje = mensaje ?? string.Empty
+            };
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al actualizar NombreCarpetaBlob por IdTenant", ex);
             throw new RpcException(new Status(StatusCode.Internal, ex.Message));
         }
     }

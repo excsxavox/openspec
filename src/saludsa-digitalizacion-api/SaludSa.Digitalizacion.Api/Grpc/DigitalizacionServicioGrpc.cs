@@ -19,6 +19,7 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
     private readonly IEliminarBlobCasoDeUso _eliminarBlob;
     private readonly IReemplazarBlobCasoDeUso _reemplazarBlob;
     private readonly IObtenerBlobCasoDeUso _obtenerBlob;
+    private readonly ICrearEstructuraCarpetasDigitalizacionCasoDeUso _crearEstructuraCarpetasDigitalizacion;
     private readonly ILoggerPort _logger;
 
     public DigitalizacionServicioGrpc(
@@ -26,12 +27,14 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
         IEliminarBlobCasoDeUso eliminarBlob,
         IReemplazarBlobCasoDeUso reemplazarBlob,
         IObtenerBlobCasoDeUso obtenerBlob,
+        ICrearEstructuraCarpetasDigitalizacionCasoDeUso crearEstructuraCarpetasDigitalizacion,
         ILoggerPort logger)
     {
         _crearBlob = crearBlob ?? throw new ArgumentNullException(nameof(crearBlob));
         _eliminarBlob = eliminarBlob ?? throw new ArgumentNullException(nameof(eliminarBlob));
         _reemplazarBlob = reemplazarBlob ?? throw new ArgumentNullException(nameof(reemplazarBlob));
         _obtenerBlob = obtenerBlob ?? throw new ArgumentNullException(nameof(obtenerBlob));
+        _crearEstructuraCarpetasDigitalizacion = crearEstructuraCarpetasDigitalizacion ?? throw new ArgumentNullException(nameof(crearEstructuraCarpetasDigitalizacion));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -243,6 +246,53 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 {
                     { LogKeyContenedor, request.Contenedor },
                     { LogKeyNombreBlob, request.NombreBlob }
+                });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
+        }
+    }
+
+    public override async Task<CrearEstructuraCarpetasDigitalizacionRespuesta> CrearEstructuraCarpetasDigitalizacion(
+        CrearEstructuraCarpetasDigitalizacionSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var nombreConexion = string.IsNullOrWhiteSpace(request.NombreConexion) ? null : request.NombreConexion;
+            var contenedor = string.IsNullOrWhiteSpace(request.Contenedor) ? null : request.Contenedor;
+
+            var resultado = await _crearEstructuraCarpetasDigitalizacion.EjecutarAsync(
+                request.NombreCarpetaRaiz,
+                contenedor,
+                nombreConexion,
+                context.CancellationToken);
+
+            if (!resultado.EsExitoso)
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, resultado.Error ?? ErrorDesconocido));
+            }
+
+            var valor = resultado.Valor!;
+            return new CrearEstructuraCarpetasDigitalizacionRespuesta
+            {
+                Exito = true,
+                Mensaje = "Estructura creada o verificada exitosamente",
+                NombreCarpetaRaizSanitizado = valor.NombreCarpetaRaizSanitizado,
+                RutasMarcadoresCreadas = { valor.RutasMarcadoresCreadas },
+                RutasMarcadoresExistentes = { valor.RutasMarcadoresExistentes }
+            };
+        }
+        catch (RpcException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error gRPC al crear estructura de carpetas de digitalización",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "NombreCarpetaRaiz", request.NombreCarpetaRaiz }
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }

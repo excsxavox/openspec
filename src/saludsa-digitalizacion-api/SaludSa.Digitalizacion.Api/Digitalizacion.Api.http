@@ -1,13 +1,14 @@
 ### API de Blob Storage SaludSa - Testing de Endpoints
-### Base URL (HTTPS)
-@baseUrl = https://localhost:7007
+### Mismo criterio que Reportes: EndpointDefaults + endpoints Http1/Http2; 127.0.0.1 como Ventas.Api (evita ::1 vs IPv4).
+@baseUrl = http://127.0.0.1:7007
+@grpcUrl = http://127.0.0.1:5007
 @contentType = application/json
 
 #######################################
-# SaludSa Blob Storage API
-# HTTPS --> 7007
-# HTTP  --> 7007
-# GRPC  --> 5007
+# SaludSa Digitalización API
+# 127.0.0.1:7007 → REST / Swagger (Http1)
+# 127.0.0.1:5007 → gRPC (Http2). Ventas: gRPC:BlobStorageUrl = http://127.0.0.1:5007
+# Debe estar en ejecución SaludSa.Digitalizacion.Api (Development).
 #######################################
 
 ### 1. Crear un blob (texto)

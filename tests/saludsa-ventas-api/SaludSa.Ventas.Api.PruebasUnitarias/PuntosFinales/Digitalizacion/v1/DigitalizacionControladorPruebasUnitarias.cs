@@ -28,6 +28,7 @@ public class DigitalizacionControladorPruebasUnitarias
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
     private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
+    private readonly Mock<ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso> _mockCrearEstructuraBlob;
     private readonly DigitalizacionControlador _controlador;
 
     public DigitalizacionControladorPruebasUnitarias()
@@ -45,6 +46,7 @@ public class DigitalizacionControladorPruebasUnitarias
         var mockObtenerNombreArchivoPorIdVenta = new Mock<IObtenerNombreArchivoPorIdVentaCasoDeUso>();
         var mockObtenerIdContratoAffinityPorIdVenta = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockObtenerPdfPorIdDocumento = new Mock<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
+        _mockCrearEstructuraBlob = new Mock<ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso>();
 
         _consultarDocumentosCasoDeUso = new ConsultarDocumentosCasoDeUso(
             mockDocRepositorio.Object,
@@ -69,7 +71,8 @@ public class DigitalizacionControladorPruebasUnitarias
             _consultarDocumentosCasoDeUso,
             _crearDocumentoCasoDeUso,
             _eliminarDocumentoCasoDeUso,
-            mockObtenerPdfPorIdDocumento.Object)
+            mockObtenerPdfPorIdDocumento.Object,
+            _mockCrearEstructuraBlob.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -86,6 +89,7 @@ public class DigitalizacionControladorPruebasUnitarias
         var mockObtenerNombre = new Mock<IObtenerNombreArchivoPorIdVentaCasoDeUso>();
         var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockObtenerPdf = new Mock<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
+        var mockCrearEstructura = new Mock<ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new DigitalizacionControlador(
                 _mockLogger.Object,
@@ -95,7 +99,8 @@ public class DigitalizacionControladorPruebasUnitarias
                 _consultarDocumentosCasoDeUso,
                 _crearDocumentoCasoDeUso,
                 _eliminarDocumentoCasoDeUso,
-                mockObtenerPdf.Object));
+                mockObtenerPdf.Object,
+                mockCrearEstructura.Object));
 
         Assert.Equal("consultarDigitalizacionCasoDeUso", ex.ParamName);
     }
@@ -106,6 +111,7 @@ public class DigitalizacionControladorPruebasUnitarias
         var mockObtenerNombre = new Mock<IObtenerNombreArchivoPorIdVentaCasoDeUso>();
         var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockObtenerPdf = new Mock<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
+        var mockCrearEstructura = new Mock<ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new DigitalizacionControlador(
                 _mockLogger.Object,
@@ -115,7 +121,8 @@ public class DigitalizacionControladorPruebasUnitarias
                 null!,
                 _crearDocumentoCasoDeUso,
                 _eliminarDocumentoCasoDeUso,
-                mockObtenerPdf.Object));
+                mockObtenerPdf.Object,
+                mockCrearEstructura.Object));
 
         Assert.Equal("consultarDocumentosCasoDeUso", ex.ParamName);
     }
@@ -126,6 +133,7 @@ public class DigitalizacionControladorPruebasUnitarias
         var mockObtenerNombre = new Mock<IObtenerNombreArchivoPorIdVentaCasoDeUso>();
         var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
         var mockObtenerPdf = new Mock<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
+        var mockCrearEstructura = new Mock<ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso>();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new DigitalizacionControlador(
                 _mockLogger.Object,
@@ -135,13 +143,36 @@ public class DigitalizacionControladorPruebasUnitarias
                 _consultarDocumentosCasoDeUso,
                 null!,
                 _eliminarDocumentoCasoDeUso,
-                mockObtenerPdf.Object));
+                mockObtenerPdf.Object,
+                mockCrearEstructura.Object));
 
         Assert.Equal("crearDocumentoCasoDeUso", ex.ParamName);
     }
 
     [Fact]
     public void Constructor_ConEliminarDocumentoCasoDeUsoNull_DeberiaLanzarArgumentNullException()
+    {
+        var mockObtenerNombre = new Mock<IObtenerNombreArchivoPorIdVentaCasoDeUso>();
+        var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
+        var mockObtenerPdf = new Mock<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
+        var mockCrearEstructura = new Mock<ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso>();
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new DigitalizacionControlador(
+                _mockLogger.Object,
+                _mockConsultarDigitalizacion.Object,
+                mockObtenerNombre.Object,
+                mockObtenerIdContrato.Object,
+                _consultarDocumentosCasoDeUso,
+                _crearDocumentoCasoDeUso,
+                null!,
+                mockObtenerPdf.Object,
+                mockCrearEstructura.Object));
+
+        Assert.Equal("eliminarDocumentoCasoDeUso", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConCrearEstructuraCarpetasBlobDigitalizacionCasoDeUsoNull_DeberiaLanzarArgumentNullException()
     {
         var mockObtenerNombre = new Mock<IObtenerNombreArchivoPorIdVentaCasoDeUso>();
         var mockObtenerIdContrato = new Mock<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
@@ -154,10 +185,11 @@ public class DigitalizacionControladorPruebasUnitarias
                 mockObtenerIdContrato.Object,
                 _consultarDocumentosCasoDeUso,
                 _crearDocumentoCasoDeUso,
-                null!,
-                mockObtenerPdf.Object));
+                _eliminarDocumentoCasoDeUso,
+                mockObtenerPdf.Object,
+                null!));
 
-        Assert.Equal("eliminarDocumentoCasoDeUso", ex.ParamName);
+        Assert.Equal("crearEstructuraCarpetasBlobDigitalizacionCasoDeUso", ex.ParamName);
     }
 
     #endregion

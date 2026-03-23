@@ -17,6 +17,9 @@ service BlobStorageGrpc {
   
   // Obtiene un blob existente
   rpc ObtenerBlob (ObtenerBlobSolicitud) returns (ObtenerBlobRespuesta);
+
+  // Crea bajo una carpeta raíz las subcarpetas virtuales ACTUALIZADOS, DESTINO y ELIMINADOS (blobs marcador; idempotente)
+  rpc CrearEstructuraCarpetasDigitalizacion (CrearEstructuraCarpetasDigitalizacionSolicitud) returns (CrearEstructuraCarpetasDigitalizacionRespuesta);
 }
 
 // Solicitud para crear un blob
@@ -83,4 +86,19 @@ message BlobInfo {
   int64 tamanio = 5;
   string fecha_modificacion = 6;  // ISO 8601
   map<string, string> metadatos = 7;
+}
+
+// Solicitud para crear la estructura de carpetas de digitalización (marcadores bajo nombre_carpeta_raiz)
+message CrearEstructuraCarpetasDigitalizacionSolicitud {
+  string nombre_carpeta_raiz = 1;
+  string contenedor = 2;           // Opcional; si está vacío se usa el contenedor por defecto (certificados)
+  string nombre_conexion = 3;      // Opcional, secreto Key Vault para la cadena de conexión
+}
+
+message CrearEstructuraCarpetasDigitalizacionRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  string nombre_carpeta_raiz_sanitizado = 3;
+  repeated string rutas_marcadores_creadas = 4;
+  repeated string rutas_marcadores_existentes = 5;
 }
