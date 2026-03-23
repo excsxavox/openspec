@@ -5,13 +5,14 @@ Genera un script .sql para Sistema.Catalogo y Sistema.CatalogoDetalles
 a partir de «Matriz Catálogo Reportes.csv».
 
 Jerarquía:
-  1) DISTINCT por columna 2 (ID Sponsor Affinity): detalles raíz con
-     IdCatalogoDetallePadre = NULL, Codigo = columna 1 normalizada
-     (mayúsculas, espacios → _), CodigoAffinity = columna 2.
+  1) DISTINCT por par (columna 1 Reporte + columna 2 ID Sponsor Affinity):
+     un detalle raíz por cada combinación, IdCatalogoDetallePadre = NULL,
+     Codigo = columna 1 normalizada (mayúsculas, espacios → _),
+     CodigoAffinity = columna 2, Valor = columna 3 (Sponsor).
   2) Una fila por cada registro del CSV: hijo con IdCatalogoDetallePadre
-     = Id del padre según columna 2, Codigo = columna 9 (ID Perfil NEXSA),
-     CodigoAffinity = columna 7 (ID Perfil Affinity), Valor = columna 8
-     (Nombre Perfil NEXSA).
+     = Id del padre según ese mismo par (col1, col2), Codigo = columna 9
+     (ID Perfil NEXSA), CodigoAffinity = columna 7 (ID Perfil Affinity),
+     Valor = columna 8 (Nombre Perfil NEXSA).
 
 Columnas CSV (1-based como en Excel): 1=Reporte, 2=Sponsor Affinity,
 7=Perfil Affinity, 8=Nombre Perfil NEXSA, 9=ID Perfil NEXSA.
@@ -49,6 +50,20 @@ def codigo_desde_columna1(texto: str) -> str:
     return limpio.upper()
 
 
+def clave_padre_reporte_y_sponsor(fila: list[str]) -> tuple[str, str] | None:
+    """
+    Clave única del nodo padre: (código reporte normalizado, ID Sponsor col2).
+    None si falta col2.
+    """
+    if len(fila) < 2:
+        return None
+    col2 = (fila[1] or "").strip()
+    if not col2:
+        return None
+    codigo_reporte = codigo_desde_columna1(fila[0] or "")
+    return (codigo_reporte, col2)
+
+
 def generar_sql(
     filas_datos: list[list[str]],
     codigo_catalogo: str,
@@ -58,7 +73,7 @@ def generar_sql(
     lineas: list[str] = [
         "-- Generado por scripts/generar_inserts_catalogo_reportes_perfil.py",
         "-- Esquema: Sistema. Tablas: Catalogo, CatalogoDetalles.",
-        "-- Padres: DISTINCT columna 2. Hijos: todas las filas con IdCatalogoDetallePadre.",
+        "-- Padres: DISTINCT (col1 Reporte + col2 ID Sponsor). Hijos: todas las filas.",
         "",
         "SET NOCOUNT ON;",
         "",
@@ -96,29 +111,29 @@ def generar_sql(
         "VALUES",
     ]
 
-    vistos_col2: list[str] = []
-    id_padre_por_col2: dict[str, uuid.UUID] = {}
-    primera_fila_por_col2: dict[str, list[str]] = {}
+    orden_claves_padre: list[tuple[str, str]] = []
+    id_padre_por_clave: dict[tuple[str, str], uuid.UUID] = {}
+    primera_fila_por_clave: dict[tuple[str, str], list[str]] = {}
 
     for fila in filas_datos:
         if len(fila) < 9:
             continue
-        col2 = (fila[1] or "").strip()
-        if not col2:
+        clave = clave_padre_reporte_y_sponsor(fila)
+        if clave is None:
             continue
-        if col2 not in id_padre_por_col2:
-            id_padre_por_col2[col2] = uuid.uuid4()
-            vistos_col2.append(col2)
-            primera_fila_por_col2[col2] = fila
+        if clave not in id_padre_por_clave:
+            id_padre_por_clave[clave] = uuid.uuid4()
+            orden_claves_padre.append(clave)
+            primera_fila_por_clave[clave] = fila
 
     valores_insert: list[str] = []
     orden = 0
 
-    for col2 in vistos_col2:
-        fila = primera_fila_por_col2[col2]
-        id_padre = id_padre_por_col2[col2]
-        # Codigo del padre: solo columna 1 (mayúsculas, espacios → _).
-        codigo_padre = codigo_desde_columna1(fila[0] or "")
+    for clave in orden_claves_padre:
+        fila = primera_fila_por_clave[clave]
+        id_padre = id_padre_por_clave[clave]
+        codigo_reporte, col2 = clave
+        codigo_padre = codigo_reporte
         valor_padre = (fila[2] or "").strip() if len(fila) > 2 else ""
         codigo_affinity_padre = escapar_sql_nvarchar(col2)
 
@@ -138,11 +153,11 @@ def generar_sql(
     for fila in filas_datos:
         if len(fila) < 9:
             continue
-        col2 = (fila[1] or "").strip()
+        clave = clave_padre_reporte_y_sponsor(fila)
         codigo_nexsa = (fila[8] or "").strip()
-        if not col2 or not codigo_nexsa:
+        if clave is None or not codigo_nexsa:
             continue
-        id_padre = id_padre_por_col2.get(col2)
+        id_padre = id_padre_por_clave.get(clave)
         if id_padre is None:
             continue
 
@@ -250,14 +265,21 @@ def main() -> int:
     salida: Path = argumentos.salida
     salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text(sql, encoding="utf-8")
-    padres = len({(f[1] or "").strip() for f in filas if len(f) > 1 and (f[1] or "").strip()})
+    claves_padre = {
+        clave_padre_reporte_y_sponsor(f)
+        for f in filas
+        if len(f) >= 9 and clave_padre_reporte_y_sponsor(f) is not None
+    }
+    padres = len(claves_padre)
     num_hijos = sum(
         1
         for f in filas
-        if len(f) >= 9 and (f[1] or "").strip() and (f[8] or "").strip()
+        if len(f) >= 9
+        and clave_padre_reporte_y_sponsor(f) is not None
+        and (f[8] or "").strip()
     )
     print(
-        f"Generado: {salida} ({len(filas)} filas CSV, {padres} padres DISTINCT col2, "
+        f"Generado: {salida} ({len(filas)} filas CSV, {padres} padres DISTINCT (col1+col2), "
         f"{num_hijos} hijos)"
     )
     return 0
