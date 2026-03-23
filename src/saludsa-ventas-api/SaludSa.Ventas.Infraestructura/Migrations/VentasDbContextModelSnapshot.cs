@@ -1244,6 +1244,12 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime?>("FechaEliminacion")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FechaFinCambio")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaInicioCambio")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2");
 
@@ -1251,6 +1257,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("IdLugar")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("IdPerfil")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("IdUsuario")

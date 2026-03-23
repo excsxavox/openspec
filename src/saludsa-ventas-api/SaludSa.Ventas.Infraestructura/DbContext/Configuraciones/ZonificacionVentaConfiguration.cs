@@ -51,6 +51,15 @@ public class ZonificacionVentaConfiguration : IEntityTypeConfiguration<Zonificac
         builder.Property(z => z.IdCompania)
                .IsRequired();
 
+        builder.Property(z => z.IdPerfil)
+               .IsRequired(false);
+
+        builder.Property(z => z.FechaInicioCambio)
+               .IsRequired(false);
+
+        builder.Property(z => z.FechaFinCambio)
+               .IsRequired(false);
+
         // Índices
         builder.HasIndex(z => z.Activo)
                .HasDatabaseName("IX_ZonificacionVenta_Activo");
