@@ -74,6 +74,12 @@ public class ExportService : IExportService
         public const string ESTADO_SINIESTRO = "estadoSiniestro";
     }
 
+    /// <summary>Claves alternativas del filtro de estado en el reporte Requerimientos (evita new[] en cada exportación).</summary>
+    private static readonly string[] ClavesFiltrosEstadosRequerimientos = { "estados", "estado" };
+
+    /// <summary>Clave del filtro nombre de titular en el reporte Requerimientos.</summary>
+    private static readonly string[] ClavesFiltroNombreTitularRequerimientos = { "nombreTitular" };
+
     private readonly IServiceProvider _serviceProvider;
     private readonly ILoggerPort? _logger;
     private readonly JsonSerializerOptions _jsonOptions;
@@ -254,14 +260,14 @@ public class ExportService : IExportService
             var filtrosReq = new List<(string Etiqueta, string Valor)>(filtrosZonificacion);
 
             // Extract "estados" and add
-            var estadosStr = BuscarYNormalizarValor(request.Filtros, new[] { "estados", "estado" });
+            var estadosStr = BuscarYNormalizarValor(request.Filtros, ClavesFiltrosEstadosRequerimientos);
             if (!string.IsNullOrWhiteSpace(estadosStr))
             {
                 filtrosReq.Insert(0, ("Estado", estadosStr));
             }
 
             // Extract "nombreTitular" or "identificacionTitular" and add
-            var nombreTitular = BuscarYNormalizarValor(request.Filtros, new[] { "nombreTitular" });
+            var nombreTitular = BuscarYNormalizarValor(request.Filtros, ClavesFiltroNombreTitularRequerimientos);
             if (!string.IsNullOrWhiteSpace(nombreTitular))
             {
                 filtrosReq.Insert(0, ("Nombre Titular", nombreTitular));

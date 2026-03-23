@@ -196,7 +196,7 @@ public class ReportesDbContext : DbContext
         ConfigureCuotasCobradas(modelBuilder);
         ConfigureMovimientoYAlertas(modelBuilder);
         ConfigureSiniestrosDigitalizacionYRequerimientos(modelBuilder);
-        ConfigureLiquidacionesYPagos(modelBuilder);
+        ConfigureLiquidacionesYPagos(modelBuilder, Database.IsInMemory());
     }
 
     private static void ConfigureVentasYCancelaciones(ModelBuilder modelBuilder)
@@ -831,7 +831,7 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_asb_plan_producto", "dbo");
             entity.HasNoKey();
             entity.Property(e => e.IdPlanProducto).HasColumnName("ID_PLAN_PRODUCTO").HasColumnType(TipoInt);
-            entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO").HasColumnType(TipoInt);
+            entity.Property(e => e.IdProducto).HasColumnName(ColumnaIdProducto).HasColumnType(TipoInt);
             entity.Property(e => e.CmpPlanProducto).HasColumnName("CMP_PLAN_PRODUCTO").HasColumnType(TipoNvarcharMax);
         });
 
@@ -839,7 +839,7 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_asb_producto", "dbo");
             entity.HasNoKey();
-            entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO").HasColumnType(TipoInt);
+            entity.Property(e => e.IdProducto).HasColumnName(ColumnaIdProducto).HasColumnType(TipoInt);
             entity.Property(e => e.IdEmpresa).HasColumnName("ID_EMPRESA").HasColumnType(TipoSmallint);
             entity.Property(e => e.IdGrupoProducto).HasColumnName(ColumnaIdGrupoProducto).HasColumnType(TipoSmallint);
             entity.Property(e => e.CmpProducto).HasColumnName("CMP_PRODUCTO").HasColumnType(TipoNvarcharMax);
@@ -1107,7 +1107,7 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoInt);
 
             entity.Property(e => e.IdProducto)
-                .HasColumnName("ID_PRODUCTO")
+                .HasColumnName(ColumnaIdProducto)
                 .HasColumnType(TipoInt);
 
             // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; IdJson y DescripcionJson están [NotMapped]
@@ -1123,7 +1123,12 @@ public class ReportesDbContext : DbContext
         });
     }
 
-    private static void ConfigureLiquidacionesYPagos(ModelBuilder modelBuilder)
+    /// <summary>
+    /// Configura entidades de liquidación y pagos (detalle, liquidación resumen, etc.).
+    /// </summary>
+    /// <param name="modelBuilder">Constructor del modelo.</param>
+    /// <param name="baseDatosEnMemoria">Si es <see langword="true"/>, asigna clave sombra a <see cref="LiquidacionDetallePagoProducto"/> para permitir sembrado en pruebas InMemory.</param>
+    private static void ConfigureLiquidacionesYPagos(ModelBuilder modelBuilder, bool baseDatosEnMemoria)
     {
         // Configurar la entidad DetallePago (tabla sl_rp_detalle_pagos)
         modelBuilder.Entity<DetallePago>(entity =>
@@ -1136,7 +1141,16 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<LiquidacionDetallePagoProducto>(entity =>
         {
             entity.ToTable("sl_rp_liquidacion_detalle_pago_producto");
-            entity.HasNoKey();
+            if (baseDatosEnMemoria)
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
+
             entity.Property(e => e.CmpFechaPagada).HasConversion(ConversorDateTimeNullableDesdeString);
             entity.Property(e => e.FechaVigencia).HasConversion(ConversorDateTimeNullableDesdeString);
             entity.Property(e => e.PrimerPago).HasConversion(ConversorDateTimeNullableDesdeString);
