@@ -22,12 +22,12 @@ public static class InfoClienteMapeoHelper
             Apellidos = info.Apellidos ?? string.Empty,
             IdProvincia = info.IdCatProvinciaResidencia ?? string.Empty,
             IdCiudad = info.IdCatCiudadResidencia ?? string.Empty,
-            Parroquia = null,
+            Parroquia = NormalizarTextoParroquiaDesdeDomicilio(info.DireccionDomicilio),
             IdGenero = info.IdCatGenero ?? string.Empty,
             FechaNacimiento = info.FechaNacimiento?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty,
             IdEstadoCivil = info.IdCatEstadoCivil ?? string.Empty,
             Identificacion = info.NumeroIdentificacion ?? string.Empty,
-            FechaFallecimiento = string.Empty,
+            FechaFallecimiento = info.FechaFallecimiento?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty,
             IdPaisOrigen = info.IdCatNacionalidad ?? string.Empty,
             NumeroHijos = "0",
             Correo = info.CorreoElectronico ?? string.Empty
@@ -82,7 +82,17 @@ public static class InfoClienteMapeoHelper
             CalleSecundaria = direccion.CalleSecundaria ?? string.Empty,
             NumeroCasa = direccion.NumeroCasa ?? string.Empty,
             Sector = direccion.Sector ?? string.Empty,
-            Referencia = direccion.Referencia ?? string.Empty
+            Referencia = direccion.Referencia ?? string.Empty,
+            Parroquia = direccion.Parroquia ?? string.Empty
         };
+    }
+
+    /// <summary>
+    /// Expone la parroquia de la dirección de domicilio en datos generales (texto libre desde <c>ClienteDireccion</c>).
+    /// </summary>
+    private static string? NormalizarTextoParroquiaDesdeDomicilio(DireccionDominio? domicilio)
+    {
+        var texto = domicilio?.Parroquia?.Trim();
+        return string.IsNullOrEmpty(texto) ? null : texto;
     }
 }

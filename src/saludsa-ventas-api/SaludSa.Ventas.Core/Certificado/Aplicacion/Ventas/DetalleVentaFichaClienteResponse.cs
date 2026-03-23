@@ -75,7 +75,7 @@ public record BienAseguradoDto
     /// <summary>Dirección completa del bien.</summary>
     public string? Direccion { get; init; }
 
-    /// <summary>Material o tipo de construcción (desde DetalleEstructura o catálogo).</summary>
+    /// <summary>Material o tipo de construcción: texto legible derivado de <c>DetalleEstructura</c> (JSON) o valor plano legado.</summary>
     public string? Material { get; init; }
 
     /// <summary>Nombre del representante legal asociado al bien.</summary>

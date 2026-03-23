@@ -267,6 +267,7 @@ public class ObtenerFichaVentaClienteCasoDeUsoPruebasUnitarias
             CoberturaHasta = new DateTime(2025, 6, 1, 0, 0, 0, DateTimeKind.Utc),
             CoberturaMesGracia = 15,
             IdCatPeriodo = "ANUAL",
+            NumeroPoliza = " 9067543 ",
         };
 
         var metodo = new MetodoPagoCliente
@@ -318,6 +319,7 @@ public class ObtenerFichaVentaClienteCasoDeUsoPruebasUnitarias
         var (producto, contratante, titular, facturacion) = await sut.EjecutarAsync(idCliente, idVenta, CancellationToken.None);
 
         Assert.NotNull(producto);
+        Assert.Equal("9067543", producto.Venta.Poliza);
         Assert.Equal("CERT-99", producto.Venta.Certificado);
         Assert.Equal("María Vendedora", producto.Vendedor.NombreVendedor);
         Assert.Equal("Agencia Centro", producto.Vendedor.NombreLugar);
