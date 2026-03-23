@@ -1,3 +1,4 @@
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -30,6 +31,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
     private readonly IContactoRepositorio _contactoRepositorio;
     private readonly IObtencionDatosAgenciaAsesorServicio _obtencionDatosAgenciaAsesor;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ObtenerDetalleVentaFichaClienteCasoDeUso"/>.
@@ -38,11 +40,13 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
     /// <param name="repositorios">Repositorios de venta, inmueble y cliente agrupados.</param>
     /// <param name="obtencionDatosAgenciaAsesor">Servicio de datos de agencia/asesor para inmueble.</param>
     /// <param name="servicioCatalogos">Servicio de catálogos.</param>
+    /// <param name="loggerEventGrid">Puerto de logging para errores al formatear datos de ficha.</param>
     public ObtenerDetalleVentaFichaClienteCasoDeUso(
         IObtenerFichaVentaClienteCasoDeUso obtenerFichaVentaCliente,
         RepositoriosDetalleVentaFichaCliente repositorios,
         IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor,
-        IServicioCatalogos servicioCatalogos)
+        IServicioCatalogos servicioCatalogos,
+        ILoggerPort loggerEventGrid)
     {
         _obtenerFichaVentaCliente = obtenerFichaVentaCliente ?? throw new ArgumentNullException(nameof(obtenerFichaVentaCliente));
         ArgumentNullException.ThrowIfNull(repositorios);
@@ -63,6 +67,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
             $"{nameof(RepositoriosDetalleVentaFichaCliente.ContactoRepositorio)} no puede ser null.");
         _obtencionDatosAgenciaAsesor = obtencionDatosAgenciaAsesor ?? throw new ArgumentNullException(nameof(obtencionDatosAgenciaAsesor));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -244,7 +249,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
         {
             Ciudad = ciudad,
             Direccion = direccion,
-            Material = DetalleEstructuraHelper.FormatearComoTextoLegibleParaFicha(inmueble.DetalleEstructura),
+            Material = DetalleEstructuraHelper.FormatearComoTextoLegibleParaFicha(inmueble.DetalleEstructura, _loggerEventGrid),
             RepresentanteLegal = representanteLegal
         };
     }
