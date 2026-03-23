@@ -1011,8 +1011,36 @@ public class ReporteDetallePagosItemDto
 }
 
 /// <summary>
-/// Totales agregados del Reporte de Detalle de Pagos (respuesta del endpoint de totales).
-/// Origen de cálculo: tabla sl_rp_liquidacion_detalle_pago_producto (misma lógica que el SQL de negocio sobre PAG).
+/// Totales numéricos agregados del Reporte de Detalle de Pagos (repositorio, Excel).
+/// Origen: sl_rp_liquidacion_detalle_pago_producto.
+/// </summary>
+public class ReporteDetallePagosTotalesAgregadosDto
+{
+    public int TotalRegistros { get; set; }
+    public int TotalCobrosPeriodoCantidad { get; set; }
+    public decimal TotalCobrosPeriodoValor { get; set; }
+    public int TotalCobrosCuentasCantidad { get; set; }
+    public decimal TotalCobrosCuentasValor { get; set; }
+    public int TotalCobrosTarjetasCantidad { get; set; }
+    public decimal TotalCobrosTarjetasValor { get; set; }
+    /// <summary>
+    /// Cantidad de filas cobrado + tarjeta con retención no nula y distinta de 0.
+    /// </summary>
+    public int TotalImpuestosCantidad { get; set; }
+    /// <summary>
+    /// Equivale a TOT_IMP_VAL: suma de ROUND(CMP_VALOR_RETENCION, 2) por fila (estado cobrado, medio tarjeta).
+    /// </summary>
+    public decimal TotalImpuestosValor { get; set; }
+    /// <summary>
+    /// Equivale a PRIM_TAR_TOT_VAL: TOT_TARJ_VAL − TOT_IMP_VAL.
+    /// </summary>
+    public decimal PrimaTotalTarjetasValor { get; set; }
+    public int TotalDevolucionesCantidad { get; set; }
+    public decimal TotalDevolucionesValor { get; set; }
+}
+
+/// <summary>
+/// Totales del Reporte de Detalle de Pagos para la API JSON (mismos nombres de propiedad; valores como texto con miles y decimales, cultura es-EC).
 /// </summary>
 public class ReporteDetallePagosTotalesDto
 {
@@ -1026,27 +1054,41 @@ public class ReporteDetallePagosTotalesDto
     /// </summary>
     public string FechaHasta { get; set; } = string.Empty;
 
-    public int TotalRegistros { get; set; }
-    public int TotalCobrosPeriodoCantidad { get; set; }
-    public decimal TotalCobrosPeriodoValor { get; set; }
-    public int TotalCobrosCuentasCantidad { get; set; }
-    public decimal TotalCobrosCuentasValor { get; set; }
-    public int TotalCobrosTarjetasCantidad { get; set; }
-    public decimal TotalCobrosTarjetasValor { get; set; }
-    /// <summary>
-    /// Cantidad de filas cobrado + tarjeta con retención no nula y distinta de 0 (métrica de UI; no está en el SELECT agregado SQL de negocio).
-    /// </summary>
-    public int TotalImpuestosCantidad { get; set; }
-    /// <summary>
-    /// Equivale a TOT_IMP_VAL: suma de ROUND(CMP_VALOR_RETENCION, 2) por fila (estado cobrado, medio tarjeta).
-    /// </summary>
-    public decimal TotalImpuestosValor { get; set; }
-    /// <summary>
-    /// Equivale a PRIM_TAR_TOT_VAL: TOT_TARJ_VAL − TOT_IMP_VAL (misma definición que en el SQL de negocio).
-    /// </summary>
-    public decimal PrimaTotalTarjetasValor { get; set; }
-    public int TotalDevolucionesCantidad { get; set; }
-    public decimal TotalDevolucionesValor { get; set; }
+    /// <summary>Total de registros con separador de miles (N0, es-EC).</summary>
+    public string TotalRegistros { get; set; } = string.Empty;
+
+    /// <summary>Cantidad con separador de miles (N0, es-EC).</summary>
+    public string TotalCobrosPeriodoCantidad { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string TotalCobrosPeriodoValor { get; set; } = string.Empty;
+
+    /// <summary>Cantidad con separador de miles (N0, es-EC).</summary>
+    public string TotalCobrosCuentasCantidad { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string TotalCobrosCuentasValor { get; set; } = string.Empty;
+
+    /// <summary>Cantidad con separador de miles (N0, es-EC).</summary>
+    public string TotalCobrosTarjetasCantidad { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string TotalCobrosTarjetasValor { get; set; } = string.Empty;
+
+    /// <summary>Cantidad con separador de miles (N0, es-EC).</summary>
+    public string TotalImpuestosCantidad { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string TotalImpuestosValor { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string PrimaTotalTarjetasValor { get; set; } = string.Empty;
+
+    /// <summary>Cantidad con separador de miles (N0, es-EC).</summary>
+    public string TotalDevolucionesCantidad { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string TotalDevolucionesValor { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -1826,7 +1868,7 @@ public record ReporteRequerimientosItemDto(
     string? TelefonoSolicitante,
     [property: ExcelColumn(Name = "Gestor Solicitud", Order = 10)]
     string? GestorSolicitud,
-    [property: ExcelColumn(Name = "Ejecutivo de Atencion", Order = 11)]
+    [property: ExcelColumn(Name = "Ejecutivo de Atención", Order = 11)]
     string? EjecutivoAtencion,
     [property: ExcelColumn(Name = "Observación", Order = 12)]
     string? Observacion,

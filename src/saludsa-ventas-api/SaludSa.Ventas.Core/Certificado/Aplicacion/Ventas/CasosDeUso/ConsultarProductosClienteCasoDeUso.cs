@@ -251,12 +251,12 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 detallePorCodigoAffinity);
 
             // Respuesta reducida: solo datos de la ficha (id venta, nombre, rol, poliza, certificado, fechas, tarifa, dependientes). Pagos se consultan por separado vía ficha-cliente/pagos.
-            // Cuando IdContratoAffinity es null se envía "" y IdPoliza "" para que el front muestre "No registrado".
+            // IdPoliza en UI = NumeroPoliza en BD; si no hay valor se envía "" para que el front muestre "No registrado". IdContratoAffinity sigue aparte para pagos/dependientes.
             var productoDto = new ProductoClienteDto
             {
                 Id = producto.IdVenta.ToString(),
                 Nombre = nombrePlan,
-                IdPoliza = producto.IdContratoAffinity.HasValue ? producto.IdContratoAffinity.Value.ToString() : string.Empty,
+                IdPoliza = string.IsNullOrWhiteSpace(producto.NumeroPoliza) ? string.Empty : producto.NumeroPoliza.Trim(),
                 Certificado = producto.NumeroCertificado ?? string.Empty,
                 IdContratoAffinity = producto.IdContratoAffinity.HasValue ? producto.IdContratoAffinity.Value.ToString() : string.Empty,
                 Tarifa = FormatearTarifa(producto.Monto),
@@ -458,6 +458,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 IdClienteConsulta = idClienteConsulta,
                 NumeroCertificado = documento?.NumeroCertificado,
                 IdContratoAffinity = idContratoAffinity,
+                NumeroPoliza = venta.NumeroPoliza,
                 CoberturaHasta = venta.CoberturaHasta,
                 EstadoAffinity = venta.EstadoAffinity
             });

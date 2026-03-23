@@ -27,7 +27,8 @@ public class InfoClienteDominioHelperPruebasUnitarias
             calleSecundaria: "y Secundaria",
             numeroCasa: "123",
             sector: "Norte",
-            referencia: "Frente al parque");
+            referencia: "Frente al parque",
+            parroquia: "La Magdalena");
 
         var resultado = InfoClienteDominioHelper.ConstruirDireccionDominio(direccion);
 
@@ -37,6 +38,7 @@ public class InfoClienteDominioHelperPruebasUnitarias
         Assert.Equal("123", resultado.NumeroCasa);
         Assert.Equal("Norte", resultado.Sector);
         Assert.Equal("Frente al parque", resultado.Referencia);
+        Assert.Equal("La Magdalena", resultado.Parroquia);
     }
 
     #endregion
@@ -317,7 +319,8 @@ public class InfoClienteDominioHelperPruebasUnitarias
         string? calleSecundaria,
         string numeroCasa,
         string sector,
-        string? referencia)
+        string? referencia,
+        string? parroquia = null)
     {
         var config = new ClienteDireccion.ClienteDireccionConfiguracion
         {
@@ -326,7 +329,8 @@ public class InfoClienteDominioHelperPruebasUnitarias
             CalleSecundaria = calleSecundaria,
             NumeroCasa = numeroCasa,
             Sector = sector,
-            Referencia = referencia
+            Referencia = referencia,
+            Parroquia = parroquia
         };
         return new ClienteDireccion(Guid.NewGuid(), config, "test");
     }

@@ -62,7 +62,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     private string? _filtroPlan;
     private IReadOnlyList<(string Etiqueta, string Valor)>? _filtrosZonificacion;
     private byte[]? _logoSponsor;
-    private Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesDto? _totalesDetallePagos;
+    private Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesAgregadosDto? _totalesDetallePagos;
     private readonly ILoggerPort? _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly IConfiguration _configuration;
@@ -1229,7 +1229,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// Agrega la sección de totales del Reporte de Detalle de Pagos después de los filtros y antes de la tabla de detalle.
     /// </summary>
     /// <param name="totales">DTO con los totales agregados del reporte</param>
-    public void AddTotalesDetallePagos(Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesDto totales)
+    public void AddTotalesDetallePagos(Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesAgregadosDto totales)
     {
         _totalesDetallePagos = totales;
     }
