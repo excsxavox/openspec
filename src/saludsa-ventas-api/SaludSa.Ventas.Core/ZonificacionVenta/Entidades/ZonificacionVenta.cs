@@ -24,6 +24,11 @@ public class ZonificacionVenta
     public Guid? IdPerfil { get; set; }
 
     /// <summary>
+    /// Código del perfil asociado a la zonificación de venta, cuando aplique.
+    /// </summary>
+    public string? CodigoPerfil { get; set; }
+
+    /// <summary>
     /// Fecha de inicio del intervalo de cambio relacionado con el perfil o la asignación.
     /// </summary>
     public DateTime? FechaInicioCambio { get; set; }
