@@ -40,7 +40,7 @@ public interface IDetallePagosRepositorio
     /// <summary>
     /// Obtiene los totales agregados (tabla sl_rp_liquidacion_detalle_pago_producto, CMP_FECHA_PAGADA, ID_SPONSOR, ID_JSON).
     /// </summary>
-    Task<ReporteDetallePagosTotalesDto> ObtenerTotalesDetallePagosAsync(
+    Task<ReporteDetallePagosTotalesAgregadosDto> ObtenerTotalesDetallePagosAsync(
         ReporteDetallePagosConsultaRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
