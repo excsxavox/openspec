@@ -10,4 +10,9 @@ public sealed class DireccionDominio
     public string NumeroCasa { get; init; } = string.Empty;
     public string Sector { get; init; } = string.Empty;
     public string? Referencia { get; init; }
+
+    /// <summary>
+    /// Parroquia según <c>ClienteDireccion.Parroquia</c> (dirección de domicilio u otra fila mapeada).
+    /// </summary>
+    public string? Parroquia { get; init; }
 }

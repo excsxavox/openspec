@@ -30,7 +30,7 @@ public record ProductoClienteDto
     public string Nombre { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID de la póliza (ID de la venta formateado o número de póliza si existe)
+    /// Número de póliza de la venta (Ventas.Ventas.NumeroPoliza) para mostrar bajo el nombre del plan en ficha cliente.
     /// </summary>
     public string IdPoliza { get; init; } = string.Empty;
 
