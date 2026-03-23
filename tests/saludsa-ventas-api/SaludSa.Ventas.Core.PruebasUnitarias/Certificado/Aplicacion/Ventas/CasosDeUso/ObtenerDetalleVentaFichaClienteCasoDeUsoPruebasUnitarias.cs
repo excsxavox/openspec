@@ -1,4 +1,5 @@
 using Moq;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
@@ -26,6 +27,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
     private readonly Mock<IContactoRepositorio> _mockContactoRepositorio;
     private readonly Mock<IObtencionDatosAgenciaAsesorServicio> _mockObtencionDatosAgenciaAsesor;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
+    private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
 
     public ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias()
     {
@@ -37,6 +39,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
         _mockContactoRepositorio = new Mock<IContactoRepositorio>();
         _mockObtencionDatosAgenciaAsesor = new Mock<IObtencionDatosAgenciaAsesorServicio>();
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
+        _mockLoggerEventGrid = new Mock<ILoggerPort>();
         _mockContactoRepositorio
             .Setup(r => r.ConsultarTodosAsync(It.IsAny<Guid>(), It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Contacto>());
@@ -52,7 +55,8 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor,
-        IServicioCatalogos servicioCatalogos) =>
+        IServicioCatalogos servicioCatalogos,
+        ILoggerPort loggerEventGrid) =>
         new ObtenerDetalleVentaFichaClienteCasoDeUso(
             obtenerFicha,
             new RepositoriosDetalleVentaFichaCliente(
@@ -62,7 +66,8 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
                 intervinienteRepositorio,
                 _mockContactoRepositorio.Object),
             obtencionDatosAgenciaAsesor,
-            servicioCatalogos);
+            servicioCatalogos,
+            loggerEventGrid);
 
     private static (InformacionProductoDto?, IInformacionContratanteDto?, IInformacionTitularDto?, DatosFacturacionDto?) FichaNula() =>
         (null, null, null, null);
@@ -80,7 +85,8 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 _mockObtencionDatosAgenciaAsesor.Object,
-                _mockServicioCatalogos.Object));
+                _mockServicioCatalogos.Object,
+                _mockLoggerEventGrid.Object));
         Assert.Equal("obtenerFichaVentaCliente", ex.ParamName);
     }
 
@@ -95,7 +101,8 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 _mockObtencionDatosAgenciaAsesor.Object,
-                _mockServicioCatalogos.Object));
+                _mockServicioCatalogos.Object,
+                _mockLoggerEventGrid.Object));
         Assert.Equal("repositorios", ex.ParamName);
     }
 
@@ -110,7 +117,8 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 _mockObtencionDatosAgenciaAsesor.Object,
-                null!));
+                null!,
+                _mockLoggerEventGrid.Object));
         Assert.Equal("servicioCatalogos", ex.ParamName);
     }
 
@@ -127,8 +135,25 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
                     _mockIntervinienteRepositorio.Object,
                     null!),
                 _mockObtencionDatosAgenciaAsesor.Object,
-                _mockServicioCatalogos.Object));
+                _mockServicioCatalogos.Object,
+                _mockLoggerEventGrid.Object));
         Assert.Equal("repositorios", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerEventGridNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            CrearCasoDeUso(
+                _mockObtenerFicha.Object,
+                _mockVentaRepositorio.Object,
+                _mockInmuebleRepositorio.Object,
+                _mockClienteRepositorio.Object,
+                _mockIntervinienteRepositorio.Object,
+                _mockObtencionDatosAgenciaAsesor.Object,
+                _mockServicioCatalogos.Object,
+                null!));
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     #endregion
@@ -155,7 +180,8 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockObtencionDatosAgenciaAsesor.Object,
-            _mockServicioCatalogos.Object);
+            _mockServicioCatalogos.Object,
+            _mockLoggerEventGrid.Object);
 
         var idCliente = Guid.NewGuid();
         var result = await casoDeUso.EjecutarAsync(idCliente, null, CancellationToken.None);
@@ -197,7 +223,8 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockObtencionDatosAgenciaAsesor.Object,
-            _mockServicioCatalogos.Object);
+            _mockServicioCatalogos.Object,
+            _mockLoggerEventGrid.Object);
 
         var result = await casoDeUso.EjecutarAsync(Guid.NewGuid(), null, CancellationToken.None);
 
@@ -230,7 +257,8 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockObtencionDatosAgenciaAsesor.Object,
-            _mockServicioCatalogos.Object);
+            _mockServicioCatalogos.Object,
+            _mockLoggerEventGrid.Object);
 
         var result = await casoDeUso.EjecutarAsync(Guid.NewGuid(), null, CancellationToken.None);
 
@@ -276,7 +304,8 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockObtencionDatosAgenciaAsesor.Object,
-            _mockServicioCatalogos.Object);
+            _mockServicioCatalogos.Object,
+            _mockLoggerEventGrid.Object);
 
         var result = await casoDeUso.EjecutarAsync(idCliente, idVenta, CancellationToken.None);
 
@@ -337,7 +366,8 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockObtencionDatosAgenciaAsesor.Object,
-            _mockServicioCatalogos.Object);
+            _mockServicioCatalogos.Object,
+            _mockLoggerEventGrid.Object);
 
         var result = await casoDeUso.EjecutarAsync(idCliente, idVenta, CancellationToken.None);
 

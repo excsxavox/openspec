@@ -125,7 +125,7 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
     }
 
     /// <inheritdoc />
-    public async Task<ReporteDetallePagosTotalesDto> ObtenerTotalesDetallePagosAsync(
+    public async Task<ReporteDetallePagosTotalesAgregadosDto> ObtenerTotalesDetallePagosAsync(
         ReporteDetallePagosConsultaRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta,
@@ -154,7 +154,7 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
 
             var totales = await ObtenerTotalesAgregadosDesdeQueryAsync(query, cancellationToken);
             if (totales == null)
-                totales = new ReporteDetallePagosTotalesDto();
+                totales = new ReporteDetallePagosTotalesAgregadosDto();
 
             var usarRawSql = DebeUsarTotalesRawSql(filtros, request, seleccionadoTodos, productosEfectivos, planesEfectivos);
             if (usarRawSql)
@@ -174,7 +174,7 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
     /// <summary>
     /// Ejecuta la agregación LINQ (GroupBy + Select) equivalente al SQL de totales (TOT_PER_*, TOT_CTAS_*, TOT_TARJ_*, TOT_DEV_*).
     /// </summary>
-    private static async Task<ReporteDetallePagosTotalesDto?> ObtenerTotalesAgregadosDesdeQueryAsync(
+    private static async Task<ReporteDetallePagosTotalesAgregadosDto?> ObtenerTotalesAgregadosDesdeQueryAsync(
         IQueryable<LiquidacionDetallePagoProducto> query,
         CancellationToken cancellationToken)
     {
@@ -184,7 +184,7 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
         var medioT = DetallePagosTotalesConstantes.MedioPagoTarjeta;
         return await query
             .GroupBy(_ => 1)
-            .Select(g => new ReporteDetallePagosTotalesDto
+            .Select(g => new ReporteDetallePagosTotalesAgregadosDto
             {
                 TotalRegistros = g.Count(),
                 TotalCobrosPeriodoCantidad = g.Count(p => p.IdEstadoDePago == cob && p.IdPagoCuota != null),
@@ -226,7 +226,7 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
         ReportesDbContext context,
         ReporteDetallePagosConsultaRequest request,
         IQueryable<LiquidacionDetallePagoProducto> query,
-        ReporteDetallePagosTotalesDto totales,
+        ReporteDetallePagosTotalesAgregadosDto totales,
         DateTime? fechaDesde,
         DateTime fechaHastaExclusiva,
         CancellationToken cancellationToken)
@@ -252,7 +252,7 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
     /// </summary>
     private static async Task CompletarImpuestosYPrimaTarjetasAsync(
         IQueryable<LiquidacionDetallePagoProducto> query,
-        ReporteDetallePagosTotalesDto totales,
+        ReporteDetallePagosTotalesAgregadosDto totales,
         CancellationToken cancellationToken)
     {
         var cob = DetallePagosTotalesConstantes.EstadoPagoCobrado;

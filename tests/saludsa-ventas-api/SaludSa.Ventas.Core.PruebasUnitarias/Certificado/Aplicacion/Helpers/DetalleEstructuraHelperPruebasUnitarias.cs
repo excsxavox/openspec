@@ -1,3 +1,6 @@
+using System.Text.Json;
+using Moq;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 
@@ -43,6 +46,22 @@ public class DetalleEstructuraHelperPruebasUnitarias
     {
         const string plano = "Ladrillo visto";
         Assert.Equal(plano, DetalleEstructuraHelper.FormatearComoTextoLegibleParaFicha(plano));
+    }
+
+    [Fact]
+    public void FormatearComoTextoLegibleParaFicha_ConJsonInvalidoYLogger_DeberiaRegistrarErrorYDevolverTextoOriginal()
+    {
+        const string entrada = "{invalido";
+        var mockLogger = new Mock<ILoggerPort>();
+
+        var resultado = DetalleEstructuraHelper.FormatearComoTextoLegibleParaFicha(entrada, mockLogger.Object);
+
+        Assert.Equal(entrada, resultado);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("DetalleEstructura", StringComparison.Ordinal)),
+                It.Is<JsonException>(ex => ex != null)),
+            Times.Once);
     }
 
     #endregion

@@ -80,6 +80,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     private bool _encabezadoDetallePagosGrupales;
     /// <summary>Si es true, el logo derecho en grupales se inserta tras <see cref="ColocarLogoDerechoGrupalesSiDiferido"/> (anchos de columna ya finales).</summary>
     private bool _diferirLogoDerechoGrupales;
+    private Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesAgregadosDto? _totalesDetallePagos;
     private readonly ILoggerPort? _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly IConfiguration _configuration;
@@ -1430,7 +1431,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// Agrega la sección de totales del Reporte de Detalle de Pagos después de los filtros y antes de la tabla de detalle.
     /// </summary>
     /// <param name="totales">DTO con los totales agregados del reporte</param>
-    public void AddTotalesDetallePagos(Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesDto totales)
+    public void AddTotalesDetallePagos(Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesAgregadosDto totales)
     {
         _totalesDetallePagos = totales;
     }

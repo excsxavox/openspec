@@ -61,7 +61,7 @@ public interface IReporteBuilder
     /// Agrega la sección de totales del Reporte de Detalle de Pagos después de los filtros y antes de la tabla de detalle.
     /// </summary>
     /// <param name="totales">DTO con los totales agregados del reporte</param>
-    void AddTotalesDetallePagos(Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesDto totales);
+    void AddTotalesDetallePagos(Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesAgregadosDto totales);
 
     /// <summary>
     /// Activa el layout de encabezado específico para Detalle de Pagos Grupales (logos a los lados, sponsor centrado sin solaparse).

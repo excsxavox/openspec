@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -526,7 +527,7 @@ public class ReporteVentasControladorPruebasUnitarias
     public async Task ConsultarTotalesReporteDetallePagos_ConRequestValido_DeberiaRetornarOkConTotales()
     {
         var mockLogger = new Mock<ILoggerPort>();
-        var totalesEsperados = new ReporteDetallePagosTotalesDto
+        var agregadosRepo = new ReporteDetallePagosTotalesAgregadosDto
         {
             TotalRegistros = 32,
             TotalCobrosPeriodoValor = 1488.50m
@@ -538,7 +539,7 @@ public class ReporteVentasControladorPruebasUnitarias
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(totalesEsperados);
+            .ReturnsAsync(agregadosRepo);
 
         var casosDeUso = CrearCasosDeUsoConMocks(mockDetallePagosRepo.Object);
         var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
@@ -563,8 +564,9 @@ public class ReporteVentasControladorPruebasUnitarias
         var okResult = Assert.IsType<OkObjectResult>(resultado);
         var respuesta = Assert.IsType<RespuestaApi<ReporteDetallePagosTotalesDto>>(okResult.Value);
         Assert.NotNull(respuesta.Data);
-        Assert.Equal(32, respuesta.Data.TotalRegistros);
-        Assert.Equal(1488.50m, respuesta.Data.TotalCobrosPeriodoValor);
+        var cultura = CultureInfo.GetCultureInfo("es-EC");
+        Assert.Equal(32.ToString("N0", cultura), respuesta.Data.TotalRegistros);
+        Assert.Equal(1488.50m.ToString("N2", cultura), respuesta.Data.TotalCobrosPeriodoValor);
         Assert.Equal("2026-02-01", respuesta.Data.FechaDesde);
         Assert.Equal("2026-02-09", respuesta.Data.FechaHasta);
     }
