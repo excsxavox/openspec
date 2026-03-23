@@ -16,11 +16,13 @@ public class ReporteRequerimientosMappingProfile : Profile
         CreateMap<DetalleRequerimiento, ReporteRequerimientosItemDto>()
             .ForMember(dest => dest.EjecutivoAtencion, opt => opt.Ignore())
             .ForMember(dest => dest.SponsorId, opt => opt.Ignore())
+            .ForMember(dest => dest.Solicitud, opt => opt.MapFrom(src => src.TipoSolicitud))
+            .ForMember(dest => dest.TipoSolicitud, opt => opt.MapFrom(src => src.Solicitud.HasValue ? src.Solicitud.Value.ToString() : null))
             .ConstructUsing(src => new ReporteRequerimientosItemDto(
                 Formato.DateTimeToString(src.FechaNotificacionRequerimiento),
                 src.IdentificacionTitular,
                 src.NombreTutular,
-                src.Solicitud.HasValue ? src.Solicitud.Value.ToString() : null,
+                src.TipoSolicitud,
                 src.Producto,
                 src.Plan,
                 src.NombreSolicitante,
@@ -31,7 +33,7 @@ public class ReporteRequerimientosMappingProfile : Profile
                 src.Observacion,
                 src.Estado,
                 // Campos opcionales
-                src.TipoSolicitud,
+                src.Solicitud.HasValue ? src.Solicitud.Value.ToString() : null,
                 src.IdEstado.HasValue ? src.IdEstado.Value.ToString() : null,
                 src.IdTipoEvento.HasValue ? src.IdTipoEvento.Value.ToString() : null,
                 src.IdentificacionSolicitante,
