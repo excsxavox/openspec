@@ -14,6 +14,9 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
     private const string ErrorDesconocido = "Error desconocido";
     private const string LogKeyContenedor = "Contenedor";
     private const string LogKeyNombreBlob = "NombreBlob";
+    private const string LogKeyGrpcStatusCode = "GrpcStatusCode";
+    private const string LogKeyGrpcDetail = "GrpcDetail";
+    private const string LogKeyNombreCarpetaRaiz = "NombreCarpetaRaiz";
     
     private readonly ICrearBlobCasoDeUso _crearBlob;
     private readonly IEliminarBlobCasoDeUso _eliminarBlob;
@@ -78,8 +81,12 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 }
             };
         }
-        catch (RpcException)
+        catch (RpcException ex)
         {
+            _logger.Error(
+                "RpcException al crear blob (servicio gRPC Digitalización)",
+                ex,
+                DiccionarioRpcException(request.Contenedor, request.NombreBlob, ex));
             throw;
         }
         catch (Exception ex)
@@ -180,8 +187,12 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 }
             };
         }
-        catch (RpcException)
+        catch (RpcException ex)
         {
+            _logger.Error(
+                "RpcException al reemplazar blob (servicio gRPC Digitalización)",
+                ex,
+                DiccionarioRpcException(request.Contenedor, request.NombreBlob, ex));
             throw;
         }
         catch (Exception ex)
@@ -233,8 +244,12 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 }
             };
         }
-        catch (RpcException)
+        catch (RpcException ex)
         {
+            _logger.Error(
+                "RpcException al obtener blob (servicio gRPC Digitalización)",
+                ex,
+                DiccionarioRpcException(request.Contenedor, request.NombreBlob, ex));
             throw;
         }
         catch (Exception ex)
@@ -281,8 +296,17 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 RutasMarcadoresExistentes = { valor.RutasMarcadoresExistentes }
             };
         }
-        catch (RpcException)
+        catch (RpcException ex)
         {
+            _logger.Error(
+                "RpcException al crear estructura de carpetas de digitalización (servicio gRPC)",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { LogKeyNombreCarpetaRaiz, request.NombreCarpetaRaiz },
+                    { LogKeyGrpcStatusCode, ex.StatusCode.ToString() },
+                    { LogKeyGrpcDetail, ex.Status.Detail ?? string.Empty }
+                });
             throw;
         }
         catch (Exception ex)
@@ -296,5 +320,19 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
+    }
+
+    private static Dictionary<string, string> DiccionarioRpcException(
+        string contenedor,
+        string nombreBlob,
+        RpcException ex)
+    {
+        return new Dictionary<string, string>
+        {
+            { LogKeyContenedor, contenedor },
+            { LogKeyNombreBlob, nombreBlob },
+            { LogKeyGrpcStatusCode, ex.StatusCode.ToString() },
+            { LogKeyGrpcDetail, ex.Status.Detail ?? string.Empty }
+        };
     }
 }
