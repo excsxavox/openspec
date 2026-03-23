@@ -12,6 +12,8 @@ namespace Reportes.Aplicacion.CasosDeUso;
 /// </summary>
 public class ConsultarTotalesDetallePagosCasoDeUso
 {
+    private const string MensajeErrorConsultarTotalesDetallePagos = "Error al consultar totales de detalle de pagos";
+
     private readonly IDetallePagosRepositorio _repositorio;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -50,8 +52,8 @@ public class ConsultarTotalesDetallePagosCasoDeUso
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar totales de detalle de pagos", ex);
-            throw new ErrorOperacionException("Error al consultar totales de detalle de pagos", ex);
+            _loggerEventGrid.Error(MensajeErrorConsultarTotalesDetallePagos, ex);
+            throw new ErrorOperacionException(MensajeErrorConsultarTotalesDetallePagos, ex);
         }
     }
 
@@ -72,8 +74,8 @@ public class ConsultarTotalesDetallePagosCasoDeUso
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar totales de detalle de pagos", ex);
-            throw new ErrorOperacionException("Error al consultar totales de detalle de pagos", ex);
+            _loggerEventGrid.Error(MensajeErrorConsultarTotalesDetallePagos, ex);
+            throw new ErrorOperacionException(MensajeErrorConsultarTotalesDetallePagos, ex);
         }
     }
 }
