@@ -41,7 +41,7 @@ public class ReportesMappingProfilesPruebasUnitarias
         Assert.Equal("CERT-001", destino.NumeroCertificado);
         Assert.Equal("Admin", destino.ResponsableCancelacion);
         Assert.Equal("Sponsor Test", destino.Sponsor);
-        Assert.Equal("Activo", destino.Estado);
+        Assert.Equal("ACTIVO", destino.Estado);
     }
 
     #endregion

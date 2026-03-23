@@ -199,14 +199,19 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
         // Construir lista de contactos del dominio
         // Cada contacto puede tener múltiples teléfonos, pero los agrupamos por tipo de contacto
         var contactosDominio = contactosActivos.SelectMany(c => ExpandirContactosPorTelefono(c)).ToList();
-        
+
+        var correoInterviniente = interviniente.CorreoElectronico;
+        var email = string.IsNullOrWhiteSpace(correoInterviniente)
+            ? string.Empty
+            : correoInterviniente.Trim();
+
         return new DatosClientePorSponsor
         {
             IdSponsor = interviniente.IdCompania,
             NombreSponsor = nombreSponsor,
             NumeroIdentificacion = interviniente.NumeroIdentificacion ?? string.Empty,
             Ubicacion = ubicacion,
-            Email = interviniente.CorreoElectronico,
+            Email = email,
             Contactos = contactosDominio
         };
     }
