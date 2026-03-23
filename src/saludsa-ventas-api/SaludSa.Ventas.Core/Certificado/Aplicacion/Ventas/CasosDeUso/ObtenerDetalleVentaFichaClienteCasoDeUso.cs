@@ -46,11 +46,21 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
     {
         _obtenerFichaVentaCliente = obtenerFichaVentaCliente ?? throw new ArgumentNullException(nameof(obtenerFichaVentaCliente));
         ArgumentNullException.ThrowIfNull(repositorios);
-        _ventaRepositorio = repositorios.VentaRepositorio ?? throw new ArgumentNullException(nameof(repositorios.VentaRepositorio));
-        _inmuebleRepositorio = repositorios.InmuebleRepositorio ?? throw new ArgumentNullException(nameof(repositorios.InmuebleRepositorio));
-        _clienteRepositorio = repositorios.ClienteRepositorio ?? throw new ArgumentNullException(nameof(repositorios.ClienteRepositorio));
-        _intervinienteRepositorio = repositorios.IntervinienteRepositorio ?? throw new ArgumentNullException(nameof(repositorios.IntervinienteRepositorio));
-        _contactoRepositorio = repositorios.ContactoRepositorio ?? throw new ArgumentNullException(nameof(repositorios.ContactoRepositorio));
+        _ventaRepositorio = repositorios.VentaRepositorio ?? throw new ArgumentNullException(
+            nameof(repositorios),
+            $"{nameof(RepositoriosDetalleVentaFichaCliente.VentaRepositorio)} no puede ser null.");
+        _inmuebleRepositorio = repositorios.InmuebleRepositorio ?? throw new ArgumentNullException(
+            nameof(repositorios),
+            $"{nameof(RepositoriosDetalleVentaFichaCliente.InmuebleRepositorio)} no puede ser null.");
+        _clienteRepositorio = repositorios.ClienteRepositorio ?? throw new ArgumentNullException(
+            nameof(repositorios),
+            $"{nameof(RepositoriosDetalleVentaFichaCliente.ClienteRepositorio)} no puede ser null.");
+        _intervinienteRepositorio = repositorios.IntervinienteRepositorio ?? throw new ArgumentNullException(
+            nameof(repositorios),
+            $"{nameof(RepositoriosDetalleVentaFichaCliente.IntervinienteRepositorio)} no puede ser null.");
+        _contactoRepositorio = repositorios.ContactoRepositorio ?? throw new ArgumentNullException(
+            nameof(repositorios),
+            $"{nameof(RepositoriosDetalleVentaFichaCliente.ContactoRepositorio)} no puede ser null.");
         _obtencionDatosAgenciaAsesor = obtencionDatosAgenciaAsesor ?? throw new ArgumentNullException(nameof(obtencionDatosAgenciaAsesor));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
     }

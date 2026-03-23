@@ -96,7 +96,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
                 _mockIntervinienteRepositorio.Object,
                 _mockObtencionDatosAgenciaAsesor.Object,
                 _mockServicioCatalogos.Object));
-        Assert.Equal(nameof(RepositoriosDetalleVentaFichaCliente.VentaRepositorio), ex.ParamName);
+        Assert.Equal("repositorios", ex.ParamName);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
                     null!),
                 _mockObtencionDatosAgenciaAsesor.Object,
                 _mockServicioCatalogos.Object));
-        Assert.Equal(nameof(RepositoriosDetalleVentaFichaCliente.ContactoRepositorio), ex.ParamName);
+        Assert.Equal("repositorios", ex.ParamName);
     }
 
     #endregion
