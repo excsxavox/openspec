@@ -333,7 +333,7 @@ public class ExportService : IExportService
             var casoDeUsoTotales = _serviceProvider.GetRequiredService<ConsultarTotalesDetallePagosCasoDeUso>();
 
             // Consultar totales
-            var totales = await casoDeUsoTotales.EjecutarAsync(consultaRequest, cancellationToken);
+            var totales = await casoDeUsoTotales.ObtenerAgregadosParaExportacionAsync(consultaRequest, cancellationToken);
 
             // Agregar totales al builder
             builder.AddTotalesDetallePagos(totales);

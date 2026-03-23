@@ -31,7 +31,7 @@ public class ConsultarTotalesDetallePagosCasoDeUso
     /// </summary>
     /// <param name="request">Criterios de la consulta (fechas)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>DTO con los totales agregados</returns>
+    /// <returns>DTO con totales como texto (miles y decimales, es-EC).</returns>
     public async Task<ReporteDetallePagosTotalesDto> EjecutarAsync(
         ReporteDetallePagosConsultaRequest request,
         CancellationToken cancellationToken = default)
@@ -41,11 +41,34 @@ public class ConsultarTotalesDetallePagosCasoDeUso
 
         try
         {
-            var totales = await _repositorio.ObtenerTotalesDetallePagosAsync(
+            var agregados = await _repositorio.ObtenerTotalesDetallePagosAsync(
                 request, fechaDesde, fechaHasta, cancellationToken);
-            totales.FechaDesde = Formato.DateToIsoDateString(fechaDesde);
-            totales.FechaHasta = Formato.DateToIsoDateString(fechaHasta);
-            return totales;
+            var resultado = DetallePagosTotalesPresentacionHelper.MapearAgregadosAPresentacion(agregados);
+            resultado.FechaDesde = Formato.DateToIsoDateString(fechaDesde);
+            resultado.FechaHasta = Formato.DateToIsoDateString(fechaHasta);
+            return resultado;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al consultar totales de detalle de pagos", ex);
+            throw new ErrorOperacionException("Error al consultar totales de detalle de pagos", ex);
+        }
+    }
+
+    /// <summary>
+    /// Obtiene los totales numéricos para la exportación Excel (sin formato de cadenas de la API).
+    /// </summary>
+    public async Task<ReporteDetallePagosTotalesAgregadosDto> ObtenerAgregadosParaExportacionAsync(
+        ReporteDetallePagosConsultaRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
+        var (fechaDesde, fechaHasta) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+
+        try
+        {
+            return await _repositorio.ObtenerTotalesDetallePagosAsync(
+                request, fechaDesde, fechaHasta, cancellationToken);
         }
         catch (Exception ex)
         {
