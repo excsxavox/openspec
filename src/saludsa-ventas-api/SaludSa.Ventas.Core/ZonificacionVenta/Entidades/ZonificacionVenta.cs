@@ -17,4 +17,19 @@ public class ZonificacionVenta
     public string UsuarioModificacion { get; set; } = string.Empty;
     public string? UsuarioEliminacion { get; set; }
     public Guid IdCompania { get; set; }
+
+    /// <summary>
+    /// Identificador del perfil asociado a la zonificación de venta, cuando aplique.
+    /// </summary>
+    public Guid? IdPerfil { get; set; }
+
+    /// <summary>
+    /// Fecha de inicio del intervalo de cambio relacionado con el perfil o la asignación.
+    /// </summary>
+    public DateTime? FechaInicioCambio { get; set; }
+
+    /// <summary>
+    /// Fecha de fin del intervalo de cambio relacionado con el perfil o la asignación.
+    /// </summary>
+    public DateTime? FechaFinCambio { get; set; }
 }
