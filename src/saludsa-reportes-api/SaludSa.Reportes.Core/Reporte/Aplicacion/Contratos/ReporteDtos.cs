@@ -1826,7 +1826,7 @@ public record ReporteRequerimientosItemDto(
     string? TelefonoSolicitante,
     [property: ExcelColumn(Name = "Gestor Solicitud", Order = 10)]
     string? GestorSolicitud,
-    [property: ExcelColumn(Name = "Ejecutivo de Atencion", Order = 11)]
+    [property: ExcelColumn(Name = "Ejecutivo de Atención", Order = 11)]
     string? EjecutivoAtencion,
     [property: ExcelColumn(Name = "Observación", Order = 12)]
     string? Observacion,
