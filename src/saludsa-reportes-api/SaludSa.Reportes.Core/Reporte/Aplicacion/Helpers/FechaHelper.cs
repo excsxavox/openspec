@@ -107,7 +107,7 @@ public static class FechaHelper
     public static DateTime NormalizarPrimerDiaDelMes(DateTime fecha)
     {
         var d = fecha.Date;
-        return new DateTime(d.Year, d.Month, 1);
+        return new DateTime(d.Year, d.Month, 1, 0, 0, 0, DateTimeKind.Unspecified);
     }
 
     /// <summary>
