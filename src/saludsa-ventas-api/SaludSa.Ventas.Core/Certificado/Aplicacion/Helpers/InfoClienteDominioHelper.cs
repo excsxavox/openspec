@@ -1,4 +1,5 @@
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using ClienteEntidad = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
@@ -37,7 +38,8 @@ public static class InfoClienteDominioHelper
         Interviniente interviniente,
         ClienteEntidad cliente,
         List<Contacto> contactos,
-        List<ClienteDireccion> direcciones)
+        List<ClienteDireccion> direcciones,
+        CatalogoCompleto? catalogoTipoDireccion = null)
     {
         var contactosInfo = contactos.Count > 0
             ? ConstruirContactosInfo(contactos)
@@ -45,7 +47,7 @@ public static class InfoClienteDominioHelper
         var correoResuelto = ResolverCorreoElectronicoDesdeContactosOInterviniente(
             contactos,
             interviniente.CorreoElectronico);
-        return ConstruirInfoClienteDominio(interviniente, cliente, contactosInfo, direcciones, correoResuelto);
+        return ConstruirInfoClienteDominio(interviniente, cliente, contactosInfo, direcciones, correoResuelto, catalogoTipoDireccion);
     }
 
     /// <summary>
@@ -61,10 +63,11 @@ public static class InfoClienteDominioHelper
         ClienteEntidad cliente,
         List<ContactoInfoDominio> contactosInfo,
         List<ClienteDireccion> direcciones,
-        string? correoElectronico = null)
+        string? correoElectronico = null,
+        CatalogoCompleto? catalogoTipoDireccion = null)
     {
-        var direccionDomicilio = ResolverDireccionDomicilio(direcciones);
-        var direccionLaboral = ResolverDireccionLaboral(direcciones, direccionDomicilio);
+        var direccionDomicilio = ResolverDireccionDomicilio(direcciones, catalogoTipoDireccion);
+        var direccionLaboral = ResolverDireccionLaboral(direcciones, direccionDomicilio, catalogoTipoDireccion);
 
         return new InfoClienteDominio
         {
@@ -186,23 +189,84 @@ public static class InfoClienteDominioHelper
     }
 
     /// <summary>
-    /// Resuelve la dirección de domicilio según fragmentos conocidos en catálogo.
+    /// Resuelve la dirección de domicilio: primero por catálogo TIPO_DIRECCION (GUID en BD); si no aplica, por texto en <c>IdCatTipoDireccion</c>;
+    /// si hay una sola dirección activa y no se pudo clasificar, se asume domicilio (migraciones / catálogo no disponible).
     /// </summary>
-    private static ClienteDireccion? ResolverDireccionDomicilio(List<ClienteDireccion> direcciones)
+    private static ClienteDireccion? ResolverDireccionDomicilio(
+        List<ClienteDireccion> direcciones,
+        CatalogoCompleto? catalogoTipoDireccion)
     {
-        return direcciones.FirstOrDefault(d =>
+        if (catalogoTipoDireccion != null)
+        {
+            var porCatalogo = direcciones.FirstOrDefault(d =>
+                CoincideTipoDireccionCatalogoConFragmentos(
+                    catalogoTipoDireccion,
+                    d,
+                    FragmentosTipoDomicilio));
+            if (porCatalogo != null)
+            {
+                return porCatalogo;
+            }
+        }
+
+        var porTexto = direcciones.FirstOrDefault(d =>
             ContieneAlgunFragmento(d.IdCatTipoDireccion, FragmentosTipoDomicilio));
+        if (porTexto != null)
+        {
+            return porTexto;
+        }
+
+        if (direcciones.Count == 1)
+        {
+            return direcciones[0];
+        }
+
+        return null;
     }
 
     /// <summary>
-    /// Resuelve la dirección laboral: primero por palabras clave; si no hay coincidencia pero existe
-    /// domicilio identificado y otra fila distinta (misma tabla por <c>IdClientes</c>), usa esa como laboral
-    /// salvo tipos excluidos (facturación, etc.).
+    /// Comprueba si algún código o etiqueta del detalle del catálogo coincide con los fragmentos esperados.
+    /// </summary>
+    private static bool CoincideTipoDireccionCatalogoConFragmentos(
+        CatalogoCompleto catalogo,
+        ClienteDireccion direccion,
+        string[] fragmentos)
+    {
+        foreach (var codigo in InfoClienteCatalogosHelper.ResolverCodigosTipoDireccionNormalizados(
+                     catalogo,
+                     direccion.IdCatTipoDireccion))
+        {
+            if (ContieneAlgunFragmento(codigo, fragmentos))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Resuelve la dirección laboral: primero por catálogo TIPO_DIRECCION; luego por palabras clave en texto;
+    /// si no hay coincidencia pero existe domicilio y otra fila distinta, usa esa como laboral salvo tipos excluidos.
     /// </summary>
     private static ClienteDireccion? ResolverDireccionLaboral(
         List<ClienteDireccion> direcciones,
-        ClienteDireccion? direccionDomicilio)
+        ClienteDireccion? direccionDomicilio,
+        CatalogoCompleto? catalogoTipoDireccion)
     {
+        if (catalogoTipoDireccion != null)
+        {
+            var porCatalogo = direcciones.FirstOrDefault(d =>
+                CoincideTipoDireccionCatalogoConFragmentos(
+                    catalogoTipoDireccion,
+                    d,
+                    FragmentosTipoLaboral));
+            if (porCatalogo != null)
+            {
+                return porCatalogo;
+            }
+        }
+
         var porClave = direcciones.FirstOrDefault(d =>
             ContieneAlgunFragmento(d.IdCatTipoDireccion, FragmentosTipoLaboral));
         if (porClave != null)

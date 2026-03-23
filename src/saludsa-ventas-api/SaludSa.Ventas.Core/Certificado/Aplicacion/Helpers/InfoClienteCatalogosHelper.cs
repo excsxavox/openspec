@@ -12,6 +12,7 @@ public static class InfoClienteCatalogosHelper
     /// Catálogos precargados para evitar múltiples llamadas al servicio (provincias, ciudades, géneros, etc.).
     /// MapaNacionalidades se usa para resolver IdCatNacionalidad a label en datos generales.
     /// MapaPaises es el catálogo PAISES (países) para opcionesSelects.paises; no confundir con NACIONALIDADES.
+    /// CatalogoTipoDireccion es el maestro TIPO_DIRECCION (DOMICILIO, LABORAL); se usa para resolver <c>ClienteDireccion.IdCatTipoDireccion</c> cuando es GUID.
     /// </summary>
     public sealed record CatalogosParaInfo(
         IReadOnlyDictionary<string, string> MapaProvincias,
@@ -20,7 +21,8 @@ public static class InfoClienteCatalogosHelper
         IReadOnlyDictionary<string, string> MapaEstadosCiviles,
         IReadOnlyDictionary<string, string> MapaNacionalidades,
         IReadOnlyDictionary<string, string> MapaPaises,
-        IReadOnlyDictionary<string, string> MapaTiposContacto);
+        IReadOnlyDictionary<string, string> MapaTiposContacto,
+        CatalogoCompleto? CatalogoTipoDireccion = null);
 
     /// <summary>
     /// Construye un diccionario id/código → descripción desde un catálogo (por GUID y por código normalizado).
@@ -76,6 +78,98 @@ public static class InfoClienteCatalogosHelper
         var codigoNorm = codigo.Trim().ToUpperInvariant()
             .Replace("@", string.Empty).Replace("prm", string.Empty).Replace("_", string.Empty);
         return mapa.TryGetValue(codigoNorm, out var d) ? d : null;
+    }
+
+    /// <summary>
+    /// Normaliza el código de tipo de dirección (misma lógica que en <see cref="ConstruirMapaDesdeCatalogo"/>).
+    /// </summary>
+    /// <param name="codigoVariableODescripcion">Código de variable o texto de descripción.</param>
+    /// <returns>Cadena normalizada en mayúsculas sin prefijos típicos de Affinity.</returns>
+    public static string NormalizarCodigoTipoDireccion(string? codigoVariableODescripcion)
+    {
+        return (codigoVariableODescripcion ?? string.Empty).Trim().ToUpperInvariant()
+            .Replace("@", string.Empty).Replace("prm", string.Empty).Replace("_", string.Empty);
+    }
+
+    /// <summary>
+    /// Obtiene códigos normalizados candidatos desde el detalle del catálogo (por GUID o código en BD).
+    /// Incluye <see cref="CatalogoVariable.CodigoVariable"/> y <see cref="CatalogoVariable.Descripcion"/> para que
+    /// etiquetas como "Domicilio" clasifiquen aunque el código técnico sea otro (p. ej. migración).
+    /// </summary>
+    /// <param name="catalogo">Catálogo TIPO_DIRECCION (o equivalente).</param>
+    /// <param name="idCatTipoDireccion">Valor en <c>ClienteDireccion.IdCatTipoDireccion</c>.</param>
+    /// <returns>Lista de cadenas normalizadas distintas; vacía si no hay detalle.</returns>
+    public static IReadOnlyList<string> ResolverCodigosTipoDireccionNormalizados(
+        CatalogoCompleto? catalogo,
+        string? idCatTipoDireccion)
+    {
+        var variable = BuscarVariableTipoDireccionEnCatalogo(catalogo, idCatTipoDireccion);
+        if (variable == null)
+        {
+            return Array.Empty<string>();
+        }
+
+        var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var lista = new List<string>(2);
+        foreach (var raw in new[] { variable.CodigoVariable, variable.Descripcion })
+        {
+            var n = NormalizarCodigoTipoDireccion(raw);
+            if (string.IsNullOrEmpty(n) || !vistos.Add(n))
+            {
+                continue;
+            }
+
+            lista.Add(n);
+        }
+
+        return lista;
+    }
+
+    /// <summary>
+    /// Obtiene el código de variable normalizado almacenado en <paramref name="idCatTipoDireccion"/>
+    /// (GUID de detalle o código), usando el catálogo TIPO_DIRECCION.
+    /// Si <c>CodigoVariable</c> viene vacío, se intenta con <c>Descripcion</c>.
+    /// </summary>
+    /// <param name="catalogo">Catálogo TIPO_DIRECCION (o equivalente).</param>
+    /// <param name="idCatTipoDireccion">Valor en <c>ClienteDireccion.IdCatTipoDireccion</c>.</param>
+    /// <returns>Código normalizado (p. ej. DOMICILIO, LABORAL) o <see langword="null"/> si no se resuelve.</returns>
+    public static string? ResolverCodigoTipoDireccionNormalizado(CatalogoCompleto? catalogo, string? idCatTipoDireccion)
+    {
+        var codigos = ResolverCodigosTipoDireccionNormalizados(catalogo, idCatTipoDireccion);
+        return codigos.Count > 0 ? codigos[0] : null;
+    }
+
+    /// <summary>
+    /// Localiza el detalle del catálogo de tipo de dirección por GUID o por código normalizado.
+    /// </summary>
+    private static CatalogoVariable? BuscarVariableTipoDireccionEnCatalogo(
+        CatalogoCompleto? catalogo,
+        string? idCatTipoDireccion)
+    {
+        if (string.IsNullOrWhiteSpace(idCatTipoDireccion) || catalogo?.Variables == null || catalogo.Variables.Count == 0)
+        {
+            return null;
+        }
+
+        var texto = idCatTipoDireccion.Trim();
+        if (Guid.TryParse(texto, out var guid))
+        {
+            var porGuid = catalogo.Variables.FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guid);
+            if (porGuid != null)
+            {
+                return porGuid;
+            }
+        }
+
+        var claveNorm = NormalizarCodigoTipoDireccion(texto);
+        if (string.IsNullOrEmpty(claveNorm))
+        {
+            return null;
+        }
+
+        return catalogo.Variables.FirstOrDefault(v =>
+            v.EstaActiva &&
+            NormalizarCodigoTipoDireccion(v.CodigoVariable) == claveNorm);
     }
 
     /// <summary>
