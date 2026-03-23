@@ -9,7 +9,7 @@ namespace Reportes.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para el reporte Detalle de Pagos Grupales (agregación por producto/plan sobre sl_rp_detalle_pagos_por_producto).
-/// La fecha de corte del script coincide con <see cref="ReporteDetallePagosConsultaRequest.FechaHasta"/>; <see cref="ReporteDetallePagosConsultaRequest.FechaDesde"/> no aplica a este reporte.
+/// Solo <see cref="ReporteDetallePagosConsultaRequest.FechaDesde"/> define el mes de consulta (se normaliza siempre al día 1 de ese mes); <see cref="ReporteDetallePagosConsultaRequest.FechaHasta"/> no se utiliza en este reporte.
 /// </summary>
 public class ConsultarDetallePagosGrupalesCasoDeUso
 {
@@ -36,22 +36,22 @@ public class ConsultarDetallePagosGrupalesCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
-        var (_, fechaHasta) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
-        var fechaCorte = fechaHasta.Date;
+        FechaHelper.ValidarFechaDesdeObligatoria(request.FechaDesde, nameof(request));
+        var fechaDesde = FechaHelper.NormalizarPrimerDiaDelMes(
+            FechaHelper.ConvertirFecha(request.FechaDesde!, nameof(ReporteDetallePagosConsultaRequest.FechaDesde)));
 
         try
         {
             if (pagina.HasValue && tamanoPagina.HasValue)
             {
                 var (datos, total) = await _repositorio.ConsultarDetallePagosGrupalesAsync(
-                    request, fechaCorte, pagina, tamanoPagina, cancellationToken);
+                    request, fechaDesde, pagina, tamanoPagina, cancellationToken);
                 return RespuestaConsultaRepositorio<ReporteDetallePagosGrupalesItemDto>.ConPaginacion(
                     datos, total, pagina.Value, tamanoPagina.Value);
             }
 
-            var (todos, totalSinPag) = await _repositorio.ConsultarDetallePagosGrupalesAsync(
-                request, fechaCorte, null, null, cancellationToken);
+            var (todos, _) = await _repositorio.ConsultarDetallePagosGrupalesAsync(
+                request, fechaDesde, null, null, cancellationToken);
             return RespuestaConsultaRepositorio<ReporteDetallePagosGrupalesItemDto>.SinPaginacion(todos);
         }
         catch (Exception ex)

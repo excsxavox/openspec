@@ -34,6 +34,26 @@ public class FechaHelperPruebasUnitarias
         Assert.Null(ex);
     }
 
+    [Fact]
+    public void NormalizarPrimerDiaDelMes_ConCualquierDia_DeberiaRetornarDiaUnoMismoMesYAnio()
+    {
+        var entrada = new DateTime(2026, 2, 15, 14, 30, 0);
+
+        var resultado = FechaHelper.NormalizarPrimerDiaDelMes(entrada);
+
+        Assert.Equal(new DateTime(2026, 2, 1), resultado);
+    }
+
+    [Fact]
+    public void NormalizarPrimerDiaDelMes_ConYaDiaUno_DeberiaRetornarIgual()
+    {
+        var entrada = new DateTime(2024, 7, 1);
+
+        var resultado = FechaHelper.NormalizarPrimerDiaDelMes(entrada);
+
+        Assert.Equal(entrada.Date, resultado);
+    }
+
     [Theory]
     [InlineData(23, 59, 59)]
     public void CalcularFechaHastaExclusiva_ConHoraFinDia_DeberiaRetornarDiaSiguienteInicio(int hora, int minuto, int segundo)

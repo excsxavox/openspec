@@ -6,6 +6,7 @@ namespace Reportes.Aplicacion.CasosDeUso.Providers;
 
 /// <summary>
 /// Proveedor de datos para el reporte Detalle de Pagos Grupales (exportación a Excel).
+/// El caso de uso usa solo <see cref="ReporteDetallePagosConsultaRequest.FechaDesde"/> (normalizado al día 1 del mes indicado).
 /// </summary>
 public class DetallePagosGrupalesDataProvider : IReporteDataProvider<ReporteDetallePagosExportarRequest, ReporteDetallePagosGrupalesItemDto>
 {

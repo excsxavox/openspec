@@ -199,7 +199,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     }
 
     /// <summary>
-    /// Consulta el reporte Detalle de Pagos Grupales (agregado por producto/plan y fila TOTAL). Mismos filtros que el detalle de pagos; la fecha de corte del script es <c>FechaHasta</c>.
+    /// Consulta el reporte Detalle de Pagos Grupales (agregado por producto/plan y fila TOTAL). Mismos filtros que el detalle de pagos salvo fechas: solo <c>FechaDesde</c> define el mes (cualquier día se normaliza al día 1 de ese mes); <c>FechaHasta</c> no se utiliza.
     /// </summary>
     [HttpPost("detalle-pagos/grupales/consultar")]
     [Tags("Reporte Detalle de Pagos")]
@@ -244,7 +244,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     }
 
     /// <summary>
-    /// Exporta el reporte Detalle de Pagos Grupales a Excel (mismos filtros que la consulta grupales).
+    /// Exporta el reporte Detalle de Pagos Grupales a Excel (mismos criterios de fecha que la consulta grupales: <c>FechaDesde</c> con normalización al día 1 del mes).
     /// </summary>
     [HttpPost("detalle-pagos/grupales/exportar")]
     [Tags("Reporte Detalle de Pagos")]

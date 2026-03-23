@@ -51,13 +51,13 @@ public interface IDetallePagosRepositorio
     /// Consulta el reporte Detalle de Pagos Grupales (sl_rp_detalle_pagos_por_producto): grupos por producto/plan y fila TOTAL.
     /// La tabla no incluye columnas de zonificación ni de grupo de producto; esos criterios del request no filtran el resultado.
     /// </summary>
-    /// <param name="request">Mismos filtros que el detalle de pagos; <see cref="ReporteDetallePagosConsultaRequest.FechaHasta"/> define la fecha de corte del script.</param>
-    /// <param name="fechaCorte">Fecha de corte (día calendario) para FECHA_VENTA y FECHA_CANCELACION.</param>
+    /// <param name="request">Filtros de sponsors, productos y planes; las fechas del request no se leen aquí (el día efectivo llega en <paramref name="fechaDesde"/>).</param>
+    /// <param name="fechaDesde">Primer día del mes de consulta (el caso de uso normaliza <see cref="ReporteDetallePagosConsultaRequest.FechaDesde"/> al día 1) para FECHA_VENTA y FECHA_CANCELACION.</param>
     /// <param name="pagina">Página (opcional).</param>
     /// <param name="tamanoPagina">Tamaño de página (opcional).</param>
     Task<(List<ReporteDetallePagosGrupalesItemDto> Datos, int TotalRegistros)> ConsultarDetallePagosGrupalesAsync(
         ReporteDetallePagosConsultaRequest request,
-        DateTime fechaCorte,
+        DateTime fechaDesde,
         int? pagina,
         int? tamanoPagina,
         CancellationToken cancellationToken = default);

@@ -42,17 +42,17 @@ public class ConsultarDetallePagosGrupalesCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConPaginacion_DeberiaDelegarConFechaCorteDesdeFechaHasta()
+    public async Task EjecutarAsync_ConPaginacion_DeberiaDelegarConFechaDesdeNormalizadaAlPrimerDiaDelMes()
     {
         var request = new ReporteDetallePagosConsultaRequest(
             FechaHasta: "09/02/2026",
-            FechaDesde: "01/02/2026");
+            FechaDesde: "15/02/2026");
         var datos = new List<ReporteDetallePagosGrupalesItemDto>
         {
             new() { Producto = "TOTAL", PlanProducto = "", TotalTitulares = 1, Orden = 2 }
         };
         const int totalRegistros = 3;
-        DateTime? fechaCorteCapturada = null;
+        DateTime? fechaDesdeCapturada = null;
 
         _mockRepositorio
             .Setup(r => r.ConsultarDetallePagosGrupalesAsync(
@@ -62,7 +62,7 @@ public class ConsultarDetallePagosGrupalesCasoDeUsoPruebasUnitarias
                 It.IsAny<int?>(),
                 It.IsAny<CancellationToken>()))
             .Callback<ReporteDetallePagosConsultaRequest, DateTime, int?, int?, CancellationToken>(
-                (_, fc, _, _, _) => fechaCorteCapturada = fc)
+                (_, fd, _, _, _) => fechaDesdeCapturada = fd)
             .ReturnsAsync((datos, totalRegistros));
 
         var resultado = await _casoDeUso.EjecutarAsync(request, 1, 25);
@@ -71,14 +71,16 @@ public class ConsultarDetallePagosGrupalesCasoDeUsoPruebasUnitarias
         Assert.Equal(datos, resultado.Datos);
         Assert.Equal(totalRegistros, resultado.TotalRegistros);
         Assert.True(resultado.EsPaginada);
-        Assert.NotNull(fechaCorteCapturada);
-        Assert.Equal(new DateTime(2026, 2, 9), fechaCorteCapturada.Value.Date);
+        Assert.NotNull(fechaDesdeCapturada);
+        Assert.Equal(new DateTime(2026, 2, 1), fechaDesdeCapturada.Value.Date);
     }
 
     [Fact]
     public async Task EjecutarAsync_SinPaginacion_DeberiaRetornarRespuestaCompleta()
     {
-        var request = new ReporteDetallePagosConsultaRequest(FechaHasta: "09/02/2026");
+        var request = new ReporteDetallePagosConsultaRequest(
+            FechaHasta: "09/02/2026",
+            FechaDesde: "01/02/2026");
         var datos = new List<ReporteDetallePagosGrupalesItemDto>();
 
         _mockRepositorio
@@ -99,7 +101,9 @@ public class ConsultarDetallePagosGrupalesCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_CuandoRepositorioLanza_DeberiaEnvolverEnErrorOperacionException()
     {
-        var request = new ReporteDetallePagosConsultaRequest(FechaHasta: "09/02/2026");
+        var request = new ReporteDetallePagosConsultaRequest(
+            FechaHasta: "09/02/2026",
+            FechaDesde: "01/02/2026");
         _mockRepositorio
             .Setup(r => r.ConsultarDetallePagosGrupalesAsync(
                 It.IsAny<ReporteDetallePagosConsultaRequest>(),

@@ -15,7 +15,7 @@ public partial class DetallePagosRepositorio
     /// <inheritdoc />
     public async Task<(List<ReporteDetallePagosGrupalesItemDto> Datos, int TotalRegistros)> ConsultarDetallePagosGrupalesAsync(
         ReporteDetallePagosConsultaRequest request,
-        DateTime fechaCorte,
+        DateTime fechaDesde,
         int? pagina,
         int? tamanoPagina,
         CancellationToken cancellationToken = default)
@@ -36,7 +36,7 @@ public partial class DetallePagosRepositorio
                 FiltrosCompletosRequest = request.FiltrosDinamicos,
                 SeleccionadoTodos = seleccionadoTodos
             };
-            var baseQuery = ConstruirQueryDetallePagosGrupales(context, fechaCorte, criterios);
+            var baseQuery = ConstruirQueryDetallePagosGrupales(context, fechaDesde, criterios);
 
             var gruposRaw = await baseQuery
                 .GroupBy(x => new { x.Producto, x.PlanProducto })
@@ -101,18 +101,18 @@ public partial class DetallePagosRepositorio
     /// </summary>
     private static IQueryable<DetallePagosPorProducto> ConstruirQueryDetallePagosGrupales(
         ReportesDbContext context,
-        DateTime fechaCorte,
+        DateTime fechaDesde,
         CriteriosQueryLiquidacionDetallePagos c)
     {
         var query = context.DetallePagosPorProducto.AsNoTracking().AsQueryable();
-        var fechaCorteDate = fechaCorte.Date;
+        var fechaDesdeDia = fechaDesde.Date;
         var fechaSentinela = DetallePagosGrupalesConstantes.FechaCancelacionSinCancelacion.Date;
 
         query = query.Where(x =>
-            x.FechaVenta.HasValue && x.FechaVenta.Value.Date < fechaCorteDate);
+            x.FechaVenta.HasValue && x.FechaVenta.Value.Date < fechaDesdeDia);
         query = query.Where(x =>
             x.FechaCancelacion.HasValue &&
-            (x.FechaCancelacion.Value.Date >= fechaCorteDate || x.FechaCancelacion.Value.Date == fechaSentinela));
+            (x.FechaCancelacion.Value.Date >= fechaDesdeDia || x.FechaCancelacion.Value.Date == fechaSentinela));
 
         if (!EstaEnSeleccionadoTodos(c.SeleccionadoTodos, "sponsor", "sponsors"))
         {

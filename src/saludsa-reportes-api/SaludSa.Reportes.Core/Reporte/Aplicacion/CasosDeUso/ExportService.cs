@@ -36,6 +36,9 @@ public class ExportService : IExportService
     /// <summary>Etiqueta del filtro de asesores en la sección de zonificación del reporte.</summary>
     private const string EtiquetaFiltroAsesor = "Asesor";
 
+    /// <summary>Etiqueta Excel para el filtro de zona (cabecera Detalle Pagos Grupales).</summary>
+    private const string EtiquetaFiltroZonaCabeceraGrupales = "Zona";
+
     /// <summary>
     /// Claves de filtros JSON para grupo de productos, productos y plan (evita literales repetidos S1192).
     /// </summary>
@@ -601,7 +604,57 @@ public class ExportService : IExportService
             plan = null;
         }
 
+        if (tipoReporte == TipoReporte.DetallePagosGrupales)
+        {
+            listaFiltrosZonificacion = FiltrarCabeceraDetallePagosGrupales(filtros, listaFiltrosZonificacion);
+        }
+
         return (grupoProductos, productos, plan, listaFiltrosZonificacion.AsReadOnly());
+    }
+
+    /// <summary>
+    /// Detalle Pagos Grupales: no aplica zonificación en datos ni en cabecera; nunca muestra la fila Zona.
+    /// Asesor solo si el cliente envió filtro explícito (evita filas solo por seleccionadoTodos).
+    /// </summary>
+    private static List<(string Etiqueta, string Valor)> FiltrarCabeceraDetallePagosGrupales(
+        System.Text.Json.JsonElement filtros,
+        List<(string Etiqueta, string Valor)> lista)
+    {
+        var mostrarAsesor = FiltroAsesorOVendedoresExplicitoEnRequest(filtros);
+
+        return lista
+            .Where(t =>
+            {
+                if (string.Equals(t.Etiqueta, EtiquetaFiltroZonaCabeceraGrupales, StringComparison.OrdinalIgnoreCase))
+                    return false;
+                if (!mostrarAsesor &&
+                    string.Equals(t.Etiqueta, EtiquetaFiltroAsesor, StringComparison.OrdinalIgnoreCase))
+                    return false;
+                return true;
+            })
+            .ToList();
+    }
+
+    /// <summary>
+    /// Indica si el request incluye filtro explícito de vendedores o asesor (JSON o nombres en filtrosNombres).
+    /// </summary>
+    private static bool FiltroAsesorOVendedoresExplicitoEnRequest(System.Text.Json.JsonElement filtros)
+    {
+        var (tieneFiltro, _, _, _) = ExtraerFiltroVendedoresDesdeJson(filtros);
+        if (tieneFiltro)
+            return true;
+
+        if (filtros.TryGetProperty(ClavesFiltros.ASESOR, out var asesor) &&
+            asesor.ValueKind != System.Text.Json.JsonValueKind.Null &&
+            !string.IsNullOrWhiteSpace(NormalizarValorFiltro(asesor)))
+            return true;
+
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) &&
+            fn.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            BuscarNombreEnFiltrosNombres(fn, ClavesFiltros.VENDEDORES, ClavesFiltros.ASESOR) != null)
+            return true;
+
+        return false;
     }
 
     /// <summary>

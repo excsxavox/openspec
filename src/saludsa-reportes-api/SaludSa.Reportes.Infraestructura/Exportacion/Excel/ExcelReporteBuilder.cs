@@ -75,7 +75,6 @@ public class ExcelReporteBuilder : IReporteBuilder
     private string? _filtroPlan;
     private IReadOnlyList<(string Etiqueta, string Valor)>? _filtrosZonificacion;
     private byte[]? _logoSponsor;
-    private Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesDto? _totalesDetallePagos;
     private bool _detallePagosGrupalesDosHojasConfigurado;
     private bool _encabezadoDetallePagosGrupales;
     /// <summary>Si es true, el logo derecho en grupales se inserta tras <see cref="ColocarLogoDerechoGrupalesSiDiferido"/> (anchos de columna ya finales).</summary>
@@ -657,16 +656,33 @@ public class ExcelReporteBuilder : IReporteBuilder
             return;
         }
 
-        // Merge del título (fila 2) - Combinar desde la columna B hasta el final
         var ultimaColumna = columnas + ColumnaInicioContenido - 1;
+        AplicarMergeRangoTitulo(ultimaColumna);
+
+        var filaLogo = FilaCabeceraInicio + 1;
+        if (_encabezadoDetallePagosGrupales)
+        {
+            AplicarMergeFilaSponsorModoGrupales(ultimaColumna, filaLogo);
+        }
+        else
+        {
+            AplicarMergeFilaSponsorModoEstandar(ultimaColumna, filaLogo);
+        }
+
+        AplicarMergeRangoPeriodo(ultimaColumna);
+        AplicarMergeValoresFiltrosHastaUltimaColumna(ultimaColumna);
+    }
+
+    /// <summary>
+    /// Merge del título (fila 2) desde la columna B hasta <paramref name="ultimaColumna"/>.
+    /// </summary>
+    private void AplicarMergeRangoTitulo(int ultimaColumna)
+    {
         var tituloCell = _worksheet.Cell(FilaCabeceraInicio, ColumnaInicioContenido);
-        
-        // Asegurar que el título tenga valor antes del merge
         var tituloValor = tituloCell.Value.ToString();
         if (string.IsNullOrWhiteSpace(tituloValor))
         {
-            // Buscar el título en otras celdas de la fila si no está en B
-            for (int col = 1; col <= ultimaColumna; col++)
+            for (var col = 1; col <= ultimaColumna; col++)
             {
                 var celda = _worksheet.Cell(FilaCabeceraInicio, col);
                 var valor = celda.Value.ToString();
@@ -678,94 +694,105 @@ public class ExcelReporteBuilder : IReporteBuilder
                 }
             }
         }
-        
-        // Hacer el merge desde la columna B
+
         var rangoTitulo = _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, ultimaColumna);
         rangoTitulo.Merge();
-        
-        // Establecer el valor del título en la celda combinada
         tituloCell.Value = tituloValor;
-        
-        // Asegurar centrado después del merge
         rangoTitulo.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         rangoTitulo.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        
-        // Fila 3: logos a los lados y nombre del sponsor (merge según modo)
-        var filaLogo = FilaCabeceraInicio + 1;
+    }
 
-        if (_encabezadoDetallePagosGrupales)
+    /// <summary>
+    /// Fila 3: modo Detalle Pagos Grupales — sponsor entre logos; logo derecho diferido.
+    /// </summary>
+    private void AplicarMergeFilaSponsorModoGrupales(int ultimaColumna, int filaLogo)
+    {
+        var columnaLogoIzquierdo = ColumnaInicioContenido;
+        var columnaLogoDerecho = ObtenerColumnaLogoDerechoGrupales(ultimaColumna);
+        _diferirLogoDerechoGrupales = true;
+
+        if (string.IsNullOrWhiteSpace(_nombreSponsor))
         {
-            var columnaLogoIzquierdo = ColumnaInicioContenido;
-            var columnaLogoDerecho = ObtenerColumnaLogoDerechoGrupales(ultimaColumna);
-            // El logo derecho se coloca después de AdjustToContents (anchos finales); si no, el cálculo en px queda desfasado y se sale del borde del encabezado.
-            _diferirLogoDerechoGrupales = true;
+            return;
+        }
 
-            if (!string.IsNullOrWhiteSpace(_nombreSponsor))
-            {
-                var primeraColSponsor = columnaLogoIzquierdo + 1;
-                var ultimaColSponsor = columnaLogoDerecho - 1;
-                IXLRange rangoSponsor;
-                IXLCell sponsorCell;
-                if (primeraColSponsor <= ultimaColSponsor)
-                {
-                    rangoSponsor = _worksheet.Range(filaLogo, primeraColSponsor, filaLogo, ultimaColSponsor);
-                    rangoSponsor.Merge();
-                    sponsorCell = _worksheet.Cell(filaLogo, primeraColSponsor);
-                }
-                else
-                {
-                    rangoSponsor = _worksheet.Range(filaLogo, ColumnaInicioContenido, filaLogo, ultimaColumna);
-                    rangoSponsor.Merge();
-                    sponsorCell = _worksheet.Cell(filaLogo, ColumnaInicioContenido);
-                }
-
-                sponsorCell.Value = _nombreSponsor;
-                sponsorCell.Style.Font.FontName = FuenteRoboto;
-                sponsorCell.Style.Font.FontSize = 14;
-                sponsorCell.Style.Font.Bold = true;
-                sponsorCell.Style.Font.FontColor = _colorCabeceraReporte;
-                sponsorCell.Style.Fill.BackgroundColor = _colorBlanco;
-                sponsorCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-                sponsorCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            }
+        var primeraColSponsor = columnaLogoIzquierdo + 1;
+        var ultimaColSponsor = columnaLogoDerecho - 1;
+        IXLRange rangoSponsor;
+        IXLCell sponsorCell;
+        if (primeraColSponsor <= ultimaColSponsor)
+        {
+            rangoSponsor = _worksheet.Range(filaLogo, primeraColSponsor, filaLogo, ultimaColSponsor);
+            rangoSponsor.Merge();
+            sponsorCell = _worksheet.Cell(filaLogo, primeraColSponsor);
         }
         else
         {
-            var columnaLogoDerecho = Math.Max(ColumnaInicioContenido, ultimaColumna - 1);
-            AgregarLogoDerechoEnCelda(filaLogo, columnaLogoDerecho, alinearDerechaEnCelda: false);
-
-            if (!string.IsNullOrWhiteSpace(_nombreSponsor))
-            {
-                var rangoSponsor = _worksheet.Range(filaLogo, ColumnaInicioContenido, filaLogo, ultimaColumna);
-                rangoSponsor.Merge();
-                var sponsorCell = _worksheet.Cell(filaLogo, ColumnaInicioContenido);
-                sponsorCell.Value = _nombreSponsor;
-                sponsorCell.Style.Font.FontName = FuenteRoboto;
-                sponsorCell.Style.Font.FontSize = 14;
-                sponsorCell.Style.Font.Bold = true;
-                sponsorCell.Style.Font.FontColor = _colorCabeceraReporte;
-                sponsorCell.Style.Fill.BackgroundColor = _colorBlanco;
-                sponsorCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-                sponsorCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            }
+            rangoSponsor = _worksheet.Range(filaLogo, ColumnaInicioContenido, filaLogo, ultimaColumna);
+            rangoSponsor.Merge();
+            sponsorCell = _worksheet.Cell(filaLogo, ColumnaInicioContenido);
         }
-        
-        // Merge del período (fila 4, desde columna B)
+
+        AplicarEstiloCeldaSponsor(sponsorCell);
+    }
+
+    /// <summary>
+    /// Fila 3: modo estándar — logo derecho y sponsor a ancho completo.
+    /// </summary>
+    private void AplicarMergeFilaSponsorModoEstandar(int ultimaColumna, int filaLogo)
+    {
+        var columnaLogoDerecho = Math.Max(ColumnaInicioContenido, ultimaColumna - 1);
+        AgregarLogoDerechoEnCelda(filaLogo, columnaLogoDerecho, alinearDerechaEnCelda: false);
+
+        if (string.IsNullOrWhiteSpace(_nombreSponsor))
+        {
+            return;
+        }
+
+        var rangoSponsor = _worksheet.Range(filaLogo, ColumnaInicioContenido, filaLogo, ultimaColumna);
+        rangoSponsor.Merge();
+        var sponsorCell = _worksheet.Cell(filaLogo, ColumnaInicioContenido);
+        AplicarEstiloCeldaSponsor(sponsorCell);
+    }
+
+    private void AplicarEstiloCeldaSponsor(IXLCell sponsorCell)
+    {
+        sponsorCell.Value = _nombreSponsor;
+        sponsorCell.Style.Font.FontName = FuenteRoboto;
+        sponsorCell.Style.Font.FontSize = 14;
+        sponsorCell.Style.Font.Bold = true;
+        sponsorCell.Style.Font.FontColor = _colorCabeceraReporte;
+        sponsorCell.Style.Fill.BackgroundColor = _colorBlanco;
+        sponsorCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        sponsorCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+    }
+
+    /// <summary>
+    /// Merge del período (fila 4).
+    /// </summary>
+    private void AplicarMergeRangoPeriodo(int ultimaColumna)
+    {
         var filaPeriodo = FilaCabeceraInicio + 2;
         var rangoPeriodo = _worksheet.Range(filaPeriodo, ColumnaInicioContenido, filaPeriodo, ultimaColumna);
         rangoPeriodo.Merge();
-        // Asegurar centrado después del merge
         rangoPeriodo.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         rangoPeriodo.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+    }
 
-        // Merge de las celdas de valores de filtros (col C) hasta el final del header para que no se expanda ni se corte
+    /// <summary>
+    /// Merge de valores de filtros (col C) hasta la última columna en las filas de filtros del header.
+    /// </summary>
+    private void AplicarMergeValoresFiltrosHastaUltimaColumna(int ultimaColumna)
+    {
         const int columnaInicioValorFiltros = ColumnaInicioContenido + 1;
-        if (ultimaColumna > columnaInicioValorFiltros)
+        if (ultimaColumna <= columnaInicioValorFiltros)
         {
-            for (int fila = FilaCabeceraInicio + 3; fila <= _filaCabeceraFin; fila++)
-            {
-                _worksheet.Range(fila, columnaInicioValorFiltros, fila, ultimaColumna).Merge();
-            }
+            return;
+        }
+
+        for (var fila = FilaCabeceraInicio + 3; fila <= _filaCabeceraFin; fila++)
+        {
+            _worksheet.Range(fila, columnaInicioValorFiltros, fila, ultimaColumna).Merge();
         }
     }
 

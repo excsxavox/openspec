@@ -12,5 +12,5 @@ internal static class DetallePagosGrupalesConstantes
     internal const string PlanProductoTotalVacio = "";
 
     /// <summary>Fecha de cancelación sentinela en origen (sin cancelación).</summary>
-    internal static readonly DateTime FechaCancelacionSinCancelacion = new(1900, 1, 1);
+    internal static readonly DateTime FechaCancelacionSinCancelacion = new(1900, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
 }

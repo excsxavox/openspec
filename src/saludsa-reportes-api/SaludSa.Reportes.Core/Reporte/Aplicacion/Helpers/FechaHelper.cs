@@ -22,6 +22,19 @@ public static class FechaHelper
     }
 
     /// <summary>
+    /// Valida que FechaDesde no sea null o vacío (es obligatoria).
+    /// </summary>
+    /// <param name="fechaDesde">Valor del campo FechaDesde.</param>
+    /// <param name="parametroNombre">Nombre del parámetro para el mensaje de error.</param>
+    public static void ValidarFechaDesdeObligatoria(string? fechaDesde, string parametroNombre = "request")
+    {
+        if (string.IsNullOrWhiteSpace(fechaDesde))
+        {
+            throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorioYNoVacio, parametroNombre);
+        }
+    }
+
+    /// <summary>
     /// Convierte y valida fechas para reportes.
     /// FechaDesde es opcional, FechaHasta es obligatoria.
     /// El filtro es <b>solo por calendario</b> (día, mes, año): se descarta la hora de ambos límites.
@@ -83,6 +96,18 @@ public static class FechaHelper
         {
             throw new ArgumentException($"Error en el campo '{nombreCampo}': {ex.Message}", nombreCampo, ex);
         }
+    }
+
+    /// <summary>
+    /// Devuelve el día 1 del mes calendario correspondiente a <paramref name="fecha"/> (00:00:00).
+    /// Ignora el día del mes de entrada y conserva año y mes.
+    /// </summary>
+    /// <param name="fecha">Fecha de referencia (solo se usan año y mes).</param>
+    /// <returns>Primer instante del mes en el calendario de <paramref name="fecha"/>.</returns>
+    public static DateTime NormalizarPrimerDiaDelMes(DateTime fecha)
+    {
+        var d = fecha.Date;
+        return new DateTime(d.Year, d.Month, 1);
     }
 
     /// <summary>
