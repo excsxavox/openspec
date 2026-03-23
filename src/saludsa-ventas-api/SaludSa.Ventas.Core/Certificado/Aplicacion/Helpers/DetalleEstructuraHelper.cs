@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -8,6 +9,9 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// </summary>
 public static class DetalleEstructuraHelper
 {
+    private const string MensajeErrorFormatearDetalleEstructuraFicha =
+        "Error al deserializar DetalleEstructura para formato de ficha; se muestra el texto original.";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -66,8 +70,11 @@ public static class DetalleEstructuraHelper
     /// cada ítem como «Parte: materiales activos». Si la cadena no es un JSON de lista válido, devuelve el texto recortado (compatibilidad con valores planos).
     /// </summary>
     /// <param name="detalleEstructuraJson">JSON serializado con <see cref="Serializar"/> o texto plano legado.</param>
+    /// <param name="loggerEventGrid">Puerto de logging opcional; si se indica, se registra un error cuando falle la deserialización.</param>
     /// <returns>Cadena para mostrar, o <c>null</c> si la entrada es vacía o solo <c>[]</c>.</returns>
-    public static string? FormatearComoTextoLegibleParaFicha(string? detalleEstructuraJson)
+    public static string? FormatearComoTextoLegibleParaFicha(
+        string? detalleEstructuraJson,
+        ILoggerPort? loggerEventGrid = null)
     {
         if (string.IsNullOrWhiteSpace(detalleEstructuraJson))
         {
@@ -96,8 +103,9 @@ public static class DetalleEstructuraHelper
 
             return string.Join(Environment.NewLine, lineas);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            loggerEventGrid?.Error(MensajeErrorFormatearDetalleEstructuraFicha, ex);
             return trimmed;
         }
     }

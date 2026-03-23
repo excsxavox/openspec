@@ -1,3 +1,4 @@
+using System.Globalization;
 using Moq;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.DTOs;
@@ -47,7 +48,7 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
         var request = new ReporteDetallePagosConsultaRequest(
             FechaHasta: "09/02/2026",
             FechaDesde: "01/02/2026");
-        var totalesEsperados = new ReporteDetallePagosTotalesDto
+        var agregadosRepo = new ReporteDetallePagosTotalesAgregadosDto
         {
             TotalRegistros = 32,
             TotalCobrosPeriodoCantidad = 32,
@@ -62,15 +63,43 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
                 It.IsAny<DateTime?>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(totalesEsperados);
+            .ReturnsAsync(agregadosRepo);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
         Assert.NotNull(resultado);
-        Assert.Equal(totalesEsperados.TotalRegistros, resultado.TotalRegistros);
-        Assert.Equal(totalesEsperados.TotalCobrosPeriodoValor, resultado.TotalCobrosPeriodoValor);
+        var cultura = CultureInfo.GetCultureInfo("es-EC");
+        Assert.Equal(32.ToString("N0", cultura), resultado.TotalRegistros);
+        Assert.Equal(1488.50m.ToString("N2", cultura), resultado.TotalCobrosPeriodoValor);
         Assert.Equal("2026-02-01", resultado.FechaDesde);
         Assert.Equal("2026-02-09", resultado.FechaHasta);
+    }
+
+    [Fact]
+    public async Task ObtenerAgregadosParaExportacionAsync_ConRequestValido_DeberiaRetornarDtoNumericoSinMapearCadenas()
+    {
+        var request = new ReporteDetallePagosConsultaRequest(
+            FechaHasta: "09/02/2026",
+            FechaDesde: "01/02/2026");
+        var agregadosRepo = new ReporteDetallePagosTotalesAgregadosDto
+        {
+            TotalRegistros = 10,
+            TotalCobrosPeriodoValor = 99.5m
+        };
+
+        _mockRepositorio
+            .Setup(r => r.ObtenerTotalesDetallePagosAsync(
+                It.IsAny<ReporteDetallePagosConsultaRequest>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(agregadosRepo);
+
+        var resultado = await _casoDeUso.ObtenerAgregadosParaExportacionAsync(request);
+
+        Assert.Same(agregadosRepo, resultado);
+        Assert.Equal(10, resultado.TotalRegistros);
+        Assert.Equal(99.5m, resultado.TotalCobrosPeriodoValor);
     }
 
     [Fact]
@@ -79,7 +108,7 @@ public class ConsultarTotalesDetallePagosCasoDeUsoPruebasUnitarias
         var request = new ReporteDetallePagosConsultaRequest(
             FechaHasta: "09/02/2026",
             FechaDesde: null);
-        var totalesRepo = new ReporteDetallePagosTotalesDto { TotalRegistros = 1 };
+        var totalesRepo = new ReporteDetallePagosTotalesAgregadosDto { TotalRegistros = 1 };
 
         _mockRepositorio
             .Setup(r => r.ObtenerTotalesDetallePagosAsync(
