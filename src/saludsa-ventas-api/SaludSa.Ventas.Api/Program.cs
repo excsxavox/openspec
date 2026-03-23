@@ -39,23 +39,17 @@ static void ConfigurarDbContext(WebApplicationBuilder builder)
     // Configuración común para DbContext
     Action<IServiceProvider, DbContextOptionsBuilder> configurarOptions = (sp, options) =>
     {
-        // Priorizar ConnectionStrings:VentasDb si está definida (p. ej. en Development), igual que VentasDbContextFactory
-        var cadenaConexion = builder.Configuration["ConnectionStrings:VentasDb"];
-        string? nombreSecreto = null;
-        if (string.IsNullOrWhiteSpace(cadenaConexion))
+        var nombreSecreto = builder.Configuration["KeyVault:VentasConnectionSecret"];
+        if (string.IsNullOrEmpty(nombreSecreto))
         {
-            nombreSecreto = builder.Configuration["KeyVault:VentasConnectionSecret"];
-            if (string.IsNullOrEmpty(nombreSecreto))
-            {
-                throw new InvalidOperationException(
-                    "No se encontró la configuración de KeyVault:VentasConnectionSecret en appsettings.json");
-            }
-
-            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-            cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
-                .GetAwaiter()
-                .GetResult();
+            throw new InvalidOperationException(
+                "No se encontró la configuración de KeyVault:VentasConnectionSecret en appsettings.json");
         }
+
+        var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+        var cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
+            .GetAwaiter()
+            .GetResult();
 
         if (string.IsNullOrEmpty(cadenaConexion))
         {
