@@ -63,7 +63,7 @@ public partial class DetallePagosRepositorio
                 .ToList();
 
             var countAll = await baseQuery.CountAsync(cancellationToken);
-            var maxTarifaGlobal = await baseQuery.MaxAsync(x => (decimal?)x.TotalTarifa, cancellationToken);
+            var maxTarifaGlobal = await baseQuery.MaxAsync(x => x.TotalTarifa, cancellationToken);
 
             var filaTotal = new ReporteDetallePagosGrupalesItemDto
             {
