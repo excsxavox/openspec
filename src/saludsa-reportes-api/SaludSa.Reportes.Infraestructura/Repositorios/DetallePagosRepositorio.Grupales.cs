@@ -46,8 +46,7 @@ public partial class DetallePagosRepositorio
                     g.Key.PlanProducto,
                     Cnt = g.Count(x => x.Identificacion != null),
                     MaxTar = g.Max(x => x.TotalTarifa)
-                })
-                .ToListAsync(cancellationToken);
+                }).ToListAsync(cancellationToken);
 
             var gruposOrdenados = gruposRaw
                 .OrderBy(x => x.Producto)
@@ -59,8 +58,7 @@ public partial class DetallePagosRepositorio
                     PrimaTotal = x.MaxTar,
                     Total = x.MaxTar.HasValue ? x.Cnt * x.MaxTar.Value : null,
                     Orden = 1
-                })
-                .ToList();
+                }).ToList();
 
             var countAll = await baseQuery.CountAsync(cancellationToken);
             var maxTarifaGlobal = await baseQuery.MaxAsync(x => (decimal?)x.TotalTarifa, cancellationToken);
