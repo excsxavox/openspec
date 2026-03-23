@@ -223,6 +223,11 @@ public class ExportService : IExportService
         _ = strategyFactory.Create(request.TipoExportacion);
         var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
 
+        if (tipoReporte == TipoReporte.DetallePagosGrupales)
+        {
+            builder.ActivarEncabezadoDetallePagosGrupales();
+        }
+
         builder.AddHeader(reporte.Titulo, contexto.FechaDesde, contexto.FechaHasta);
 
         if (contexto.Logo != null)
@@ -283,6 +288,11 @@ public class ExportService : IExportService
         if (tipoReporte == TipoReporte.Siniestros && datos is List<Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto> siniestros)
         {
             await TraducirEstadoSiniestroATextoAsync(siniestros, cancellationToken);
+        }
+
+        if (tipoReporte == TipoReporte.DetallePagosGrupales)
+        {
+            builder.ConfigurarExportacionDetallePagosGrupalesDosHojas();
         }
 
         // Procesar columnas dinámicas si el tipo de reporte lo requiere

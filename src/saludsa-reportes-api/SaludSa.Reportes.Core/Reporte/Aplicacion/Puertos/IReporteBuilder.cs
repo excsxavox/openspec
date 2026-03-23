@@ -64,6 +64,18 @@ public interface IReporteBuilder
     void AddTotalesDetallePagos(Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesDto totales);
 
     /// <summary>
+    /// Activa el layout de encabezado específico para Detalle de Pagos Grupales (logos a los lados, sponsor centrado sin solaparse).
+    /// Debe llamarse antes de <see cref="AddHeader"/> en la exportación de ese reporte.
+    /// </summary>
+    void ActivarEncabezadoDetallePagosGrupales();
+
+    /// <summary>
+    /// Solo para exportación Excel de Detalle de Pagos Grupales: renombra la hoja principal a "Resumen de pagos"
+    /// y crea la hoja vacía "Detalle de pagos" (contenido a definir más adelante).
+    /// </summary>
+    void ConfigurarExportacionDetallePagosGrupalesDosHojas();
+
+    /// <summary>
     /// Construye y retorna el documento final
     /// </summary>
     /// <returns>Documento en bytes</returns>
