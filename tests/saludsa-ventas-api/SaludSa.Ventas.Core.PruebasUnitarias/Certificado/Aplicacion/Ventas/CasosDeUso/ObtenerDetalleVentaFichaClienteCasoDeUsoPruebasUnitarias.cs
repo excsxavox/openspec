@@ -55,11 +55,12 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
         IServicioCatalogos servicioCatalogos) =>
         new ObtenerDetalleVentaFichaClienteCasoDeUso(
             obtenerFicha,
-            ventaRepositorio,
-            inmuebleRepositorio,
-            clienteRepositorio,
-            intervinienteRepositorio,
-            _mockContactoRepositorio.Object,
+            new RepositoriosDetalleVentaFichaCliente(
+                ventaRepositorio,
+                inmuebleRepositorio,
+                clienteRepositorio,
+                intervinienteRepositorio,
+                _mockContactoRepositorio.Object),
             obtencionDatosAgenciaAsesor,
             servicioCatalogos);
 
@@ -95,7 +96,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
                 _mockIntervinienteRepositorio.Object,
                 _mockObtencionDatosAgenciaAsesor.Object,
                 _mockServicioCatalogos.Object));
-        Assert.Equal("ventaRepositorio", ex.ParamName);
+        Assert.Equal(nameof(RepositoriosDetalleVentaFichaCliente.VentaRepositorio), ex.ParamName);
     }
 
     [Fact]
@@ -119,14 +120,15 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerDetalleVentaFichaClienteCasoDeUso(
                 _mockObtenerFicha.Object,
-                _mockVentaRepositorio.Object,
-                _mockInmuebleRepositorio.Object,
-                _mockClienteRepositorio.Object,
-                _mockIntervinienteRepositorio.Object,
-                null!,
+                new RepositoriosDetalleVentaFichaCliente(
+                    _mockVentaRepositorio.Object,
+                    _mockInmuebleRepositorio.Object,
+                    _mockClienteRepositorio.Object,
+                    _mockIntervinienteRepositorio.Object,
+                    null!),
                 _mockObtencionDatosAgenciaAsesor.Object,
                 _mockServicioCatalogos.Object));
-        Assert.Equal("contactoRepositorio", ex.ParamName);
+        Assert.Equal(nameof(RepositoriosDetalleVentaFichaCliente.ContactoRepositorio), ex.ParamName);
     }
 
     #endregion

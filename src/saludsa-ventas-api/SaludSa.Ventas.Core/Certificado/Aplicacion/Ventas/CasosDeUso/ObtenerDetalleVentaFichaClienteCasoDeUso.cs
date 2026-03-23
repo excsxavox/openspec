@@ -34,22 +34,23 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ObtenerDetalleVentaFichaClienteCasoDeUso"/>.
     /// </summary>
+    /// <param name="obtenerFichaVentaCliente">Caso de uso base de ficha de venta.</param>
+    /// <param name="repositorios">Repositorios de venta, inmueble y cliente agrupados.</param>
+    /// <param name="obtencionDatosAgenciaAsesor">Servicio de datos de agencia/asesor para inmueble.</param>
+    /// <param name="servicioCatalogos">Servicio de catálogos.</param>
     public ObtenerDetalleVentaFichaClienteCasoDeUso(
         IObtenerFichaVentaClienteCasoDeUso obtenerFichaVentaCliente,
-        IVentaRepositorio ventaRepositorio,
-        IInmuebleRepositorio inmuebleRepositorio,
-        IClienteRepositorio clienteRepositorio,
-        IIntervinienteRepositorio intervinienteRepositorio,
-        IContactoRepositorio contactoRepositorio,
+        RepositoriosDetalleVentaFichaCliente repositorios,
         IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor,
         IServicioCatalogos servicioCatalogos)
     {
         _obtenerFichaVentaCliente = obtenerFichaVentaCliente ?? throw new ArgumentNullException(nameof(obtenerFichaVentaCliente));
-        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
-        _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
+        ArgumentNullException.ThrowIfNull(repositorios);
+        _ventaRepositorio = repositorios.VentaRepositorio ?? throw new ArgumentNullException(nameof(repositorios.VentaRepositorio));
+        _inmuebleRepositorio = repositorios.InmuebleRepositorio ?? throw new ArgumentNullException(nameof(repositorios.InmuebleRepositorio));
+        _clienteRepositorio = repositorios.ClienteRepositorio ?? throw new ArgumentNullException(nameof(repositorios.ClienteRepositorio));
+        _intervinienteRepositorio = repositorios.IntervinienteRepositorio ?? throw new ArgumentNullException(nameof(repositorios.IntervinienteRepositorio));
+        _contactoRepositorio = repositorios.ContactoRepositorio ?? throw new ArgumentNullException(nameof(repositorios.ContactoRepositorio));
         _obtencionDatosAgenciaAsesor = obtencionDatosAgenciaAsesor ?? throw new ArgumentNullException(nameof(obtencionDatosAgenciaAsesor));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
     }
