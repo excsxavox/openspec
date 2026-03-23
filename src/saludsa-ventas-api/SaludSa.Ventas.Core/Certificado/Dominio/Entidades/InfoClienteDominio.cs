@@ -14,6 +14,11 @@ public sealed class InfoClienteDominio
     public string IdCatCiudad { get; init; } = string.Empty;
     public string CorreoElectronico { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Fecha de fallecimiento del interviniente (tabla <c>Clientes.Intervinientes</c>), si aplica.
+    /// </summary>
+    public DateTime? FechaFallecimiento { get; init; }
+
     // Datos del cliente
     public Guid? IdCliente { get; init; }
     public string IdCatGenero { get; init; } = string.Empty;

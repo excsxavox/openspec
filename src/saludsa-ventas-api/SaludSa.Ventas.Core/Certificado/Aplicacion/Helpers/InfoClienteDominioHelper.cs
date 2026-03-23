@@ -85,6 +85,7 @@ public static class InfoClienteDominioHelper
             IdCatCiudadResidencia = cliente.IdCatCiudadResidencia ?? string.Empty,
             IdCatProvinciaTrabajo = cliente.IdCatProvinciaTrabajo,
             IdCatCiudadTrabajo = cliente.IdCatCiudadTrabajo,
+            FechaFallecimiento = interviniente.FechaFallecimiento,
             Contactos = contactosInfo,
             DireccionDomicilio = ConstruirDireccionDominio(direccionDomicilio),
             DireccionLaboral = ConstruirDireccionDominio(direccionLaboral)
@@ -269,7 +270,8 @@ public static class InfoClienteDominioHelper
             CalleSecundaria = direccion.CalleSecundaria,
             NumeroCasa = direccion.NumeroCasa ?? string.Empty,
             Sector = direccion.Sector ?? string.Empty,
-            Referencia = direccion.Referencia
+            Referencia = direccion.Referencia,
+            Parroquia = string.IsNullOrWhiteSpace(direccion.Parroquia) ? null : direccion.Parroquia.Trim()
         };
     }
 }

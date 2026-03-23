@@ -48,6 +48,47 @@ public static class DatosBienesAffinityHelper
     }
 
     /// <summary>
+    /// Construye la dirección del inmueble para visualización en ficha cliente: mismos campos que
+    /// <see cref="ConstruirDireccionDesdeInmueble"/> pero unidos por coma y espacio, sin forzar mayúsculas.
+    /// </summary>
+    /// <param name="inmueble">Inmueble con componentes de dirección.</param>
+    /// <returns>Dirección legible; número de casa y numeración aparecen como «S/N» si vienen vacíos (mismo criterio que <see cref="ConstruirDireccionDesdeInmueble"/>).</returns>
+    public static string ConstruirDireccionDesdeInmuebleParaFicha(Certificado.Entidades.Inmueble inmueble)
+    {
+        var partesDireccion = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
+        {
+            partesDireccion.Add(inmueble.CallePrincipal.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
+        {
+            partesDireccion.Add(inmueble.CalleSecundaria.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(inmueble.Sector))
+        {
+            partesDireccion.Add(inmueble.Sector.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(inmueble.NombreConjunto))
+        {
+            partesDireccion.Add(inmueble.NombreConjunto.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(inmueble.NumeroManzana))
+        {
+            partesDireccion.Add(inmueble.NumeroManzana.Trim());
+        }
+
+        partesDireccion.Add(!string.IsNullOrWhiteSpace(inmueble.NumeroCasa) ? inmueble.NumeroCasa.Trim() : "S/N");
+        partesDireccion.Add(!string.IsNullOrWhiteSpace(inmueble.Numeracion) ? inmueble.Numeracion.Trim() : "S/N");
+
+        return string.Join(", ", partesDireccion);
+    }
+
+    /// <summary>
     /// Resultado con la dirección asegurada completa y los 7 campos por separado para plantillas que muestran cada campo (incl. Número de casa y Numeración).
     /// </summary>
     public sealed record DireccionAseguradaPartes(
