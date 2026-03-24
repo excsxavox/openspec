@@ -67,8 +67,8 @@ public class VentasQuery
     }
 
     /// <summary>
-    /// Detalle de incentivos Internacional: por vendedor (COMISIONA) o por gerente de agencia (GERENTE). Total de puntos en el período (sin agrupación por mes).
-    /// Si GERENTE: una fila por gerente con promedio puntos asesores de la agencia + puntos del gerente (internacional.md 113-117). Parametros: Parametro = plan_id, Valor = puntos.
+    /// Detalle de incentivos Internacional: por vendedor (COMISIONA/VENDEDOR) o por gerente de agencia (GERENTE en codigoPerfil). Total de puntos en el período (sin agrupación por mes).
+    /// Si GERENTE: solo filas de gerente (no la lista de asesores); promedio puntos asesores mismo lugar + puntos del gerente; <c>numeroVendedores</c> = cantidad de asesores en el denominador.
     /// </summary>
     [GraphQLDescription("Detalle de incentivos Internacional: por vendedor o por gerente (según codigoPerfil); total de puntos en el período.")]
     public async Task<IEnumerable<DetalleIncentivosInternacionalInfo>> GetDetalleIncentivosInternacional(

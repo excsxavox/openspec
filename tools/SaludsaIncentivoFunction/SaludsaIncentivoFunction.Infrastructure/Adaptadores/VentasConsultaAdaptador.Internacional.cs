@@ -20,8 +20,19 @@ public partial class VentasConsultaAdaptador
         await using var context = new VentasConsultaDbContext(dbOptions);
 
         var zonas = await VentasConsultaAdaptadorZonificacion.CargarZonificacionActivaAsync(
-            context, filtro.IdCompania, cancellationToken);
-        var idsVendedoresSet = VentasConsultaAdaptadorZonificacion.ResolverIdsVendedoresConsulta(filtro, zonas);
+            context,
+            VentasConsultaAdaptadorZonificacion.CrearParametrosCargaZonificacionDesdeFiltro(filtro),
+            cancellationToken);
+        zonas = VentasConsultaAdaptadorZonificacion.AjustarZonificacionTrasCargaSiInformeComisionaVendedor(filtro, zonas);
+
+        var esGerenteInforme = VentasConsultaAdaptadorZonificacion.EsPerfilGerenteInforme(filtro.CodigoPerfil);
+        var idsGerentesInformePrecheck =
+            VentasConsultaAdaptadorZonificacion.ResolverIdsGerentesParaInformeInternacional(filtro, zonas);
+        if (esGerenteInforme && idsGerentesInformePrecheck.Count == 0)
+            return new List<DetalleIncentivosInternacionalInfo>();
+
+        var idsVendedoresSet =
+            VentasConsultaAdaptadorZonificacion.ObtenerConjuntoIdsVendedoresGerentesYZonasInternacional(filtro, zonas);
 
         var fechaInicio = filtro.FechaInicio;
         var fechaFin = filtro.FechaFin;
@@ -53,8 +64,10 @@ public partial class VentasConsultaAdaptador
 
         var puntosPorIdPlan = ConstruirPuntosPorIdPlan(filtro.Parametros);
 
-        if (VentasConsultaAdaptadorZonificacion.EsPerfilGerenteInforme(filtro.CodigoPerfil)
-            && filtro.IdsGerentes is { Count: > 0 })
+        var idsGerentesInforme = idsGerentesInformePrecheck;
+        var esGerente = esGerenteInforme;
+
+        if (esGerente)
         {
             var filas = datos
                 .Select(r => new FilaVentaInternacionalJoin(
@@ -66,7 +79,7 @@ public partial class VentasConsultaAdaptador
                     r.CmpFechaPagada))
                 .ToList();
             var resultadoGerentes = new List<DetalleIncentivosInternacionalInfo>();
-            foreach (var idGerente in filtro.IdsGerentes)
+            foreach (var idGerente in idsGerentesInforme)
             {
                 if (idGerente == Guid.Empty)
                     continue;
@@ -86,7 +99,9 @@ public partial class VentasConsultaAdaptador
                     puntosCobradosAntPorVendedorG));
             }
 
-            return resultadoGerentes.OrderBy(r => r.IdVendedor).ToList();
+            var listaG = resultadoGerentes.OrderBy(r => r.IdVendedor).ToList();
+            return RellenarIdPerfilDetalleInternacionalDesdeZonificacion(
+                listaG, zonas, filtro.IdCompania, fechaInicio, fechaFin);
         }
 
         var ventasGanadas = datos
@@ -118,7 +133,20 @@ public partial class VentasConsultaAdaptador
         var puntosGanadosPorVendedor = AgregarPuntosDetalleInternacional(ventasGanadas, puntosPorIdPlan);
         var puntosCobradosAntPorVendedor = AgregarPuntosDetalleInternacional(ventasCobradasAnt, puntosPorIdPlan);
 
-        return ConstruirResultadoDetalleInternacional(puntosGanadosPorVendedor, puntosCobradosAntPorVendedor);
+        var detalle = ConstruirResultadoDetalleInternacional(puntosGanadosPorVendedor, puntosCobradosAntPorVendedor);
+
+        /* Una fila por cada usuario del conjunto que filtra la consulta (zonificación + listas del filtro), con ceros si no hubo ventas.
+           Aplica también cuando codigoPerfil es GERENTE pero no hay gerentes inferidos (rama por vendedor). */
+        if (idsVendedoresSet is { Count: > 0 })
+        {
+            var idsOrdenados = idsVendedoresSet.OrderBy(static x => x).ToList();
+            var completado = CompletarDetalleInternacionalConUsuariosZonificacionSinVentas(detalle, idsOrdenados);
+            return RellenarIdPerfilDetalleInternacionalDesdeZonificacion(
+                completado, zonas, filtro.IdCompania, fechaInicio, fechaFin);
+        }
+
+        return RellenarIdPerfilDetalleInternacionalDesdeZonificacion(
+            detalle, zonas, filtro.IdCompania, fechaInicio, fechaFin);
     }
 
     /// <inheritdoc />
@@ -134,8 +162,19 @@ public partial class VentasConsultaAdaptador
         await using var context = new VentasConsultaDbContext(dbOptions);
 
         var zonas = await VentasConsultaAdaptadorZonificacion.CargarZonificacionActivaAsync(
-            context, filtro.IdCompania, cancellationToken);
-        var idsVendedoresSet = VentasConsultaAdaptadorZonificacion.ResolverIdsVendedoresConsulta(filtro, zonas);
+            context,
+            VentasConsultaAdaptadorZonificacion.CrearParametrosCargaZonificacionDesdeFiltro(filtro),
+            cancellationToken);
+        zonas = VentasConsultaAdaptadorZonificacion.AjustarZonificacionTrasCargaSiInformeComisionaVendedor(filtro, zonas);
+
+        var esGerenteInformePorPlan = VentasConsultaAdaptadorZonificacion.EsPerfilGerenteInforme(filtro.CodigoPerfil);
+        var idsGerentesInformePorPlan =
+            VentasConsultaAdaptadorZonificacion.ResolverIdsGerentesParaInformeInternacional(filtro, zonas);
+        if (esGerenteInformePorPlan && idsGerentesInformePorPlan.Count == 0)
+            return new List<DetalleIncentivosInternacionalPorPlanInfo>();
+
+        var idsVendedoresSet =
+            VentasConsultaAdaptadorZonificacion.ObtenerConjuntoIdsVendedoresGerentesYZonasInternacional(filtro, zonas);
 
         var fechaInicio = filtro.FechaInicio;
         var fechaFin = filtro.FechaFin;
@@ -165,8 +204,7 @@ public partial class VentasConsultaAdaptador
             cancellationToken);
         var puntosPorIdPlan = ConstruirPuntosPorIdPlan(filtro.Parametros);
 
-        if (VentasConsultaAdaptadorZonificacion.EsPerfilGerenteInforme(filtro.CodigoPerfil)
-            && filtro.IdsGerentes is { Count: > 0 })
+        if (esGerenteInformePorPlan)
         {
             var filas = datos
                 .Select(r => new FilaVentaInternacionalJoin(
@@ -178,7 +216,7 @@ public partial class VentasConsultaAdaptador
                     r.CmpFechaPagada))
                 .ToList();
             var resultadoGerentes = new List<DetalleIncentivosInternacionalPorPlanInfo>();
-            foreach (var idGerente in filtro.IdsGerentes)
+            foreach (var idGerente in idsGerentesInformePorPlan)
             {
                 if (idGerente == Guid.Empty)
                     continue;
@@ -287,7 +325,7 @@ public partial class VentasConsultaAdaptador
         return gerentesVendedores.SelectMany(g =>
         {
             var asesores = g.Vendedores;
-            var nAsesores = asesores.Count > 0 ? asesores.Count : 1;
+            var nAsesores = asesores.Count;
             var dictGerente = porVendedorPlanDict.TryGetValue(g.IdGerente, out var dg) ? dg : null;
             var todosPlanes = porVendedorPlan.Select(r => r.IdPlan).Distinct().ToList();
             var planesGerente = dictGerente != null ? dictGerente.Keys.ToList() : new List<int>();
@@ -317,11 +355,11 @@ public partial class VentasConsultaAdaptador
                 var puntosGerente = dictGerente != null && dictGerente.TryGetValue(idPlan, out var rg4) ? rg4.PuntosGanadosPlan : 0;
                 var puntosDigGerente = dictGerente != null && dictGerente.TryGetValue(idPlan, out var rg5) ? rg5.TotalPuntosDigitalizadosPlan : 0;
 
-                var ventasMesActual = sumaVentasMesActualAsesores / nAsesores + ventasMesActualGerente;
-                var ventasMesesAnt = sumaVentasMesesAntAsesores / nAsesores + ventasMesesAntGerente;
-                var digitalizadas = sumaDigitalizadasAsesores / nAsesores + digitalizadasGerente;
-                var puntosPlan = sumaPuntosAsesores / nAsesores + puntosGerente;
-                var puntosDigPlan = sumaPuntosDigAsesores / nAsesores + puntosDigGerente;
+                var ventasMesActual = (nAsesores > 0 ? sumaVentasMesActualAsesores / nAsesores : 0) + ventasMesActualGerente;
+                var ventasMesesAnt = (nAsesores > 0 ? sumaVentasMesesAntAsesores / nAsesores : 0) + ventasMesesAntGerente;
+                var digitalizadas = (nAsesores > 0 ? sumaDigitalizadasAsesores / nAsesores : 0) + digitalizadasGerente;
+                var puntosPlan = (nAsesores > 0 ? sumaPuntosAsesores / nAsesores : 0) + puntosGerente;
+                var puntosDigPlan = (nAsesores > 0 ? sumaPuntosDigAsesores / nAsesores : 0) + puntosDigGerente;
 
                 return new DetalleIncentivosInternacionalPorPlanInfo
                 {
@@ -355,7 +393,7 @@ public partial class VentasConsultaAdaptador
             .Select(g =>
             {
                 var asesores = g.Vendedores;
-                var nAsesores = asesores.Count > 0 ? asesores.Count : 1;
+                var nAsesores = asesores.Count;
 
                 var sumaGanadosAsesores = asesores.Where(puntosGanadosPorVendedor.ContainsKey).Sum(idV => puntosGanadosPorVendedor[idV].Puntos);
                 var sumaCobradosAntAsesores = asesores.Where(puntosCobradosAntPorVendedor.ContainsKey).Sum(idV => puntosCobradosAntPorVendedor[idV].Puntos);
@@ -368,10 +406,10 @@ public partial class VentasConsultaAdaptador
                     .Distinct()
                     .ToList();
 
-                var promedioGanadosAsesores = sumaGanadosAsesores / nAsesores;
-                var promedioCobradosAntAsesores = sumaCobradosAntAsesores / nAsesores;
-                var promedioGanadosDigitalizadosAsesores = sumaGanadosDigitalizadosAsesores / nAsesores;
-                var promedioCobradosAntDigitalizadosAsesores = sumaCobradosAntDigitalizadosAsesores / nAsesores;
+                var promedioGanadosAsesores = nAsesores > 0 ? sumaGanadosAsesores / nAsesores : 0;
+                var promedioCobradosAntAsesores = nAsesores > 0 ? sumaCobradosAntAsesores / nAsesores : 0;
+                var promedioGanadosDigitalizadosAsesores = nAsesores > 0 ? sumaGanadosDigitalizadosAsesores / nAsesores : 0;
+                var promedioCobradosAntDigitalizadosAsesores = nAsesores > 0 ? sumaCobradosAntDigitalizadosAsesores / nAsesores : 0;
 
                 var puntosGerente = puntosGanadosPorVendedor.TryGetValue(g.IdGerente, out var pg)
                     ? pg
@@ -398,7 +436,8 @@ public partial class VentasConsultaAdaptador
                     PuntosCobradosMesesAnteriores = puntosCobradosMesesAnteriores,
                     TotalPuntos = totalPuntos,
                     TotalPuntosDigitalizados = totalPuntosDigitalizados,
-                    IdLugaresConcatenados = UnirIdLugaresDesdeGuids(idLugaresUnicos)
+                    IdLugaresConcatenados = UnirIdLugaresDesdeGuids(idLugaresUnicos),
+                    NumeroVendedores = nAsesores
                 };
             })
             .OrderBy(r => r.IdVendedor)
@@ -429,6 +468,73 @@ public partial class VentasConsultaAdaptador
             .ToListAsync(cancellationToken);
 
         return new HashSet<Guid>(idVentasDigitalizadas);
+    }
+
+    /// <summary>
+    /// Asigna <see cref="DetalleIncentivosInternacionalInfo.IdPerfil"/> y <see cref="DetalleIncentivosInternacionalInfo.LugaresConVigenciaZonificacion"/>
+    /// desde <c>ZonificacionVenta</c>, manteniendo <see cref="DetalleIncentivosInternacionalInfo.IdLugaresConcatenados"/> como GUID separados por coma.
+    /// </summary>
+    private static List<DetalleIncentivosInternacionalInfo> RellenarIdPerfilDetalleInternacionalDesdeZonificacion(
+        List<DetalleIncentivosInternacionalInfo> detalle,
+        IReadOnlyList<ZonificacionVentaLectura> zonas,
+        Guid idCompania,
+        DateTime fechaInicioReporte,
+        DateTime fechaFinReporte)
+    {
+        return detalle
+            .Select(r =>
+            {
+                var idPerfil = ZonificacionVentaPerfilHelper.ResolverIdPerfilDesdeZonificacionParaUsuario(
+                    zonas, idCompania, r.IdVendedor, fechaInicioReporte, fechaFinReporte);
+                var lugaresVigencia = ZonificacionVentaPerfilHelper.ConstruirLugaresConVigenciaZonificacionInternacional(
+                    zonas, idCompania, r.IdVendedor, r.IdLugaresConcatenados, fechaInicioReporte, fechaFinReporte);
+                return CopiarDetalleInternacionalConZonificacionEnriquecida(r, idPerfil, lugaresVigencia);
+            })
+            .ToList();
+    }
+
+    private static DetalleIncentivosInternacionalInfo CopiarDetalleInternacionalConZonificacionEnriquecida(
+        DetalleIncentivosInternacionalInfo r,
+        Guid? idPerfil,
+        IReadOnlyList<LugarVigenciaZonificacionInternacional> lugaresConVigenciaZonificacion) =>
+        new()
+        {
+            IdVendedor = r.IdVendedor,
+            PuntosGanados = r.PuntosGanados,
+            PuntosCobradosMesesAnteriores = r.PuntosCobradosMesesAnteriores,
+            TotalPuntos = r.TotalPuntos,
+            TotalPuntosDigitalizados = r.TotalPuntosDigitalizados,
+            IdLugaresConcatenados = r.IdLugaresConcatenados,
+            LugaresConVigenciaZonificacion = lugaresConVigenciaZonificacion,
+            NumeroVendedores = r.NumeroVendedores,
+            IdPerfil = idPerfil
+        };
+
+    /// <summary>
+    /// Añade filas con ceros para cada id del conjunto que filtra la consulta Internacional y aún no está en <paramref name="detalle"/>.
+    /// </summary>
+    private static List<DetalleIncentivosInternacionalInfo> CompletarDetalleInternacionalConUsuariosZonificacionSinVentas(
+        List<DetalleIncentivosInternacionalInfo> detalle,
+        IReadOnlyList<Guid> idsUsuariosZonificacion)
+    {
+        var existentes = detalle.Select(static r => r.IdVendedor).ToHashSet();
+        foreach (var id in idsUsuariosZonificacion)
+        {
+            if (existentes.Contains(id))
+                continue;
+            detalle.Add(new DetalleIncentivosInternacionalInfo
+            {
+                IdVendedor = id,
+                PuntosGanados = 0,
+                PuntosCobradosMesesAnteriores = 0,
+                TotalPuntos = 0,
+                TotalPuntosDigitalizados = 0,
+                IdLugaresConcatenados = null
+            });
+            existentes.Add(id);
+        }
+
+        return detalle.OrderBy(static r => r.IdVendedor).ToList();
     }
 
     /// <summary>

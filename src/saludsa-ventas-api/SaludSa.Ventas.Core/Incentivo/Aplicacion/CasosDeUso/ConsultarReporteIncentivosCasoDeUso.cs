@@ -9,7 +9,7 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso que consulta el reporte de incentivos: resuelve filtros, llama al orquestador,
-/// enriquece con datos de vendedores y lugares (gRPC Usuarios/Perfil), aplica paginación y devuelve la respuesta.
+/// enriquece con datos de vendedores y lugares (gRPC Usuarios) y el nombre de perfil por idPerfil (Function + gRPC Perfil).
 /// </summary>
 public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCasoDeUso
 {
@@ -17,27 +17,28 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
     private const string CodigoDetalleInternacionalPorPersona = "DetalleIncentivosInternacionalPorPersona";
 
     private const string ClaveIdVendedor = "idVendedor";
+    private const string ClaveIdPerfil = "idPerfil";
     private const string ClaveIdLugaresConcatenados = "idLugaresConcatenados";
     private const string ClaveIdGerentes = "idGerentes";
 
     private readonly IObtenerResumenIncentivosOrquestadoCasoDeUso _orquestador;
     private readonly IServicioUsuarios _servicioUsuarios;
-    private readonly IObtenerNombrePerfilPorUsuario _obtenerNombrePerfilPorUsuario;
+    private readonly IObtenerNombrePerfilPorId _obtenerNombrePerfilPorId;
 
     /// <summary>
     /// Constructor del caso de uso de reporte de incentivos.
     /// </summary>
     /// <param name="orquestador">Caso de uso orquestador de incentivos.</param>
     /// <param name="servicioUsuarios">Servicio para expandir lugares con hijos y obtener nombres (gRPC Usuarios).</param>
-    /// <param name="obtenerNombrePerfilPorUsuario">Servicio para obtener nombre del perfil del vendedor (gRPC Perfil o stub si no está configurado).</param>
+    /// <param name="obtenerNombrePerfilPorId">Servicio para obtener el nombre del perfil a partir del idPerfil devuelto por la Function (gRPC Perfil).</param>
     public ConsultarReporteIncentivosCasoDeUso(
         IObtenerResumenIncentivosOrquestadoCasoDeUso orquestador,
         IServicioUsuarios servicioUsuarios,
-        IObtenerNombrePerfilPorUsuario obtenerNombrePerfilPorUsuario)
+        IObtenerNombrePerfilPorId obtenerNombrePerfilPorId)
     {
         _orquestador = orquestador ?? throw new ArgumentNullException(nameof(orquestador));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
-        _obtenerNombrePerfilPorUsuario = obtenerNombrePerfilPorUsuario ?? throw new ArgumentNullException(nameof(obtenerNombrePerfilPorUsuario));
+        _obtenerNombrePerfilPorId = obtenerNombrePerfilPorId ?? throw new ArgumentNullException(nameof(obtenerNombrePerfilPorId));
     }
 
     /// <inheritdoc />
@@ -73,7 +74,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
     }
 
     /// <summary>
-    /// Extrae todos los idVendedor e idLugar distintos de la lista, llama a gRPC (Usuarios/Perfil) y agrega nombre, identificación, perfil y nombres de lugares a cada ítem.
+    /// Extrae idVendedor, idLugar e idPerfil distintos; llama a gRPC (Usuarios y Perfil por idPerfil) y agrega nombre, identificación, nombre de perfil y nombres de lugares.
     /// </summary>
     private async Task EnriquecerConDatosVendedoresYLugaresAsync(
         List<Dictionary<string, object?>> items,
@@ -85,13 +86,17 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
 
         var idsVendedores = ExtraerIdsDistintosDeItems(items, ClaveIdVendedor);
         var idsLugares = ExtraerIdsLugaresDistintosDeItems(items, ClaveIdLugaresConcatenados);
+        var idsPerfiles = ExtraerIdsDistintosDeItems(items, ClaveIdPerfil);
 
-        var (usuariosDict, lugaresDict) = await ObtenerUsuariosYLugaresAsync(idsVendedores, idsLugares, idCompania, cancellationToken)
-            .ConfigureAwait(false);
-        var perfilesDict = await ObtenerPerfilesPorVendedorAsync(idsVendedores, cancellationToken).ConfigureAwait(false);
+        var usuariosYLugares = ObtenerUsuariosYLugaresAsync(idsVendedores, idsLugares, idCompania, cancellationToken);
+        var nombresPerfil = ObtenerNombresPerfilPorIdsAsync(idsPerfiles, cancellationToken);
+        await Task.WhenAll(usuariosYLugares, nombresPerfil).ConfigureAwait(false);
+
+        var (usuariosDict, lugaresDict) = await usuariosYLugares.ConfigureAwait(false);
+        var perfilesPorIdDict = await nombresPerfil.ConfigureAwait(false);
 
         foreach (var item in items)
-            EnriquecerUnItem(item, usuariosDict, perfilesDict, lugaresDict);
+            EnriquecerUnItem(item, usuariosDict, perfilesPorIdDict, lugaresDict);
     }
 
     /// <summary>
@@ -119,34 +124,34 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
     }
 
     /// <summary>
-    /// Obtiene el nombre de perfil por cada id de vendedor desde el servicio de perfil.
+    /// Obtiene el nombre de perfil por cada idPerfil devuelto por la Function (gRPC Perfil).
     /// </summary>
-    private async Task<Dictionary<Guid, string?>> ObtenerPerfilesPorVendedorAsync(
-        HashSet<Guid> idsVendedores,
+    private async Task<Dictionary<Guid, string?>> ObtenerNombresPerfilPorIdsAsync(
+        HashSet<Guid> idsPerfiles,
         CancellationToken cancellationToken)
     {
-        if (idsVendedores.Count == 0)
+        if (idsPerfiles.Count == 0)
             return new Dictionary<Guid, string?>();
 
-        var tareasPerfil = idsVendedores.Select(async id =>
+        var tareas = idsPerfiles.Select(async id =>
         {
-            var nombre = await _obtenerNombrePerfilPorUsuario.ObtenerNombrePerfilAsync(id, cancellationToken).ConfigureAwait(false);
+            var nombre = await _obtenerNombrePerfilPorId.ObtenerNombrePerfilAsync(id, cancellationToken).ConfigureAwait(false);
             return (id, nombre);
         });
-        var resultadosPerfil = await Task.WhenAll(tareasPerfil).ConfigureAwait(false);
-        var perfilesDict = new Dictionary<Guid, string?>();
-        foreach (var (id, nombre) in resultadosPerfil)
-            perfilesDict[id] = nombre;
-        return perfilesDict;
+        var resultados = await Task.WhenAll(tareas).ConfigureAwait(false);
+        var dict = new Dictionary<Guid, string?>();
+        foreach (var (id, nombre) in resultados)
+            dict[id] = nombre;
+        return dict;
     }
 
     /// <summary>
-    /// Enriquece un ítem del reporte con nombre/identificación/perfil del vendedor y nombres de lugares.
+    /// Enriquece un ítem del reporte con nombre/identificación del vendedor, nombre de perfil (por idPerfil) y nombres de lugares.
     /// </summary>
     private static void EnriquecerUnItem(
         Dictionary<string, object?> item,
         Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> usuariosDict,
-        Dictionary<Guid, string?> perfilesDict,
+        Dictionary<Guid, string?> nombresPerfilPorIdPerfil,
         Dictionary<Guid, string> lugaresDict)
     {
         var idVendedor = ObtenerGuidDeItem(item, ClaveIdVendedor);
@@ -155,7 +160,10 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
             item["nombreVendedor"] = usuario.NombreCompleto;
             item["identificacionVendedor"] = usuario.NumeroIdentificacion;
         }
-        if (idVendedor.HasValue && perfilesDict.TryGetValue(idVendedor.Value, out var nombrePerfil))
+
+        var idPerfil = ObtenerGuidDeItem(item, ClaveIdPerfil);
+        if (idPerfil.HasValue && idPerfil.Value != Guid.Empty
+            && nombresPerfilPorIdPerfil.TryGetValue(idPerfil.Value, out var nombrePerfil))
             item["nombrePerfil"] = nombrePerfil;
 
         var idsLugaresItem = ObtenerIdsLugaresDeItem(item, ClaveIdLugaresConcatenados);

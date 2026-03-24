@@ -21,7 +21,9 @@ public partial class VentasConsultaAdaptador
         await using var context = new VentasConsultaDbContext(dbOptions);
 
         var zonas = await VentasConsultaAdaptadorZonificacion.CargarZonificacionActivaAsync(
-            context, filtro.IdCompania, cancellationToken);
+            context,
+            VentasConsultaAdaptadorZonificacion.CrearParametrosCargaZonificacionDesdeFiltro(filtro),
+            cancellationToken);
         var idsVendedoresSet = VentasConsultaAdaptadorZonificacion.AmpliarIdsParaConsultaHunter(
             VentasConsultaAdaptadorZonificacion.ResolverIdsVendedoresConsulta(filtro, zonas),
             filtro,
@@ -41,12 +43,14 @@ public partial class VentasConsultaAdaptador
 
         var (idPlanTitularSolo, idPlanTitularFamilia) = ObtenerIdPlanesHunter(filtro.Parametros);
 
+        var idsGerentesInformeResumen = VentasConsultaAdaptadorZonificacion.ResolverIdsGerentesParaInformeInternacional(
+            filtro, zonas);
         var datosParaAgrupar = datos;
         if (VentasConsultaAdaptadorZonificacion.EsPerfilGerenteInforme(filtro.CodigoPerfil)
-            && filtro.IdsGerentes is { Count: > 0 })
+            && idsGerentesInformeResumen.Count > 0)
         {
             datosParaAgrupar = datos
-                .Where(d => filtro.IdsGerentes!.Any(g =>
+                .Where(d => idsGerentesInformeResumen.Any(g =>
                     g != Guid.Empty
                     && (ZonificacionVentaPerfilHelper.VentaCuentaComoEquipoDeGerenteHunter(
                             zonas, filtro.IdCompania, g, d.IdVendedor, d.IdLugar, d.FechaVenta)
@@ -94,7 +98,9 @@ public partial class VentasConsultaAdaptador
         await using var context = new VentasConsultaDbContext(dbOptions);
 
         var zonas = await VentasConsultaAdaptadorZonificacion.CargarZonificacionActivaAsync(
-            context, filtro.IdCompania, cancellationToken);
+            context,
+            VentasConsultaAdaptadorZonificacion.CrearParametrosCargaZonificacionDesdeFiltro(filtro),
+            cancellationToken);
         var idsVendedoresSet = VentasConsultaAdaptadorZonificacion.AmpliarIdsParaConsultaHunter(
             VentasConsultaAdaptadorZonificacion.ResolverIdsVendedoresConsulta(filtro, zonas),
             filtro,
@@ -120,12 +126,14 @@ public partial class VentasConsultaAdaptador
 
         var (idPlanTitularSolo, idPlanTitularFamilia) = ObtenerIdPlanesHunter(filtro.Parametros);
 
+        var idsGerentesInformeDetalle = VentasConsultaAdaptadorZonificacion.ResolverIdsGerentesParaInformeInternacional(
+            filtro, zonas);
         if (VentasConsultaAdaptadorZonificacion.EsPerfilGerenteInforme(filtro.CodigoPerfil)
-            && filtro.IdsGerentes is { Count: > 0 })
+            && idsGerentesInformeDetalle.Count > 0)
         {
             var filasHunter = datos.Select(d => (d.IdVendedor, d.IdPlan, d.FechaVenta, d.IdLugar)).ToList();
             return ConstruirDetalleHunterGerentesPorZonificacion(
-                filasHunter, filtro, zonas, idPlanTitularSolo, idPlanTitularFamilia);
+                filasHunter, filtro, zonas, idsGerentesInformeDetalle, idPlanTitularSolo, idPlanTitularFamilia);
         }
 
         var porVendedorPlan = datos
@@ -178,8 +186,9 @@ public partial class VentasConsultaAdaptador
     /// Construye el detalle Hunter para cada gerente del filtro, filtrando ventas que cuentan como equipo o propias del gerente según zonificación.
     /// </summary>
     /// <param name="datos">Filas de ventas con vendedor, plan, fecha y lugar.</param>
-    /// <param name="filtro">Filtro de la consulta; usa <c>IdsGerentes</c> e <c>IdCompania</c>.</param>
+    /// <param name="filtro">Filtro con compañía y fechas.</param>
     /// <param name="zonas">Zonificación activa para aplicar reglas Hunter/gerente.</param>
+    /// <param name="idsGerentesInforme">Gerentes explícitos del filtro o inferidos por lugares si solo viene lugar.</param>
     /// <param name="idPlanTitularSolo">Identificador numérico del plan titular solo.</param>
     /// <param name="idPlanTitularFamilia">Identificador numérico del plan titular familia.</param>
     /// <returns>Lista combinada de detalles por gerente, ordenada por <c>IdGerente</c>.</returns>
@@ -187,11 +196,12 @@ public partial class VentasConsultaAdaptador
         IReadOnlyList<(Guid IdVendedor, int IdPlan, DateTime FechaVenta, Guid IdLugar)> datos,
         FiltroVentasResumen filtro,
         IReadOnlyList<ZonificacionVentaLectura> zonas,
+        IReadOnlyList<Guid> idsGerentesInforme,
         int idPlanTitularSolo,
         int idPlanTitularFamilia)
     {
         var resultado = new List<DetalleIncentivosHunterInfo>();
-        foreach (var idGerente in filtro.IdsGerentes!)
+        foreach (var idGerente in idsGerentesInforme)
         {
             if (idGerente == Guid.Empty)
                 continue;

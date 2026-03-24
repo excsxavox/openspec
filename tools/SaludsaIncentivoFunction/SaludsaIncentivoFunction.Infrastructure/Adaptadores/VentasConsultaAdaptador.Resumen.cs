@@ -20,7 +20,9 @@ public partial class VentasConsultaAdaptador
         await using var context = new VentasConsultaDbContext(dbOptions);
 
         var zonas = await VentasConsultaAdaptadorZonificacion.CargarZonificacionActivaAsync(
-            context, filtro.IdCompania, cancellationToken);
+            context,
+            VentasConsultaAdaptadorZonificacion.CrearParametrosCargaZonificacionDesdeFiltro(filtro),
+            cancellationToken);
         var idsVendedoresSet = VentasConsultaAdaptadorZonificacion.ResolverIdsVendedoresConsulta(filtro, zonas);
 
         var query = context.Ventas.AsNoTracking()

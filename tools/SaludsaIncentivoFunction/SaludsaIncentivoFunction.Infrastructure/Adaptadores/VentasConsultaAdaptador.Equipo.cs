@@ -19,12 +19,16 @@ public partial class VentasConsultaAdaptador
 
         await using var context = new VentasConsultaDbContext(dbOptions);
         var zonas = await VentasConsultaAdaptadorZonificacion.CargarZonificacionActivaAsync(
-            context, filtro.IdCompania, cancellationToken);
+            context,
+            VentasConsultaAdaptadorZonificacion.CrearParametrosCargaZonificacionDesdeFiltro(filtro),
+            cancellationToken);
 
-        if (filtro.IdsGerentes == null || filtro.IdsGerentes.Count == 0)
+        var idsGerentesInforme = VentasConsultaAdaptadorZonificacion.ResolverIdsGerentesParaInformeInternacional(
+            filtro, zonas);
+        if (idsGerentesInforme.Count == 0)
             return new Dictionary<Guid, int>();
 
-        return filtro.IdsGerentes
+        return idsGerentesInforme
             .Where(idGerente => idGerente != Guid.Empty)
             .GroupBy(idGerente => idGerente)
             .ToDictionary(

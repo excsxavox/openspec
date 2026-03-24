@@ -42,8 +42,7 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
         }
 
         IReadOnlyDictionary<Guid, int>? conteoComisionadosPorGerente = null;
-        if (string.Equals(filtro.CodigoPerfil, CodigoPerfilGerente, StringComparison.OrdinalIgnoreCase)
-            && filtro.IdsGerentes is { Count: > 0 })
+        if (string.Equals(filtro.CodigoPerfil, CodigoPerfilGerente, StringComparison.OrdinalIgnoreCase))
         {
             conteoComisionadosPorGerente = await _ventasConsultaPort
                 .ContarComisionadosEquipoPorGerenteAsync(filtro, cancellationToken)
