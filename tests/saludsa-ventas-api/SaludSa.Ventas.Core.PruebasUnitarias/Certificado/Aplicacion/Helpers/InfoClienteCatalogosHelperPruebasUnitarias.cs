@@ -406,6 +406,327 @@ public class InfoClienteCatalogosHelperPruebasUnitarias
 
     #endregion
 
+    #region NormalizarCodigoTipoDireccion
+
+    [Fact]
+    public void NormalizarCodigoTipoDireccion_Null_DeberiaRetornarVacio()
+    {
+        Assert.Equal(string.Empty, InfoClienteCatalogosHelper.NormalizarCodigoTipoDireccion(null));
+    }
+
+    [Fact]
+    public void NormalizarCodigoTipoDireccion_ConAffinity_DeberiaQuitarArrobaYGuiones()
+    {
+        // Tras ToUpperInvariant solo se elimina el literal "prm" en minúsculas; el prefijo queda "PRM".
+        var resultado = InfoClienteCatalogosHelper.NormalizarCodigoTipoDireccion(" @prm_DOM_X ");
+        Assert.Equal("PRMDOMX", resultado);
+    }
+
+    #endregion
+
+    #region ResolverCodigosTipoDireccionNormalizados
+
+    [Fact]
+    public void ResolverCodigosTipoDireccionNormalizados_CatalogoNull_DeberiaRetornarVacio()
+    {
+        var r = InfoClienteCatalogosHelper.ResolverCodigosTipoDireccionNormalizados(null, Guid.NewGuid().ToString());
+        Assert.NotNull(r);
+        Assert.Empty(r);
+    }
+
+    [Fact]
+    public void ResolverCodigosTipoDireccionNormalizados_IdVacio_DeberiaRetornarVacio()
+    {
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = Guid.NewGuid(),
+                    CodigoVariable = "DOM",
+                    Descripcion = "Domicilio",
+                    Orden = 0,
+                    EstaActiva = true
+                }
+            }
+        };
+        Assert.Empty(InfoClienteCatalogosHelper.ResolverCodigosTipoDireccionNormalizados(catalogo, "   "));
+    }
+
+    [Fact]
+    public void ResolverCodigosTipoDireccionNormalizados_PorGuid_DeberiaIncluirCodigoYDescripcionDistintos()
+    {
+        var id = Guid.NewGuid();
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = id,
+                    CodigoVariable = "LAB",
+                    Descripcion = "Domicilio",
+                    Orden = 0,
+                    EstaActiva = true
+                }
+            }
+        };
+
+        var codigos = InfoClienteCatalogosHelper.ResolverCodigosTipoDireccionNormalizados(catalogo, id.ToString());
+
+        Assert.Equal(2, codigos.Count);
+        Assert.Contains("LAB", codigos);
+        Assert.Contains("DOMICILIO", codigos);
+    }
+
+    [Fact]
+    public void ResolverCodigosTipoDireccionNormalizados_CodigoYDescripcionMismaNormalizacion_DeberiaDedup()
+    {
+        var id = Guid.NewGuid();
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = id,
+                    CodigoVariable = "MISMO",
+                    Descripcion = "mismo",
+                    Orden = 0,
+                    EstaActiva = true
+                }
+            }
+        };
+
+        var codigos = InfoClienteCatalogosHelper.ResolverCodigosTipoDireccionNormalizados(catalogo, id.ToString());
+
+        Assert.Single(codigos);
+        Assert.Equal("MISMO", codigos[0]);
+    }
+
+    [Fact]
+    public void ResolverCodigosTipoDireccionNormalizados_PorTextoNoGuid_DeberiaBuscarPorCodigoNormalizado()
+    {
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = Guid.NewGuid(),
+                    CodigoVariable = "LABORAL",
+                    Descripcion = "Laboral",
+                    Orden = 0,
+                    EstaActiva = true
+                }
+            }
+        };
+
+        var codigos = InfoClienteCatalogosHelper.ResolverCodigosTipoDireccionNormalizados(catalogo, "laboral");
+
+        Assert.Contains("LABORAL", codigos);
+    }
+
+    #endregion
+
+    #region ResolverCodigoTipoDireccionNormalizado
+
+    [Fact]
+    public void ResolverCodigoTipoDireccionNormalizado_SinCoincidencia_DeberiaRetornarNull()
+    {
+        var catalogo = new CatalogoCompleto { Variables = new List<CatalogoVariable>() };
+        Assert.Null(InfoClienteCatalogosHelper.ResolverCodigoTipoDireccionNormalizado(catalogo, Guid.NewGuid().ToString()));
+    }
+
+    [Fact]
+    public void ResolverCodigoTipoDireccionNormalizado_ConCodigos_DeberiaRetornarPrimero()
+    {
+        var id = Guid.NewGuid();
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = id,
+                    CodigoVariable = "A",
+                    Descripcion = "B",
+                    Orden = 0,
+                    EstaActiva = true
+                }
+            }
+        };
+
+        var primero = InfoClienteCatalogosHelper.ResolverCodigoTipoDireccionNormalizado(catalogo, id.ToString());
+
+        Assert.Equal("A", primero);
+    }
+
+    #endregion
+
+    #region ConstruirMapaDesdeCatalogo claves duplicadas
+
+    [Fact]
+    public void ConstruirMapaDesdeCatalogo_ClavesDuplicadas_DeberiaQuedarUltimoValor()
+    {
+        var id = Guid.NewGuid();
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = id,
+                    CodigoVariable = "DUP",
+                    Descripcion = "Primero",
+                    Orden = 0,
+                    EstaActiva = true
+                },
+                new()
+                {
+                    IdCatalogoDetalles = id,
+                    CodigoVariable = "DUP",
+                    Descripcion = "Segundo",
+                    Orden = 1,
+                    EstaActiva = true
+                }
+            }
+        };
+
+        var mapa = InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(catalogo);
+
+        Assert.Equal("Segundo", mapa[id.ToString()]);
+        Assert.Equal("Segundo", mapa["DUP"]);
+    }
+
+    #endregion
+
+    #region ResolverDescripcionDesdeCatalogo ramas adicionales
+
+    [Fact]
+    public void ResolverDescripcionDesdeCatalogo_GuidInactivo_DeberiaRetornarNull()
+    {
+        var id = Guid.NewGuid();
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = id,
+                    CodigoVariable = "X",
+                    Descripcion = "Inactivo",
+                    Orden = 0,
+                    EstaActiva = false
+                }
+            }
+        };
+
+        Assert.Null(InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, id.ToString()));
+    }
+
+    #endregion
+
+    #region MapearCatalogoAOpciones ramas adicionales
+
+    [Fact]
+    public void MapearCatalogoAOpciones_CodigoReservadoGeneros_DeberiaUsarGuidComoValue()
+    {
+        var id = Guid.NewGuid();
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = id,
+                    CodigoVariable = "generos",
+                    Descripcion = "Género catálogo",
+                    Orden = 0,
+                    EstaActiva = true
+                }
+            }
+        };
+
+        var opciones = InfoClienteCatalogosHelper.MapearCatalogoAOpciones(catalogo);
+
+        Assert.Single(opciones);
+        Assert.Equal(id.ToString("D").ToLowerInvariant(), opciones[0].Value);
+        Assert.Equal("Género catálogo", opciones[0].Label);
+    }
+
+    [Fact]
+    public void MapearCatalogoAOpciones_SinCodigoConId_DeberiaUsarGuidMinusculas()
+    {
+        var id = Guid.NewGuid();
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = id,
+                    CodigoVariable = "",
+                    Descripcion = "Solo id",
+                    Orden = 0,
+                    EstaActiva = true
+                }
+            }
+        };
+
+        var opciones = InfoClienteCatalogosHelper.MapearCatalogoAOpciones(catalogo);
+
+        Assert.Single(opciones);
+        Assert.Equal(id.ToString("D").ToLowerInvariant(), opciones[0].Value);
+    }
+
+    [Fact]
+    public void MapearCatalogoAOpciones_CodigoNoReservadoSinId_DeberiaUsarCodigoComoValue()
+    {
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = null,
+                    CodigoVariable = "customcode",
+                    Descripcion = "Custom",
+                    Orden = 0,
+                    EstaActiva = true
+                }
+            }
+        };
+
+        var opciones = InfoClienteCatalogosHelper.MapearCatalogoAOpciones(catalogo);
+
+        Assert.Single(opciones);
+        Assert.Equal("customcode", opciones[0].Value);
+        Assert.Equal("Custom", opciones[0].Label);
+    }
+
+    #endregion
+
+    #region MapearMapaAOpciones
+
+    [Fact]
+    public void MapearMapaAOpciones_ClaveVacia_NoDeberiaIncluirla()
+    {
+        var mapa = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [""] = "Sin clave",
+            ["ok"] = "Valor"
+        };
+
+        var resultado = InfoClienteCatalogosHelper.MapearMapaAOpciones(mapa);
+
+        Assert.DoesNotContain(resultado, o => o.Label == "Sin clave");
+        Assert.Contains(resultado, o => o.Value == "ok" && o.Label == "Valor");
+    }
+
+    #endregion
+
     #region CatalogosParaInfo
 
     [Fact]

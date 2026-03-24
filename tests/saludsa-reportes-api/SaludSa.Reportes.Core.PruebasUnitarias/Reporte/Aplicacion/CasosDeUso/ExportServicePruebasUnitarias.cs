@@ -9,6 +9,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Aplicacion.Servicios;
 using Reportes.Dominio.Entidades;
+using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
@@ -18,6 +19,21 @@ namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
 /// </summary>
 public class ExportServicePruebasUnitarias
 {
+    /// <summary>
+    /// Registra <see cref="ConsultarDetallePagosGrupalesCasoDeUso"/> con repositorio simulado para la segunda hoja del Excel.
+    /// </summary>
+    private static void RegistrarCasoDeUsoDetallePagosGrupalesSegundaHoja(ServiceCollection services)
+    {
+        var mockRepo = new Mock<IDetallePagosRepositorio>();
+        mockRepo
+            .Setup(r => r.ConsultarDetallePagosGrupalesFilasDetalleAsync(
+                It.IsAny<ReporteDetallePagosConsultaRequest>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ReporteDetallePagosGrupalesDetalleFilaDto>());
+        services.AddSingleton(new ConsultarDetallePagosGrupalesCasoDeUso(mockRepo.Object, Mock.Of<ILoggerPort>()));
+    }
+
     [Fact]
     public void Constructor_ConParametrosValidos_DeberiaInstanciarseCorrectamente()
     {
@@ -236,6 +252,7 @@ public class ExportServicePruebasUnitarias
         services.AddSingleton(mockBuilder.Object);
         services.AddSingleton(Mock.Of<IExportStrategy>());
         services.AddSingleton(sp => new ExportStrategyFactory(sp));
+        RegistrarCasoDeUsoDetallePagosGrupalesSegundaHoja(services);
         var serviceProvider = services.BuildServiceProvider();
 
         var mockConfiguration = new Mock<IConfiguration>();
@@ -256,6 +273,83 @@ public class ExportServicePruebasUnitarias
         Assert.Equal(5, archivoBytes.Length);
         Assert.Equal(0, cantidadRegistros);
         mockProvider.Verify(p => p.ObtenerDatosAsync(It.IsAny<ReporteDetallePagosExportarRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+        mockBuilder.Verify(
+            b => b.AgregarTablaDetallePagosGrupalesSegundaHoja(
+                It.IsAny<List<ReporteDetallePagosGrupalesDetalleFilaDto>>(),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
+    }
+
+    /// <summary>
+    /// Detalle Pagos Grupales: cabecera sin zonificación ni Asesor aunque el JSON los envíe; sí Perfil cuando aplica.
+    /// </summary>
+    [Fact]
+    public async Task ExportAsync_DetallePagosGrupales_ConZonificacionVendedorYPerfil_DeberiaCabeceraSoloPerfil()
+    {
+        var mockProvider = new Mock<IReporteDataProvider<ReporteDetallePagosExportarRequest, ReporteDetallePagosGrupalesItemDto>>();
+        mockProvider.Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteDetallePagosExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ReporteDetallePagosGrupalesItemDto>());
+
+        IReadOnlyList<(string Etiqueta, string Valor)>? filtrosCabecera = null;
+        var mockBuilder = new Mock<IReporteBuilder>();
+        mockBuilder.Setup(b => b.Build()).Returns([1, 2, 3, 4, 5]);
+        mockBuilder
+            .Setup(b => b.SetFiltrosProductosYZonificacion(
+                It.IsAny<string?>(),
+                It.IsAny<string?>(),
+                It.IsAny<string?>(),
+                It.IsAny<IReadOnlyList<(string Etiqueta, string Valor)>>()))
+            .Callback<string?, string?, string?, IReadOnlyList<(string Etiqueta, string Valor)>?>(
+                (_, _, _, fz) => filtrosCabecera = fz);
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IReporteDataProvider<ReporteDetallePagosExportarRequest, ReporteDetallePagosGrupalesItemDto>>(mockProvider.Object);
+        services.AddSingleton(Mock.Of<IObtenerDatosSponsorParaReporteServicio>());
+        services.AddSingleton(mockBuilder.Object);
+        services.AddSingleton(Mock.Of<IExportStrategy>());
+        services.AddSingleton(sp => new ExportStrategyFactory(sp));
+        RegistrarCasoDeUsoDetallePagosGrupalesSegundaHoja(services);
+        var serviceProvider = services.BuildServiceProvider();
+
+        var mockConfiguration = new Mock<IConfiguration>();
+        var mockLogger = new Mock<ILoggerPort>();
+        var servicio = new ExportService(serviceProvider, mockConfiguration.Object, mockLogger.Object);
+
+        using var doc = JsonDocument.Parse(
+            """
+            {
+              "fechaHasta": "09/02/2026",
+              "fechaDesde": "01/02/2026",
+              "region": ["99"],
+              "zona": ["77"],
+              "agencia": ["88"],
+              "sucursal": ["55"],
+              "provincia": ["44"],
+              "ciudad": ["33"],
+              "vendedores": ["123"],
+              "perfiles": ["PerfilTest"]
+            }
+            """);
+        var request = new ExportarReporteRequest(
+            ExportType.Excel,
+            "Detalle de Pagos Grupales",
+            "RptDetallePagosGrupales.xlsx",
+            doc.RootElement.Clone());
+
+        await servicio.ExportAsync<ReporteDetallePagosExportarRequest, ReporteDetallePagosGrupalesItemDto>(
+            TipoReporte.DetallePagosGrupales, request);
+
+        Assert.NotNull(filtrosCabecera);
+        var etiquetas = filtrosCabecera!.Select(t => t.Etiqueta).ToList();
+        Assert.DoesNotContain("Asesor", etiquetas);
+        Assert.Single(filtrosCabecera);
+        var perfil = Assert.Single(filtrosCabecera, t => t.Etiqueta == "Perfil");
+        Assert.Equal("PerfilTest", perfil.Valor);
+        mockBuilder.Verify(
+            b => b.AgregarTablaDetallePagosGrupalesSegundaHoja(
+                It.IsAny<List<ReporteDetallePagosGrupalesDetalleFilaDto>>(),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
     }
 
     [Fact]
