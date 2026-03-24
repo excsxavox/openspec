@@ -374,6 +374,8 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
             dict["fechaFin"] = contexto.FechaFin.Value;
         if (!string.IsNullOrWhiteSpace(contexto.IdCompania))
             dict["idCompania"] = contexto.IdCompania;
+        if (!string.IsNullOrWhiteSpace(contexto.IdTenant))
+            dict["idTenant"] = contexto.IdTenant!.Trim();
 
         if (idVendedores != null && idVendedores.Count > 0)
             dict["idVendedores"] = idVendedores.Select(x => x.ToString()).ToList();
