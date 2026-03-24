@@ -9,7 +9,8 @@ public interface IConsultarContrapartesFichaCasoDeUso
 {
     /// <summary>
     /// Si el cliente es titular: devuelve la información del contratante de esa venta (o la primera si no se envía idVenta).
-    /// Si el cliente es contratante: devuelve la lista de titulares de las ventas asignadas.
+    /// Si el cliente es contratante: devuelve contrapartes en <c>Titulares</c> (titulares donde es contratante y,
+    /// cuando en otra venta completada es titular, el otro contratante de esa venta).
     /// </summary>
     /// <param name="request">Request con IdCliente, Rol (titular/contratante) e IdVenta opcional.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
