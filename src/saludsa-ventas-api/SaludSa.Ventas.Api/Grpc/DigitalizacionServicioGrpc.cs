@@ -138,10 +138,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
 
             return respuesta;
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
             throw new RpcException(new Status(StatusCode.Internal, $"Error al consultar documentos: {ex.Message}"));
@@ -213,10 +209,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
                 Documento = MapearDocumentoDto(respuestaCreacion.Documento)
             };
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
             throw new RpcException(new Status(StatusCode.Internal, $"Error al crear documento: {ex.Message}"));
@@ -259,10 +251,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
                 Mensaje = "Documento eliminado exitosamente",
                 IdDocumento = request.IdDocumento
             };
-        }
-        catch (RpcException)
-        {
-            throw;
         }
         catch (Exception ex)
         {

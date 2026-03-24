@@ -1,4 +1,5 @@
 using Grpc.Core;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Seguridad;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Collections.Generic;
@@ -76,7 +77,9 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
                 { ClavesLogging.ClaveProposito, proposito },
                 { ClavesLogging.ClaveStatus, ex.StatusCode.ToString() }
             });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al encriptar dato ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
     }
 
@@ -121,7 +124,9 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
                 { ClavesLogging.ClaveProposito, proposito },
                 { ClavesLogging.ClaveStatus, ex.StatusCode.ToString() }
             });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al desencriptar dato ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
     }
 
@@ -149,7 +154,9 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
             {
                 { ClavesLogging.ClaveStatus, ex.StatusCode.ToString() }
             });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al obtener clave pública RSA ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
     }
 
@@ -187,7 +194,9 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
             {
                 { ClavesLogging.ClaveStatus, ex.StatusCode.ToString() }
             });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al desencriptar dato con RSA ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
     }
 }

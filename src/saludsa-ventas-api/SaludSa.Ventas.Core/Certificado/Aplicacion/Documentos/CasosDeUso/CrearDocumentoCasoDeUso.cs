@@ -191,6 +191,7 @@ public class CrearDocumentoCasoDeUso
         var urlRepositorio = await _servicioBlobStorage.SubirCertificadoPdfAsync(
             request.ContenidoArchivo,
             request.NombreArchivo,
+            request.IdVentas,
             cancellationToken);
 
         if (string.IsNullOrWhiteSpace(urlRepositorio))

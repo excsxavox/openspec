@@ -6,12 +6,12 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 public interface IObtenerIdAffinityPorCompaniaCasoDeUso
 {
     /// <summary>
-    /// Obtiene el IdAffinity, IdCodigoRol, CodigoRol, NombreCompania y LogoUrl de CompaniaNegocio por IdTenant
+    /// Obtiene el IdAffinity, IdCodigoRol, CodigoRol, NombreCompania, LogoUrl y NombreCarpetaBlob de CompaniaNegocio por IdTenant
     /// </summary>
     /// <param name="idCompania">IdTenant de CompaniaNegocio</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con (IdAffinity, Encontrado, IdCodigoRol, CodigoRol, NombreCompania, LogoUrl)</returns>
-    Task<(int? IdAffinity, bool Encontrado, Guid? IdCodigoRol, string? CodigoRol, string? NombreCompania, string? LogoUrl)> EjecutarAsync(
+    /// <returns>Tupla con (IdAffinity, Encontrado, IdCodigoRol, CodigoRol, NombreCompania, LogoUrl, NombreCarpetaBlob)</returns>
+    Task<(int? IdAffinity, bool Encontrado, Guid? IdCodigoRol, string? CodigoRol, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob)> EjecutarAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default);
 }

@@ -20,21 +20,7 @@ builder.Configuration.AddJsonFile(
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
 
-// ============================================
-// CONFIGURACIÓN DE KESTREL PARA gRPC (HTTP/2)
-// ============================================
-// Configurar Kestrel para permitir HTTP/1 y HTTP/2 (siempre, no solo en desarrollo)
-// Esto es necesario para que gRPC funcione correctamente
-builder.WebHost.ConfigureKestrel(options =>
-{
-    // Configurar todos los endpoints por defecto para aceptar HTTP/1 y HTTP/2
-    // Esto aplica a todos los endpoints configurados en launchSettings.json o appsettings.json
-    options.ConfigureEndpointDefaults(listenOptions =>
-    {
-        // Permitir HTTP/1 y HTTP/2 en el mismo endpoint (requerido para gRPC)
-        listenOptions.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1AndHttp2;
-    });
-});
+// Kestrel en Development: appsettings.Development.json (REST Http1 + gRPC Http2 en puertos distintos, como Catálogos/Digitalización).
 
 // ============================================
 // REGISTRAR SERVICIO DE KEY VAULT

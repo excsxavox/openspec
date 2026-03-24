@@ -23,8 +23,8 @@ public class ObtenerIdAffinityPorCompaniaCasoDeUso : IObtenerIdAffinityPorCompan
     /// </summary>
     /// <param name="idCompania">IdTenant de CompaniaNegocio (viene del claim id_compania del token)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con (IdAffinity, Encontrado, IdCodigoRol, CodigoRol, NombreCompania, LogoUrl). Los valores serán null si no se encuentra o no tienen valor.</returns>
-    public async Task<(int? IdAffinity, bool Encontrado, Guid? IdCodigoRol, string? CodigoRol, string? NombreCompania, string? LogoUrl)> EjecutarAsync(
+    /// <returns>Tupla con (IdAffinity, Encontrado, IdCodigoRol, CodigoRol, NombreCompania, LogoUrl, NombreCarpetaBlob). Los valores serán null si no se encuentra o no tienen valor.</returns>
+    public async Task<(int? IdAffinity, bool Encontrado, Guid? IdCodigoRol, string? CodigoRol, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob)> EjecutarAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
@@ -34,17 +34,19 @@ public class ObtenerIdAffinityPorCompaniaCasoDeUso : IObtenerIdAffinityPorCompan
         
         if (resultado == null)
         {
-            return (null, false, null, null, null, null);
+            return (null, false, null, null, null, null, null);
         }
 
         var (negocio, compania) = resultado.Value;
 
         if (!negocio.Activo)
         {
-            return (null, false, null, null, null, null);
+            return (null, false, null, null, null, null, null);
         }
 
-        // Retornar IdAffinity, IdCodigoRol, CodigoRol, NombreCompania (RazonSocial) y LogoUrl (tabla Companias)
-        return (negocio.IdAffinity, true, negocio.IdCodigoRol, negocio.CodigoRol, compania.RazonSocial, compania.LogoUrl);
+        var nombreCarpetaBlob = string.IsNullOrWhiteSpace(negocio.NombreCarpetaBlob) ? null : negocio.NombreCarpetaBlob.Trim();
+
+        // Retornar IdAffinity, IdCodigoRol, CodigoRol, NombreCompania (RazonSocial), LogoUrl (tabla Companias) y NombreCarpetaBlob (CompaniaNegocio)
+        return (negocio.IdAffinity, true, negocio.IdCodigoRol, negocio.CodigoRol, compania.RazonSocial, compania.LogoUrl, nombreCarpetaBlob);
     }
 }

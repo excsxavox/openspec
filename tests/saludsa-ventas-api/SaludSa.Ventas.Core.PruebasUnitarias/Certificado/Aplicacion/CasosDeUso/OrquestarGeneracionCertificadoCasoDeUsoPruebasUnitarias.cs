@@ -23,6 +23,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
     private readonly Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio> _mockEnriquecerRequestConRegistroServicio;
     private readonly Mock<ICambiarEstadoVentaCasoDeUso> _mockCambiarEstadoVentaCasoDeUso;
     private readonly Mock<IConfiguration> _mockConfiguration;
+    private readonly Mock<IAprovisionarEstructuraBlobDigitalizacionCertificadoServicio> _mockAprovisionarEstructuraBlob;
     private readonly Mock<ILoggerPort> _mockLogger;
 
     public OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias()
@@ -34,11 +35,18 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
         _mockEnriquecerRequestConRegistroServicio = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
         _mockCambiarEstadoVentaCasoDeUso = new Mock<ICambiarEstadoVentaCasoDeUso>();
         _mockConfiguration = new Mock<IConfiguration>();
+        _mockAprovisionarEstructuraBlob = new Mock<IAprovisionarEstructuraBlobDigitalizacionCertificadoServicio>();
+        _mockAprovisionarEstructuraBlob
+            .Setup(a => a.EjecutarSiCorrespondeAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
         _mockLogger = new Mock<ILoggerPort>();
     }
 
     private ServiciosEnriquecimientoCertificado CrearServiciosEnriquecimiento() =>
         new(_mockEnriquecerRequestServicio.Object, _mockEnriquecerRequestConRegistroServicio.Object);
+
+    private DependenciasSoporteOrquestacionCertificado CrearSoporteOrquestacion() =>
+        new(_mockConfiguration.Object, _mockAprovisionarEstructuraBlob.Object, _mockLogger.Object);
 
     private OrquestarGeneracionCertificadoCasoDeUso CrearCasoDeUso()
     {
@@ -48,8 +56,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
             _mockProcesarSalidaPdfCasoDeUso.Object,
             CrearServiciosEnriquecimiento(),
             _mockCambiarEstadoVentaCasoDeUso.Object,
-            _mockConfiguration.Object,
-            _mockLogger.Object);
+            CrearSoporteOrquestacion());
     }
 
     private static GenerarCertificadoRequest CrearRequestValido()
@@ -83,8 +90,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockProcesarSalidaPdfCasoDeUso.Object,
                 null!,
                 _mockCambiarEstadoVentaCasoDeUso.Object,
-                _mockConfiguration.Object,
-                _mockLogger.Object));
+                CrearSoporteOrquestacion()));
 
         Assert.Equal("serviciosEnriquecimiento", ex.ParamName);
     }
@@ -99,14 +105,13 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockProcesarSalidaPdfCasoDeUso.Object,
                 CrearServiciosEnriquecimiento(),
                 null!,
-                _mockConfiguration.Object,
-                _mockLogger.Object));
+                CrearSoporteOrquestacion()));
 
         Assert.Equal("cambiarEstadoVentaCasoDeUso", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConSoporteOrquestacionNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new OrquestarGeneracionCertificadoCasoDeUso(
@@ -115,10 +120,47 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockProcesarSalidaPdfCasoDeUso.Object,
                 CrearServiciosEnriquecimiento(),
                 _mockCambiarEstadoVentaCasoDeUso.Object,
-                _mockConfiguration.Object,
                 null!));
 
-        Assert.Equal("loggerEventGrid", ex.ParamName);
+        Assert.Equal("soporteOrquestacion", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentException()
+    {
+        var ex = Assert.Throws<ArgumentException>(() =>
+            new OrquestarGeneracionCertificadoCasoDeUso(
+                _mockGenerarCertificadoCasoDeUso.Object,
+                _mockObtenerCertificadoExistenteCasoDeUso.Object,
+                _mockProcesarSalidaPdfCasoDeUso.Object,
+                CrearServiciosEnriquecimiento(),
+                _mockCambiarEstadoVentaCasoDeUso.Object,
+                new DependenciasSoporteOrquestacionCertificado(
+                    _mockConfiguration.Object,
+                    _mockAprovisionarEstructuraBlob.Object,
+                    null!)));
+
+        Assert.Equal("soporteOrquestacion", ex.ParamName);
+        Assert.Contains("LoggerEventGrid", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Constructor_ConAprovisionarEstructuraBlobNull_DeberiaLanzarArgumentException()
+    {
+        var ex = Assert.Throws<ArgumentException>(() =>
+            new OrquestarGeneracionCertificadoCasoDeUso(
+                _mockGenerarCertificadoCasoDeUso.Object,
+                _mockObtenerCertificadoExistenteCasoDeUso.Object,
+                _mockProcesarSalidaPdfCasoDeUso.Object,
+                CrearServiciosEnriquecimiento(),
+                _mockCambiarEstadoVentaCasoDeUso.Object,
+                new DependenciasSoporteOrquestacionCertificado(
+                    _mockConfiguration.Object,
+                    null!,
+                    _mockLogger.Object)));
+
+        Assert.Equal("soporteOrquestacion", ex.ParamName);
+        Assert.Contains("AprovisionarEstructuraBlobDigitalizacionCertificado", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -311,6 +353,51 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 It.Is<GenerarCertificadoRequest>(r => r.idEmpresa == idAffinityDelToken),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConIdVentas_DeberiaInvocarAprovisionarEstructuraBlob()
+    {
+        var idVentas = Guid.NewGuid();
+        var request = CrearRequestValido() with { IdVentas = idVentas };
+        var certificadoResponse = CrearCertificadoResponseValido();
+
+        _mockGenerarCertificadoCasoDeUso
+            .Setup(x => x.EjecutarAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Resultado<GenerarCertificadoResponse>.Exito(certificadoResponse));
+
+        _mockConfiguration
+            .Setup(x => x["Certificado:FormatoSalidaPorDefecto"])
+            .Returns("html");
+
+        var casoDeUso = CrearCasoDeUso();
+        await casoDeUso.EjecutarAsync(request, null);
+
+        _mockAprovisionarEstructuraBlob.Verify(
+            a => a.EjecutarSiCorrespondeAsync(idVentas, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_SinIdVentas_NoDeberiaInvocarAprovisionarEstructuraBlob()
+    {
+        var request = CrearRequestValido();
+        var certificadoResponse = CrearCertificadoResponseValido();
+
+        _mockGenerarCertificadoCasoDeUso
+            .Setup(x => x.EjecutarAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Resultado<GenerarCertificadoResponse>.Exito(certificadoResponse));
+
+        _mockConfiguration
+            .Setup(x => x["Certificado:FormatoSalidaPorDefecto"])
+            .Returns("html");
+
+        var casoDeUso = CrearCasoDeUso();
+        await casoDeUso.EjecutarAsync(request, null);
+
+        _mockAprovisionarEstructuraBlob.Verify(
+            a => a.EjecutarSiCorrespondeAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
