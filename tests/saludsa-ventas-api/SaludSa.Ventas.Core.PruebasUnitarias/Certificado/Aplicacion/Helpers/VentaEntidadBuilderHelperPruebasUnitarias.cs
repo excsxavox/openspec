@@ -104,6 +104,31 @@ public class VentaEntidadBuilderHelperPruebasUnitarias
         Assert.Equal("VIGENTE", venta.IdCatEstado);
     }
 
+    [Fact]
+    public void AplicarPropiedadesVentaDesdeRequest_CatalogosYPolizaVacios_DeberiaMantenerValoresActuales()
+    {
+        var venta = new Venta
+        {
+            IdVentas = Guid.NewGuid(),
+            IdCatEtapa = "PREVENTA",
+            IdCatPeriodicidadPago = "ANUAL",
+            IdCatTipoVenta = "RENOVACION",
+            NumeroPoliza = "POL-001"
+        };
+        var request = CrearGuardarVentaCompletaRequest(
+            idCatEtapa: "",
+            idCatPeriodicidadPago: "   ",
+            idCatTipoVenta: "\t",
+            numeroPoliza: "");
+
+        VentaEntidadBuilderHelper.AplicarPropiedadesVentaDesdeRequest(venta, request, UsuarioAuditoria);
+
+        Assert.Equal("PREVENTA", venta.IdCatEtapa);
+        Assert.Equal("ANUAL", venta.IdCatPeriodicidadPago);
+        Assert.Equal("RENOVACION", venta.IdCatTipoVenta);
+        Assert.Equal("POL-001", venta.NumeroPoliza);
+    }
+
     #endregion
 
     #region ConstruirDocumentoDesdeRequest
@@ -164,6 +189,33 @@ public class VentaEntidadBuilderHelperPruebasUnitarias
         Assert.True(documento.FechaGeneracion >= antes && documento.FechaGeneracion <= despues.AddSeconds(1));
     }
 
+    [Fact]
+    public void ConstruirDocumentoDesdeRequest_SinIdGeneradoPorUsuario_DeberiaUsarGuidDeUsuarioAuditoria()
+    {
+        var idUsuario = Guid.NewGuid();
+        var request = new DocumentoCompletoRequest(
+            IdDocumentos: null,
+            IdCatTipoDocumento: "DIG",
+            NumeroCertificado: "C1",
+            Repositorio: "r",
+            NombreArchivo: "n.pdf",
+            Extension: "pdf",
+            Tamanio: 1,
+            IdCatEstadoDocumento: "CARGADO",
+            IdGeneradoPorUsuario: null,
+            FechaGeneracion: null,
+            ReferenciaExterna: null,
+            IdContratoAffinity: null,
+            CodigoDigitalizacion: null);
+
+        var documento = VentaEntidadBuilderHelper.ConstruirDocumentoDesdeRequest(
+            request,
+            Guid.NewGuid(),
+            idUsuario.ToString());
+
+        Assert.Equal(idUsuario, documento.IdGeneradoPorUsuario);
+    }
+
     #endregion
 
     #region AplicarPropiedadesDocumentoDesdeRequest
@@ -198,6 +250,59 @@ public class VentaEntidadBuilderHelperPruebasUnitarias
         Assert.Equal(request.NumeroCertificado, documento.NumeroCertificado);
         Assert.Equal(request.ReferenciaExterna, documento.ReferenciaExterna);
         Assert.Equal(request.IdContratoAffinity, documento.IdContratoAffinity);
+    }
+
+    [Fact]
+    public void AplicarPropiedadesDocumentoDesdeRequest_ConCamposVacios_DeberiaPreservarValoresPrevios()
+    {
+        var idGenerado = Guid.NewGuid();
+        var fecha = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var documento = new Documento
+        {
+            IdDocumentos = Guid.NewGuid(),
+            IdVentas = Guid.NewGuid(),
+            IdCatTipoDocumento = "TIPO-KEEP",
+            NumeroCertificado = "CERT-KEEP",
+            Repositorio = "repo-keep",
+            NombreArchivo = "keep.pdf",
+            Extension = "pdf",
+            Tamanio = 500,
+            IdCatEstadoDocumento = "EST-KEEP",
+            IdGeneradoPorUsuario = idGenerado,
+            FechaGeneracion = fecha,
+            ReferenciaExterna = "REF-KEEP",
+            IdContratoAffinity = 99,
+            CodigoDigitalizacion = "COD-KEEP"
+        };
+        var request = new DocumentoCompletoRequest(
+            IdDocumentos: documento.IdDocumentos,
+            IdCatTipoDocumento: null,
+            NumeroCertificado: "",
+            Repositorio: "   ",
+            NombreArchivo: null,
+            Extension: null,
+            Tamanio: null,
+            IdCatEstadoDocumento: "",
+            IdGeneradoPorUsuario: null,
+            FechaGeneracion: null,
+            ReferenciaExterna: null,
+            IdContratoAffinity: null,
+            CodigoDigitalizacion: null);
+
+        VentaEntidadBuilderHelper.AplicarPropiedadesDocumentoDesdeRequest(documento, request, "no-es-guid");
+
+        Assert.Equal("TIPO-KEEP", documento.IdCatTipoDocumento);
+        Assert.Equal("CERT-KEEP", documento.NumeroCertificado);
+        Assert.Equal("repo-keep", documento.Repositorio);
+        Assert.Equal("keep.pdf", documento.NombreArchivo);
+        Assert.Equal("pdf", documento.Extension);
+        Assert.Equal(500, documento.Tamanio);
+        Assert.Equal("EST-KEEP", documento.IdCatEstadoDocumento);
+        Assert.Equal(idGenerado, documento.IdGeneradoPorUsuario);
+        Assert.Equal(fecha, documento.FechaGeneracion);
+        Assert.Equal("REF-KEEP", documento.ReferenciaExterna);
+        Assert.Equal(99, documento.IdContratoAffinity);
+        Assert.Equal("COD-KEEP", documento.CodigoDigitalizacion);
     }
 
     #endregion
@@ -290,7 +395,11 @@ public class VentaEntidadBuilderHelperPruebasUnitarias
 
     private static GuardarVentaCompletaRequest CrearGuardarVentaCompletaRequest(
         string? idCatEstado = "PENDIENTE",
-        DateTime? fechaVenta = null)
+        DateTime? fechaVenta = null,
+        string? idCatEtapa = null,
+        string? idCatPeriodicidadPago = null,
+        string? idCatTipoVenta = null,
+        string? numeroPoliza = null)
     {
         return new GuardarVentaCompletaRequest(
             IdVentas: null,
@@ -302,16 +411,17 @@ public class VentaEntidadBuilderHelperPruebasUnitarias
             IdGrupoProducto: 1,
             IdProducto: 1,
             IdPlan: 1,
-            IdCatPeriodicidadPago: "MENSUAL",
+            IdCatPeriodicidadPago: idCatPeriodicidadPago ?? "MENSUAL",
             Monto: 100m,
-            IdCatEtapa: "ETAPA",
-            IdCatTipoVenta: "NUEVA",
+            IdCatEtapa: idCatEtapa ?? "ETAPA",
+            IdCatTipoVenta: idCatTipoVenta ?? "NUEVA",
             IdVendedor: Guid.NewGuid(),
             IdJerarquiaZona: Guid.NewGuid(),
             IdLugar: Guid.NewGuid(),
             IdIntervinienteEmpresa: null,
             FechaVenta: fechaVenta,
             IdCatEstado: idCatEstado,
+            NumeroPoliza: numeroPoliza,
             MetodosPago: null,
             Documentos: null,
             Inmuebles: null);

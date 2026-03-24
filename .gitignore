@@ -57,6 +57,7 @@ docker-compose.override.yml
 ## Build artifacts
 publish/
 dist/
+artifacts/
 
 ## Archivos temporales y de análisis (no subir)
 temp-analisis/

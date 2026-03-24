@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 
@@ -11,13 +12,16 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 public class EliminarDocumentoCasoDeUso
 {
     private readonly IDocumentoRepositorio _repositorio;
+    private readonly IServicioBlobStorage _servicioBlobStorage;
     private readonly ILogger<EliminarDocumentoCasoDeUso> _logger;
 
     public EliminarDocumentoCasoDeUso(
         IDocumentoRepositorio repositorio,
+        IServicioBlobStorage servicioBlobStorage,
         ILogger<EliminarDocumentoCasoDeUso> logger)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
+        _servicioBlobStorage = servicioBlobStorage ?? throw new ArgumentNullException(nameof(servicioBlobStorage));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -46,6 +50,23 @@ public class EliminarDocumentoCasoDeUso
             {
                 return Resultado<EliminarDocumentoResponse>.Fallo(
                     "El documento ya está inactivo");
+            }
+
+            try
+            {
+                await _servicioBlobStorage.MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+                    documentoExistente.Repositorio,
+                    cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning(ex, "No se pudo mover el archivo del documento a ELIMINADOS antes del soft delete");
+                }
+
+                return Resultado<EliminarDocumentoResponse>.Fallo(
+                    $"No se pudo archivar el archivo en almacenamiento: {ex.Message}");
             }
 
             // Obtener con tracking para actualizar
