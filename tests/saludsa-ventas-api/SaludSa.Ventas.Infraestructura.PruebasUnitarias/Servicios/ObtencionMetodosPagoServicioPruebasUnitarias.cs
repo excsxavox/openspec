@@ -191,7 +191,7 @@ public class ObtencionMetodosPagoServicioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerMetodosPagoAsync_SinMetodosContratante_DeberiaObtenerDelTitular()
+    public async Task ObtenerMetodosPagoAsync_SinMetodosContratante_DeberiaIncluirMetodosDelTitular()
     {
         var idContratante = Guid.NewGuid();
         var idTitular = Guid.NewGuid();
@@ -202,7 +202,7 @@ public class ObtencionMetodosPagoServicioPruebasUnitarias
 
         _mockMetodoPagoClienteRepositorio
             .Setup(r => r.ConsultarTodosAsync(
-                It.Is<ConsultarMetodosPagoClienteFiltros>(f => f.IdClientes == idContratante),
+                It.Is<ConsultarMetodosPagoClienteFiltros>(f => f.IdClientes == idContratante && f.Activo == true),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<MetodoPagoCliente>());
 
@@ -210,7 +210,7 @@ public class ObtencionMetodosPagoServicioPruebasUnitarias
 
         _mockMetodoPagoClienteRepositorio
             .Setup(r => r.ConsultarTodosAsync(
-                It.Is<ConsultarMetodosPagoClienteFiltros>(f => f.IdClientes == idTitular),
+                It.Is<ConsultarMetodosPagoClienteFiltros>(f => f.IdClientes == idTitular && f.Activo == true),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(metodosTitular);
 
@@ -219,6 +219,41 @@ public class ObtencionMetodosPagoServicioPruebasUnitarias
 
         Assert.Single(resultado);
         Assert.Equal(idTitular, resultado[0].IdClientes);
+    }
+
+    [Fact]
+    public async Task ObtenerMetodosPagoAsync_ConContratanteYTitularDistintos_DeberiaUnificarYOrdenarPorFechaCreacion()
+    {
+        var idContratante = Guid.NewGuid();
+        var idTitular = Guid.NewGuid();
+        var venta = CrearVenta(
+            idMetodosPago: null,
+            idClienteTipoContratante: idContratante,
+            idClienteTipoTitular: idTitular);
+
+        var metodoContratante = CrearMetodoPagoCliente(idContratante);
+        metodoContratante.FechaCreacion = DateTime.UtcNow.AddDays(-1);
+        var metodoTitular = CrearMetodoPagoCliente(idTitular);
+        metodoTitular.FechaCreacion = DateTime.UtcNow.AddDays(-2);
+
+        _mockMetodoPagoClienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.Is<ConsultarMetodosPagoClienteFiltros>(f => f.IdClientes == idContratante && f.Activo == true),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<MetodoPagoCliente> { metodoContratante });
+
+        _mockMetodoPagoClienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.Is<ConsultarMetodosPagoClienteFiltros>(f => f.IdClientes == idTitular && f.Activo == true),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<MetodoPagoCliente> { metodoTitular });
+
+        var servicio = CrearServicio();
+        var resultado = await servicio.ObtenerMetodosPagoAsync(venta);
+
+        Assert.Equal(2, resultado.Count);
+        Assert.Equal(metodoContratante.IdMetodosPago, resultado[0].IdMetodosPago);
+        Assert.Equal(metodoTitular.IdMetodosPago, resultado[1].IdMetodosPago);
     }
 
     #endregion

@@ -16,43 +16,39 @@ public class ReporteRequerimientosMappingProfile : Profile
         CreateMap<DetalleRequerimiento, ReporteRequerimientosItemDto>()
             .ForMember(dest => dest.EjecutivoAtencion, opt => opt.Ignore())
             .ForMember(dest => dest.SponsorId, opt => opt.Ignore())
-            .ConstructUsing((src, _) => MapFromDetalle(src));
+            .ForMember(dest => dest.Solicitud, opt => opt.MapFrom(src => src.TipoSolicitud))
+            .ForMember(dest => dest.TipoSolicitud, opt => opt.MapFrom(src => ToStr(src.Solicitud)))
+            .ConstructUsing(src => new ReporteRequerimientosItemDto(
+                Formato.DateTimeToString(src.FechaNotificacionRequerimiento),
+                src.IdentificacionTitular,
+                src.NombreTutular,
+                src.TipoSolicitud,
+                src.Producto,
+                src.Plan,
+                src.NombreSolicitante,
+                src.RelacionTitular,
+                src.TelefonoSolicitante,
+                src.GestorSolicitud,
+                null, // EjecutivoAtencion (No disponible en DetalleRequerimiento)
+                src.Observacion,
+                src.Estado,
+                // Campos opcionales
+                ToStr(src.Solicitud),
+                ToStr(src.IdEstado),
+                ToStr(src.IdTipoEvento),
+                src.IdentificacionSolicitante,
+                ToStr(src.IdSponsor),
+                src.Sponsor,
+                ToStr(src.IdGestorSolicitud),
+                src.ObservacionFechaUsuario,
+                Formato.DateTimeToString(src.FechaCarga),
+                ToStr(src.IdCliente),
+                ToStr(src.IdPlan),
+                ToStr(src.IdProducto),
+                ToStr(src.IdSponsor) // SponsorId
+            ));
     }
 
-    private static ReporteRequerimientosItemDto MapFromDetalle(DetalleRequerimiento src)
-    {
-        return new ReporteRequerimientosItemDto(
-            Formato.DateTimeToString(src.FechaNotificacionRequerimiento),
-            src.IdentificacionTitular,
-            src.NombreTutular,
-            EnteroNullableATexto(src.Solicitud),
-            src.Producto,
-            src.Plan,
-            src.NombreSolicitante,
-            src.RelacionTitular,
-            src.TelefonoSolicitante,
-            src.GestorSolicitud,
-            null,
-            src.Observacion,
-            src.Estado,
-            src.TipoSolicitud,
-            CortoNullableATexto(src.IdEstado),
-            CortoNullableATexto(src.IdTipoEvento),
-            src.IdentificacionSolicitante,
-            CortoNullableATexto(src.IdSponsor),
-            src.Sponsor,
-            CortoNullableATexto(src.IdGestorSolicitud),
-            src.ObservacionFechaUsuario,
-            Formato.DateTimeToString(src.FechaCarga),
-            EnteroNullableATexto(src.IdCliente),
-            EnteroNullableATexto(src.IdPlan),
-            EnteroNullableATexto(src.IdProducto),
-            CortoNullableATexto(src.IdSponsor));
-    }
-
-    private static string? EnteroNullableATexto(int? valor) =>
-        valor.HasValue ? valor.Value.ToString() : null;
-
-    private static string? CortoNullableATexto(short? valor) =>
-        valor.HasValue ? valor.Value.ToString() : null;
+    private static string? ToStr(int? value) => value?.ToString();
+    private static string? ToStr(short? value) => value?.ToString();
 }

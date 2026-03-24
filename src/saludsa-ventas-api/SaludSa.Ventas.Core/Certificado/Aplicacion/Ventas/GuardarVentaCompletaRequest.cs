@@ -47,18 +47,19 @@ public record MetodoPagoCompletoRequest(
     string? Observaciones = null);
 
 /// <summary>
-/// Request para documento completo (sin IdVentas porque viene del padre)
+/// Request para documento completo (sin IdVentas porque viene del padre).
+/// En actualización (<see cref="IdDocumentos"/> con valor), los campos null o en blanco no modifican la entidad existente.
 /// </summary>
 public record DocumentoCompletoRequest(
-    Guid? IdDocumentos,  // null = nuevo, valor = actualizar existente
-    string IdCatTipoDocumento,
-    string? NumeroCertificado,
-    string Repositorio,
-    string NombreArchivo,
-    string Extension,
-    int Tamanio,
-    string IdCatEstadoDocumento,
-    Guid IdGeneradoPorUsuario,
+    Guid? IdDocumentos = null,
+    string? IdCatTipoDocumento = null,
+    string? NumeroCertificado = null,
+    string? Repositorio = null,
+    string? NombreArchivo = null,
+    string? Extension = null,
+    int? Tamanio = null,
+    string? IdCatEstadoDocumento = null,
+    Guid? IdGeneradoPorUsuario = null,
     DateTime? FechaGeneracion = null,
     string? ReferenciaExterna = null,
     int? IdContratoAffinity = null,

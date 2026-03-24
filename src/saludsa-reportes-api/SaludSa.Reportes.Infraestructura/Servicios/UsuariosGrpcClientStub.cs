@@ -10,11 +10,20 @@ namespace Reportes.Infraestructura.Servicios;
 public class UsuariosGrpcClientStub : IUsuariosGrpcClient
 {
     /// <inheritdoc />
-    public Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerIdAffinityPorCompaniaAsync(
+    public Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        return Task.FromResult<(int?, bool, string?, string?)>((null, false, null, null));
+        return Task.FromResult<(int?, bool, string?, string?, string?)>((null, false, null, null, null));
+    }
+
+    /// <inheritdoc />
+    public Task<(bool Exito, string? Mensaje)> ActualizarNombreCarpetaBlobPorIdTenantAsync(
+        Guid idTenant,
+        string nombreCarpetaBlob,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<(bool, string?)>((false, null));
     }
 
     /// <inheritdoc />

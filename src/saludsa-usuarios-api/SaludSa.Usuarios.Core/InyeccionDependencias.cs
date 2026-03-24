@@ -46,6 +46,7 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerUsuarioPorIdAffinityCasoDeUso, ObtenerUsuarioPorIdAffinityCasoDeUso>();
         services.AddScoped<IObtenerPorCorreoCasoDeUso, ObtenerPorCorreoCasoDeUso>();
         services.AddScoped<IObtenerIdAffinityPorCompaniaCasoDeUso, ObtenerIdAffinityPorCompaniaCasoDeUso>();
+        services.AddScoped<IActualizarNombreCarpetaBlobCompaniaNegocioCasoDeUso, ActualizarNombreCarpetaBlobCompaniaNegocioCasoDeUso>();
         services.AddScoped<IObtenerLogoUrlPorIdAffinityCasoDeUso>(sp => new ObtenerLogoUrlPorIdAffinityCasoDeUso(
             sp.GetRequiredService<ICompaniaNegocioRepositorio>()));
         services.AddScoped(sp => new DatosActualizarUsuarioCasoDeUso(

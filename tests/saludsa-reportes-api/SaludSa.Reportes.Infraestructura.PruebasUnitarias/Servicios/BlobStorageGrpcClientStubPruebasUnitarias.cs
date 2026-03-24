@@ -1,49 +1,50 @@
 using Reportes.Infraestructura.Servicios;
+using SaludSa.Compartido.Grpc.Clientes;
 
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 
 /// <summary>
 /// Pruebas unitarias para <see cref="BlobStorageGrpcClientStub"/>.
-/// Verifica el comportamiento del stub cuando el cliente gRPC no está configurado.
 /// </summary>
 public class BlobStorageGrpcClientStubPruebasUnitarias
 {
-    private readonly BlobStorageGrpcClientStub _stub;
+    private readonly BlobStorageGrpcClientStub _stub = new();
 
-    public BlobStorageGrpcClientStubPruebasUnitarias()
+    [Fact]
+    public async Task EliminarBlobAsync_SiempreRetornaFalse()
     {
-        _stub = new BlobStorageGrpcClientStub();
+        var resultado = await _stub.EliminarBlobAsync("c", "b", null, CancellationToken.None);
+        Assert.False(resultado);
     }
 
     [Fact]
-    public void Constructor_DeberiaInstanciarseCorrectamente()
+    public async Task ObtenerBlobAsync_SiempreRetornaNull()
     {
-        Assert.NotNull(_stub);
+        var resultado = await _stub.ObtenerBlobAsync("c", "b", null, CancellationToken.None);
+        Assert.Null(resultado);
     }
 
     [Fact]
     public async Task CrearBlobAsync_DeberiaLanzarNotSupportedException()
     {
         var ex = await Assert.ThrowsAsync<NotSupportedException>(() =>
-            _stub.CrearBlobAsync("contenedor", "blob.txt", Array.Empty<byte>()));
+            _stub.CrearBlobAsync("c", "b", Array.Empty<byte>(), cancellationToken: CancellationToken.None));
 
-        Assert.Contains("Cliente gRPC Blob Storage no configurado", ex.Message);
-        Assert.Contains("No se puede crear blob", ex.Message);
+        Assert.Contains("Blob Storage no configurado", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public async Task EliminarBlobAsync_DeberiaRetornarFalse()
+    public async Task CrearEstructuraCarpetasDigitalizacionAsync_DeberiaLanzarNotSupportedException()
     {
-        var resultado = await _stub.EliminarBlobAsync("contenedor", "blob.txt");
+        var ex = await Assert.ThrowsAsync<NotSupportedException>(() =>
+            _stub.CrearEstructuraCarpetasDigitalizacionAsync("raiz", cancellationToken: CancellationToken.None));
 
-        Assert.False(resultado);
+        Assert.Contains("estructura de carpetas", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public async Task ObtenerBlobAsync_DeberiaRetornarNull()
+    public void Stub_ImplementaIBlobStorageGrpcClient()
     {
-        var resultado = await _stub.ObtenerBlobAsync("contenedor", "blob.txt");
-
-        Assert.Null(resultado);
+        Assert.IsAssignableFrom<IBlobStorageGrpcClient>(_stub);
     }
 }

@@ -1,5 +1,6 @@
 using System.Linq;
 using Grpc.Core;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -85,7 +86,9 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                     { "IdZona", idZona.ToString() },
                     { "Status", ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al obtener zona por ID ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
     }
 
@@ -243,7 +246,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             .ToList();
     }
 
-    public async Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerIdAffinityPorCompaniaAsync(
+    public async Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
@@ -262,8 +265,9 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             int? idAffinity = respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity;
             string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
             string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
+            string? nombreCarpetaBlob = string.IsNullOrWhiteSpace(respuesta.NombreCarpetaBlob) ? null : respuesta.NombreCarpetaBlob.Trim();
 
-            return (idAffinity, respuesta.Encontrado, nombreCompania, logoUrl);
+            return (idAffinity, respuesta.Encontrado, nombreCompania, logoUrl, nombreCarpetaBlob);
         }
         catch (RpcException ex)
         {
@@ -276,7 +280,9 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                     { "StatusCode", ex.StatusCode.ToString() },
                     { "StatusDetail", ex.Status.Detail ?? string.Empty }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al obtener IdAffinity por compañía ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
         catch (Exception ex)
         {
@@ -287,7 +293,53 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 {
                     { "IdCompania", idCompania.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                "Error inesperado al obtener IdAffinity por compañía.",
+                ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<(bool Exito, string? Mensaje)> ActualizarNombreCarpetaBlobPorIdTenantAsync(
+        Guid idTenant,
+        string nombreCarpetaBlob,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ActualizarNombreCarpetaBlobPorIdTenantSolicitud
+            {
+                IdTenant = idTenant.ToString(),
+                NombreCarpetaBlob = nombreCarpetaBlob
+            };
+
+            var respuesta = await _cliente.ActualizarNombreCarpetaBlobPorIdTenantAsync(
+                solicitud,
+                cancellationToken: cancellationToken);
+
+            var mensaje = string.IsNullOrEmpty(respuesta.Mensaje) ? null : respuesta.Mensaje;
+            return (respuesta.Exito, mensaje);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al actualizar NombreCarpetaBlob por IdTenant",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdTenant", idTenant.ToString() },
+                    { "StatusCode", ex.StatusCode.ToString() },
+                    { "StatusDetail", ex.Status.Detail ?? string.Empty }
+                });
+            return (false, ex.Status.Detail);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al actualizar NombreCarpetaBlob por IdTenant",
+                ex,
+                new Dictionary<string, string> { { "IdTenant", idTenant.ToString() } });
+            return (false, ex.Message);
         }
     }
 
@@ -329,7 +381,9 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                     { "StatusCode", ex.StatusCode.ToString() },
                     { "StatusDetail", ex.Status.Detail ?? string.Empty }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al obtener LogoUrl por IdAffinity ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
         catch (Exception ex)
         {
@@ -340,7 +394,9 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 {
                     { ClaveLogIdAffinity, idAffinity.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                "Error inesperado al obtener LogoUrl por IdAffinity.",
+                ex);
         }
     }
 }
