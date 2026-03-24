@@ -78,7 +78,7 @@ public class VentasQuery
         [GraphQLDescription("Fin del período (exclusive).")] DateTime fechaFin,
         [GraphQLDescription("Filtrar por lista de vendedores (opcional).")] List<Guid>? idVendedores,
         [GraphQLDescription("Filtrar por lista de lugares (opcional).")] List<Guid>? idLugares,
-        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos. Se hace match por IdPlan y se suma Valor.")] List<ParametroIncentivoInput>? parametros,
+        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos por venta; upgrades: mismo plan con TipoParametro = UPGRADE e IdVentasPadre en venta.")] List<ParametroIncentivoInput>? parametros,
         [GraphQLDescription("Código de perfil del usuario (COMISIONA, GERENTE). Enviado por el API principal.")] string? codigoPerfil = null,
         [GraphQLDescription("Lista de IDs de gerentes. Enviada por el API cuando el request incluye Gerentes.")] List<Guid>? idGerentes = null,
         CancellationToken cancellationToken = default)
@@ -105,7 +105,7 @@ public class VentasQuery
         [GraphQLDescription("Fin del período (exclusive).")] DateTime fechaFin,
         [GraphQLDescription("Filtrar por lista de vendedores (opcional).")] List<Guid>? idVendedores,
         [GraphQLDescription("Filtrar por lista de lugares (opcional).")] List<Guid>? idLugares,
-        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos.")] List<ParametroIncentivoInput>? parametros,
+        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos por venta; para upgrades usar el mismo plan con TipoParametro = UPGRADE y Valor = puntos por upgrade (IdVentasPadre no nulo).")] List<ParametroIncentivoInput>? parametros,
         [GraphQLDescription("Código de perfil (COMISIONA, GERENTE).")] string? codigoPerfil = null,
         [GraphQLDescription("Lista de IDs de gerentes.")] List<Guid>? idGerentes = null,
         CancellationToken cancellationToken = default)
@@ -123,8 +123,9 @@ public class VentasQuery
     /// Detalle de incentivos Internacional por persona ya agrupado: un registro por idVendedor/idGerente
     /// con detallePorPlan, totalPuntosGanados, totalPuntosDigitalizados (y numeroVendedores si es gerente).
     /// El orquestador solo llama a la regla una vez por registro.
+    /// Contrato: como máximo un id en <c>idVendedores</c> o como máximo uno en <c>idGerentes</c> (sin <c>gerentesVendedores</c> en GraphQL).
     /// </summary>
-    [GraphQLDescription("Detalle Internacional por persona agrupado: un ítem por persona con detallePorPlan y totales.")]
+    [GraphQLDescription("Detalle Internacional por persona: un ítem por persona con detallePorPlan y totales. Como máximo un vendedor o un gerente en los filtros.")]
     public async Task<IEnumerable<DetalleIncentivosInternacionalPorPersonaInfo>> GetDetalleIncentivosInternacionalPorPersona(
         [Service] IConsultarDetalleIncentivosInternacionalPorPersonaUseCase useCase,
         [GraphQLDescription("Identificador de la compañía (Guid).")] Guid idCompania,
@@ -132,7 +133,7 @@ public class VentasQuery
         [GraphQLDescription("Fin del período (exclusive).")] DateTime fechaFin,
         [GraphQLDescription("Filtrar por lista de vendedores (opcional).")] List<Guid>? idVendedores,
         [GraphQLDescription("Filtrar por lista de lugares (opcional).")] List<Guid>? idLugares,
-        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos.")] List<ParametroIncentivoInput>? parametros,
+        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos por venta; upgrades: mismo plan con TipoParametro = UPGRADE (ventas con IdVentasPadre).")] List<ParametroIncentivoInput>? parametros,
         [GraphQLDescription("Código de perfil (COMISIONA, GERENTE).")] string? codigoPerfil = null,
         [GraphQLDescription("Lista de IDs de gerentes.")] List<Guid>? idGerentes = null,
         CancellationToken cancellationToken = default)
