@@ -55,7 +55,8 @@ public static class ReporteCasosDeUsoAgrupadosFabricaParaPruebasInfraestructura
             new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
             new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object),
             new ConsultarDetallePagosCasoDeUso(mockDetallePagos.Object, mockLoggerPort.Object),
-            new ConsultarTotalesDetallePagosCasoDeUso(mockDetallePagos.Object, mockLoggerPort.Object));
+            new ConsultarTotalesDetallePagosCasoDeUso(mockDetallePagos.Object, mockLoggerPort.Object),
+            new ConsultarDetallePagosGrupalesCasoDeUso(mockDetallePagos.Object, mockLoggerPort.Object));
 
         var desempeno = new ReporteCasosDeUsoDesempeno(
             new ObtenerFiltrosVentasDesempenoCasoDeUso(mockDesempenoRepo.Object, mockLoggerPort.Object),

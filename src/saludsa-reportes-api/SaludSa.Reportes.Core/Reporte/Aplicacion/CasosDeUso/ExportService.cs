@@ -36,6 +36,9 @@ public class ExportService : IExportService
     /// <summary>Etiqueta del filtro de asesores en la sección de zonificación del reporte.</summary>
     private const string EtiquetaFiltroAsesor = "Asesor";
 
+    /// <summary>Etiqueta Excel para el filtro de zona (cabecera Detalle Pagos Grupales).</summary>
+    private const string EtiquetaFiltroZonaCabeceraGrupales = "Zona";
+
     /// <summary>
     /// Claves de filtros JSON para grupo de productos, productos y plan (evita literales repetidos S1192).
     /// </summary>
@@ -116,6 +119,7 @@ public class ExportService : IExportService
             { TipoReporte.VentasDesempeno, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasDesempenoExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasDesempenoItemDto>) },
             { TipoReporte.CuotasCobradas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCuotasCobradasExportarRequest, Reportes.Aplicacion.DTOs.ReporteCuotasCobradasItemDto>) },
             { TipoReporte.DetallePagos, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDetallePagosExportarRequest, Reportes.Aplicacion.DTOs.ReporteDetallePagosItemDto>) },
+            { TipoReporte.DetallePagosGrupales, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDetallePagosExportarRequest, Reportes.Aplicacion.DTOs.ReporteDetallePagosGrupalesItemDto>) },
             // Alertas
             { TipoReporte.AlertasReventas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasReventasExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasReventasItemDto>) },
             { TipoReporte.AlertasCancelacionesCuota01, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ItemDto>) },
@@ -228,6 +232,11 @@ public class ExportService : IExportService
         _ = strategyFactory.Create(request.TipoExportacion);
         var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
 
+        if (tipoReporte == TipoReporte.DetallePagosGrupales)
+        {
+            builder.ActivarEncabezadoDetallePagosGrupales();
+        }
+
         builder.AddHeader(reporte.Titulo, contexto.FechaDesde, contexto.FechaHasta);
 
         if (contexto.Logo != null)
@@ -288,6 +297,11 @@ public class ExportService : IExportService
         if (tipoReporte == TipoReporte.Siniestros && datos is List<Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto> siniestros)
         {
             await TraducirEstadoSiniestroATextoAsync(siniestros, cancellationToken);
+        }
+
+        if (tipoReporte == TipoReporte.DetallePagosGrupales)
+        {
+            builder.ConfigurarExportacionDetallePagosGrupalesDosHojas();
         }
 
         // Procesar columnas dinámicas si el tipo de reporte lo requiere
@@ -596,7 +610,57 @@ public class ExportService : IExportService
             plan = null;
         }
 
+        if (tipoReporte == TipoReporte.DetallePagosGrupales)
+        {
+            listaFiltrosZonificacion = FiltrarCabeceraDetallePagosGrupales(filtros, listaFiltrosZonificacion);
+        }
+
         return (grupoProductos, productos, plan, listaFiltrosZonificacion.AsReadOnly());
+    }
+
+    /// <summary>
+    /// Detalle Pagos Grupales: no aplica zonificación en datos ni en cabecera; nunca muestra la fila Zona.
+    /// Asesor solo si el cliente envió filtro explícito (evita filas solo por seleccionadoTodos).
+    /// </summary>
+    private static List<(string Etiqueta, string Valor)> FiltrarCabeceraDetallePagosGrupales(
+        System.Text.Json.JsonElement filtros,
+        List<(string Etiqueta, string Valor)> lista)
+    {
+        var mostrarAsesor = FiltroAsesorOVendedoresExplicitoEnRequest(filtros);
+
+        return lista
+            .Where(t =>
+            {
+                if (string.Equals(t.Etiqueta, EtiquetaFiltroZonaCabeceraGrupales, StringComparison.OrdinalIgnoreCase))
+                    return false;
+                if (!mostrarAsesor &&
+                    string.Equals(t.Etiqueta, EtiquetaFiltroAsesor, StringComparison.OrdinalIgnoreCase))
+                    return false;
+                return true;
+            })
+            .ToList();
+    }
+
+    /// <summary>
+    /// Indica si el request incluye filtro explícito de vendedores o asesor (JSON o nombres en filtrosNombres).
+    /// </summary>
+    private static bool FiltroAsesorOVendedoresExplicitoEnRequest(System.Text.Json.JsonElement filtros)
+    {
+        var (tieneFiltro, _, _, _) = ExtraerFiltroVendedoresDesdeJson(filtros);
+        if (tieneFiltro)
+            return true;
+
+        if (filtros.TryGetProperty(ClavesFiltros.ASESOR, out var asesor) &&
+            asesor.ValueKind != System.Text.Json.JsonValueKind.Null &&
+            !string.IsNullOrWhiteSpace(NormalizarValorFiltro(asesor)))
+            return true;
+
+        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) &&
+            fn.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            BuscarNombreEnFiltrosNombres(fn, ClavesFiltros.VENDEDORES, ClavesFiltros.ASESOR) != null)
+            return true;
+
+        return false;
     }
 
     /// <summary>
@@ -1210,6 +1274,12 @@ public class ExportService : IExportService
             TipoReporte.DetallePagos => new ReporteDetallePagos(
                 titulo,
                 datos.Cast<Reportes.Aplicacion.DTOs.ReporteDetallePagosItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.DetallePagosGrupales => new ReporteDetallePagosGrupales(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteDetallePagosGrupalesItemDto>().ToList(),
                 logo,
                 fechaDesde,
                 fechaHasta),
