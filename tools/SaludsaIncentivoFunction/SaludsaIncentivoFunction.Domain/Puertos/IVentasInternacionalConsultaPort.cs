@@ -20,4 +20,12 @@ public interface IVentasInternacionalConsultaPort
     Task<IEnumerable<DetalleIncentivosInternacionalPorPlanInfo>> ConsultarDetalleInternacionalPorPlanAsync(
         FiltroVentasResumen filtro,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Detalle Internacional con la misma lógica de puntos que <see cref="ConsultarDetalleInternacionalAsync"/>,
+    /// agrupado por mes calendario (imputación por <c>FechaVenta</c> o <c>CmpFechaPagada</c> según el tramo).
+    /// </summary>
+    Task<IEnumerable<DetalleIncentivosInternacionalPorMesInfo>> ConsultarDetalleInternacionalPorMesAsync(
+        FiltroVentasResumen filtro,
+        CancellationToken cancellationToken = default);
 }

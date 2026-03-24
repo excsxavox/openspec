@@ -95,6 +95,32 @@ public class VentasQuery
     }
 
     /// <summary>
+    /// Detalle Internacional agrupado por mes calendario: misma lógica de puntos que el detalle agregado (cuota, digitalización, upgrade),
+    /// con imputación al mes de <c>FechaVenta</c> o de <c>CmpFechaPagada</c> según el tramo. Para informes con columnas por mes.
+    /// </summary>
+    [GraphQLDescription("Detalle Internacional por mes: puntos con lógica nueva (cuota/digitalización/upgrade), una fila por año-mes-vendedor o gerente.")]
+    public async Task<IEnumerable<DetalleIncentivosInternacionalPorMesInfo>> GetDetalleIncentivosInternacionalPorMes(
+        [Service] IConsultarDetalleIncentivosInternacionalPorMesUseCase useCase,
+        [GraphQLDescription("Identificador de la compañía (Guid).")] Guid idCompania,
+        [GraphQLDescription("Inicio del período (inclusive).")] DateTime fechaInicio,
+        [GraphQLDescription("Fin del período (exclusive).")] DateTime fechaFin,
+        [GraphQLDescription("Filtrar por lista de vendedores (opcional).")] List<Guid>? idVendedores,
+        [GraphQLDescription("Filtrar por lista de lugares (opcional).")] List<Guid>? idLugares,
+        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos; upgrades: TipoParametro = UPGRADE.")] List<ParametroIncentivoInput>? parametros,
+        [GraphQLDescription("Código de perfil (COMISIONA, GERENTE).")] string? codigoPerfil = null,
+        [GraphQLDescription("Lista de IDs de gerentes.")] List<Guid>? idGerentes = null,
+        CancellationToken cancellationToken = default)
+    {
+        var parametrosDominio = parametros?
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
+        var filtro = new FiltroVentasResumen(
+            idCompania, fechaInicio, fechaFin,
+            idVendedores, idLugares, parametrosDominio,
+            codigoPerfil, idGerentes);
+        return await useCase.EjecutarAsync(filtro, cancellationToken);
+    }
+
+    /// <summary>
     /// Detalle de incentivos Internacional por persona y plan: una fila por (IdVendedor, IdPlan) para reporte DetalleIncentivosInternacionalPorPersona.
     /// </summary>
     [GraphQLDescription("Detalle Internacional por persona y plan: métricas y puntos por plan para pantalla y suma a regla.")]

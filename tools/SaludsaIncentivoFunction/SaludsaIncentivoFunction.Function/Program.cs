@@ -138,6 +138,7 @@ var host = new HostBuilder()
         services.AddScoped<IConsultarDetalleIncentivosInternacionalUseCase, ConsultarDetalleIncentivosInternacionalUseCase>();
         services.AddScoped<IConsultarDetalleIncentivosInternacionalPorPlanUseCase, ConsultarDetalleIncentivosInternacionalPorPlanUseCase>();
         services.AddScoped<IConsultarDetalleIncentivosInternacionalPorPersonaUseCase, ConsultarDetalleIncentivosInternacionalPorPersonaUseCase>();
+        services.AddScoped<IConsultarDetalleIncentivosInternacionalPorMesUseCase, ConsultarDetalleIncentivosInternacionalPorMesUseCase>();
         services.AddScoped<IConsultarDetalleHunterUseCase, ConsultarDetalleHunterUseCase>();
 
         // ============================================

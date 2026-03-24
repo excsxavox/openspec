@@ -283,6 +283,178 @@ public partial class VentasConsultaAdaptador
         return porVendedorPlan.OrderBy(r => r.IdVendedor).ThenBy(r => r.IdPlan).ToList();
     }
 
+    /// <inheritdoc />
+    public async Task<IEnumerable<DetalleIncentivosInternacionalPorMesInfo>> ConsultarDetalleInternacionalPorMesAsync(
+        FiltroVentasResumen filtro,
+        CancellationToken cancellationToken = default)
+    {
+        var cadenaConexion = await _servicioKeyVault.ObtenerSecretoAsync(_nombreSecreto);
+        var dbOptions = new DbContextOptionsBuilder<VentasConsultaDbContext>()
+            .UseSqlServer(cadenaConexion)
+            .Options;
+
+        await using var context = new VentasConsultaDbContext(dbOptions);
+
+        var zonas = await VentasConsultaAdaptadorZonificacion.CargarZonificacionActivaAsync(
+            context,
+            VentasConsultaAdaptadorZonificacion.CrearParametrosCargaZonificacionDesdeFiltro(filtro),
+            cancellationToken);
+        zonas = VentasConsultaAdaptadorZonificacion.AjustarZonificacionTrasCargaSiInformeComisionaVendedor(filtro, zonas);
+
+        var esGerenteInformePorMes = VentasConsultaAdaptadorZonificacion.EsPerfilGerenteInforme(filtro.CodigoPerfil);
+        var idsGerentesInformePorMes =
+            VentasConsultaAdaptadorZonificacion.ResolverIdsGerentesParaInformeInternacional(filtro, zonas);
+        if (esGerenteInformePorMes && idsGerentesInformePorMes.Count == 0)
+            return Array.Empty<DetalleIncentivosInternacionalPorMesInfo>();
+
+        var idsVendedoresSetPorMes =
+            VentasConsultaAdaptadorZonificacion.ObtenerConjuntoIdsVendedoresGerentesYZonasInternacional(filtro, zonas);
+
+        var fechaInicio = filtro.FechaInicio;
+        var fechaFin = filtro.FechaFin;
+
+        var queryBasePorMes = context.Ventas.AsNoTracking()
+            .Where(v => v.IdCompania == filtro.IdCompania
+                && v.Activo
+                && v.FechaVenta.HasValue
+                && v.IdContratoAffinity.HasValue
+                && (idsVendedoresSetPorMes == null || idsVendedoresSetPorMes.Contains(v.IdVendedor))
+                && (filtro.IdsLugares == null || filtro.IdsLugares.Count == 0 || filtro.IdsLugares.Contains(v.IdLugar)));
+
+        var joinQueryPorMes = queryBasePorMes
+            .Join(
+                context.TempHisCubPrimerCuota,
+                v => (int)v.IdContratoAffinity!.Value,
+                c => c.IdClientePlanProducto,
+                (v, c) => new { v.IdVentas, v.IdVendedor, v.IdPlan, v.IdLugar, v.FechaVenta, v.IdVentasPadre, c.CmpFechaPagada })
+            .Where(x =>
+                (x.FechaVenta >= fechaInicio && x.FechaVenta < fechaFin) ||
+                (x.FechaVenta < fechaInicio && x.CmpFechaPagada != null && x.CmpFechaPagada >= fechaInicio && x.CmpFechaPagada < fechaFin));
+
+        var datosPorMes = await joinQueryPorMes.ToListAsync(cancellationToken);
+
+        var hashSetDigitalizadasPorMes = await ObtenerIdVentasDigitalizadasSetAsync(
+            context,
+            datosPorMes.Select(x => x.IdVentas).Distinct().ToList(),
+            cancellationToken);
+
+        var puntosPorIdPlanPorMes = ConstruirPuntosPorIdPlan(filtro.Parametros);
+        var puntosUpgradePorIdPlanPorMes = ConstruirPuntosUpgradePorIdPlan(filtro.Parametros);
+
+        var mesesCalendario = EnumerarMesesCalendarioEnPeriodoInforme(fechaInicio, fechaFin);
+        var resultadoPorMes = new List<DetalleIncentivosInternacionalPorMesInfo>();
+
+        if (esGerenteInformePorMes)
+        {
+            var filasGerentePorMes = datosPorMes
+                .Select(r => new FilaVentaInternacionalJoin(
+                    r.IdVentas,
+                    r.IdVendedor,
+                    r.IdPlan,
+                    r.IdLugar,
+                    r.FechaVenta!.Value,
+                    r.CmpFechaPagada,
+                    EsUpgrade: r.IdVentasPadre.HasValue))
+                .ToList();
+            foreach (var idGerente in idsGerentesInformePorMes)
+            {
+                if (idGerente == Guid.Empty)
+                    continue;
+                var datosG = filasGerentePorMes.Where(r =>
+                    VentasConsultaAdaptadorZonificacion.IncluyeVentaParaGerenteInternacional(
+                        zonas, filtro.IdCompania, idGerente, r.IdVendedor, r.IdLugar, r.FechaVenta)).ToList();
+                var filtroGerente = VentasConsultaAdaptadorZonificacion.ConstruirFiltroGerenteDesdeZonificacion(
+                    zonas, filtro, idGerente);
+                foreach (var (anio, mes) in mesesCalendario)
+                {
+                    var ventasGanadasG = ConstruirVentasGanadasInternacionalDesdeFilasEnMesCalendario(
+                        datosG, fechaInicio, fechaFin, anio, mes, hashSetDigitalizadasPorMes);
+                    var ventasCobradasAntG = ConstruirVentasCobradasAntInternacionalDesdeFilasEnMesCalendario(
+                        datosG, fechaInicio, fechaFin, anio, mes, hashSetDigitalizadasPorMes);
+                    var puntosGanadosPorVendedorG = AgregarPuntosDetalleInternacional(
+                        ventasGanadasG, puntosPorIdPlanPorMes, puntosUpgradePorIdPlanPorMes);
+                    var puntosCobradosAntPorVendedorG = AgregarPuntosDetalleInternacional(
+                        ventasCobradasAntG, puntosPorIdPlanPorMes, puntosUpgradePorIdPlanPorMes);
+                    var filasGerenteMes = ConstruirResultadoDetalleInternacionalPorGerente(
+                        new[] { filtroGerente },
+                        puntosGanadosPorVendedorG,
+                        puntosCobradosAntPorVendedorG);
+                    var det = filasGerenteMes.FirstOrDefault();
+                    if (det == null || (det.TotalPuntos == 0 && det.TotalPuntosDigitalizados == 0))
+                        continue;
+                    resultadoPorMes.Add(MapearDetalleInternacionalAPorMes(anio, mes, det));
+                }
+            }
+        }
+        else
+        {
+            var filasComisionaPorMes = datosPorMes
+                .Select(r => new FilaVentaInternacionalJoin(
+                    r.IdVentas,
+                    r.IdVendedor,
+                    r.IdPlan,
+                    r.IdLugar,
+                    r.FechaVenta!.Value,
+                    r.CmpFechaPagada,
+                    EsUpgrade: r.IdVentasPadre.HasValue))
+                .ToList();
+            foreach (var (anio, mes) in mesesCalendario)
+            {
+                var ventasGanadas = ConstruirVentasGanadasInternacionalDesdeFilasEnMesCalendario(
+                    filasComisionaPorMes, fechaInicio, fechaFin, anio, mes, hashSetDigitalizadasPorMes);
+                var ventasCobradasAnt = ConstruirVentasCobradasAntInternacionalDesdeFilasEnMesCalendario(
+                    filasComisionaPorMes, fechaInicio, fechaFin, anio, mes, hashSetDigitalizadasPorMes);
+                var puntosGanadosPorVendedor = AgregarPuntosDetalleInternacional(
+                    ventasGanadas, puntosPorIdPlanPorMes, puntosUpgradePorIdPlanPorMes);
+                var puntosCobradosAntPorVendedor = AgregarPuntosDetalleInternacional(
+                    ventasCobradasAnt, puntosPorIdPlanPorMes, puntosUpgradePorIdPlanPorMes);
+                var detalleMes = ConstruirResultadoDetalleInternacional(puntosGanadosPorVendedor, puntosCobradosAntPorVendedor);
+                foreach (var det in detalleMes)
+                {
+                    if (det.TotalPuntos == 0 && det.TotalPuntosDigitalizados == 0)
+                        continue;
+                    resultadoPorMes.Add(MapearDetalleInternacionalAPorMes(anio, mes, det));
+                }
+            }
+        }
+
+        return resultadoPorMes
+            .OrderBy(r => r.Anio)
+            .ThenBy(r => r.Mes)
+            .ThenBy(r => r.IdVendedor)
+            .ToList();
+    }
+
+    private static DetalleIncentivosInternacionalPorMesInfo MapearDetalleInternacionalAPorMes(
+        int anio,
+        int mes,
+        DetalleIncentivosInternacionalInfo det) =>
+        new()
+        {
+            Anio = anio,
+            Mes = mes,
+            IdVendedor = det.IdVendedor,
+            PuntosGanados = det.PuntosGanados,
+            PuntosCobradosMesesAnteriores = det.PuntosCobradosMesesAnteriores,
+            TotalPuntos = det.TotalPuntos,
+            TotalPuntosDigitalizados = det.TotalPuntosDigitalizados,
+            IdLugaresConcatenados = det.IdLugaresConcatenados,
+            NumeroVendedores = det.NumeroVendedores
+        };
+
+    private static List<(int Anio, int Mes)> EnumerarMesesCalendarioEnPeriodoInforme(DateTime fechaInicio, DateTime fechaFinExclusivo)
+    {
+        var lista = new List<(int Anio, int Mes)>();
+        var cursor = new DateTime(fechaInicio.Year, fechaInicio.Month, 1);
+        while (cursor < fechaFinExclusivo)
+        {
+            lista.Add((cursor.Year, cursor.Month));
+            cursor = cursor.AddMonths(1);
+        }
+
+        return lista;
+    }
+
     /// <summary>
     /// Une ventas ganadas en el período y cobradas en meses anteriores por vendedor y plan, aplicando puntos por plan (venta vs upgrade).
     /// </summary>
@@ -789,6 +961,64 @@ public partial class VentasConsultaAdaptador
     {
         return filas
             .Where(r => r.FechaVenta < fechaInicio && r.CmpFechaPagada != null && r.CmpFechaPagada >= fechaInicio && r.CmpFechaPagada < fechaFin)
+            .GroupBy(r => r.IdVentas)
+            .Select(g => g.First())
+            .GroupBy(r => new { r.IdVendedor, r.IdPlan })
+            .Select(g => (
+                g.Key.IdVendedor,
+                g.Key.IdPlan,
+                CantVentas: g.Count(x => !x.EsUpgrade),
+                CantVentasDig: g.Count(x => !x.EsUpgrade && hashSetDigitalizadas.Contains(x.IdVentas)),
+                CantUpg: g.Count(x => x.EsUpgrade),
+                CantUpgDig: g.Count(x => x.EsUpgrade && hashSetDigitalizadas.Contains(x.IdVentas)),
+                IdLugares: g.Select(x => x.IdLugar).Distinct().ToList()))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Como <see cref="ConstruirVentasGanadasInternacionalDesdeFilas"/> restringido al mes calendario de <c>FechaVenta</c>.
+    /// </summary>
+    private static List<(Guid IdVendedor, int IdPlan, int CantVentas, int CantVentasDig, int CantUpg, int CantUpgDig, List<Guid> IdLugares)>
+        ConstruirVentasGanadasInternacionalDesdeFilasEnMesCalendario(
+            IEnumerable<FilaVentaInternacionalJoin> filas,
+            DateTime fechaInicio,
+            DateTime fechaFin,
+            int anio,
+            int mes,
+            HashSet<Guid> hashSetDigitalizadas)
+    {
+        return filas
+            .Where(r => r.FechaVenta >= fechaInicio && r.FechaVenta < fechaFin)
+            .Where(r => r.FechaVenta.Year == anio && r.FechaVenta.Month == mes)
+            .GroupBy(r => r.IdVentas)
+            .Select(g => g.First())
+            .GroupBy(r => new { r.IdVendedor, r.IdPlan })
+            .Select(g => (
+                g.Key.IdVendedor,
+                g.Key.IdPlan,
+                CantVentas: g.Count(x => !x.EsUpgrade),
+                CantVentasDig: g.Count(x => !x.EsUpgrade && hashSetDigitalizadas.Contains(x.IdVentas)),
+                CantUpg: g.Count(x => x.EsUpgrade),
+                CantUpgDig: g.Count(x => x.EsUpgrade && hashSetDigitalizadas.Contains(x.IdVentas)),
+                IdLugares: g.Select(x => x.IdLugar).Distinct().ToList()))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Como <see cref="ConstruirVentasCobradasAntInternacionalDesdeFilas"/> restringido al mes calendario de <c>CmpFechaPagada</c>.
+    /// </summary>
+    private static List<(Guid IdVendedor, int IdPlan, int CantVentas, int CantVentasDig, int CantUpg, int CantUpgDig, List<Guid> IdLugares)>
+        ConstruirVentasCobradasAntInternacionalDesdeFilasEnMesCalendario(
+            IEnumerable<FilaVentaInternacionalJoin> filas,
+            DateTime fechaInicio,
+            DateTime fechaFin,
+            int anio,
+            int mes,
+            HashSet<Guid> hashSetDigitalizadas)
+    {
+        return filas
+            .Where(r => r.FechaVenta < fechaInicio && r.CmpFechaPagada != null && r.CmpFechaPagada >= fechaInicio && r.CmpFechaPagada < fechaFin)
+            .Where(r => r.CmpFechaPagada!.Value.Year == anio && r.CmpFechaPagada.Value.Month == mes)
             .GroupBy(r => r.IdVentas)
             .Select(g => g.First())
             .GroupBy(r => new { r.IdVendedor, r.IdPlan })
