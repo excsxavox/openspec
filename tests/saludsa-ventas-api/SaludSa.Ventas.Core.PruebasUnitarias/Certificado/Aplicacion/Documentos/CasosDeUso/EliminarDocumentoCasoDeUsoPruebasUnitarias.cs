@@ -86,6 +86,43 @@ public class EliminarDocumentoCasoDeUsoPruebasUnitarias
 
         Assert.True(resultado.EsExitoso);
         Assert.Equal(idDocumento, resultado.Valor!.IdDocumentos);
+        _mockBlobStorage.Verify(
+            s => s.MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+                documento.Repositorio,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_CuandoMoverBlobFalla_NoDeberiaLlamarActualizarAsync()
+    {
+        var idDocumento = Guid.NewGuid();
+        var documento = new Documento
+        {
+            IdDocumentos = idDocumento,
+            Repositorio = "https://x.blob.core.windows.net/certificados/a/b.pdf"
+        };
+        documento.MarcarCreacion("test");
+
+        var request = new EliminarDocumentoRequest(IdDocumentos: idDocumento);
+
+        _mockRepositorio
+            .Setup(r => r.ObtenerPorIdAsync(idDocumento, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(documento);
+
+        _mockBlobStorage
+            .Setup(s => s.MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+                documento.Repositorio,
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de almacenamiento"));
+
+        var resultado = await _casoDeUso.EjecutarAsync(request, "usuario-test");
+
+        Assert.True(resultado.EsFallido);
+        Assert.Contains("archivar el archivo", resultado.Error);
+        _mockRepositorio.Verify(
+            r => r.ActualizarAsync(It.IsAny<Documento>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
