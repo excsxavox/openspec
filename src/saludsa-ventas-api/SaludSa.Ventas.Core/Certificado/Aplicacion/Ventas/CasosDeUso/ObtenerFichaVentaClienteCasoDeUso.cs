@@ -317,14 +317,14 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
 
         if (idClientePreferido != Guid.Empty)
         {
-            var delCliente = metodosPago.FirstOrDefault(m => m.IdClientes == idClientePreferido);
+            var delCliente = metodosPago.Find(m => m.IdClientes == idClientePreferido);
             if (delCliente != null)
             {
                 return delCliente;
             }
         }
 
-        return metodosPago.FirstOrDefault();
+        return metodosPago[0];
     }
 
     /// <summary>
