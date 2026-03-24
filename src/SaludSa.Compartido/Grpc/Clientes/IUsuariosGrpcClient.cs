@@ -12,9 +12,21 @@ public interface IUsuariosGrpcClient
     /// </summary>
     /// <param name="idCompania">IdCompania/IdTenant (viene del token o de la venta)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con (IdAffinity, Encontrado, NombreCompania, LogoUrl). IdAffinity será null si no se encuentra. NombreCompania y LogoUrl provienen de la tabla Companias. LogoUrl es la URL del blob para obtener la imagen del logo.</returns>
-    Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerIdAffinityPorCompaniaAsync(
+    /// <returns>Tupla con (IdAffinity, Encontrado, NombreCompania, LogoUrl, NombreCarpetaBlob). IdAffinity será null si no se encuentra. NombreCompania y LogoUrl provienen de la tabla Companias. NombreCarpetaBlob es CompaniaNegocios.NombreCarpetaBlob (vacío en gRPC si no aplica).</returns>
+    Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Persiste <c>NombreCarpetaBlob</c> en Usuarios para el IdTenant indicado (solo si aún estaba vacío en servidor).
+    /// </summary>
+    /// <param name="idTenant">IdTenant de <c>CompaniaNegocio</c>.</param>
+    /// <param name="nombreCarpetaBlob">Nombre de carpeta raíz (p. ej. el devuelto por digitalización tras sanitizar).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns><c>Exito</c> y mensaje de error si aplica.</returns>
+    Task<(bool Exito, string? Mensaje)> ActualizarNombreCarpetaBlobPorIdTenantAsync(
+        Guid idTenant,
+        string nombreCarpetaBlob,
         CancellationToken cancellationToken = default);
     
     /// <summary>

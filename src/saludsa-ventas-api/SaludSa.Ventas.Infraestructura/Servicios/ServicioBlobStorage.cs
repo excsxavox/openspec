@@ -3,7 +3,10 @@ using Azure.Storage.Blobs.Models;
 using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Digitalizacion.Dominio;
+using SaludSa.Ventas.Core.Digitalizacion.Dominio.Constantes;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -14,24 +17,32 @@ public class ServicioBlobStorage : IServicioBlobStorage
 {
     private const string NombreSecretoConnectionString = "AzureStorage--ConnectionString";
     private const string NombreContenedor = "certificados";
-    private const string RutaCertificados = "CERTIFICADOS/DESTINO";
+    private const string MensajeIdVentasRequerido =
+        "Se requiere IdVentas válido para guardar el certificado bajo la estructura de digitalización en Blob.";
+    private const string MensajePrefijoRutaNoResuelto =
+        "No se pudo resolver la carpeta de destino de digitalización en Blob para la venta indicada.";
     private const string ExtensionPdf = ".pdf";
     private const string ContentTypePdf = "application/pdf";
 
     private readonly IServicioKeyVault _servicioKeyVault;
+    private readonly IResolverPrefijoRutaCertificadoBlobPuerto _resolverPrefijoRutaCertificadoBlob;
     private readonly ILoggerPort _loggerEventGrid;
 
     public ServicioBlobStorage(
         IServicioKeyVault servicioKeyVault,
+        IResolverPrefijoRutaCertificadoBlobPuerto resolverPrefijoRutaCertificadoBlob,
         ILoggerPort loggerEventGrid)
     {
         _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
+        _resolverPrefijoRutaCertificadoBlob = resolverPrefijoRutaCertificadoBlob
+            ?? throw new ArgumentNullException(nameof(resolverPrefijoRutaCertificadoBlob));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<string> SubirCertificadoPdfAsync(
         byte[] pdfBytes,
         string nombreArchivo,
+        Guid? idVentas = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pdfBytes);
@@ -52,8 +63,21 @@ public class ServicioBlobStorage : IServicioBlobStorage
                     $"Secreto: {NombreSecretoConnectionString}");
             }
 
+            if (!idVentas.HasValue || idVentas.Value == Guid.Empty)
+            {
+                throw new InvalidOperationException(MensajeIdVentasRequerido);
+            }
+
+            var prefijoRuta = await _resolverPrefijoRutaCertificadoBlob.ObtenerPrefijoRutaVirtualDestinoAsync(
+                idVentas.Value,
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(prefijoRuta))
+            {
+                throw new InvalidOperationException(MensajePrefijoRutaNoResuelto);
+            }
+
             // Construir la ruta completa del blob
-            var nombreBlobCompleto = $"{RutaCertificados}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
+            var nombreBlobCompleto = $"{prefijoRuta}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
 
             // Crear cliente de Blob Storage usando SDK directo de Azure
             var blobServiceClient = new BlobServiceClient(connectionString);
@@ -105,9 +129,15 @@ public class ServicioBlobStorage : IServicioBlobStorage
 
     public async Task<bool> ExisteCertificadoAsync(
         string nombreArchivo,
+        Guid? idVentas = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(nombreArchivo))
+        {
+            return false;
+        }
+
+        if (!idVentas.HasValue || idVentas.Value == Guid.Empty)
         {
             return false;
         }
@@ -121,7 +151,15 @@ public class ServicioBlobStorage : IServicioBlobStorage
                 return false;
             }
 
-            var nombreBlobCompleto = $"{RutaCertificados}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
+            var prefijoRuta = await _resolverPrefijoRutaCertificadoBlob.ObtenerPrefijoRutaVirtualDestinoAsync(
+                idVentas.Value,
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(prefijoRuta))
+            {
+                return false;
+            }
+
+            var nombreBlobCompleto = $"{prefijoRuta}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
 
             // Verificar si el blob existe usando SDK directo de Azure
             var blobServiceClient = new BlobServiceClient(connectionString);
@@ -190,10 +228,99 @@ public class ServicioBlobStorage : IServicioBlobStorage
         }
     }
 
+    /// <inheritdoc />
+    public async Task MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+        string? urlCompletaBlob,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(urlCompletaBlob))
+        {
+            return;
+        }
+
+        var rutaBlobOrigen = RutaBlobDigitalizacionCertificado.ExtraerRutaBlobDesdeUrl(urlCompletaBlob);
+        if (string.IsNullOrEmpty(rutaBlobOrigen))
+        {
+            return;
+        }
+
+        if (!RutaBlobDigitalizacionCertificado.IntentarResolverMoverHaciaEliminados(
+                rutaBlobOrigen,
+                out var nombreCarpetaRaiz,
+                out _,
+                out var rutaRelativaBlob))
+        {
+            return;
+        }
+
+        var rutaBlobDestino =
+            $"{nombreCarpetaRaiz}/{EstructuraBlobDigitalizacionConstantes.CARPETA_ELIMINADOS}/{rutaRelativaBlob}";
+
+        try
+        {
+            var connectionString = await _servicioKeyVault.ObtenerSecretoAsync(NombreSecretoConnectionString);
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException(
+                    $"No se pudo obtener la connection string de Blob Storage desde Key Vault. Secreto: {NombreSecretoConnectionString}");
+            }
+
+            var blobServiceClient = new BlobServiceClient(connectionString);
+            var containerClient = blobServiceClient.GetBlobContainerClient(NombreContenedor);
+            var blobOrigen = containerClient.GetBlobClient(rutaBlobOrigen);
+            var blobDestino = containerClient.GetBlobClient(rutaBlobDestino);
+
+            if (!await blobOrigen.ExistsAsync(cancellationToken))
+            {
+                return;
+            }
+
+            if (await blobDestino.ExistsAsync(cancellationToken))
+            {
+                throw new InvalidOperationException(
+                    $"Ya existe un archivo en la ruta de destino '{rutaBlobDestino}'.");
+            }
+
+            var propiedadesOrigen = await blobOrigen.GetPropertiesAsync(cancellationToken: cancellationToken);
+            var cabeceras = new BlobHttpHeaders();
+            if (!string.IsNullOrWhiteSpace(propiedadesOrigen.Value.ContentType))
+            {
+                cabeceras.ContentType = propiedadesOrigen.Value.ContentType;
+            }
+
+            var opciones = new BlobUploadOptions
+            {
+                HttpHeaders = cabeceras
+            };
+
+            if (propiedadesOrigen.Value.Metadata is { Count: > 0 })
+            {
+                opciones.Metadata = new Dictionary<string, string>(propiedadesOrigen.Value.Metadata);
+            }
+
+            await using var lectura = await blobOrigen.OpenReadAsync(cancellationToken: cancellationToken);
+            await blobDestino.UploadAsync(lectura, opciones, cancellationToken);
+            await blobOrigen.DeleteIfExistsAsync(cancellationToken: cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al mover certificado de DESTINO/ACTUALIZADOS a ELIMINADOS en Blob Storage",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "UrlCompletaBlob", urlCompletaBlob },
+                    { "RutaOrigen", rutaBlobOrigen },
+                    { "RutaDestino", rutaBlobDestino }
+                });
+            throw new InvalidOperationException(
+                $"Error al mover el archivo a la carpeta ELIMINADOS: {ex.Message}",
+                ex);
+        }
+    }
+
     /// <summary>
-    /// Extrae el nombre del blob de una URL completa
-    /// Ejemplo: https://blnexsadev.blob.core.windows.net/certificados/CERTIFICADOS/DESTINO/CERT-001.pdf
-    /// Retorna: CERTIFICADOS/DESTINO/CERT-001.pdf
+    /// Extrae el nombre del blob de una URL completa (ruta relativa al contenedor).
     /// </summary>
     private static string? ExtraerNombreBlobDeUrl(string url)
     {

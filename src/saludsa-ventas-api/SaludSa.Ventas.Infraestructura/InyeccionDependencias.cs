@@ -5,7 +5,9 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Menu.Api.Grpc;
 using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -229,8 +231,10 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IBlobStorageGrpcClient>(),
                 sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
+        services.AddScoped<IAprovisionarEstructuraBlobDigitalizacionCertificadoServicio, AprovisionarEstructuraBlobDigitalizacionCertificadoServicio>();
         services.AddScoped<IObtenerIdCompaniaUsuarioPort, ObtenerIdCompaniaUsuarioAdaptador>();
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
+        services.AddScoped<IResolverPrefijoRutaCertificadoBlobPuerto, ResolverPrefijoRutaCertificadoBlobServicio>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorageViaGrpc>();
         services.AddScoped<ICatalogoCertificadosServicio, CertificadoAdaptador>();
         // Configuraciones Nueva Venta: Local (disco), Blob (contenedor fijo) o Blob vía base (ParametrizacionVentana en Menu)
@@ -309,6 +313,20 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<IClienteRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>(),
                 sp.GetRequiredService<IServicioCatalogos>()));
+
+        services.AddScoped<DependenciasConsultaDigitalizacionControlador>(sp =>
+            new DependenciasConsultaDigitalizacionControlador(
+                sp.GetRequiredService<IConsultarDigitalizacionCasoDeUso>(),
+                sp.GetRequiredService<IObtenerNombreArchivoPorIdVentaCasoDeUso>(),
+                sp.GetRequiredService<IObtenerIdContratoAffinityPorIdVentaCasoDeUso>()));
+
+        services.AddScoped<DependenciasDocumentosDigitalizacionControlador>(sp =>
+            new DependenciasDocumentosDigitalizacionControlador(
+                sp.GetRequiredService<ConsultarDocumentosCasoDeUso>(),
+                sp.GetRequiredService<CrearDocumentoCasoDeUso>(),
+                sp.GetRequiredService<EliminarDocumentoCasoDeUso>(),
+                sp.GetRequiredService<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso>(),
+                sp.GetRequiredService<ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso>()));
 
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasRegistroAffinity, DependenciasRegistroAffinity>(sp =>
             new DependenciasRegistroAffinity
@@ -466,6 +484,7 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionArchivo, ServicioValidacionArchivo>();
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioAlmacenamientoArchivo, ServicioAlmacenamientoArchivo>();
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioEtapaVenta, ServicioEtapaVenta>();
+        services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.ICrearEstructuraVirtualBlobDigitalizacionServicio, ServicioCrearEstructuraVirtualBlobDigitalizacion>();
 
         // Adaptador para actualizar número de certificado en tablas de reportes
         services.AddScoped<IActualizarNumeroCertificadoReportesServicio, ActualizarNumeroCertificadoReportesAdaptador>();
