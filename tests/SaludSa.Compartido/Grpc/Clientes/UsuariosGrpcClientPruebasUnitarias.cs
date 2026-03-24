@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Moq;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -149,8 +150,12 @@ public class UsuariosGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        await Assert.ThrowsAsync<RpcException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.ObtenerZonaPorIdAsync(idZona));
+
+        Assert.Same(rpcEx, ex.InnerException);
+        var inner = Assert.IsType<RpcException>(ex.InnerException);
+        Assert.Equal(StatusCode.NotFound, inner.StatusCode);
 
         _mockLogger.Verify(
             l => l.Error(
