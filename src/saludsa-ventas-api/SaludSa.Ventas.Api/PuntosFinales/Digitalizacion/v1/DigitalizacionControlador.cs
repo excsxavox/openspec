@@ -13,6 +13,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
+using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 
@@ -30,46 +31,23 @@ public class DigitalizacionControlador : VentasControladorBase
 {
     private const string ContentTypePdf = "application/pdf";
     private const string ClaveLogIdVenta = "IdVenta";
-    private readonly IConsultarDigitalizacionCasoDeUso _consultarDigitalizacionCasoDeUso;
-    private readonly IObtenerNombreArchivoPorIdVentaCasoDeUso _obtenerNombreArchivoPorIdVentaCasoDeUso;
-    private readonly IObtenerIdContratoAffinityPorIdVentaCasoDeUso _obtenerIdContratoAffinityPorIdVentaCasoDeUso;
-    private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
-    private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
-    private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
-    private readonly IObtenerPdfDocumentoPorIdDocumentoCasoDeUso _obtenerPdfDocumentoPorIdDocumentoCasoDeUso;
-    private readonly ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso _crearEstructuraCarpetasBlobDigitalizacionCasoDeUso;
+    private readonly DependenciasConsultaDigitalizacionControlador _consultaDigitalizacion;
+    private readonly DependenciasDocumentosDigitalizacionControlador _documentosDigitalizacion;
 
     /// <summary>
-    /// Inicializa el controlador de digitalización inyectando el puerto de consulta y los casos de uso de documentos.
+    /// Inicializa el controlador de digitalización inyectando dependencias agrupadas (consulta y documentos).
     /// </summary>
     /// <param name="loggerEventGrid">Logger para eventos y errores</param>
-    /// <param name="consultarDigitalizacionCasoDeUso">Puerto de entrada para consultar ventas de digitalización (Core)</param>
-    /// <param name="obtenerNombreArchivoPorIdVentaCasoDeUso">Puerto para obtener nombre de archivo de digitalización por idVenta (gRPC Conexión Externa)</param>
-    /// <param name="consultarDocumentosCasoDeUso">Caso de uso para consultar documentos por venta</param>
-    /// <param name="crearDocumentoCasoDeUso">Caso de uso para crear documento asociado a una venta</param>
-    /// <param name="eliminarDocumentoCasoDeUso">Caso de uso para eliminar (soft delete) un documento</param>
-    /// <param name="obtenerPdfDocumentoPorIdDocumentoCasoDeUso">Caso de uso para descargar el PDF de un documento por ID</param>
-    /// <param name="crearEstructuraCarpetasBlobDigitalizacionCasoDeUso">Caso de uso para crear la estructura virtual de carpetas en Blob Storage</param>
+    /// <param name="consultaDigitalizacion">Casos de uso y puertos de consulta (ventas, nombre de archivo, contrato Affinity).</param>
+    /// <param name="documentosDigitalizacion">Casos de uso de documentos, PDF y estructura Blob.</param>
     public DigitalizacionControlador(
         ILoggerPort loggerEventGrid,
-        IConsultarDigitalizacionCasoDeUso consultarDigitalizacionCasoDeUso,
-        IObtenerNombreArchivoPorIdVentaCasoDeUso obtenerNombreArchivoPorIdVentaCasoDeUso,
-        IObtenerIdContratoAffinityPorIdVentaCasoDeUso obtenerIdContratoAffinityPorIdVentaCasoDeUso,
-        ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
-        CrearDocumentoCasoDeUso crearDocumentoCasoDeUso,
-        EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso,
-        IObtenerPdfDocumentoPorIdDocumentoCasoDeUso obtenerPdfDocumentoPorIdDocumentoCasoDeUso,
-        ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso crearEstructuraCarpetasBlobDigitalizacionCasoDeUso)
+        DependenciasConsultaDigitalizacionControlador consultaDigitalizacion,
+        DependenciasDocumentosDigitalizacionControlador documentosDigitalizacion)
         : base(loggerEventGrid)
     {
-        _consultarDigitalizacionCasoDeUso = consultarDigitalizacionCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDigitalizacionCasoDeUso));
-        _obtenerNombreArchivoPorIdVentaCasoDeUso = obtenerNombreArchivoPorIdVentaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerNombreArchivoPorIdVentaCasoDeUso));
-        _obtenerIdContratoAffinityPorIdVentaCasoDeUso = obtenerIdContratoAffinityPorIdVentaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerIdContratoAffinityPorIdVentaCasoDeUso));
-        _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
-        _crearDocumentoCasoDeUso = crearDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(crearDocumentoCasoDeUso));
-        _eliminarDocumentoCasoDeUso = eliminarDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(eliminarDocumentoCasoDeUso));
-        _obtenerPdfDocumentoPorIdDocumentoCasoDeUso = obtenerPdfDocumentoPorIdDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerPdfDocumentoPorIdDocumentoCasoDeUso));
-        _crearEstructuraCarpetasBlobDigitalizacionCasoDeUso = crearEstructuraCarpetasBlobDigitalizacionCasoDeUso ?? throw new ArgumentNullException(nameof(crearEstructuraCarpetasBlobDigitalizacionCasoDeUso));
+        _consultaDigitalizacion = consultaDigitalizacion ?? throw new ArgumentNullException(nameof(consultaDigitalizacion));
+        _documentosDigitalizacion = documentosDigitalizacion ?? throw new ArgumentNullException(nameof(documentosDigitalizacion));
     }
 
     /// <summary>
@@ -156,7 +134,7 @@ public class DigitalizacionControlador : VentasControladorBase
             else
                 idCompania = User.ObtenerIdCompania();
 
-            var resultado = await _consultarDigitalizacionCasoDeUso.EjecutarAsync(
+            var resultado = await _consultaDigitalizacion.ConsultarDigitalizacionCasoDeUso.EjecutarAsync(
                 solicitud,
                 idCompania,
                 pagina,
@@ -276,7 +254,7 @@ public class DigitalizacionControlador : VentasControladorBase
 
         try
         {
-            var resultado = await _crearEstructuraCarpetasBlobDigitalizacionCasoDeUso.EjecutarAsync(solicitud, cancellationToken);
+            var resultado = await _documentosDigitalizacion.CrearEstructuraCarpetasBlobDigitalizacionCasoDeUso.EjecutarAsync(solicitud, cancellationToken);
             if (resultado.EsFallido)
             {
                 return this.BadRequest("No se pudo crear la estructura", resultado.Errores);
@@ -311,7 +289,7 @@ public class DigitalizacionControlador : VentasControladorBase
     {
         try
         {
-            var resultado = await _obtenerNombreArchivoPorIdVentaCasoDeUso.EjecutarAsync(idVenta, cancellationToken);
+            var resultado = await _consultaDigitalizacion.ObtenerNombreArchivoPorIdVentaCasoDeUso.EjecutarAsync(idVenta, cancellationToken);
             return this.Ok(resultado, "Nombre de archivo consultado");
         }
         catch (Exception ex)
@@ -339,7 +317,7 @@ public class DigitalizacionControlador : VentasControladorBase
     {
         try
         {
-            var resultado = await _obtenerIdContratoAffinityPorIdVentaCasoDeUso.EjecutarAsync(idVenta, cancellationToken);
+            var resultado = await _consultaDigitalizacion.ObtenerIdContratoAffinityPorIdVentaCasoDeUso.EjecutarAsync(idVenta, cancellationToken);
             return this.Ok(resultado, "IdContratoAffinity consultado");
         }
         catch (Exception ex)
@@ -385,7 +363,7 @@ public class DigitalizacionControlador : VentasControladorBase
                 FechaGeneracionDesde: null,
                 FechaGeneracionHasta: null);
 
-            var resultado = await _consultarDocumentosCasoDeUso.EjecutarAsync(
+            var resultado = await _documentosDigitalizacion.ConsultarDocumentosCasoDeUso.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -474,7 +452,7 @@ public class DigitalizacionControlador : VentasControladorBase
                 CodigoDigitalizacion: formRequest.CodigoDigitalizacion,
                 ContenidoArchivo: contenidoArchivo);
 
-            var resultado = await _crearDocumentoCasoDeUso.EjecutarAsync(
+            var resultado = await _documentosDigitalizacion.CrearDocumentoCasoDeUso.EjecutarAsync(
                 request,
                 usuarioAuditoria,
                 cancellationToken);
@@ -513,7 +491,7 @@ public class DigitalizacionControlador : VentasControladorBase
     {
         try
         {
-            var resultado = await _obtenerPdfDocumentoPorIdDocumentoCasoDeUso.EjecutarAsync(idDocumento, cancellationToken);
+            var resultado = await _documentosDigitalizacion.ObtenerPdfDocumentoPorIdDocumentoCasoDeUso.EjecutarAsync(idDocumento, cancellationToken);
             return File(resultado.Contenido, ContentTypePdf, resultado.NombreArchivo);
         }
         catch (DocumentoNoEncontradoException ex)
@@ -570,7 +548,7 @@ public class DigitalizacionControlador : VentasControladorBase
                 return ManejarErrorAutorizacion(new UnauthorizedAccessException("No se pudo obtener el ID del usuario"), "eliminar documento");
             }
 
-            var resultado = await _eliminarDocumentoCasoDeUso.EjecutarAsync(
+            var resultado = await _documentosDigitalizacion.EliminarDocumentoCasoDeUso.EjecutarAsync(
                 request,
                 usuarioAuditoria,
                 cancellationToken);

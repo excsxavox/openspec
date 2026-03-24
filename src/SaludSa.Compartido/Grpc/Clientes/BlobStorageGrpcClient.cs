@@ -10,6 +10,10 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 /// </summary>
 public class BlobStorageGrpcClient : IBlobStorageGrpcClient
 {
+    private const string LogKeyContenedor = "Contenedor";
+    private const string LogKeyNombreBlob = "NombreBlob";
+    private const string LogKeyGrpcStatus = "Status";
+
     private readonly BlobStorageGrpc.BlobStorageGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -31,55 +35,39 @@ public class BlobStorageGrpcClient : IBlobStorageGrpcClient
         string? nombreConexion = null,
         CancellationToken cancellationToken = default)
     {
-        try
+        var solicitud = new CrearBlobSolicitud
         {
-            var solicitud = new CrearBlobSolicitud
-            {
-                Contenedor = contenedor,
-                NombreBlob = nombreBlob,
-                Contenido = Google.Protobuf.ByteString.CopyFrom(contenido)
-            };
+            Contenedor = contenedor,
+            NombreBlob = nombreBlob,
+            Contenido = Google.Protobuf.ByteString.CopyFrom(contenido)
+        };
 
-            if (!string.IsNullOrWhiteSpace(tipoContenido))
-            {
-                solicitud.TipoContenido = tipoContenido;
-            }
-
-            if (metadatos != null && metadatos.Count > 0)
-            {
-                foreach (var kvp in metadatos)
-                {
-                    solicitud.Metadatos.Add(kvp.Key, kvp.Value);
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(nombreConexion))
-            {
-                solicitud.NombreConexion = nombreConexion;
-            }
-
-            var respuesta = await _cliente.CrearBlobAsync(solicitud, cancellationToken: cancellationToken);
-
-            if (!respuesta.Exito)
-            {
-                throw new InvalidOperationException($"Error al crear blob: {respuesta.Mensaje}");
-            }
-
-            return respuesta.Blob?.Uri ?? throw new InvalidOperationException("La respuesta no contiene la URI del blob");
-        }
-        catch (RpcException ex)
+        if (!string.IsNullOrWhiteSpace(tipoContenido))
         {
-            _loggerEventGrid.Error(
-                "Error gRPC al crear blob",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Contenedor", contenedor },
-                    { "NombreBlob", nombreBlob },
-                    { "Status", ex.StatusCode.ToString() }
-                });
-            throw;
+            solicitud.TipoContenido = tipoContenido;
         }
+
+        if (metadatos != null && metadatos.Count > 0)
+        {
+            foreach (var kvp in metadatos)
+            {
+                solicitud.Metadatos.Add(kvp.Key, kvp.Value);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(nombreConexion))
+        {
+            solicitud.NombreConexion = nombreConexion;
+        }
+
+        var respuesta = await _cliente.CrearBlobAsync(solicitud, cancellationToken: cancellationToken);
+
+        if (!respuesta.Exito)
+        {
+            throw new InvalidOperationException($"Error al crear blob: {respuesta.Mensaje}");
+        }
+
+        return respuesta.Blob?.Uri ?? throw new InvalidOperationException("La respuesta no contiene la URI del blob");
     }
 
     /// <inheritdoc />
@@ -118,9 +106,9 @@ public class BlobStorageGrpcClient : IBlobStorageGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Contenedor", contenedor },
-                    { "NombreBlob", nombreBlob },
-                    { "Status", ex.StatusCode.ToString() }
+                    { LogKeyContenedor, contenedor },
+                    { LogKeyNombreBlob, nombreBlob },
+                    { LogKeyGrpcStatus, ex.StatusCode.ToString() }
                 });
             throw;
         }
@@ -167,9 +155,9 @@ public class BlobStorageGrpcClient : IBlobStorageGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Contenedor", contenedor },
-                    { "NombreBlob", nombreBlob },
-                    { "Status", ex.StatusCode.ToString() }
+                    { LogKeyContenedor, contenedor },
+                    { LogKeyNombreBlob, nombreBlob },
+                    { LogKeyGrpcStatus, ex.StatusCode.ToString() }
                 });
             throw;
         }
@@ -182,45 +170,30 @@ public class BlobStorageGrpcClient : IBlobStorageGrpcClient
         string? nombreConexion = null,
         CancellationToken cancellationToken = default)
     {
-        try
+        var solicitud = new CrearEstructuraCarpetasDigitalizacionSolicitud
         {
-            var solicitud = new CrearEstructuraCarpetasDigitalizacionSolicitud
-            {
-                NombreCarpetaRaiz = nombreCarpetaRaiz ?? string.Empty
-            };
+            NombreCarpetaRaiz = nombreCarpetaRaiz ?? string.Empty
+        };
 
-            if (!string.IsNullOrWhiteSpace(contenedor))
-            {
-                solicitud.Contenedor = contenedor;
-            }
-
-            if (!string.IsNullOrWhiteSpace(nombreConexion))
-            {
-                solicitud.NombreConexion = nombreConexion;
-            }
-
-            var respuesta = await _cliente.CrearEstructuraCarpetasDigitalizacionAsync(
-                solicitud,
-                cancellationToken: cancellationToken);
-
-            return new CrearEstructuraCarpetasDigitalizacionResultadoGrpc(
-                respuesta.Exito,
-                respuesta.Mensaje ?? string.Empty,
-                respuesta.NombreCarpetaRaizSanitizado ?? string.Empty,
-                respuesta.RutasMarcadoresCreadas.ToList(),
-                respuesta.RutasMarcadoresExistentes.ToList());
-        }
-        catch (RpcException ex)
+        if (!string.IsNullOrWhiteSpace(contenedor))
         {
-            _loggerEventGrid.Error(
-                "Error gRPC al crear estructura de carpetas de digitalización",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "NombreCarpetaRaiz", nombreCarpetaRaiz },
-                    { "Status", ex.StatusCode.ToString() }
-                });
-            throw;
+            solicitud.Contenedor = contenedor;
         }
+
+        if (!string.IsNullOrWhiteSpace(nombreConexion))
+        {
+            solicitud.NombreConexion = nombreConexion;
+        }
+
+        var respuesta = await _cliente.CrearEstructuraCarpetasDigitalizacionAsync(
+            solicitud,
+            cancellationToken: cancellationToken);
+
+        return new CrearEstructuraCarpetasDigitalizacionResultadoGrpc(
+            respuesta.Exito,
+            respuesta.Mensaje ?? string.Empty,
+            respuesta.NombreCarpetaRaizSanitizado ?? string.Empty,
+            respuesta.RutasMarcadoresCreadas.ToList(),
+            respuesta.RutasMarcadoresExistentes.ToList());
     }
 }

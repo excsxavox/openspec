@@ -51,12 +51,13 @@ public class ServicioCrearEstructuraVirtualBlobDigitalizacion : ICrearEstructura
                 resultado.RutasMarcadoresCreadas,
                 resultado.RutasMarcadoresExistentes);
         }
-        catch (ErrorOperacionException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
+            if (ex is ErrorOperacionException)
+            {
+                throw;
+            }
+
             _loggerEventGrid.Error(
                 "Error al crear estructura de carpetas de digitalización vía gRPC",
                 ex,

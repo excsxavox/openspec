@@ -60,23 +60,7 @@ public class ResolverPrefijoRutaCertificadoBlobServicio : IResolverPrefijoRutaCe
 
             if (string.IsNullOrWhiteSpace(nombreCarpetaBlob))
             {
-                try
-                {
-                    await _aprovisionarEstructuraBlobDigitalizacion.EjecutarSiCorrespondeAsync(
-                        idVentas,
-                        cancellationToken);
-                }
-                catch (Exception exAprovision)
-                {
-                    _logger.Error(
-                        "Error al aprovisionar estructura Blob de digitalización al resolver ruta de certificado; se usará nombre de carpeta calculado si aplica.",
-                        exAprovision,
-                        new Dictionary<string, string>
-                        {
-                            { "IdVentas", idVentas.ToString() },
-                            { "IdCompania", venta.IdCompania.ToString() }
-                        });
-                }
+                await IntentarAprovisionarAlResolverRutaAsync(idVentas, venta.IdCompania, cancellationToken);
 
                 (_, encontrado, nombreCompania, _, nombreCarpetaBlob) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
                     venta.IdCompania,
@@ -107,6 +91,30 @@ public class ResolverPrefijoRutaCertificadoBlobServicio : IResolverPrefijoRutaCe
                 ex,
                 new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
             return null;
+        }
+    }
+
+    private async Task IntentarAprovisionarAlResolverRutaAsync(
+        Guid idVentas,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _aprovisionarEstructuraBlobDigitalizacion.EjecutarSiCorrespondeAsync(
+                idVentas,
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error al aprovisionar estructura Blob de digitalización al resolver ruta de certificado; se usará nombre de carpeta calculado si aplica.",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdVentas", idVentas.ToString() },
+                    { "IdCompania", idCompania.ToString() }
+                });
         }
     }
 
@@ -150,11 +158,9 @@ public class ResolverPrefijoRutaCertificadoBlobServicio : IResolverPrefijoRutaCe
 
     private static string SanitizarNombreCarpetaRaiz(string nombre)
     {
-        var recortado = nombre.Trim();
-        foreach (var caracter in CaracteresInvalidosNombreCarpeta)
-        {
-            recortado = recortado.Replace(caracter, '_');
-        }
+        var recortado = CaracteresInvalidosNombreCarpeta.Aggregate(
+            nombre.Trim(),
+            (actual, caracter) => actual.Replace(caracter, '_'));
 
         recortado = recortado.Trim();
         if (recortado.Length > EstructuraBlobDigitalizacionConstantes.LONGITUD_MAXIMA_NOMBRE_CARPETA_RAIZ)

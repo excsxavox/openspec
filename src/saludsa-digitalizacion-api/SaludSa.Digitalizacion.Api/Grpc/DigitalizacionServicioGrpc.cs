@@ -296,27 +296,19 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 RutasMarcadoresExistentes = { valor.RutasMarcadoresExistentes }
             };
         }
-        catch (RpcException ex)
-        {
-            _logger.Error(
-                "RpcException al crear estructura de carpetas de digitalización (servicio gRPC)",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { LogKeyNombreCarpetaRaiz, request.NombreCarpetaRaiz },
-                    { LogKeyGrpcStatusCode, ex.StatusCode.ToString() },
-                    { LogKeyGrpcDetail, ex.Status.Detail ?? string.Empty }
-                });
-            throw;
-        }
         catch (Exception ex)
         {
+            if (ex is RpcException)
+            {
+                throw;
+            }
+
             _logger.Error(
                 "Error gRPC al crear estructura de carpetas de digitalización",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "NombreCarpetaRaiz", request.NombreCarpetaRaiz }
+                    { LogKeyNombreCarpetaRaiz, request.NombreCarpetaRaiz }
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
