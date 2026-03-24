@@ -119,4 +119,67 @@ public class ConsultarDetallePagosGrupalesCasoDeUsoPruebasUnitarias
         Assert.Contains("Detalle de Pagos Grupales", ex.Message);
         Assert.IsType<InvalidOperationException>(ex.InnerException);
     }
+
+    [Fact]
+    public async Task ObtenerFilasDetalleExportacionAsync_DeberiaDelegarConFechaDesdeNormalizadaYMapearRequest()
+    {
+        var request = new ReporteDetallePagosExportarRequest(
+            FechaHasta: "09/02/2026",
+            FechaDesde: "15/02/2026");
+        var esperado = new List<ReporteDetallePagosGrupalesDetalleFilaDto>
+        {
+            new()
+            {
+                Producto = "P",
+                PlanProducto = "Pl",
+                Identificacion = "1",
+                NombreCompleto = "N",
+                TotalTarifa = 10m
+            }
+        };
+        ReporteDetallePagosConsultaRequest? capturada = null;
+        DateTime? fechaDesdeCapturada = null;
+
+        _mockRepositorio
+            .Setup(r => r.ConsultarDetallePagosGrupalesFilasDetalleAsync(
+                It.IsAny<ReporteDetallePagosConsultaRequest>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<ReporteDetallePagosConsultaRequest, DateTime, CancellationToken>(
+                (req, fd, _) =>
+                {
+                    capturada = req;
+                    fechaDesdeCapturada = fd;
+                })
+            .ReturnsAsync(esperado);
+
+        var resultado = await _casoDeUso.ObtenerFilasDetalleExportacionAsync(request);
+
+        Assert.Same(esperado, resultado);
+        Assert.NotNull(capturada);
+        Assert.Equal(request.FechaHasta, capturada.FechaHasta);
+        Assert.Equal(request.FechaDesde, capturada.FechaDesde);
+        Assert.NotNull(fechaDesdeCapturada);
+        Assert.Equal(new DateTime(2026, 2, 1), fechaDesdeCapturada.Value.Date);
+    }
+
+    [Fact]
+    public async Task ObtenerFilasDetalleExportacionAsync_CuandoRepositorioLanza_DeberiaEnvolverEnErrorOperacionException()
+    {
+        var request = new ReporteDetallePagosExportarRequest(
+            FechaHasta: "09/02/2026",
+            FechaDesde: "01/02/2026");
+        _mockRepositorio
+            .Setup(r => r.ConsultarDetallePagosGrupalesFilasDetalleAsync(
+                It.IsAny<ReporteDetallePagosConsultaRequest>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("fallo"));
+
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            _casoDeUso.ObtenerFilasDetalleExportacionAsync(request));
+
+        Assert.Contains("Detalle de Pagos Grupales", ex.Message);
+        Assert.IsType<InvalidOperationException>(ex.InnerException);
+    }
 }

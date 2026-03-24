@@ -1,6 +1,8 @@
 using System.Dynamic;
+using ClosedXML.Excel;
 using Microsoft.Extensions.Configuration;
 using Moq;
+using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Exportacion.Excel;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -694,6 +696,134 @@ public class ExcelReporteBuilderPruebasUnitarias
         Assert.Equal(2, workbook.Worksheets.Count);
         Assert.Equal("Consolidado", workbook.Worksheet(1).Name);
         Assert.Equal("Plan B", workbook.Worksheet(2).Name);
+    }
+
+    [Fact]
+    public void AgregarTablaDetallePagosGrupalesSegundaHoja_SinConfigurarDosHojas_DeberiaLanzarInvalidOperationException()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Grupales");
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            builder.AgregarTablaDetallePagosGrupalesSegundaHoja(new List<ReporteDetallePagosGrupalesDetalleFilaDto>()));
+
+        Assert.Contains("ConfigurarExportacionDetallePagosGrupalesDosHojas", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ConfigurarExportacionDetallePagosGrupalesDosHojas_DeberiaRenombrarPrimeraHojaYCrearHojaDetalle()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Export");
+        builder.ConfigurarExportacionDetallePagosGrupalesDosHojas();
+
+        var bytes = builder.Build();
+        using var stream = new MemoryStream(bytes);
+        using var workbook = new XLWorkbook(stream);
+
+        Assert.Equal(2, workbook.Worksheets.Count);
+        Assert.Equal("Resumen de pagos", workbook.Worksheet(1).Name);
+        Assert.Equal("Detalle de pagos", workbook.Worksheet(2).Name);
+    }
+
+    [Fact]
+    public void ConfigurarExportacionDetallePagosGrupalesDosHojas_SegundaLlamada_NoDeberiaDuplicarHojas()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Export");
+        builder.ConfigurarExportacionDetallePagosGrupalesDosHojas();
+        builder.ConfigurarExportacionDetallePagosGrupalesDosHojas();
+
+        var bytes = builder.Build();
+        using var stream = new MemoryStream(bytes);
+        using var workbook = new XLWorkbook(stream);
+
+        Assert.Equal(2, workbook.Worksheets.Count);
+    }
+
+    [Fact]
+    public void AgregarTablaDetallePagosGrupalesSegundaHoja_ConDatos_DeberiaEscribirEncabezadosYValores()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Grupales");
+        builder.ConfigurarExportacionDetallePagosGrupalesDosHojas();
+        builder.AgregarTablaDetallePagosGrupalesSegundaHoja(new List<ReporteDetallePagosGrupalesDetalleFilaDto>
+        {
+            new()
+            {
+                Producto = "Prod1",
+                PlanProducto = "PlanA",
+                Identificacion = "1717171717",
+                NombreCompleto = "Juan Pérez",
+                TotalTarifa = 99.5m
+            }
+        });
+
+        var bytes = builder.Build();
+        using var stream = new MemoryStream(bytes);
+        using var workbook = new XLWorkbook(stream);
+        var detalle = workbook.Worksheet("Detalle de pagos");
+
+        Assert.Equal("Producto", detalle.Cell(1, 1).GetString());
+        Assert.Equal("Plan", detalle.Cell(1, 2).GetString());
+        Assert.Equal("Identificación", detalle.Cell(1, 3).GetString());
+        Assert.Equal("Nombre completo", detalle.Cell(1, 4).GetString());
+        Assert.Equal("Total tarifa", detalle.Cell(1, 5).GetString());
+
+        Assert.Equal("Prod1", detalle.Cell(2, 1).GetString());
+        Assert.Equal("PlanA", detalle.Cell(2, 2).GetString());
+        Assert.Equal("1717171717", detalle.Cell(2, 3).GetString());
+        Assert.Equal("Juan Pérez", detalle.Cell(2, 4).GetString());
+        Assert.Equal(99.5, detalle.Cell(2, 5).GetDouble());
+    }
+
+    [Fact]
+    public void AgregarTablaDetallePagosGrupalesSegundaHoja_ConDataNull_DeberiaGenerarSoloEncabezados()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Grupales");
+        builder.ConfigurarExportacionDetallePagosGrupalesDosHojas();
+        builder.AgregarTablaDetallePagosGrupalesSegundaHoja(null!);
+
+        var bytes = builder.Build();
+        using var stream = new MemoryStream(bytes);
+        using var workbook = new XLWorkbook(stream);
+        var detalle = workbook.Worksheet("Detalle de pagos");
+
+        Assert.Equal("Producto", detalle.Cell(1, 1).GetString());
+        Assert.True(string.IsNullOrEmpty(detalle.Cell(2, 1).GetString()));
+    }
+
+    [Fact]
+    public void AgregarTablaDetallePagosGrupalesSegundaHoja_ConMapeoColumnasPersonalizado_DeberiaUsarNombreMapeado()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Grupales");
+        builder.ConfigurarExportacionDetallePagosGrupalesDosHojas();
+        builder.AgregarTablaDetallePagosGrupalesSegundaHoja(
+            new List<ReporteDetallePagosGrupalesDetalleFilaDto>
+            {
+                new() { Producto = "P", PlanProducto = "Pl", Identificacion = "1", NombreCompleto = "N", TotalTarifa = 1m }
+            },
+            new Dictionary<string, string> { ["PlanProducto"] = "Plan mapeado" });
+
+        var bytes = builder.Build();
+        using var stream = new MemoryStream(bytes);
+        using var workbook = new XLWorkbook(stream);
+        var detalle = workbook.Worksheet("Detalle de pagos");
+
+        Assert.Equal("Plan mapeado", detalle.Cell(1, 2).GetString());
     }
 
     /// <summary>
