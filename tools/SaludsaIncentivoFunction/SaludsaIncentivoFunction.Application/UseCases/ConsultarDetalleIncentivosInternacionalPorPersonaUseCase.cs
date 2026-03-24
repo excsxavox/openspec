@@ -1,5 +1,6 @@
 using SaludSa.IncentivoFunction.Application.Puertos;
 using SaludSa.IncentivoFunction.Domain.Entidades;
+using SaludSa.IncentivoFunction.Domain.Puertos;
 
 namespace SaludSa.IncentivoFunction.Application.UseCases;
 
@@ -9,15 +10,20 @@ namespace SaludSa.IncentivoFunction.Application.UseCases;
 /// </summary>
 public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsultarDetalleIncentivosInternacionalPorPersonaUseCase
 {
+    private const string CodigoPerfilGerente = "GERENTE";
+
     private readonly IConsultarDetalleIncentivosInternacionalPorPlanUseCase _porPlanUseCase;
+    private readonly IVentasEquipoZonificacionConsultaPort _ventasConsultaPort;
 
     /// <summary>
     /// Inicializa el caso de uso.
     /// </summary>
     public ConsultarDetalleIncentivosInternacionalPorPersonaUseCase(
-        IConsultarDetalleIncentivosInternacionalPorPlanUseCase porPlanUseCase)
+        IConsultarDetalleIncentivosInternacionalPorPlanUseCase porPlanUseCase,
+        IVentasEquipoZonificacionConsultaPort ventasConsultaPort)
     {
         _porPlanUseCase = porPlanUseCase ?? throw new ArgumentNullException(nameof(porPlanUseCase));
+        _ventasConsultaPort = ventasConsultaPort ?? throw new ArgumentNullException(nameof(ventasConsultaPort));
     }
 
     /// <inheritdoc />
@@ -33,6 +39,15 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
         if (listaPorPlan.Count == 0)
         {
             return Array.Empty<DetalleIncentivosInternacionalPorPersonaInfo>();
+        }
+
+        IReadOnlyDictionary<Guid, int>? conteoComisionadosPorGerente = null;
+        if (string.Equals(filtro.CodigoPerfil, CodigoPerfilGerente, StringComparison.OrdinalIgnoreCase)
+            && filtro.IdsGerentes is { Count: > 0 })
+        {
+            conteoComisionadosPorGerente = await _ventasConsultaPort
+                .ContarComisionadosEquipoPorGerenteAsync(filtro, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         var agrupado = listaPorPlan
@@ -58,13 +73,10 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
                 var totalPuntosDigitalizados = grupo.Sum(f => f.TotalPuntosDigitalizadosPlan);
 
                 int? numeroVendedores = null;
-                if (filtro.GerentesVendedores != null && filtro.GerentesVendedores.Count > 0)
+                if (conteoComisionadosPorGerente != null
+                    && conteoComisionadosPorGerente.TryGetValue(idVendedor, out var nComisionados))
                 {
-                    var gerente = filtro.GerentesVendedores.FirstOrDefault(g => g.IdGerente == idVendedor);
-                    if (gerente != null)
-                    {
-                        numeroVendedores = gerente.Vendedores.Count;
-                    }
+                    numeroVendedores = nComisionados;
                 }
 
                 return new DetalleIncentivosInternacionalPorPersonaInfo

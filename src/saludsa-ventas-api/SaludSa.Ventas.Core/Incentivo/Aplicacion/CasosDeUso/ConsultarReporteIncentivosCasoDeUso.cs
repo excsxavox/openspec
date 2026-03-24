@@ -19,9 +19,6 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
     private const string ClaveIdVendedor = "idVendedor";
     private const string ClaveIdLugaresConcatenados = "idLugaresConcatenados";
     private const string ClaveIdGerentes = "idGerentes";
-    private const string ClaveGerentesVendedores = "gerentesVendedores";
-    private const string ClaveIdGerente = "idGerente";
-    private const string ClaveVendedores = "vendedores";
 
     private readonly IObtenerResumenIncentivosOrquestadoCasoDeUso _orquestador;
     private readonly IServicioUsuarios _servicioUsuarios;
@@ -232,11 +229,10 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         var idsVendedores = ExtraerIdsVendedores(contexto);
         var idsLugares = ExtraerIdsLugares(contexto);
         var idsGerentes = ExtraerIdsGerentes(contexto);
-        var gerentesVendedores = ConstruirGerentesVendedores(contexto);
 
         if (idsVendedores.Count > 0)
         {
-            var contextoOrq = ConstruirContextoParaOrquestador(contexto, idVendedores: idsVendedores, idLugares: null, idsGerentes, gerentesVendedores);
+            var contextoOrq = ConstruirContextoParaOrquestador(contexto, idVendedores: idsVendedores, idLugares: null, idsGerentes);
             var request = new ResumenIncentivosOrquestadoRequest
             {
                 IdCompania = companiaId,
@@ -256,7 +252,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
                 return new List<Dictionary<string, object?>>();
 
             var idsLugaresExpandidos = lugaresExpandidos.Select(x => x.ToString()).ToList();
-            var contextoOrq = ConstruirContextoParaOrquestador(contexto, idVendedores: null, idLugares: idsLugaresExpandidos, idsGerentes, gerentesVendedores);
+            var contextoOrq = ConstruirContextoParaOrquestador(contexto, idVendedores: null, idLugares: idsLugaresExpandidos, idsGerentes);
             var request = new ResumenIncentivosOrquestadoRequest
             {
                 IdCompania = companiaId,
@@ -266,7 +262,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
             return await _orquestador.EjecutarAsync(request, cancellationToken).ConfigureAwait(false);
         }
 
-        var contextoSinFiltro = ConstruirContextoParaOrquestador(contexto, idVendedores: null, idLugares: null, idsGerentes, gerentesVendedores);
+        var contextoSinFiltro = ConstruirContextoParaOrquestador(contexto, idVendedores: null, idLugares: null, idsGerentes);
         var requestSinFiltro = new ResumenIncentivosOrquestadoRequest
         {
             IdCompania = companiaId,
@@ -362,34 +358,13 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
     }
 
     /// <summary>
-    /// Construye la lista gerentesVendedores para el contexto: un elemento por cada gerente con idGerente y lista de vendedores.
-    /// Cuando Gerentes no es null ni vacío, se incluye en el contexto enviado a todas las Functions.
-    /// Por ahora la lista de vendedores por gerente queda vacía; se completará con gRPC a usuarios (mismo lugar + COMISIONA) en una fase posterior.
-    /// </summary>
-    private static List<Dictionary<string, object>> ConstruirGerentesVendedores(ContextoReporteIncentivosDto contexto)
-    {
-        var idsGerentes = ExtraerIdsGerentes(contexto);
-        if (idsGerentes.Count == 0)
-            return new List<Dictionary<string, object>>();
-
-        return idsGerentes
-            .Select(idGerente => new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
-            {
-                [ClaveIdGerente] = idGerente.ToString(),
-                [ClaveVendedores] = new List<string>()
-            })
-            .ToList();
-    }
-
-    /// <summary>
-    /// Construye el diccionario Contexto para el orquestador (fechas, idCompania, idVendedores, idLugares, idGerentes, gerentesVendedores).
+    /// Construye el diccionario Contexto para el orquestador (fechas, idCompania, idVendedores, idLugares, idGerentes).
     /// </summary>
     private static Dictionary<string, object?> ConstruirContextoParaOrquestador(
         ContextoReporteIncentivosDto contexto,
         List<Guid>? idVendedores,
         List<string>? idLugares,
-        List<Guid>? idsGerentes,
-        List<Dictionary<string, object>>? gerentesVendedores)
+        List<Guid>? idsGerentes)
     {
         var dict = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
 
@@ -408,9 +383,6 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
 
         if (idsGerentes != null && idsGerentes.Count > 0)
             dict[ClaveIdGerentes] = idsGerentes.Select(x => x.ToString()).ToList();
-
-        if (gerentesVendedores != null && gerentesVendedores.Count > 0)
-            dict[ClaveGerentesVendedores] = gerentesVendedores;
 
         if (!string.IsNullOrWhiteSpace(contexto.CodigoPerfil))
             dict["codigoPerfil"] = contexto.CodigoPerfil.Trim();

@@ -124,6 +124,10 @@ var host = new HostBuilder()
             var loggerPort  = sp.GetRequiredService<ILoggerPort>();
             return new VentasConsultaAdaptador(keyVault, ventasConnectionSecret, loggerPort);
         });
+        services.AddSingleton<IVentasResumenConsultaPort>(sp => sp.GetRequiredService<IVentasConsultaPort>());
+        services.AddSingleton<IVentasHunterConsultaPort>(sp => sp.GetRequiredService<IVentasConsultaPort>());
+        services.AddSingleton<IVentasInternacionalConsultaPort>(sp => sp.GetRequiredService<IVentasConsultaPort>());
+        services.AddSingleton<IVentasEquipoZonificacionConsultaPort>(sp => sp.GetRequiredService<IVentasConsultaPort>());
 
         // ============================================
         // CASOS DE USO

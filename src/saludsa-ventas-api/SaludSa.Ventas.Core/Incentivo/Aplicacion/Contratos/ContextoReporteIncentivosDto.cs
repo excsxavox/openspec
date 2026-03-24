@@ -24,7 +24,7 @@ public class ContextoReporteIncentivosDto
     /// <summary>Lista de IDs de vendedor/asesor.</summary>
     public IReadOnlyList<string>? Vendedores { get; set; }
 
-    /// <summary>Lista de IDs de gerentes. Se envían en el contexto como idGerentes; si no está vacía, el backend construye gerentesVendedores para las Functions.</summary>
+    /// <summary>Lista de IDs de gerentes. Se envían en el contexto como idGerentes; la Function resuelve el equipo vía <c>ZonificacionVenta</c>.</summary>
     public IReadOnlyList<string>? Gerentes { get; set; }
 
     /// <summary>Página solicitada (base 1).</summary>
