@@ -84,24 +84,13 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 }
             };
         }
-        catch (RpcException ex)
-        {
-            _logger.Error(
-                "RpcException al crear blob (servicio gRPC Digitalización)",
-                ex,
-                DiccionarioRpcException(request.Contenedor, request.NombreBlob, ex));
-            throw;
-        }
         catch (Exception ex)
         {
-            _logger.Error(
+            RegistrarErrorBlobGrpc(
                 "Error al crear blob gRPC",
                 ex,
-                new Dictionary<string, string>
-                {
-                    { LogKeyContenedor, request.Contenedor },
-                    { LogKeyNombreBlob, request.NombreBlob }
-                });
+                request.Contenedor,
+                request.NombreBlob);
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }
@@ -132,20 +121,13 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 Mensaje = "Blob eliminado exitosamente"
             };
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
-            _logger.Error(
+            RegistrarErrorBlobGrpc(
                 "Error al eliminar blob gRPC",
                 ex,
-                new Dictionary<string, string>
-                {
-                    { LogKeyContenedor, request.Contenedor },
-                    { LogKeyNombreBlob, request.NombreBlob }
-                });
+                request.Contenedor,
+                request.NombreBlob);
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }
@@ -190,24 +172,13 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 }
             };
         }
-        catch (RpcException ex)
-        {
-            _logger.Error(
-                "RpcException al reemplazar blob (servicio gRPC Digitalización)",
-                ex,
-                DiccionarioRpcException(request.Contenedor, request.NombreBlob, ex));
-            throw;
-        }
         catch (Exception ex)
         {
-            _logger.Error(
+            RegistrarErrorBlobGrpc(
                 "Error al reemplazar blob gRPC",
                 ex,
-                new Dictionary<string, string>
-                {
-                    { LogKeyContenedor, request.Contenedor },
-                    { LogKeyNombreBlob, request.NombreBlob }
-                });
+                request.Contenedor,
+                request.NombreBlob);
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }
@@ -247,24 +218,13 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 }
             };
         }
-        catch (RpcException ex)
-        {
-            _logger.Error(
-                "RpcException al obtener blob (servicio gRPC Digitalización)",
-                ex,
-                DiccionarioRpcException(request.Contenedor, request.NombreBlob, ex));
-            throw;
-        }
         catch (Exception ex)
         {
-            _logger.Error(
+            RegistrarErrorBlobGrpc(
                 "Error al obtener blob gRPC",
                 ex,
-                new Dictionary<string, string>
-                {
-                    { LogKeyContenedor, request.Contenedor },
-                    { LogKeyNombreBlob, request.NombreBlob }
-                });
+                request.Contenedor,
+                request.NombreBlob);
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }
@@ -301,12 +261,7 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
         }
         catch (Exception ex)
         {
-            if (ex is RpcException)
-            {
-                throw;
-            }
-
-            _logger.Error(
+            RegistrarErrorGrpc(
                 "Error gRPC al crear estructura de carpetas de digitalización",
                 ex,
                 new Dictionary<string, string>
@@ -396,17 +351,36 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
         return new RpcException(new Status(codigo, resultado.Mensaje));
     }
 
-    private static Dictionary<string, string> DiccionarioRpcException(
-        string contenedor,
-        string nombreBlob,
-        RpcException ex)
+    /// <summary>
+    /// Registra un error de operaciones sobre blob (contenedor / nombre) enriqueciendo el contexto si la excepción es <see cref="RpcException"/>.
+    /// </summary>
+    private void RegistrarErrorBlobGrpc(string mensaje, Exception ex, string contenedor, string nombreBlob)
     {
-        return new Dictionary<string, string>
+        var propiedades = new Dictionary<string, string>
         {
             { LogKeyContenedor, contenedor },
-            { LogKeyNombreBlob, nombreBlob },
-            { LogKeyGrpcStatusCode, ex.StatusCode.ToString() },
-            { LogKeyGrpcDetail, ex.Status.Detail ?? string.Empty }
+            { LogKeyNombreBlob, nombreBlob }
         };
+        RegistrarErrorGrpc(mensaje, ex, propiedades);
+    }
+
+    /// <summary>
+    /// Registra un error gRPC enriqueciendo propiedades de log cuando la excepción es <see cref="RpcException"/>.
+    /// </summary>
+    private void RegistrarErrorGrpc(string mensaje, Exception ex, Dictionary<string, string> propiedades)
+    {
+        AdjuntarDetalleRpcSiAplica(ex, propiedades);
+        _logger.Error(mensaje, ex, propiedades);
+    }
+
+    private static void AdjuntarDetalleRpcSiAplica(Exception ex, Dictionary<string, string> propiedades)
+    {
+        if (ex is not RpcException rpc)
+        {
+            return;
+        }
+
+        propiedades[LogKeyGrpcStatusCode] = rpc.StatusCode.ToString();
+        propiedades[LogKeyGrpcDetail] = rpc.Status.Detail ?? string.Empty;
     }
 }
