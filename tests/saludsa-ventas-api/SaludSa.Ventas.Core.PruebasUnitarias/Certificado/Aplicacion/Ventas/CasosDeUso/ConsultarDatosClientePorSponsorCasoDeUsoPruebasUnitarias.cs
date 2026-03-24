@@ -2481,8 +2481,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         Assert.NotEmpty(resultado.Sponsors);
         var sponsor = resultado.Sponsors.First();
         Assert.Equal(1, sponsor.Titular);
-        Assert.Equal(1, sponsor.Contratante);
-        Assert.Equal(2, sponsor.Total);
+        Assert.Equal(0, sponsor.Contratante);
+        Assert.Equal(1, sponsor.Total);
     }
 
     #endregion

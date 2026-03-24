@@ -166,5 +166,45 @@ public class ConsultarSponsorsPorClienteCasoDeUsoPruebasUnitarias
         Assert.True(result.Sponsors[0].Nombre.Length > 8);
     }
 
+    /// <summary>
+    /// Si el cliente es titular y contratante en la misma venta, debe contar solo como titular (sin doble conteo).
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_MismaVentaTitularYContratante_DeberiaContarSoloComoTitular()
+    {
+        var idCliente = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        var venta = new Venta
+        {
+            IdCompania = idCompania,
+            IdClienteTipoTitular = idCliente,
+            IdClienteTipoContratante = idCliente
+        };
+        _mockClienteRepositorio
+            .Setup(r => r.ObtenerPorIdsConIntervinienteAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ClienteEntidad>());
+        _mockVentaRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Venta> { venta });
+        _mockServicioCompania
+            .Setup(s => s.ObtenerNombreCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Resultado<string?>.Exito("Compañía Test"));
+
+        var casoDeUso = CrearCasoDeUso(
+            _mockClienteRepositorio.Object,
+            _mockIntervinienteRepositorio.Object,
+            _mockVentaRepositorio.Object,
+            _mockServicioCompania.Object,
+            _mockLogger.Object);
+
+        var result = await casoDeUso.EjecutarAsync(new ConsultarSponsorsPorClienteRequest { IdCliente = idCliente }, CancellationToken.None);
+
+        Assert.NotNull(result.Sponsors);
+        Assert.Single(result.Sponsors);
+        Assert.Equal(1, result.Sponsors[0].Titular);
+        Assert.Equal(0, result.Sponsors[0].Contratante);
+        Assert.Equal(1, result.Sponsors[0].Total);
+    }
+
     #endregion
 }

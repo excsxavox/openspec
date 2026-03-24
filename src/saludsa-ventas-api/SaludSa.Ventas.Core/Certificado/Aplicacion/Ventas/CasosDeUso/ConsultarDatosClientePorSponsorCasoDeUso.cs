@@ -518,24 +518,20 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
         var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtrosVentas, cancellationToken)
             ?? new List<Venta>();
 
-        // Calcular estadísticas por sponsor
+        // Calcular estadísticas por sponsor (titular tiene prioridad si es ambos en la misma venta)
         var estadisticasPorSponsor = ventas
             .GroupBy(v => v.IdCompania)
             .ToDictionary(
                 g => g.Key,
-                g => new
-                {
-                    Titulares = g.Count(v => v.IdClienteTipoTitular == cliente.IdClientes),
-                    Contratantes = g.Count(v => v.IdClienteTipoContratante == cliente.IdClientes)
-                });
+                g => ContarTitularYContratanteExcluyentes(g, cliente.IdClientes));
 
         // Construir lista de sponsors con estadísticas
         return sponsorsUnicos
             .Select(s =>
             {
                 var estadisticas = estadisticasPorSponsor.GetValueOrDefault(s.IdSponsor);
-                var titular = estadisticas?.Titulares ?? 0;
-                var contratante = estadisticas?.Contratantes ?? 0;
+                var titular = estadisticas.Titulares;
+                var contratante = estadisticas.Contratantes;
                 return new SponsorSimpleDto
                 {
                     Id = s.IdSponsor.ToString(),
@@ -546,6 +542,33 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
                 };
             })
             .ToList();
+    }
+
+    /// <summary>
+    /// Cuenta ventas por rol excluyente para un cliente: si es titular y contratante en la misma venta, cuenta solo como titular.
+    /// </summary>
+    /// <param name="ventasPorCompania">Ventas agrupadas por compañía (sponsor).</param>
+    /// <param name="idCliente">Identificador del cliente consultado.</param>
+    /// <returns>Cantidad de ventas como titular y como contratante (sin doble conteo).</returns>
+    private static (int Titulares, int Contratantes) ContarTitularYContratanteExcluyentes(
+        IEnumerable<Venta> ventasPorCompania,
+        Guid idCliente)
+    {
+        var titulares = 0;
+        var contratantes = 0;
+        foreach (var v in ventasPorCompania)
+        {
+            if (v.IdClienteTipoTitular == idCliente)
+            {
+                titulares++;
+            }
+            else if (v.IdClienteTipoContratante == idCliente)
+            {
+                contratantes++;
+            }
+        }
+
+        return (titulares, contratantes);
     }
 
     /// <summary>
