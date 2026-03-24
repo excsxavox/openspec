@@ -61,4 +61,17 @@ public interface IDetallePagosRepositorio
         int? pagina,
         int? tamanoPagina,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Filas al detalle (por titular) para la segunda hoja del Excel de Detalle de Pagos Grupales.
+    /// Mismos filtros que <see cref="ConsultarDetallePagosGrupalesAsync"/> sin agregación; orden por identificación.
+    /// </summary>
+    /// <param name="request">Criterios (sponsors, productos, planes, filtros dinámicos).</param>
+    /// <param name="fechaDesde">Primer día del mes de consulta (normalizado en el caso de uso).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de filas para exportación.</returns>
+    Task<List<ReporteDetallePagosGrupalesDetalleFilaDto>> ConsultarDetallePagosGrupalesFilasDetalleAsync(
+        ReporteDetallePagosConsultaRequest request,
+        DateTime fechaDesde,
+        CancellationToken cancellationToken = default);
 }

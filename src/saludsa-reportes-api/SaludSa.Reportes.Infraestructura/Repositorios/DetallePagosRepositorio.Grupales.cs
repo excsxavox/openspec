@@ -23,19 +23,7 @@ public partial class DetallePagosRepositorio
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-            var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
-            var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Producto, DetallePagosFiltroClavesConstantes.Productos);
-            var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Plan, DetallePagosFiltroClavesConstantes.Planes);
-            var criterios = new CriteriosQueryLiquidacionDetallePagos
-            {
-                Sponsors = request.Sponsors,
-                GruposProducto = request.GruposProducto,
-                Productos = productosEfectivos,
-                Planes = planesEfectivos,
-                FiltrosZonificacion = null,
-                FiltrosCompletosRequest = request.FiltrosDinamicos,
-                SeleccionadoTodos = seleccionadoTodos
-            };
+            var criterios = ConstruirCriteriosDesdeRequestGrupales(request);
             var baseQuery = ConstruirQueryDetallePagosGrupales(context, fechaDesde, criterios);
 
             var gruposRaw = await baseQuery
@@ -93,6 +81,57 @@ public partial class DetallePagosRepositorio
             _loggerEventGrid.Error("Error al consultar detalle de pagos grupales", ex);
             throw new ErrorOperacionException("Error al consultar detalle de pagos grupales", ex);
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<List<ReporteDetallePagosGrupalesDetalleFilaDto>> ConsultarDetallePagosGrupalesFilasDetalleAsync(
+        ReporteDetallePagosConsultaRequest request,
+        DateTime fechaDesde,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            var criterios = ConstruirCriteriosDesdeRequestGrupales(request);
+            var baseQuery = ConstruirQueryDetallePagosGrupales(context, fechaDesde, criterios);
+
+            return await baseQuery
+                .OrderBy(x => x.Identificacion)
+                .Select(x => new ReporteDetallePagosGrupalesDetalleFilaDto
+                {
+                    Producto = x.Producto,
+                    PlanProducto = x.PlanProducto,
+                    Identificacion = x.Identificacion,
+                    NombreCompleto = x.NombreCompleto,
+                    TotalTarifa = x.TotalTarifa
+                })
+                .ToListAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al consultar filas de detalle de pagos grupales", ex);
+            throw new ErrorOperacionException("Error al consultar filas de detalle de pagos grupales", ex);
+        }
+    }
+
+    /// <summary>
+    /// Construye criterios de consulta grupales a partir del request (misma lógica que el resumen agregado).
+    /// </summary>
+    private static CriteriosQueryLiquidacionDetallePagos ConstruirCriteriosDesdeRequestGrupales(ReporteDetallePagosConsultaRequest request)
+    {
+        var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
+        var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Producto, DetallePagosFiltroClavesConstantes.Productos);
+        var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Plan, DetallePagosFiltroClavesConstantes.Planes);
+        return new CriteriosQueryLiquidacionDetallePagos
+        {
+            Sponsors = request.Sponsors,
+            GruposProducto = request.GruposProducto,
+            Productos = productosEfectivos,
+            Planes = planesEfectivos,
+            FiltrosZonificacion = null,
+            FiltrosCompletosRequest = request.FiltrosDinamicos,
+            SeleccionadoTodos = seleccionadoTodos
+        };
     }
 
     /// <summary>
