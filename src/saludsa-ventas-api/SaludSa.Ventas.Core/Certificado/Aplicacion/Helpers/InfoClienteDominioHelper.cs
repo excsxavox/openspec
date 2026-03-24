@@ -235,8 +235,7 @@ public static class InfoClienteDominioHelper
         return InfoClienteCatalogosHelper.ResolverCodigosTipoDireccionNormalizados(
                 catalogo,
                 direccion.IdCatTipoDireccion)
-            .Where(codigo => ContieneAlgunFragmento(codigo, fragmentos))
-            .Any();
+            .Any(codigo => ContieneAlgunFragmento(codigo, fragmentos));
     }
 
     /// <summary>
