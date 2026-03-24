@@ -232,17 +232,11 @@ public static class InfoClienteDominioHelper
         ClienteDireccion direccion,
         string[] fragmentos)
     {
-        foreach (var codigo in InfoClienteCatalogosHelper.ResolverCodigosTipoDireccionNormalizados(
-                     catalogo,
-                     direccion.IdCatTipoDireccion))
-        {
-            if (ContieneAlgunFragmento(codigo, fragmentos))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return InfoClienteCatalogosHelper.ResolverCodigosTipoDireccionNormalizados(
+                catalogo,
+                direccion.IdCatTipoDireccion)
+            .Where(codigo => ContieneAlgunFragmento(codigo, fragmentos))
+            .Any();
     }
 
     /// <summary>
