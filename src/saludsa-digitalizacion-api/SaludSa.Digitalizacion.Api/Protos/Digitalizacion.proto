@@ -20,6 +20,9 @@ service BlobStorageGrpc {
 
   // Crea bajo una carpeta raíz las subcarpetas virtuales ACTUALIZADOS, DESTINO y ELIMINADOS (blobs marcador; idempotente)
   rpc CrearEstructuraCarpetasDigitalizacion (CrearEstructuraCarpetasDigitalizacionSolicitud) returns (CrearEstructuraCarpetasDigitalizacionRespuesta);
+
+  // Mueve un archivo entre subcarpetas de digitalización (misma raíz de sponsor), validando origen y destino
+  rpc MoverBlobDigitalizacion (MoverBlobDigitalizacionSolicitud) returns (MoverBlobDigitalizacionRespuesta);
 }
 
 // Solicitud para crear un blob
@@ -100,4 +103,22 @@ message CrearEstructuraCarpetasDigitalizacionRespuesta {
   string nombre_carpeta_raiz_sanitizado = 3;
   repeated string rutas_marcadores_creadas = 4;
   repeated string rutas_marcadores_existentes = 5;
+}
+
+message MoverBlobDigitalizacionSolicitud {
+  string nombre_carpeta_raiz = 1;
+  string carpeta_origen = 2;
+  string carpeta_destino = 3;
+  string ruta_relativa_blob = 4;
+  string contenedor = 5;
+  string nombre_conexion = 6;
+}
+
+message MoverBlobDigitalizacionRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  string contenedor = 3;
+  string nombre_blob_origen = 4;
+  string nombre_blob_destino = 5;
+  string uri_destino = 6;
 }

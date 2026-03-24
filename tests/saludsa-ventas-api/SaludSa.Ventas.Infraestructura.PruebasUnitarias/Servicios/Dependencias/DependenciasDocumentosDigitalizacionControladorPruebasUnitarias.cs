@@ -30,7 +30,12 @@ public class DependenciasDocumentosDigitalizacionControladorPruebasUnitarias
             mockNom.Object,
             mockLogger.Object);
         var mockMsLogger = new Mock<Microsoft.Extensions.Logging.ILogger<EliminarDocumentoCasoDeUso>>();
-        var eliminar = new EliminarDocumentoCasoDeUso(mockDoc.Object, mockMsLogger.Object);
+        mockBlob
+            .Setup(s => s.MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        var eliminar = new EliminarDocumentoCasoDeUso(mockDoc.Object, mockBlob.Object, mockMsLogger.Object);
         return (consultar, crear, eliminar);
     }
 

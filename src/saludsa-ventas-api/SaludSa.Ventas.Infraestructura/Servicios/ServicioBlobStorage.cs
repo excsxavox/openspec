@@ -5,6 +5,8 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Digitalizacion.Dominio;
+using SaludSa.Ventas.Core.Digitalizacion.Dominio.Constantes;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -223,6 +225,101 @@ public class ServicioBlobStorage : IServicioBlobStorage
                     { "UrlRepositorio", urlRepositorio }
                 });
             return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+        string? urlCompletaBlob,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(urlCompletaBlob))
+        {
+            return;
+        }
+
+        var rutaBlobOrigen = RutaBlobDigitalizacionCertificado.ExtraerRutaBlobDesdeUrl(urlCompletaBlob);
+        if (string.IsNullOrEmpty(rutaBlobOrigen))
+        {
+            return;
+        }
+
+        if (!RutaBlobDigitalizacionCertificado.IntentarResolverMoverHaciaEliminados(
+                rutaBlobOrigen,
+                out var nombreCarpetaRaiz,
+                out _,
+                out var rutaRelativaBlob))
+        {
+            return;
+        }
+
+        var rutaBlobDestino =
+            $"{nombreCarpetaRaiz}/{EstructuraBlobDigitalizacionConstantes.CARPETA_ELIMINADOS}/{rutaRelativaBlob}";
+
+        try
+        {
+            var connectionString = await _servicioKeyVault.ObtenerSecretoAsync(NombreSecretoConnectionString);
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException(
+                    $"No se pudo obtener la connection string de Blob Storage desde Key Vault. Secreto: {NombreSecretoConnectionString}");
+            }
+
+            var blobServiceClient = new BlobServiceClient(connectionString);
+            var containerClient = blobServiceClient.GetBlobContainerClient(NombreContenedor);
+            var blobOrigen = containerClient.GetBlobClient(rutaBlobOrigen);
+            var blobDestino = containerClient.GetBlobClient(rutaBlobDestino);
+
+            if (!await blobOrigen.ExistsAsync(cancellationToken))
+            {
+                return;
+            }
+
+            if (await blobDestino.ExistsAsync(cancellationToken))
+            {
+                throw new InvalidOperationException(
+                    $"Ya existe un archivo en la ruta de destino '{rutaBlobDestino}'.");
+            }
+
+            var propiedadesOrigen = await blobOrigen.GetPropertiesAsync(cancellationToken: cancellationToken);
+            var cabeceras = new BlobHttpHeaders();
+            if (!string.IsNullOrWhiteSpace(propiedadesOrigen.Value.ContentType))
+            {
+                cabeceras.ContentType = propiedadesOrigen.Value.ContentType;
+            }
+
+            var opciones = new BlobUploadOptions
+            {
+                HttpHeaders = cabeceras
+            };
+
+            if (propiedadesOrigen.Value.Metadata is { Count: > 0 })
+            {
+                opciones.Metadata = new Dictionary<string, string>(propiedadesOrigen.Value.Metadata);
+            }
+
+            await using var lectura = await blobOrigen.OpenReadAsync(cancellationToken: cancellationToken);
+            await blobDestino.UploadAsync(lectura, opciones, cancellationToken);
+            await blobOrigen.DeleteIfExistsAsync(cancellationToken: cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al mover certificado de DESTINO/ACTUALIZADOS a ELIMINADOS en Blob Storage",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "UrlCompletaBlob", urlCompletaBlob },
+                    { "RutaOrigen", rutaBlobOrigen },
+                    { "RutaDestino", rutaBlobDestino }
+                });
+            throw new InvalidOperationException(
+                $"Error al mover el archivo a la carpeta ELIMINADOS: {ex.Message}",
+                ex);
         }
     }
 

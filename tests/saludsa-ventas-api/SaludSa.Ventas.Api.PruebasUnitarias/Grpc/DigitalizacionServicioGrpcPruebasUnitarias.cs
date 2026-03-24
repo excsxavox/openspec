@@ -58,8 +58,15 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
             mockServicioCatalogos.Object,
             mockObtenerNombreArchivo.Object,
             mockLogger.Object);
+        var mockBlobEliminar = new Mock<IServicioBlobStorage>();
+        mockBlobEliminar
+            .Setup(s => s.MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
         _eliminarDocumentoCasoDeUso = new EliminarDocumentoCasoDeUso(
             mockDocRepositorio.Object,
+            mockBlobEliminar.Object,
             mockLoggerEliminar.Object);
         _dependencias = new DependenciasDigitalizacionGrpc(
             mockIntervinienteRepositorio.Object,

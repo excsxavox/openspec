@@ -517,7 +517,8 @@ public class DigitalizacionControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Elimina (soft delete) un documento
+    /// Elimina (soft delete) un documento. Si <c>Repositorio</c> apunta a un PDF bajo la estructura de digitalización en DESTINO o ACTUALIZADOS,
+    /// intenta moverlo primero a ELIMINADOS en Blob (API de Digitalización vía gRPC o SDK según configuración).
     /// </summary>
     /// <param name="idDocumento">ID del documento a eliminar</param>
     /// <param name="cancellationToken">Token de cancelación</param>

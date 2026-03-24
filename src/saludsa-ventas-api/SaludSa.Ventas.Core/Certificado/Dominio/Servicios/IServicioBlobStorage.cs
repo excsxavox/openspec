@@ -40,4 +40,15 @@ public interface IServicioBlobStorage
     Task<byte[]?> DescargarCertificadoPdfAsync(
         string urlRepositorio,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Si la URL corresponde a un blob bajo ACTUALIZADOS o DESTINO de la estructura de digitalización,
+    /// lo mueve a ELIMINADOS (mismo contenedor). Si la URL es vacía, no es digitalización o ya está en ELIMINADOS, no hace nada.
+    /// </summary>
+    /// <param name="urlCompletaBlob">URL absoluta guardada en <c>Documento.Repositorio</c>.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <exception cref="InvalidOperationException">Cuando el almacenamiento rechaza el movimiento (p. ej. blob destino ya existe).</exception>
+    Task MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+        string? urlCompletaBlob,
+        CancellationToken cancellationToken = default);
 }

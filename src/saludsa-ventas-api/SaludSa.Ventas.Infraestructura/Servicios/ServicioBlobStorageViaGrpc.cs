@@ -1,7 +1,10 @@
+using Grpc.Core;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Digitalizacion.Dominio;
+using SaludSa.Ventas.Core.Digitalizacion.Dominio.Constantes;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -178,6 +181,60 @@ public class ServicioBlobStorageViaGrpc : IServicioBlobStorage
                 ex,
                 new Dictionary<string, string> { { "UrlRepositorio", urlRepositorio } });
             return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+        string? urlCompletaBlob,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(urlCompletaBlob))
+        {
+            return;
+        }
+
+        var rutaBlob = RutaBlobDigitalizacionCertificado.ExtraerRutaBlobDesdeUrl(urlCompletaBlob);
+        if (string.IsNullOrEmpty(rutaBlob))
+        {
+            return;
+        }
+
+        if (!RutaBlobDigitalizacionCertificado.IntentarResolverMoverHaciaEliminados(
+                rutaBlob,
+                out var nombreCarpetaRaiz,
+                out var carpetaOrigen,
+                out var rutaRelativaBlob))
+        {
+            return;
+        }
+
+        try
+        {
+            await _blobStorageGrpcClient.MoverBlobDigitalizacionAsync(
+                nombreCarpetaRaiz,
+                carpetaOrigen,
+                EstructuraBlobDigitalizacionConstantes.CARPETA_ELIMINADOS,
+                rutaRelativaBlob,
+                NombreContenedor,
+                nombreConexion: null,
+                cancellationToken);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            _loggerEventGrid.Warning(
+                "Blob de certificado no encontrado al mover a ELIMINADOS; se continúa con soft delete del documento",
+                new Dictionary<string, string>
+                {
+                    { "UrlCompletaBlob", urlCompletaBlob },
+                    { "RutaBlob", rutaBlob }
+                });
+        }
+        catch (RpcException ex)
+        {
+            throw new InvalidOperationException(
+                ex.Status.Detail ?? ex.Message,
+                ex);
         }
     }
 

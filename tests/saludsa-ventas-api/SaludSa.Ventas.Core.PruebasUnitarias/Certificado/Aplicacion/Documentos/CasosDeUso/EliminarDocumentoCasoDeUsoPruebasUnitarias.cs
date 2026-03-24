@@ -3,6 +3,7 @@ using Moq;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Documentos.CasosDeUso;
@@ -13,15 +14,23 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Documentos
 public class EliminarDocumentoCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IDocumentoRepositorio> _mockRepositorio;
+    private readonly Mock<IServicioBlobStorage> _mockBlobStorage;
     private readonly Mock<ILogger<EliminarDocumentoCasoDeUso>> _mockLogger;
     private readonly EliminarDocumentoCasoDeUso _casoDeUso;
 
     public EliminarDocumentoCasoDeUsoPruebasUnitarias()
     {
         _mockRepositorio = new Mock<IDocumentoRepositorio>();
+        _mockBlobStorage = new Mock<IServicioBlobStorage>();
         _mockLogger = new Mock<ILogger<EliminarDocumentoCasoDeUso>>();
+        _mockBlobStorage
+            .Setup(s => s.MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
         _casoDeUso = new EliminarDocumentoCasoDeUso(
             _mockRepositorio.Object,
+            _mockBlobStorage.Object,
             _mockLogger.Object);
     }
 
@@ -29,15 +38,23 @@ public class EliminarDocumentoCasoDeUsoPruebasUnitarias
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new EliminarDocumentoCasoDeUso(null!, _mockLogger.Object));
+            new EliminarDocumentoCasoDeUso(null!, _mockBlobStorage.Object, _mockLogger.Object));
         Assert.Equal("repositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConServicioBlobStorageNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new EliminarDocumentoCasoDeUso(_mockRepositorio.Object, null!, _mockLogger.Object));
+        Assert.Equal("servicioBlobStorage", ex.ParamName);
     }
 
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new EliminarDocumentoCasoDeUso(_mockRepositorio.Object, null!));
+            new EliminarDocumentoCasoDeUso(_mockRepositorio.Object, _mockBlobStorage.Object, null!));
         Assert.Equal("logger", ex.ParamName);
     }
 

@@ -196,4 +196,59 @@ public class BlobStorageGrpcClient : IBlobStorageGrpcClient
             respuesta.RutasMarcadoresCreadas.ToList(),
             respuesta.RutasMarcadoresExistentes.ToList());
     }
+
+    /// <inheritdoc />
+    public async Task<MoverBlobDigitalizacionResultadoGrpc> MoverBlobDigitalizacionAsync(
+        string nombreCarpetaRaiz,
+        string carpetaOrigen,
+        string carpetaDestino,
+        string rutaRelativaBlob,
+        string? contenedor = null,
+        string? nombreConexion = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new MoverBlobDigitalizacionSolicitud
+            {
+                NombreCarpetaRaiz = nombreCarpetaRaiz ?? string.Empty,
+                CarpetaOrigen = carpetaOrigen ?? string.Empty,
+                CarpetaDestino = carpetaDestino ?? string.Empty,
+                RutaRelativaBlob = rutaRelativaBlob ?? string.Empty
+            };
+
+            if (!string.IsNullOrWhiteSpace(contenedor))
+            {
+                solicitud.Contenedor = contenedor;
+            }
+
+            if (!string.IsNullOrWhiteSpace(nombreConexion))
+            {
+                solicitud.NombreConexion = nombreConexion;
+            }
+
+            var respuesta = await _cliente.MoverBlobDigitalizacionAsync(
+                solicitud,
+                cancellationToken: cancellationToken);
+
+            return new MoverBlobDigitalizacionResultadoGrpc(
+                respuesta.Exito,
+                respuesta.Mensaje ?? string.Empty,
+                respuesta.Contenedor ?? string.Empty,
+                respuesta.NombreBlobOrigen ?? string.Empty,
+                respuesta.NombreBlobDestino ?? string.Empty,
+                respuesta.UriDestino ?? string.Empty);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al mover blob de digitalización",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { LogKeyGrpcStatus, ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+    }
 }

@@ -60,8 +60,14 @@ public class DigitalizacionControladorPruebasUnitarias
             mockServicioCatalogos.Object,
             mockObtenerNombreArchivo.Object,
             _mockLogger.Object);
+        mockBlobStorage
+            .Setup(s => s.MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
         _eliminarDocumentoCasoDeUso = new EliminarDocumentoCasoDeUso(
             mockDocRepositorio.Object,
+            mockBlobStorage.Object,
             mockLoggerEliminar.Object);
 
         var consulta = new DependenciasConsultaDigitalizacionControlador(

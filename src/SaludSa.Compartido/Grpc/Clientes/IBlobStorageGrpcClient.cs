@@ -65,4 +65,23 @@ public interface IBlobStorageGrpcClient
         string? contenedor = null,
         string? nombreConexion = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Mueve un archivo entre subcarpetas ACTUALIZADOS, DESTINO y ELIMINADOS bajo la misma raíz de sponsor.
+    /// </summary>
+    /// <param name="nombreCarpetaRaiz">Carpeta raíz del sponsor (el servidor sanitiza).</param>
+    /// <param name="carpetaOrigen">Nombre de la carpeta origen (p. ej. DESTINO).</param>
+    /// <param name="carpetaDestino">Nombre de la carpeta destino (p. ej. ELIMINADOS).</param>
+    /// <param name="rutaRelativaBlob">Ruta del archivo relativa a la carpeta origen.</param>
+    /// <param name="contenedor">Opcional; vacío usa el contenedor por defecto del servicio.</param>
+    /// <param name="nombreConexion">Opcional, secreto Key Vault.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    Task<MoverBlobDigitalizacionResultadoGrpc> MoverBlobDigitalizacionAsync(
+        string nombreCarpetaRaiz,
+        string carpetaOrigen,
+        string carpetaDestino,
+        string rutaRelativaBlob,
+        string? contenedor = null,
+        string? nombreConexion = null,
+        CancellationToken cancellationToken = default);
 }

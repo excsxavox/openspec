@@ -2,6 +2,7 @@ using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Digitalizacion.Nucleo.BlobStorage.Aplicacion.Contratos;
 using SaludSa.Digitalizacion.Nucleo.BlobStorage.Aplicacion.Puertos;
+using SaludSa.Digitalizacion.Nucleo.BlobStorage.Dominio;
 using SaludSa.Digitalizacion.Nucleo.BlobStorage.Dominio.Constantes;
 using SaludSa.Digitalizacion.Nucleo.BlobStorage.Dominio.Repositorios;
 
@@ -46,7 +47,7 @@ public class CrearEstructuraCarpetasDigitalizacionCasoDeUso : ICrearEstructuraCa
                 "El nombre de la carpeta raíz es requerido.");
         }
 
-        var sanitizado = SanitizarNombreCarpetaRaiz(nombreCarpetaRaiz);
+        var sanitizado = EstructuraCarpetasDigitalizacionUtilidades.SanitizarNombreCarpetaRaiz(nombreCarpetaRaiz);
         if (string.IsNullOrWhiteSpace(sanitizado))
         {
             return Resultado<CrearEstructuraCarpetasDigitalizacionResultadoDto>.Fallo(
@@ -121,21 +122,4 @@ public class CrearEstructuraCarpetasDigitalizacionCasoDeUso : ICrearEstructuraCa
         }
     }
 
-    private static string SanitizarNombreCarpetaRaiz(string nombre)
-    {
-        var recortado = nombre.Trim();
-        var caracteresInvalidos = new[] { '\\', '/', ':', '*', '?', '"', '<', '>', '|' };
-        foreach (var caracter in caracteresInvalidos)
-        {
-            recortado = recortado.Replace(caracter, '_');
-        }
-
-        recortado = recortado.Trim();
-        if (recortado.Length > EstructuraCarpetasDigitalizacionConstantes.LONGITUD_MAXIMA_NOMBRE_CARPETA_RAIZ)
-        {
-            recortado = recortado[..EstructuraCarpetasDigitalizacionConstantes.LONGITUD_MAXIMA_NOMBRE_CARPETA_RAIZ];
-        }
-
-        return recortado;
-    }
 }
