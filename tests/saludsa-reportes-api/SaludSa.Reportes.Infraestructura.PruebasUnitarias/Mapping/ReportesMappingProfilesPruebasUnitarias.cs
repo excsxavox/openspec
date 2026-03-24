@@ -252,6 +252,7 @@ public class ReportesMappingProfilesPruebasUnitarias
         var origen = new DetalleRequerimiento
         {
             Solicitud = 12345,
+            TipoSolicitud = "Requerimiento Test",
             IdentificacionTitular = "1712345678",
             NombreTutular = "Perez Juan",
             Estado = "En proceso",
@@ -265,7 +266,8 @@ public class ReportesMappingProfilesPruebasUnitarias
         var destino = mapper.Map<ReporteRequerimientosItemDto>(origen);
 
         Assert.NotNull(destino);
-        Assert.Equal("12345", destino.Solicitud);
+        Assert.Equal("Requerimiento Test", destino.Solicitud);
+        Assert.Equal("12345", destino.TipoSolicitud);
         Assert.Equal("1712345678", destino.IdentificacionTitular);
         Assert.Equal("Perez Juan", destino.NombreTutular);
         Assert.Equal("En proceso", destino.Estado);
