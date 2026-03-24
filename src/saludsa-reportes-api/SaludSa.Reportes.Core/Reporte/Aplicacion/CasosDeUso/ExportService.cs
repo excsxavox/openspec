@@ -36,9 +36,6 @@ public class ExportService : IExportService
     /// <summary>Etiqueta del filtro de asesores en la sección de zonificación del reporte.</summary>
     private const string EtiquetaFiltroAsesor = "Asesor";
 
-    /// <summary>Etiqueta Excel para el filtro de zona (cabecera Detalle Pagos Grupales).</summary>
-    private const string EtiquetaFiltroZonaCabeceraGrupales = "Zona";
-
     /// <summary>
     /// Claves de filtros JSON para grupo de productos, productos y plan (evita literales repetidos S1192).
     /// </summary>
@@ -501,6 +498,7 @@ public class ExportService : IExportService
     /// Si el filtro está en seleccionadoTodos, muestra "Todos" en lugar del detalle.
     /// Los filtros de zonificación retornan (NombreFiltro, Valor) para mostrar ej. "Agencia: Sucursal Centro" en lugar de "650".
     /// Respeta la jerarquía: si grupoProductos es "Todos", no retorna productos ni plan.
+    /// Para <see cref="TipoReporte.DetallePagosGrupales"/> la cabecera no incluye zonificación ni Asesor/Vendedor (solo Perfil cuando aplica); el resto de tipos mantiene el flujo completo.
     /// </summary>
     private async Task<(string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion)> ExtraerFiltrosProductosYZonificacionAsync(System.Text.Json.JsonElement filtros, TipoReporte? tipoReporte, CancellationToken cancellationToken)
     {
@@ -542,42 +540,54 @@ public class ExportService : IExportService
             plan = ValorFiltroTodos;
         }
 
-        // Zonificación: prioridad 1) filtrosNombres (nombres enviados por frontend), 2) resolver IDs vía Usuarios gRPC
-        var filtrosConClaves = ExtraerFiltrosZonificacionConClaves(filtros);
-        var nombresDesdeFiltrosNombres = ExtraerNombresZonificacionDesdeFiltrosNombres(filtros);
-        IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion;
-        try
+        List<(string Etiqueta, string Valor)> listaFiltrosZonificacion;
+
+        if (tipoReporte == TipoReporte.DetallePagosGrupales)
         {
-            filtrosZonificacion = await ResolverFiltrosZonificacionAsync(filtrosConClaves, seleccionadoTodos, nombresDesdeFiltrosNombres, cancellationToken);
+            // No construir filas de zonificación dinámica ni Asesor/Vendedor; solo Perfil en cabecera cuando corresponde.
+            listaFiltrosZonificacion = new List<(string Etiqueta, string Valor)>();
+            AgregarFiltroPerfilesAZonificacion(filtros, seleccionadoTodos, listaFiltrosZonificacion);
         }
-        catch (Exception ex)
+        else
         {
-            // Si falla la resolución vía gRPC (problemas de conexión, timeout, etc.), usar los valores originales sin resolver
-            _logger?.Error(
-                "Error al resolver nombres de filtros de zonificación vía gRPC. Se usarán los valores originales sin resolver.",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message },
-                    { "FiltrosConClaves", filtrosConClaves.Count.ToString() }
-                });
+            // Zonificación: prioridad 1) filtrosNombres (nombres enviados por frontend), 2) resolver IDs vía Usuarios gRPC
+            var filtrosConClaves = ExtraerFiltrosZonificacionConClaves(filtros);
+            var nombresDesdeFiltrosNombres = ExtraerNombresZonificacionDesdeFiltrosNombres(filtros);
+            IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion;
+            try
+            {
+                filtrosZonificacion = await ResolverFiltrosZonificacionAsync(filtrosConClaves, seleccionadoTodos, nombresDesdeFiltrosNombres, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                // Si falla la resolución vía gRPC (problemas de conexión, timeout, etc.), usar los valores originales sin resolver
+                _logger?.Error(
+                    "Error al resolver nombres de filtros de zonificación vía gRPC. Se usarán los valores originales sin resolver.",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Mensaje", ex.Message },
+                        { "FiltrosConClaves", filtrosConClaves.Count.ToString() }
+                    });
 
-            filtrosZonificacion = filtrosConClaves
-                .Select(x => (x.Etiqueta, x.Valor))
-                .ToList();
+                filtrosZonificacion = filtrosConClaves
+                    .Select(x => (x.Etiqueta, x.Valor))
+                    .ToList();
+            }
+
+            listaFiltrosZonificacion = filtrosZonificacion.ToList();
+
+            // Extraer "perfiles" y agregarlo justo antes de la zonificación
+            AgregarFiltroPerfilesAZonificacion(filtros, seleccionadoTodos, listaFiltrosZonificacion);
+
+            // Extraer "vendedores": resolver por IdAffinity en Usuarios si vienen IDs; agregar a la lista para el Excel
+            await AgregarFiltroVendedoresAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, tipoReporte, cancellationToken);
+
+            // Extraer "transacción" y "grupo de estado": resolver IDs por catálogo si vienen como códigos
+            // Se insertan usando Insert(0, ...) por lo cual el último en insertarse quedará más arriba en Excel.
+            await AgregarFiltroTransaccionAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
+            await AgregarFiltroGrupoEstadoAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
         }
-        var listaFiltrosZonificacion = filtrosZonificacion.ToList();
-
-        // Extraer "perfiles" y agregarlo justo antes de la zonificación
-        AgregarFiltroPerfilesAZonificacion(filtros, seleccionadoTodos, listaFiltrosZonificacion);
-
-        // Extraer "vendedores": resolver por IdAffinity en Usuarios si vienen IDs; agregar a la lista para el Excel
-        await AgregarFiltroVendedoresAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, tipoReporte, cancellationToken);
-
-        // Extraer "transacción" y "grupo de estado": resolver IDs por catálogo si vienen como códigos
-        // Se insertan usando Insert(0, ...) por lo cual el último en insertarse quedará más arriba en Excel.
-        await AgregarFiltroTransaccionAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
-        await AgregarFiltroGrupoEstadoAZonificacionAsync(filtros, seleccionadoTodos, listaFiltrosZonificacion, cancellationToken);
 
         // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres (solo si no es "Todos")
         if (!EsTodos(grupoProductos))
@@ -604,57 +614,7 @@ public class ExportService : IExportService
             plan = null;
         }
 
-        if (tipoReporte == TipoReporte.DetallePagosGrupales)
-        {
-            listaFiltrosZonificacion = FiltrarCabeceraDetallePagosGrupales(filtros, listaFiltrosZonificacion);
-        }
-
         return (grupoProductos, productos, plan, listaFiltrosZonificacion.AsReadOnly());
-    }
-
-    /// <summary>
-    /// Detalle Pagos Grupales: no aplica zonificación en datos ni en cabecera; nunca muestra la fila Zona.
-    /// Asesor solo si el cliente envió filtro explícito (evita filas solo por seleccionadoTodos).
-    /// </summary>
-    private static List<(string Etiqueta, string Valor)> FiltrarCabeceraDetallePagosGrupales(
-        System.Text.Json.JsonElement filtros,
-        List<(string Etiqueta, string Valor)> lista)
-    {
-        var mostrarAsesor = FiltroAsesorOVendedoresExplicitoEnRequest(filtros);
-
-        return lista
-            .Where(t =>
-            {
-                if (string.Equals(t.Etiqueta, EtiquetaFiltroZonaCabeceraGrupales, StringComparison.OrdinalIgnoreCase))
-                    return false;
-                if (!mostrarAsesor &&
-                    string.Equals(t.Etiqueta, EtiquetaFiltroAsesor, StringComparison.OrdinalIgnoreCase))
-                    return false;
-                return true;
-            })
-            .ToList();
-    }
-
-    /// <summary>
-    /// Indica si el request incluye filtro explícito de vendedores o asesor (JSON o nombres en filtrosNombres).
-    /// </summary>
-    private static bool FiltroAsesorOVendedoresExplicitoEnRequest(System.Text.Json.JsonElement filtros)
-    {
-        var (tieneFiltro, _, _, _) = ExtraerFiltroVendedoresDesdeJson(filtros);
-        if (tieneFiltro)
-            return true;
-
-        if (filtros.TryGetProperty(ClavesFiltros.ASESOR, out var asesor) &&
-            asesor.ValueKind != System.Text.Json.JsonValueKind.Null &&
-            !string.IsNullOrWhiteSpace(NormalizarValorFiltro(asesor)))
-            return true;
-
-        if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) &&
-            fn.ValueKind == System.Text.Json.JsonValueKind.Object &&
-            BuscarNombreEnFiltrosNombres(fn, ClavesFiltros.VENDEDORES, ClavesFiltros.ASESOR) != null)
-            return true;
-
-        return false;
     }
 
     /// <summary>
@@ -761,7 +721,8 @@ public class ExportService : IExportService
     }
 
     /// <summary>
-    /// Extrae el filtro de vendedores y originalmente lo agregaba a la lista de filtros de la cabecera.
+    /// Extrae el filtro de vendedores y lo agrega a la lista de filtros de la cabecera del Excel.
+    /// No aplica a <see cref="TipoReporte.Siniestros"/> ni a <see cref="TipoReporte.DetallePagosGrupales"/> (cabecera sin Asesor).
     /// Para el reporte de Cancelaciones por Vendedor, si viene un array con múltiples IDs, se trata como "Todos".
     /// </summary>
     private async Task AgregarFiltroVendedoresAZonificacionAsync(
@@ -772,6 +733,9 @@ public class ExportService : IExportService
         CancellationToken cancellationToken)
     {
         if (tipoReporte == TipoReporte.Siniestros)
+            return;
+
+        if (tipoReporte == TipoReporte.DetallePagosGrupales)
             return;
 
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.VENDEDORES, ClavesFiltros.ASESOR))
