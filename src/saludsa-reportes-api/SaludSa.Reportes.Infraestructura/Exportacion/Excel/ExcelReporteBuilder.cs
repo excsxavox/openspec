@@ -1318,13 +1318,6 @@ public class ExcelReporteBuilder : IReporteBuilder
             FormatearValor(_totalesDetallePagos.TotalCobrosTarjetasValor),
             alturaFilaDatos);
 
-        // Total impuestos
-        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
-            "Total impuestos",
-            _totalesDetallePagos.TotalImpuestosCantidad.ToString(),
-            FormatearValor(_totalesDetallePagos.TotalImpuestosValor),
-            alturaFilaDatos);
-
         // Prima total tarjetas
         AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Prima total tarjetas",
