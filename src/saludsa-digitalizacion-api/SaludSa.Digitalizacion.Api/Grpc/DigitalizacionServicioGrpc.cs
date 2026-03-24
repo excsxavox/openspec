@@ -307,26 +307,9 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 UriDestino = valor.UriDestino
             };
         }
-        catch (RpcException ex)
-        {
-            if (ex.StatusCode == StatusCode.Internal)
-            {
-                _logger.Error(
-                    "RpcException interna al mover blob de digitalización (servicio gRPC)",
-                    ex,
-                    new Dictionary<string, string>
-                    {
-                        { LogKeyNombreCarpetaRaiz, request.NombreCarpetaRaiz },
-                        { LogKeyGrpcStatusCode, ex.StatusCode.ToString() },
-                        { LogKeyGrpcDetail, ex.Status.Detail ?? string.Empty }
-                    });
-            }
-
-            throw;
-        }
         catch (Exception ex)
         {
-            _logger.Error(
+            RegistrarErrorGrpc(
                 "Error al mover blob de digitalización (servicio gRPC)",
                 ex,
                 new Dictionary<string, string>
