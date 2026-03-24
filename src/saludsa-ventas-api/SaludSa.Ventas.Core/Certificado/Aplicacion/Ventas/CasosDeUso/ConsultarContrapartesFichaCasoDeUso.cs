@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -9,7 +10,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
 /// Caso de uso que obtiene la contraparte en ficha: si el cliente es titular devuelve el contratante de la venta;
-/// si es contratante devuelve la lista de titulares de las ventas asignadas.
+/// si pide rol contratante, arma contrapartes desde las ventas completadas donde participa como titular o contratante
+/// (mismo criterio que <c>IdClienteTipoContratante = id OR IdClienteTipoTitular = id</c> en <c>Ventas</c>).
 /// </summary>
 public class ConsultarContrapartesFichaCasoDeUso : IConsultarContrapartesFichaCasoDeUso
 {
@@ -136,7 +138,10 @@ public class ConsultarContrapartesFichaCasoDeUso : IConsultarContrapartesFichaCa
     }
 
     /// <summary>
-    /// Cuando el cliente es titular: devuelve la info del contratante de esa venta (o la primera).
+    /// Cuando el cliente es titular: devuelve la info del contratante de la venta elegida.
+    /// Sin <paramref name="idVenta"/>, prioriza la venta completada más reciente donde el contratante sea
+    /// distinto del titular consultado (evita quedarse en pólizas titular=contratante cuando
+    /// en el mismo universo existe otra venta con otro <c>IdClienteTipoContratante</c>, p. ej. otro sponsor en la grilla).
     /// </summary>
     private async Task<ConsultarContrapartesFichaResponse> ObtenerContratanteParaTitularAsync(
         Guid idClienteTitular,
@@ -161,7 +166,11 @@ public class ConsultarContrapartesFichaCasoDeUso : IConsultarContrapartesFichaCa
         }
         else
         {
-            venta = ventasDondeEsTitular[0];
+            venta = ElegirVentaContratanteCuandoEsTitular(ventasDondeEsTitular, idClienteTitular);
+            if (venta == null)
+            {
+                return new ConsultarContrapartesFichaResponse();
+            }
         }
 
         if (venta.IdClienteTipoContratante == Guid.Empty)
@@ -186,43 +195,116 @@ public class ConsultarContrapartesFichaCasoDeUso : IConsultarContrapartesFichaCa
     }
 
     /// <summary>
-    /// Cuando el cliente es contratante: devuelve la lista de titulares de las ventas asignadas (sin duplicados por IdCliente).
-    /// No incluye a la persona consultada: si actúa como titular en alguna venta donde también es contratante,
-    /// ese ítem se omite para que "Ver titulares" solo muestre otros titulares.
+    /// Elige la venta para mostrar el contratante cuando el consultado es titular y no se envió <c>idVenta</c>:
+    /// la más reciente con contratante distinto del titular; si no hay, la más reciente del listado.
+    /// </summary>
+    private static Venta? ElegirVentaContratanteCuandoEsTitular(
+        List<Venta> ventasDondeEsTitular,
+        Guid idClienteTitular)
+    {
+        var porFecha = ventasDondeEsTitular
+            .OrderByDescending(v => v.FechaVenta ?? v.FechaCreacion)
+            .ToList();
+
+        var conOtroContratante = porFecha
+            .Where(v =>
+                v.IdClienteTipoContratante != Guid.Empty
+                && v.IdClienteTipoContratante != idClienteTitular)
+            .ToList();
+
+        if (conOtroContratante.Count > 0)
+        {
+            return conOtroContratante[0];
+        }
+
+        return porFecha.Count > 0 ? porFecha[0] : null;
+    }
+
+    /// <summary>
+    /// Rol contratante: contrapartes para el front en <c>Titulares</c> (nombre heredado de API).
+    /// Usa las ventas ya filtradas como titular o contratante completadas. Incluye:
+    /// (1) titulares de ventas donde el consultado es contratante;
+    /// (2) otros contratantes de ventas donde el consultado es titular (p. ej. otro contratante en la misma compañía).
+    /// Por cada persona distinta se elige la venta representativa con fecha más reciente.
+    /// No incluye al propio <paramref name="idClienteContratante"/>.
     /// </summary>
     private async Task<ConsultarContrapartesFichaResponse> ObtenerTitularesParaContratanteAsync(
         Guid idClienteContratante,
         List<Venta> ventas,
         CancellationToken cancellationToken)
     {
-        var ventasDondeEsContratante = ventas
-            .Where(v => v.IdClienteTipoContratante == idClienteContratante && v.IdClienteTipoTitular != Guid.Empty)
-            .ToList();
-        if (ventasDondeEsContratante.Count == 0)
+        // IdCliente -> venta representativa (fecha más reciente) y de qué rama sale la ficha
+        var contrapartes = new Dictionary<Guid, (Guid IdVentas, DateTime FechaOrden, bool UsarFichaContratante)>();
+        foreach (var v in ventas)
+        {
+            if (v.IdClienteTipoContratante == idClienteContratante && v.IdClienteTipoTitular != Guid.Empty)
+            {
+                RegistrarContraparteRepresentativa(
+                    contrapartes,
+                    v.IdClienteTipoTitular,
+                    v,
+                    usarFichaContratante: false);
+            }
+
+            if (v.IdClienteTipoTitular == idClienteContratante
+                && v.IdClienteTipoContratante != Guid.Empty
+                && v.IdClienteTipoContratante != idClienteContratante)
+            {
+                RegistrarContraparteRepresentativa(
+                    contrapartes,
+                    v.IdClienteTipoContratante,
+                    v,
+                    usarFichaContratante: true);
+            }
+        }
+
+        if (contrapartes.Count == 0)
         {
             return new ConsultarContrapartesFichaResponse();
         }
 
-        var titularesPorId = ventasDondeEsContratante
-            .GroupBy(v => v.IdClienteTipoTitular)
-            .ToDictionary(g => g.Key, g => g.First());
-
         var resultados = new List<ContraparteTitularItem>();
-        foreach (var kv in titularesPorId)
+        foreach (var (idContraparte, (idVenta, _, usarFichaContratante)) in contrapartes)
         {
-            var idTitular = kv.Key;
-            var venta = kv.Value;
-            var (_, _, titular, _) = await _obtenerFichaVentaCliente.EjecutarAsync(idTitular, venta.IdVentas, cancellationToken);
-            if (titular != null)
+            var (_, contratante, titular, _) = await _obtenerFichaVentaCliente
+                .EjecutarAsync(idContraparte, idVenta, cancellationToken)
+                .ConfigureAwait(false);
+
+            IInformacionTitularDto? info = usarFichaContratante
+                ? contratante as IInformacionTitularDto
+                : titular;
+
+            if (info != null)
             {
-                resultados.Add(new ContraparteTitularItem(idTitular, titular));
+                resultados.Add(new ContraparteTitularItem(idContraparte, info));
             }
         }
 
-        var titularesSinConsultado = resultados
+        var sinConsultado = resultados
             .Where(t => t.IdCliente != idClienteContratante)
             .ToList();
 
-        return new ConsultarContrapartesFichaResponse { Titulares = titularesSinConsultado };
+        return new ConsultarContrapartesFichaResponse { Titulares = sinConsultado };
+    }
+
+    /// <summary>
+    /// Mantiene por <paramref name="idContraparte"/> la venta con <c>FechaVenta</c>/<c>FechaCreacion</c> más reciente.
+    /// </summary>
+    private static void RegistrarContraparteRepresentativa(
+        Dictionary<Guid, (Guid IdVentas, DateTime FechaOrden, bool UsarFichaContratante)> mapa,
+        Guid idContraparte,
+        Venta venta,
+        bool usarFichaContratante)
+    {
+        if (idContraparte == Guid.Empty)
+        {
+            return;
+        }
+
+        var fecha = venta.FechaVenta ?? venta.FechaCreacion;
+        if (!mapa.TryGetValue(idContraparte, out var actual) || fecha > actual.FechaOrden)
+        {
+            mapa[idContraparte] = (venta.IdVentas, fecha, usarFichaContratante);
+        }
     }
 }

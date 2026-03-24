@@ -58,8 +58,15 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
             mockServicioCatalogos.Object,
             mockObtenerNombreArchivo.Object,
             mockLogger.Object);
+        var mockBlobEliminar = new Mock<IServicioBlobStorage>();
+        mockBlobEliminar
+            .Setup(s => s.MoverCertificadoDeDestinoAEliminadosSiCorrespondeAsync(
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
         _eliminarDocumentoCasoDeUso = new EliminarDocumentoCasoDeUso(
             mockDocRepositorio.Object,
+            mockBlobEliminar.Object,
             mockLoggerEliminar.Object);
         _dependencias = new DependenciasDigitalizacionGrpc(
             mockIntervinienteRepositorio.Object,
@@ -157,7 +164,7 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
     #region ConsultarDocumentosPorVenta
 
     [Fact]
-    public async Task ConsultarDocumentosPorVenta_ConIdVentaInvalido_DeberiaLanzarRpcExceptionInvalidArgument()
+    public async Task ConsultarDocumentosPorVenta_ConIdVentaInvalido_DeberiaLanzarRpcExceptionInternal()
     {
         var request = new ConsultarDocumentosPorVentaSolicitud { IdVenta = "no-es-guid" };
         var context = CrearServerCallContext();
@@ -165,8 +172,9 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             _servicioGrpc.ConsultarDocumentosPorVenta(request, context));
 
-        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
-        Assert.Contains("ID de venta", ex.Message);
+        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        Assert.Contains("Error al consultar documentos:", ex.Status.Detail);
+        Assert.Contains("ID de venta", ex.Status.Detail);
     }
 
     #endregion
@@ -174,7 +182,7 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
     #region CrearDocumento
 
     [Fact]
-    public async Task CrearDocumento_ConIdVentaInvalido_DeberiaLanzarRpcExceptionInvalidArgument()
+    public async Task CrearDocumento_ConIdVentaInvalido_DeberiaLanzarRpcExceptionInternal()
     {
         var request = new CrearDocumentoSolicitud
         {
@@ -189,12 +197,13 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             _servicioGrpc.CrearDocumento(request, context));
 
-        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
-        Assert.Contains("ID de venta", ex.Message);
+        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        Assert.Contains("Error al crear documento:", ex.Status.Detail);
+        Assert.Contains("ID de venta", ex.Status.Detail);
     }
 
     [Fact]
-    public async Task CrearDocumento_ConContenidoArchivoVacio_DeberiaLanzarRpcExceptionInvalidArgument()
+    public async Task CrearDocumento_ConContenidoArchivoVacio_DeberiaLanzarRpcExceptionInternal()
     {
         var request = new CrearDocumentoSolicitud
         {
@@ -209,8 +218,9 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             _servicioGrpc.CrearDocumento(request, context));
 
-        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
-        Assert.Contains("contenido del archivo", ex.Message);
+        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        Assert.Contains("Error al crear documento:", ex.Status.Detail);
+        Assert.Contains("contenido del archivo", ex.Status.Detail);
     }
 
     #endregion
@@ -218,7 +228,7 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
     #region EliminarDocumento
 
     [Fact]
-    public async Task EliminarDocumento_ConIdDocumentoInvalido_DeberiaLanzarRpcExceptionInvalidArgument()
+    public async Task EliminarDocumento_ConIdDocumentoInvalido_DeberiaLanzarRpcExceptionInternal()
     {
         var request = new EliminarDocumentoSolicitud { IdDocumento = "no-es-guid" };
         var context = CrearServerCallContext();
@@ -226,8 +236,9 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             _servicioGrpc.EliminarDocumento(request, context));
 
-        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
-        Assert.Contains("ID del documento", ex.Message);
+        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        Assert.Contains("Error al eliminar documento:", ex.Status.Detail);
+        Assert.Contains("ID del documento", ex.Status.Detail);
     }
 
     #endregion

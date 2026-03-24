@@ -64,6 +64,22 @@ public interface IBlobStorageRepositorio
         string nombreBlob,
         string? nombreConexion = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Copia el contenido y metadatos del blob de origen al de destino en el mismo contenedor y elimina el origen.
+    /// </summary>
+    /// <param name="contenedor">Contenedor del blob.</param>
+    /// <param name="nombreBlobOrigen">Ruta del blob origen.</param>
+    /// <param name="nombreBlobDestino">Ruta del blob destino (no debe existir).</param>
+    /// <param name="nombreConexion">Opcional, secreto Key Vault.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>URI del blob en destino.</returns>
+    Task<string> MoverEnMismoContenedorAsync(
+        string contenedor,
+        string nombreBlobOrigen,
+        string nombreBlobDestino,
+        string? nombreConexion = null,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

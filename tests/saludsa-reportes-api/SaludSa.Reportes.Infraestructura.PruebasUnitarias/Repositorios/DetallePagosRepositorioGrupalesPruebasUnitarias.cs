@@ -74,6 +74,7 @@ public class DetallePagosRepositorioGrupalesPruebasUnitarias
                 IdPlan = 200,
                 PlanProducto = "PlanX",
                 Identificacion = "T1",
+                NombreCompleto = "Uno",
                 TotalTarifa = 50m,
                 FechaVenta = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Unspecified),
                 FechaCancelacion = FechaSentinelaSinCancelacion
@@ -86,6 +87,7 @@ public class DetallePagosRepositorioGrupalesPruebasUnitarias
                 IdPlan = 200,
                 PlanProducto = "PlanX",
                 Identificacion = "T2",
+                NombreCompleto = "Dos",
                 TotalTarifa = 50m,
                 FechaVenta = new DateTime(2026, 1, 12, 0, 0, 0, DateTimeKind.Unspecified),
                 FechaCancelacion = FechaSentinelaSinCancelacion
@@ -98,6 +100,7 @@ public class DetallePagosRepositorioGrupalesPruebasUnitarias
                 IdPlan = 201,
                 PlanProducto = "PlanY",
                 Identificacion = "T3",
+                NombreCompleto = "Tres",
                 TotalTarifa = 120m,
                 FechaVenta = new DateTime(2026, 1, 5, 0, 0, 0, DateTimeKind.Unspecified),
                 FechaCancelacion = new DateTime(2026, 2, 15, 0, 0, 0, DateTimeKind.Unspecified)
@@ -182,6 +185,55 @@ public class DetallePagosRepositorioGrupalesPruebasUnitarias
         Assert.Equal(1, totalRegistros);
         Assert.Equal(2, datos.Count);
         Assert.DoesNotContain(datos, x => x.Producto == "ProdA");
+    }
+
+    [Fact]
+    public async Task ConsultarDetallePagosGrupalesFilasDetalleAsync_ConDatos_DeberiaOrdenarPorIdentificacionYMapearColumnas()
+    {
+        var context = CrearContextoInMemory();
+        SembrarFilasValidas(context);
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(context);
+
+        var request = new ReporteDetallePagosConsultaRequest(FechaHasta: "09/02/2026", FechaDesde: "01/02/2026");
+        var fechaDesde = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Unspecified);
+
+        var filas = await _repositorio.ConsultarDetallePagosGrupalesFilasDetalleAsync(
+            request,
+            fechaDesde,
+            CancellationToken.None);
+
+        Assert.Equal(3, filas.Count);
+        Assert.Equal(new[] { "T1", "T2", "T3" }, filas.Select(f => f.Identificacion));
+        var f1 = filas[0];
+        Assert.Equal("ProdA", f1.Producto);
+        Assert.Equal("PlanX", f1.PlanProducto);
+        Assert.Equal("Uno", f1.NombreCompleto);
+        Assert.Equal(50m, f1.TotalTarifa);
+    }
+
+    [Fact]
+    public async Task ConsultarDetallePagosGrupalesFilasDetalleAsync_ConExcepcionAlCrearContexto_DeberiaRegistrarYLanzarErrorOperacionException()
+    {
+        var excepcion = new InvalidOperationException("fallo de contexto");
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(excepcion);
+
+        var request = new ReporteDetallePagosConsultaRequest(FechaHasta: "09/02/2026", FechaDesde: "01/02/2026");
+
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            _repositorio.ConsultarDetallePagosGrupalesFilasDetalleAsync(
+                request,
+                new DateTime(2026, 2, 1),
+                CancellationToken.None));
+
+        Assert.Contains("filas de detalle de pagos grupales", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Same(excepcion, ex.InnerException);
+        _mockLoggerPort.Verify(
+            l => l.Error("Error al consultar filas de detalle de pagos grupales", excepcion),
+            Times.Once);
     }
 
     [Fact]

@@ -1,3 +1,5 @@
+using Reportes.Aplicacion.DTOs;
+
 namespace Reportes.Aplicacion.Puertos;
 
 /// <summary>
@@ -71,9 +73,19 @@ public interface IReporteBuilder
 
     /// <summary>
     /// Solo para exportación Excel de Detalle de Pagos Grupales: renombra la hoja principal a "Resumen de pagos"
-    /// y crea la hoja vacía "Detalle de pagos" (contenido a definir más adelante).
+    /// y crea la hoja "Detalle de pagos" (rellenar con <see cref="AgregarTablaDetallePagosGrupalesSegundaHoja"/> tras la tabla del resumen).
     /// </summary>
     void ConfigurarExportacionDetallePagosGrupalesDosHojas();
+
+    /// <summary>
+    /// Escribe la tabla de detalle por titular en la segunda hoja del Excel de Detalle de Pagos Grupales.
+    /// Requiere haber llamado antes a <see cref="ConfigurarExportacionDetallePagosGrupalesDosHojas"/>.
+    /// </summary>
+    /// <param name="data">Filas al detalle (mismos criterios que el resumen).</param>
+    /// <param name="columnMappings">Mapeo opcional de nombres de columnas.</param>
+    void AgregarTablaDetallePagosGrupalesSegundaHoja(
+        List<ReporteDetallePagosGrupalesDetalleFilaDto> data,
+        Dictionary<string, string>? columnMappings = null);
 
     /// <summary>
     /// Construye y retorna el documento final

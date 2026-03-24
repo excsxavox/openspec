@@ -131,7 +131,7 @@ public class ProcesarSalidaPdfCasoDeUsoPruebasUnitarias
             .ReturnsAsync((Documento d, CancellationToken _) => d);
 
         _mockBlobStorage
-            .Setup(s => s.SubirCertificadoPdfAsync(It.IsAny<byte[]>(), numeroCertificado, It.IsAny<CancellationToken>()))
+            .Setup(s => s.SubirCertificadoPdfAsync(It.IsAny<byte[]>(), numeroCertificado, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("https://blob.storage/cert.pdf");
 
         _mockDocumentoRepositorio
@@ -143,7 +143,7 @@ public class ProcesarSalidaPdfCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Equal(pdfBytes, resultado);
         _mockBlobStorage.Verify(
-            s => s.SubirCertificadoPdfAsync(pdfBytes, numeroCertificado, It.IsAny<CancellationToken>()),
+            s => s.SubirCertificadoPdfAsync(pdfBytes, numeroCertificado, idVentas, It.IsAny<CancellationToken>()),
             Times.Once);
         _mockDocumentoRepositorio.Verify(
             r => r.CrearAsync(It.IsAny<Documento>(), It.IsAny<CancellationToken>()),
@@ -178,7 +178,7 @@ public class ProcesarSalidaPdfCasoDeUsoPruebasUnitarias
             r => r.CrearAsync(It.IsAny<Documento>(), It.IsAny<CancellationToken>()),
             Times.Never);
         _mockBlobStorage.Verify(
-            s => s.SubirCertificadoPdfAsync(It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            s => s.SubirCertificadoPdfAsync(It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -218,7 +218,7 @@ public class ProcesarSalidaPdfCasoDeUsoPruebasUnitarias
             .ReturnsAsync((Documento d, CancellationToken _) => d);
 
         _mockBlobStorage
-            .Setup(s => s.SubirCertificadoPdfAsync(pdfBytes, numeroCertificado, It.IsAny<CancellationToken>()))
+            .Setup(s => s.SubirCertificadoPdfAsync(pdfBytes, numeroCertificado, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("https://blob.storage/cert.pdf");
 
         await _casoDeUso.EjecutarAsync(request, response);
@@ -281,7 +281,7 @@ public class ProcesarSalidaPdfCasoDeUsoPruebasUnitarias
             .ReturnsAsync(documentoExistente);
 
         _mockBlobStorage
-            .Setup(s => s.SubirCertificadoPdfAsync(pdfBytes, numeroCertificado, It.IsAny<CancellationToken>()))
+            .Setup(s => s.SubirCertificadoPdfAsync(pdfBytes, numeroCertificado, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("https://blob.storage/cert.pdf");
 
         _mockDocumentoRepositorio
@@ -341,7 +341,7 @@ public class ProcesarSalidaPdfCasoDeUsoPruebasUnitarias
             .ReturnsAsync(documentoExistente);
 
         _mockBlobStorage
-            .Setup(s => s.SubirCertificadoPdfAsync(pdfBytes, numeroCertificado, It.IsAny<CancellationToken>()))
+            .Setup(s => s.SubirCertificadoPdfAsync(pdfBytes, numeroCertificado, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(urlBlob);
 
         _mockDocumentoRepositorio
@@ -388,7 +388,7 @@ public class ProcesarSalidaPdfCasoDeUsoPruebasUnitarias
             .ReturnsAsync(new List<Documento>());
 
         _mockBlobStorage
-            .Setup(s => s.SubirCertificadoPdfAsync(pdfBytes, numeroCertificado, It.IsAny<CancellationToken>()))
+            .Setup(s => s.SubirCertificadoPdfAsync(pdfBytes, numeroCertificado, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("https://blob.storage/cert.pdf");
 
         await _casoDeUso.EjecutarAsync(request, response);
@@ -433,13 +433,17 @@ public class ProcesarSalidaPdfCasoDeUsoPruebasUnitarias
             .Setup(s => s.ConvertirHtmlAPdfAsync(It.IsAny<List<string>>(), It.IsAny<OpcionesPdf?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(pdfBytes);
 
-        _mockBlobStorage
-            .Setup(s => s.SubirCertificadoPdfAsync(pdfBytes, numeroCertificado, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(urlBlob);
-
         _mockDocumentoRepositorio
             .Setup(r => r.ObtenerPorNumeroCertificadoConTrackingAsync(numeroCertificado, It.IsAny<CancellationToken>()))
             .ReturnsAsync(documentoExistente);
+
+        _mockBlobStorage
+            .Setup(s => s.SubirCertificadoPdfAsync(
+                pdfBytes,
+                numeroCertificado,
+                documentoExistente.IdVentas,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(urlBlob);
 
         _mockDocumentoRepositorio
             .Setup(r => r.ActualizarAsync(It.IsAny<Documento>(), It.IsAny<CancellationToken>()))
@@ -449,7 +453,7 @@ public class ProcesarSalidaPdfCasoDeUsoPruebasUnitarias
 
         _mockDocumentoRepositorio.Verify(
             r => r.ObtenerPorNumeroCertificadoConTrackingAsync(numeroCertificado, It.IsAny<CancellationToken>()),
-            Times.Once);
+            Times.Exactly(2));
         _mockDocumentoRepositorio.Verify(
             r => r.ActualizarAsync(
                 It.Is<Documento>(d => d.Repositorio == urlBlob),
