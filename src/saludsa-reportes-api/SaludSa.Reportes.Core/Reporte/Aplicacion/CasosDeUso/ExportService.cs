@@ -304,7 +304,26 @@ public class ExportService : IExportService
             builder.AddMensajeSinDatos("No se encontraron registros para los filtros aplicados");
         }
 
+        if (tipoReporte == TipoReporte.DetallePagosGrupales)
+        {
+            await AgregarSegundaHojaDetallePagosGrupalesAsync(builder, request, cancellationToken);
+        }
+
         return builder.Build();
+    }
+
+    /// <summary>
+    /// Rellena la hoja "Detalle de pagos" del Excel de Pagos Grupales con filas al detalle (mismos filtros que el resumen).
+    /// </summary>
+    private async Task AgregarSegundaHojaDetallePagosGrupalesAsync(
+        IReporteBuilder builder,
+        ExportarReporteRequest request,
+        CancellationToken cancellationToken)
+    {
+        var filtrosExport = DeserializarFiltros<Reportes.Aplicacion.DTOs.ReporteDetallePagosExportarRequest>(request.Filtros);
+        var casoDeUso = _serviceProvider.GetRequiredService<ConsultarDetallePagosGrupalesCasoDeUso>();
+        var filasDetalle = await casoDeUso.ObtenerFilasDetalleExportacionAsync(filtrosExport, cancellationToken);
+        builder.AgregarTablaDetallePagosGrupalesSegundaHoja(filasDetalle, request.ColumnMappings);
     }
 
     /// <summary>
