@@ -298,6 +298,73 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
             Times.Once);
     }
 
+    /// <summary>
+    /// Sin idVenta: si la venta más reciente tiene titular=contratante (mismo cliente) pero existe otra venta
+    /// donde el titular es el consultado y el contratante es otro, el bloque <c>contratante</c> debe usar ese otro.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_RolTitularSinIdVenta_CuandoLaMasRecienteEsTitularIgualContratante_DeberiaPreferirVentaConOtroContratante()
+    {
+        var idTitular = Guid.Parse("8e2adc0e-e0a8-40ff-bfb6-69979c81764d");
+        var idOtroContratante = Guid.Parse("464e2c61-d4c7-4be1-8076-8ae49ee80490");
+        var idVentaRecienteMismaPersona = Guid.NewGuid();
+        var idVentaConOtroContratante = Guid.NewGuid();
+
+        var ventas = new List<Venta>
+        {
+            new()
+            {
+                IdVentas = idVentaRecienteMismaPersona,
+                IdClienteTipoTitular = idTitular,
+                IdClienteTipoContratante = idTitular,
+                FechaVenta = DateTime.UtcNow
+            },
+            new()
+            {
+                IdVentas = idVentaConOtroContratante,
+                IdClienteTipoTitular = idTitular,
+                IdClienteTipoContratante = idOtroContratante,
+                FechaVenta = DateTime.UtcNow.AddYears(-1)
+            }
+        };
+
+        var infoOtroContratante = new InformacionIntervinienteBaseDto { NombresApellidos = "Contratante distinto" };
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerValoresEstadoParaFiltroAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<string> { "1" });
+        _mockVentaRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ventas);
+        _mockObtenerFichaVentaCliente
+            .Setup(s => s.EjecutarAsync(idOtroContratante, idVentaConOtroContratante, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((null, infoOtroContratante, null, null));
+
+        var casoDeUso = CrearCasoDeUso(
+            _mockVentaRepositorio.Object,
+            _mockObtenerFichaVentaCliente.Object,
+            _mockServicioCatalogos.Object);
+
+        var request = new ConsultarContrapartesFichaRequest
+        {
+            IdCliente = idTitular,
+            Rol = "titular",
+            IdVenta = null
+        };
+
+        var resultado = await casoDeUso.EjecutarAsync(request, CancellationToken.None);
+
+        Assert.NotNull(resultado.Contratante);
+        Assert.Equal(idOtroContratante, resultado.Contratante.IdCliente);
+        Assert.Same(infoOtroContratante, resultado.Contratante.Info);
+        _mockObtenerFichaVentaCliente.Verify(
+            s => s.EjecutarAsync(idOtroContratante, idVentaConOtroContratante, It.IsAny<CancellationToken>()),
+            Times.Once);
+        _mockObtenerFichaVentaCliente.Verify(
+            s => s.EjecutarAsync(idTitular, idVentaRecienteMismaPersona, It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     [Fact]
     public async Task EjecutarAsync_RolTitularConIdVentaNoEncontrada_DeberiaRetornarRespuestaVacia()
     {
@@ -511,6 +578,79 @@ public class ConsultarContrapartesFichaCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado.Titulares);
         Assert.Empty(resultado.Titulares);
+    }
+
+    /// <summary>
+    /// Mismo sponsor: ventas donde el consultado es contratante (titulares) y ventas donde es titular con otro contratante;
+    /// debe incluir la ficha del otro contratante (p. ej. fila diferenciada en la grilla).
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_RolContratante_CuandoEsTitularEnVentaConOtroContratante_DeberiaIncluirEseContratanteEnTitulares()
+    {
+        var idMio = Guid.Parse("8e2adc0e-e0a8-40ff-bfb6-69979c81764d");
+        var idOtroContratante = Guid.Parse("464e2c61-d4c7-4be1-8076-8ae49ee80490");
+        var idTitularDeMiVenta = Guid.NewGuid();
+        var idVentaSoyContratante = Guid.NewGuid();
+        var idVentaSoyTitular = Guid.NewGuid();
+        var idCompania = Guid.Parse("9d301d44-352b-444a-827a-cfc8e02ddffc");
+
+        var ventas = new List<Venta>
+        {
+            new()
+            {
+                IdVentas = idVentaSoyContratante,
+                IdCompania = idCompania,
+                IdClienteTipoTitular = idTitularDeMiVenta,
+                IdClienteTipoContratante = idMio,
+                FechaVenta = DateTime.UtcNow
+            },
+            new()
+            {
+                IdVentas = idVentaSoyTitular,
+                IdCompania = idCompania,
+                IdClienteTipoTitular = idMio,
+                IdClienteTipoContratante = idOtroContratante,
+                FechaVenta = DateTime.UtcNow.AddDays(-1)
+            }
+        };
+
+        var infoTitular = new InformacionIntervinienteBaseDto { NombresApellidos = "Titular de mi póliza" };
+        var infoOtroContratante = new InformacionIntervinienteBaseDto { NombresApellidos = "Otro contratante sponsor" };
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerValoresEstadoParaFiltroAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<string> { "1" });
+        _mockVentaRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ventas);
+        _mockObtenerFichaVentaCliente
+            .Setup(s => s.EjecutarAsync(idTitularDeMiVenta, idVentaSoyContratante, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((null, null, infoTitular, null));
+        _mockObtenerFichaVentaCliente
+            .Setup(s => s.EjecutarAsync(idOtroContratante, idVentaSoyTitular, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((null, infoOtroContratante, null, null));
+
+        var casoDeUso = CrearCasoDeUso(
+            _mockVentaRepositorio.Object,
+            _mockObtenerFichaVentaCliente.Object,
+            _mockServicioCatalogos.Object);
+
+        var request = new ConsultarContrapartesFichaRequest
+        {
+            IdCliente = idMio,
+            Rol = "contratante",
+            IdVenta = null
+        };
+
+        var resultado = await casoDeUso.EjecutarAsync(request, CancellationToken.None);
+
+        Assert.NotNull(resultado.Titulares);
+        Assert.Equal(2, resultado.Titulares.Count);
+        Assert.Contains(resultado.Titulares, t => t.IdCliente == idTitularDeMiVenta && t.Info.NombresApellidos == "Titular de mi póliza");
+        Assert.Contains(resultado.Titulares, t => t.IdCliente == idOtroContratante && t.Info.NombresApellidos == "Otro contratante sponsor");
+        _mockObtenerFichaVentaCliente.Verify(
+            s => s.EjecutarAsync(idOtroContratante, idVentaSoyTitular, It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     #endregion

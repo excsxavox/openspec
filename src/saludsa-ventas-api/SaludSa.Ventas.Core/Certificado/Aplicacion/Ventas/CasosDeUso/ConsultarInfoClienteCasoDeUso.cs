@@ -35,6 +35,8 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
         /// <summary>Catálogo de países (opcionesSelects.paises); distinto de NACIONALIDADES.</summary>
         public const string Paises = "PAISES";
         public const string TipoContacto = "TIPO_CONTACTO";
+        /// <summary>Tipos de dirección (DOMICILIO, LABORAL) para resolver <c>ClienteDireccion.IdCatTipoDireccion</c>.</summary>
+        public const string TipoDireccion = "TIPO_DIRECCION";
     }
 
     private static class ClavesLogging
@@ -95,8 +97,19 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
         var tNacionalidades = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.Nacionalidades, "nacionalidades" }, cancellationToken);
         var tPaises = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.Paises, "paises" }, cancellationToken);
         var tTiposContacto = ObtenerCatalogoConFallbackAsync(new[] { CodigosCatalogo.TipoContacto, "tiposContacto" }, cancellationToken);
+        var tTipoDireccion = ObtenerCatalogoConFallbackAsync(
+            new[] { CodigosCatalogo.TipoDireccion, "tipoDireccion" },
+            cancellationToken);
 
-        await Task.WhenAll(tProvincias, tCiudades, tGeneros, tEstadosCiviles, tNacionalidades, tPaises, tTiposContacto);
+        await Task.WhenAll(
+            tProvincias,
+            tCiudades,
+            tGeneros,
+            tEstadosCiviles,
+            tNacionalidades,
+            tPaises,
+            tTiposContacto,
+            tTipoDireccion);
 
         return new InfoClienteCatalogosHelper.CatalogosParaInfo(
             InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tProvincias),
@@ -105,7 +118,8 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
             InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tEstadosCiviles),
             InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tNacionalidades),
             InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tPaises),
-            InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tTiposContacto));
+            InfoClienteCatalogosHelper.ConstruirMapaDesdeCatalogo(await tTiposContacto),
+            await tTipoDireccion);
     }
 
     /// <summary>
@@ -187,10 +201,13 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     {
         try
         {
-            // Obtener información del cliente desde los repositorios
+            var catalogos = await CargarCatalogosParaInfoAsync(cancellationToken);
+
+            // Obtener información del cliente (direcciones resueltas con catálogo TIPO_DIRECCION cuando IdCatTipoDireccion es GUID).
             var infoCliente = await ObtenerInfoAsync(
                 request.NumeroIdentificacion,
                 request.IdCliente,
+                catalogos.CatalogoTipoDireccion,
                 cancellationToken);
 
             if (infoCliente == null)
@@ -203,8 +220,6 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                         : null
                 };
             }
-
-            var catalogos = await CargarCatalogosParaInfoAsync(cancellationToken);
 
             // el front debe usar GET .../ficha-cliente/sponsors y GET .../ficha-cliente/datos-por-sponsor por separado.
 
@@ -275,7 +290,12 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
 
                 var contactos = await ObtenerContactosAsync(cliente.IdClientes, cancellationToken);
                 var direcciones = await ObtenerDireccionesAsync(cliente.IdClientes, cancellationToken);
-                var infoCliente = InfoClienteDominioHelper.ConstruirInfoClienteDominio(interviniente, cliente, contactos, direcciones);
+                var infoCliente = InfoClienteDominioHelper.ConstruirInfoClienteDominio(
+                    interviniente,
+                    cliente,
+                    contactos,
+                    direcciones,
+                    catalogos.CatalogoTipoDireccion);
 
                 var respuesta = await ConstruirRespuestaDesdeInfoClienteAsync(infoCliente, request, catalogos, cancellationToken);
                 resultados.Add(new ConsultarInfoClientePorCedulaItem(cliente.IdClientes, respuesta));
@@ -330,6 +350,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     private async Task<InfoClienteDominio?> ObtenerInfoAsync(
         string? numeroIdentificacion,
         Guid? idCliente,
+        CatalogoCompleto? catalogoTipoDireccion,
         CancellationToken cancellationToken)
     {
         try
@@ -345,7 +366,12 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
             var contactos = await ObtenerContactosAsync(cliente.IdClientes, cancellationToken);
             var direcciones = await ObtenerDireccionesAsync(cliente.IdClientes, cancellationToken);
 
-            return InfoClienteDominioHelper.ConstruirInfoClienteDominio(interviniente, cliente, contactos, direcciones);
+            return InfoClienteDominioHelper.ConstruirInfoClienteDominio(
+                interviniente,
+                cliente,
+                contactos,
+                direcciones,
+                catalogoTipoDireccion);
         }
         catch (Exception ex)
         {
