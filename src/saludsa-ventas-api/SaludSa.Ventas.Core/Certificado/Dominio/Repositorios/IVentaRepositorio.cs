@@ -130,6 +130,19 @@ public interface IVentaRepositorio
         Guid? idCompania,
         IEnumerable<string> idsCatEstadoCompletado,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los IdClientes distintos: los de la lista semilla más titular y contratante de ventas activas de la compañía
+    /// donde algún id semilla figura como titular o contratante. Permite consultar métodos de pago del contratante al buscar por cédula del titular.
+    /// </summary>
+    /// <param name="idsClientesSemilla">IDs de cliente obtenidos por interviniente (cédula).</param>
+    /// <param name="idCompania">Compañía del tenant.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Conjunto unión de semilla, titulares y contratantes vinculados en ventas activas.</returns>
+    Task<List<Guid>> ObtenerIdsClientesVinculadosTitularContratanteEnVentasAsync(
+        IReadOnlyList<Guid> idsClientesSemilla,
+        Guid idCompania,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

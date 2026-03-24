@@ -13,6 +13,8 @@ namespace Reportes.Aplicacion.CasosDeUso;
 /// </summary>
 public class ConsultarDetallePagosGrupalesCasoDeUso
 {
+    private const string MensajeErrorConsultarDetallePagosGrupales = "Error al consultar Detalle de Pagos Grupales";
+
     private readonly IDetallePagosRepositorio _repositorio;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -56,8 +58,51 @@ public class ConsultarDetallePagosGrupalesCasoDeUso
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar Detalle de Pagos Grupales", ex);
-            throw new ErrorOperacionException("Error al consultar Detalle de Pagos Grupales", ex);
+            _loggerEventGrid.Error(MensajeErrorConsultarDetallePagosGrupales, ex);
+            throw new ErrorOperacionException(MensajeErrorConsultarDetallePagosGrupales, ex);
+        }
+    }
+
+    /// <summary>
+    /// Obtiene las filas al detalle por titular para la segunda hoja del Excel de exportación (mismos filtros y fecha que el resumen).
+    /// </summary>
+    /// <param name="request">Request de exportación con criterios y <c>FiltrosDinamicos</c>.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Filas ordenadas por identificación.</returns>
+    public async Task<List<ReporteDetallePagosGrupalesDetalleFilaDto>> ObtenerFilasDetalleExportacionAsync(
+        ReporteDetallePagosExportarRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        FechaHelper.ValidarFechaDesdeObligatoria(request.FechaDesde, nameof(request));
+        var fechaDesde = FechaHelper.NormalizarPrimerDiaDelMes(
+            FechaHelper.ConvertirFecha(request.FechaDesde!, nameof(ReporteDetallePagosConsultaRequest.FechaDesde)));
+
+        var consultaRequest = new ReporteDetallePagosConsultaRequest(
+            request.FechaHasta,
+            request.FechaDesde,
+            request.TipoReporte,
+            request.Sponsors,
+            request.Perfiles,
+            request.NombreUsuario,
+            request.SeleccionadoTodos,
+            request.Zona,
+            request.Sucursal,
+            request.Agencia,
+            request.GruposProducto,
+            request.Productos,
+            request.Planes)
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+
+        try
+        {
+            return await _repositorio.ConsultarDetallePagosGrupalesFilasDetalleAsync(consultaRequest, fechaDesde, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(MensajeErrorConsultarDetallePagosGrupales, ex);
+            throw new ErrorOperacionException(MensajeErrorConsultarDetallePagosGrupales, ex);
         }
     }
 }

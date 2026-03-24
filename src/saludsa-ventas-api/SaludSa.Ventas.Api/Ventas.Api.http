@@ -132,3 +132,18 @@ Content-Type: {{contentType}}
 
 ###
 
+#######################################
+# DIGITALIZACIÓN — Estructura Blob
+#######################################
+
+### Crear carpeta raíz con ACTUALIZADOS, DESTINO y ELIMINADOS (contenedor certificados, vía gRPC Digitalización)
+# Requiere servicio gRPC de Blob/Digitalización configurado.
+POST {{baseUrl}}/api/ventas/v1/digitalizacion/estructura-blob
+Content-Type: {{contentType}}
+
+{
+  "nombreCarpetaRaiz": "MI_CARPETA_CLIENTE"
+}
+
+###
+

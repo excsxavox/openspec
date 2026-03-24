@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -162,16 +163,37 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
                 metodoPago.IdClientes == venta.IdClienteTipoTitular);
     }
 
+    /// <summary>
+    /// Obtiene métodos de pago activos del contratante y del titular, unificados.
+    /// Si contratante y titular son el mismo cliente, solo se consulta una vez; si son distintos, se fusionan y se ordenan por fecha de creación descendente.
+    /// </summary>
     private async Task<List<MetodoPagoCliente>> ObtenerMetodosPagoDelClienteAsync(Venta venta, CancellationToken cancellationToken)
     {
-        var metodosPago = await BuscarMetodosPagoPorClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
-
-        if (metodosPago.Count == 0 && venta.IdClienteTipoContratante != venta.IdClienteTipoTitular)
+        var idsClientesRelevantes = new HashSet<Guid>();
+        if (venta.IdClienteTipoContratante != Guid.Empty)
         {
-            metodosPago = await BuscarMetodosPagoPorClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+            idsClientesRelevantes.Add(venta.IdClienteTipoContratante);
         }
 
-        return metodosPago;
+        if (venta.IdClienteTipoTitular != Guid.Empty)
+        {
+            idsClientesRelevantes.Add(venta.IdClienteTipoTitular);
+        }
+
+        if (idsClientesRelevantes.Count == 0)
+        {
+            return [];
+        }
+
+        var consolidados = new List<MetodoPagoCliente>();
+        foreach (var idCliente in idsClientesRelevantes)
+        {
+            consolidados.AddRange(await BuscarMetodosPagoPorClienteAsync(idCliente, cancellationToken));
+        }
+
+        return consolidados
+            .OrderByDescending(mp => mp.FechaCreacion ?? DateTime.MinValue)
+            .ToList();
     }
 
     private async Task<List<MetodoPagoCliente>> BuscarMetodosPagoPorClienteAsync(Guid idCliente, CancellationToken cancellationToken)

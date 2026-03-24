@@ -905,8 +905,8 @@ public class ReporteDetallePagosGrupalesItemDto
     [property: ExcelColumn(Name = "Producto", Order = 1)]
     public string? Producto { get; set; }
 
-    /// <summary>Plan producto o cadena vacía en la fila TOTAL.</summary>
-    [property: ExcelColumn(Name = "Plan producto", Order = 2)]
+    /// <summary>Plan o cadena vacía en la fila TOTAL.</summary>
+    [property: ExcelColumn(Name = "Plan", Order = 2)]
     public string? PlanProducto { get; set; }
 
     /// <summary>Cantidad de titulares (COUNT de identificación) o total de filas en la fila TOTAL.</summary>
@@ -924,6 +924,33 @@ public class ReporteDetallePagosGrupalesItemDto
     /// <summary>1 = filas agrupadas; 2 = fila TOTAL.</summary>
     [property: ExcelColumn(Name = "Orden", Order = 6, Hidden = true)]
     public int Orden { get; set; }
+}
+
+/// <summary>
+/// Fila de detalle por titular para la segunda hoja del Excel de Detalle de Pagos Grupales (origen: sl_rp_detalle_pagos_por_producto).
+/// Mismos criterios de filtro que el resumen, orden por identificación.
+/// </summary>
+public class ReporteDetallePagosGrupalesDetalleFilaDto
+{
+    /// <summary>Nombre del producto.</summary>
+    [property: ExcelColumn(Name = "Producto", Order = 1)]
+    public string? Producto { get; set; }
+
+    /// <summary>Plan del producto.</summary>
+    [property: ExcelColumn(Name = "Plan", Order = 2)]
+    public string? PlanProducto { get; set; }
+
+    /// <summary>Identificación del titular.</summary>
+    [property: ExcelColumn(Name = "Identificación", Order = 3)]
+    public string? Identificacion { get; set; }
+
+    /// <summary>Nombre completo del titular.</summary>
+    [property: ExcelColumn(Name = "Nombre completo", Order = 4)]
+    public string? NombreCompleto { get; set; }
+
+    /// <summary>Total tarifa.</summary>
+    [property: ExcelColumn(Name = "Total tarifa", Order = 5)]
+    public decimal? TotalTarifa { get; set; }
 }
 
 /// <summary>

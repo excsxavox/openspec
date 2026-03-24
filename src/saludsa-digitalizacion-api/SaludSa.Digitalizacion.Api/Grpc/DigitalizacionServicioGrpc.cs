@@ -14,11 +14,16 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
     private const string ErrorDesconocido = "Error desconocido";
     private const string LogKeyContenedor = "Contenedor";
     private const string LogKeyNombreBlob = "NombreBlob";
+    private const string LogKeyGrpcStatusCode = "GrpcStatusCode";
+    private const string LogKeyGrpcDetail = "GrpcDetail";
+    private const string LogKeyNombreCarpetaRaiz = "NombreCarpetaRaiz";
     
     private readonly ICrearBlobCasoDeUso _crearBlob;
     private readonly IEliminarBlobCasoDeUso _eliminarBlob;
     private readonly IReemplazarBlobCasoDeUso _reemplazarBlob;
     private readonly IObtenerBlobCasoDeUso _obtenerBlob;
+    private readonly ICrearEstructuraCarpetasDigitalizacionCasoDeUso _crearEstructuraCarpetasDigitalizacion;
+    private readonly IMoverBlobDigitalizacionCasoDeUso _moverBlobDigitalizacion;
     private readonly ILoggerPort _logger;
 
     public DigitalizacionServicioGrpc(
@@ -26,12 +31,16 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
         IEliminarBlobCasoDeUso eliminarBlob,
         IReemplazarBlobCasoDeUso reemplazarBlob,
         IObtenerBlobCasoDeUso obtenerBlob,
+        ICrearEstructuraCarpetasDigitalizacionCasoDeUso crearEstructuraCarpetasDigitalizacion,
+        IMoverBlobDigitalizacionCasoDeUso moverBlobDigitalizacion,
         ILoggerPort logger)
     {
         _crearBlob = crearBlob ?? throw new ArgumentNullException(nameof(crearBlob));
         _eliminarBlob = eliminarBlob ?? throw new ArgumentNullException(nameof(eliminarBlob));
         _reemplazarBlob = reemplazarBlob ?? throw new ArgumentNullException(nameof(reemplazarBlob));
         _obtenerBlob = obtenerBlob ?? throw new ArgumentNullException(nameof(obtenerBlob));
+        _crearEstructuraCarpetasDigitalizacion = crearEstructuraCarpetasDigitalizacion ?? throw new ArgumentNullException(nameof(crearEstructuraCarpetasDigitalizacion));
+        _moverBlobDigitalizacion = moverBlobDigitalizacion ?? throw new ArgumentNullException(nameof(moverBlobDigitalizacion));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -75,20 +84,13 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 }
             };
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
-            _logger.Error(
+            RegistrarErrorBlobGrpc(
                 "Error al crear blob gRPC",
                 ex,
-                new Dictionary<string, string>
-                {
-                    { LogKeyContenedor, request.Contenedor },
-                    { LogKeyNombreBlob, request.NombreBlob }
-                });
+                request.Contenedor,
+                request.NombreBlob);
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }
@@ -119,20 +121,13 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 Mensaje = "Blob eliminado exitosamente"
             };
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
-            _logger.Error(
+            RegistrarErrorBlobGrpc(
                 "Error al eliminar blob gRPC",
                 ex,
-                new Dictionary<string, string>
-                {
-                    { LogKeyContenedor, request.Contenedor },
-                    { LogKeyNombreBlob, request.NombreBlob }
-                });
+                request.Contenedor,
+                request.NombreBlob);
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }
@@ -177,20 +172,13 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 }
             };
         }
-        catch (RpcException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
-            _logger.Error(
+            RegistrarErrorBlobGrpc(
                 "Error al reemplazar blob gRPC",
                 ex,
-                new Dictionary<string, string>
-                {
-                    { LogKeyContenedor, request.Contenedor },
-                    { LogKeyNombreBlob, request.NombreBlob }
-                });
+                request.Contenedor,
+                request.NombreBlob);
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }
@@ -230,21 +218,152 @@ public class DigitalizacionServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 }
             };
         }
-        catch (RpcException)
+        catch (Exception ex)
         {
-            throw;
+            RegistrarErrorBlobGrpc(
+                "Error al obtener blob gRPC",
+                ex,
+                request.Contenedor,
+                request.NombreBlob);
+            throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
+        }
+    }
+
+    public override async Task<CrearEstructuraCarpetasDigitalizacionRespuesta> CrearEstructuraCarpetasDigitalizacion(
+        CrearEstructuraCarpetasDigitalizacionSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var nombreConexion = string.IsNullOrWhiteSpace(request.NombreConexion) ? null : request.NombreConexion;
+            var contenedor = string.IsNullOrWhiteSpace(request.Contenedor) ? null : request.Contenedor;
+
+            var resultado = await _crearEstructuraCarpetasDigitalizacion.EjecutarAsync(
+                request.NombreCarpetaRaiz,
+                contenedor,
+                nombreConexion,
+                context.CancellationToken);
+
+            if (!resultado.EsExitoso)
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, resultado.Error ?? ErrorDesconocido));
+            }
+
+            var valor = resultado.Valor!;
+            return new CrearEstructuraCarpetasDigitalizacionRespuesta
+            {
+                Exito = true,
+                Mensaje = "Estructura creada o verificada exitosamente",
+                NombreCarpetaRaizSanitizado = valor.NombreCarpetaRaizSanitizado,
+                RutasMarcadoresCreadas = { valor.RutasMarcadoresCreadas },
+                RutasMarcadoresExistentes = { valor.RutasMarcadoresExistentes }
+            };
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error al obtener blob gRPC",
+            RegistrarErrorGrpc(
+                "Error gRPC al crear estructura de carpetas de digitalización",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { LogKeyContenedor, request.Contenedor },
-                    { LogKeyNombreBlob, request.NombreBlob }
+                    { LogKeyNombreCarpetaRaiz, request.NombreCarpetaRaiz }
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
+    }
+
+    /// <inheritdoc />
+    public override async Task<MoverBlobDigitalizacionRespuesta> MoverBlobDigitalizacion(
+        MoverBlobDigitalizacionSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var dto = new MoverBlobDigitalizacionDto
+            {
+                NombreCarpetaRaiz = request.NombreCarpetaRaiz,
+                CarpetaOrigen = request.CarpetaOrigen,
+                CarpetaDestino = request.CarpetaDestino,
+                RutaRelativaBlob = request.RutaRelativaBlob,
+                Contenedor = string.IsNullOrWhiteSpace(request.Contenedor) ? null : request.Contenedor,
+                NombreConexion = string.IsNullOrWhiteSpace(request.NombreConexion) ? null : request.NombreConexion
+            };
+
+            var resultado = await _moverBlobDigitalizacion.EjecutarAsync(dto, context.CancellationToken);
+
+            if (!resultado.EsExitoso)
+            {
+                throw CrearRpcExceptionPorFalloMover(resultado);
+            }
+
+            var valor = resultado.Valor!;
+            return new MoverBlobDigitalizacionRespuesta
+            {
+                Exito = true,
+                Mensaje = resultado.Mensaje,
+                Contenedor = valor.Contenedor,
+                NombreBlobOrigen = valor.NombreBlobOrigen,
+                NombreBlobDestino = valor.NombreBlobDestino,
+                UriDestino = valor.UriDestino
+            };
+        }
+        catch (Exception ex)
+        {
+            RegistrarErrorGrpc(
+                "Error al mover blob de digitalización (servicio gRPC)",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { LogKeyNombreCarpetaRaiz, request.NombreCarpetaRaiz }
+                });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
+        }
+    }
+
+    private static RpcException CrearRpcExceptionPorFalloMover(ResultadoMoverBlobDigitalizacion resultado)
+    {
+        var codigo = resultado.CategoriaFallo switch
+        {
+            MoverBlobDigitalizacionFalloCategoria.Validacion => StatusCode.InvalidArgument,
+            MoverBlobDigitalizacionFalloCategoria.OrigenNoExiste => StatusCode.NotFound,
+            MoverBlobDigitalizacionFalloCategoria.DestinoExiste => StatusCode.AlreadyExists,
+            MoverBlobDigitalizacionFalloCategoria.ErrorInterno => StatusCode.Internal,
+            _ => StatusCode.Internal
+        };
+
+        return new RpcException(new Status(codigo, resultado.Mensaje));
+    }
+
+    /// <summary>
+    /// Registra un error de operaciones sobre blob (contenedor / nombre) enriqueciendo el contexto si la excepción es <see cref="RpcException"/>.
+    /// </summary>
+    private void RegistrarErrorBlobGrpc(string mensaje, Exception ex, string contenedor, string nombreBlob)
+    {
+        var propiedades = new Dictionary<string, string>
+        {
+            { LogKeyContenedor, contenedor },
+            { LogKeyNombreBlob, nombreBlob }
+        };
+        RegistrarErrorGrpc(mensaje, ex, propiedades);
+    }
+
+    /// <summary>
+    /// Registra un error gRPC enriqueciendo propiedades de log cuando la excepción es <see cref="RpcException"/>.
+    /// </summary>
+    private void RegistrarErrorGrpc(string mensaje, Exception ex, Dictionary<string, string> propiedades)
+    {
+        AdjuntarDetalleRpcSiAplica(ex, propiedades);
+        _logger.Error(mensaje, ex, propiedades);
+    }
+
+    private static void AdjuntarDetalleRpcSiAplica(Exception ex, Dictionary<string, string> propiedades)
+    {
+        if (ex is not RpcException rpc)
+        {
+            return;
+        }
+
+        propiedades[LogKeyGrpcStatusCode] = rpc.StatusCode.ToString();
+        propiedades[LogKeyGrpcDetail] = rpc.Status.Detail ?? string.Empty;
     }
 }

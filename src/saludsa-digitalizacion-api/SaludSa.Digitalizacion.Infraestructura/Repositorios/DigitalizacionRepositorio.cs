@@ -219,4 +219,51 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
                 ex);
         }
     }
+
+    /// <inheritdoc />
+    public async Task<string> MoverEnMismoContenedorAsync(
+        string contenedor,
+        string nombreBlobOrigen,
+        string nombreBlobDestino,
+        string? nombreConexion = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var blobServiceClient = await _connectionFactory.ObtenerClienteAsync(nombreConexion);
+            var containerClient = blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobOrigen = containerClient.GetBlobClient(nombreBlobOrigen);
+            var blobDestino = containerClient.GetBlobClient(nombreBlobDestino);
+
+            var propiedadesOrigen = await blobOrigen.GetPropertiesAsync(cancellationToken: cancellationToken);
+            var cabeceras = new BlobHttpHeaders();
+            if (!string.IsNullOrWhiteSpace(propiedadesOrigen.Value.ContentType))
+            {
+                cabeceras.ContentType = propiedadesOrigen.Value.ContentType;
+            }
+
+            var opciones = new BlobUploadOptions
+            {
+                HttpHeaders = cabeceras
+            };
+
+            if (propiedadesOrigen.Value.Metadata is { Count: > 0 })
+            {
+                opciones.Metadata = new Dictionary<string, string>(propiedadesOrigen.Value.Metadata);
+            }
+
+            await using var lectura = await blobOrigen.OpenReadAsync(cancellationToken: cancellationToken);
+            await blobDestino.UploadAsync(lectura, opciones, cancellationToken);
+
+            await blobOrigen.DeleteIfExistsAsync(cancellationToken: cancellationToken);
+
+            return blobDestino.Uri.ToString();
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                $"Error al mover blob en el contenedor '{contenedor}' de '{nombreBlobOrigen}' a '{nombreBlobDestino}'. Ver excepción interna para más detalles.",
+                ex);
+        }
+    }
 }

@@ -9,7 +9,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 public class ConsultarReporteIncentivosRequest : ContextoReporteIncentivosDto
 {
     /// <summary>
-    /// Identificador de la compañía (GUID como string).
+    /// Identificador de la compañía (GUID como string). Si solo se envía <see cref="ContextoReporteIncentivosDto.IdCompania"/>, el controlador copia su valor aquí.
     /// </summary>
     public string CompaniaId { get; set; } = string.Empty;
 

@@ -535,6 +535,60 @@ public class VentaRepositorio : IVentaRepositorio
         }
     }
 
+    /// <inheritdoc />
+    public async Task<List<Guid>> ObtenerIdsClientesVinculadosTitularContratanteEnVentasAsync(
+        IReadOnlyList<Guid> idsClientesSemilla,
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsClientesSemilla == null || idsClientesSemilla.Count == 0)
+        {
+            return new List<Guid>();
+        }
+
+        try
+        {
+            var listaSemilla = idsClientesSemilla.Distinct().ToList();
+
+            var query = _context.Ventas
+                .AsNoTracking()
+                .Where(v => v.Activo && v.IdCompania == idCompania &&
+                    (listaSemilla.Contains(v.IdClienteTipoTitular) || listaSemilla.Contains(v.IdClienteTipoContratante)));
+
+            var pares = await query
+                .Select(v => new { v.IdClienteTipoTitular, v.IdClienteTipoContratante })
+                .ToListAsync(cancellationToken);
+
+            var resultado = new HashSet<Guid>(listaSemilla);
+            foreach (var p in pares)
+            {
+                if (p.IdClienteTipoTitular != Guid.Empty)
+                {
+                    resultado.Add(p.IdClienteTipoTitular);
+                }
+
+                if (p.IdClienteTipoContratante != Guid.Empty)
+                {
+                    resultado.Add(p.IdClienteTipoContratante);
+                }
+            }
+
+            return resultado.ToList();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener IDs de clientes vinculados titular/contratante en ventas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { LogKeyIdCompania, idCompania.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw new ErrorOperacionException("Error al obtener IDs de clientes vinculados en ventas para métodos de pago", ex);
+        }
+    }
+
     /// <summary>
     /// Aplica los filtros de búsqueda a la consulta de ventas
     /// </summary>

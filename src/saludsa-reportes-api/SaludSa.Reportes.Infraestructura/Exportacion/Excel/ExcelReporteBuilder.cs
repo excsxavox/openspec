@@ -6,6 +6,7 @@ using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 using ClosedXML.Excel;
 using Microsoft.Extensions.Configuration;
+using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
@@ -76,6 +77,8 @@ public class ExcelReporteBuilder : IReporteBuilder
     private IReadOnlyList<(string Etiqueta, string Valor)>? _filtrosZonificacion;
     private byte[]? _logoSponsor;
     private bool _detallePagosGrupalesDosHojasConfigurado;
+    /// <summary>Hoja secundaria <see cref="NombreHojaDetalleGrupales"/>; se asigna en <see cref="ConfigurarExportacionDetallePagosGrupalesDosHojas"/>.</summary>
+    private IXLWorksheet? _hojaDetalleGrupales;
     private bool _encabezadoDetallePagosGrupales;
     /// <summary>Si es true, el logo derecho en grupales se inserta tras <see cref="ColocarLogoDerechoGrupalesSiDiferido"/> (anchos de columna ya finales).</summary>
     private bool _diferirLogoDerechoGrupales;
@@ -1523,7 +1526,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Renombra la hoja principal a <c>Resumen de pagos</c> y crea la hoja vacía <c>Detalle de pagos</c> (contenido pendiente de definición).
+    /// Renombra la hoja principal a <c>Resumen de pagos</c> y crea la hoja <c>Detalle de pagos</c> para el detalle por titular.
     /// </summary>
     public void ConfigurarExportacionDetallePagosGrupalesDosHojas()
     {
@@ -1537,6 +1540,58 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         var hojaDetalle = _workbook.Worksheets.Add(NombreHojaDetalleGrupales);
         hojaDetalle.ShowGridLines = false;
+        _hojaDetalleGrupales = hojaDetalle;
+    }
+
+    /// <inheritdoc />
+    public void AgregarTablaDetallePagosGrupalesSegundaHoja(
+        List<ReporteDetallePagosGrupalesDetalleFilaDto> data,
+        Dictionary<string, string>? columnMappings = null)
+    {
+        if (_hojaDetalleGrupales == null)
+        {
+            throw new InvalidOperationException(
+                "La segunda hoja de Detalle de Pagos Grupales no está configurada. Invoque ConfigurarExportacionDetallePagosGrupalesDosHojas antes de agregar la tabla de detalle.");
+        }
+
+        var lista = data ?? new List<ReporteDetallePagosGrupalesDetalleFilaDto>();
+        var propiedades = typeof(ReporteDetallePagosGrupalesDetalleFilaDto).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        var ordenadas = OrdenarYFiltrarPropiedades(propiedades);
+        var fila = 1;
+        var colHeader = 1;
+        foreach (var p in ordenadas)
+        {
+            var headerCell = _hojaDetalleGrupales.Cell(fila, colHeader);
+            headerCell.Value = ObtenerNombreColumna(p, columnMappings);
+            AplicarEstiloEncabezadoColumnaTabla(headerCell);
+            colHeader++;
+        }
+
+        var filaEncabezados = fila;
+        fila++;
+        foreach (var item in lista)
+        {
+            var col = 0;
+            foreach (var p in ordenadas)
+            {
+                col++;
+                var dataCell = _hojaDetalleGrupales.Cell(fila, col);
+                dataCell.Style.Font.FontName = FuenteCalibri;
+                dataCell.Style.Font.FontSize = 10;
+                AplicarFormatoCelda(dataCell, p.GetValue(item));
+                dataCell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                dataCell.Style.Border.OutsideBorderColor = XLColor.Black;
+            }
+
+            fila++;
+        }
+
+        if (lista.Count > 0 && ordenadas.Count > 0)
+        {
+            _hojaDetalleGrupales.Range(filaEncabezados, 1, fila - 1, ordenadas.Count).SetAutoFilter();
+        }
+
+        _hojaDetalleGrupales.Columns().AdjustToContents();
     }
 
     /// <summary>

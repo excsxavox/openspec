@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Moq;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -149,8 +150,12 @@ public class UsuariosGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        await Assert.ThrowsAsync<RpcException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.ObtenerZonaPorIdAsync(idZona));
+
+        Assert.Same(rpcEx, ex.InnerException);
+        var inner = Assert.IsType<RpcException>(ex.InnerException);
+        Assert.Equal(StatusCode.NotFound, inner.StatusCode);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -277,7 +282,8 @@ public class UsuariosGrpcClientPruebasUnitarias
             IdAffinity = 42,
             Encontrado = true,
             NombreCompania = "Test SA",
-            LogoUrl = "https://logo.png"
+            LogoUrl = "https://logo.png",
+            NombreCarpetaBlob = "carpeta-blob"
         };
 
         _mockCliente
@@ -293,13 +299,14 @@ public class UsuariosGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        var (idAffinity, encontrado, nombreCompania, logoUrl) =
+        var (idAffinity, encontrado, nombreCompania, logoUrl, nombreCarpetaBlob) =
             await _cliente.ObtenerIdAffinityPorCompaniaAsync(idCompania);
 
         Assert.Equal(42, idAffinity);
         Assert.True(encontrado);
         Assert.Equal("Test SA", nombreCompania);
         Assert.Equal("https://logo.png", logoUrl);
+        Assert.Equal("carpeta-blob", nombreCarpetaBlob);
     }
 
     #endregion
