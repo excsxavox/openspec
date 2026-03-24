@@ -51,22 +51,25 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 return new List<MetodoPago>();
             }
 
-            // Obtener los métodos de pago del cliente contratante (quien generalmente paga)
-            var metodosPagoCliente = await _context.MetodosPagoClientes
-                .AsNoTracking()
-                .Where(mp => mp.IdClientes == venta.IdClienteTipoContratante && mp.Activo)
-                .OrderByDescending(mp => mp.FechaCreacion)
-                .ToListAsync(cancellationToken);
-
-            // Si no hay métodos de pago del contratante, intentar con el titular
-            if (metodosPagoCliente.Count == 0 && venta.IdClienteTipoContratante != venta.IdClienteTipoTitular)
+            // Métodos de pago activos del contratante y del titular (unificado; si es la misma persona, un solo IdClientes en el filtro)
+            var idsClientes = new HashSet<Guid>();
+            if (venta.IdClienteTipoContratante != Guid.Empty)
             {
-                metodosPagoCliente = await _context.MetodosPagoClientes
+                idsClientes.Add(venta.IdClienteTipoContratante);
+            }
+
+            if (venta.IdClienteTipoTitular != Guid.Empty)
+            {
+                idsClientes.Add(venta.IdClienteTipoTitular);
+            }
+
+            var metodosPagoCliente = idsClientes.Count == 0
+                ? new List<MetodoPagoCliente>()
+                : await _context.MetodosPagoClientes
                     .AsNoTracking()
-                    .Where(mp => mp.IdClientes == venta.IdClienteTipoTitular && mp.Activo)
+                    .Where(mp => idsClientes.Contains(mp.IdClientes) && mp.Activo)
                     .OrderByDescending(mp => mp.FechaCreacion)
                     .ToListAsync(cancellationToken);
-            }
 
             // Mapear MetodoPagoCliente a MetodoPago
             return metodosPagoCliente.Select(mp => MapearMetodoPagoClienteAMetodoPago(mp, idVentas));

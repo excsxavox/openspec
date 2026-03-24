@@ -97,7 +97,7 @@ public class SeguridadGrpcClientPruebasUnitarias
     }
 
     [Fact]
-    public async Task EncriptarAsync_ConRpcException_DeberiaLoggearYPropagar()
+    public async Task EncriptarAsync_ConRpcException_DeberiaLoggearYLanzarErrorOperacion()
     {
         const string proposito = "p";
         var rpcEx = new RpcException(new Status(StatusCode.Internal, "Error"));
@@ -119,8 +119,7 @@ public class SeguridadGrpcClientPruebasUnitarias
             _cliente.EncriptarAsync("dato", proposito));
 
         Assert.Same(rpcEx, ex.InnerException);
-        var inner = Assert.IsType<RpcException>(ex.InnerException);
-        Assert.Equal(StatusCode.Internal, inner.StatusCode);
+        Assert.Equal(StatusCode.Internal, rpcEx.Status.StatusCode);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -173,6 +172,39 @@ public class SeguridadGrpcClientPruebasUnitarias
         Assert.Equal(datoPlanoEsperado, resultado);
     }
 
+    [Fact]
+    public async Task DesencriptarAsync_ConRpcException_DeberiaLoggearYLanzarErrorOperacion()
+    {
+        const string proposito = "p";
+        var rpcEx = new RpcException(new Status(StatusCode.Unavailable, "Fallo red"));
+
+        _mockCliente
+            .Setup(c => c.DesencriptarAsync(
+                It.IsAny<DesencriptarSolicitud>(),
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(new AsyncUnaryCall<DesencriptarRespuesta>(
+                Task.FromException<DesencriptarRespuesta>(rpcEx),
+                Task.FromResult(new Metadata()),
+                () => rpcEx.Status,
+                () => new Metadata(),
+                () => { }));
+
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            _cliente.DesencriptarAsync("encrypted", proposito));
+
+        Assert.Same(rpcEx, ex.InnerException);
+
+        _mockLogger.Verify(
+            l => l.Error(
+                "Error gRPC al desencriptar dato",
+                It.Is<Exception>(e => e == rpcEx),
+                It.Is<Dictionary<string, string>>(d =>
+                    d.ContainsKey("Proposito") && d.ContainsKey("Status"))),
+            Times.Once);
+    }
+
     #endregion
 
     #region ObtenerClavePublicaRSAAsync
@@ -203,6 +235,37 @@ public class SeguridadGrpcClientPruebasUnitarias
         var resultado = await _cliente.ObtenerClavePublicaRSAAsync();
 
         Assert.Equal(claveEsperada, resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerClavePublicaRSAAsync_ConRpcException_DeberiaLoggearYLanzarErrorOperacion()
+    {
+        var rpcEx = new RpcException(new Status(StatusCode.Internal, "Error clave"));
+
+        _mockCliente
+            .Setup(c => c.ObtenerClavePublicaRSAAsync(
+                It.IsAny<ObtenerClavePublicaRSASolicitud>(),
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(new AsyncUnaryCall<ObtenerClavePublicaRSARespuesta>(
+                Task.FromException<ObtenerClavePublicaRSARespuesta>(rpcEx),
+                Task.FromResult(new Metadata()),
+                () => rpcEx.Status,
+                () => new Metadata(),
+                () => { }));
+
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            _cliente.ObtenerClavePublicaRSAAsync());
+
+        Assert.Same(rpcEx, ex.InnerException);
+
+        _mockLogger.Verify(
+            l => l.Error(
+                "Error gRPC al obtener clave pública RSA",
+                It.Is<Exception>(e => e == rpcEx),
+                It.Is<Dictionary<string, string>>(d => d.ContainsKey("Status"))),
+            Times.Once);
     }
 
     #endregion
@@ -245,6 +308,37 @@ public class SeguridadGrpcClientPruebasUnitarias
         var resultado = await _cliente.DesencriptarRSAAsync("cifrado");
 
         Assert.Equal(datoPlanoEsperado, resultado);
+    }
+
+    [Fact]
+    public async Task DesencriptarRSAAsync_ConRpcException_DeberiaLoggearYLanzarErrorOperacion()
+    {
+        var rpcEx = new RpcException(new Status(StatusCode.PermissionDenied, "Denegado"));
+
+        _mockCliente
+            .Setup(c => c.DesencriptarRSAAsync(
+                It.IsAny<DesencriptarRSASolicitud>(),
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(new AsyncUnaryCall<DesencriptarRSARespuesta>(
+                Task.FromException<DesencriptarRSARespuesta>(rpcEx),
+                Task.FromResult(new Metadata()),
+                () => rpcEx.Status,
+                () => new Metadata(),
+                () => { }));
+
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            _cliente.DesencriptarRSAAsync("cifrado"));
+
+        Assert.Same(rpcEx, ex.InnerException);
+
+        _mockLogger.Verify(
+            l => l.Error(
+                "Error gRPC al desencriptar dato con RSA",
+                It.Is<Exception>(e => e == rpcEx),
+                It.Is<Dictionary<string, string>>(d => d.ContainsKey("Status"))),
+            Times.Once);
     }
 
     #endregion
