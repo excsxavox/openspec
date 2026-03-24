@@ -126,9 +126,9 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentException()
     {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
+        var ex = Assert.Throws<ArgumentException>(() =>
             new OrquestarGeneracionCertificadoCasoDeUso(
                 _mockGenerarCertificadoCasoDeUso.Object,
                 _mockObtenerCertificadoExistenteCasoDeUso.Object,
@@ -140,13 +140,14 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                     _mockAprovisionarEstructuraBlob.Object,
                     null!)));
 
-        Assert.Equal("LoggerEventGrid", ex.ParamName);
+        Assert.Equal("soporteOrquestacion", ex.ParamName);
+        Assert.Contains("LoggerEventGrid", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Constructor_ConAprovisionarEstructuraBlobNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConAprovisionarEstructuraBlobNull_DeberiaLanzarArgumentException()
     {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
+        var ex = Assert.Throws<ArgumentException>(() =>
             new OrquestarGeneracionCertificadoCasoDeUso(
                 _mockGenerarCertificadoCasoDeUso.Object,
                 _mockObtenerCertificadoExistenteCasoDeUso.Object,
@@ -158,7 +159,8 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                     null!,
                     _mockLogger.Object)));
 
-        Assert.Equal("AprovisionarEstructuraBlobDigitalizacionCertificado", ex.ParamName);
+        Assert.Equal("soporteOrquestacion", ex.ParamName);
+        Assert.Contains("AprovisionarEstructuraBlobDigitalizacionCertificado", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

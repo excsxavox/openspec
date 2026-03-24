@@ -33,11 +33,22 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         _procesarSalidaPdfCasoDeUso = procesarSalidaPdfCasoDeUso;
         _serviciosEnriquecimiento = serviciosEnriquecimiento ?? throw new ArgumentNullException(nameof(serviciosEnriquecimiento));
         _cambiarEstadoVentaCasoDeUso = cambiarEstadoVentaCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoVentaCasoDeUso));
-        _soporteOrquestacion = soporteOrquestacion ?? throw new ArgumentNullException(nameof(soporteOrquestacion));
-        _ = soporteOrquestacion.AprovisionarEstructuraBlobDigitalizacionCertificado
-            ?? throw new ArgumentNullException(nameof(soporteOrquestacion.AprovisionarEstructuraBlobDigitalizacionCertificado));
-        _ = soporteOrquestacion.LoggerEventGrid
-            ?? throw new ArgumentNullException(nameof(soporteOrquestacion.LoggerEventGrid));
+        ArgumentNullException.ThrowIfNull(soporteOrquestacion);
+        if (soporteOrquestacion.AprovisionarEstructuraBlobDigitalizacionCertificado is null)
+        {
+            throw new ArgumentException(
+                "AprovisionarEstructuraBlobDigitalizacionCertificado no puede ser null.",
+                nameof(soporteOrquestacion));
+        }
+
+        if (soporteOrquestacion.LoggerEventGrid is null)
+        {
+            throw new ArgumentException(
+                "LoggerEventGrid no puede ser null.",
+                nameof(soporteOrquestacion));
+        }
+
+        _soporteOrquestacion = soporteOrquestacion;
     }
 
     public async Task<OrquestarGeneracionCertificadoResponse> EjecutarAsync(
