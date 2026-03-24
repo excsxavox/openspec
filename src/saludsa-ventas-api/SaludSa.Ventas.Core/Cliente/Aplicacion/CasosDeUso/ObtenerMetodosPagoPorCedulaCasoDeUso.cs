@@ -2,6 +2,7 @@ using System.Linq;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
@@ -19,6 +20,7 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUso : IObtenerMetodosPagoPorCedula
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
+    private readonly IVentaRepositorio _ventaRepositorio;
     private readonly ISeguridadGrpcClient _seguridadGrpcClient;
     private readonly ILogger<ObtenerMetodosPagoPorCedulaCasoDeUso> _logger;
 
@@ -27,12 +29,14 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUso : IObtenerMetodosPagoPorCedula
         IIntervinienteRepositorio intervinienteRepositorio,
         IClienteRepositorio clienteRepositorio,
         IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
+        IVentaRepositorio ventaRepositorio,
         ISeguridadGrpcClient seguridadGrpcClient,
         ILogger<ObtenerMetodosPagoPorCedulaCasoDeUso> logger)
     {
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
+        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -84,22 +88,32 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUso : IObtenerMetodosPagoPorCedula
                     $"No se encontró un cliente activo para la persona con cédula {request.NumeroIdentificacion} en la compañía indicada");
             }
 
-            // 3. Obtener métodos de pago de todos los clientes del interviniente
+            // 3. Incluir IdClientes del contratante/titular vinculados en ventas activas (métodos suelen estar en el contratante)
+            var idsClientesSemilla = clientes.Select(c => c.IdClientes).ToList();
+            var idsExpandidos = await _ventaRepositorio.ObtenerIdsClientesVinculadosTitularContratanteEnVentasAsync(
+                idsClientesSemilla,
+                request.IdCompania,
+                cancellationToken);
+            var idsParaMetodosPago = idsExpandidos is { Count: > 0 } ? idsExpandidos : idsClientesSemilla;
+
             var metodosPago = new List<MetodoPagoCliente>();
-            foreach (var cliente in clientes)
+            foreach (var idCliente in idsParaMetodosPago)
             {
                 var filtrosMetodoPago = new ConsultarMetodosPagoClienteFiltros
                 {
-                    IdClientes = cliente.IdClientes,
-                    Activo = true // Solo métodos de pago activos
+                    IdClientes = idCliente,
+                    Activo = true
                 };
                 var metodosDeEsteCliente = await _metodoPagoClienteRepositorio.ConsultarTodosAsync(
                     filtrosMetodoPago, cancellationToken);
                 metodosPago.AddRange(metodosDeEsteCliente);
             }
 
-            // Ordenar por fecha de creación descendente (más recientes primero)
-            metodosPago = metodosPago.OrderByDescending(mp => mp.FechaCreacion).ToList();
+            metodosPago = metodosPago
+                .GroupBy(mp => mp.IdMetodosPago)
+                .Select(g => g.OrderByDescending(x => x.FechaCreacion).First())
+                .OrderByDescending(mp => mp.FechaCreacion)
+                .ToList();
 
             // 4. Mapear a DTOs con deserialización de información (async para descifrar números si es necesario)
             var metodosPagoDto = new List<MetodoPagoClienteDto>();
