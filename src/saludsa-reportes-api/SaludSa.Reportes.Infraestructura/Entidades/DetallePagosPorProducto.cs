@@ -29,6 +29,10 @@ public class DetallePagosPorProducto
     [Column("IDENTIFICACION")]
     public string? Identificacion { get; set; }
 
+    /// <summary>Nombre completo del titular (NOMBRE_COMPLETO).</summary>
+    [Column("NOMBRE_COMPLETO")]
+    public string? NombreCompleto { get; set; }
+
     /// <summary>Total tarifa (TOTAL_TARIFA).</summary>
     [Column("TOTAL_TARIFA")]
     public decimal? TotalTarifa { get; set; }
