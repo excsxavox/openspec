@@ -45,6 +45,9 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
     private ServiciosEnriquecimientoCertificado CrearServiciosEnriquecimiento() =>
         new(_mockEnriquecerRequestServicio.Object, _mockEnriquecerRequestConRegistroServicio.Object);
 
+    private DependenciasSoporteOrquestacionCertificado CrearSoporteOrquestacion() =>
+        new(_mockConfiguration.Object, _mockAprovisionarEstructuraBlob.Object, _mockLogger.Object);
+
     private OrquestarGeneracionCertificadoCasoDeUso CrearCasoDeUso()
     {
         return new OrquestarGeneracionCertificadoCasoDeUso(
@@ -53,9 +56,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
             _mockProcesarSalidaPdfCasoDeUso.Object,
             CrearServiciosEnriquecimiento(),
             _mockCambiarEstadoVentaCasoDeUso.Object,
-            _mockConfiguration.Object,
-            _mockAprovisionarEstructuraBlob.Object,
-            _mockLogger.Object);
+            CrearSoporteOrquestacion());
     }
 
     private static GenerarCertificadoRequest CrearRequestValido()
@@ -89,9 +90,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockProcesarSalidaPdfCasoDeUso.Object,
                 null!,
                 _mockCambiarEstadoVentaCasoDeUso.Object,
-                _mockConfiguration.Object,
-                _mockAprovisionarEstructuraBlob.Object,
-                _mockLogger.Object));
+                CrearSoporteOrquestacion()));
 
         Assert.Equal("serviciosEnriquecimiento", ex.ParamName);
     }
@@ -106,11 +105,24 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockProcesarSalidaPdfCasoDeUso.Object,
                 CrearServiciosEnriquecimiento(),
                 null!,
-                _mockConfiguration.Object,
-                _mockAprovisionarEstructuraBlob.Object,
-                _mockLogger.Object));
+                CrearSoporteOrquestacion()));
 
         Assert.Equal("cambiarEstadoVentaCasoDeUso", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConSoporteOrquestacionNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new OrquestarGeneracionCertificadoCasoDeUso(
+                _mockGenerarCertificadoCasoDeUso.Object,
+                _mockObtenerCertificadoExistenteCasoDeUso.Object,
+                _mockProcesarSalidaPdfCasoDeUso.Object,
+                CrearServiciosEnriquecimiento(),
+                _mockCambiarEstadoVentaCasoDeUso.Object,
+                null!));
+
+        Assert.Equal("soporteOrquestacion", ex.ParamName);
     }
 
     [Fact]
@@ -123,11 +135,12 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockProcesarSalidaPdfCasoDeUso.Object,
                 CrearServiciosEnriquecimiento(),
                 _mockCambiarEstadoVentaCasoDeUso.Object,
-                _mockConfiguration.Object,
-                _mockAprovisionarEstructuraBlob.Object,
-                null!));
+                new DependenciasSoporteOrquestacionCertificado(
+                    _mockConfiguration.Object,
+                    _mockAprovisionarEstructuraBlob.Object,
+                    null!)));
 
-        Assert.Equal("loggerEventGrid", ex.ParamName);
+        Assert.Equal("LoggerEventGrid", ex.ParamName);
     }
 
     [Fact]
@@ -140,11 +153,12 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockProcesarSalidaPdfCasoDeUso.Object,
                 CrearServiciosEnriquecimiento(),
                 _mockCambiarEstadoVentaCasoDeUso.Object,
-                _mockConfiguration.Object,
-                null!,
-                _mockLogger.Object));
+                new DependenciasSoporteOrquestacionCertificado(
+                    _mockConfiguration.Object,
+                    null!,
+                    _mockLogger.Object)));
 
-        Assert.Equal("aprovisionarEstructuraBlobDigitalizacionCertificado", ex.ParamName);
+        Assert.Equal("AprovisionarEstructuraBlobDigitalizacionCertificado", ex.ParamName);
     }
 
     [Fact]

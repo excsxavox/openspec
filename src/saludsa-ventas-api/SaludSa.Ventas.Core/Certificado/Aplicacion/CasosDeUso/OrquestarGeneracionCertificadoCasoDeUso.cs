@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Configuration;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -20,9 +18,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     private readonly IProcesarSalidaPdfCasoDeUso _procesarSalidaPdfCasoDeUso;
     private readonly ServiciosEnriquecimientoCertificado _serviciosEnriquecimiento;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoVentaCasoDeUso;
-    private readonly IConfiguration _configuration;
-    private readonly IAprovisionarEstructuraBlobDigitalizacionCertificadoServicio _aprovisionarEstructuraBlobDigitalizacionCertificado;
-    private readonly ILoggerPort _loggerEventGrid;
+    private readonly DependenciasSoporteOrquestacionCertificado _soporteOrquestacion;
 
     public OrquestarGeneracionCertificadoCasoDeUso(
         IGenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
@@ -30,19 +26,18 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         IProcesarSalidaPdfCasoDeUso procesarSalidaPdfCasoDeUso,
         ServiciosEnriquecimientoCertificado serviciosEnriquecimiento,
         ICambiarEstadoVentaCasoDeUso cambiarEstadoVentaCasoDeUso,
-        IConfiguration configuration,
-        IAprovisionarEstructuraBlobDigitalizacionCertificadoServicio aprovisionarEstructuraBlobDigitalizacionCertificado,
-        ILoggerPort loggerEventGrid)
+        DependenciasSoporteOrquestacionCertificado soporteOrquestacion)
     {
         _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;
         _obtenerCertificadoExistenteCasoDeUso = obtenerCertificadoExistenteCasoDeUso;
         _procesarSalidaPdfCasoDeUso = procesarSalidaPdfCasoDeUso;
         _serviciosEnriquecimiento = serviciosEnriquecimiento ?? throw new ArgumentNullException(nameof(serviciosEnriquecimiento));
         _cambiarEstadoVentaCasoDeUso = cambiarEstadoVentaCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoVentaCasoDeUso));
-        _configuration = configuration;
-        _aprovisionarEstructuraBlobDigitalizacionCertificado = aprovisionarEstructuraBlobDigitalizacionCertificado
-            ?? throw new ArgumentNullException(nameof(aprovisionarEstructuraBlobDigitalizacionCertificado));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _soporteOrquestacion = soporteOrquestacion ?? throw new ArgumentNullException(nameof(soporteOrquestacion));
+        _ = soporteOrquestacion.AprovisionarEstructuraBlobDigitalizacionCertificado
+            ?? throw new ArgumentNullException(nameof(soporteOrquestacion.AprovisionarEstructuraBlobDigitalizacionCertificado));
+        _ = soporteOrquestacion.LoggerEventGrid
+            ?? throw new ArgumentNullException(nameof(soporteOrquestacion.LoggerEventGrid));
     }
 
     public async Task<OrquestarGeneracionCertificadoResponse> EjecutarAsync(
@@ -141,7 +136,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     /// Obtiene el formato de salida configurado
     /// </summary>
     private string? ObtenerFormatoSalida() =>
-        _configuration["Certificado:FormatoSalidaPorDefecto"];
+        _soporteOrquestacion.Configuration["Certificado:FormatoSalidaPorDefecto"];
 
     /// <summary>
     /// Verifica si el formato es PDF
@@ -192,13 +187,13 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
 
         try
         {
-            await _aprovisionarEstructuraBlobDigitalizacionCertificado.EjecutarSiCorrespondeAsync(
+            await _soporteOrquestacion.AprovisionarEstructuraBlobDigitalizacionCertificado.EjecutarSiCorrespondeAsync(
                 request.IdVentas.Value,
                 cancellationToken);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
+            _soporteOrquestacion.LoggerEventGrid.Error(
                 "Error inesperado al aprovisionar estructura Blob de digitalización antes de generar certificado (se continúa el flujo)",
                 ex);
         }
@@ -366,14 +361,14 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
 
             if (resultado.EsFallido)
             {
-                _loggerEventGrid.Error(
+                _soporteOrquestacion.LoggerEventGrid.Error(
                     $"No se pudo cambiar el estado de la venta {ventaId} a COMPLETADO: {string.Join("; ", resultado.Errores)}",
                     new InvalidOperationException($"Fallo al cambiar estado de venta {ventaId}"));
             }
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
+            _soporteOrquestacion.LoggerEventGrid.Error(
                 $"Error al cambiar el estado de la venta {ventaId} a COMPLETADO (certificado ya generado)",
                 ex);
         }
