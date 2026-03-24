@@ -529,7 +529,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         Assert.NotNull(resultado.Datos);
         Assert.Equal(5, resultado.TotalRegistros);
         Assert.Equal(5, resultado.Datos.Count);
-        Assert.Equal("1005", resultado.Datos[0].Solicitud); // Ordenado por fecha descendente
+        Assert.Equal("Tipo B", resultado.Datos[0].Solicitud); // Ordenado por fecha descendente, ahora muestra TipoSolicitud
     }
 
     [Fact]

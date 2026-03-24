@@ -78,6 +78,9 @@ public class ReportesDbContext : DbContext
     /// <summary>Tabla sl_rp_liquidacion_detalle_pago_producto (totales del reporte detalle de pagos).</summary>
     public DbSet<LiquidacionDetallePagoProducto> LiquidacionDetallePagoProducto { get; set; }
 
+    /// <summary>Tabla sl_rp_detalle_pagos_por_producto (reporte Detalle de Pagos Grupales).</summary>
+    public DbSet<DetallePagosPorProducto> DetallePagosPorProducto { get; set; }
+
     // Resultado del query de Liquidación Resumen (keyless, solo FromSqlRaw)
     public DbSet<LiquidacionResumenRow> LiquidacionResumen { get; set; }
 
@@ -1142,6 +1145,16 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.PrimerPago).HasConversion(ConversorDateTimeNullableDesdeString);
             entity.Property(e => e.IdSponsor).HasConversion(ConversorShortNullableDesdeInt);
             entity.Property(e => e.IdSucursal).HasConversion(ConversorShortNullableDesdeInt);
+        });
+
+        // sl_rp_detalle_pagos_por_producto: fechas pueden venir como varchar desde Fabric
+        modelBuilder.Entity<DetallePagosPorProducto>(entity =>
+        {
+            entity.ToTable("sl_rp_detalle_pagos_por_producto");
+            entity.HasNoKey();
+            entity.Property(e => e.FechaVenta).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.FechaCancelacion).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.IdEmpresa).HasConversion(ConversorShortNullableDesdeInt);
         });
 
         // Configurar la entidad LiquidacionResumenRow (keyless, solo para FromSqlRaw)

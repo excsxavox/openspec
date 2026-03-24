@@ -1,3 +1,5 @@
+using Reportes.Aplicacion.DTOs;
+
 namespace Reportes.Aplicacion.Puertos;
 
 /// <summary>
@@ -61,7 +63,29 @@ public interface IReporteBuilder
     /// Agrega la sección de totales del Reporte de Detalle de Pagos después de los filtros y antes de la tabla de detalle.
     /// </summary>
     /// <param name="totales">DTO con los totales agregados del reporte</param>
-    void AddTotalesDetallePagos(Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesDto totales);
+    void AddTotalesDetallePagos(Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesAgregadosDto totales);
+
+    /// <summary>
+    /// Activa el layout de encabezado específico para Detalle de Pagos Grupales (logos a los lados, sponsor centrado sin solaparse).
+    /// Debe llamarse antes de <see cref="AddHeader"/> en la exportación de ese reporte.
+    /// </summary>
+    void ActivarEncabezadoDetallePagosGrupales();
+
+    /// <summary>
+    /// Solo para exportación Excel de Detalle de Pagos Grupales: renombra la hoja principal a "Resumen de pagos"
+    /// y crea la hoja "Detalle de pagos" (rellenar con <see cref="AgregarTablaDetallePagosGrupalesSegundaHoja"/> tras la tabla del resumen).
+    /// </summary>
+    void ConfigurarExportacionDetallePagosGrupalesDosHojas();
+
+    /// <summary>
+    /// Escribe la tabla de detalle por titular en la segunda hoja del Excel de Detalle de Pagos Grupales.
+    /// Requiere haber llamado antes a <see cref="ConfigurarExportacionDetallePagosGrupalesDosHojas"/>.
+    /// </summary>
+    /// <param name="data">Filas al detalle (mismos criterios que el resumen).</param>
+    /// <param name="columnMappings">Mapeo opcional de nombres de columnas.</param>
+    void AgregarTablaDetallePagosGrupalesSegundaHoja(
+        List<ReporteDetallePagosGrupalesDetalleFilaDto> data,
+        Dictionary<string, string>? columnMappings = null);
 
     /// <summary>
     /// Construye y retorna el documento final

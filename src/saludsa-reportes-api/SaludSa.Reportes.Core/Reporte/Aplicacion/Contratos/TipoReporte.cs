@@ -80,6 +80,11 @@ public enum TipoReporte
     DetallePagos,
 
     /// <summary>
+    /// Reporte de Detalle de Pagos Grupales (agregación por producto/plan)
+    /// </summary>
+    DetallePagosGrupales,
+
+    /// <summary>
     /// Reporte de Liquidación Resumen (cabecera + pagos mensuales + totales devoluciones)
     /// </summary>
     LiquidacionResumen,
