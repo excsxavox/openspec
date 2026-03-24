@@ -63,7 +63,13 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         var noRealizados = t.CobrosNoRealizados.Sum(x => x.Cantidad);
 
         var filaInicioBloques = fila;
-        var filaFinResumen = EscribirBloqueResumenValores(ws, filaInicioBloques, ventaSinDevoluciones, sumDevoluciones, sumVentaTotal, totalSuperintendencia, netoRepartir, colInicio);
+        var montosResumen = new MontosResumenValoresLiquidacion(
+            ventaSinDevoluciones,
+            sumDevoluciones,
+            sumVentaTotal,
+            totalSuperintendencia,
+            netoRepartir);
+        var filaFinResumen = EscribirBloqueResumenValores(ws, filaInicioBloques, montosResumen, colInicio);
         var filaFinDesglose = EscribirBloqueDesgloseCobros(
             ws,
             filaInicioBloques,
@@ -98,29 +104,40 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         }
     }
 
+    /// <summary>
+    /// Importes agregados del bloque «Resumen de valores» del detalle de liquidación.
+    /// </summary>
+    /// <param name="VentaSinDevoluciones">Venta total sin restar devoluciones (según lógica del reporte).</param>
+    /// <param name="Devoluciones">Total devoluciones (valor con signo según origen).</param>
+    /// <param name="VentaTotal">Venta total consolidada.</param>
+    /// <param name="Superintendencia">Monto superintendencia de bancos.</param>
+    /// <param name="NetoRepartir">Neto a repartir mostrado al pie del bloque.</param>
+    private readonly record struct MontosResumenValoresLiquidacion(
+        decimal VentaSinDevoluciones,
+        decimal Devoluciones,
+        decimal VentaTotal,
+        decimal Superintendencia,
+        decimal NetoRepartir);
+
     private static int EscribirBloqueResumenValores(
         IXLWorksheet ws,
         int filaInicio,
-        decimal ventaSinDevoluciones,
-        decimal devoluciones,
-        decimal ventaTotal,
-        decimal superintendencia,
-        decimal netoRepartir,
+        MontosResumenValoresLiquidacion montos,
         int colInicio)
     {
         var fila = filaInicio;
         AplicarEncabezadoTarjeta(ws, fila, colInicio, colInicio + 1, "Resumen de valores");
         fila++;
 
-        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "VENTA TOTAL SIN DEVOLUCIONES", ventaSinDevoluciones, ColorAzulOscuro, false);
-        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "DEVOLUCIONES", devoluciones, ColorRojo, false);
+        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "VENTA TOTAL SIN DEVOLUCIONES", montos.VentaSinDevoluciones, ColorAzulOscuro, false);
+        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "DEVOLUCIONES", montos.Devoluciones, ColorRojo, false);
         fila++;
         ws.Range(fila, colInicio, fila, colInicio + 1).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
         ws.Range(fila, colInicio, fila, colInicio + 1).Style.Border.BottomBorderColor = XLColor.LightGray;
         fila++;
 
-        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "VENTA TOTAL", ventaTotal, ColorAzulTextoValor, true);
-        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "SUPERINTENDENCIA DE BANCOS", superintendencia, ColorRojo, false);
+        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "VENTA TOTAL", montos.VentaTotal, ColorAzulTextoValor, true);
+        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "SUPERINTENDENCIA DE BANCOS", montos.Superintendencia, ColorRojo, false);
         fila++;
 
         var celdaNetoEtiqueta = ws.Cell(fila, colInicio);
@@ -129,7 +146,7 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         celdaNetoEtiqueta.Style.Font.FontColor = ColorVerdeNeto;
         celdaNetoEtiqueta.Style.Fill.BackgroundColor = ColorVerdeFondoNeto;
         var celdaNetoValor = ws.Cell(fila, colInicio + 1);
-        celdaNetoValor.Value = netoRepartir;
+        celdaNetoValor.Value = montos.NetoRepartir;
         celdaNetoValor.Style.NumberFormat.Format = FormatoDecimal;
         celdaNetoValor.Style.Font.Bold = true;
         celdaNetoValor.Style.Font.FontColor = ColorVerdeNeto;
@@ -306,7 +323,7 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
             return;
         }
 
-        fila = EscribirFilaBannerPrima(ws, fila, "PRIMA TOTAL", primaTotal, 0, primaTotal, colInicio, colUltima);
+        fila = EscribirFilaBannerPrima(ws, fila, new FilaBannerPrima("PRIMA TOTAL", primaTotal, 0, primaTotal), colInicio, colUltima);
 
         var grupos = filas
             .GroupBy(x => x.NombreEmpresaComponente ?? string.Empty)
@@ -321,11 +338,11 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
             foreach (var grupo in gruposSuper)
                 fila = EscribirGrupoEmpresaRubro(ws, fila, grupo, primaNeta, colInicio, colUltima);
 
-            fila = EscribirFilaBannerPrima(ws, fila, "PRIMA NETA", primaNeta, 0, primaNeta, colInicio, colUltima);
+            fila = EscribirFilaBannerPrima(ws, fila, new FilaBannerPrima("PRIMA NETA", primaNeta, 0, primaNeta), colInicio, colUltima);
         }
         else
         {
-            fila = EscribirFilaBannerPrima(ws, fila, "PRIMA NETA", primaNeta, 0, primaNeta, colInicio, colUltima);
+            fila = EscribirFilaBannerPrima(ws, fila, new FilaBannerPrima("PRIMA NETA", primaNeta, 0, primaNeta), colInicio, colUltima);
         }
 
         foreach (var grupo in gruposResto)
@@ -339,26 +356,32 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         nombreEmpresa.Contains("Superintendencia", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Texto e importes de una fila banner «PRIMA TOTAL» / «PRIMA NETA» en la tabla de distribución.
+    /// </summary>
+    /// <param name="Etiqueta">Texto de la primera columna.</param>
+    /// <param name="Debe">Valor columna DEBE.</param>
+    /// <param name="Haber">Valor columna HABER.</param>
+    /// <param name="Total">Valor columna TOTAL.</param>
+    private readonly record struct FilaBannerPrima(string Etiqueta, decimal Debe, decimal Haber, decimal Total);
+
+    /// <summary>
     /// Fila tipo PRIMA TOTAL / PRIMA NETA: DEBE, HABER y TOTAL con importe; subtotales y % como guion.
     /// </summary>
     private static int EscribirFilaBannerPrima(
         IXLWorksheet ws,
         int fila,
-        string etiqueta,
-        decimal debe,
-        decimal haber,
-        decimal total,
+        FilaBannerPrima banner,
         int colInicio,
         int colUltima)
     {
-        ws.Cell(fila, colInicio).Value = etiqueta;
+        ws.Cell(fila, colInicio).Value = banner.Etiqueta;
         ws.Cell(fila, colInicio).Style.Font.Bold = true;
 
-        EscribirMontoOCeldaGuion(ws, fila, colInicio + 1, debe);
-        EscribirMontoOCeldaGuion(ws, fila, colInicio + 2, haber);
+        EscribirMontoOCeldaGuion(ws, fila, colInicio + 1, banner.Debe);
+        EscribirMontoOCeldaGuion(ws, fila, colInicio + 2, banner.Haber);
         ws.Cell(fila, colInicio + 3).Value = Guion;
         ws.Cell(fila, colInicio + 4).Value = Guion;
-        EscribirMontoOCeldaGuion(ws, fila, colInicio + 5, total);
+        EscribirMontoOCeldaGuion(ws, fila, colInicio + 5, banner.Total);
         ws.Cell(fila, colInicio + 6).Value = Guion;
 
         for (var c = colInicio; c <= colUltima; c++)
