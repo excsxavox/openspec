@@ -19,7 +19,7 @@ namespace Reportes.Infraestructura.Repositorios;
 /// Implementación del repositorio de Detalle de Pagos usando Entity Framework Core con Microsoft Fabric.
 /// Consulta, exportación y totales: sl_rp_liquidacion_detalle_pago_producto.
 /// </summary>
-public class DetallePagosRepositorio : IDetallePagosRepositorio
+public partial class DetallePagosRepositorio : IDetallePagosRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
