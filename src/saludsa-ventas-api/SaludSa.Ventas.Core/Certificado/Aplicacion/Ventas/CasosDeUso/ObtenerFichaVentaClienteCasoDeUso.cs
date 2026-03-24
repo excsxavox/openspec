@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -301,6 +303,78 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         return (nombreVendedor, idLugar, nombreLugar);
     }
 
+    /// <summary>
+    /// Elige el método de pago del cliente indicado si existe en la lista unificada; si no, el primero disponible.
+    /// </summary>
+    private static MetodoPagoCliente? SeleccionarMetodoPagoPreferido(
+        IReadOnlyList<MetodoPagoCliente> metodosPago,
+        Guid idClientePreferido)
+    {
+        if (metodosPago.Count == 0)
+        {
+            return null;
+        }
+
+        if (idClientePreferido != Guid.Empty)
+        {
+            var delCliente = metodosPago.FirstOrDefault(m => m.IdClientes == idClientePreferido);
+            if (delCliente != null)
+            {
+                return delCliente;
+            }
+        }
+
+        return metodosPago.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Construye los datos de presentación de método de pago para la ficha (enmascarado, banco, tipo, flags).
+    /// </summary>
+    private async Task<(string NumeroEnmascarado, string NombreBanco, string TipoCuentaTexto, bool EsTarjeta, bool EsNumeroCuenta)>
+        ConstruirPresentacionMetodoPagoParaFichaAsync(
+            Venta venta,
+            MetodoPagoCliente? metodo,
+            CancellationToken cancellationToken)
+    {
+        if (metodo == null)
+        {
+            return (string.Empty, string.Empty, string.Empty, false, false);
+        }
+
+        var extraccion = await _obtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodo, cancellationToken).ConfigureAwait(false);
+        var idTipoPagoLeido = extraccion.idTipoPago;
+        var tipoDesdeServicio = extraccion.tipoCuenta;
+        var numeroCuenta = extraccion.numeroCuenta;
+
+        var (nombreBanco, tipoCuentaDesdeJson) = ExtraerBancoYTipoCuenta(metodo);
+        var idTipoEfectivo = ResolverIdTipoPagoEfectivo(metodo, idTipoPagoLeido);
+        var tipoCuentaTexto = await ResolverTextoTipoPagoParaFichaAsync(
+            metodo,
+            idTipoEfectivo,
+            tipoDesdeServicio,
+            tipoCuentaDesdeJson,
+            cancellationToken).ConfigureAwait(false);
+
+        if (string.IsNullOrWhiteSpace(nombreBanco) && venta.IdCompania != Guid.Empty)
+        {
+            var resultadoCompania = await _servicioCompania
+                .ObtenerNombreCompaniaAsync(venta.IdCompania, cancellationToken)
+                .ConfigureAwait(false);
+            if (resultadoCompania.EsExitoso && !string.IsNullOrWhiteSpace(resultadoCompania.Valor))
+            {
+                nombreBanco = resultadoCompania.Valor;
+            }
+        }
+
+        var ultimos4Payload = ExtraerUltimos4DigitosDesdeMetodoPago(metodo);
+        var numeroEnmascarado = EnmascararNumeroCuenta(numeroCuenta, ultimos4Payload);
+
+        var esTarjeta = idTipoEfectivo == 1;
+        var esNumeroCuenta = idTipoEfectivo == 2;
+
+        return (numeroEnmascarado, nombreBanco ?? string.Empty, tipoCuentaTexto ?? string.Empty, esTarjeta, esNumeroCuenta);
+    }
+
     private async Task<IInformacionContratanteDto?> ConstruirInformacionContratanteAsync(Venta venta, CancellationToken cancellationToken)
     {
         if (venta.IdClienteTipoContratante == Guid.Empty)
@@ -320,47 +394,13 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             return null;
         }
 
-        string? numeroCuenta = null;
-        long idTipoPagoLeido = 0;
         var metodosPago = await _obtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
-        var primerMetodo = metodosPago.FirstOrDefault();
-        string? tipoDesdeServicio = null;
-        if (primerMetodo != null)
-        {
-            var extraccion = await _obtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(primerMetodo, cancellationToken);
-            idTipoPagoLeido = extraccion.idTipoPago;
-            tipoDesdeServicio = extraccion.tipoCuenta;
-            numeroCuenta = extraccion.numeroCuenta;
-        }
-
-        var (nombreBanco, tipoCuentaDesdeJson) = ExtraerBancoYTipoCuenta(primerMetodo);
-        var idTipoEfectivo = ResolverIdTipoPagoEfectivo(primerMetodo, idTipoPagoLeido);
-        var tipoCuentaTexto = await ResolverTextoTipoPagoParaFichaAsync(
-            primerMetodo,
-            idTipoEfectivo,
-            tipoDesdeServicio,
-            tipoCuentaDesdeJson,
-            cancellationToken).ConfigureAwait(false);
-
-        if (string.IsNullOrWhiteSpace(nombreBanco) && venta.IdCompania != Guid.Empty)
-        {
-            var resultadoCompania = await _servicioCompania
-                .ObtenerNombreCompaniaAsync(venta.IdCompania, cancellationToken)
-                .ConfigureAwait(false);
-            if (resultadoCompania.EsExitoso && !string.IsNullOrWhiteSpace(resultadoCompania.Valor))
-            {
-                nombreBanco = resultadoCompania.Valor;
-            }
-        }
-
-        var ultimos4Payload = ExtraerUltimos4DigitosDesdeMetodoPago(primerMetodo);
-        var numeroEnmascarado = EnmascararNumeroCuenta(numeroCuenta, ultimos4Payload);
+        var metodoPreferidoContratante = SeleccionarMetodoPagoPreferido(metodosPago, venta.IdClienteTipoContratante);
+        var (numeroEnmascarado, nombreBanco, tipoCuentaTexto, esTarjeta, esNumeroCuenta) =
+            await ConstruirPresentacionMetodoPagoParaFichaAsync(venta, metodoPreferidoContratante, cancellationToken).ConfigureAwait(false);
 
         // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
         var (direccionCompleta, _, _) = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
-
-        var esTarjeta = idTipoEfectivo == 1;
-        var esNumeroCuenta = idTipoEfectivo == 2;
 
         return new InformacionIntervinienteBaseDto
         {
@@ -407,7 +447,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
 
         var (direccionCompleta, _, _) = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
 
-        // Si titular y contratante son la misma persona, reutilizar datos de método de pago del contratante
+        // Misma persona: reutilizar ficha del contratante. Distintos: preferir método del titular en la lista unificada (fallback al primero).
         var numeroEnmascarado = string.Empty;
         var nombreBanco = string.Empty;
         var tipoCuentaTexto = string.Empty;
@@ -420,6 +460,17 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             tipoCuentaTexto = contratanteConstruido.TipoCuenta;
             esTarjeta = contratanteConstruido.EsTarjeta;
             esNumeroCuenta = contratanteConstruido.EsNumeroCuenta;
+        }
+        else if (venta.IdClienteTipoTitular != venta.IdClienteTipoContratante)
+        {
+            var metodosPago = await _obtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken).ConfigureAwait(false);
+            var metodoTitular = SeleccionarMetodoPagoPreferido(metodosPago, venta.IdClienteTipoTitular);
+            var presentacion = await ConstruirPresentacionMetodoPagoParaFichaAsync(venta, metodoTitular, cancellationToken).ConfigureAwait(false);
+            numeroEnmascarado = presentacion.NumeroEnmascarado;
+            nombreBanco = presentacion.NombreBanco;
+            tipoCuentaTexto = presentacion.TipoCuentaTexto;
+            esTarjeta = presentacion.EsTarjeta;
+            esNumeroCuenta = presentacion.EsNumeroCuenta;
         }
 
         return new InformacionIntervinienteBaseDto
