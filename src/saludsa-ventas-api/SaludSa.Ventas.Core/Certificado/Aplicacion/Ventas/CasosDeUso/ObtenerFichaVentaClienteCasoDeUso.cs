@@ -307,7 +307,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     /// Elige el método de pago del cliente indicado si existe en la lista unificada; si no, el primero disponible.
     /// </summary>
     private static MetodoPagoCliente? SeleccionarMetodoPagoPreferido(
-        IReadOnlyList<MetodoPagoCliente> metodosPago,
+        List<MetodoPagoCliente> metodosPago,
         Guid idClientePreferido)
     {
         if (metodosPago.Count == 0)
