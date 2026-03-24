@@ -1,5 +1,6 @@
 using System.Linq;
 using Grpc.Core;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -85,7 +86,9 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                     { "IdZona", idZona.ToString() },
                     { "Status", ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al obtener zona por ID ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
     }
 
@@ -277,7 +280,9 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                     { "StatusCode", ex.StatusCode.ToString() },
                     { "StatusDetail", ex.Status.Detail ?? string.Empty }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al obtener IdAffinity por compañía ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
         catch (Exception ex)
         {
@@ -288,7 +293,9 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 {
                     { "IdCompania", idCompania.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                "Error inesperado al obtener IdAffinity por compañía.",
+                ex);
         }
     }
 
@@ -374,7 +381,9 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                     { "StatusCode", ex.StatusCode.ToString() },
                     { "StatusDetail", ex.Status.Detail ?? string.Empty }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al obtener LogoUrl por IdAffinity ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
         catch (Exception ex)
         {
@@ -385,7 +394,9 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 {
                     { ClaveLogIdAffinity, idAffinity.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                "Error inesperado al obtener LogoUrl por IdAffinity.",
+                ex);
         }
     }
 }

@@ -302,10 +302,6 @@ public class ServicioBlobStorage : IServicioBlobStorage
             await blobDestino.UploadAsync(lectura, opciones, cancellationToken);
             await blobOrigen.DeleteIfExistsAsync(cancellationToken: cancellationToken);
         }
-        catch (InvalidOperationException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(

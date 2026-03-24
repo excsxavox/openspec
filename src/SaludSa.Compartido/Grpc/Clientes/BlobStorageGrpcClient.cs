@@ -1,4 +1,5 @@
 using Grpc.Core;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.BlobStorage;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -82,7 +83,9 @@ public class BlobStorageGrpcClient : IBlobStorageGrpcClient
                     { LogKeyNombreBlob, nombreBlob },
                     { LogKeyGrpcStatus, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al crear blob ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
     }
 
@@ -126,7 +129,9 @@ public class BlobStorageGrpcClient : IBlobStorageGrpcClient
                     { LogKeyNombreBlob, nombreBlob },
                     { LogKeyGrpcStatus, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al eliminar blob ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
     }
 
@@ -175,7 +180,9 @@ public class BlobStorageGrpcClient : IBlobStorageGrpcClient
                     { LogKeyNombreBlob, nombreBlob },
                     { LogKeyGrpcStatus, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al obtener blob ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
     }
 
@@ -264,7 +271,9 @@ public class BlobStorageGrpcClient : IBlobStorageGrpcClient
                 {
                     { LogKeyGrpcStatus, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException(
+                $"Error gRPC al mover blob de digitalización ({ex.StatusCode}): {ex.Status.Detail ?? ex.Message}",
+                ex);
         }
     }
 }
