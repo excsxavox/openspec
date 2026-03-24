@@ -10,6 +10,22 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public static class VentaEntidadBuilderHelper
 {
     /// <summary>
+    /// Resuelve el usuario que generó el documento: el valor enviado, o el GUID parseado desde <paramref name="usuarioAuditoria"/>.
+    /// </summary>
+    /// <param name="solicitado">Identificador enviado en el request, si aplica.</param>
+    /// <param name="usuarioAuditoria">Cadena de auditoría (se espera un GUID cuando no se envía solicitado).</param>
+    /// <returns>GUID resuelto, o <see cref="Guid.Empty"/> si no se pudo determinar.</returns>
+    public static Guid ResolverIdGeneradoPorUsuarioParaDocumento(Guid? solicitado, string usuarioAuditoria)
+    {
+        if (solicitado is { } guidSolicitado && guidSolicitado != Guid.Empty)
+        {
+            return guidSolicitado;
+        }
+
+        return Guid.TryParse(usuarioAuditoria, out var desdeAuditoria) ? desdeAuditoria : Guid.Empty;
+    }
+
+    /// <summary>
     /// Construye una nueva entidad Venta desde un GuardarVentaCompletaRequest
     /// </summary>
     public static Venta ConstruirVentaDesdeRequest(
@@ -77,11 +93,17 @@ public static class VentaEntidadBuilderHelper
         venta.IdGrupoProducto = request.IdGrupoProducto;
         venta.IdProducto = request.IdProducto;
         venta.IdPlan = request.IdPlan;
-        venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
         venta.Monto = request.Monto;
-        venta.IdCatEtapa = request.IdCatEtapa;
+        if (!string.IsNullOrWhiteSpace(request.IdCatEtapa))
+        {
+            venta.IdCatEtapa = request.IdCatEtapa;
+        }
+
         venta.IdCatEstado = estadoVenta;
-        venta.IdCatTipoVenta = request.IdCatTipoVenta;
+        if (!string.IsNullOrWhiteSpace(request.IdCatTipoVenta))
+        {
+            venta.IdCatTipoVenta = request.IdCatTipoVenta;
+        }
         venta.IdVendedor = request.IdVendedor;
         venta.IdJerarquiaZona = request.IdJerarquiaZona;
         venta.IdLugar = request.IdLugar;
@@ -96,7 +118,16 @@ public static class VentaEntidadBuilderHelper
             venta.FechaVenta = DateTime.UtcNow;
         }
 
-        venta.NumeroPoliza = request.NumeroPoliza;
+        if (!string.IsNullOrWhiteSpace(request.IdCatPeriodicidadPago))
+        {
+            venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.NumeroPoliza))
+        {
+            venta.NumeroPoliza = request.NumeroPoliza;
+        }
+
         venta.FechaCancelacion = request.FechaCancelacion;
 
         venta.MarcarModificacion(usuarioAuditoria);
@@ -114,14 +145,16 @@ public static class VentaEntidadBuilderHelper
         {
             IdDocumentos = Guid.NewGuid(),
             IdVentas = idVentas,
-            IdCatTipoDocumento = documentoRequest.IdCatTipoDocumento,
+            IdCatTipoDocumento = documentoRequest.IdCatTipoDocumento ?? string.Empty,
             NumeroCertificado = documentoRequest.NumeroCertificado,
-            Repositorio = documentoRequest.Repositorio,
-            NombreArchivo = documentoRequest.NombreArchivo,
-            Extension = documentoRequest.Extension,
-            Tamanio = documentoRequest.Tamanio,
-            IdCatEstadoDocumento = documentoRequest.IdCatEstadoDocumento,
-            IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario,
+            Repositorio = documentoRequest.Repositorio ?? string.Empty,
+            NombreArchivo = documentoRequest.NombreArchivo ?? string.Empty,
+            Extension = documentoRequest.Extension ?? string.Empty,
+            Tamanio = documentoRequest.Tamanio ?? 0,
+            IdCatEstadoDocumento = documentoRequest.IdCatEstadoDocumento ?? string.Empty,
+            IdGeneradoPorUsuario = ResolverIdGeneradoPorUsuarioParaDocumento(
+                documentoRequest.IdGeneradoPorUsuario,
+                usuarioAuditoria),
             FechaGeneracion = documentoRequest.FechaGeneracion ?? DateTime.UtcNow,
             ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty,
             IdContratoAffinity = documentoRequest.IdContratoAffinity,
@@ -139,18 +172,69 @@ public static class VentaEntidadBuilderHelper
         DocumentoCompletoRequest request,
         string usuarioAuditoria)
     {
-        documento.IdCatTipoDocumento = request.IdCatTipoDocumento;
-        documento.NumeroCertificado = request.NumeroCertificado;
-        documento.Repositorio = request.Repositorio;
-        documento.NombreArchivo = request.NombreArchivo;
-        documento.Extension = request.Extension;
-        documento.Tamanio = request.Tamanio;
-        documento.IdCatEstadoDocumento = request.IdCatEstadoDocumento;
-        documento.IdGeneradoPorUsuario = request.IdGeneradoPorUsuario;
-        documento.FechaGeneracion = request.FechaGeneracion;
-        documento.ReferenciaExterna = request.ReferenciaExterna ?? string.Empty;
-        documento.IdContratoAffinity = request.IdContratoAffinity;
-        documento.CodigoDigitalizacion = request.CodigoDigitalizacion;
+        if (!string.IsNullOrWhiteSpace(request.IdCatTipoDocumento))
+        {
+            documento.IdCatTipoDocumento = request.IdCatTipoDocumento;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.NumeroCertificado))
+        {
+            documento.NumeroCertificado = request.NumeroCertificado;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Repositorio))
+        {
+            documento.Repositorio = request.Repositorio;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.NombreArchivo))
+        {
+            documento.NombreArchivo = request.NombreArchivo;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Extension))
+        {
+            documento.Extension = request.Extension;
+        }
+
+        if (request.Tamanio is > 0)
+        {
+            documento.Tamanio = request.Tamanio.Value;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.IdCatEstadoDocumento))
+        {
+            documento.IdCatEstadoDocumento = request.IdCatEstadoDocumento;
+        }
+
+        var idGenerado = ResolverIdGeneradoPorUsuarioParaDocumento(
+            request.IdGeneradoPorUsuario,
+            usuarioAuditoria);
+        if (idGenerado != Guid.Empty)
+        {
+            documento.IdGeneradoPorUsuario = idGenerado;
+        }
+
+        if (request.FechaGeneracion.HasValue)
+        {
+            documento.FechaGeneracion = request.FechaGeneracion;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.ReferenciaExterna))
+        {
+            documento.ReferenciaExterna = request.ReferenciaExterna;
+        }
+
+        if (request.IdContratoAffinity.HasValue)
+        {
+            documento.IdContratoAffinity = request.IdContratoAffinity;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.CodigoDigitalizacion))
+        {
+            documento.CodigoDigitalizacion = request.CodigoDigitalizacion;
+        }
+
         documento.MarcarModificacion(usuarioAuditoria);
     }
 

@@ -60,14 +60,30 @@ public class BlobStorageGrpcClient : IBlobStorageGrpcClient
             solicitud.NombreConexion = nombreConexion;
         }
 
-        var respuesta = await _cliente.CrearBlobAsync(solicitud, cancellationToken: cancellationToken);
-
-        if (!respuesta.Exito)
+        try
         {
-            throw new InvalidOperationException($"Error al crear blob: {respuesta.Mensaje}");
-        }
+            var respuesta = await _cliente.CrearBlobAsync(solicitud, cancellationToken: cancellationToken);
 
-        return respuesta.Blob?.Uri ?? throw new InvalidOperationException("La respuesta no contiene la URI del blob");
+            if (!respuesta.Exito)
+            {
+                throw new InvalidOperationException($"Error al crear blob: {respuesta.Mensaje}");
+            }
+
+            return respuesta.Blob?.Uri ?? throw new InvalidOperationException("La respuesta no contiene la URI del blob");
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al crear blob",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { LogKeyContenedor, contenedor },
+                    { LogKeyNombreBlob, nombreBlob },
+                    { LogKeyGrpcStatus, ex.StatusCode.ToString() }
+                });
+            throw;
+        }
     }
 
     /// <inheritdoc />
