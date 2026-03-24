@@ -281,6 +281,28 @@ public class ReportesMappingProfilesPruebasUnitarias
             ParseFechaNotificacionMapeada(destino.FechaNotificacionRequerimiento));
     }
 
+    [Fact]
+    public void ReporteRequerimientosMappingProfile_ValoresNull_DeberiaMapearANull()
+    {
+        var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteRequerimientosMappingProfile>());
+        var mapper = config.CreateMapper();
+        var origen = new DetalleRequerimiento
+        {
+            Solicitud = null,
+            IdEstado = null,
+            IdSponsor = null,
+            FechaNotificacionRequerimiento = null
+        };
+
+        var destino = mapper.Map<ReporteRequerimientosItemDto>(origen);
+
+        Assert.NotNull(destino);
+        Assert.Null(destino.TipoSolicitud); // Solicitud mapped to TipoSolicitud
+        Assert.Null(destino.IdEstado);
+        Assert.Null(destino.IdSponsor);
+        Assert.Null(destino.FechaNotificacionRequerimiento);
+    }
+
     private static DateTime ParseFechaNotificacionMapeada(string? s)
     {
         if (string.IsNullOrEmpty(s))
