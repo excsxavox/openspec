@@ -52,6 +52,8 @@ public class ResumenIncentivosControlador : VentasControladorBase
 
         if (string.IsNullOrEmpty(request.IdCompania))
             request.IdCompania = request.CompaniaId;
+        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
+            request.CompaniaId = request.IdCompania;
 
         try
         {

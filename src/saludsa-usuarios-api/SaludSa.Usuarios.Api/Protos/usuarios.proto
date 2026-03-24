@@ -15,6 +15,8 @@ service UsuariosGrpc {
   // Obtiene el IdAffinity de CompaniaNegocio por IdTenant
   // NOTA: El id_compania en la solicitud es en realidad IdTenant de CompaniaNegocio (viene del token JWT)
   rpc ObtenerIdAffinityPorCompania (ObtenerIdAffinityPorCompaniaSolicitud) returns (ObtenerIdAffinityPorCompaniaRespuesta);
+  // Persiste NombreCarpetaBlob en CompaniaNegocios por IdTenant (solo si aún está vacío; idempotente)
+  rpc ActualizarNombreCarpetaBlobPorIdTenant (ActualizarNombreCarpetaBlobPorIdTenantSolicitud) returns (ActualizarNombreCarpetaBlobPorIdTenantRespuesta);
   // Obtiene el LogoUrl de CompaniaNegocio por IdAffinity (búsqueda inversa)
   // Busca CompaniaNegocio con IdAffinity y rol SPONSOR, retorna el LogoUrl desde la tabla Companias
   rpc ObtenerLogoUrlPorIdAffinity (ObtenerLogoUrlPorIdAffinitySolicitud) returns (ObtenerLogoUrlPorIdAffinityRespuesta);
@@ -73,6 +75,18 @@ message ObtenerIdAffinityPorCompaniaRespuesta {
   string codigo_rol = 4; // CodigoRol de CompaniaNegocio (vacío si no se encuentra)
   string nombre_compania = 5; // Nombre de la compañía (RazonSocial) (vacío si no se encuentra)
   string logo_url = 6; // URL del blob para obtener la imagen del logo (tabla Companias.LogoUrl) (vacío si no se encuentra)
+  string nombre_carpeta_blob = 7; // Nombre de carpeta en Blob (CompaniaNegocios.NombreCarpetaBlob); vacío si no aplica
+}
+
+// Solicitud para actualizar NombreCarpetaBlob (IdTenant = claim id_compania / IdCompaniaNegocio de la venta)
+message ActualizarNombreCarpetaBlobPorIdTenantSolicitud {
+  string id_tenant = 1;
+  string nombre_carpeta_blob = 2;
+}
+
+message ActualizarNombreCarpetaBlobPorIdTenantRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
 }
 
 // Solicitud para obtener LogoUrl por IdAffinity

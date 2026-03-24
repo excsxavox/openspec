@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Moq;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.BlobStorage;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -119,10 +120,12 @@ public class BlobStorageGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        var ex = await Assert.ThrowsAsync<RpcException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.CrearBlobAsync("c", "n", Array.Empty<byte>()));
 
-        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        Assert.Same(rpcEx, ex.InnerException);
+        var inner = Assert.IsType<RpcException>(ex.InnerException);
+        Assert.Equal(StatusCode.Internal, inner.StatusCode);
         _mockLogger.Verify(
             l => l.Error(
                 "Error gRPC al crear blob",
@@ -223,10 +226,12 @@ public class BlobStorageGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        var ex = await Assert.ThrowsAsync<RpcException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.EliminarBlobAsync("c", "n"));
 
-        Assert.Equal(StatusCode.PermissionDenied, ex.StatusCode);
+        Assert.Same(rpcEx, ex.InnerException);
+        var inner = Assert.IsType<RpcException>(ex.InnerException);
+        Assert.Equal(StatusCode.PermissionDenied, inner.StatusCode);
     }
 
     #endregion
@@ -326,8 +331,12 @@ public class BlobStorageGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        await Assert.ThrowsAsync<RpcException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.ObtenerBlobAsync("c", "n"));
+
+        Assert.Same(rpcEx, ex.InnerException);
+        var inner = Assert.IsType<RpcException>(ex.InnerException);
+        Assert.Equal(StatusCode.Internal, inner.StatusCode);
     }
 
     #endregion

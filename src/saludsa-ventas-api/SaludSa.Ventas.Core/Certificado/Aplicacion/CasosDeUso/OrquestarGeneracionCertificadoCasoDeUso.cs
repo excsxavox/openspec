@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Configuration;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -20,8 +18,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     private readonly IProcesarSalidaPdfCasoDeUso _procesarSalidaPdfCasoDeUso;
     private readonly ServiciosEnriquecimientoCertificado _serviciosEnriquecimiento;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoVentaCasoDeUso;
-    private readonly IConfiguration _configuration;
-    private readonly ILoggerPort _loggerEventGrid;
+    private readonly DependenciasSoporteOrquestacionCertificado _soporteOrquestacion;
 
     public OrquestarGeneracionCertificadoCasoDeUso(
         IGenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
@@ -29,16 +26,29 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         IProcesarSalidaPdfCasoDeUso procesarSalidaPdfCasoDeUso,
         ServiciosEnriquecimientoCertificado serviciosEnriquecimiento,
         ICambiarEstadoVentaCasoDeUso cambiarEstadoVentaCasoDeUso,
-        IConfiguration configuration,
-        ILoggerPort loggerEventGrid)
+        DependenciasSoporteOrquestacionCertificado soporteOrquestacion)
     {
         _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;
         _obtenerCertificadoExistenteCasoDeUso = obtenerCertificadoExistenteCasoDeUso;
         _procesarSalidaPdfCasoDeUso = procesarSalidaPdfCasoDeUso;
         _serviciosEnriquecimiento = serviciosEnriquecimiento ?? throw new ArgumentNullException(nameof(serviciosEnriquecimiento));
         _cambiarEstadoVentaCasoDeUso = cambiarEstadoVentaCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoVentaCasoDeUso));
-        _configuration = configuration;
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        ArgumentNullException.ThrowIfNull(soporteOrquestacion);
+        if (soporteOrquestacion.AprovisionarEstructuraBlobDigitalizacionCertificado is null)
+        {
+            throw new ArgumentException(
+                "AprovisionarEstructuraBlobDigitalizacionCertificado no puede ser null.",
+                nameof(soporteOrquestacion));
+        }
+
+        if (soporteOrquestacion.LoggerEventGrid is null)
+        {
+            throw new ArgumentException(
+                "LoggerEventGrid no puede ser null.",
+                nameof(soporteOrquestacion));
+        }
+
+        _soporteOrquestacion = soporteOrquestacion;
     }
 
     public async Task<OrquestarGeneracionCertificadoResponse> EjecutarAsync(
@@ -50,6 +60,8 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         {
             // 1. Enriquecer request: si idEmpresa es null, tomarlo del token (idAffinity)
             request = EnriquecerRequestDesdeToken(request, idAffinityDelToken);
+
+            await IntentarAprovisionarEstructuraBlobDigitalizacionSiCorrespondeAsync(request, cancellationToken);
 
             // 2. Intentar obtener certificado existente (solo si numeroCertificado está informado)
             byte[]? certificadoExistente = null;
@@ -135,7 +147,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     /// Obtiene el formato de salida configurado
     /// </summary>
     private string? ObtenerFormatoSalida() =>
-        _configuration["Certificado:FormatoSalidaPorDefecto"];
+        _soporteOrquestacion.Configuration["Certificado:FormatoSalidaPorDefecto"];
 
     /// <summary>
     /// Verifica si el formato es PDF
@@ -170,6 +182,32 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         }
 
         return request;
+    }
+
+    /// <summary>
+    /// Si hay venta asociada y el negocio no tiene carpeta Blob configurada, crea la estructura de digitalización sin bloquear el flujo.
+    /// </summary>
+    private async Task IntentarAprovisionarEstructuraBlobDigitalizacionSiCorrespondeAsync(
+        GenerarCertificadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty)
+        {
+            return;
+        }
+
+        try
+        {
+            await _soporteOrquestacion.AprovisionarEstructuraBlobDigitalizacionCertificado.EjecutarSiCorrespondeAsync(
+                request.IdVentas.Value,
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _soporteOrquestacion.LoggerEventGrid.Error(
+                "Error inesperado al aprovisionar estructura Blob de digitalización antes de generar certificado (se continúa el flujo)",
+                ex);
+        }
     }
 
     /// <summary>
@@ -334,14 +372,14 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
 
             if (resultado.EsFallido)
             {
-                _loggerEventGrid.Error(
+                _soporteOrquestacion.LoggerEventGrid.Error(
                     $"No se pudo cambiar el estado de la venta {ventaId} a COMPLETADO: {string.Join("; ", resultado.Errores)}",
                     new InvalidOperationException($"Fallo al cambiar estado de venta {ventaId}"));
             }
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
+            _soporteOrquestacion.LoggerEventGrid.Error(
                 $"Error al cambiar el estado de la venta {ventaId} a COMPLETADO (certificado ya generado)",
                 ex);
         }

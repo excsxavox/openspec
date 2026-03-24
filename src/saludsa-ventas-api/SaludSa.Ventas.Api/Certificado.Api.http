@@ -16,7 +16,7 @@
 # 12. Reemplaza las variables en TODAS las plantillas
 # 13. Guarda el certificado en la tabla Documentos y en Blob Storage
 # 14. Retorna HTML o PDF según la configuración en appsettings.json (Certificado:FormatoSalidaPorDefecto)
-# ⚠️ Requiere: Catalogos (7006), Usuarios (5007 gRPC) y acceso a Affinity corriendo
+# ⚠️ Requiere: Catálogos gRPC (5006), Digitalización/Blob (5007), Usuarios gRPC 5109 / REST Swagger 7109 (127.0.0.1 en Development); Affinity según flujo
 # ⚠️ Validaciones: El endpoint valida que provincia, ciudad, género, teléfono, email, dirección, número de cuenta y fecha de nacimiento estén presentes
 POST {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/certificado/generar
 Content-Type: application/json
