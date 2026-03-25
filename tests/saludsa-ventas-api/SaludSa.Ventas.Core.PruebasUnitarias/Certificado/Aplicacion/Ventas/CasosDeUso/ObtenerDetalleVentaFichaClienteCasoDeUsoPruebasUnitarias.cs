@@ -238,7 +238,7 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUsoPruebasUnitarias
     {
         var producto = new InformacionProductoDto
         {
-            Venta = new InformacionVentaDto { Tarifa = "120.00" }
+            Venta = new InformacionVentaDto { Tarifa = "10.00" }
         };
         _mockObtenerFicha
             .Setup(s => s.EjecutarAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
