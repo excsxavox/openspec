@@ -914,7 +914,7 @@ public class ReporteDetallePagosGrupalesItemDto
     public int TotalTitulares { get; set; }
 
     /// <summary>Máximo de total tarifa por grupo; nulo en la fila TOTAL.</summary>
-    [property: ExcelColumn(Name = "Prima total", Order = 4)]
+    [property: ExcelColumn(Name = "Prima Total por Cliente", Order = 4)]
     public decimal? PrimaTotal { get; set; }
 
     /// <summary>Total calculado (titulares × prima máxima) o total global en la fila TOTAL.</summary>
@@ -941,15 +941,15 @@ public class ReporteDetallePagosGrupalesDetalleFilaDto
     public string? PlanProducto { get; set; }
 
     /// <summary>Identificación del titular.</summary>
-    [property: ExcelColumn(Name = "Identificación", Order = 3)]
+    [property: ExcelColumn(Name = "Identificación Titular", Order = 3)]
     public string? Identificacion { get; set; }
 
     /// <summary>Nombre completo del titular.</summary>
-    [property: ExcelColumn(Name = "Nombre completo", Order = 4)]
+    [property: ExcelColumn(Name = "Nombres Titular", Order = 4)]
     public string? NombreCompleto { get; set; }
 
     /// <summary>Total tarifa.</summary>
-    [property: ExcelColumn(Name = "Total tarifa", Order = 5)]
+    [property: ExcelColumn(Name = "Prima Total por Cliente", Order = 5)]
     public decimal? TotalTarifa { get; set; }
 }
 
@@ -2406,8 +2406,8 @@ public class LiquidacionCobrosNoRealizadosDesgloceItemDto
 }
 
 /// <summary>
-/// Ítem del reporte de componentes de tarifa y primas (join <c>sl_rp_tarifas_plan_producto</c>, componente tarifa, plan detalle, cliente plan producto, pago cuota).
-/// Los filtros <c>Productos</c> y <c>GrupoProducto</c> del request no tienen columna equivalente en el join documentado y se ignoran en el repositorio.
+/// Ítem del reporte de componentes de tarifa y primas (join <c>sl_rp_tarifas_plan_producto</c>, componente tarifa, plan detalle por tarifa, cliente plan producto, pago cuota).
+/// Los filtros <c>Productos</c> y <c>GrupoProducto</c> del request se aplican como <c>TV.ID_PRODUCTO</c> / <c>TV.ID_GRUPO_PRODUCTO</c> cuando las listas vienen informadas.
 /// </summary>
 public class TarifaPlanProductoComponentesPrimasItemDto
 {
