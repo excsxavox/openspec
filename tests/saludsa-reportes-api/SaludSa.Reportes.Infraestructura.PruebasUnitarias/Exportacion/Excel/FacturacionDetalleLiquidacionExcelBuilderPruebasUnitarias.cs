@@ -37,6 +37,43 @@ public class FacturacionDetalleLiquidacionExcelBuilderPruebasUnitarias
         Assert.False(ws.ShowGridLines);
     }
 
+    /// <summary>
+    /// El export de detalle liquidación usa columna de inicio 3 (C); el cuerpo debe alinearse a esa columna.
+    /// </summary>
+    [Fact]
+    public void EscribirCuerpoEnHoja_ConColumnaInicioTres_EncabezadoResumenDeberiaEstarEnColumnaC()
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.AddWorksheet("Reporte");
+        var cuerpo = new FacturacionDetalleLiquidacionCuerpoHoja(
+            new FacturacionDetalleLiquidacionTablasParaExcel(
+                [],
+                [],
+                [],
+                [],
+                [],
+                []),
+            null,
+            "31/12/2024");
+
+        FacturacionDetalleLiquidacionExcelBuilder.EscribirCuerpoEnHoja(ws, 1, cuerpo, 3);
+
+        static string TextoVisibleFila1(IXLWorksheet hoja, int columna)
+        {
+            var celda = hoja.Cell(1, columna);
+            if (celda.IsMerged())
+            {
+                var rango = celda.MergedRange();
+                return rango.FirstCell().GetString();
+            }
+
+            return celda.GetString();
+        }
+
+        Assert.DoesNotContain("Resumen", TextoVisibleFila1(ws, 2), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Resumen", TextoVisibleFila1(ws, 3), StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void EscribirCuerpoEnHoja_ConDatosMinimos_DeberiaGenerarCeldas()
     {

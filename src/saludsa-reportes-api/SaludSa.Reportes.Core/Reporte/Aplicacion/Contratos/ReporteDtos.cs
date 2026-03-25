@@ -1843,14 +1843,14 @@ public record ReporteDigitalizacionItemDto(
     string? Sponsor,
     [property: ExcelColumn(Hidden = true)]
     string? Sucursal,
-    [property: ExcelColumn(Name = "ID Producto", Order = 6, Hidden = true)]
-    int? IdProducto = null,
-    [property: ExcelColumn(Name = "Producto", Order = 7)]
-    string? Producto = null,
-    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 8, Hidden = true)]
+    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 6, Hidden = true)]
     short? IdGrupoProducto = null,
-    [property: ExcelColumn(Name = "Grupo Producto", Order = 9)]
+    [property: ExcelColumn(Name = "Grupo Producto", Order = 7)]
     string? GrupoProducto = null,
+    [property: ExcelColumn(Name = "ID Producto", Order = 8, Hidden = true)]
+    int? IdProducto = null,
+    [property: ExcelColumn(Name = "Producto", Order = 9)]
+    string? Producto = null,
     [property: ExcelColumn(Name = "Plan", Order = 10)]
     string? Plan = null,
     [property: ExcelColumn(Hidden = true)]

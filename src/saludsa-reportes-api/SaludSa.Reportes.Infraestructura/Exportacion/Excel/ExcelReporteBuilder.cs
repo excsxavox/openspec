@@ -21,8 +21,8 @@ namespace Reportes.Infraestructura.Exportacion.Excel;
 /// </summary>
 public class ExcelReporteBuilder : IReporteBuilder
 {
-    /// <summary>Columna desde la que empieza el contenido del reporte (B = primera columna de tabla).</summary>
-    private const int ColumnaInicioContenido = 2;
+    /// <summary>Columna 1-based desde la que empieza el contenido del reporte (2 = B por defecto; 3 = C para detalle liquidación).</summary>
+    private int _columnaInicioContenido = 2;
     /// <summary>Columna donde siempre se ubica el logo izquierdo (C).</summary>
     private const int ColumnaLogoIzquierdo = 3;
 
@@ -67,6 +67,19 @@ public class ExcelReporteBuilder : IReporteBuilder
     private const double FactorReduccionAnchoColumnaELogoDerechoGrupales = 0.7;
     /// <summary>1 px ≈ 9525 EMU (OpenXML, 96 DPI).</summary>
     private const int PixelesAEmu = 9525;
+    /// <summary>Altura mínima en puntos de las filas de filtros de cabecera tras ajustar al contenido con texto ajustado.</summary>
+    private const double AlturaMinimaFilaFiltrosCabeceraPt = 15;
+    /// <summary>Altura máxima en puntos por fila de filtro (tope práctico en Excel para listas muy largas).</summary>
+    private const double AlturaMaximaFilaFiltrosCabeceraPt = 409;
+    /// <summary>Puntos de alto por línea de texto (~Roboto 11 + interlineado típico de Excel).</summary>
+    private const double PuntosAlturaPorLineaFiltroCabecera = 15.75;
+    /// <summary>Margen vertical extra bajo el último renglón (sin inflar filas de una sola línea).</summary>
+    private const double PaddingVerticalFilaFiltroCabeceraPt = 5;
+    /// <summary>Ancho aproximado en px por carácter para estimar saltos de línea en el merge.</summary>
+    private const double PixelesPorCaracterTextoFiltroAprox = 5.1;
+    /// <summary>Tope de caracteres por línea al estimar (columnas muy anchas por el cuerpo del reporte).</summary>
+    private const int CaracteresPorLineaMaximoEstimacionFiltroCabecera = 58;
+    private static readonly string[] SeparadoresParrafosTextoFiltro = ["\r\n", "\n", "\r"];
     private DateTime? _fechaDesde;
     private DateTime? _fechaHasta;
     private string? _nombreSponsor;
@@ -82,6 +95,8 @@ public class ExcelReporteBuilder : IReporteBuilder
     private bool _encabezadoDetallePagosGrupales;
     /// <summary>Si es true, el logo derecho en grupales se inserta tras <see cref="ColocarLogoDerechoGrupalesSiDiferido"/> (anchos de columna ya finales).</summary>
     private bool _diferirLogoDerechoGrupales;
+    /// <summary>Columna 1-based del ancla del logo Nexsa en cabecera; por defecto <see cref="ColumnaLogoIzquierdo"/> (C).</summary>
+    private int _columnaAnclaLogoIzquierdoCabecera = ColumnaLogoIzquierdo;
     private Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesAgregadosDto? _totalesDetallePagos;
     private readonly ILoggerPort? _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
@@ -116,7 +131,7 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         // Fila 2: Título en B. El merge de B a penúltima columna y el centrado se aplican después
         // en AplicarMergeCeldas cuando se conoce el número de columnas de la tabla.
-        var tituloCell = _worksheet.Cell(FilaCabeceraInicio, ColumnaInicioContenido);
+        var tituloCell = _worksheet.Cell(FilaCabeceraInicio, _columnaInicioContenido);
         tituloCell.Value = titulo;
         tituloCell.Style.Font.FontName = FuenteRoboto;
         tituloCell.Style.Font.FontSize = 18;
@@ -163,6 +178,31 @@ public class ExcelReporteBuilder : IReporteBuilder
     {
         _logoSponsor = logo;
     }
+
+    /// <summary>
+    /// Define en qué columna se ancla el logo izquierdo (Nexsa) en la fila de cabecera.
+    /// Use <paramref name="alinearConInicioContenido"/> en true para anclar el logo en la primera columna del contenido del reporte.
+    /// </summary>
+    /// <param name="alinearConInicioContenido">Si es true, misma columna que <see cref="ObtenerColumnaInicioContenidoExportacion"/>; si es false, columna C fija (logo Nexsa histórico).</param>
+    internal void ConfigurarColumnaLogoIzquierdoCabecera(bool alinearConInicioContenido)
+    {
+        _columnaAnclaLogoIzquierdoCabecera = alinearConInicioContenido
+            ? _columnaInicioContenido
+            : ColumnaLogoIzquierdo;
+    }
+
+    /// <summary>
+    /// Establece la primera columna del bloque de exportación (título, filtros, tabla). Restaurar a 2 tras el reporte si el builder es scoped compartido.
+    /// </summary>
+    /// <param name="columna1Based">Índice 1-based de columna (p. ej. 3 = C).</param>
+    internal void ConfigurarColumnaInicioContenidoExportacion(int columna1Based)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(columna1Based, 1);
+        _columnaInicioContenido = columna1Based;
+    }
+
+    /// <summary>Primera columna del contenido del reporte en la hoja activa.</summary>
+    internal int ObtenerColumnaInicioContenidoExportacion() => _columnaInicioContenido;
 
     /// <summary>
     /// Redimensiona el logo con ancho fijo (5 cm = 190 px) y altura automática para mantener la proporción.
@@ -216,8 +256,8 @@ public class ExcelReporteBuilder : IReporteBuilder
             return;
         }
 
-        var ultimaCol = ColumnaInicioContenido + columnas - 1;
-        for (var col = ColumnaInicioContenido; col <= ultimaCol; col++)
+        var ultimaCol = _columnaInicioContenido + columnas - 1;
+        for (var col = _columnaInicioContenido; col <= ultimaCol; col++)
         {
             _worksheet.Column(col).AdjustToContents();
         }
@@ -301,11 +341,13 @@ public class ExcelReporteBuilder : IReporteBuilder
         _worksheet.Columns().AdjustToContents();
 
         // Columna C (valores de filtros): ancho mínimo para que se vea lo que quepa; el resto al hacer clic en la celda
-        var columnaValoresFiltros = ColumnaInicioContenido + 1;
+        var columnaValoresFiltros = _columnaInicioContenido + 1;
         if (_worksheet.Column(columnaValoresFiltros).Width < AnchoMinimoColumnaValoresFiltros)
         {
             _worksheet.Column(columnaValoresFiltros).Width = AnchoMinimoColumnaValoresFiltros;
         }
+
+        RecalcularAlturaFilasFiltrosCabecera(columnas);
 
         ColocarLogoDerechoGrupalesSiDiferido();
     }
@@ -337,7 +379,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         // Fila 4: Período
         var filaPeriodo = FilaCabeceraInicio + 2;
         _filaActual = filaPeriodo;
-        var periodoCell = _worksheet.Cell(filaPeriodo, ColumnaInicioContenido);
+        var periodoCell = _worksheet.Cell(filaPeriodo, _columnaInicioContenido);
         var (etiquetaPeriodo, fechasPeriodo) = GenerarResumenFechasPartes();
         
         periodoCell.GetRichText()
@@ -430,7 +472,7 @@ public class ExcelReporteBuilder : IReporteBuilder
             var (pngBytes, anchoLogo, altoLogo) = RedimensionarLogoPorAnchoFijo(logoBytes, LogoAnchoPx);
             using var logoStream = new MemoryStream(pngBytes);
 
-            var columnaLogoIzq = _encabezadoDetallePagosGrupales ? ColumnaInicioContenido : ColumnaLogoIzquierdo;
+            var columnaLogoIzq = _encabezadoDetallePagosGrupales ? _columnaInicioContenido : _columnaAnclaLogoIzquierdoCabecera;
             var picture = _worksheet.AddPicture(logoStream)
                 .MoveTo(_worksheet.Cell(fila, columnaLogoIzq))
                 .WithSize(anchoLogo, altoLogo);
@@ -516,7 +558,7 @@ public class ExcelReporteBuilder : IReporteBuilder
             return;
         }
 
-        var ultimaColumna = _numeroColumnasTabla + ColumnaInicioContenido - 1;
+        var ultimaColumna = _numeroColumnasTabla + _columnaInicioContenido - 1;
         var columnaLogoDerecho = ObtenerColumnaLogoDerechoGrupales(ultimaColumna);
         var filaLogo = FilaCabeceraInicio + 1;
         // Título, período y borde siguen usando ultimaColumna; el dibujo del logo se ancla en columna E si la tabla llega hasta ahí.
@@ -616,9 +658,9 @@ public class ExcelReporteBuilder : IReporteBuilder
         }
 
         // Crear rango desde la fila de encabezados hasta la última fila de datos
-        // Columnas desde ColumnaInicioContenido hasta ColumnaInicioContenido + numeroColumnasTabla - 1
-        var primeraColumna = ColumnaInicioContenido;
-        var ultimaColumna = ColumnaInicioContenido + _numeroColumnasTabla - 1;
+        // Columnas desde _columnaInicioContenido hasta _columnaInicioContenido + numeroColumnasTabla - 1
+        var primeraColumna = _columnaInicioContenido;
+        var ultimaColumna = _columnaInicioContenido + _numeroColumnasTabla - 1;
         
         var rangoTabla = _worksheet.Range(_filaEncabezadosTabla, primeraColumna, ultimaFilaDatos, ultimaColumna);
         rangoTabla.SetAutoFilter();
@@ -636,8 +678,8 @@ public class ExcelReporteBuilder : IReporteBuilder
         }
 
         // Calcular la última columna del header (desde columna B hasta la última columna de la tabla)
-        var primeraColumna = ColumnaInicioContenido;
-        var ultimaColumna = ColumnaInicioContenido + columnas - 1;
+        var primeraColumna = _columnaInicioContenido;
+        var ultimaColumna = _columnaInicioContenido + columnas - 1;
 
         // Crear rango del header (desde fila 2 hasta la última fila de filtros, calculado dinámicamente)
         var rangoHeader = _worksheet.Range(FilaCabeceraInicio, primeraColumna, _filaCabeceraFin, ultimaColumna);
@@ -659,7 +701,7 @@ public class ExcelReporteBuilder : IReporteBuilder
             return;
         }
 
-        var ultimaColumna = columnas + ColumnaInicioContenido - 1;
+        var ultimaColumna = columnas + _columnaInicioContenido - 1;
         AplicarMergeRangoTitulo(ultimaColumna);
 
         var filaLogo = FilaCabeceraInicio + 1;
@@ -674,6 +716,7 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         AplicarMergeRangoPeriodo(ultimaColumna);
         AplicarMergeValoresFiltrosHastaUltimaColumna(ultimaColumna);
+        AjustarAlturaFilasFiltrosCabecera(ultimaColumna);
     }
 
     /// <summary>
@@ -681,7 +724,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// </summary>
     private void AplicarMergeRangoTitulo(int ultimaColumna)
     {
-        var tituloCell = _worksheet.Cell(FilaCabeceraInicio, ColumnaInicioContenido);
+        var tituloCell = _worksheet.Cell(FilaCabeceraInicio, _columnaInicioContenido);
         var tituloValor = tituloCell.Value.ToString();
         if (string.IsNullOrWhiteSpace(tituloValor))
         {
@@ -698,7 +741,7 @@ public class ExcelReporteBuilder : IReporteBuilder
             }
         }
 
-        var rangoTitulo = _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, ultimaColumna);
+        var rangoTitulo = _worksheet.Range(FilaCabeceraInicio, _columnaInicioContenido, FilaCabeceraInicio, ultimaColumna);
         rangoTitulo.Merge();
         tituloCell.Value = tituloValor;
         rangoTitulo.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
@@ -710,7 +753,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// </summary>
     private void AplicarMergeFilaSponsorModoGrupales(int ultimaColumna, int filaLogo)
     {
-        var columnaLogoIzquierdo = ColumnaInicioContenido;
+        var columnaLogoIzquierdo = _columnaInicioContenido;
         var columnaLogoDerecho = ObtenerColumnaLogoDerechoGrupales(ultimaColumna);
         _diferirLogoDerechoGrupales = true;
 
@@ -731,9 +774,9 @@ public class ExcelReporteBuilder : IReporteBuilder
         }
         else
         {
-            rangoSponsor = _worksheet.Range(filaLogo, ColumnaInicioContenido, filaLogo, ultimaColumna);
+            rangoSponsor = _worksheet.Range(filaLogo, _columnaInicioContenido, filaLogo, ultimaColumna);
             rangoSponsor.Merge();
-            sponsorCell = _worksheet.Cell(filaLogo, ColumnaInicioContenido);
+            sponsorCell = _worksheet.Cell(filaLogo, _columnaInicioContenido);
         }
 
         AplicarEstiloCeldaSponsor(sponsorCell);
@@ -744,7 +787,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// </summary>
     private void AplicarMergeFilaSponsorModoEstandar(int ultimaColumna, int filaLogo)
     {
-        var columnaLogoDerecho = Math.Max(ColumnaInicioContenido, ultimaColumna - 1);
+        var columnaLogoDerecho = Math.Max(_columnaInicioContenido, ultimaColumna - 1);
         AgregarLogoDerechoEnCelda(filaLogo, columnaLogoDerecho, alinearDerechaEnCelda: false);
 
         if (string.IsNullOrWhiteSpace(_nombreSponsor))
@@ -752,9 +795,9 @@ public class ExcelReporteBuilder : IReporteBuilder
             return;
         }
 
-        var rangoSponsor = _worksheet.Range(filaLogo, ColumnaInicioContenido, filaLogo, ultimaColumna);
+        var rangoSponsor = _worksheet.Range(filaLogo, _columnaInicioContenido, filaLogo, ultimaColumna);
         rangoSponsor.Merge();
-        var sponsorCell = _worksheet.Cell(filaLogo, ColumnaInicioContenido);
+        var sponsorCell = _worksheet.Cell(filaLogo, _columnaInicioContenido);
         AplicarEstiloCeldaSponsor(sponsorCell);
     }
 
@@ -776,18 +819,19 @@ public class ExcelReporteBuilder : IReporteBuilder
     private void AplicarMergeRangoPeriodo(int ultimaColumna)
     {
         var filaPeriodo = FilaCabeceraInicio + 2;
-        var rangoPeriodo = _worksheet.Range(filaPeriodo, ColumnaInicioContenido, filaPeriodo, ultimaColumna);
+        var rangoPeriodo = _worksheet.Range(filaPeriodo, _columnaInicioContenido, filaPeriodo, ultimaColumna);
         rangoPeriodo.Merge();
         rangoPeriodo.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         rangoPeriodo.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
     }
 
     /// <summary>
-    /// Merge de valores de filtros (col C) hasta la última columna en las filas de filtros del header.
+    /// Merge de valores de filtros (col C) hasta la última columna en las filas de filtros del header,
+    /// con texto ajustado y alineación vertical superior para listas largas (Grupo, Producto, Plan, Sponsor).
     /// </summary>
     private void AplicarMergeValoresFiltrosHastaUltimaColumna(int ultimaColumna)
     {
-        const int columnaInicioValorFiltros = ColumnaInicioContenido + 1;
+        var columnaInicioValorFiltros = _columnaInicioContenido + 1;
         if (ultimaColumna <= columnaInicioValorFiltros)
         {
             return;
@@ -795,8 +839,119 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         for (var fila = FilaCabeceraInicio + 3; fila <= _filaCabeceraFin; fila++)
         {
-            _worksheet.Range(fila, columnaInicioValorFiltros, fila, ultimaColumna).Merge();
+            var rangoValor = _worksheet.Range(fila, columnaInicioValorFiltros, fila, ultimaColumna);
+            rangoValor.Merge();
+            rangoValor.Style.Alignment.WrapText = true;
+            rangoValor.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         }
+    }
+
+    /// <summary>
+    /// Ajusta la altura de las filas de filtros de cabecera según el contenido (tras merge y wrap).
+    /// <see cref="IXLRow.AdjustToContents"/> no calcula bien el alto con celdas fusionadas y texto ajustado (limitación de ClosedXML/Excel);
+    /// se estima el alto en puntos a partir del ancho combinado de columnas y la longitud del texto.
+    /// </summary>
+    /// <param name="ultimaColumna">Última columna del bloque de cabecera (mismo ancho que el cuerpo del reporte).</param>
+    private void AjustarAlturaFilasFiltrosCabecera(int ultimaColumna)
+    {
+        if (_filaCabeceraFin < FilaCabeceraInicio + 3)
+        {
+            return;
+        }
+
+        var colValor = _columnaInicioContenido + 1;
+        if (ultimaColumna < colValor)
+        {
+            return;
+        }
+
+        for (var fila = FilaCabeceraInicio + 3; fila <= _filaCabeceraFin; fila++)
+        {
+            _worksheet.Cell(fila, _columnaInicioContenido).Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+
+            var alturaEstimada = EstimarAlturaPuntosFilaValorFiltroFusionado(
+                _worksheet,
+                fila,
+                colValor,
+                ultimaColumna,
+                AlturaMinimaFilaFiltrosCabeceraPt,
+                AlturaMaximaFilaFiltrosCabeceraPt);
+            _worksheet.Row(fila).Height = Math.Ceiling(alturaEstimada);
+        }
+    }
+
+    /// <summary>
+    /// Estima la altura en puntos de una fila cuyo valor está en celda fusionada (wrap), porque <c>AdjustToContents</c> no aplica en ese caso.
+    /// </summary>
+    private static double EstimarAlturaPuntosFilaValorFiltroFusionado(
+        IXLWorksheet worksheet,
+        int fila,
+        int columnaInicioValor,
+        int ultimaColumna,
+        double alturaMinimaPt,
+        double alturaMaximaPt)
+    {
+        var texto = worksheet.Cell(fila, columnaInicioValor).GetString();
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return alturaMinimaPt;
+        }
+
+        double anchoPixeles = 0;
+        for (var c = columnaInicioValor; c <= ultimaColumna; c++)
+        {
+            anchoPixeles += AnchoColumnaExcelAPixeles(worksheet.Column(c).Width);
+        }
+
+        const double margenInteriorCeldaPixeles = 10;
+        anchoPixeles = Math.Max(48d, anchoPixeles - margenInteriorCeldaPixeles);
+
+        var caracteresPorLinea = Math.Max(8, (int)(anchoPixeles / PixelesPorCaracterTextoFiltroAprox));
+        caracteresPorLinea = Math.Min(caracteresPorLinea, CaracteresPorLineaMaximoEstimacionFiltroCabecera);
+
+        var lineasTotales = 0;
+        foreach (var segmento in texto.Split(SeparadoresParrafosTextoFiltro, StringSplitOptions.None))
+        {
+            var s = segmento.TrimEnd('\r');
+            if (s.Length == 0)
+            {
+                lineasTotales++;
+                continue;
+            }
+
+            lineasTotales += Math.Max(1, (int)Math.Ceiling(s.Length / (double)caracteresPorLinea));
+        }
+
+        lineasTotales = Math.Max(1, lineasTotales);
+
+        // Listas largas: un renglón extra de margen (sin usar factor global: Ceil(1 * k) forzaba 2 líneas en textos de una sola).
+        if (lineasTotales >= 3)
+        {
+            lineasTotales++;
+        }
+
+        var altura = lineasTotales * PuntosAlturaPorLineaFiltroCabecera + PaddingVerticalFilaFiltroCabeceraPt;
+        if (double.IsNaN(altura) || double.IsInfinity(altura))
+        {
+            return alturaMinimaPt;
+        }
+
+        return Math.Min(alturaMaximaPt, Math.Max(alturaMinimaPt, altura));
+    }
+
+    /// <summary>
+    /// Recalcula la altura de las filas de filtros de cabecera tras fijar anchos de columna (p. ej. <c>AdjustToContents</c>),
+    /// para que el texto ajustado use el ancho real del bloque.
+    /// </summary>
+    /// <param name="numeroColumnasAncho">Número de columnas del reporte desde la columna B.</param>
+    internal void RecalcularAlturaFilasFiltrosCabecera(int numeroColumnasAncho)
+    {
+        if (numeroColumnasAncho <= 0)
+        {
+            return;
+        }
+
+        AjustarAlturaFilasFiltrosCabecera(_columnaInicioContenido + numeroColumnasAncho - 1);
     }
 
     /// <summary>
@@ -981,11 +1136,13 @@ public class ExcelReporteBuilder : IReporteBuilder
         _worksheet.Columns().AdjustToContents();
 
         // Columna C (valores de filtros): ancho mínimo para que se vea lo que quepa; el resto al hacer clic
-        var columnaValoresFiltros = ColumnaInicioContenido + 1;
+        var columnaValoresFiltros = _columnaInicioContenido + 1;
         if (_worksheet.Column(columnaValoresFiltros).Width < AnchoMinimoColumnaValoresFiltros)
         {
             _worksheet.Column(columnaValoresFiltros).Width = AnchoMinimoColumnaValoresFiltros;
         }
+
+        RecalcularAlturaFilasFiltrosCabecera(columnas);
 
         ColocarLogoDerechoGrupalesSiDiferido();
     }
@@ -1007,7 +1164,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <param name="nombresColumnas">Nombres de las columnas a agregar</param>
     private void AgregarEncabezadosComun(IEnumerable<string> nombresColumnas)
     {
-        var columnaActual = ColumnaInicioContenido;
+        var columnaActual = _columnaInicioContenido;
 
         foreach (var nombreColumna in nombresColumnas)
         {
@@ -1066,7 +1223,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <param name="valores">Valores a agregar en la fila</param>
     private void AgregarFilaDatosComun(IEnumerable<object?> valores)
     {
-        var columnaActual = ColumnaInicioContenido;
+        var columnaActual = _columnaInicioContenido;
         
         foreach (var valor in valores)
         {
@@ -1116,7 +1273,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         _filaActual++;
 
         // Agregar título de sección de filtros
-        var tituloFiltrosCell = _worksheet.Cell(_filaActual, ColumnaInicioContenido);
+        var tituloFiltrosCell = _worksheet.Cell(_filaActual, _columnaInicioContenido);
         tituloFiltrosCell.Value = "Filtros aplicados:";
         tituloFiltrosCell.Style.Font.FontName = FuenteRoboto;
         tituloFiltrosCell.Style.Font.Bold = true;
@@ -1131,7 +1288,7 @@ public class ExcelReporteBuilder : IReporteBuilder
             var nombreFiltro = FormatearNombreFiltro(filtro.Key);
             var valorFiltro = filtro.Value;
 
-            var nombreCell = _worksheet.Cell(_filaActual, ColumnaInicioContenido);
+            var nombreCell = _worksheet.Cell(_filaActual, _columnaInicioContenido);
             nombreCell.Value = $"{nombreFiltro}:";
             nombreCell.Style.Font.FontName = FuenteRoboto;
             nombreCell.Style.Font.Bold = true;
@@ -1139,7 +1296,7 @@ public class ExcelReporteBuilder : IReporteBuilder
             nombreCell.Style.Font.FontColor = _colorCabeceraReporte;
             nombreCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
 
-            var valorCell = _worksheet.Cell(_filaActual, ColumnaInicioContenido + 1);
+            var valorCell = _worksheet.Cell(_filaActual, _columnaInicioContenido + 1);
             valorCell.Value = valorFiltro;
             valorCell.Style.Font.FontName = FuenteRoboto;
             valorCell.Style.Font.FontSize = 11;
@@ -1162,7 +1319,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     private int AgregarFiltrosEnFila5()
     {
         const int filaInicio = 5;
-        const int columnaFiltros = ColumnaInicioContenido; // Columna B
+        var columnaFiltros = _columnaInicioContenido;
 
         int filaActual = filaInicio;
 
@@ -1203,15 +1360,8 @@ public class ExcelReporteBuilder : IReporteBuilder
             }
         }
 
-        // Altura estándar de filas de filtros
-        int ultimaFilaUsada = filaActual - 1;
-        const int alturaFilaFiltros = 20;
-        for (int fila = filaInicio; fila <= ultimaFilaUsada; fila++)
-        {
-            _worksheet.Row(fila).Height = alturaFilaFiltros;
-        }
-
-        return ultimaFilaUsada;
+        // La altura de cada fila se define tras el merge en <see cref="AjustarAlturaFilasFiltrosCabecera"/> (texto ajustado).
+        return filaActual - 1;
     }
 
     /// <summary>
@@ -1231,14 +1381,17 @@ public class ExcelReporteBuilder : IReporteBuilder
         labelCell.Style.Font.Bold = true;
         labelCell.Style.Font.FontColor = _colorCabeceraReporte;
         labelCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
-        
-        // Valor del filtro (11px Roboto). Sin WrapText: se ve lo que quepa, el resto visible al hacer clic (barra de fórmulas)
+        labelCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+
+        // Valor del filtro (11px Roboto): WrapText + merge hasta última columna en AplicarMergeValoresFiltrosHastaUltimaColumna.
         var valorMostrar = string.IsNullOrWhiteSpace(valor) ? "Todos" : valor;
         var valueCell = _worksheet.Cell(fila, columna + 1);
         valueCell.Value = valorMostrar;
         valueCell.Style.Font.FontName = FuenteRoboto;
         valueCell.Style.Font.FontSize = 11;
         valueCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        valueCell.Style.Alignment.WrapText = true;
+        valueCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
     }
 
     /// <summary>
@@ -1259,9 +1412,9 @@ public class ExcelReporteBuilder : IReporteBuilder
             return filaInicio - 1;
         }
 
-        const int columnaConcepto = ColumnaInicioContenido; // Columna B
-        const int columnaCantidad = ColumnaInicioContenido + 1; // Columna C
-        const int columnaValor = ColumnaInicioContenido + 2; // Columna D
+        var columnaConcepto = _columnaInicioContenido;
+        var columnaCantidad = _columnaInicioContenido + 1;
+        var columnaValor = _columnaInicioContenido + 2;
         const int alturaFilaEncabezado = 20;
         const int alturaFilaDatos = 18;
 
@@ -1436,7 +1589,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         var columnasTotales = ultimaFilaConDatos?.LastCellUsed()?.Address.ColumnNumber ?? 14;
 
         // Agregar mensaje en la siguiente fila (desde columna B)
-        var mensajeCell = _worksheet.Cell(_filaActual, ColumnaInicioContenido);
+        var mensajeCell = _worksheet.Cell(_filaActual, _columnaInicioContenido);
         mensajeCell.Value = mensaje;
         mensajeCell.Style.Font.FontColor = _colorGris;
         mensajeCell.Style.Font.Italic = true;
@@ -1444,8 +1597,8 @@ public class ExcelReporteBuilder : IReporteBuilder
         mensajeCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         
         // Merge para el mensaje (desde columna B)
-        var columnaFin = Math.Max(columnasTotales, ColumnaInicioContenido);
-        _worksheet.Range(_filaActual, ColumnaInicioContenido, _filaActual, columnaFin).Merge();
+        var columnaFin = Math.Max(columnasTotales, _columnaInicioContenido);
+        _worksheet.Range(_filaActual, _columnaInicioContenido, _filaActual, columnaFin).Merge();
         
         _filaActual++;
     }
