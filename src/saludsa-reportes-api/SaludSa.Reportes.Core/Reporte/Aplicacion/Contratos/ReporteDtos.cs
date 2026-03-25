@@ -914,7 +914,7 @@ public class ReporteDetallePagosGrupalesItemDto
     public int TotalTitulares { get; set; }
 
     /// <summary>Máximo de total tarifa por grupo; nulo en la fila TOTAL.</summary>
-    [property: ExcelColumn(Name = "Prima total por cliente", Order = 4)]
+    [property: ExcelColumn(Name = "Prima Total por Cliente", Order = 4)]
     public decimal? PrimaTotal { get; set; }
 
     /// <summary>Total calculado (titulares × prima máxima) o total global en la fila TOTAL.</summary>
