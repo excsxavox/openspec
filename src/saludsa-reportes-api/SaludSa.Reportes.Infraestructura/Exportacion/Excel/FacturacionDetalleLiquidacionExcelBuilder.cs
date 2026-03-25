@@ -24,12 +24,12 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
     private static readonly XLColor ColorBlanco = XLColor.White;
     private static readonly XLColor ColorGrisFondoGrupo = XLColor.FromHtml("#F2F2F2");
 
-    /// <summary>Ancho en columnas alineado con la cabecera estándar (<see cref="ExcelReporteBuilder"/>): B..H (7 columnas).</summary>
+    /// <summary>Ancho en columnas alineado con la cabecera estándar (<see cref="ExcelReporteBuilder"/>): 7 columnas desde la columna de inicio del contenido.</summary>
     public const int NumeroColumnasAnchoCabecera = 7;
 
-    private const int ColumnaInicio = 2;
-    private const int ColumnaBloqueDesglose = 6;
-    private const int UltimaColumnaTabla = 8;
+
+    /// <summary>Prefijo de indentación visual para rubros bajo la fila de empresa en la tabla de distribución.</summary>
+    private const string IndentacionRubroDistribucion = "    ";
 
     /// <summary>Ancho mínimo (unidades Excel) para columnas DEBE, HABER, subtotales, TOTAL y % PRIMA NETA.</summary>
     private const double AnchoMinimoColumnasImportes = 18;
@@ -37,9 +37,14 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
     /// <summary>
     /// Escribe en la hoja el cuerpo del reporte (resumen, desglose y tabla de distribución). La cabecera con logos debe existir ya.
     /// </summary>
-    public static void EscribirCuerpoEnHoja(IXLWorksheet ws, int filaInicio, FacturacionDetalleLiquidacionCuerpoHoja cuerpo)
+    /// <param name="columnaInicioContenido">Primera columna 1-based del bloque (2 = B, 3 = C).</param>
+    public static void EscribirCuerpoEnHoja(IXLWorksheet ws, int filaInicio, FacturacionDetalleLiquidacionCuerpoHoja cuerpo, int columnaInicioContenido = 2)
     {
         ws.ShowGridLines = false;
+
+        var colInicio = columnaInicioContenido;
+        var colUltima = columnaInicioContenido + NumeroColumnasAnchoCabecera - 1;
+        var colDesglose = columnaInicioContenido + 4;
 
         var fila = filaInicio;
 
@@ -62,7 +67,13 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         var noRealizados = t.CobrosNoRealizados.Sum(x => x.Cantidad);
 
         var filaInicioBloques = fila;
-        var filaFinResumen = EscribirBloqueResumenValores(ws, filaInicioBloques, ventaSinDevoluciones, sumDevoluciones, sumVentaTotal, totalSuperintendencia, netoRepartir);
+        var montosResumen = new MontosResumenValoresLiquidacion(
+            ventaSinDevoluciones,
+            sumDevoluciones,
+            sumVentaTotal,
+            totalSuperintendencia,
+            netoRepartir);
+        var filaFinResumen = EscribirBloqueResumenValores(ws, filaInicioBloques, montosResumen, colInicio);
         var filaFinDesglose = EscribirBloqueDesgloseCobros(
             ws,
             filaInicioBloques,
@@ -73,22 +84,23 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
                 cobrosPrimera,
                 cobrosSegunda,
                 cobrosRealizados,
-                noRealizados));
+                noRealizados),
+            colDesglose);
 
         fila = Math.Max(filaFinResumen, filaFinDesglose) + 2;
 
-        EscribirTablaDistribucionPrimas(ws, fila, t.ComponentesPrimas, primaTotalReferencia, primaNetaReferencia);
+        EscribirTablaDistribucionPrimas(ws, fila, t.ComponentesPrimas, primaTotalReferencia, primaNetaReferencia, colInicio, colUltima);
 
         ws.Columns().AdjustToContents();
-        AplicarAnchoMinimoColumnasImportesDistribucion(ws);
+        AplicarAnchoMinimoColumnasImportesDistribucion(ws, colInicio, colUltima);
     }
 
     /// <summary>
     /// Ensancha las columnas de importes y porcentajes de la tabla de distribución (DEBE hasta % PRIMA NETA).
     /// </summary>
-    private static void AplicarAnchoMinimoColumnasImportesDistribucion(IXLWorksheet ws)
+    private static void AplicarAnchoMinimoColumnasImportesDistribucion(IXLWorksheet ws, int colInicio, int colUltima)
     {
-        for (var col = ColumnaInicio + 1; col <= UltimaColumnaTabla; col++)
+        for (var col = colInicio + 1; col <= colUltima; col++)
         {
             var columna = ws.Column(col);
             if (columna.Width < AnchoMinimoColumnasImportes)
@@ -96,86 +108,98 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         }
     }
 
+    /// <summary>
+    /// Importes agregados del bloque «Resumen de valores» del detalle de liquidación.
+    /// </summary>
+    /// <param name="VentaSinDevoluciones">Venta total sin restar devoluciones (según lógica del reporte).</param>
+    /// <param name="Devoluciones">Total devoluciones (valor con signo según origen).</param>
+    /// <param name="VentaTotal">Venta total consolidada.</param>
+    /// <param name="Superintendencia">Monto superintendencia de bancos.</param>
+    /// <param name="NetoRepartir">Neto a repartir mostrado al pie del bloque.</param>
+    private readonly record struct MontosResumenValoresLiquidacion(
+        decimal VentaSinDevoluciones,
+        decimal Devoluciones,
+        decimal VentaTotal,
+        decimal Superintendencia,
+        decimal NetoRepartir);
+
     private static int EscribirBloqueResumenValores(
         IXLWorksheet ws,
         int filaInicio,
-        decimal ventaSinDevoluciones,
-        decimal devoluciones,
-        decimal ventaTotal,
-        decimal superintendencia,
-        decimal netoRepartir)
+        MontosResumenValoresLiquidacion montos,
+        int colInicio)
     {
         var fila = filaInicio;
-        AplicarEncabezadoTarjeta(ws, fila, ColumnaInicio, ColumnaInicio + 1, "Resumen de valores");
+        AplicarEncabezadoTarjeta(ws, fila, colInicio, colInicio + 1, "Resumen de valores");
         fila++;
 
-        fila = EscribirFilaEtiquetaMonto(ws, fila, ColumnaInicio, "VENTA TOTAL SIN DEVOLUCIONES", ventaSinDevoluciones, ColorAzulOscuro, false);
-        fila = EscribirFilaEtiquetaMonto(ws, fila, ColumnaInicio, "DEVOLUCIONES", devoluciones, ColorRojo, false);
+        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "VENTA TOTAL SIN DEVOLUCIONES", montos.VentaSinDevoluciones, ColorAzulOscuro, false);
+        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "DEVOLUCIONES", montos.Devoluciones, ColorRojo, false);
         fila++;
-        ws.Range(fila, ColumnaInicio, fila, ColumnaInicio + 1).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
-        ws.Range(fila, ColumnaInicio, fila, ColumnaInicio + 1).Style.Border.BottomBorderColor = XLColor.LightGray;
-        fila++;
-
-        fila = EscribirFilaEtiquetaMonto(ws, fila, ColumnaInicio, "VENTA TOTAL", ventaTotal, ColorAzulTextoValor, true);
-        fila = EscribirFilaEtiquetaMonto(ws, fila, ColumnaInicio, "SUPERINTENDENCIA DE BANCOS", superintendencia, ColorRojo, false);
+        ws.Range(fila, colInicio, fila, colInicio + 1).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+        ws.Range(fila, colInicio, fila, colInicio + 1).Style.Border.BottomBorderColor = XLColor.LightGray;
         fila++;
 
-        var celdaNetoEtiqueta = ws.Cell(fila, ColumnaInicio);
+        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "VENTA TOTAL", montos.VentaTotal, ColorAzulTextoValor, true);
+        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "SUPERINTENDENCIA DE BANCOS", montos.Superintendencia, ColorRojo, false);
+        fila++;
+
+        var celdaNetoEtiqueta = ws.Cell(fila, colInicio);
         celdaNetoEtiqueta.Value = "NETO A REPARTIR";
         celdaNetoEtiqueta.Style.Font.Bold = true;
         celdaNetoEtiqueta.Style.Font.FontColor = ColorVerdeNeto;
         celdaNetoEtiqueta.Style.Fill.BackgroundColor = ColorVerdeFondoNeto;
-        var celdaNetoValor = ws.Cell(fila, ColumnaInicio + 1);
-        celdaNetoValor.Value = netoRepartir;
+        var celdaNetoValor = ws.Cell(fila, colInicio + 1);
+        celdaNetoValor.Value = montos.NetoRepartir;
         celdaNetoValor.Style.NumberFormat.Format = FormatoDecimal;
         celdaNetoValor.Style.Font.Bold = true;
         celdaNetoValor.Style.Font.FontColor = ColorVerdeNeto;
         celdaNetoValor.Style.Fill.BackgroundColor = ColorVerdeFondoNeto;
         celdaNetoValor.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
-        ws.Range(fila, ColumnaInicio, fila, ColumnaInicio + 1).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-        ws.Range(fila, ColumnaInicio, fila, ColumnaInicio + 1).Style.Border.OutsideBorderColor = ColorVerdeNeto;
+        ws.Range(fila, colInicio, fila, colInicio + 1).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        ws.Range(fila, colInicio, fila, colInicio + 1).Style.Border.OutsideBorderColor = ColorVerdeNeto;
         fila++;
 
         return fila;
     }
 
-    private static int EscribirBloqueDesgloseCobros(IXLWorksheet ws, int filaInicio, MetricasDesgloseCobrosExcel m)
+    private static int EscribirBloqueDesgloseCobros(IXLWorksheet ws, int filaInicio, MetricasDesgloseCobrosExcel m, int colBloqueDesglose)
     {
         var fila = filaInicio;
-        AplicarEncabezadoTarjeta(ws, fila, ColumnaBloqueDesglose, ColumnaBloqueDesglose + 2, "Desglose de cobros");
+        AplicarEncabezadoTarjeta(ws, fila, colBloqueDesglose, colBloqueDesglose + 2, "Desglose de cobros");
         fila++;
 
         var textoPeriodo = FormatearTextoPeriodo(m.FechaDesdeTexto, m.FechaHastaTexto);
-        ws.Cell(fila, ColumnaBloqueDesglose).Value = "PERÍODO";
-        ws.Cell(fila, ColumnaBloqueDesglose).Style.Font.Bold = true;
-        ws.Cell(fila, ColumnaBloqueDesglose + 1).Value = textoPeriodo;
-        ws.Range(fila, ColumnaBloqueDesglose + 1, fila, ColumnaBloqueDesglose + 2).Merge();
+        ws.Cell(fila, colBloqueDesglose).Value = "PERÍODO";
+        ws.Cell(fila, colBloqueDesglose).Style.Font.Bold = true;
+        ws.Cell(fila, colBloqueDesglose + 1).Value = textoPeriodo;
+        ws.Range(fila, colBloqueDesglose + 1, fila, colBloqueDesglose + 2).Merge();
         fila++;
 
-        ws.Cell(fila, ColumnaBloqueDesglose).Value = "TARIFAS";
-        ws.Cell(fila, ColumnaBloqueDesglose).Style.Font.Bold = true;
-        ws.Cell(fila, ColumnaBloqueDesglose + 1).Value = "";
-        ws.Cell(fila, ColumnaBloqueDesglose + 1).Style.Font.FontColor = ColorAzulTextoValor;
+        ws.Cell(fila, colBloqueDesglose).Value = "TARIFAS";
+        ws.Cell(fila, colBloqueDesglose).Style.Font.Bold = true;
+        ws.Cell(fila, colBloqueDesglose + 1).Value = "";
+        ws.Cell(fila, colBloqueDesglose + 1).Style.Font.FontColor = ColorAzulTextoValor;
         fila++;
 
-        ws.Cell(fila, ColumnaBloqueDesglose).Value = "N° PAGOS";
-        ws.Cell(fila, ColumnaBloqueDesglose).Style.Font.Bold = true;
-        ws.Cell(fila, ColumnaBloqueDesglose + 1).Value = m.CobrosRealizados;
-        ws.Cell(fila, ColumnaBloqueDesglose + 1).Style.Font.FontColor = ColorAzulTextoValor;
+        ws.Cell(fila, colBloqueDesglose).Value = "N° PAGOS";
+        ws.Cell(fila, colBloqueDesglose).Style.Font.Bold = true;
+        ws.Cell(fila, colBloqueDesglose + 1).Value = m.CobrosRealizados;
+        ws.Cell(fila, colBloqueDesglose + 1).Style.Font.FontColor = ColorAzulTextoValor;
         fila++;
         fila++;
 
-        ws.Range(fila, ColumnaBloqueDesglose, fila, ColumnaBloqueDesglose + 2).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
-        ws.Range(fila, ColumnaBloqueDesglose, fila, ColumnaBloqueDesglose + 2).Style.Border.BottomBorderColor = XLColor.LightGray;
+        ws.Range(fila, colBloqueDesglose, fila, colBloqueDesglose + 2).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+        ws.Range(fila, colBloqueDesglose, fila, colBloqueDesglose + 2).Style.Border.BottomBorderColor = XLColor.LightGray;
         fila++;
 
-        fila = EscribirFilaEtiquetaEntero(ws, fila, ColumnaBloqueDesglose, "Planes vendidos en el período", m.PlanesVendidos, ColorAzulTextoValor);
-        fila = EscribirFilaEtiquetaEntero(ws, fila, ColumnaBloqueDesglose, "Cobros 1ra. cuota", m.CobrosPrimera, ColorAzulTextoValor);
-        fila = EscribirFilaEtiquetaEntero(ws, fila, ColumnaBloqueDesglose, "Cobros a partir de la 2da. cuota", m.CobrosSegunda, ColorAzulTextoValor);
+        fila = EscribirFilaEtiquetaEntero(ws, fila, colBloqueDesglose, "Planes vendidos en el período", m.PlanesVendidos, ColorAzulTextoValor);
+        fila = EscribirFilaEtiquetaEntero(ws, fila, colBloqueDesglose, "Cobros 1ra. cuota", m.CobrosPrimera, ColorAzulTextoValor);
+        fila = EscribirFilaEtiquetaEntero(ws, fila, colBloqueDesglose, "Cobros a partir de la 2da. cuota", m.CobrosSegunda, ColorAzulTextoValor);
 
         var etiquetaCobrosPeriodo = $"Cobros realizados {ObtenerEtiquetaMesDesdeFecha(m.FechaHastaTexto)}";
-        fila = EscribirFilaEtiquetaEntero(ws, fila, ColumnaBloqueDesglose, etiquetaCobrosPeriodo, m.CobrosRealizados, ColorAzulTextoValor);
-        fila = EscribirFilaEtiquetaEntero(ws, fila, ColumnaBloqueDesglose, "Cobros no realizados", m.NoRealizados, ColorRojo);
+        fila = EscribirFilaEtiquetaEntero(ws, fila, colBloqueDesglose, etiquetaCobrosPeriodo, m.CobrosRealizados, ColorAzulTextoValor);
+        fila = EscribirFilaEtiquetaEntero(ws, fila, colBloqueDesglose, "Cobros no realizados", m.NoRealizados, ColorRojo);
         return fila;
     }
 
@@ -267,13 +291,16 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         int filaInicio,
         List<TarifaPlanProductoComponentesPrimasItemDto> filas,
         decimal primaTotal,
-        decimal primaNeta)
+        decimal primaNeta,
+        int colInicio,
+        int colUltima)
     {
         var fila = filaInicio;
-        ws.Range(fila, ColumnaInicio, fila, UltimaColumnaTabla).Merge();
-        ws.Cell(fila, ColumnaInicio).Value = "Distribución de primas y componentes";
-        ws.Cell(fila, ColumnaInicio).Style.Font.Bold = true;
-        ws.Cell(fila, ColumnaInicio).Style.Font.FontSize = 12;
+        ws.Range(fila, colInicio, fila, colUltima).Merge();
+        ws.Cell(fila, colInicio).Value = "Distribución de primas y componentes";
+        ws.Cell(fila, colInicio).Style.Font.Bold = true;
+        ws.Cell(fila, colInicio).Style.Font.FontSize = 12;
+        ws.Cell(fila, colInicio).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         fila++;
 
         var encabezados = new[]
@@ -283,14 +310,12 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
 
         for (var i = 0; i < encabezados.Length; i++)
         {
-            var celda = ws.Cell(fila, ColumnaInicio + i);
+            var celda = ws.Cell(fila, colInicio + i);
             celda.Value = encabezados[i];
             celda.Style.Font.Bold = true;
             celda.Style.Font.FontColor = ColorBlanco;
             celda.Style.Fill.BackgroundColor = ColorAzulOscuro;
-            celda.Style.Alignment.Horizontal = i == 0
-                ? XLAlignmentHorizontalValues.Left
-                : XLAlignmentHorizontalValues.Right;
+            celda.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         }
 
         ws.Row(fila).Height = 22;
@@ -298,11 +323,11 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
 
         if (filas.Count == 0)
         {
-            ws.Cell(fila, ColumnaInicio).Value = "Sin datos de componentes para el período.";
+            ws.Cell(fila, colInicio).Value = "Sin datos de componentes para el período.";
             return;
         }
 
-        fila = EscribirFilaBannerPrima(ws, fila, "PRIMA TOTAL", primaTotal, 0, primaTotal);
+        fila = EscribirFilaBannerPrima(ws, fila, new FilaBannerPrima("PRIMA TOTAL", primaTotal, 0, primaTotal), colInicio, colUltima);
 
         var grupos = filas
             .GroupBy(x => x.NombreEmpresaComponente ?? string.Empty)
@@ -315,19 +340,19 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         if (gruposSuper.Count > 0)
         {
             foreach (var grupo in gruposSuper)
-                fila = EscribirGrupoEmpresaRubro(ws, fila, grupo, primaNeta);
+                fila = EscribirGrupoEmpresaRubro(ws, fila, grupo, primaNeta, colInicio, colUltima);
 
-            fila = EscribirFilaBannerPrima(ws, fila, "PRIMA NETA", primaNeta, 0, primaNeta);
+            fila = EscribirFilaBannerPrima(ws, fila, new FilaBannerPrima("PRIMA NETA", primaNeta, 0, primaNeta), colInicio, colUltima);
         }
         else
         {
-            fila = EscribirFilaBannerPrima(ws, fila, "PRIMA NETA", primaNeta, 0, primaNeta);
+            fila = EscribirFilaBannerPrima(ws, fila, new FilaBannerPrima("PRIMA NETA", primaNeta, 0, primaNeta), colInicio, colUltima);
         }
 
         foreach (var grupo in gruposResto)
-            fila = EscribirGrupoEmpresaRubro(ws, fila, grupo, primaNeta);
+            fila = EscribirGrupoEmpresaRubro(ws, fila, grupo, primaNeta, colInicio, colUltima);
 
-        var rangoTabla = ws.Range(filaInicio + 1, ColumnaInicio, fila - 1, UltimaColumnaTabla);
+        var rangoTabla = ws.Range(filaInicio + 1, colInicio, fila - 1, colUltima);
         rangoTabla.SetAutoFilter();
     }
 
@@ -335,36 +360,44 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         nombreEmpresa.Contains("Superintendencia", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Texto e importes de una fila banner «PRIMA TOTAL» / «PRIMA NETA» en la tabla de distribución.
+    /// </summary>
+    /// <param name="Etiqueta">Texto de la primera columna.</param>
+    /// <param name="Debe">Valor columna DEBE.</param>
+    /// <param name="Haber">Valor columna HABER.</param>
+    /// <param name="Total">Valor columna TOTAL.</param>
+    private readonly record struct FilaBannerPrima(string Etiqueta, decimal Debe, decimal Haber, decimal Total);
+
+    /// <summary>
     /// Fila tipo PRIMA TOTAL / PRIMA NETA: DEBE, HABER y TOTAL con importe; subtotales y % como guion.
     /// </summary>
     private static int EscribirFilaBannerPrima(
         IXLWorksheet ws,
         int fila,
-        string etiqueta,
-        decimal debe,
-        decimal haber,
-        decimal total)
+        FilaBannerPrima banner,
+        int colInicio,
+        int colUltima)
     {
-        ws.Cell(fila, ColumnaInicio).Value = etiqueta;
-        ws.Cell(fila, ColumnaInicio).Style.Font.Bold = true;
+        ws.Cell(fila, colInicio).Value = banner.Etiqueta;
+        ws.Cell(fila, colInicio).Style.Font.Bold = true;
 
-        EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 1, debe);
-        EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 2, haber);
-        ws.Cell(fila, ColumnaInicio + 3).Value = Guion;
-        ws.Cell(fila, ColumnaInicio + 4).Value = Guion;
-        EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 5, total);
-        ws.Cell(fila, ColumnaInicio + 6).Value = Guion;
-        ws.Cell(fila, ColumnaInicio + 6).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+        EscribirMontoOCeldaGuion(ws, fila, colInicio + 1, banner.Debe);
+        EscribirMontoOCeldaGuion(ws, fila, colInicio + 2, banner.Haber);
+        ws.Cell(fila, colInicio + 3).Value = Guion;
+        ws.Cell(fila, colInicio + 4).Value = Guion;
+        EscribirMontoOCeldaGuion(ws, fila, colInicio + 5, banner.Total);
+        ws.Cell(fila, colInicio + 6).Value = Guion;
 
-        for (var c = ColumnaInicio; c <= UltimaColumnaTabla; c++)
+        for (var c = colInicio; c <= colUltima; c++)
         {
             ws.Cell(fila, c).Style.Fill.BackgroundColor = ColorAzulCabeceraTarjeta;
             ws.Cell(fila, c).Style.Font.FontColor = ColorBlanco;
-            if (c > ColumnaInicio)
+            if (c > colInicio)
                 ws.Cell(fila, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
         }
 
-        ws.Cell(fila, ColumnaInicio).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        ws.Cell(fila, colInicio).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        ws.Cell(fila, colInicio + 6).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
 
         return fila + 1;
     }
@@ -373,57 +406,107 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         IXLWorksheet ws,
         int fila,
         IGrouping<string, TarifaPlanProductoComponentesPrimasItemDto> grupo,
-        decimal primaNetaReferencia)
+        decimal primaNetaReferencia,
+        int colInicio,
+        int colUltima)
     {
         var sumDebe = grupo.Sum(x => x.TotalDebe ?? 0);
         var sumHaber = grupo.Sum(x => x.TotalHaber ?? 0);
         var sumTotal = grupo.Sum(x => x.Total ?? 0);
         var porcentajePadre = primaNetaReferencia != 0 ? (sumTotal / primaNetaReferencia) * 100m : (decimal?)null;
 
-        ws.Cell(fila, ColumnaInicio).Value = grupo.Key;
-        ws.Cell(fila, ColumnaInicio).Style.Font.Bold = true;
-        ws.Cell(fila, ColumnaInicio).Style.Fill.BackgroundColor = ColorGrisFondoGrupo;
+        ws.Cell(fila, colInicio).Value = grupo.Key;
+        ws.Cell(fila, colInicio).Style.Font.Bold = true;
+        ws.Cell(fila, colInicio).Style.Fill.BackgroundColor = ColorGrisFondoGrupo;
 
-        ws.Cell(fila, ColumnaInicio + 1).Value = Guion;
-        ws.Cell(fila, ColumnaInicio + 2).Value = Guion;
-        EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 3, sumDebe);
-        EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 4, sumHaber);
-        EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 5, sumTotal);
-        EscribirPorcentajeOCeldaGuion(ws, fila, ColumnaInicio + 6, porcentajePadre);
+        ws.Cell(fila, colInicio + 1).Value = Guion;
+        ws.Cell(fila, colInicio + 2).Value = Guion;
+        EscribirMontoOCeldaGuion(ws, fila, colInicio + 3, sumDebe);
+        EscribirMontoOCeldaGuion(ws, fila, colInicio + 4, sumHaber);
+        EscribirMontoOCeldaGuion(ws, fila, colInicio + 5, sumTotal);
+        EscribirPorcentajeOCeldaGuion(ws, fila, colInicio + 6, porcentajePadre);
 
-        for (var c = ColumnaInicio; c <= UltimaColumnaTabla; c++)
+        for (var c = colInicio; c <= colUltima; c++)
             ws.Cell(fila, c).Style.Fill.BackgroundColor = ColorGrisFondoGrupo;
 
-        AlinearMontosFila(ws, fila);
+        AlinearMontosFila(ws, fila, colInicio, colUltima);
         fila++;
 
-        foreach (var linea in grupo.OrderBy(x => x.CmpComponenteTarifa))
+        var lineasConsolidadas = ConsolidarLineasDetallePorRubro(grupo, primaNetaReferencia);
+        foreach (var linea in lineasConsolidadas)
         {
-            var debe = linea.TotalDebe ?? 0;
-            var haber = linea.TotalHaber ?? 0;
-            var total = linea.Total ?? 0;
-            var pct = linea.CmpPorcentaje;
+            ws.Cell(fila, colInicio).Value = IndentacionRubroDistribucion + linea.EtiquetaRubro;
+            ws.Cell(fila, colInicio).Style.Alignment.Indent = 1;
 
-            ws.Cell(fila, ColumnaInicio).Value = "    " + (linea.CmpComponenteTarifa ?? string.Empty);
-            ws.Cell(fila, ColumnaInicio).Style.Alignment.Indent = 1;
+            EscribirMontoOCeldaGuion(ws, fila, colInicio + 1, linea.Debe);
+            EscribirMontoOCeldaGuion(ws, fila, colInicio + 2, linea.Haber);
+            ws.Cell(fila, colInicio + 3).Value = Guion;
+            ws.Cell(fila, colInicio + 4).Value = Guion;
+            EscribirMontoOCeldaGuion(ws, fila, colInicio + 5, linea.Total);
+            EscribirPorcentajeOCeldaGuion(ws, fila, colInicio + 6, linea.PorcentajePrimaNeta);
 
-            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 1, debe);
-            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 2, haber);
-            ws.Cell(fila, ColumnaInicio + 3).Value = Guion;
-            ws.Cell(fila, ColumnaInicio + 4).Value = Guion;
-            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 5, total);
-            EscribirPorcentajeOCeldaGuion(ws, fila, ColumnaInicio + 6, pct);
-
-            AlinearMontosFila(ws, fila);
+            AlinearMontosFila(ws, fila, colInicio, colUltima);
             fila++;
         }
 
         return fila;
     }
 
-    private static void AlinearMontosFila(IXLWorksheet ws, int fila)
+    /// <summary>
+    /// Agrupa las líneas de detalle por rubro (<c>CmpComponenteTarifa</c>, trim y sin distinguir mayúsculas)
+    /// para el Excel sin alterar el origen desagregado del caso de uso.
+    /// </summary>
+    private static List<LineaDistribucionRubroConsolidada> ConsolidarLineasDetallePorRubro(
+        IGrouping<string, TarifaPlanProductoComponentesPrimasItemDto> grupoEmpresa,
+        decimal primaNetaReferencia)
     {
-        for (var c = ColumnaInicio + 1; c <= UltimaColumnaTabla; c++)
+        return grupoEmpresa
+            .GroupBy(ObtenerClaveNormalizadaRubro, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(g => CrearLineaConsolidadaRubro(g.ToList(), primaNetaReferencia))
+            .ToList();
+    }
+
+    private static string ObtenerClaveNormalizadaRubro(TarifaPlanProductoComponentesPrimasItemDto item) =>
+        (item.CmpComponenteTarifa ?? string.Empty).Trim();
+
+    /// <summary>
+    /// Suma importes por rubro; si hay una sola fila fuente conserva <c>CmpPorcentaje</c>, si hay varias recalcula respecto a la prima neta de referencia.
+    /// </summary>
+    private static LineaDistribucionRubroConsolidada CrearLineaConsolidadaRubro(
+        List<TarifaPlanProductoComponentesPrimasItemDto> lineasMismoRubro,
+        decimal primaNetaReferencia)
+    {
+        var debe = lineasMismoRubro.Sum(x => x.TotalDebe ?? 0);
+        var haber = lineasMismoRubro.Sum(x => x.TotalHaber ?? 0);
+        var total = lineasMismoRubro.Sum(x => x.Total ?? 0);
+
+        decimal? porcentaje;
+        if (lineasMismoRubro.Count == 1)
+            porcentaje = lineasMismoRubro[0].CmpPorcentaje;
+        else
+            porcentaje = primaNetaReferencia != 0 ? (total / primaNetaReferencia) * 100m : null;
+
+        var etiqueta = lineasMismoRubro
+            .OrderBy(x => x.CmpComponenteTarifa, StringComparer.OrdinalIgnoreCase)
+            .Select(x => x.CmpComponenteTarifa)
+            .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))?.Trim() ?? string.Empty;
+
+        return new LineaDistribucionRubroConsolidada(etiqueta, debe, haber, total, porcentaje);
+    }
+
+    /// <summary>Fila de detalle de distribución tras consolidar por nombre de rubro (componente tarifa).</summary>
+    private readonly record struct LineaDistribucionRubroConsolidada(
+        string EtiquetaRubro,
+        decimal Debe,
+        decimal Haber,
+        decimal Total,
+        decimal? PorcentajePrimaNeta);
+
+    /// <summary>Alinea a la derecha las columnas numéricas de la fila (DEBE…% PRIMA NETA).</summary>
+    private static void AlinearMontosFila(IXLWorksheet ws, int fila, int colInicio, int colUltima)
+    {
+        for (var c = colInicio + 1; c <= colUltima; c++)
             ws.Cell(fila, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
     }
 
