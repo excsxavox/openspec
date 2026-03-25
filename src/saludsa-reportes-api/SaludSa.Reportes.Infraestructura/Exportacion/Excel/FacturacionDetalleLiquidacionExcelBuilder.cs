@@ -27,9 +27,6 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
     /// <summary>Ancho en columnas alineado con la cabecera estándar (<see cref="ExcelReporteBuilder"/>): 7 columnas desde la columna de inicio del contenido.</summary>
     public const int NumeroColumnasAnchoCabecera = 7;
 
-    private const int ColumnaInicio = 2;
-    private const int ColumnaBloqueDesglose = 6;
-    private const int UltimaColumnaTabla = 8;
 
     /// <summary>Prefijo de indentación visual para rubros bajo la fila de empresa en la tabla de distribución.</summary>
     private const string IndentacionRubroDistribucion = "    ";
