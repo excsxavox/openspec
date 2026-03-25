@@ -773,9 +773,9 @@ public class ExcelReporteBuilderPruebasUnitarias
 
         Assert.Equal("Producto", detalle.Cell(1, 1).GetString());
         Assert.Equal("Plan", detalle.Cell(1, 2).GetString());
-        Assert.Equal("Identificación", detalle.Cell(1, 3).GetString());
-        Assert.Equal("Nombre completo", detalle.Cell(1, 4).GetString());
-        Assert.Equal("Total tarifa", detalle.Cell(1, 5).GetString());
+        Assert.Equal("Identificación Titular", detalle.Cell(1, 3).GetString());
+        Assert.Equal("Nombres Titular", detalle.Cell(1, 4).GetString());
+        Assert.Equal("Prima Total por Cliente", detalle.Cell(1, 5).GetString());
 
         Assert.Equal("Prod1", detalle.Cell(2, 1).GetString());
         Assert.Equal("PlanA", detalle.Cell(2, 2).GetString());
