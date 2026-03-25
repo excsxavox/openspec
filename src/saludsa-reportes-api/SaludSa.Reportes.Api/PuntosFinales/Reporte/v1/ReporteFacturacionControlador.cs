@@ -178,7 +178,7 @@ public class ReporteFacturacionControlador : ReporteBaseControlador
     /// Consulta el reporte de componentes de tarifa y primas (join <c>sl_rp_tarifas_plan_producto</c>, ASB y <c>sl_svo_pago_cuota</c>).
     /// Mismo body que el resto de facturación (<see cref="LiquidacionTotalesCabeceraConsultaRequest"/>).
     /// Filtro de fechas sobre <c>CMP_FECHA_PAGADA</c>: si solo <paramref name="request"/>.FechaHasta, mes calendario completo; con FechaDesde y FechaHasta, rango inclusivo en fecha pagada (&gt;= desde y &lt; día siguiente de hasta).
-    /// <c>productos</c> y <c>grupoProducto</c> en el body se aceptan pero no filtran el SQL actual.
+    /// Filtros opcionales por listas: planes, sponsors, productos (<c>ID_PRODUCTO</c>), grupo producto (<c>ID_GRUPO_PRODUCTO</c>).
     /// </summary>
     [HttpPost("tarifa-plan-producto-componentes-primas/consultar")]
     [Tags("Facturación - Tarifa plan producto (componentes y primas)")]

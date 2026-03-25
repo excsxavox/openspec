@@ -2406,8 +2406,8 @@ public class LiquidacionCobrosNoRealizadosDesgloceItemDto
 }
 
 /// <summary>
-/// Ítem del reporte de componentes de tarifa y primas (join <c>sl_rp_tarifas_plan_producto</c>, componente tarifa, plan detalle, cliente plan producto, pago cuota).
-/// Los filtros <c>Productos</c> y <c>GrupoProducto</c> del request no tienen columna equivalente en el join documentado y se ignoran en el repositorio.
+/// Ítem del reporte de componentes de tarifa y primas (join <c>sl_rp_tarifas_plan_producto</c>, componente tarifa, plan detalle por tarifa, cliente plan producto, pago cuota).
+/// Los filtros <c>Productos</c> y <c>GrupoProducto</c> del request se aplican como <c>TV.ID_PRODUCTO</c> / <c>TV.ID_GRUPO_PRODUCTO</c> cuando las listas vienen informadas.
 /// </summary>
 public class TarifaPlanProductoComponentesPrimasItemDto
 {
