@@ -12,10 +12,11 @@ Jerarquía:
   2) Una fila por cada registro del CSV: hijo con IdCatalogoDetallePadre
      = Id del padre según ese mismo par (col1, col2), Codigo = columna 9
      (ID Perfil NEXSA), CodigoAffinity = columna 7 (ID Perfil Affinity),
-     Valor = columna 8 (Nombre Perfil NEXSA).
+     Valor = columna 8 (Nombre Perfil NEXSA), JsonAffinity = columna 10
+     (texto plano, sin formatear como JSON).
 
 Columnas CSV (1-based como en Excel): 1=Reporte, 2=Sponsor Affinity,
-7=Perfil Affinity, 8=Nombre Perfil NEXSA, 9=ID Perfil NEXSA.
+7=Perfil Affinity, 8=Nombre Perfil NEXSA, 9=ID Perfil NEXSA, 10=JsonAffinity.
 """
 
 from __future__ import annotations
@@ -164,13 +165,19 @@ def generar_sql(
         codigo_affinity_hijo = escapar_sql_nvarchar((fila[6] or "").strip())
         valor_hijo = escapar_sql_nvarchar((fila[7] or "").strip())
         v_cod_hijo = escapar_sql_nvarchar(codigo_nexsa)
+        json_affinity_hijo = (fila[9] or "").strip() if len(fila) > 9 else ""
+        json_affinity_literal = (
+            f"N'{escapar_sql_nvarchar(json_affinity_hijo)}'"
+            if json_affinity_hijo
+            else "NULL"
+        )
         id_padre_literal = str(id_padre)
 
         valores_insert.append(
             "    ( NEWID(), @IdCatalogos, "
             f"'{id_padre_literal}', "
             f"N'{v_cod_hijo}', N'{valor_hijo}', {orden}, "
-            f"N'{codigo_affinity_hijo}', NULL, "
+            f"N'{codigo_affinity_hijo}', {json_affinity_literal}, "
             "1, @Fecha, @Fecha, NULL, "
             "@UsuarioAuditoria, @UsuarioAuditoria, NULL )"
         )
