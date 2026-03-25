@@ -201,4 +201,22 @@ public class ExportarFacturacionDetalleLiquidacionServicioPruebasUnitarias
 
         Assert.NotNull(ex.InnerException);
     }
+
+    /// <summary>
+    /// Tras exportar, el <see cref="ExcelReporteBuilder"/> debe dejar la columna de inicio en 2 para no afectar otros usos del mismo scope.
+    /// </summary>
+    [Fact]
+    public async Task ExportarAsync_AlTerminar_DeberiaRestaurarColumnaInicioContenidoEnDos()
+    {
+        var mockBlob = new Mock<IBlobStorageGrpcClient>();
+        var mockConfig = new Mock<IConfiguration>();
+        mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns((string?)null);
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
+        var servicio = CrearServicio(excelBuilder: builder);
+        var request = CrearRequestValido();
+
+        await servicio.ExportarAsync(request);
+
+        Assert.Equal(2, builder.ObtenerColumnaInicioContenidoExportacion());
+    }
 }

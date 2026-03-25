@@ -130,8 +130,7 @@ public class ConsultarSponsorsPorClienteCasoDeUso : IConsultarSponsorsPorCliente
         IReadOnlyDictionary<Guid, string> nombresPorCompania)
     {
         var ventasSponsor = ventas.Where(v => v.IdCompania == idCompania).ToList();
-        var titular = ventasSponsor.Count(v => idsClientesSet.Contains(v.IdClienteTipoTitular));
-        var contratante = ventasSponsor.Count(v => idsClientesSet.Contains(v.IdClienteTipoContratante));
+        var (titular, contratante) = ContarTitularYContratanteExcluyentes(ventasSponsor, idsClientesSet);
         var nombre = nombresPorCompania.GetValueOrDefault(idCompania)
             ?? $"Sponsor {idCompania.ToString().Substring(0, 8)}";
 
@@ -213,5 +212,32 @@ public class ConsultarSponsorsPorClienteCasoDeUso : IConsultarSponsorsPorCliente
         }
 
         return $"Sponsor {idCompania.ToString().Substring(0, 8)}";
+    }
+
+    /// <summary>
+    /// Cuenta ventas por rol excluyente: si el cliente es titular y contratante en la misma póliza, cuenta solo como titular.
+    /// </summary>
+    /// <param name="ventasSponsor">Ventas filtradas por compañía (sponsor).</param>
+    /// <param name="idsClientesSet">Conjunto de clientes consultados.</param>
+    /// <returns>Tupla (ventas como titular, ventas solo como contratante).</returns>
+    private static (int Titular, int Contratante) ContarTitularYContratanteExcluyentes(
+        List<Venta> ventasSponsor,
+        HashSet<Guid> idsClientesSet)
+    {
+        var titular = 0;
+        var contratante = 0;
+        foreach (var v in ventasSponsor)
+        {
+            if (idsClientesSet.Contains(v.IdClienteTipoTitular))
+            {
+                titular++;
+            }
+            else if (idsClientesSet.Contains(v.IdClienteTipoContratante))
+            {
+                contratante++;
+            }
+        }
+
+        return (titular, contratante);
     }
 }

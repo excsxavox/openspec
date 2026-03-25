@@ -54,6 +54,8 @@ public class ProcesarColumnasDinamicasService
     /// Retorna una lista de objetos dinámicos (ExpandoObject) que incluyen las propiedades originales
     /// más las propiedades dinámicas extraídas del JSON.
     /// Las propiedades marcadas con [ExcelColumn(Hidden = true)] se omiten automáticamente.
+    /// Las claves del JSON que coinciden con nombres de propiedades del DTO no se duplican como columnas dinámicas,
+    /// de modo que el orden en Excel respeta <c>ExcelColumn.Order</c> (p. ej. Grupo Producto antes que Producto).
     /// </summary>
     /// <typeparam name="T">Tipo del DTO original</typeparam>
     /// <param name="datos">Lista de DTOs con un campo DescripcionJson</param>
@@ -70,6 +72,9 @@ public class ProcesarColumnasDinamicasService
 
         // Paso 1: Extraer todas las claves únicas de todos los JSONs manteniendo el orden original
         var todasLasClavesOrdenadas = ExtraerTodasLasClavesJsonOrdenadas(datos, nombreCampoJson);
+        // Evitar duplicar columnas: si el JSON repite nombres de propiedades del DTO (p. ej. Producto),
+        // ExpandoObject conservaría la posición del primer insert; las estáticas con ExcelColumn.Order quedarían desordenadas.
+        todasLasClavesOrdenadas = ExcluirClavesJsonQueColisionanConPropiedadesDelDto<T>(todasLasClavesOrdenadas, nombreCampoJson);
 
         if (todasLasClavesOrdenadas.Count == 0)
         {
@@ -124,6 +129,41 @@ public class ProcesarColumnasDinamicasService
         }
 
         return clavesOrdenadas;
+    }
+
+    /// <summary>
+    /// Quita claves del JSON cuyo nombre (o su PascalCase) coincide con una propiedad pública del DTO,
+    /// salvo el campo que contiene el propio JSON, para no crear columnas duplicadas ni desordenar el Excel.
+    /// </summary>
+    private static List<string> ExcluirClavesJsonQueColisionanConPropiedadesDelDto<T>(
+        List<string> clavesOrdenadas,
+        string nombreCampoJson)
+    {
+        var nombresPropiedades = typeof(T)
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.GetIndexParameters().Length == 0)
+            .Where(p => !string.Equals(p.Name, nombreCampoJson, StringComparison.OrdinalIgnoreCase))
+            .Select(p => p.Name)
+            .ToList();
+
+        return clavesOrdenadas
+            .Where(clave => !ColisionaClaveJsonConPropiedadDelDto(clave, nombresPropiedades))
+            .ToList();
+    }
+
+    private static bool ColisionaClaveJsonConPropiedadDelDto(string claveJson, List<string> nombresPropiedades)
+    {
+        foreach (var nombreProp in nombresPropiedades)
+        {
+            if (string.Equals(claveJson, nombreProp, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            var pascal = ConvertirAPascalCase(claveJson);
+            if (string.Equals(pascal, nombreProp, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>

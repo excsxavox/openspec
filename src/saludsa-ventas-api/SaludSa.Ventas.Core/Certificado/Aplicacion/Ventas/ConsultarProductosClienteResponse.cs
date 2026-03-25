@@ -68,6 +68,11 @@ public record ProductoClienteDto
     public string FechaVenta { get; init; } = string.Empty;
 
     /// <summary>
+    /// Fecha de cancelación del contrato (formateada como "dd-MM-yyyy"). Vacía si no hay fecha en BD.
+    /// </summary>
+    public string FechaCancelacion { get; init; } = string.Empty;
+
+    /// <summary>
     /// Indica si el producto está activo
     /// </summary>
     public bool Activo { get; init; }

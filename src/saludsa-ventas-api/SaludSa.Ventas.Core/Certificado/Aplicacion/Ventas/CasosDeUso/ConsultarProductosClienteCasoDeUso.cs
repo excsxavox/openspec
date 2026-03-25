@@ -263,6 +263,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 FechaCoberturaDesde = fechaCoberturaDesde,
                 FechaCoberturaHasta = fechaCoberturaHasta,
                 FechaVenta = FormatearFecha(producto.FechaVenta ?? producto.FechaCreacion),
+                FechaCancelacion = FormatearFecha(producto.FechaCancelacion),
                 Activo = producto.Activo,
                 Estado = estadoTexto,
                 EstadoCatalogo = estadoCatalogo ?? string.Empty,
@@ -460,6 +461,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 IdContratoAffinity = idContratoAffinity,
                 NumeroPoliza = venta.NumeroPoliza,
                 CoberturaHasta = venta.CoberturaHasta,
+                FechaCancelacion = venta.FechaCancelacion,
                 EstadoAffinity = venta.EstadoAffinity
             });
         }
@@ -744,6 +746,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             FechaCoberturaDesde = p.FechaCoberturaDesde,
             FechaCoberturaHasta = p.FechaCoberturaHasta,
             FechaVenta = p.FechaVenta,
+            FechaCancelacion = p.FechaCancelacion,
             Activo = p.Activo,
             Estado = p.Estado,
             EstadoCatalogo = p.EstadoCatalogo,

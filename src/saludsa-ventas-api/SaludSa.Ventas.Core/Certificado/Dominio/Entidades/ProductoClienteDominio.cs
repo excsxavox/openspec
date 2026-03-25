@@ -18,6 +18,11 @@ public sealed class ProductoClienteDominio
     /// Fecha de fin de cobertura almacenada en la venta (cuando existe).
     /// </summary>
     public DateTime? CoberturaHasta { get; init; }
+
+    /// <summary>
+    /// Fecha de cancelación del contrato/venta en BD (Ventas.Ventas.FechaCancelacion), cuando aplica.
+    /// </summary>
+    public DateTime? FechaCancelacion { get; init; }
     public Guid IdClienteTipoContratante { get; init; }
     public Guid IdClienteTipoTitular { get; init; }
     public Guid? IdClienteConsulta { get; init; } // ID del cliente que se está consultando
