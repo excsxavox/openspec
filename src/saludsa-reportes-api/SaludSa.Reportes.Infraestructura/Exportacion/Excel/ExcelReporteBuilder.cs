@@ -50,6 +50,8 @@ public class ExcelReporteBuilder : IReporteBuilder
     private const string FormatoFecha = "dd/MM/yyyy";
     private const string FormatoDecimal = "#,##0.00";
     private const string ValorFiltroTodos = "Todos";
+    /// <summary>Texto en columna Cantidad cuando no aplica mostrar conteo (p. ej. prima tarjetas, total impuestos).</summary>
+    private const string TotalesCantidadNoAplicable = "-";
     private const string NombreHojaPorDefecto = "Reporte";
     private const string NombreHojaResumenGrupales = "Resumen de pagos";
     private const string NombreHojaDetalleGrupales = "Detalle de pagos";
@@ -1471,10 +1473,17 @@ public class ExcelReporteBuilder : IReporteBuilder
             FormatearValor(_totalesDetallePagos.TotalCobrosTarjetasValor),
             alturaFilaDatos);
 
+        // Total impuestos: solo se exporta el valor; no la cantidad de registros
+        AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
+            "Total impuestos",
+            TotalesCantidadNoAplicable,
+            FormatearValor(_totalesDetallePagos.TotalImpuestosValor),
+            alturaFilaDatos);
+
         // Prima total tarjetas
         AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Prima total tarjetas",
-            "-",
+            TotalesCantidadNoAplicable,
             FormatearValor(_totalesDetallePagos.PrimaTotalTarjetasValor),
             alturaFilaDatos);
 
