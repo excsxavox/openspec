@@ -11,7 +11,8 @@ using SaludSa.Compartido.Logging.Abstractions;
 namespace Reportes.Infraestructura.Repositorios;
 
 /// <summary>
-/// Repositorio del reporte de componentes de tarifa y primas. Ejecuta SQL con CTEs equivalentes al query de negocio.
+/// Repositorio del reporte de componentes de tarifa y primas. SQL alineado al query de negocio (CTE agregado_detallado, prima_total, prima_neta, impuestos; join plan_detalle por tarifa).
+/// Fechas vía parámetros; listas del request en <c>__FILTROS_DINAMICOS__</c>.
 /// </summary>
 public class TarifaPlanProductoComponentesPrimasRepositorio : ITarifaPlanProductoComponentesPrimasRepositorio
 {
@@ -36,11 +37,13 @@ WITH agregado_detallado AS (
         , TV.[cmp_plan_producto] AS CMP_PLAN_PRODUCTO
         , CTAR.ID_COMPONENTE_TARIFA_PADRE
         , COUNT(CTAR.CMP_MONTO) AS CANTIDAD_CUOTAS
+        , TV.[ID_PRODUCTO] AS ID_PRODUCTO
+        , TV.[ID_GRUPO_PRODUCTO] AS ID_GRUPO_PRODUCTO
     FROM sl_rp_tarifas_plan_producto TV
     INNER JOIN __PREFIJO_BASE_DATOS_LAKEHOUSE__sl_asb_componente_tarifa CTAR ON TV.[id_tarifa] = CTAR.ID_TARIFA
     INNER JOIN __PREFIJO_BASE_DATOS_LAKEHOUSE__sl_asb_empresa EMP ON CTAR.ID_EMPRESA = EMP.ID_EMPRESA
-    INNER JOIN __PREFIJO_BASE_DATOS_LAKEHOUSE__sl_asb_plan_detalle PD ON TV.[id_plan_producto] = PD.ID_PLAN_PRODUCTO
-    INNER JOIN [dbo].[sl_asb_cliente_plan_producto] CPP ON PD.ID_PLAN_DETALLE = CPP.ID_PLAN_DETALLE
+    INNER JOIN __PREFIJO_BASE_DATOS_LAKEHOUSE__sl_asb_plan_detalle PD ON TV.[id_tarifa] = PD.ID_TARIFA
+    INNER JOIN __PREFIJO_BASE_DATOS_LAKEHOUSE__sl_asb_cliente_plan_producto CPP ON PD.ID_PLAN_DETALLE = CPP.ID_PLAN_DETALLE
     INNER JOIN __PREFIJO_BASE_DATOS_LAKEHOUSE__sl_svo_pago_cuota PC ON CPP.ID_CLIENTE_PLAN_PRODUCTO = PC.ID_CLIENTE_PLAN_PRODUCTO
     WHERE PC.CMP_FECHA_PAGADA >= {0} AND PC.CMP_FECHA_PAGADA < {1}
       AND PC.ID_ESTADO_DE_PAGO IN (6, 64)
@@ -55,6 +58,8 @@ WITH agregado_detallado AS (
       , PD.ID_PLAN_PRODUCTO
       , TV.[cmp_plan_producto]
       , CTAR.ID_COMPONENTE_TARIFA_PADRE
+      , TV.[ID_PRODUCTO]
+      , TV.[ID_GRUPO_PRODUCTO]
 ),
 prima_total AS (
    SELECT SUM(DEBE - HABER) AS PRIMA_TOTAL FROM agregado_detallado
@@ -62,15 +67,19 @@ prima_total AS (
 prima_neta AS (
    SELECT SUM(DEBE - HABER) AS PRIMA_NETA FROM agregado_detallado
    WHERE CMP_ES_PRINCIPAL = 0
+),
+impuestos AS (
+   SELECT SUM(DEBE - HABER) AS IMPT FROM agregado_detallado
+   WHERE CMP_ES_PRINCIPAL = 1
 )
 SELECT
     ad.NOMBRE_EMPRESA_COMPONENTE,
     ad.CMP_COMPONENTE_TARIFA,
     CASE
         WHEN ad.CMP_ES_PRINCIPAL = 0 AND ad.ID_COMPONENTE_TARIFA_PADRE > 0
-            THEN ((SUM(ad.DEBE) - SUM(ad.HABER)) / NULLIF(pn.PRIMA_NETA, 0)) * 100
+            THEN ((SUM(ad.DEBE) - SUM(ad.HABER)) / pn.PRIMA_NETA) * 100
         WHEN ad.CMP_ES_PRINCIPAL = 1 AND ad.ID_COMPONENTE_TARIFA_PADRE > 0
-            THEN ((SUM(ad.DEBE) - SUM(ad.HABER)) / NULLIF(pt.PRIMA_TOTAL, 0)) * 100
+            THEN ((SUM(ad.DEBE) - SUM(ad.HABER)) / pt.PRIMA_TOTAL) * 100
         ELSE MAX(ad.CMP_PORCENTAJE)
     END AS CMP_PORCENTAJE,
     SUM(ad.DEBE) AS TOTAL_DEBE,
@@ -220,6 +229,14 @@ ORDER BY ad.CMP_ES_PRINCIPAL DESC";
         var idsSponsors = ParsearIdsShort(request.Sponsors);
         if (idsSponsors.Count > 0)
             condiciones.Add($"TV.[ID_SPONSOR] IN ({string.Join(",", idsSponsors)})");
+
+        var idsProductos = ParsearIdsEnteros(request.Productos);
+        if (idsProductos.Count > 0)
+            condiciones.Add($"TV.[ID_PRODUCTO] IN ({string.Join(",", idsProductos)})");
+
+        var idsGrupoProducto = ParsearIdsEnteros(request.GrupoProducto);
+        if (idsGrupoProducto.Count > 0)
+            condiciones.Add($"TV.[ID_GRUPO_PRODUCTO] IN ({string.Join(",", idsGrupoProducto)})");
 
         return condiciones.Count == 0 ? string.Empty : " AND " + string.Join(" AND ", condiciones);
     }
