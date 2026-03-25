@@ -10,6 +10,18 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 /// </summary>
 public class ObtencionDatosAgenciaAsesorServicio : IObtencionDatosAgenciaAsesorServicio
 {
+    private const string CodigoCatalogoTipoEstructuras = "TIPO_ESTRUCTURAS";
+    private const string CodigoCatalogoTipoEstructurasAlternativo = "tipo_estructuras";
+
+    /// <summary>Catálogos donde puede persistirse el mismo GUID que en alta (compat. tipo bien / sinónimos de API).</summary>
+    private static readonly string[] CodigosCatalogosAlternativosTipoEstructura =
+    {
+        "TIPO_BIEN",
+        "TIPOS_BIEN",
+        "TIPO_ESTRUCTURA",
+        "TIPOS_ESTRUCTURA",
+    };
+
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IServicioCatalogos _servicioCatalogos;
@@ -118,34 +130,141 @@ public class ObtencionDatosAgenciaAsesorServicio : IObtencionDatosAgenciaAsesorS
     }
 
     /// <summary>
-    /// Resuelve la descripción del tipo de estructura buscando en el catálogo TIPO_ESTRUCTURAS por GUID o código
+    /// Resuelve la etiqueta del select «Tipo de estructura» (TIPO_ESTRUCTURAS u homólogos) a partir de <paramref name="idCatTipoBien"/>.
+    /// Usa el listado del catálogo; si no hay coincidencia (p. ej. detalle inactivo en el maestro), consulta el detalle por GUID;
+    /// finalmente intenta otros maestros (TIPO_BIEN, etc.) como en el front de ventas.
     /// </summary>
     private async Task<string?> ResolverDescripcionTipoEstructuraAsync(string idCatTipoBien, CancellationToken cancellationToken)
     {
-        var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync(
-            "TIPO_ESTRUCTURAS", cancellationToken);
+        var texto = idCatTipoBien.Trim();
+        if (PareceTextoMaterialesDetalleEstructura(texto))
+        {
+            return null;
+        }
 
+        var catalogoPrincipal = await ObtenerCatalogoTipoEstructurasConFallbackAsync(cancellationToken);
+        var desdePrincipal = IntentarCoincidirTipoEstructuraEnCatalogo(texto, catalogoPrincipal);
+        if (desdePrincipal != null)
+        {
+            return desdePrincipal;
+        }
+
+        if (Guid.TryParse(texto, out var idDetalle))
+        {
+            var porId = await _servicioCatalogos.ObtenerDetalleCatalogoPorIdAsync(idDetalle, cancellationToken);
+            if (porId.HasValue && !string.IsNullOrWhiteSpace(porId.Value.Valor))
+            {
+                var etiqueta = NormalizarDescripcionTipoEstructuraCatalogo(porId.Value.Valor);
+                if (!string.IsNullOrWhiteSpace(etiqueta))
+                {
+                    return etiqueta;
+                }
+            }
+        }
+
+        foreach (var codigo in CodigosCatalogosAlternativosTipoEstructura)
+        {
+            var catalogoAlt = await _servicioCatalogos.ObtenerCatalogoCompletoAsync(codigo, cancellationToken);
+            var desdeAlt = IntentarCoincidirTipoEstructuraEnCatalogo(texto, catalogoAlt);
+            if (desdeAlt != null)
+            {
+                return desdeAlt;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Busca en variables del catálogo por IdCatalogoDetalles (GUID) o por código de variable.
+    /// </summary>
+    private static string? IntentarCoincidirTipoEstructuraEnCatalogo(string texto, CatalogoCompleto? catalogo)
+    {
         if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
         {
             return null;
         }
 
-        if (Guid.TryParse(idCatTipoBien, out var guidTipoBien))
+        if (Guid.TryParse(texto, out var guid))
         {
-            var variablePorGuid = catalogo.Variables
-                .FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guidTipoBien);
-
-            if (variablePorGuid != null)
+            var porGuid = catalogo.Variables.FirstOrDefault(v =>
+                v.EstaActiva &&
+                v.IdCatalogoDetalles.HasValue &&
+                v.IdCatalogoDetalles.Value == guid);
+            if (porGuid != null)
             {
-                return variablePorGuid.Descripcion;
+                return NormalizarDescripcionTipoEstructuraCatalogo(porGuid.Descripcion);
             }
         }
 
-        var codigoNormalizado = idCatTipoBien.Trim().ToUpperInvariant();
-        var variable = catalogo.Variables
-            .FirstOrDefault(v => v.EstaActiva &&
-                v.CodigoVariable.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase));
+        foreach (var v in catalogo.Variables.Where(x => x.EstaActiva))
+        {
+            if (string.IsNullOrWhiteSpace(v.CodigoVariable))
+            {
+                continue;
+            }
 
-        return variable?.Descripcion;
+            var codVar = v.CodigoVariable.Trim();
+            if (string.Equals(codVar, texto, StringComparison.OrdinalIgnoreCase))
+            {
+                return NormalizarDescripcionTipoEstructuraCatalogo(v.Descripcion);
+            }
+
+            if (string.Equals(NormalizarCodigoTipoEstructuraCatalogo(codVar), NormalizarCodigoTipoEstructuraCatalogo(texto), StringComparison.Ordinal))
+            {
+                return NormalizarDescripcionTipoEstructuraCatalogo(v.Descripcion);
+            }
+        }
+
+        return null;
+    }
+
+    private async Task<CatalogoCompleto?> ObtenerCatalogoTipoEstructurasConFallbackAsync(CancellationToken cancellationToken)
+    {
+        var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync(
+            CodigoCatalogoTipoEstructuras,
+            cancellationToken);
+        if (catalogo?.Variables != null && catalogo.Variables.Count > 0)
+        {
+            return catalogo;
+        }
+
+        return await _servicioCatalogos.ObtenerCatalogoCompletoAsync(
+            CodigoCatalogoTipoEstructurasAlternativo,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Texto generado por <c>DetalleEstructura</c> (partes/materiales), no es etiqueta del catálogo TIPO_ESTRUCTURAS.
+    /// </summary>
+    private static bool PareceTextoMaterialesDetalleEstructura(string texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return false;
+        }
+
+        return texto.Contains("Estructura:", StringComparison.OrdinalIgnoreCase) &&
+               (texto.Contains("Paredes:", StringComparison.OrdinalIgnoreCase) ||
+                texto.Contains("Techo:", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string NormalizarCodigoTipoEstructuraCatalogo(string codigo)
+    {
+        return codigo.Trim().ToUpperInvariant()
+            .Replace("@", string.Empty, StringComparison.Ordinal)
+            .Replace("prm", string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("_", string.Empty, StringComparison.Ordinal);
+    }
+
+    private static string? NormalizarDescripcionTipoEstructuraCatalogo(string? descripcion)
+    {
+        var d = descripcion?.Trim();
+        if (string.IsNullOrWhiteSpace(d))
+        {
+            return null;
+        }
+
+        return PareceTextoMaterialesDetalleEstructura(d) ? null : d;
     }
 }
