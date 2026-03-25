@@ -512,55 +512,6 @@ public class ServicioCatalogos : IServicioCatalogos
         };
     }
 
-    private void LogErrorJson(string codigo, JsonException ex)
-    {
-        _loggerEventGrid.Error(
-            "Error al parsear JSON de catálogo completo. JSON recibido puede estar mal formado",
-            ex,
-            new Dictionary<string, string>
-            {
-                { ClaveLogCodigo, codigo }
-            });
-    }
-
-    private void LogErrorOperacion(string codigo, InvalidOperationException ex)
-    {
-        _loggerEventGrid.Error(
-            "Error de operación al obtener catálogo completo",
-            ex,
-            new Dictionary<string, string>
-            {
-                { ClaveLogCodigo, codigo },
-                { ClaveLogMensaje, ex.Message }
-            });
-    }
-
-    private void LogErrorGrpc(string codigo, RpcException ex)
-    {
-        _loggerEventGrid.Error(
-            "Error gRPC al obtener catálogo completo",
-            ex,
-            new Dictionary<string, string>
-            {
-                { ClaveLogCodigo, codigo },
-                { "Status", ex.StatusCode.ToString() },
-                { ClaveLogMensaje, ex.Status.Detail ?? string.Empty }
-            });
-    }
-
-    private void LogErrorInesperado(string codigo, Exception ex)
-    {
-        _loggerEventGrid.Error(
-            "Error inesperado al obtener catálogo completo vía gRPC",
-            ex,
-            new Dictionary<string, string>
-            {
-                { ClaveLogCodigo, codigo },
-                { "Tipo", ex.GetType().Name },
-                { ClaveLogMensaje, ex.Message }
-            });
-    }
-
     public async Task<PlanDetalle?> ObtenerPlanPorIdAsync(
         long planId,
         long empresaId,

@@ -25,7 +25,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     private const string MensajeErrorFechaDesdeInvalida = "El campo 'FechaDesde' no pudo ser convertido a fecha válida.";
     private const string MensajeErrorFechaHastaInvalida = "El campo 'FechaHasta' no pudo ser convertido a fecha válida.";
     private const string PatronLikeComodin = "%";
-    private const int DiasAgregarParaFechaExclusiva = 1;
 
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
@@ -370,7 +369,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     {
         bool estadoEsTodos = filtros.SeleccionadoTodos?.Contains("estadoSiniestro") ?? false;
         bool transaccionEsTodos = filtros.SeleccionadoTodos?.Contains("transaccion") ?? false;
-        bool grupoEstadoEsTodos = filtros.SeleccionadoTodos?.Contains("grupoEstado") ?? false;
 
         // 1. Consolidar todos los IDs de estado/transacción de los diferentes campos (todos apuntan a ID_ESTADO_SINIESTRO)
         var todosIds = new List<string>();
@@ -417,70 +415,6 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
         return query.Where(predicado);
     }
-
-    private static IQueryable<DetalleSiniestro> AplicarFiltroGenericoPorComas(
-        IQueryable<DetalleSiniestro> query,
-        List<string>? valores,
-        List<string>? seleccionadoTodos,
-        string etiquetaSeleccionadoTodos)
-    {
-        if (valores == null || valores.Count == 0 || (seleccionadoTodos != null && seleccionadoTodos.Contains(etiquetaSeleccionadoTodos)))
-            return query;
-
-        var valoresTrim = valores
-            .Where(v => !string.IsNullOrWhiteSpace(v))
-            .Select(v => v.Trim())
-            .ToList();
-        if (valoresTrim.Count == 0)
-            return query;
-
-        var idsValidos = ParsearIdsInt(valoresTrim);
-        if (idsValidos.Count == 0)
-            return query;
-
-        // Construir la condición OR para los IDs proporcionados
-        // Se asume que ID_ESTADO_SINIESTRO en la BD puede ser ej. "3,2"
-        var predicado = PredicateBuilder.False<DetalleSiniestro>();
-        foreach (var id in idsValidos)
-        {
-            var idStr = id.ToString();
-            var patronBusqueda = $",{idStr},";
-            predicado = predicado.Or(ds => ds.IdEstadoSiniestro != null && ("," + ds.IdEstadoSiniestro + ",").Contains(patronBusqueda));
-        }
-
-        return query.Where(predicado);
-    }
-
-    private static IQueryable<DetalleSiniestro> AplicarFiltroEstadoSiniestros(
-        IQueryable<DetalleSiniestro> query,
-        List<string>? estadosSiniestro)
-    {
-        // Si no hay filtro de estado, no aplicar nada
-        if (estadosSiniestro == null || estadosSiniestro.Count == 0)
-            return query;
-
-        var valoresTrim = estadosSiniestro.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).ToList();
-        if (valoresTrim.Count == 0)
-            return query;
-
-        // Si todos los valores son numéricos, filtrar por ID_ESTADO_SINIESTRO.
-        var idsEstado = ParsearIdsInt(valoresTrim);
-        if (idsEstado.Count == valoresTrim.Count)
-        {
-            var predicado = PredicateBuilder.False<DetalleSiniestro>();
-            foreach (var id in idsEstado)
-            {
-                var idStr = id.ToString();
-                var patronBusqueda = $",{idStr},";
-                predicado = predicado.Or(ds => ds.IdEstadoSiniestro != null && ("," + ds.IdEstadoSiniestro + ",").Contains(patronBusqueda));
-            }
-            return query.Where(predicado);
-        }
-
-        // Si no son numéricos, filtrar por ESTADO_SINIESTRO (texto/descripción)
-        return query.Where(ds => ds.EstadoSiniestro != null && valoresTrim.Any(estado => ds.EstadoSiniestro.Contains(estado)));
-    }
-
 
     private static List<int> ParsearIdsInt(List<string> valores)
     {

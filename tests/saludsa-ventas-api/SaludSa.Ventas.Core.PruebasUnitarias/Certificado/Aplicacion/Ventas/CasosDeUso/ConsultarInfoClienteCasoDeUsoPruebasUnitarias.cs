@@ -21,7 +21,6 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
     private readonly Mock<IContactoRepositorio> _mockContactoRepositorio;
     private readonly Mock<IClienteDireccionRepositorio> _mockClienteDireccionRepositorio;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
-    private readonly Mock<IObtenerIdCompaniaUsuarioPort> _mockObtenerIdCompaniaUsuario;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly Mock<IVentaRepositorio> _mockVentaRepositorio;
 
@@ -32,7 +31,6 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
         _mockContactoRepositorio = new Mock<IContactoRepositorio>();
         _mockClienteDireccionRepositorio = new Mock<IClienteDireccionRepositorio>();
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
-        _mockObtenerIdCompaniaUsuario = new Mock<IObtenerIdCompaniaUsuarioPort>();
         _mockLogger = new Mock<ILoggerPort>();
         _mockVentaRepositorio = new Mock<IVentaRepositorio>();
     }
@@ -47,55 +45,18 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
     [Fact]
     public void Constructor_ConRepositoriosNull_DeberiaLanzarArgumentNullException()
     {
-        var consultarDatosPorSponsor = new ConsultarDatosClientePorSponsorCasoDeUso(
-            Mock.Of<IVentaRepositorio>(),
-            Mock.Of<IClienteRepositorio>(),
-            Mock.Of<IIntervinienteRepositorio>(),
-            Mock.Of<IContactoRepositorio>(),
-            Mock.Of<IServicioCompania>(),
-            Mock.Of<IServicioCatalogos>(),
-            _mockLogger.Object);
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarInfoClienteCasoDeUso(
                 null!,
-                consultarDatosPorSponsor,
                 new Mock<IServicioCatalogos>().Object,
-                new Mock<IObtenerIdCompaniaUsuarioPort>().Object,
                 new Mock<ILoggerPort>().Object,
                 _mockVentaRepositorio.Object));
         Assert.Equal("repositorios", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConConsultarDatosPorSponsorNull_DeberiaLanzarArgumentNullException()
-    {
-        var repositorios = CrearRepositorios(
-            _mockIntervinienteRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockContactoRepositorio.Object,
-            _mockClienteDireccionRepositorio.Object);
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarInfoClienteCasoDeUso(
-                repositorios,
-                null!,
-                _mockServicioCatalogos.Object,
-                _mockObtenerIdCompaniaUsuario.Object,
-                _mockLogger.Object,
-                _mockVentaRepositorio.Object));
-        Assert.Equal("consultarDatosClientePorSponsorCasoDeUso", ex.ParamName);
-    }
-
-    [Fact]
     public void Constructor_ConServicioCatalogosNull_DeberiaLanzarArgumentNullException()
     {
-        var consultarDatosPorSponsor = new ConsultarDatosClientePorSponsorCasoDeUso(
-            Mock.Of<IVentaRepositorio>(),
-            Mock.Of<IClienteRepositorio>(),
-            Mock.Of<IIntervinienteRepositorio>(),
-            Mock.Of<IContactoRepositorio>(),
-            Mock.Of<IServicioCompania>(),
-            Mock.Of<IServicioCatalogos>(),
-            _mockLogger.Object);
         var repositorios = CrearRepositorios(
             _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
@@ -104,52 +65,15 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarInfoClienteCasoDeUso(
                 repositorios,
-                consultarDatosPorSponsor,
                 null!,
-                _mockObtenerIdCompaniaUsuario.Object,
                 _mockLogger.Object,
                 _mockVentaRepositorio.Object));
         Assert.Equal("servicioCatalogos", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConObtenerIdCompaniaUsuarioNull_DeberiaLanzarArgumentNullException()
-    {
-        var consultarDatosPorSponsor = new ConsultarDatosClientePorSponsorCasoDeUso(
-            Mock.Of<IVentaRepositorio>(),
-            Mock.Of<IClienteRepositorio>(),
-            Mock.Of<IIntervinienteRepositorio>(),
-            Mock.Of<IContactoRepositorio>(),
-            Mock.Of<IServicioCompania>(),
-            Mock.Of<IServicioCatalogos>(),
-            _mockLogger.Object);
-        var repositorios = CrearRepositorios(
-            _mockIntervinienteRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockContactoRepositorio.Object,
-            _mockClienteDireccionRepositorio.Object);
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarInfoClienteCasoDeUso(
-                repositorios,
-                consultarDatosPorSponsor,
-                _mockServicioCatalogos.Object,
-                null!,
-                _mockLogger.Object,
-                _mockVentaRepositorio.Object));
-        Assert.Equal("obtenerIdCompaniaUsuario", ex.ParamName);
-    }
-
-    [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
-        var consultarDatosPorSponsor = new ConsultarDatosClientePorSponsorCasoDeUso(
-            Mock.Of<IVentaRepositorio>(),
-            Mock.Of<IClienteRepositorio>(),
-            Mock.Of<IIntervinienteRepositorio>(),
-            Mock.Of<IContactoRepositorio>(),
-            Mock.Of<IServicioCompania>(),
-            Mock.Of<IServicioCatalogos>(),
-            _mockLogger.Object);
         var repositorios = CrearRepositorios(
             _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
@@ -158,38 +82,41 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarInfoClienteCasoDeUso(
                 repositorios,
-                consultarDatosPorSponsor,
                 _mockServicioCatalogos.Object,
-                _mockObtenerIdCompaniaUsuario.Object,
                 null!,
                 _mockVentaRepositorio.Object));
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
+    [Fact]
+    public void Constructor_ConVentaRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var repositorios = CrearRepositorios(
+            _mockIntervinienteRepositorio.Object,
+            _mockClienteRepositorio.Object,
+            _mockContactoRepositorio.Object,
+            _mockClienteDireccionRepositorio.Object);
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarInfoClienteCasoDeUso(
+                repositorios,
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object,
+                null!));
+        Assert.Equal("ventaRepositorio", ex.ParamName);
+    }
+
     #region EjecutarAsync
 
-    private ConsultarInfoClienteCasoDeUso CrearCasoDeUso()
-    {
-        var consultarDatosPorSponsor = new ConsultarDatosClientePorSponsorCasoDeUso(
-            Mock.Of<IVentaRepositorio>(),
-            Mock.Of<IClienteRepositorio>(),
-            Mock.Of<IIntervinienteRepositorio>(),
-            Mock.Of<IContactoRepositorio>(),
-            Mock.Of<IServicioCompania>(),
-            Mock.Of<IServicioCatalogos>(),
-            _mockLogger.Object);
-        return new ConsultarInfoClienteCasoDeUso(
+    private ConsultarInfoClienteCasoDeUso CrearCasoDeUso() =>
+        new ConsultarInfoClienteCasoDeUso(
             CrearRepositorios(
                 _mockIntervinienteRepositorio.Object,
                 _mockClienteRepositorio.Object,
                 _mockContactoRepositorio.Object,
                 _mockClienteDireccionRepositorio.Object),
-            consultarDatosPorSponsor,
             _mockServicioCatalogos.Object,
-            _mockObtenerIdCompaniaUsuario.Object,
             _mockLogger.Object,
             _mockVentaRepositorio.Object);
-    }
 
     [Fact]
     public async Task EjecutarAsync_SinNumeroIdentificacionNiIdCliente_DeberiaRetornarRespuestaConOpcionesSelectsSegunFlag()

@@ -548,29 +548,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     }
 
     /// <summary>
-    /// Carga dependientes para una lista de números de certificado en paralelo (una llamada externa por certificado distinto).
-    /// </summary>
-    private async Task<IReadOnlyDictionary<string, List<DependienteDto>>> CargarDependientesPorCertificadoAsync(
-        List<string> certificados,
-        CancellationToken cancellationToken)
-    {
-        if (certificados == null || certificados.Count == 0)
-        {
-            return new Dictionary<string, List<DependienteDto>>(StringComparer.OrdinalIgnoreCase);
-        }
-
-        var tareas = certificados.Select(c => ObtenerDependientesAsync(c, cancellationToken)).ToList();
-        var listas = await Task.WhenAll(tareas);
-        var mapa = new Dictionary<string, List<DependienteDto>>(StringComparer.OrdinalIgnoreCase);
-        for (var i = 0; i < certificados.Count; i++)
-        {
-            mapa[certificados[i]] = listas[i];
-        }
-
-        return mapa;
-    }
-
-    /// <summary>
     /// Carga dependientes para una lista de IdContratoAffinity en paralelo (una llamada externa por contrato distinto).
     /// </summary>
     private async Task<IReadOnlyDictionary<int, List<DependienteDto>>> CargarDependientesPorContratoAsync(
@@ -978,60 +955,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         }
 
         return fechaHasta.ToString(FormatoFechaDdMmYyyy, CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>
-    /// Obtiene los dependientes desde la API externa y los mapea al DTO
-    /// </summary>
-    /// <summary>
-    /// Obtiene dependientes desde la API externa por número de certificado.
-    /// </summary>
-    private async Task<List<DependienteDto>> ObtenerDependientesAsync(
-        string numeroCertificado,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(numeroCertificado))
-        {
-            _loggerEventGrid.Warning(
-                "No se puede obtener dependientes: número de certificado vacío",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogNumeroCertificado, "null o vacío" }
-                });
-            return new List<DependienteDto>();
-        }
-
-        try
-        {
-            var dependientesExternos = await _servicioDependientes.ObtenerDependientesAsync(
-                numeroCertificado,
-                cancellationToken);
-
-            return dependientesExternos.Select(d => new DependienteDto
-            {
-                Dependent_id = d.Dependent_id,
-                Identification = d.Identification ?? string.Empty,
-                Identification_type = d.Identification_type ?? string.Empty,
-                Names = d.Names ?? string.Empty,
-                Surnames = d.Surnames ?? string.Empty,
-                Birthdate = ParsearFechaNacimiento(d.Birthdate),
-                Relationship = d.Relationship ?? string.Empty,
-                Gender = d.Gender ?? string.Empty,
-                Age = d.Age
-            }).ToList();
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al obtener dependientes desde API externa",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogNumeroCertificado, numeroCertificado ?? "null" },
-                    { ClaveLogMensaje, ex.Message }
-                });
-            return new List<DependienteDto>();
-        }
     }
 
     /// <summary>

@@ -43,7 +43,7 @@ public class ConsultarRequerimientosCasoDeUso
         if (string.IsNullOrWhiteSpace(request.Usuario))
         {
             FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
-            (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+            (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta??string.Empty);
         }
         else if (!string.IsNullOrWhiteSpace(request.FechaHasta))
         {

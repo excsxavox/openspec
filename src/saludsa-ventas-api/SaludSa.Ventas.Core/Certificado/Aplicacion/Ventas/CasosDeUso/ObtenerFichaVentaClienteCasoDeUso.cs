@@ -574,43 +574,6 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     }
 
     /// <summary>
-    /// Resuelve la descripción del estado civil: primero desde catálogo (estadosCiviles/EstadoCivil);
-    /// si no se encuentra, por IdCatalogoDetalles con ObtenerDetalleCatalogoPorIdAsync.
-    /// </summary>
-    private async Task<string?> ResolverEstadoCivilAsync(string? idCatEstadoCivil, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(idCatEstadoCivil))
-        {
-            return null;
-        }
-
-        var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("estadosCiviles", cancellationToken).ConfigureAwait(false);
-        var descripcion = InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, idCatEstadoCivil);
-        if (!string.IsNullOrWhiteSpace(descripcion))
-        {
-            return descripcion;
-        }
-
-        catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("EstadoCivil", cancellationToken).ConfigureAwait(false);
-        descripcion = InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, idCatEstadoCivil);
-        if (!string.IsNullOrWhiteSpace(descripcion))
-        {
-            return descripcion;
-        }
-
-        if (Guid.TryParse(idCatEstadoCivil, out var guidEstadoCivil))
-        {
-            var detalle = await _servicioCatalogos.ObtenerDetalleCatalogoPorIdAsync(guidEstadoCivil, cancellationToken).ConfigureAwait(false);
-            if (detalle.HasValue && !string.IsNullOrWhiteSpace(detalle.Value.Valor))
-            {
-                return detalle.Value.Valor;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
     /// Arma la lista de partes de la dirección (provincia, ciudad, texto) omitiendo valores vacíos.
     /// </summary>
     private static List<string> ConstruirPartesDireccion(string? nombreProvincia, string? nombreCiudad, string direccionTexto)

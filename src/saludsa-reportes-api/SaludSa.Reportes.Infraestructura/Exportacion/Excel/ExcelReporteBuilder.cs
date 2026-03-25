@@ -1558,23 +1558,6 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Agrega un total individual en la fila y columna especificadas.
-    /// </summary>
-    /// <param name="fila">Fila donde se agregará el total</param>
-    /// <param name="columna">Columna donde se agregará el total</param>
-    /// <param name="texto">Texto completo del total (ej: "Total N° de cobros período: 36200 Valor: $567137.74")</param>
-    private void AgregarTotalVertical(int fila, int columna, string texto)
-    {
-        var totalCell = _worksheet.Cell(fila, columna);
-        totalCell.Value = texto;
-        totalCell.Style.Font.FontName = FuenteRoboto;
-        totalCell.Style.Font.FontSize = 11;
-        totalCell.Style.Font.Bold = true;
-        totalCell.Style.Font.FontColor = _colorCabeceraReporte;
-        totalCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
-    }
-
-    /// <summary>
     /// Formatea el nombre del filtro para mostrarlo de manera legible.
     /// Convierte camelCase a formato legible (ej: "fechaDesde" -> "Fecha Desde").
     /// </summary>
