@@ -74,6 +74,9 @@ public static class InfoClienteDominioHelper
             IdInterviniente = interviniente.IdIntervinientes,
             Nombres = interviniente.Nombres,
             Apellidos = interviniente.Apellidos,
+            RazonSocial = string.IsNullOrWhiteSpace(interviniente.RazonSocial)
+                ? null
+                : interviniente.RazonSocial.Trim(),
             NumeroIdentificacion = interviniente.NumeroIdentificacion ?? string.Empty,
             IdCatProvincia = interviniente.IdCatProvincia ?? string.Empty,
             IdCatCiudad = interviniente.IdCatCiudad ?? string.Empty,
