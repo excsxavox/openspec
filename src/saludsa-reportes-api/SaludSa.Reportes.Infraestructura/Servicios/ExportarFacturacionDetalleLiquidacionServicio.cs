@@ -87,6 +87,9 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
 
         try
         {
+            _excelBuilder.ConfigurarColumnaInicioContenidoExportacion(3);
+            _excelBuilder.ConfigurarColumnaLogoIzquierdoCabecera(true);
+
             var sponsorId = ExtraerSponsorIdDesdeRequestExportacion(request);
             Task<(string? NombreCompania, byte[]? LogoBytes)>? tSponsor = string.IsNullOrWhiteSpace(sponsorId)
                 ? null
@@ -139,6 +142,11 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
         {
             _logger.Error("Error al exportar detalle liquidación facturación", ex);
             throw new ErrorOperacionException("Error al exportar detalle liquidación facturación", ex);
+        }
+        finally
+        {
+            _excelBuilder.ConfigurarColumnaLogoIzquierdoCabecera(false);
+            _excelBuilder.ConfigurarColumnaInicioContenidoExportacion(2);
         }
     }
 
@@ -231,14 +239,14 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
         if (!string.IsNullOrWhiteSpace(nombreSponsor))
             _excelBuilder.AddSponsorNombre(nombreSponsor);
 
-        var (textoGrupo, textoProductos, textoPlan, filasZonificacion) =
+        var (textoGrupo, textoProductos, textoPlan, _) =
             await ObtenerTextosFiltrosCabeceraExcelAsync(request, consulta, nombreSponsor, cancellationToken).ConfigureAwait(false);
 
         _excelBuilder.SetFiltrosProductosYZonificacion(
             textoGrupo,
             textoProductos,
             textoPlan,
-            filasZonificacion);
+            null);
 
         var filaCuerpo = _excelBuilder.PrepararCabeceraEstandarSinTabla(FacturacionDetalleLiquidacionExcelBuilder.NumeroColumnasAnchoCabecera);
         var hoja = _excelBuilder.ObtenerHojaActivaParaContenidoAdicional();
@@ -254,7 +262,10 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
                     tablas.DatosSubDet,
                     tablas.DatosComp),
                 consulta.FechaDesde,
-                consulta.FechaHasta));
+                consulta.FechaHasta),
+            _excelBuilder.ObtenerColumnaInicioContenidoExportacion());
+
+        _excelBuilder.RecalcularAlturaFilasFiltrosCabecera(FacturacionDetalleLiquidacionExcelBuilder.NumeroColumnasAnchoCabecera);
     }
 
     /// <summary>

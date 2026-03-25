@@ -74,11 +74,15 @@ public class ExportService : IExportService
         public const string ESTADO_SINIESTRO = "estadoSiniestro";
     }
 
-    /// <summary>Claves alternativas del filtro de estado en el reporte Requerimientos (evita new[] en cada exportación).</summary>
-    private static readonly string[] ClavesFiltrosEstadosRequerimientos = { "estados", "estado" };
-
-    /// <summary>Clave del filtro nombre de titular en el reporte Requerimientos.</summary>
-    private static readonly string[] ClavesFiltroNombreTitularRequerimientos = { "nombreTitular" };
+    private static readonly string[] NombresFiltroEstados = { "estados", "estado" };
+    private static readonly string[] NombresFiltroNombreTitular = { "nombreTitular" };
+    private static readonly string[] NombresFiltroGrupoEstado = { ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO };
+    private static readonly string[] NombresFiltroTransaccion = { ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO };
+    private static readonly string[] NombresFiltroZonificacion = { "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad", ClavesFiltros.ASESOR, ClavesFiltros.VENDEDORES };
+    private static readonly string[] NombresFiltroGrupoProductos = { ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTO_PASCAL, ClavesFiltros.GRUPO_PRODUCTOS, ClavesFiltros.GRUPO_PRODUCTOS_PASCAL, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO_PASCAL, ClavesFiltros.GRUPO_RECURSOS, ClavesFiltros.GRUPO_RECURSOS_PASCAL };
+    private static readonly string[] NombresFiltroProductos = { ClavesFiltros.PRODUCTOS, ClavesFiltros.PRODUCTOS_PASCAL };
+    private static readonly string[] NombresFiltroPlan = { ClavesFiltros.PLAN, ClavesFiltros.PLAN_PASCAL, ClavesFiltros.PLANES, ClavesFiltros.PLANES_PASCAL };
+    private static readonly TipoReporte[] TiposReporteConColumnasDinamicas = { TipoReporte.VentasDesempeno, TipoReporte.Cancelaciones, TipoReporte.Totales, TipoReporte.CuotasCobradas, TipoReporte.Digitalizacion };
 
     private readonly IServiceProvider _serviceProvider;
     private readonly ILoggerPort? _logger;
@@ -266,14 +270,14 @@ public class ExportService : IExportService
             var filtrosReq = new List<(string Etiqueta, string Valor)>(filtrosZonificacion);
 
             // Extract "estados" and add
-            var estadosStr = BuscarYNormalizarValor(request.Filtros, ClavesFiltrosEstadosRequerimientos);
+            var estadosStr = BuscarYNormalizarValor(request.Filtros, NombresFiltroEstados);
             if (!string.IsNullOrWhiteSpace(estadosStr))
             {
                 filtrosReq.Insert(0, ("Estado", estadosStr));
             }
 
             // Extract "nombreTitular" or "identificacionTitular" and add
-            var nombreTitular = BuscarYNormalizarValor(request.Filtros, ClavesFiltroNombreTitularRequerimientos);
+            var nombreTitular = BuscarYNormalizarValor(request.Filtros, NombresFiltroNombreTitular);
             if (!string.IsNullOrWhiteSpace(nombreTitular))
             {
                 filtrosReq.Insert(0, ("Nombre Titular", nombreTitular));
@@ -652,8 +656,7 @@ public class ExportService : IExportService
         if (!filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) || fn.ValueKind != System.Text.Json.JsonValueKind.Object)
             return resultado;
 
-        var clavesZonificacion = new[] { "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad", ClavesFiltros.ASESOR, ClavesFiltros.VENDEDORES };
-        foreach (var clave in clavesZonificacion)
+        foreach (var clave in NombresFiltroZonificacion)
         {
             var nombre = BuscarNombreEnFiltrosNombres(fn, clave);
             if (!string.IsNullOrWhiteSpace(nombre))
@@ -855,7 +858,7 @@ public class ExportService : IExportService
 
         if (string.IsNullOrWhiteSpace(valorAResolver))
         {
-            valorAResolver = BuscarYNormalizarValor(filtros, new[] { ClavesFiltros.GRUPO_ESTADO, ClavesFiltros.GRUPOS_ESTADO });
+            valorAResolver = BuscarYNormalizarValor(filtros, NombresFiltroGrupoEstado);
         }
 
         if (!string.IsNullOrWhiteSpace(valorAResolver))
@@ -890,7 +893,7 @@ public class ExportService : IExportService
         CancellationToken cancellationToken)
     {
         string? valorAResolver = ObtenerNombreTransaccionPrecalculado(filtros)
-            ?? BuscarYNormalizarValor(filtros, new[] { ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO });
+            ?? BuscarYNormalizarValor(filtros, NombresFiltroTransaccion);
 
         if (!string.IsNullOrWhiteSpace(valorAResolver))
         {
@@ -928,7 +931,7 @@ public class ExportService : IExportService
         System.Text.Json.JsonElement filtros,
         CancellationToken cancellationToken)
     {
-        var rawValor = BuscarYNormalizarValor(filtros, new[] { ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO });
+        var rawValor = BuscarYNormalizarValor(filtros, NombresFiltroTransaccion);
 
         if (string.IsNullOrWhiteSpace(rawValor))
         {
@@ -1041,8 +1044,7 @@ public class ExportService : IExportService
     /// </summary>
     private static string? ExtraerGrupoProductos(System.Text.Json.JsonElement filtros)
     {
-        var nombresPosibles = new[] { ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTO_PASCAL, ClavesFiltros.GRUPO_PRODUCTOS, ClavesFiltros.GRUPO_PRODUCTOS_PASCAL, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO_PASCAL, ClavesFiltros.GRUPO_RECURSOS, ClavesFiltros.GRUPO_RECURSOS_PASCAL };
-        return BuscarYNormalizarValor(filtros, nombresPosibles);
+        return BuscarYNormalizarValor(filtros, NombresFiltroGrupoProductos);
     }
 
     /// <summary>
@@ -1050,8 +1052,7 @@ public class ExportService : IExportService
     /// </summary>
     private static string? ExtraerProductos(System.Text.Json.JsonElement filtros)
     {
-        var nombresPosibles = new[] { ClavesFiltros.PRODUCTOS, ClavesFiltros.PRODUCTOS_PASCAL };
-        return BuscarYNormalizarValor(filtros, nombresPosibles);
+        return BuscarYNormalizarValor(filtros, NombresFiltroProductos);
     }
 
     /// <summary>
@@ -1059,8 +1060,7 @@ public class ExportService : IExportService
     /// </summary>
     private static string? ExtraerPlan(System.Text.Json.JsonElement filtros)
     {
-        var nombresPosibles = new[] { ClavesFiltros.PLAN, ClavesFiltros.PLAN_PASCAL, ClavesFiltros.PLANES, ClavesFiltros.PLANES_PASCAL };
-        return BuscarYNormalizarValor(filtros, nombresPosibles);
+        return BuscarYNormalizarValor(filtros, NombresFiltroPlan);
     }
 
     /// <summary>
@@ -1476,16 +1476,7 @@ public class ExportService : IExportService
     /// </summary>
     private static bool RequiereColumnasDinamicas(TipoReporte tipoReporte)
     {
-        var tiposConColumnasDinamicas = new[]
-        {
-            TipoReporte.VentasDesempeno,
-            TipoReporte.Cancelaciones,
-            TipoReporte.Totales,
-            TipoReporte.CuotasCobradas,
-            TipoReporte.Digitalizacion
-        };
-
-        return tiposConColumnasDinamicas.Contains(tipoReporte);
+        return TiposReporteConColumnasDinamicas.Contains(tipoReporte);
     }
 
     /// <summary>
