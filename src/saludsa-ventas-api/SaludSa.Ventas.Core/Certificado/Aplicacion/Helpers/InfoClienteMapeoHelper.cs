@@ -20,6 +20,7 @@ public static class InfoClienteMapeoHelper
         {
             Nombres = info.Nombres ?? string.Empty,
             Apellidos = info.Apellidos ?? string.Empty,
+            RazonSocial = info.RazonSocial?.Trim() ?? string.Empty,
             IdProvincia = info.IdCatProvinciaResidencia ?? string.Empty,
             IdCiudad = info.IdCatCiudadResidencia ?? string.Empty,
             Parroquia = NormalizarTextoParroquiaDesdeDomicilio(info.DireccionDomicilio),

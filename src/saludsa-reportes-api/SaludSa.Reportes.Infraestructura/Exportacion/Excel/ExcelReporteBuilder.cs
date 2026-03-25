@@ -50,8 +50,11 @@ public class ExcelReporteBuilder : IReporteBuilder
     private const string FormatoFecha = "dd/MM/yyyy";
     private const string FormatoDecimal = "#,##0.00";
     private const string ValorFiltroTodos = "Todos";
-    /// <summary>Texto en columna Cantidad cuando no aplica mostrar conteo (p. ej. prima tarjetas, total impuestos).</summary>
-    private const string TotalesCantidadNoAplicable = "-";
+    /// <summary>Celda Cantidad vacía en la fila Total impuestos del export detalle de pagos (sin guion ni cero).</summary>
+    private const string TotalesDetallePagosCantidadImpuestosVacia = "";
+
+    /// <summary>Celda Cantidad en la fila Prima total tarjetas cuando no aplica conteo (misma convención que devoluciones en cero).</summary>
+    private const string TotalesDetallePagosCantidadPrimaTarjetasSinConteo = "0";
     private const string NombreHojaPorDefecto = "Reporte";
     private const string NombreHojaResumenGrupales = "Resumen de pagos";
     private const string NombreHojaDetalleGrupales = "Detalle de pagos";
@@ -1473,17 +1476,17 @@ public class ExcelReporteBuilder : IReporteBuilder
             FormatearValor(_totalesDetallePagos.TotalCobrosTarjetasValor),
             alturaFilaDatos);
 
-        // Total impuestos: solo se exporta el valor; no la cantidad de registros
+        // Total impuestos: solo valor; columna Cantidad vacía (sin "-", sin "0")
         AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Total impuestos",
-            TotalesCantidadNoAplicable,
+            TotalesDetallePagosCantidadImpuestosVacia,
             FormatearValor(_totalesDetallePagos.TotalImpuestosValor),
             alturaFilaDatos);
 
-        // Prima total tarjetas
+        // Prima total tarjetas: Cantidad "0" en lugar de guion cuando no aplica conteo
         AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Prima total tarjetas",
-            TotalesCantidadNoAplicable,
+            TotalesDetallePagosCantidadPrimaTarjetasSinConteo,
             FormatearValor(_totalesDetallePagos.PrimaTotalTarjetasValor),
             alturaFilaDatos);
 

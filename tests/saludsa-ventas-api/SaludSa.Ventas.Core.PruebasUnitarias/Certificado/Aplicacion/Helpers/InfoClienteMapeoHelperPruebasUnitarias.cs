@@ -44,6 +44,21 @@ public class InfoClienteMapeoHelperPruebasUnitarias
         Assert.Equal("juan@test.com", resultado.Correo);
         Assert.Equal(string.Empty, resultado.FechaFallecimiento);
         Assert.Null(resultado.Parroquia);
+        Assert.Equal(string.Empty, resultado.RazonSocial);
+    }
+
+    [Fact]
+    public void MapearDatosGeneralesDesdeMapas_ConRazonSocial_DeberiaMapearTrim()
+    {
+        var info = new InfoClienteDominio
+        {
+            RazonSocial = "  Empresa Demo S.A.  ",
+        };
+        var catalogos = CrearCatalogosParaInfoVacios();
+
+        var resultado = InfoClienteMapeoHelper.MapearDatosGeneralesDesdeMapas(info, catalogos);
+
+        Assert.Equal("Empresa Demo S.A.", resultado.RazonSocial);
     }
 
     [Fact]
