@@ -31,6 +31,9 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
     private const int ColumnaBloqueDesglose = 6;
     private const int UltimaColumnaTabla = 8;
 
+    /// <summary>Prefijo de indentación visual para rubros bajo la fila de empresa en la tabla de distribución.</summary>
+    private const string IndentacionRubroDistribucion = "    ";
+
     /// <summary>Ancho mínimo (unidades Excel) para columnas DEBE, HABER, subtotales, TOTAL y % PRIMA NETA.</summary>
     private const double AnchoMinimoColumnasImportes = 18;
 
@@ -397,22 +400,18 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         AlinearMontosFila(ws, fila);
         fila++;
 
-        foreach (var linea in grupo.OrderBy(x => x.CmpComponenteTarifa))
+        var lineasConsolidadas = ConsolidarLineasDetallePorRubro(grupo, primaNetaReferencia);
+        foreach (var linea in lineasConsolidadas)
         {
-            var debe = linea.TotalDebe ?? 0;
-            var haber = linea.TotalHaber ?? 0;
-            var total = linea.Total ?? 0;
-            var pct = linea.CmpPorcentaje;
-
-            ws.Cell(fila, ColumnaInicio).Value = "    " + (linea.CmpComponenteTarifa ?? string.Empty);
+            ws.Cell(fila, ColumnaInicio).Value = IndentacionRubroDistribucion + linea.EtiquetaRubro;
             ws.Cell(fila, ColumnaInicio).Style.Alignment.Indent = 1;
 
-            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 1, debe);
-            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 2, haber);
+            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 1, linea.Debe);
+            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 2, linea.Haber);
             ws.Cell(fila, ColumnaInicio + 3).Value = Guion;
             ws.Cell(fila, ColumnaInicio + 4).Value = Guion;
-            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 5, total);
-            EscribirPorcentajeOCeldaGuion(ws, fila, ColumnaInicio + 6, pct);
+            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 5, linea.Total);
+            EscribirPorcentajeOCeldaGuion(ws, fila, ColumnaInicio + 6, linea.PorcentajePrimaNeta);
 
             AlinearMontosFila(ws, fila);
             fila++;
@@ -420,6 +419,57 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
 
         return fila;
     }
+
+    /// <summary>
+    /// Agrupa las líneas de detalle por rubro (<c>CmpComponenteTarifa</c>, trim y sin distinguir mayúsculas)
+    /// para el Excel sin alterar el origen desagregado del caso de uso.
+    /// </summary>
+    private static List<LineaDistribucionRubroConsolidada> ConsolidarLineasDetallePorRubro(
+        IGrouping<string, TarifaPlanProductoComponentesPrimasItemDto> grupoEmpresa,
+        decimal primaNetaReferencia)
+    {
+        return grupoEmpresa
+            .GroupBy(ObtenerClaveNormalizadaRubro, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(g => CrearLineaConsolidadaRubro(g.ToList(), primaNetaReferencia))
+            .ToList();
+    }
+
+    private static string ObtenerClaveNormalizadaRubro(TarifaPlanProductoComponentesPrimasItemDto item) =>
+        (item.CmpComponenteTarifa ?? string.Empty).Trim();
+
+    /// <summary>
+    /// Suma importes por rubro; si hay una sola fila fuente conserva <c>CmpPorcentaje</c>, si hay varias recalcula respecto a la prima neta de referencia.
+    /// </summary>
+    private static LineaDistribucionRubroConsolidada CrearLineaConsolidadaRubro(
+        List<TarifaPlanProductoComponentesPrimasItemDto> lineasMismoRubro,
+        decimal primaNetaReferencia)
+    {
+        var debe = lineasMismoRubro.Sum(x => x.TotalDebe ?? 0);
+        var haber = lineasMismoRubro.Sum(x => x.TotalHaber ?? 0);
+        var total = lineasMismoRubro.Sum(x => x.Total ?? 0);
+
+        decimal? porcentaje;
+        if (lineasMismoRubro.Count == 1)
+            porcentaje = lineasMismoRubro[0].CmpPorcentaje;
+        else
+            porcentaje = primaNetaReferencia != 0 ? (total / primaNetaReferencia) * 100m : null;
+
+        var etiqueta = lineasMismoRubro
+            .OrderBy(x => x.CmpComponenteTarifa, StringComparer.OrdinalIgnoreCase)
+            .Select(x => x.CmpComponenteTarifa)
+            .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))?.Trim() ?? string.Empty;
+
+        return new LineaDistribucionRubroConsolidada(etiqueta, debe, haber, total, porcentaje);
+    }
+
+    /// <summary>Fila de detalle de distribución tras consolidar por nombre de rubro (componente tarifa).</summary>
+    private readonly record struct LineaDistribucionRubroConsolidada(
+        string EtiquetaRubro,
+        decimal Debe,
+        decimal Haber,
+        decimal Total,
+        decimal? PorcentajePrimaNeta);
 
     private static void AlinearMontosFila(IXLWorksheet ws, int fila)
     {
