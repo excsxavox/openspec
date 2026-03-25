@@ -123,6 +123,102 @@ public class FacturacionDetalleLiquidacionExcelBuilderPruebasUnitarias
     }
 
     [Fact]
+    public void EscribirCuerpoEnHoja_Resumen_DevolucionesSiempreNegativasEnCelda()
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.AddWorksheet("R");
+        const int colValor = 3;
+        var totales = new List<LiquidacionTotalesCabeceraItemDto>
+        {
+            new() { TotalDevoluciones = 10, VentaTotal = 100 }
+        };
+        var cuerpo = new FacturacionDetalleLiquidacionCuerpoHoja(
+            new FacturacionDetalleLiquidacionTablasParaExcel(totales, [], [], [], [], []),
+            null,
+            "31/12/2024");
+
+        FacturacionDetalleLiquidacionExcelBuilder.EscribirCuerpoEnHoja(ws, 1, cuerpo);
+
+        Assert.Equal(-10d, ws.Cell(3, colValor).GetDouble(), 5);
+    }
+
+    [Fact]
+    public void EscribirCuerpoEnHoja_Resumen_NetoRepartir_EsVentaTotalMenosSuperintendencia()
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.AddWorksheet("R");
+        const int colValor = 3;
+        const int filaNeto = 9;
+        var totales = new List<LiquidacionTotalesCabeceraItemDto>
+        {
+            new() { VentaTotal = 109_983.41m }
+        };
+        var comp = new List<TarifaPlanProductoComponentesPrimasItemDto>
+        {
+            new()
+            {
+                PrimaTotal = 1000,
+                PrimaNeta = 106_056.68m,
+                CmpEsPrincipal = 1,
+                Total = 9_916.73m,
+                NombreEmpresaComponente = "Superintendencia de Bancos"
+            }
+        };
+        var cuerpo = new FacturacionDetalleLiquidacionCuerpoHoja(
+            new FacturacionDetalleLiquidacionTablasParaExcel(totales, [], [], [], [], comp),
+            null,
+            "31/10/2025");
+
+        FacturacionDetalleLiquidacionExcelBuilder.EscribirCuerpoEnHoja(ws, 1, cuerpo);
+
+        Assert.Equal(100_066.68d, ws.Cell(filaNeto, colValor).GetDouble(), 2);
+        Assert.Contains("Superintendencia de Bancos", ws.Cell(7, colValor - 1).GetString(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void EscribirCuerpoEnHoja_Resumen_VariasEmpresasPrincipales_UnaFilaPorNombreYNetoCorrecto()
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.AddWorksheet("R");
+        const int colEtiqueta = 2;
+        const int colValor = 3;
+        const int filaNeto = 10;
+        var totales = new List<LiquidacionTotalesCabeceraItemDto>
+        {
+            new() { VentaTotal = 1_000m }
+        };
+        var comp = new List<TarifaPlanProductoComponentesPrimasItemDto>
+        {
+            new()
+            {
+                CmpEsPrincipal = 1,
+                NombreEmpresaComponente = "IESS",
+                Total = 100m,
+                CmpComponenteTarifa = "A"
+            },
+            new()
+            {
+                CmpEsPrincipal = 1,
+                NombreEmpresaComponente = "Superintendencia de Bancos",
+                Total = 200m,
+                CmpComponenteTarifa = "B"
+            }
+        };
+        var cuerpo = new FacturacionDetalleLiquidacionCuerpoHoja(
+            new FacturacionDetalleLiquidacionTablasParaExcel(totales, [], [], [], [], comp),
+            null,
+            "31/10/2025");
+
+        FacturacionDetalleLiquidacionExcelBuilder.EscribirCuerpoEnHoja(ws, 1, cuerpo);
+
+        Assert.Equal("IESS", ws.Cell(7, colEtiqueta).GetString());
+        Assert.Equal(100d, ws.Cell(7, colValor).GetDouble(), 2);
+        Assert.Equal("Superintendencia de Bancos", ws.Cell(8, colEtiqueta).GetString());
+        Assert.Equal(200d, ws.Cell(8, colValor).GetDouble(), 2);
+        Assert.Equal(700d, ws.Cell(filaNeto, colValor).GetDouble(), 2);
+    }
+
+    [Fact]
     public void EscribirCuerpoEnHoja_ConGrupoNoSuper_DeberiaRenderizarSinRamaSuper()
     {
         using var wb = new XLWorkbook();
