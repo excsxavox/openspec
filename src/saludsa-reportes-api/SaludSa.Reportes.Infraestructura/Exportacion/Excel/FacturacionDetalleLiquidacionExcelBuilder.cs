@@ -395,8 +395,12 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         {
             ws.Cell(fila, c).Style.Fill.BackgroundColor = ColorAzulCabeceraTarjeta;
             ws.Cell(fila, c).Style.Font.FontColor = ColorBlanco;
-            ws.Cell(fila, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            if (c > colInicio)
+                ws.Cell(fila, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
         }
+
+        ws.Cell(fila, colInicio).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        ws.Cell(fila, colInicio + 6).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
 
         return fila + 1;
     }
@@ -434,15 +438,15 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         var lineasConsolidadas = ConsolidarLineasDetallePorRubro(grupo, primaNetaReferencia);
         foreach (var linea in lineasConsolidadas)
         {
-            ws.Cell(fila, ColumnaInicio).Value = IndentacionRubroDistribucion + linea.EtiquetaRubro;
-            ws.Cell(fila, ColumnaInicio).Style.Alignment.Indent = 1;
+            ws.Cell(fila, colInicio).Value = IndentacionRubroDistribucion + linea.EtiquetaRubro;
+            ws.Cell(fila, colInicio).Style.Alignment.Indent = 1;
 
-            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 1, linea.Debe);
-            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 2, linea.Haber);
-            ws.Cell(fila, ColumnaInicio + 3).Value = Guion;
-            ws.Cell(fila, ColumnaInicio + 4).Value = Guion;
-            EscribirMontoOCeldaGuion(ws, fila, ColumnaInicio + 5, linea.Total);
-            EscribirPorcentajeOCeldaGuion(ws, fila, ColumnaInicio + 6, linea.PorcentajePrimaNeta);
+            EscribirMontoOCeldaGuion(ws, fila, colInicio + 1, linea.Debe);
+            EscribirMontoOCeldaGuion(ws, fila, colInicio + 2, linea.Haber);
+            ws.Cell(fila, colInicio + 3).Value = Guion;
+            ws.Cell(fila, colInicio + 4).Value = Guion;
+            EscribirMontoOCeldaGuion(ws, fila, colInicio + 5, linea.Total);
+            EscribirPorcentajeOCeldaGuion(ws, fila, colInicio + 6, linea.PorcentajePrimaNeta);
 
             AlinearMontosFila(ws, fila, colInicio, colUltima);
             fila++;
@@ -502,10 +506,11 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         decimal Total,
         decimal? PorcentajePrimaNeta);
 
-    private static void AlinearMontosFila(IXLWorksheet ws, int fila)
+    /// <summary>Alinea a la derecha las columnas numéricas de la fila (DEBE…% PRIMA NETA).</summary>
+    private static void AlinearMontosFila(IXLWorksheet ws, int fila, int colInicio, int colUltima)
     {
-        for (var c = colInicio; c <= colUltima; c++)
-            ws.Cell(fila, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        for (var c = colInicio + 1; c <= colUltima; c++)
+            ws.Cell(fila, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
     }
 
     private static void EscribirMontoOCeldaGuion(IXLWorksheet ws, int fila, int col, decimal valor, bool esGuionSiCero = false)
@@ -530,12 +535,12 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         if (porcentaje is null)
         {
             celda.Value = Guion;
-            celda.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            celda.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
             return;
         }
 
         celda.Value = porcentaje.Value / 100m;
         celda.Style.NumberFormat.Format = "0.000%";
-        celda.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        celda.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
     }
 }
