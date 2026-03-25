@@ -48,10 +48,15 @@ public record ProductoEspecificacionesDto
     /// <summary>Nombre del plan (desde catálogo de planes).</summary>
     public string Plan { get; init; } = string.Empty;
 
-    /// <summary>Valor anual del plan (tarifa).</summary>
+    /// <summary>
+    /// Valor anual del plan: si la periodicidad es anual, coincide con la tarifa de ficha; si es mensual u otra no anual, tarifa × 12.
+    /// </summary>
     public string ValorAnual { get; init; } = string.Empty;
 
-    /// <summary>Tipo de estructura del inmueble (ej: MIXTO CON MADERA TECHO/PISO). Aplica para planes con bienes.</summary>
+    /// <summary>
+    /// Etiqueta del select «Tipo de estructura» (catálogo TIPO_ESTRUCTURAS) según <c>Inmueble.IdCatTipoBien</c>.
+    /// Los materiales por parte van en <see cref="BienAseguradoDto.Material"/> (detalle de estructura), no aquí.
+    /// </summary>
     public string? TipoEstructura { get; init; }
 
     /// <summary>Giro de negocio del contratante. Aplica para planes empresariales.</summary>

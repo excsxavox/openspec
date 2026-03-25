@@ -37,6 +37,43 @@ public class FacturacionDetalleLiquidacionExcelBuilderPruebasUnitarias
         Assert.False(ws.ShowGridLines);
     }
 
+    /// <summary>
+    /// El export de detalle liquidación usa columna de inicio 3 (C); el cuerpo debe alinearse a esa columna.
+    /// </summary>
+    [Fact]
+    public void EscribirCuerpoEnHoja_ConColumnaInicioTres_EncabezadoResumenDeberiaEstarEnColumnaC()
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.AddWorksheet("Reporte");
+        var cuerpo = new FacturacionDetalleLiquidacionCuerpoHoja(
+            new FacturacionDetalleLiquidacionTablasParaExcel(
+                [],
+                [],
+                [],
+                [],
+                [],
+                []),
+            null,
+            "31/12/2024");
+
+        FacturacionDetalleLiquidacionExcelBuilder.EscribirCuerpoEnHoja(ws, 1, cuerpo, 3);
+
+        static string TextoVisibleFila1(IXLWorksheet hoja, int columna)
+        {
+            var celda = hoja.Cell(1, columna);
+            if (celda.IsMerged())
+            {
+                var rango = celda.MergedRange();
+                return rango.FirstCell().GetString();
+            }
+
+            return celda.GetString();
+        }
+
+        Assert.DoesNotContain("Resumen", TextoVisibleFila1(ws, 2), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Resumen", TextoVisibleFila1(ws, 3), StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void EscribirCuerpoEnHoja_ConDatosMinimos_DeberiaGenerarCeldas()
     {
@@ -112,5 +149,67 @@ public class FacturacionDetalleLiquidacionExcelBuilderPruebasUnitarias
         FacturacionDetalleLiquidacionExcelBuilder.EscribirCuerpoEnHoja(ws, 1, cuerpo);
 
         Assert.True(ws.CellsUsed().Any());
+    }
+
+    [Fact]
+    public void EscribirCuerpoEnHoja_MismoRubroRepetidoBajoEmpresa_DeberiaConsolidarUnaSolaFilaDetalle()
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.AddWorksheet("R");
+        var comp = new List<TarifaPlanProductoComponentesPrimasItemDto>
+        {
+            new()
+            {
+                PrimaTotal = 300,
+                PrimaNeta = 200,
+                NombreEmpresaComponente = "Banco Internacional",
+                CmpComponenteTarifa = "incentivos",
+                TotalDebe = 5,
+                TotalHaber = 0,
+                Total = 5,
+                CmpPorcentaje = 2.5m
+            },
+            new()
+            {
+                PrimaTotal = 300,
+                PrimaNeta = 200,
+                NombreEmpresaComponente = "Banco Internacional",
+                CmpComponenteTarifa = "Incentivos",
+                TotalDebe = 10,
+                TotalHaber = 0,
+                Total = 10,
+                CmpPorcentaje = 5m
+            },
+            new()
+            {
+                PrimaTotal = 300,
+                PrimaNeta = 200,
+                NombreEmpresaComponente = "Banco Internacional",
+                CmpComponenteTarifa = "Comisión Banco Internacional",
+                TotalDebe = 1,
+                TotalHaber = 0,
+                Total = 1,
+                CmpPorcentaje = 0.5m
+            }
+        };
+
+        var cuerpo = new FacturacionDetalleLiquidacionCuerpoHoja(
+            new FacturacionDetalleLiquidacionTablasParaExcel([], [], [], [], [], comp),
+            null,
+            "31/10/2025");
+
+        FacturacionDetalleLiquidacionExcelBuilder.EscribirCuerpoEnHoja(ws, 1, cuerpo);
+
+        var celdasConIncentivos = ws.CellsUsed()
+            .Select(c => c.GetString())
+            .Count(t => t.Contains("incentivos", StringComparison.OrdinalIgnoreCase));
+
+        Assert.Equal(1, celdasConIncentivos);
+
+        const int columnaTotalDistribucion = 7;
+        var filasConTotal15EnColumnaTotal = ws.CellsUsed()
+            .Where(c => c.Address.ColumnNumber == columnaTotalDistribucion && c.DataType == XLDataType.Number)
+            .Count(c => Math.Abs(c.GetDouble() - 15d) < 0.0001);
+        Assert.Equal(1, filasConTotal15EnColumnaTotal);
     }
 }

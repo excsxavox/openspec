@@ -104,7 +104,10 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
             {
                 Producto = string.Empty,
                 Plan = string.Empty,
-                ValorAnual = producto.Venta.Tarifa
+                ValorAnual = TarifaValorAnualFichaHelper.CalcularValorAnualParaFicha(
+                    producto.Venta.Tarifa,
+                    producto.Venta.Periodo,
+                    _loggerEventGrid)
             };
         }
 
@@ -206,7 +209,10 @@ public class ObtenerDetalleVentaFichaClienteCasoDeUso : IObtenerDetalleVentaFich
         {
             Producto = nombreProducto,
             Plan = nombrePlan,
-            ValorAnual = producto?.Venta.Tarifa ?? string.Empty,
+            ValorAnual = TarifaValorAnualFichaHelper.CalcularValorAnualParaFicha(
+                producto?.Venta.Tarifa,
+                producto?.Venta.Periodo,
+                _loggerEventGrid),
             TipoEstructura = tipoEstructura,
             GiroNegocio = giroNegocio,
             RepresentanteLegal = representanteLegal,
