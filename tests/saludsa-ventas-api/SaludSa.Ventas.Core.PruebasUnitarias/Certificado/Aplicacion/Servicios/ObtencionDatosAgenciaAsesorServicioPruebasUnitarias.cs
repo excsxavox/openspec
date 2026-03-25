@@ -317,4 +317,102 @@ public class ObtencionDatosAgenciaAsesorServicioPruebasUnitarias
                 It.IsAny<Exception>()),
             Times.Once);
     }
+
+    [Fact]
+    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_CuandoElMaestroNoListaElGuid_ResuelvePorIdDetalleCatalogo()
+    {
+        var idVentas = Guid.NewGuid();
+        var idTipoBien = Guid.NewGuid();
+        var venta = CrearVenta(idVentas, Guid.NewGuid(), Guid.NewGuid());
+
+        var inmueble = new Inmueble
+        {
+            IdInmuebles = Guid.NewGuid(),
+            IdVentas = idVentas,
+            IdCatTipoBien = idTipoBien.ToString()
+        };
+
+        _mockInmuebleRepositorio
+            .Setup(r => r.ObtenerPorIdVentasAsync(idVentas, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inmueble);
+
+        var catalogoVacio = new CatalogoCompleto { Variables = new List<CatalogoVariable>() };
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPO_ESTRUCTURAS", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogoVacio);
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("tipo_estructuras", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogoVacio);
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerDetalleCatalogoPorIdAsync(idTipoBien, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(("Casa unifamiliar", (Guid?)null));
+
+        var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
+        var (_, _, tipoEstructura) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
+
+        Assert.Equal("Casa unifamiliar", tipoEstructura);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_CuandoDetallePorIdFalla_BuscaEnCatalogoTipoBien()
+    {
+        var idVentas = Guid.NewGuid();
+        var idTipoBien = Guid.NewGuid();
+        var venta = CrearVenta(idVentas, Guid.NewGuid(), Guid.NewGuid());
+
+        var inmueble = new Inmueble
+        {
+            IdInmuebles = Guid.NewGuid(),
+            IdVentas = idVentas,
+            IdCatTipoBien = idTipoBien.ToString()
+        };
+
+        _mockInmuebleRepositorio
+            .Setup(r => r.ObtenerPorIdVentasAsync(idVentas, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inmueble);
+
+        var catalogoVacio = new CatalogoCompleto { Variables = new List<CatalogoVariable>() };
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPO_ESTRUCTURAS", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogoVacio);
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("tipo_estructuras", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogoVacio);
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerDetalleCatalogoPorIdAsync(idTipoBien, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(((string Valor, Guid? IdCatalogoDetallePadre)?)null);
+
+        var catalogoTipoBien = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = idTipoBien,
+                    Descripcion = "Edificio",
+                    CodigoVariable = "@prmX",
+                    EstaActiva = true
+                }
+            }
+        };
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPO_BIEN", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogoTipoBien);
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPOS_BIEN", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogoVacio);
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPO_ESTRUCTURA", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogoVacio);
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPOS_ESTRUCTURA", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogoVacio);
+
+        var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
+        var (_, _, tipoEstructura) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
+
+        Assert.Equal("Edificio", tipoEstructura);
+    }
 }
