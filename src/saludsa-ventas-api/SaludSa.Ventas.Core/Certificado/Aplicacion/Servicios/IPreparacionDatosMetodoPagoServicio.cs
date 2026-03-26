@@ -15,8 +15,8 @@ public interface IPreparacionDatosMetodoPagoServicio
     /// </param>
     Task<(string? tipoCuenta, string numeroCuenta, int tipoCuentaId)> PrepararDatosMetodoPagoAsync(
         MetodoPagoCliente? metodoPagoActivo,
-        CancellationToken cancellationToken = default,
-        bool usarCuentaPorDefectoRegistroNominaSiSinMetodoPago = false);
+        bool usarCuentaPorDefectoRegistroNominaSiSinMetodoPago = false,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Prepara los datos de método de pago para bienes

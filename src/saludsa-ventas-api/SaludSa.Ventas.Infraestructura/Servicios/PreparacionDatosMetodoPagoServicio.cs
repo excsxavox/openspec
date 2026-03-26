@@ -23,8 +23,8 @@ public class PreparacionDatosMetodoPagoServicio : IPreparacionDatosMetodoPagoSer
 
     public async Task<(string? tipoCuenta, string numeroCuenta, int tipoCuentaId)> PrepararDatosMetodoPagoAsync(
         MetodoPagoCliente? metodoPagoActivo,
-        CancellationToken cancellationToken = default,
-        bool usarCuentaPorDefectoRegistroNominaSiSinMetodoPago = false)
+        bool usarCuentaPorDefectoRegistroNominaSiSinMetodoPago = false,
+        CancellationToken cancellationToken = default)
     {
         if (usarCuentaPorDefectoRegistroNominaSiSinMetodoPago && metodoPagoActivo == null)
         {

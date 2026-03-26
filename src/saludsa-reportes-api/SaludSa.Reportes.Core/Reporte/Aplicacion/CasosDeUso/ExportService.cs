@@ -927,23 +927,6 @@ public class ExportService : IExportService
         return null;
     }
 
-    private async Task<string?> ResolverTransaccionDesdeCatalogosAsync(
-        System.Text.Json.JsonElement filtros,
-        CancellationToken cancellationToken)
-    {
-        var rawValor = BuscarYNormalizarValor(filtros, NombresFiltroTransaccion);
-
-        if (string.IsNullOrWhiteSpace(rawValor))
-        {
-            return null;
-        }
-
-        var resolver = _serviceProvider.GetService<IResolverNombresCatalogoServicio>();
-        return resolver != null
-            ? await resolver.ResolverNombresDesdeCatalogoAsync(CodigoCatalogoTransaccion, rawValor, null, cancellationToken).ConfigureAwait(false)
-            : rawValor;
-    }
-
     /// <summary>
     /// Extrae el array seleccionadoTodos del JSON (filtros con "Todos" seleccionado).
     /// </summary>

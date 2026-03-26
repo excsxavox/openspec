@@ -36,9 +36,6 @@ public class FichaClienteControlador : ControllerBase
     /// Tiempo máximo (segundos) para el endpoint /info-detalle-venta. Si se supera, se responde 504.
     /// </summary>
     private const int TimeoutInfoDetalleVentaSegundos = 20;
-    private const string MonedaDefault = "USD";
-    private const string EstadoPlanActivo = "Activo";
-    private const string EstadoPlanInactivo = "Inactivo";
 
     /// <summary>
     /// Valor normalizado del rol de contraparte &quot;titular&quot; (query <c>rol</c> en contrapartes).
@@ -783,120 +780,6 @@ public class FichaClienteControlador : ControllerBase
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener contrapartes");
         }
-    }
-
-    /// <summary>
-    /// Construye la lista de sponsors con planes desde los productos del cliente.
-    /// En el controlador para evitar dependencia circular con IConsultarProductosClienteCasoDeUso.
-    /// </summary>
-    private async Task<List<SponsorConPlanesDto>> ConstruirSponsorsDesdeProductosAsync(
-        string? numeroIdentificacion,
-        Guid? idCliente,
-        Guid? idSponsorFiltro,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var productosRequest = new ConsultarProductosClienteRequest
-            {
-                NumeroIdentificacion = numeroIdentificacion,
-                IdCliente = idCliente,
-                SoloActivos = false,
-                IdSponsor = idSponsorFiltro
-            };
-
-            var productosResponse = await _casosDeUso.ConsultarProductosCliente.EjecutarAsync(productosRequest, cancellationToken);
-
-            var datosPorSponsorRequest = new ConsultarDatosClientePorSponsorRequest
-            {
-                NumeroIdentificacion = numeroIdentificacion,
-                IdSponsor = idSponsorFiltro
-            };
-
-            var datosPorSponsorResponse = await _casosDeUso.ConsultarDatosClientePorSponsor.EjecutarAsync(datosPorSponsorRequest, cancellationToken);
-
-            var sponsorsDict = datosPorSponsorResponse.Sponsors
-                .ToDictionary(
-                    s => s.Id,
-                    s => new SponsorConPlanesDto
-                    {
-                        Nombre = s.Nombre,
-                        Resumen = new ResumenSponsorDto
-                        {
-                            Titulares = s.Titular,
-                            Contratantes = s.Contratante,
-                            Total = s.Total
-                        },
-                        Planes = new List<PlanSponsorDto>()
-                    });
-
-            if (sponsorsDict.Count > 0 && productosResponse.Productos.Count > 0)
-            {
-                var primerSponsorId = sponsorsDict.Keys.First();
-                var primerSponsor = sponsorsDict[primerSponsorId];
-
-                var planes = productosResponse.Productos.Select(p => new PlanSponsorDto
-                {
-                    NombrePlan = p.Nombre,
-                    CodigoPoliza = p.IdPoliza,
-                    Estado = p.Activo ? EstadoPlanActivo : EstadoPlanInactivo,
-                    Rol = p.Rol,
-                    Venta = new VentaPlanDto
-                    {
-                        FechaVenta = p.FechaVenta,
-                        Certificado = p.Certificado
-                    },
-                    Cobertura = new CoberturaPlanDto
-                    {
-                        Desde = p.FechaCoberturaDesde,
-                        Hasta = p.FechaCoberturaHasta
-                    },
-                    Costos = new CostosPlanDto
-                    {
-                        Tarifa = ExtraerTarifaDecimal(p.Tarifa),
-                        Moneda = MonedaDefault
-                    },
-                    DependientesAsociados = p.Dependientes.Count
-                }).ToList();
-
-                primerSponsor = primerSponsor with { Planes = planes };
-                sponsorsDict[primerSponsorId] = primerSponsor;
-            }
-
-            return sponsorsDict.Values.ToList();
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Warning(
-                "Error al construir sponsors desde productos",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
-                    { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
-                    { ClaveLogMensaje, ex.Message }
-                });
-            return new List<SponsorConPlanesDto>();
-        }
-    }
-
-    /// <summary>
-    /// Extrae el valor decimal de una tarifa formateada (ej: "$20.00" -> 20.00).
-    /// </summary>
-    private static decimal ExtraerTarifaDecimal(string tarifa)
-    {
-        if (string.IsNullOrWhiteSpace(tarifa))
-            return 0m;
-
-        var numeroLimpio = tarifa
-            .Replace("$", "")
-            .Replace("USD", "")
-            .Replace(" ", "")
-            .Trim();
-
-        if (decimal.TryParse(numeroLimpio, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var resultado))
-            return resultado;
-
-        return 0m;
     }
 
     /// <summary>
