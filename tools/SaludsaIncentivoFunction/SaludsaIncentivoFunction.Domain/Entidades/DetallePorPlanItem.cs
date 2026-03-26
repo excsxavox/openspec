@@ -17,6 +17,15 @@ public class DetallePorPlanItem
     /// <summary>Ventas cobradas y digitalizadas.</summary>
     public int VentasCobradasDigitalizadas { get; init; }
 
+    /// <summary>Upgrades del mes actual cobrados en el período.</summary>
+    public int UpgradesMesActualCobradas { get; init; }
+
+    /// <summary>Upgrades de meses anteriores cobrados en el período.</summary>
+    public int UpgradesMesesAnterioresCobradas { get; init; }
+
+    /// <summary>Upgrades cobrados y digitalizados.</summary>
+    public int UpgradesCobradasDigitalizadas { get; init; }
+
     /// <summary>Puntos ganados por ventas.</summary>
     public int PuntosGanadosVentas { get; init; }
 

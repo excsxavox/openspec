@@ -23,9 +23,9 @@ public class DetalleIncentivosHunterInfo
     /// <summary>Total de ventas (VentasTitularSolo + VentasTitularFamilia).</summary>
     public int TotalVentas { get; init; }
 
-    /// <summary>Número de vendedores bajo el gerente (solo cuando codigoPerfil = GERENTE). Deriva de gerentesVendedores.</summary>
+    /// <summary>Número de vendedores bajo el gerente (solo cuando codigoPerfil = GERENTE). Hunter: COMISIONA o VENDEDOR en <c>ZonificacionVenta</c> en el período.</summary>
     public int? NumeroVendedores { get; init; }
 
-    /// <summary>Indica si el vendedor tiene presupuesto / comisiona (solo cuando codigoPerfil = COMISIONA). Null hasta definir origen del dato (F5.1.1).</summary>
+    /// <summary>Indica si el vendedor tiene presupuesto (solo vista por vendedor). VENDEDOR en <c>ZonificacionVenta</c> en el período → sin presupuesto (false); COMISIONA → true; si no aplica, null.</summary>
     public bool? ConPresupuesto { get; init; }
 }
