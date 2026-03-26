@@ -228,7 +228,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     {
         try
         {
-            var (encontrado, nombreCompania, logoUrl) = await _obtenerLogoUrlPorIdAffinityCasoDeUso.EjecutarAsync(
+            var (encontrado, nombreCompania, logoUrl, idTenant) = await _obtenerLogoUrlPorIdAffinityCasoDeUso.EjecutarAsync(
                 request.IdAffinity,
                 context.CancellationToken);
 
@@ -236,7 +236,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             {
                 Encontrado = encontrado,
                 NombreCompania = nombreCompania ?? string.Empty,
-                LogoUrl = logoUrl ?? string.Empty
+                LogoUrl = logoUrl ?? string.Empty,
+                IdTenant = idTenant.HasValue ? idTenant.Value.ToString() : string.Empty
             };
         }
         catch (Exception ex)

@@ -99,6 +99,8 @@ message ObtenerLogoUrlPorIdAffinityRespuesta {
   bool encontrado = 1; // Indica si se encontró un CompaniaNegocio activo con IdAffinity y rol SPONSOR
   string nombre_compania = 2; // Nombre de la compañía (RazonSocial) (vacío si no se encuentra)
   string logo_url = 3; // URL del blob para obtener la imagen del logo (tabla Companias.LogoUrl) (vacío si no se encuentra)
+  // IdTenant de CompaniaNegocio del sponsor (mismo valor que se usa como IdCompania en Ventas / token)
+  string id_tenant = 4;
 }
 
 // Solicitud para obtener lugar por ID

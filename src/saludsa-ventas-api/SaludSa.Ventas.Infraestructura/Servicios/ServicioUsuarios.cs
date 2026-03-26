@@ -77,6 +77,37 @@ public class ServicioUsuarios : IServicioUsuarios
         }
     }
 
+    /// <inheritdoc />
+    public async Task<Dictionary<Guid, Guid>> ObtenerIdZonaPorIdsLugarAsync(
+        IEnumerable<Guid> idsLugares,
+        CancellationToken cancellationToken = default)
+    {
+        var idsList = idsLugares.Where(id => id != Guid.Empty).Distinct().ToList();
+        var resultado = new Dictionary<Guid, Guid>();
+        foreach (var idLugar in idsList)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                var lugar = await _usuariosGrpcClient.ObtenerLugarPorIdAsync(idLugar, cancellationToken);
+                resultado[idLugar] = lugar.IdZona;
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener id de zona por lugar (gRPC); el lugar se excluye del mapa.",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLogIdLugar, idLugar.ToString() },
+                        { ClaveLogMensaje, ex.Message }
+                    });
+            }
+        }
+
+        return resultado;
+    }
+
     public async Task<Dictionary<Guid, string>> ObtenerNombresZonasAsync(
         IEnumerable<Guid> idsZonas,
         Guid? idCompania,
@@ -242,6 +273,43 @@ public class ServicioUsuarios : IServicioUsuarios
                     { ClaveLogMensaje, ex.Message }
                 });
             throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<(bool Encontrado, Guid? IdTenant)> ObtenerIdTenantPorIdAffinityAsync(
+        int idAffinity,
+        CancellationToken cancellationToken = default)
+    {
+        if (idAffinity <= 0)
+        {
+            return (false, null);
+        }
+
+        try
+        {
+            var (encontrado, _, _, idTenant) = await _usuariosGrpcClient
+                .ObtenerLogoUrlPorIdAffinityAsync(idAffinity, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (!encontrado || !idTenant.HasValue || idTenant.Value == Guid.Empty)
+            {
+                return (false, null);
+            }
+
+            return (true, idTenant);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al resolver IdTenant por IdAffinity del sponsor (gRPC Usuarios)",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdAffinity", idAffinity.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return (false, null);
         }
     }
 

@@ -344,7 +344,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
-    public async Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerLogoUrlPorIdAffinityAsync(
+    public async Task<(bool Encontrado, string? NombreCompania, string? LogoUrl, Guid? IdTenant)> ObtenerLogoUrlPorIdAffinityAsync(
         int idAffinity,
         CancellationToken cancellationToken = default)
     {
@@ -365,10 +365,15 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
 
             string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
             string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
+            Guid? idTenant = string.IsNullOrWhiteSpace(respuesta.IdTenant)
+                ? null
+                : Guid.TryParse(respuesta.IdTenant, out var tenant) && tenant != Guid.Empty
+                    ? tenant
+                    : null;
 
             _loggerEventGrid.Info($"Valores procesados - IdAffinity: {idAffinity}, Encontrado: {respuesta.Encontrado}, NombreCompania: {nombreCompania ?? ValorNull}, LogoUrl: {logoUrl ?? ValorNull}");
 
-            return (respuesta.Encontrado, nombreCompania, logoUrl);
+            return (respuesta.Encontrado, nombreCompania, logoUrl, idTenant);
         }
         catch (RpcException ex)
         {

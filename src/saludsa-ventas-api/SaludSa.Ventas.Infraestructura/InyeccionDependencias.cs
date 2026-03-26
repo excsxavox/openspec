@@ -25,6 +25,8 @@ using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Infraestructura.Adaptadores;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Infraestructura.Incentivos;
+using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -478,6 +480,11 @@ public static class InyeccionDependencias
         services.AgregarClienteGrpcMotorReglas(motorReglasGrpcUrl.TrimEnd('/'));
         services.AddScoped<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
+
+        // Incentivos por agencia: cadena de responsabilidad para construir la tabla (orden por IIncentivosPorAgenciaTablaManejador.Orden)
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorGenerarFilasMensualesIncentivosPorAgencia>();
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorCargaDatosFuenteIncentivosPorAgencia>();
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorAgregarFilaTotalesIncentivosPorAgencia>();
 
         // Registrar servicios de Digitalización
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();

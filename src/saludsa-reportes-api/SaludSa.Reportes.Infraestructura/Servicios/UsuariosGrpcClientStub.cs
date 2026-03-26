@@ -27,11 +27,11 @@ public class UsuariosGrpcClientStub : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
-    public Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerLogoUrlPorIdAffinityAsync(
+    public Task<(bool Encontrado, string? NombreCompania, string? LogoUrl, Guid? IdTenant)> ObtenerLogoUrlPorIdAffinityAsync(
         int idAffinity,
         CancellationToken cancellationToken = default)
     {
-        return Task.FromResult<(bool, string?, string?)>((false, null, null));
+        return Task.FromResult<(bool, string?, string?, Guid?)>((false, null, null, null));
     }
 
     /// <inheritdoc />

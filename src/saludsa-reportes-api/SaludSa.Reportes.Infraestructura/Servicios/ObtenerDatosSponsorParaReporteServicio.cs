@@ -123,7 +123,7 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
 
         try
         {
-            var (encontrado, nombreDesdeGrpc, logoUrl) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(idAffinity, cancellationToken);
+            var (encontrado, nombreDesdeGrpc, logoUrl, _) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(idAffinity, cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(nombreDesdeGrpc))
             {

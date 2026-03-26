@@ -49,10 +49,30 @@ public interface IServicioUsuarios
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene el identificador de zona jerárquica asociado a cada lugar (vía gRPC Usuarios). Los lugares que fallen se omiten del diccionario.
+    /// </summary>
+    /// <param name="idsLugares">Identificadores de lugar.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Mapa lugar → id de zona.</returns>
+    Task<Dictionary<Guid, Guid>> ObtenerIdZonaPorIdsLugarAsync(
+        IEnumerable<Guid> idsLugares,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene el IdAffinity (idSponsor) de CompaniaNegocio por IdCompania mediante gRPC
     /// </summary>
     Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Resuelve el IdTenant de CompaniaNegocio (mismo GUID que IdCompania en Ventas) a partir del IdAffinity numérico del sponsor, vía gRPC Usuarios (CompaniaNegocio / Companias).
+    /// </summary>
+    /// <param name="idAffinity">IdAffinity del sponsor en CompaniaNegocio.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Si se encontró negocio sponsor activo, el IdTenant; si no, valores indicando no encontrado.</returns>
+    Task<(bool Encontrado, Guid? IdTenant)> ObtenerIdTenantPorIdAffinityAsync(
+        int idAffinity,
         CancellationToken cancellationToken = default);
 
     /// <summary>

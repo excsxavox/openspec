@@ -51,7 +51,7 @@ public class ServicioCompania : IServicioCompania
             // Fallback: si tenemos IdAffinity pero nombre vacío (ej. RazonSocial null en BD), intentar por IdAffinity
             if (encontrado && idAffinity.HasValue)
             {
-                var (encontradoPorAffinity, nombrePorAffinity, _) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(
+                var (encontradoPorAffinity, nombrePorAffinity, _, _) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(
                     idAffinity.Value, cancellationToken);
                 if (encontradoPorAffinity && !string.IsNullOrWhiteSpace(nombrePorAffinity))
                 {
@@ -109,7 +109,7 @@ public class ServicioCompania : IServicioCompania
         {
             try
             {
-                var (_, nombreCompania, logoUrl) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(
+                var (_, nombreCompania, logoUrl, _) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(
                     idAffinity.Value, cancellationToken);
                 var logoBase64 = await ObtenerLogoComoBase64Async(logoUrl, cancellationToken);
                 var dto = new ContextoSponsorDto

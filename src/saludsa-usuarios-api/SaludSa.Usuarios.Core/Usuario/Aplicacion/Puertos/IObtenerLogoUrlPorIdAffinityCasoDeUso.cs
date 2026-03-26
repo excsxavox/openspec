@@ -10,8 +10,8 @@ public interface IObtenerLogoUrlPorIdAffinityCasoDeUso
     /// </summary>
     /// <param name="idAffinity">IdAffinity de CompaniaNegocio</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con (Encontrado, NombreCompania, LogoUrl)</returns>
-    Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> EjecutarAsync(
+    /// <returns>Tupla con (Encontrado, NombreCompania, LogoUrl, IdTenant del negocio sponsor)</returns>
+    Task<(bool Encontrado, string? NombreCompania, string? LogoUrl, Guid? IdTenant)> EjecutarAsync(
         int idAffinity,
         CancellationToken cancellationToken = default);
 }

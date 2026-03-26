@@ -317,11 +317,13 @@ public class UsuariosGrpcClientPruebasUnitarias
     public async Task ObtenerLogoUrlPorIdAffinityAsync_ConRespuestaValida_DeberiaRetornarTupla()
     {
         const int idAffinity = 10;
+        var idTenantEsperado = Guid.Parse("a1b2c3d4-e5f6-4789-a012-3456789abcde");
         var respuesta = new ObtenerLogoUrlPorIdAffinityRespuesta
         {
             Encontrado = true,
             NombreCompania = "Compañía",
-            LogoUrl = "https://logo.url"
+            LogoUrl = "https://logo.url",
+            IdTenant = idTenantEsperado.ToString()
         };
 
         _mockCliente
@@ -337,12 +339,13 @@ public class UsuariosGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        var (encontrado, nombreCompania, logoUrl) =
+        var (encontrado, nombreCompania, logoUrl, idTenant) =
             await _cliente.ObtenerLogoUrlPorIdAffinityAsync(idAffinity);
 
         Assert.True(encontrado);
         Assert.Equal("Compañía", nombreCompania);
         Assert.Equal("https://logo.url", logoUrl);
+        Assert.Equal(idTenantEsperado, idTenant);
     }
 
     #endregion

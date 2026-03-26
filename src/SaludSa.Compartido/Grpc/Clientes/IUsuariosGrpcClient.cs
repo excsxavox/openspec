@@ -35,8 +35,8 @@ public interface IUsuariosGrpcClient
     /// </summary>
     /// <param name="idAffinity">IdAffinity de CompaniaNegocio (ID_SPONSOR numérico)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con (Encontrado, NombreCompania, LogoUrl). NombreCompania y LogoUrl provienen de la tabla Companias. LogoUrl es la URL del blob para obtener la imagen del logo.</returns>
-    Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerLogoUrlPorIdAffinityAsync(
+    /// <returns>Tupla con (Encontrado, NombreCompania, LogoUrl, IdTenant). NombreCompania y LogoUrl provienen de la tabla Companias; IdTenant es el tenant del sponsor en CompaniaNegocio.</returns>
+    Task<(bool Encontrado, string? NombreCompania, string? LogoUrl, Guid? IdTenant)> ObtenerLogoUrlPorIdAffinityAsync(
         int idAffinity,
         CancellationToken cancellationToken = default);
     
