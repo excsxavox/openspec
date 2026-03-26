@@ -484,19 +484,6 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Registra el cliente gRPC del Motor de Reglas (mismo host que Conexión Externa).
-    /// </summary>
-    /// <param name="services">Colección de servicios</param>
-    /// <param name="grpcUrl">URL del servicio gRPC (ej: http://localhost:7012)</param>
-    /// <returns>IServiceCollection para encadenamiento</returns>
-    public static IServiceCollection AgregarClienteGrpcMotorReglas(
-        this IServiceCollection services,
-        string grpcUrl)
-    {
-        return services.RegistrarClienteGrpcConUrl<MotorReglasGrpc.MotorReglasGrpcClient>(grpcUrl, "Motor de Reglas");
-    }
-
-    /// <summary>
     /// Registra el cliente gRPC de Conexi?n Externa con configuraci?n desde IConfiguration
     /// </summary>
     /// <param name="services">Colecci?n de servicios</param>
@@ -510,6 +497,19 @@ public static class GrpcExtensions
     {
         var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcConexionExterna(grpcUrl);
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC del Motor de Reglas (mismo host que Conexión Externa).
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC (ej: http://localhost:7012)</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcMotorReglas(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        return services.RegistrarClienteGrpcConUrl<MotorReglasGrpc.MotorReglasGrpcClient>(grpcUrl, "Motor de Reglas");
     }
 
     /// <summary>

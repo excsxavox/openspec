@@ -24,11 +24,11 @@ internal static class CancelacionesQueryBuilder
 
         if (filtros.TipoCancelacion == 1)
         {
-            query = AplicarFiltros(MapearAutomaticasAVistaRow(context.CancelacionesAutomaticas), filtros, esUnion: false);
+            query = AplicarFiltros(MapearAutomaticasAVistaRow(context.CancelacionesAutomaticas), filtros);
         }
         else if (filtros.TipoCancelacion == 2)
         {
-            query = AplicarFiltros(MapearRetenidasAVistaRow(context.CancelacionesRetenidas), filtros, esUnion: false);
+            query = AplicarFiltros(MapearRetenidasAVistaRow(context.CancelacionesRetenidas), filtros);
         }
         else
         {
@@ -50,17 +50,17 @@ internal static class CancelacionesQueryBuilder
 
         if (tipoReporte == TipoReporteCancelaciones.Retenido)
         {
-            return AplicarFiltros(MapearRetenidasAVistaRow(context.CancelacionesRetenidas), filtros, esUnion: true);
+            return AplicarFiltros(MapearRetenidasAVistaRow(context.CancelacionesRetenidas), filtros);
         }
 
         if (tipoReporte == TipoReporteCancelaciones.Cancelado)
         {
-            return AplicarFiltros(MapearAutomaticasAVistaRow(context.CancelacionesAutomaticas), filtros, esUnion: true);
+            return AplicarFiltros(MapearAutomaticasAVistaRow(context.CancelacionesAutomaticas), filtros);
         }
 
         // Consolidado o null: unión de ambas tablas
-        var qAutomaticas = AplicarFiltros(MapearAutomaticasAVistaRow(context.CancelacionesAutomaticas), filtros, esUnion: true);
-        var qRetenidas = AplicarFiltros(MapearRetenidasAVistaRow(context.CancelacionesRetenidas), filtros, esUnion: true);
+        var qAutomaticas = AplicarFiltros(MapearAutomaticasAVistaRow(context.CancelacionesAutomaticas), filtros);
+        var qRetenidas = AplicarFiltros(MapearRetenidasAVistaRow(context.CancelacionesRetenidas), filtros);
         return qAutomaticas.Union(qRetenidas);
     }
 
@@ -150,8 +150,7 @@ internal static class CancelacionesQueryBuilder
 
     private static IQueryable<CancelacionVistaRow> AplicarFiltros(
         IQueryable<CancelacionVistaRow> query,
-        CancelacionesFiltrosConsulta filtros,
-        bool esUnion)
+        CancelacionesFiltrosConsulta filtros)
     {
         query = AplicarFiltroFechas(query, filtros.FechaDesde, filtros.FechaHastaExclusiva);
         query = AplicarFiltroGrupoProducto(query, filtros.IdsGrupoProducto);

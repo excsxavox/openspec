@@ -154,7 +154,7 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         query = AplicarFiltroTiposSolicitudRequerimientos(query, filtros.TiposSolicitud);
         query = AplicarFiltroSponsorsRequerimientos(query, filtros.Sponsors);
         query = AplicarFiltroUsuarioRequerimientos(query, filtros.Usuario, filtros.TipoUsuario);
-        query = AplicarFiltrosDinamicosRequerimientos(query, filtros.FiltrosDinamicos);
+        query = AplicarFiltrosDinamicosRequerimientos(query);
 
         return query;
     }
@@ -301,8 +301,7 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     /// Cuando la tabla incluya ID_JSON, descomentar la lógica de filtrado.
     /// </summary>
     private static IQueryable<DetalleRequerimiento> AplicarFiltrosDinamicosRequerimientos(
-        IQueryable<DetalleRequerimiento> query,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
+        IQueryable<DetalleRequerimiento> query)
     {
         // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; filtros dinámicos ignorados
         return query;
