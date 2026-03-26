@@ -89,6 +89,9 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
         {
             _excelBuilder.ConfigurarColumnaInicioContenidoExportacion(3);
             _excelBuilder.ConfigurarColumnaLogoIzquierdoCabecera(true);
+            _excelBuilder.ConfigurarEstimacionAlturaFilasFiltrosCabecera(true);
+            // El builder crea la hoja como "Reporte"; para este exporte siempre debe llamarse "Consolidado" (una o varias pestañas).
+            _excelBuilder.RenombrarHojaActiva(NombreHojaConsolidado);
 
             var sponsorId = ExtraerSponsorIdDesdeRequestExportacion(request);
             Task<(string? NombreCompania, byte[]? LogoBytes)>? tSponsor = string.IsNullOrWhiteSpace(sponsorId)
@@ -122,7 +125,6 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
 
             var totalAcumulado = ContarRegistrosEnTablas(tablasConsolidado);
             await EscribirHojaDetalleLiquidacionAsync(request, titulo, consultaBase, tablasConsolidado, nombreSponsor, logoSponsor, cancellationToken).ConfigureAwait(false);
-            _excelBuilder.RenombrarHojaActiva(NombreHojaConsolidado);
 
             var nombresHojasUsados = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { NombreHojaConsolidado };
             foreach (var plan in filtros.PlanesPorHoja!)
@@ -145,6 +147,7 @@ public sealed class ExportarFacturacionDetalleLiquidacionServicio : IExportarFac
         }
         finally
         {
+            _excelBuilder.ConfigurarEstimacionAlturaFilasFiltrosCabecera(false);
             _excelBuilder.ConfigurarColumnaLogoIzquierdoCabecera(false);
             _excelBuilder.ConfigurarColumnaInicioContenidoExportacion(2);
         }

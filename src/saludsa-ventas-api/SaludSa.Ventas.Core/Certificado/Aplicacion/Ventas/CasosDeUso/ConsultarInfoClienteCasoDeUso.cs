@@ -49,9 +49,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
     private readonly IClienteDireccionRepositorio _clienteDireccionRepositorio;
-    private readonly IConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
     private readonly IServicioCatalogos _servicioCatalogos;
-    private readonly IObtenerIdCompaniaUsuarioPort _obtenerIdCompaniaUsuario;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IVentaRepositorio _ventaRepositorio;
 
@@ -66,9 +64,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     /// <param name="ventaRepositorio">Repositorio de ventas para resolver titular y contratante cuando son distintos.</param>
     public ConsultarInfoClienteCasoDeUso(
         RepositoriosInfoCliente repositorios,
-        IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
         IServicioCatalogos servicioCatalogos,
-        IObtenerIdCompaniaUsuarioPort obtenerIdCompaniaUsuario,
         ILoggerPort loggerEventGrid,
         IVentaRepositorio ventaRepositorio)
     {
@@ -77,9 +73,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
         _clienteRepositorio = repositorios.ClienteRepositorio;
         _contactoRepositorio = repositorios.ContactoRepositorio;
         _clienteDireccionRepositorio = repositorios.ClienteDireccionRepositorio;
-        _consultarDatosClientePorSponsorCasoDeUso = consultarDatosClientePorSponsorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDatosClientePorSponsorCasoDeUso));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
-        _obtenerIdCompaniaUsuario = obtenerIdCompaniaUsuario ?? throw new ArgumentNullException(nameof(obtenerIdCompaniaUsuario));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
     }
@@ -159,37 +153,6 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 });
             return null;
         }
-    }
-
-    /// <summary>
-    /// Obtiene la descripción de un código desde un catálogo (usa códigos con fallback igual que la carga de opciones).
-    /// </summary>
-    private async Task<string?> ObtenerDescripcionDesdeCatalogoAsync(
-        string codigoCatalogoPrimario,
-        string? codigo,
-        CancellationToken cancellationToken)
-    {
-        var codigos = ObtenerCodigosParaCatalogo(codigoCatalogoPrimario);
-        var catalogo = await ObtenerCatalogoConFallbackAsync(codigos, cancellationToken);
-        return InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, codigo);
-    }
-
-    /// <summary>
-    /// Devuelve los códigos a intentar para un catálogo (config + fallback camelCase / alternativos).
-    /// </summary>
-    private static string[] ObtenerCodigosParaCatalogo(string codigoPrimario)
-    {
-        return codigoPrimario switch
-        {
-            CodigosCatalogo.Provincias => new[] { CodigosCatalogo.Provincias, "provincias" },
-            CodigosCatalogo.Ciudades => new[] { CodigosCatalogo.Ciudades, "ciudades" },
-            CodigosCatalogo.Generos => new[] { CodigosCatalogo.Generos, "generos" },
-            CodigosCatalogo.EstadosCiviles => new[] { CodigosCatalogo.EstadosCiviles, "estadosCiviles", "EstadoCivil" },
-            CodigosCatalogo.Nacionalidades => new[] { CodigosCatalogo.Nacionalidades, "nacionalidades" },
-            CodigosCatalogo.Paises => new[] { CodigosCatalogo.Paises, "paises" },
-            CodigosCatalogo.TipoContacto => new[] { CodigosCatalogo.TipoContacto, "tiposContacto" },
-            _ => new[] { codigoPrimario }
-        };
     }
 
     /// <summary>
@@ -537,74 +500,6 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene datos por sponsor usando el caso de uso (mismo flujo que ventas/consultar).
-    /// Si se pasa <paramref name="mapaCiudades"/>, se resuelve la ubicación desde el mapa (evita N+1).
-    /// </summary>
-    /// <param name="numeroIdentificacion">Número de identificación del cliente.</param>
-    /// <param name="idSponsor">ID de sponsor para filtrar (opcional). IdCompania del token o request.</param>
-    /// <param name="mapaCiudades">Mapa id/código ciudad -> nombre; si no es null, se usa en lugar de llamar al servicio por cada ítem.</param>
-    /// <param name="cancellationToken">Token de cancelación.</param>
-    private async Task<List<ClientePorSponsorDto>> ObtenerDatosPorSponsorAsync(
-        string numeroIdentificacion,
-        Guid? idSponsor,
-        IReadOnlyDictionary<string, string>? mapaCiudades,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var request = new ConsultarDatosClientePorSponsorRequest
-            {
-                NumeroIdentificacion = numeroIdentificacion,
-                IdSponsor = idSponsor
-            };
-
-            var response = await _consultarDatosClientePorSponsorCasoDeUso.EjecutarAsync(request, cancellationToken);
-
-            var resultados = new List<ClientePorSponsorDto>();
-
-            foreach (var d in response.ClientesPorSponsor)
-            {
-                var idCiudad = InfoClienteUbicacionHelper.ExtraerIdCiudadDesdeUbicacion(d.Ubicacion);
-                string ubicacion;
-
-                if (mapaCiudades != null && mapaCiudades.Count > 0)
-                {
-                    ubicacion = InfoClienteCatalogosHelper.ResolverNombreDesdeMapa(idCiudad, mapaCiudades) ?? string.Empty;
-                }
-                else
-                {
-                    var nombreCiudad = await ObtenerDescripcionDesdeCatalogoAsync(CodigosCatalogo.Ciudades, idCiudad, cancellationToken);
-                    ubicacion = !string.IsNullOrWhiteSpace(nombreCiudad) ? nombreCiudad : string.Empty;
-                }
-
-                resultados.Add(new ClientePorSponsorDto
-                {
-                    Id = d.Id,
-                    Nombre = d.Nombre,
-                    Identificacion = d.Identificacion,
-                    Ubicacion = ubicacion,
-                    IdUbicacion = idCiudad ?? string.Empty,
-                    Email = d.Email,
-                    Contactos = d.Contactos
-                });
-            }
-
-            return resultados;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Warning(
-                "Error al obtener datos por sponsor",
-                new Dictionary<string, string>
-                {
-                    { ClavesLogging.NumeroIdentificacion, numeroIdentificacion },
-                    { KeyMensaje, ex.Message }
-                });
-            return new List<ClientePorSponsorDto>();
-        }
-    }
-
-    /// <summary>
     /// Obtiene opciones de selects desde catálogos (códigos de Configuraciones con fallback).
     /// </summary>
     private async Task<OpcionesSelectsDto> ObtenerOpcionesSelectsAsync(CancellationToken cancellationToken)
@@ -660,22 +555,6 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 });
             // Retornar opciones vacías en caso de error
             return new OpcionesSelectsDto();
-        }
-    }
-
-    /// <summary>
-    /// Obtiene un catálogo desde el servicio
-    /// </summary>
-    private async Task<CatalogoCompleto?> ObtenerCatalogoAsync(string codigo, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await _servicioCatalogos.ObtenerCatalogoCompletoAsync(codigo, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error($"Error al obtener catálogo '{codigo}' desde el servicio", ex);
-            return null;
         }
     }
 

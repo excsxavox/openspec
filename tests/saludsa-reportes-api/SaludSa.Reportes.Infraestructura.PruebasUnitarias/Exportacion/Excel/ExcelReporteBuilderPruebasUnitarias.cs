@@ -1,4 +1,5 @@
 using System.Dynamic;
+using System.Linq;
 using ClosedXML.Excel;
 using Microsoft.Extensions.Configuration;
 using Moq;
@@ -773,9 +774,9 @@ public class ExcelReporteBuilderPruebasUnitarias
 
         Assert.Equal("Producto", detalle.Cell(1, 1).GetString());
         Assert.Equal("Plan", detalle.Cell(1, 2).GetString());
-        Assert.Equal("Identificación", detalle.Cell(1, 3).GetString());
-        Assert.Equal("Nombre completo", detalle.Cell(1, 4).GetString());
-        Assert.Equal("Total tarifa", detalle.Cell(1, 5).GetString());
+        Assert.Equal("Identificación Titular", detalle.Cell(1, 3).GetString());
+        Assert.Equal("Nombres Titular", detalle.Cell(1, 4).GetString());
+        Assert.Equal("Prima Total por Cliente", detalle.Cell(1, 5).GetString());
 
         Assert.Equal("Prod1", detalle.Cell(2, 1).GetString());
         Assert.Equal("PlanA", detalle.Cell(2, 2).GetString());
@@ -824,6 +825,73 @@ public class ExcelReporteBuilderPruebasUnitarias
         var detalle = workbook.Worksheet("Detalle de pagos");
 
         Assert.Equal("Plan mapeado", detalle.Cell(1, 2).GetString());
+    }
+
+    /// <summary>
+    /// Texto largo en el valor de "Producto:" para forzar varias líneas cuando la estimación de altura está activa.
+    /// </summary>
+    private static string CrearTextoLargoFiltroProducto() =>
+        string.Join(", ", Enumerable.Repeat("PRODUCTO_NOMBRE_MUY_LARGO_PARA_WRAP", 120));
+
+    private static double ObtenerAlturaFilaDesdeExcel(byte[] bytes, int numeroFila)
+    {
+        using var stream = new MemoryStream(bytes);
+        using var workbook = new XLWorkbook(stream);
+        return workbook.Worksheet(1).Row(numeroFila).Height;
+    }
+
+    /// <summary>
+    /// Sin <see cref="ExcelReporteBuilder.ConfigurarEstimacionAlturaFilasFiltrosCabecera"/>, las filas de filtros no deben
+    /// recibir el alto estimado para texto largo (comportamiento previo a detalle liquidación).
+    /// </summary>
+    [Fact]
+    public void AddTable_ConFiltroProductoMuyLargo_SinEstimacionAltura_DeberiaMantenerAlturaFilaInferiorAlModoLiquidacion()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        var textoLargo = CrearTextoLargoFiltroProducto();
+
+        builder.AddHeader("Reporte");
+        builder.SetFiltrosProductosYZonificacion("Grupo prueba", textoLargo, null, null);
+        builder.AddTable(new List<DatoPruebaDto> { new() { Nombre = "X", Valor = 1 } });
+
+        var alturaSinEstimacion = ObtenerAlturaFilaDesdeExcel(builder.Build(), 6);
+
+        var builderConEstimacion = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        builderConEstimacion.ConfigurarEstimacionAlturaFilasFiltrosCabecera(true);
+        builderConEstimacion.AddHeader("Reporte");
+        builderConEstimacion.SetFiltrosProductosYZonificacion("Grupo prueba", textoLargo, null, null);
+        builderConEstimacion.AddTable(new List<DatoPruebaDto> { new() { Nombre = "X", Valor = 1 } });
+
+        var alturaConEstimacion = ObtenerAlturaFilaDesdeExcel(builderConEstimacion.Build(), 6);
+
+        Assert.True(alturaConEstimacion > alturaSinEstimacion + 5,
+            $"Se esperaba mayor alto con estimación (sin={alturaSinEstimacion}, con={alturaConEstimacion}).");
+    }
+
+    /// <summary>
+    /// Llamar <see cref="ExcelReporteBuilder.ConfigurarEstimacionAlturaFilasFiltrosCabecera"/> con <c>false</c> debe equivaler al valor por defecto del builder (sin estimación).
+    /// </summary>
+    [Fact]
+    public void ConfigurarEstimacionAlturaFilasFiltrosCabecera_ExplicitamenteFalse_DeberiaCoincidirConComportamientoPorDefecto()
+    {
+        var textoLargo = CrearTextoLargoFiltroProducto();
+        var (mockBlob, config) = CrearDependenciasMinimas();
+
+        var porDefecto = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        porDefecto.AddHeader("Reporte");
+        porDefecto.SetFiltrosProductosYZonificacion("Grupo prueba", textoLargo, null, null);
+        porDefecto.AddTable(new List<DatoPruebaDto> { new() { Nombre = "X", Valor = 1 } });
+        var alturaPorDefecto = ObtenerAlturaFilaDesdeExcel(porDefecto.Build(), 6);
+
+        var explicitoFalse = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        explicitoFalse.ConfigurarEstimacionAlturaFilasFiltrosCabecera(false);
+        explicitoFalse.AddHeader("Reporte");
+        explicitoFalse.SetFiltrosProductosYZonificacion("Grupo prueba", textoLargo, null, null);
+        explicitoFalse.AddTable(new List<DatoPruebaDto> { new() { Nombre = "X", Valor = 1 } });
+        var alturaExplicitaFalse = ObtenerAlturaFilaDesdeExcel(explicitoFalse.Build(), 6);
+
+        Assert.Equal(alturaPorDefecto, alturaExplicitaFalse, precision: 2);
     }
 
     /// <summary>

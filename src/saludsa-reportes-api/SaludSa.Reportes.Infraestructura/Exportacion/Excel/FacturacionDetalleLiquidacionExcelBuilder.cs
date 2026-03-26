@@ -31,8 +31,23 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
     /// <summary>Prefijo de indentación visual para rubros bajo la fila de empresa en la tabla de distribución.</summary>
     private const string IndentacionRubroDistribucion = "    ";
 
+    /// <summary>Valor de <c>CmpEsPrincipal</c> que identifica componentes principales (superintendencia / bloque superior).</summary>
+    private const short CmpEsPrincipalValorSi = 1;
+
+    /// <summary>Etiqueta del resumen cuando no hay ítems con <c>CmpEsPrincipal</c> = 1.</summary>
+    private const string EtiquetaResumenSinComponentesPrincipales = "Sin componentes principales";
+
+    /// <summary>Etiqueta del resumen cuando el ítem principal no trae <c>NombreEmpresaComponente</c>.</summary>
+    private const string EtiquetaResumenEmpresaPrincipalSinNombre = "Empresa no informada";
+
     /// <summary>Ancho mínimo (unidades Excel) para columnas DEBE, HABER, subtotales, TOTAL y % PRIMA NETA.</summary>
     private const double AnchoMinimoColumnasImportes = 18;
+
+    /// <summary>Ancho extra (unidades Excel) solo para la columna «SUBTOTAL DEBE» del encabezado de distribución.</summary>
+    private const double AnchoAdicionalColumnaSubtotalDebe = 4;
+
+    /// <summary>Tamaño de fuente (pt) para la fila «PERÍODO» y el texto del período en el desglose de cobros.</summary>
+    private const int TamañoFuentePeriodoDesgloseCobros = 10;
 
     /// <summary>
     /// Escribe en la hoja el cuerpo del reporte (resumen, desglose y tabla de distribución). La cabecera con logos debe existir ya.
@@ -52,13 +67,13 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         var sumDevoluciones = t.TotalesCabecera.Sum(x => x.TotalDevoluciones ?? 0);
         var sumVentaTotal = t.TotalesCabecera.Sum(x => x.VentaTotal ?? 0);
         var ventaSinDevoluciones = sumVentaTotal + sumDevoluciones;
+        var devolucionesMostrarResumen = ObtenerDevolucionesParaMostrarResumen(sumDevoluciones);
 
         var primaTotalReferencia = t.ComponentesPrimas.FirstOrDefault()?.PrimaTotal ?? 0;
         var primaNetaReferencia = t.ComponentesPrimas.FirstOrDefault()?.PrimaNeta ?? 0;
-        var totalSuperintendencia = t.ComponentesPrimas
-            .Where(x => x.CmpEsPrincipal == (short)1)
-            .Sum(x => x.Total ?? 0);
-        var netoRepartir = primaNetaReferencia != 0 ? primaNetaReferencia : sumVentaTotal - totalSuperintendencia;
+        var filasResumenComponentePrincipal = ObtenerFilasResumenComponentesPrincipales(t.ComponentesPrimas);
+        var totalDeduccionPrincipal = filasResumenComponentePrincipal.Sum(x => x.Monto);
+        var netoRepartir = sumVentaTotal - totalDeduccionPrincipal;
 
         var planesVendidos = t.SubDetalleDiario.Sum(x => x.PlanesVendido);
         var cobrosPrimera = t.PrimerPago.Sum(x => x.Cantidad);
@@ -69,9 +84,9 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         var filaInicioBloques = fila;
         var montosResumen = new MontosResumenValoresLiquidacion(
             ventaSinDevoluciones,
-            sumDevoluciones,
+            devolucionesMostrarResumen,
             sumVentaTotal,
-            totalSuperintendencia,
+            filasResumenComponentePrincipal,
             netoRepartir);
         var filaFinResumen = EscribirBloqueResumenValores(ws, filaInicioBloques, montosResumen, colInicio);
         var filaFinDesglose = EscribirBloqueDesgloseCobros(
@@ -93,6 +108,44 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
 
         ws.Columns().AdjustToContents();
         AplicarAnchoMinimoColumnasImportesDistribucion(ws, colInicio, colUltima);
+        EnsancharSoloColumnaSubtotalDebe(ws, colInicio);
+    }
+
+    /// <summary>
+    /// Aumenta el ancho de la columna «SUBTOTAL DEBE» (cuarta columna de la tabla de distribución).
+    /// </summary>
+    private static void EnsancharSoloColumnaSubtotalDebe(IXLWorksheet ws, int colInicioTabla)
+    {
+        var indiceColumnaSubtotalDebe = colInicioTabla + 3;
+        var columna = ws.Column(indiceColumnaSubtotalDebe);
+        columna.Width += AnchoAdicionalColumnaSubtotalDebe;
+    }
+
+    /// <summary>
+    /// Indica si el ítem de componentes/primas es principal (<c>CmpEsPrincipal</c> = 1).
+    /// </summary>
+    private static bool EsComponentePrincipal(TarifaPlanProductoComponentesPrimasItemDto item) =>
+        item.CmpEsPrincipal == CmpEsPrincipalValorSi;
+
+    /// <summary>
+    /// Construye las filas del resumen para ítems con <c>CmpEsPrincipal</c> = 1: una fila por <c>NombreEmpresaComponente</c> con el total agrupado (mismo criterio que el bloque PRIMA TOTAL).
+    /// </summary>
+    private static List<FilaResumenEtiquetaMonto> ObtenerFilasResumenComponentesPrincipales(
+        List<TarifaPlanProductoComponentesPrimasItemDto> componentesPrimas)
+    {
+        var filasPrincipales = componentesPrimas.Where(EsComponentePrincipal).ToList();
+        if (filasPrincipales.Count == 0)
+        {
+            return [new FilaResumenEtiquetaMonto(EtiquetaResumenSinComponentesPrincipales, 0)];
+        }
+
+        return filasPrincipales
+            .GroupBy(x => x.NombreEmpresaComponente ?? string.Empty)
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new FilaResumenEtiquetaMonto(
+                string.IsNullOrWhiteSpace(g.Key) ? EtiquetaResumenEmpresaPrincipalSinNombre : g.Key.Trim(),
+                g.Sum(x => x.Total ?? 0)))
+            .ToList();
     }
 
     /// <summary>
@@ -112,16 +165,31 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
     /// Importes agregados del bloque «Resumen de valores» del detalle de liquidación.
     /// </summary>
     /// <param name="VentaSinDevoluciones">Venta total sin restar devoluciones (según lógica del reporte).</param>
-    /// <param name="Devoluciones">Total devoluciones (valor con signo según origen).</param>
+    /// <param name="Devoluciones">Importe de devoluciones mostrado en Excel (siempre negativo o cero).</param>
     /// <param name="VentaTotal">Venta total consolidada.</param>
-    /// <param name="Superintendencia">Monto superintendencia de bancos.</param>
-    /// <param name="NetoRepartir">Neto a repartir mostrado al pie del bloque.</param>
+    /// <param name="FilasComponentePrincipalResumen">Filas de deducción: nombre de empresa (<c>NombreEmpresaComponente</c>) y total por grupo para ítems con <c>CmpEsPrincipal</c> = 1.</param>
+    /// <param name="NetoRepartir">Neto a repartir: venta total menos la suma de <paramref name="FilasComponentePrincipalResumen"/>.</param>
     private readonly record struct MontosResumenValoresLiquidacion(
         decimal VentaSinDevoluciones,
         decimal Devoluciones,
         decimal VentaTotal,
-        decimal Superintendencia,
+        List<FilaResumenEtiquetaMonto> FilasComponentePrincipalResumen,
         decimal NetoRepartir);
+
+    /// <summary>
+    /// Etiqueta e importe de una fila del resumen (p. ej. deducción por empresa principal).
+    /// </summary>
+    /// <param name="Etiqueta">Texto de la primera columna.</param>
+    /// <param name="Monto">Importe numérico de la segunda columna.</param>
+    private readonly record struct FilaResumenEtiquetaMonto(string Etiqueta, decimal Monto);
+
+    /// <summary>
+    /// Obtiene el importe de devoluciones para la fila del resumen: siempre negativo o cero, de modo que en Excel se muestre el signo menos.
+    /// </summary>
+    /// <param name="sumaDesdeOrigen">Suma de totales de devolución desde el origen (cualquier signo).</param>
+    /// <returns>Valor opuesto en magnitud al valor absoluto de la suma (cero si no hay devoluciones).</returns>
+    private static decimal ObtenerDevolucionesParaMostrarResumen(decimal sumaDesdeOrigen) =>
+        -Math.Abs(sumaDesdeOrigen);
 
     private static int EscribirBloqueResumenValores(
         IXLWorksheet ws,
@@ -141,7 +209,8 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         fila++;
 
         fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "VENTA TOTAL", montos.VentaTotal, ColorAzulTextoValor, true);
-        fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, "SUPERINTENDENCIA DE BANCOS", montos.Superintendencia, ColorRojo, false);
+        foreach (var filaPrincipal in montos.FilasComponentePrincipalResumen)
+            fila = EscribirFilaEtiquetaMonto(ws, fila, colInicio, filaPrincipal.Etiqueta, filaPrincipal.Monto, ColorRojo, false);
         fila++;
 
         var celdaNetoEtiqueta = ws.Cell(fila, colInicio);
@@ -174,12 +243,7 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         ws.Cell(fila, colBloqueDesglose).Style.Font.Bold = true;
         ws.Cell(fila, colBloqueDesglose + 1).Value = textoPeriodo;
         ws.Range(fila, colBloqueDesglose + 1, fila, colBloqueDesglose + 2).Merge();
-        fila++;
-
-        ws.Cell(fila, colBloqueDesglose).Value = "TARIFAS";
-        ws.Cell(fila, colBloqueDesglose).Style.Font.Bold = true;
-        ws.Cell(fila, colBloqueDesglose + 1).Value = "";
-        ws.Cell(fila, colBloqueDesglose + 1).Style.Font.FontColor = ColorAzulTextoValor;
+        ws.Range(fila, colBloqueDesglose, fila, colBloqueDesglose + 2).Style.Font.FontSize = TamañoFuentePeriodoDesgloseCobros;
         fila++;
 
         ws.Cell(fila, colBloqueDesglose).Value = "N° PAGOS";
@@ -327,49 +391,52 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
             return;
         }
 
-        fila = EscribirFilaBannerPrima(ws, fila, new FilaBannerPrima("PRIMA TOTAL", primaTotal, 0, primaTotal), colInicio, colUltima);
+        var filasPrincipal = filas.Where(EsComponentePrincipal).ToList();
+        var filasNoPrincipal = filas.Where(x => !EsComponentePrincipal(x)).ToList();
 
-        var grupos = filas
-            .GroupBy(x => x.NombreEmpresaComponente ?? string.Empty)
-            .OrderBy(g => g.Key)
-            .ToList();
+        fila = EscribirFilaBannerPrima(
+            ws,
+            fila,
+            new FilaBannerPrima("PRIMA TOTAL", primaTotal, 0, primaTotal),
+            colInicio,
+            colUltima);
 
-        var gruposSuper = grupos.Where(g => EsGrupoSuperintendencia(g.Key)).ToList();
-        var gruposResto = grupos.Where(g => !EsGrupoSuperintendencia(g.Key)).ToList();
+        foreach (var grupo in filasPrincipal
+                     .GroupBy(x => x.NombreEmpresaComponente ?? string.Empty)
+                     .OrderBy(g => g.Key))
+            fila = EscribirGrupoEmpresaRubro(ws, fila, grupo, primaNeta, colInicio, colUltima);
 
-        if (gruposSuper.Count > 0)
-        {
-            foreach (var grupo in gruposSuper)
-                fila = EscribirGrupoEmpresaRubro(ws, fila, grupo, primaNeta, colInicio, colUltima);
+        fila = EscribirFilaBannerPrima(
+            ws,
+            fila,
+            new FilaBannerPrima("PRIMA NETA", primaNeta, 0, primaNeta),
+            colInicio,
+            colUltima);
 
-            fila = EscribirFilaBannerPrima(ws, fila, new FilaBannerPrima("PRIMA NETA", primaNeta, 0, primaNeta), colInicio, colUltima);
-        }
-        else
-        {
-            fila = EscribirFilaBannerPrima(ws, fila, new FilaBannerPrima("PRIMA NETA", primaNeta, 0, primaNeta), colInicio, colUltima);
-        }
-
-        foreach (var grupo in gruposResto)
+        foreach (var grupo in filasNoPrincipal
+                     .GroupBy(x => x.NombreEmpresaComponente ?? string.Empty)
+                     .OrderBy(g => g.Key))
             fila = EscribirGrupoEmpresaRubro(ws, fila, grupo, primaNeta, colInicio, colUltima);
 
         var rangoTabla = ws.Range(filaInicio + 1, colInicio, fila - 1, colUltima);
         rangoTabla.SetAutoFilter();
     }
 
-    private static bool EsGrupoSuperintendencia(string nombreEmpresa) =>
-        nombreEmpresa.Contains("Superintendencia", StringComparison.OrdinalIgnoreCase);
-
     /// <summary>
-    /// Texto e importes de una fila banner «PRIMA TOTAL» / «PRIMA NETA» en la tabla de distribución.
+    /// Texto e importes de una fila banner «PRIMA TOTAL» / «PRIMA NETA» en la tabla de distribución (sin % en columna % PRIMA NETA).
     /// </summary>
     /// <param name="Etiqueta">Texto de la primera columna.</param>
     /// <param name="Debe">Valor columna DEBE.</param>
     /// <param name="Haber">Valor columna HABER.</param>
     /// <param name="Total">Valor columna TOTAL.</param>
-    private readonly record struct FilaBannerPrima(string Etiqueta, decimal Debe, decimal Haber, decimal Total);
+    private readonly record struct FilaBannerPrima(
+        string Etiqueta,
+        decimal Debe,
+        decimal Haber,
+        decimal Total);
 
     /// <summary>
-    /// Fila tipo PRIMA TOTAL / PRIMA NETA: DEBE, HABER y TOTAL con importe; subtotales y % como guion.
+    /// Fila tipo PRIMA TOTAL / PRIMA NETA: DEBE, HABER y TOTAL con importe; subtotales y % PRIMA NETA como guion (el % solo en filas grises de empresa).
     /// </summary>
     private static int EscribirFilaBannerPrima(
         IXLWorksheet ws,
@@ -413,7 +480,8 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         var sumDebe = grupo.Sum(x => x.TotalDebe ?? 0);
         var sumHaber = grupo.Sum(x => x.TotalHaber ?? 0);
         var sumTotal = grupo.Sum(x => x.Total ?? 0);
-        var porcentajePadre = primaNetaReferencia != 0 ? (sumTotal / primaNetaReferencia) * 100m : (decimal?)null;
+        var lineasConsolidadas = ConsolidarLineasDetallePorRubro(grupo, primaNetaReferencia);
+        var porcentajeGrupo = SumarPorcentajesLineasConsolidadas(lineasConsolidadas);
 
         ws.Cell(fila, colInicio).Value = grupo.Key;
         ws.Cell(fila, colInicio).Style.Font.Bold = true;
@@ -424,7 +492,7 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         EscribirMontoOCeldaGuion(ws, fila, colInicio + 3, sumDebe);
         EscribirMontoOCeldaGuion(ws, fila, colInicio + 4, sumHaber);
         EscribirMontoOCeldaGuion(ws, fila, colInicio + 5, sumTotal);
-        EscribirPorcentajeOCeldaGuion(ws, fila, colInicio + 6, porcentajePadre);
+        EscribirPorcentajeOCeldaGuion(ws, fila, colInicio + 6, porcentajeGrupo);
 
         for (var c = colInicio; c <= colUltima; c++)
             ws.Cell(fila, c).Style.Fill.BackgroundColor = ColorGrisFondoGrupo;
@@ -432,7 +500,6 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         AlinearMontosFila(ws, fila, colInicio, colUltima);
         fila++;
 
-        var lineasConsolidadas = ConsolidarLineasDetallePorRubro(grupo, primaNetaReferencia);
         foreach (var linea in lineasConsolidadas)
         {
             ws.Cell(fila, colInicio).Value = IndentacionRubroDistribucion + linea.EtiquetaRubro;
@@ -456,6 +523,27 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
     /// Agrupa las líneas de detalle por rubro (<c>CmpComponenteTarifa</c>, trim y sin distinguir mayúsculas)
     /// para el Excel sin alterar el origen desagregado del caso de uso.
     /// </summary>
+    /// <summary>
+    /// Suma los porcentajes de prima neta de las filas de detalle consolidadas por rubro (coherente con la suma de TOTAL del grupo).
+    /// </summary>
+    /// <param name="lineas">Líneas ya consolidadas por <see cref="ConsolidarLineasDetallePorRubro"/>.</param>
+    /// <returns>Suma en puntos porcentuales (p. ej. 3,84) o <c>null</c> si ninguna línea tiene porcentaje.</returns>
+    private static decimal? SumarPorcentajesLineasConsolidadas(IReadOnlyList<LineaDistribucionRubroConsolidada> lineas)
+    {
+        decimal suma = 0;
+        var hayAlguno = false;
+        foreach (var linea in lineas)
+        {
+            if (linea.PorcentajePrimaNeta is { } p)
+            {
+                suma += p;
+                hayAlguno = true;
+            }
+        }
+
+        return hayAlguno ? suma : null;
+    }
+
     private static List<LineaDistribucionRubroConsolidada> ConsolidarLineasDetallePorRubro(
         IGrouping<string, TarifaPlanProductoComponentesPrimasItemDto> grupoEmpresa,
         decimal primaNetaReferencia)

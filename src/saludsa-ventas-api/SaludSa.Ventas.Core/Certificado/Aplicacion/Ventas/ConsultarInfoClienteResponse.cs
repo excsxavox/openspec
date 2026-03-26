@@ -209,6 +209,9 @@ public record DatosGeneralesDto
 {
     public string Nombres { get; init; } = string.Empty;
     public string Apellidos { get; init; } = string.Empty;
+
+    /// <summary>Razón social (persona jurídica); vacío si no aplica.</summary>
+    public string RazonSocial { get; init; } = string.Empty;
     public string IdProvincia { get; init; } = string.Empty;
     public string IdCiudad { get; init; } = string.Empty;
     public string? Parroquia { get; init; }

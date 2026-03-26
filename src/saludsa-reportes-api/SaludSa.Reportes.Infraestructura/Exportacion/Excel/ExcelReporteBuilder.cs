@@ -50,8 +50,11 @@ public class ExcelReporteBuilder : IReporteBuilder
     private const string FormatoFecha = "dd/MM/yyyy";
     private const string FormatoDecimal = "#,##0.00";
     private const string ValorFiltroTodos = "Todos";
-    /// <summary>Texto en columna Cantidad cuando no aplica mostrar conteo (p. ej. prima tarjetas, total impuestos).</summary>
-    private const string TotalesCantidadNoAplicable = "-";
+    /// <summary>Celda Cantidad vacía en la fila Total impuestos del export detalle de pagos (sin guion ni cero).</summary>
+    private const string TotalesDetallePagosCantidadImpuestosVacia = "";
+
+    /// <summary>Celda Cantidad en la fila Prima total tarjetas cuando no aplica conteo (misma convención que devoluciones en cero).</summary>
+    private const string TotalesDetallePagosCantidadPrimaTarjetasSinConteo = "0";
     private const string NombreHojaPorDefecto = "Reporte";
     private const string NombreHojaResumenGrupales = "Resumen de pagos";
     private const string NombreHojaDetalleGrupales = "Detalle de pagos";
@@ -99,6 +102,8 @@ public class ExcelReporteBuilder : IReporteBuilder
     private bool _diferirLogoDerechoGrupales;
     /// <summary>Columna 1-based del ancla del logo Nexsa en cabecera; por defecto <see cref="ColumnaLogoIzquierdo"/> (C).</summary>
     private int _columnaAnclaLogoIzquierdoCabecera = ColumnaLogoIzquierdo;
+    /// <summary>Si es true, se estima y fija la altura de las filas de filtros de cabecera (merge + wrap). Solo debe activarse en export detalle liquidación; el resto de reportes conservan alturas por defecto de Excel.</summary>
+    private bool _estimarAlturaFilasFiltrosCabecera;
     private Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesAgregadosDto? _totalesDetallePagos;
     private readonly ILoggerPort? _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
@@ -205,6 +210,16 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>Primera columna del contenido del reporte en la hoja activa.</summary>
     internal int ObtenerColumnaInicioContenidoExportacion() => _columnaInicioContenido;
+
+    /// <summary>
+    /// Activa o desactiva el cálculo de altura de las filas de filtros en cabecera tras merge y texto ajustado.
+    /// Debe quedar en <c>false</c> salvo durante el export de detalle liquidación; restaurar en <c>finally</c> si el builder es compartido.
+    /// </summary>
+    /// <param name="habilitar">Si es true, <see cref="AjustarAlturaFilasFiltrosCabecera"/> y <see cref="RecalcularAlturaFilasFiltrosCabecera"/> aplican la estimación; si es false, no se modifica el alto de esas filas.</param>
+    internal void ConfigurarEstimacionAlturaFilasFiltrosCabecera(bool habilitar)
+    {
+        _estimarAlturaFilasFiltrosCabecera = habilitar;
+    }
 
     /// <summary>
     /// Redimensiona el logo con ancho fijo (5 cm = 190 px) y altura automática para mantener la proporción.
@@ -856,6 +871,11 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <param name="ultimaColumna">Última columna del bloque de cabecera (mismo ancho que el cuerpo del reporte).</param>
     private void AjustarAlturaFilasFiltrosCabecera(int ultimaColumna)
     {
+        if (!_estimarAlturaFilasFiltrosCabecera)
+        {
+            return;
+        }
+
         if (_filaCabeceraFin < FilaCabeceraInicio + 3)
         {
             return;
@@ -1473,17 +1493,17 @@ public class ExcelReporteBuilder : IReporteBuilder
             FormatearValor(_totalesDetallePagos.TotalCobrosTarjetasValor),
             alturaFilaDatos);
 
-        // Total impuestos: solo se exporta el valor; no la cantidad de registros
+        // Total impuestos: solo valor; columna Cantidad vacía (sin "-", sin "0")
         AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Total impuestos",
-            TotalesCantidadNoAplicable,
+            TotalesDetallePagosCantidadImpuestosVacia,
             FormatearValor(_totalesDetallePagos.TotalImpuestosValor),
             alturaFilaDatos);
 
-        // Prima total tarjetas
+        // Prima total tarjetas: Cantidad "0" en lugar de guion cuando no aplica conteo
         AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Prima total tarjetas",
-            TotalesCantidadNoAplicable,
+            TotalesDetallePagosCantidadPrimaTarjetasSinConteo,
             FormatearValor(_totalesDetallePagos.PrimaTotalTarjetasValor),
             alturaFilaDatos);
 
@@ -1552,23 +1572,6 @@ public class ExcelReporteBuilder : IReporteBuilder
         cell.Style.Fill.BackgroundColor = _colorCabeceraReporte;
         cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-    }
-
-    /// <summary>
-    /// Agrega un total individual en la fila y columna especificadas.
-    /// </summary>
-    /// <param name="fila">Fila donde se agregará el total</param>
-    /// <param name="columna">Columna donde se agregará el total</param>
-    /// <param name="texto">Texto completo del total (ej: "Total N° de cobros período: 36200 Valor: $567137.74")</param>
-    private void AgregarTotalVertical(int fila, int columna, string texto)
-    {
-        var totalCell = _worksheet.Cell(fila, columna);
-        totalCell.Value = texto;
-        totalCell.Style.Font.FontName = FuenteRoboto;
-        totalCell.Style.Font.FontSize = 11;
-        totalCell.Style.Font.Bold = true;
-        totalCell.Style.Font.FontColor = _colorCabeceraReporte;
-        totalCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
     }
 
     /// <summary>
