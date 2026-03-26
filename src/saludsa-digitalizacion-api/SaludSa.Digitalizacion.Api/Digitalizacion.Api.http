@@ -1,0 +1,129 @@
+### API de Blob Storage SaludSa - Testing de Endpoints
+### Mismo criterio que Reportes: EndpointDefaults + endpoints Http1/Http2; 127.0.0.1 como Ventas.Api (evita ::1 vs IPv4).
+@baseUrl = http://127.0.0.1:7007
+@grpcUrl = http://127.0.0.1:5007
+@contentType = application/json
+
+#######################################
+# SaludSa Digitalización API
+# 127.0.0.1:7007 → REST / Swagger (Http1)
+# 127.0.0.1:5007 → gRPC (Http2). Ventas: gRPC:BlobStorageUrl = http://127.0.0.1:5007
+# Debe estar en ejecución SaludSa.Digitalizacion.Api (Development).
+#######################################
+
+### 1. Crear un blob (texto)
+POST {{baseUrl}}/api/v1/BlobStorage
+Content-Type: {{contentType}}
+
+{
+  "contenedor": "documentos",
+  "nombreBlob": "test/documento.txt",
+  "contenido": "SGVsbG8gV29ybGQ=",
+  "tipoContenido": "text/plain",
+  "metadatos": {
+    "autor": "Sistema",
+    "version": "1.0"
+  }
+}
+
+###
+
+### 2. Crear un blob (JSON)
+POST {{baseUrl}}/api/v1/BlobStorage
+Content-Type: {{contentType}}
+
+{
+  "contenedor": "documentos",
+  "nombreBlob": "test/datos.json",
+  "contenido": "eyJuYW1lIjoiSm9obiIsImVkYWQiOjMwfQ==",
+  "tipoContenido": "application/json"
+}
+
+###
+
+### 3. Obtener información de un blob
+GET {{baseUrl}}/api/v1/BlobStorage/documentos/test/documento.txt
+
+###
+
+### 4. Descargar contenido de un blob
+GET {{baseUrl}}/api/v1/BlobStorage/documentos/test/documento.txt/descargar
+
+###
+
+### 5. Reemplazar un blob existente
+PUT {{baseUrl}}/api/v1/BlobStorage/documentos/test/documento.txt
+Content-Type: {{contentType}}
+
+{
+  "contenido": "SGVsbG8gV29ybGQgVXBkYXRlZA==",
+  "tipoContenido": "text/plain",
+  "metadatos": {
+    "autor": "Sistema",
+    "version": "2.0",
+    "actualizado": "2024-01-01"
+  }
+}
+
+###
+
+### 6. Eliminar un blob
+DELETE {{baseUrl}}/api/v1/BlobStorage/documentos/test/documento.txt
+
+###
+
+### 7. Crear blob con imagen (Base64)
+POST {{baseUrl}}/api/v1/BlobStorage
+Content-Type: {{contentType}}
+
+{
+  "contenedor": "imagenes",
+  "nombreBlob": "fotos/perfil.jpg",
+  "contenido": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "tipoContenido": "image/jpeg",
+  "metadatos": {
+    "categoria": "perfil",
+    "usuario": "12345"
+  }
+}
+
+###
+
+### 8. Obtener blob de imagen
+GET {{baseUrl}}/api/v1/BlobStorage/imagenes/fotos/perfil.jpg
+
+###
+
+### 9. Error: Intentar crear blob que ya existe
+POST {{baseUrl}}/api/v1/BlobStorage
+Content-Type: {{contentType}}
+
+{
+  "contenedor": "documentos",
+  "nombreBlob": "test/documento.txt",
+  "contenido": "SGVsbG8gV29ybGQ=",
+  "tipoContenido": "text/plain"
+}
+
+###
+
+### 10. Error: Intentar reemplazar blob que no existe
+PUT {{baseUrl}}/api/v1/BlobStorage/documentos/no-existe.txt
+Content-Type: {{contentType}}
+
+{
+  "contenido": "SGVsbG8gV29ybGQ=",
+  "tipoContenido": "text/plain"
+}
+
+###
+
+### 11. Error: Intentar obtener blob que no existe
+GET {{baseUrl}}/api/v1/BlobStorage/documentos/no-existe.txt
+
+###
+
+### 12. Error: Intentar eliminar blob que no existe
+DELETE {{baseUrl}}/api/v1/BlobStorage/documentos/no-existe.txt
+
+###

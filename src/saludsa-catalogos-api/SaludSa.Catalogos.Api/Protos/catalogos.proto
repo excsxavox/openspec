@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Catalogos.Api.Grpc";
+
+package catalogos;
+
+// Servicio gRPC de Catálogos
+service CatalogosGrpc {
+  // Obtiene un catálogo por tipo
+  rpc ObtenerCatalogo (ObtenerCatalogoSolicitud) returns (CatalogoRespuesta);
+  
+  // Obtiene un catálogo maestro con detalles por código (ej: TIPOS_IDENTIFICACION)
+  rpc ObtenerCatalogoPorCodigo (ObtenerCatalogoPorCodigoSolicitud) returns (CatalogoRespuesta);
+  
+  // Ejecuta la precarga de todos los catálogos en Redis
+  rpc PrecargarCatalogos (PrecargarSolicitud) returns (PrecargarRespuesta);
+  
+  // Obtiene planes con precios organizados jerárquicamente
+  rpc ObtenerPlanesConPrecios (ObtenerPlanesConPreciosSolicitud) returns (CatalogoRespuesta);
+  
+  // Registra una persona/venta en Affinity
+  rpc RegistrarPersona (RegistrarPersonaSolicitud) returns (CatalogoRespuesta);
+  
+  // Registra una propiedad/venta en Affinity
+  rpc RegistrarPropiedad (RegistrarPropiedadSolicitud) returns (CatalogoRespuesta);
+  
+  // Obtiene las plantillas HTML de certificado desde Affinity
+  rpc ObtenerPlantillasCertificado (ObtenerPlantillasCertificadoSolicitud) returns (CatalogoRespuesta);
+
+  // Obtiene un detalle de catálogo por IdCatalogoDetalles (devuelve Valor, IdCatalogoDetallePadre, etc.)
+  rpc ObtenerCatalogoDetallePorId (ObtenerCatalogoDetallePorIdSolicitud) returns (ObtenerCatalogoDetallePorIdRespuesta);
+}
+
+// Solicitud para obtener un catálogo específico
+message ObtenerCatalogoSolicitud {
+  // Tipo de catálogo: provincias, generos, tiposIdentificacion, empresas, 
+  // estructurasPyme, partesPyme, materialesPyme, aceptacionesPyme,
+  // tiposCuenta, periodicidadesPago, ciudades, planes, zonificacion
+  string tipo_catalogo = 1;
+  
+  // ID opcional, requerido para: ciudades (provinciaId), planes (sponsorId), zonificacion (empresaId)
+  int64 id = 2;
+}
+
+// Respuesta con datos del catálogo
+message CatalogoRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  string datos_json = 3;  // JSON serializado del catálogo
+  int32 total_registros = 4;
+}
+
+// Solicitud para obtener un catálogo por código
+message ObtenerCatalogoPorCodigoSolicitud {
+  // Código del catálogo maestro (ej: TIPOS_IDENTIFICACION)
+  string codigo_catalogo = 1;
+  
+  // ID de empresa opcional (si no se proporciona, busca catálogos globales)
+  string id_empresa = 2;
+}
+
+// Solicitud para precargar catálogos (vacía, precarga todo automáticamente)
+message PrecargarSolicitud {
+}
+
+// Respuesta de la precarga
+message PrecargarRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  int32 catalogos_actualizados = 3;
+  repeated string catalogos = 4;
+  string fecha_precarga = 5;
+}
+
+// Solicitud para obtener planes con precios
+message ObtenerPlanesConPreciosSolicitud {
+  int64 id_sponsor = 1;
+  repeated int64 id_grupos_producto = 2;
+  string periodicidad = 3;
+  int32 tipo_identificacion = 4;
+}
+
+// Solicitud para registrar persona (JSON serializado)
+message RegistrarPersonaSolicitud {
+  string datos_json = 1;  // JSON serializado de RegistrarPersonaRequest
+}
+
+// Solicitud para registrar propiedad (JSON serializado)
+message RegistrarPropiedadSolicitud {
+  string datos_json = 1;  // JSON serializado de RegistrarPropiedadRequest
+}
+
+// Solicitud para obtener plantillas de certificado
+message ObtenerPlantillasCertificadoSolicitud {
+  int64 client_type_id = 1;
+  int64 plan_id = 2;
+  int64 payment_type_id = 3;
+}
+
+// Solicitud para obtener un detalle por IdCatalogoDetalles
+message ObtenerCatalogoDetallePorIdSolicitud {
+  string id_catalogo_detalles = 1;  // GUID
+}
+
+// Respuesta con el detalle (Valor, IdCatalogoDetallePadre, etc.)
+message ObtenerCatalogoDetallePorIdRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  string datos_json = 3;  // JSON del CatalogoDetalleDto o vacío si no existe
+}
+
+
+

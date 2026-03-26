@@ -1,0 +1,201 @@
+{
+  "info": {
+    "_postman_id": "requerimientos-api-collection-v1",
+    "name": "SaludSa Requerimientos API",
+    "description": "Colección de endpoints para el microservicio de Requerimientos de SaludSa. Este microservicio maneja la gestión de solicitudes de atención al cliente con sus teléfonos de contacto relacionados. Los endpoints de requerimientos requieren autenticación JWT, excepto el endpoint de salud.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Requerimientos",
+      "item": [
+        {
+          "name": "Crear Requerimiento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoSolicitud\": \"T_SOLICITUD_CONSULTA\",\n  \"idCatTipoSolicitante\": \"T_STNTE_TITULAR\",\n  \"nombreSolicitante\": null,\n  \"relacionConTitular\": null,\n  \"observacion\": \"Cliente solicita información sobre su póliza\",\n  \"idCatEstadoSolicitud\": null,\n  \"idUsuarioAsignado\": null,\n  \"idVenta\": null,\n  \"idEjecutivoCallCenter\": null,\n  \"idEjecutivoCallCenterAffinity\": null,\n  \"idAffinity\": null,\n  \"telefonosContacto\": [\n    {\n      \"idCatTipoContacto\": \"T_CONTACTO_CELULAR\",\n      \"idCatCodigoPais\": \"502\",\n      \"numeroTelefono\": \"12345678\",\n      \"esPrincipal\": true\n    },\n    {\n      \"idCatTipoContacto\": \"T_CONTACTO_FIJO\",\n      \"idCatCodigoPais\": \"502\",\n      \"numeroTelefono\": \"22345678\",\n      \"esPrincipal\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/requerimientos/v1/requerimientos",
+              "host": ["{{base_url}}"],
+              "path": ["api", "requerimientos", "v1", "requerimientos"]
+            },
+            "description": "Crea un nuevo requerimiento de atención al cliente con sus teléfonos de contacto relacionados. Requiere autenticación mediante token JWT en el header Authorization. El campo 'idCatEstadoSolicitud' es opcional; si no se proporciona, se usará 'PROCESO' por defecto. El campo 'nombreSolicitante' y 'relacionConTitular' son requeridos cuando 'idCatTipoSolicitante' es 'T_STNTE_OTRO' o 'Otro'. Debe proporcionar al menos un teléfono de contacto y solo puede haber un teléfono principal por solicitud."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear Requerimiento - Tipo Otro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoSolicitud\": \"T_SOLICITUD_RECLAMO\",\n  \"idCatTipoSolicitante\": \"T_STNTE_OTRO\",\n  \"nombreSolicitante\": \"María González\",\n  \"relacionConTitular\": \"Esposa\",\n  \"observacion\": \"Solicitud realizada por familiar del titular\",\n  \"idCatEstadoSolicitud\": null,\n  \"idUsuarioAsignado\": null,\n  \"idVenta\": \"00000000-0000-0000-0000-000000000001\",\n  \"idEjecutivoCallCenter\": \"00000000-0000-0000-0000-000000000002\",\n  \"idEjecutivoCallCenterAffinity\": \"AFF123\",\n  \"idAffinity\": 11111,\n  \"telefonosContacto\": [\n    {\n      \"idCatTipoContacto\": \"T_CONTACTO_CELULAR\",\n      \"idCatCodigoPais\": \"502\",\n      \"numeroTelefono\": \"98765432\",\n      \"esPrincipal\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/requerimientos/v1/requerimientos",
+              "host": ["{{base_url}}"],
+              "path": ["api", "requerimientos", "v1", "requerimientos"]
+            },
+            "description": "Ejemplo de creación de requerimiento cuando el tipo de solicitante es 'Otro'. En este caso, 'nombreSolicitante' y 'relacionConTitular' son campos requeridos. También incluye ejemplos de campos opcionales relacionados con ventas y ejecutivos de Affinity."
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar Requerimientos (Reporte) - Con Paginación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idSolicitudes\": null,\n  \"idCatEstadoSolicitud\": \"PROCESO\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/01/2025\",\n  \"idClientes\": null,\n  \"idCatTipoSolicitud\": null,\n  \"idUsuarioAsignado\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/requerimientos/v1/requerimientos/consultar?pagina=1&tamanoPagina=25",
+              "host": ["{{base_url}}"],
+              "path": ["api", "requerimientos", "v1", "requerimientos", "consultar"],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (opcional, inicia en 1). Si se proporciona, también debe enviarse tamanoPagina."
+                },
+                {
+                  "key": "tamanoPagina",
+                  "value": "25",
+                  "description": "Tamaño de página (opcional, máximo 100). Si se proporciona, también debe enviarse pagina."
+                }
+              ]
+            },
+            "description": "Consulta requerimientos con filtros opcionales y paginación. Endpoint de reporte que permite filtrar requerimientos por diferentes criterios.\n\n**Filtros disponibles en el body (todos opcionales):**\n- `idSolicitudes`: ID de la solicitud (Guid)\n- `idCatEstadoSolicitud`: Estado de la solicitud (ej: \"PROCESO\", \"RESUELTO\")\n- `fechaDesde`: Fecha desde (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha hasta (formato: dd/MM/yyyy)\n- `idClientes`: ID del cliente (Guid)\n- `idCatTipoSolicitud`: Tipo de solicitud\n- `idUsuarioAsignado`: ID del usuario asignado (Guid)\n\n**Paginación (query parameters):**\n- Si se proporcionan `pagina` y `tamanoPagina` como query parameters, la respuesta será paginada con estructura `DatosPaginados`.\n- Si NO se proporcionan, se retornan todos los datos sin paginación (lista directa).\n- Ambos parámetros deben enviarse juntos o ninguno.\n- `tamanoPagina` máximo: 100\n\n**Ejemplo con paginación:**\n`POST /api/requerimientos/v1/requerimientos/consultar?pagina=1&tamanoPagina=25`\nBody: { \"idCatEstadoSolicitud\": \"PROCESO\", \"fechaDesde\": \"01/01/2025\", \"fechaHasta\": \"31/01/2025\" }"
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar Requerimientos (Reporte) - Sin Paginación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idSolicitudes\": null,\n  \"idCatEstadoSolicitud\": \"PROCESO\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/01/2025\",\n  \"idClientes\": null,\n  \"idCatTipoSolicitud\": null,\n  \"idUsuarioAsignado\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/requerimientos/v1/requerimientos/consultar",
+              "host": ["{{base_url}}"],
+              "path": ["api", "requerimientos", "v1", "requerimientos", "consultar"]
+            },
+            "description": "Ejemplo de consulta sin paginación. Retorna todos los requerimientos que cumplan con los filtros especificados. Útil para exportaciones o cuando se necesita obtener todos los datos de una vez.\n\n**Filtros disponibles en el body (todos opcionales):**\n- `idSolicitudes`: ID de la solicitud (Guid)\n- `idCatEstadoSolicitud`: Estado de la solicitud\n- `fechaDesde`: Fecha desde (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha hasta (formato: dd/MM/yyyy)\n- `idClientes`: ID del cliente (Guid)\n- `idCatTipoSolicitud`: Tipo de solicitud\n- `idUsuarioAsignado`: ID del usuario asignado (Guid)\n\n**Nota:** Si no se proporcionan `pagina` y `tamanoPagina` en query parameters, se retornan todos los datos sin paginación."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints para gestión de requerimientos de atención al cliente"
+    },
+    {
+      "name": "Salud",
+      "item": [
+        {
+          "name": "Verificar Salud",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/requerimientos/v1/salud",
+              "host": ["{{base_url}}"],
+              "path": ["api", "requerimientos", "v1", "salud"]
+            },
+            "description": "Endpoint de health check para verificar que el servicio de Requerimientos está funcionando correctamente. No requiere autenticación."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints de salud y monitoreo del servicio"
+    }
+  ]
+}

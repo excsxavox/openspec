@@ -1,0 +1,21 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'requerimientos-ci'
+      trigger:
+        branches:
+          include:
+            - master
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Requerimientos API'
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    appNameProd: 'app-requerimientos-nexsa'
+    environmentProd: 'app-requerimientos-nexsa'
+    useEnvironmentProd: true
+    enableProd: true

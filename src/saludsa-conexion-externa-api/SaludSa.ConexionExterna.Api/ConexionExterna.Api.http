@@ -1,0 +1,37 @@
+### API Conexión Externa - Ejemplos
+
+### Health check
+GET http://localhost:7012/api/conexion-externa/v1/salud
+
+### Llamar a endpoint externo - GET (ej: Google)
+POST http://localhost:7012/api/conexion-externa/v1/llamar
+Content-Type: application/json
+
+{
+  "url": "https://www.google.com",
+  "metodo": "GET"
+}
+
+### Llamar a endpoint externo - POST con JSON
+POST http://localhost:7012/api/conexion-externa/v1/llamar
+Content-Type: application/json
+
+{
+  "url": "https://httpbin.org/post",
+  "metodo": "POST",
+  "cuerpo": "{\"prueba\": \"valor\"}",
+  "contentType": "application/json"
+}
+
+### Llamar con encabezados personalizados
+POST http://localhost:7012/api/conexion-externa/v1/llamar
+Content-Type: application/json
+
+{
+  "url": "https://httpbin.org/headers",
+  "metodo": "GET",
+  "encabezados": {
+    "X-Custom-Header": "MiValor",
+    "Accept": "application/json"
+  }
+}

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <!-- Generar AMBOS formatos: OpenCover (para SonarQube) y Cobertura (para reportes HTML) -->
+          <Format>opencover,cobertura</Format>
+          
+          <!-- Excluir assemblies de prueba y externos del análisis de cobertura -->
+          <Exclude>[*.Tests]*,[*.PruebasUnitarias]*,[xunit.*]*,[Moq]*</Exclude>
+          
+          <!-- Incluir solo los assemblies del proyecto -->
+          <Include>[SaludSa.*]*,[Reportes.*]*</Include>
+          
+          <!-- Excluir archivos específicos (obj contiene archivos generados que causan warnings en ReportGenerator) -->
+          <ExcludeByFile>**/Migrations/**,**/Program.cs,**/Startup.cs,**/obj/**,**/AffinityContratos.cs,**/ContextoZonaUsuarioDto.cs,**/UsuariosContratos.cs,**/DimProducto.cs,**/CustomerSupportClienteOptions.cs,**/InyeccionDependencias.cs,**/InyeccionDependenciasCore.cs,**/InyeccionDependenciasInfraestructura.cs</ExcludeByFile>
+          
+          <!-- Excluir atributos generados automáticamente -->
+          <ExcludeByAttribute>Obsolete,GeneratedCode,CompilerGenerated</ExcludeByAttribute>
+
+          <!-- Umbral de cobertura: fallar si la cobertura de líneas es menor a 85% -->
+          <Threshold>85</Threshold>
+          <ThresholdType>line</ThresholdType>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

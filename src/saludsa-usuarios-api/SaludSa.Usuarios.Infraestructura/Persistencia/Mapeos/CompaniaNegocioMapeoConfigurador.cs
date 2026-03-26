@@ -1,0 +1,99 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SaludSa.Compartido.Infraestructura.Persistencia;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
+
+namespace SaludSa.Usuarios.Infraestructura.Persistencia.Mapeos;
+
+/// <summary>
+/// Configuración de mapeo para la entidad CompaniaNegocio
+/// </summary>
+public class CompaniaNegocioMapeoConfigurador : IEntityTypeConfiguration<CompaniaNegocio>
+{
+    public void Configure(EntityTypeBuilder<CompaniaNegocio> builder)
+    {
+        // Nombre de tabla
+        builder.ToTable("CompaniaNegocios");
+
+        // Clave primaria
+        builder.HasKey(e => e.IdTenant);
+
+        builder.Property(e => e.IdTenant)
+            .HasColumnName("IdTenant")
+            .IsRequired();
+
+        // Propiedades
+        builder.Property(e => e.IdCompania)
+            .HasColumnName("IdCompania")
+            .IsRequired();
+
+        builder.Property(e => e.IdCompaniaRelacionada)
+            .HasColumnName("IdCompaniaRelacionada");
+
+        builder.Property(e => e.IdCodigoRol)
+            .HasColumnName("IdCodigoRol")
+            .IsRequired();
+
+        builder.Property(e => e.CodigoRol)
+            .HasColumnName("CodigoRol")
+            .HasMaxLength(50)
+            .IsRequired();
+
+        builder.Property(e => e.NombreRol)
+            .HasColumnName("NombreRol")
+            .HasMaxLength(200)
+            .IsRequired();
+
+        builder.Property(e => e.IdAffinity)
+            .HasColumnName("IdAffinity");
+
+        builder.Property(e => e.NombreCarpetaBlob)
+            .HasColumnName("NombreCarpetaBlob")
+            .HasMaxLength(500);
+
+        // Campos de auditoría
+        builder.ConfigureAuditoria();
+
+        // Relaciones Foreign Key
+        builder.HasOne<Compania>()
+            .WithMany()
+            .HasForeignKey(e => e.IdCompania)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_CompaniaNegocios_Companias_IdCompania");
+
+        // IdCompaniaRelacionada ahora referencia a IdTenant de otra CompaniaNegocio (self-reference)
+        builder.HasOne<CompaniaNegocio>()
+            .WithMany()
+            .HasForeignKey(e => e.IdCompaniaRelacionada)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_CompaniaNegocios_CompaniaNegocios_IdCompaniaRelacionada")
+            .HasPrincipalKey(e => e.IdTenant);
+
+        // NOTA: IdCodigoRol NO tiene relación FK, es solo un campo Guid sin referencia externa
+
+        // Índices
+        builder.HasIndex(e => e.IdCompania)
+            .HasDatabaseName("IX_CompaniaNegocios_IdCompania");
+
+        builder.HasIndex(e => e.IdCompaniaRelacionada)
+            .HasDatabaseName("IX_CompaniaNegocios_IdCompaniaRelacionada");
+
+        builder.HasIndex(e => e.IdCodigoRol)
+            .HasDatabaseName("IX_CompaniaNegocios_IdCodigoRol");
+
+        builder.HasIndex(e => e.Activo)
+            .HasDatabaseName("IX_CompaniaNegocios_Activo");
+
+        // Índice único compuesto para evitar duplicados (sin compañía relacionada)
+        builder.HasIndex(e => new { e.IdCompania, e.IdCodigoRol })
+            .IsUnique()
+            .HasFilter("[IdCompaniaRelacionada] IS NULL")
+            .HasDatabaseName("IX_CompaniaNegocios_IdCompania_IdCodigoRol_Unique");
+
+        // Índice único compuesto para evitar duplicados (con compañía relacionada)
+        builder.HasIndex(e => new { e.IdCompania, e.IdCompaniaRelacionada, e.IdCodigoRol })
+            .IsUnique()
+            .HasFilter("[IdCompaniaRelacionada] IS NOT NULL")
+            .HasDatabaseName("IX_CompaniaNegocios_IdCompania_IdCompaniaRelacionada_IdCodigoRol_Unique");
+    }
+}

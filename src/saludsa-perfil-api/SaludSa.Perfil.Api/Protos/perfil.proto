@@ -1,0 +1,165 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Perfil.Api.Grpc";
+
+package perfil;
+
+// Servicio gRPC de Perfiles
+service PerfilGrpc {
+  // Obtiene un perfil por su ID
+  rpc ObtenerPorId (ObtenerPerfilPorIdSolicitud) returns (PerfilRespuestaGrpc);
+  
+  // Verifica si un perfil existe y está activo
+  rpc ExisteYActivo (ExistePerfilSolicitud) returns (ExistePerfilRespuesta);
+  
+  // Obtiene el perfil activo de un usuario
+  rpc ObtenerPerfilActivoPorUsuario (ObtenerPerfilActivoPorUsuarioSolicitud) returns (PerfilRespuestaGrpc);
+  
+  // Asigna un perfil a un usuario
+  rpc AsignarPerfilAUsuario (AsignarPerfilAUsuarioSolicitud) returns (AsignarPerfilAUsuarioRespuesta);
+  
+  // Actualiza el perfil asignado a un usuario
+  rpc ActualizarPerfilUsuario (ActualizarPerfilUsuarioSolicitud) returns (ActualizarPerfilUsuarioRespuesta);
+  
+  // Obtiene todos los perfiles activos por compañía
+  rpc ObtenerPerfilesPorCompania (ObtenerPerfilesPorCompaniaSolicitud) returns (ListaPerfilesRespuesta);
+  
+  // Obtiene los IDs de usuarios que tienen ALGUNO de los perfiles especificados (para filtrado)
+  rpc ObtenerUsuariosPorPerfiles (ObtenerUsuariosPorPerfilesSolicitud) returns (UsuariosPorPerfilesRespuesta);
+  
+  // Obtiene los IDs de usuarios que tienen un perfil con el ComponenteUI indicado por código
+  rpc ObtenerUsuariosPorCodigoComponenteUI (ObtenerUsuariosPorCodigoComponenteUISolicitud) returns (UsuariosPorPerfilesRespuesta);
+  
+  // Obtiene información de perfiles activos para múltiples usuarios (batch para display)
+  rpc ObtenerPerfilesActivosPorUsuarios (ObtenerPerfilesActivosPorUsuariosSolicitud) returns (PerfilesActivosRespuesta);
+  
+  // Obtiene los IDs de ComponentesUI asignados al perfil activo de un usuario (para validación de permisos)
+  rpc ObtenerComponentesUIUsuario (ObtenerComponentesUIUsuarioSolicitud) returns (ObtenerComponentesUIUsuarioRespuesta);
+}
+
+// Solicitud para obtener perfil por ID
+message ObtenerPerfilPorIdSolicitud {
+  string id_perfil = 1;
+}
+
+// Solicitud para verificar existencia de perfil
+message ExistePerfilSolicitud {
+  string id_perfil = 1;
+}
+
+// Solicitud para obtener perfil activo por usuario
+message ObtenerPerfilActivoPorUsuarioSolicitud {
+  string id_usuario = 1;
+}
+
+// Respuesta con datos de perfil
+message PerfilRespuestaGrpc {
+  string id_perfil = 1;
+  string codigo_perfil = 2;
+  string nombre_perfil = 3;
+  string descripcion_perfil = 4;
+  string id_compania = 5; // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
+  bool activo = 6;
+}
+
+// Respuesta de existencia de perfil
+message ExistePerfilRespuesta {
+  bool existe = 1;
+  bool activo = 2;
+}
+
+// Solicitud para asignar perfil a usuario
+message AsignarPerfilAUsuarioSolicitud {
+  string id_usuario = 1;
+  string id_perfil = 2;
+  string id_compania = 3; // NOTA: Este campo debe ser IdTenant de CompaniaNegocio
+}
+
+// Respuesta de asignación de perfil
+message AsignarPerfilAUsuarioRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+}
+
+// Solicitud para actualizar perfil de usuario
+message ActualizarPerfilUsuarioSolicitud {
+  string id_usuario = 1;
+  string id_perfil = 2;
+  string id_compania = 3; // NOTA: Este campo debe ser IdTenant de CompaniaNegocio
+}
+
+// Respuesta de actualización de perfil
+message ActualizarPerfilUsuarioRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+}
+
+// Solicitud para obtener perfiles por compañía
+message ObtenerPerfilesPorCompaniaSolicitud {
+  string id_compania = 1; // NOTA: Este campo debe ser IdTenant de CompaniaNegocio
+}
+
+// Respuesta con lista de perfiles
+message ListaPerfilesRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated PerfilRespuestaGrpc perfiles = 3;
+  int32 total_registros = 4;
+}
+
+// ===== NUEVOS MENSAJES PARA FILTRADO POR MÚLTIPLES PERFILES =====
+
+// Solicitud: Obtener IDs de usuarios que tienen ALGUNO de los perfiles especificados
+message ObtenerUsuariosPorPerfilesSolicitud {
+  repeated string id_perfiles = 1;        // Lista de IDs de perfiles (GUIDs)
+  optional string id_compania = 2;        // Filtro opcional por compañía
+  optional bool solo_activos = 3;         // Filtrar solo usuarios activos (default: true)
+}
+
+// Respuesta: Lista de IDs de usuarios que tienen al menos uno de los perfiles
+message UsuariosPorPerfilesRespuesta {
+  repeated string id_usuarios = 1;        // Lista de IDs de usuarios (GUIDs)
+  int32 total = 2;                        // Total de usuarios encontrados
+  map<string, string> perfiles_por_usuario = 3;  // Opcional: userId -> nombrePerfil
+}
+
+// Solicitud: Obtener IDs de usuarios que tienen un perfil con ComponenteUI cuyo CodigoComponente coincide
+message ObtenerUsuariosPorCodigoComponenteUISolicitud {
+  string id_compania = 1;                  // ID de compañía (obligatorio)
+  string codigo_componente_ui = 2;          // Código del componente UI (ej: USUARIOS, VENTAS)
+}
+
+// ===== MENSAJES PARA BATCH DE PERFILES POR DISPLAY =====
+
+// Solicitud: Obtener perfiles activos para múltiples usuarios
+message ObtenerPerfilesActivosPorUsuariosSolicitud {
+  repeated string id_usuarios = 1;        // Lista de IDs de usuarios (GUIDs)
+  optional string id_compania = 2;        // Filtro opcional por compañía
+}
+
+// Respuesta: Mapa de userId -> información de perfil
+message PerfilesActivosRespuesta {
+  map<string, PerfilActivoInfo> perfiles_por_usuario = 1;
+}
+
+// Información de perfil activo para un usuario
+message PerfilActivoInfo {
+  string id_perfil = 1;
+  string codigo_perfil = 2;
+  string nombre_perfil = 3;
+  bool tiene_perfil = 4;  // false si el usuario no tiene perfil activo
+}
+
+// ===== MENSAJES PARA OBTENER COMPONENTES UI DEL USUARIO =====
+
+// Solicitud para obtener ComponentesUI del usuario
+message ObtenerComponentesUIUsuarioSolicitud {
+  string id_usuario = 1;  // ID del usuario
+}
+
+// Respuesta con IDs de ComponentesUI asignados al perfil del usuario
+message ObtenerComponentesUIUsuarioRespuesta {
+  repeated string id_componentes_ui = 1;  // Lista de IDs de ComponentesUI (GUIDs)
+  string id_perfil = 2;                    // ID del perfil activo del usuario
+  bool tiene_perfil = 3;                   // Indica si el usuario tiene perfil activo
+}

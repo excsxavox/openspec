@@ -1,0 +1,98 @@
+using System;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
+using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
+using IntervinienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente;
+using DatosInterviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.DatosInterviniente;
+
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+
+public static class ConstructorEntidadesHelper
+{
+    /// <summary>
+    /// Construye un nuevo Interviniente (solo creaci├│n, no actualizaci├│n)
+    /// (Renombrado de Persona para mejor entendimiento de negocio)
+    /// </summary>
+    public static IntervinienteEntity ConstruirInterviniente(
+        GuardarIntervinienteCompletaRequest request,
+        Guid idCompania,
+        IntervinienteEntity? intervinienteExistente,
+        string usuarioAuditoria)
+    {
+        // Si interviniente existe, no se debe construir/actualizar, solo usar el existente
+        // Este método solo se llama cuando intervinienteExistente es null (nueva creaci├│n)
+        if (intervinienteExistente != null)
+        {
+            // No se actualiza, solo se retorna el existente
+            return intervinienteExistente;
+        }
+
+        // Creaci├│n nueva - TODOS LOS CAMPOS SON OPCIONALES, usar valores por defecto si son null
+        var datosInterviniente = new DatosInterviniente(
+            IdCompania: idCompania,
+            IdCatTipoIdentificacion: request.IdCatTipoIdentificacion ?? string.Empty,
+            NumeroIdentificacion: request.NumeroIdentificacion,
+            Nombres: request.Nombres,
+            Apellidos: request.Apellidos,
+            IdCatProvincia: request.IdCatProvincia ?? string.Empty,
+            IdCatCiudad: request.IdCatCiudad ?? string.Empty,
+            Direccion: request.Direccion ?? string.Empty,
+            RazonSocial: request.RazonSocial,
+            NombreComercial: request.NombreComercial,
+            GiroNegocio: request.GiroNegocio,
+            Telefono: request.Telefono,
+            CorreoElectronico: request.CorreoElectronico,
+            Celular: request.Celular,
+            FechaFallecimiento: request.FechaFallecimiento);
+
+        return new IntervinienteEntity(datosInterviniente, usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Construye un nuevo Cliente (solo creaci├│n, no actualizaci├│n)
+    /// </summary>
+    public static ClienteEntity ConstruirCliente(
+        GuardarIntervinienteCompletaRequest request,
+        Guid idIntervinientes,
+        ClienteEntity? clienteExistente,
+        string usuarioAuditoria)
+    {
+        // Si no hay datos de cliente en el request, retornar el existente o null
+        if (request.Cliente == null)
+        {
+            return clienteExistente!;
+        }
+
+        var clienteRequest = request.Cliente;
+
+        // Si cliente existe, no se debe construir/actualizar, solo usar la existente
+        // Este método solo se llama cuando clienteExistente es null (nueva creaci├│n)
+        if (clienteExistente != null)
+        {
+            // No se actualiza, solo se retorna el existente
+            return clienteExistente;
+        }
+
+        // Creaci├│n nueva - TODOS LOS CAMPOS SON OPCIONALES
+        // Usar fecha por defecto si FechaNacimiento es null (la BD requiere un valor)
+        var fechaNacimientoPorDefecto = new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        
+        var configuracion = new ClienteEntity.ClienteConfiguracion
+        {
+            // Todos los campos son opcionales, usar valores por defecto si son null o vac├¡os
+            IdCatGenero = clienteRequest.IdCatGenero ?? string.Empty,
+            IdCatEstadoCivil = clienteRequest.IdCatEstadoCivil ?? string.Empty,
+            IdCatNacionalidad = clienteRequest.IdCatNacionalidad ?? string.Empty,
+            IdCatProvinciaNacimiento = clienteRequest.IdCatProvinciaNacimiento ?? string.Empty,
+            FechaNacimiento = clienteRequest.FechaNacimiento ?? fechaNacimientoPorDefecto,
+            IdCatProvinciaResidencia = clienteRequest.IdCatProvinciaResidencia ?? string.Empty,
+            IdCatCiudadResidencia = clienteRequest.IdCatCiudadResidencia ?? string.Empty,
+            IdCatOcupacion = clienteRequest.IdCatOcupacion ?? string.Empty,
+            NombreEmpresaTrabajo = clienteRequest.NombreEmpresaTrabajo,
+            IdCatProvinciaTrabajo = clienteRequest.IdCatProvinciaTrabajo,
+            IdCatCiudadTrabajo = clienteRequest.IdCatCiudadTrabajo,
+            TelefonoTrabajo = clienteRequest.TelefonoTrabajo
+        };
+        
+        return new ClienteEntity(idIntervinientes, configuracion, usuarioAuditoria);
+    }
+}

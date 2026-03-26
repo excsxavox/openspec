@@ -1,0 +1,24 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'ventas-ci'
+      trigger:
+        branches:
+          include:
+            - test
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Ventas API'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-ventas-nexsa-dev'
+    appNameTest: 'app-ventas-nexsa-test'
+    environmentDev: 'app-ventas-nexsa-dev'
+    environmentTest: 'app-ventas-nexsa-test'
+    startUpCommand: 'bash startup.sh'
+    enableDev: false
+    enableTest: true

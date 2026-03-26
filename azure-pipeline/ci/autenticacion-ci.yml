@@ -1,0 +1,33 @@
+trigger:
+  branches:
+    include:
+      - develop
+      - test
+      - master
+  paths:
+    include:
+      - src/saludsa-autenticacion-api/**
+      - src/SaludSa.Compartido/**
+      - azure-pipeline/ci/autenticacion-ci.yml
+      - azure-pipeline/templates/**
+
+pr:
+  branches:
+    include:
+      - develop
+      - test
+      - master
+  paths:
+    include:
+      - src/saludsa-autenticacion-api/**
+      - src/SaludSa.Compartido/**
+      - azure-pipeline/ci/autenticacion-ci.yml
+      - azure-pipeline/templates/**
+
+extends:
+  template: ../templates/ci-dotnet.yml
+  parameters:
+    serviceName: 'Autenticacion API'
+    projectPath: 'src/saludsa-autenticacion-api'
+    projectPattern: '*.Api.csproj'
+    artifactName: 'autenticacion'

@@ -1,0 +1,153 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Compartido.Grpc.Digitalizacion";
+
+package digitalizacion;
+
+// Servicio gRPC para operaciones de digitalización
+service DigitalizacionGrpc {
+  // Consulta una lista de ventas para digitalización con información de clientes y filtros opcionales
+  rpc ConsultarDigitalizacion (ConsultarDigitalizacionSolicitud) returns (ConsultarDigitalizacionRespuesta);
+  
+  // Obtiene los documentos asociados a una venta específica
+  rpc ConsultarDocumentosPorVenta (ConsultarDocumentosPorVentaSolicitud) returns (ConsultarDocumentosPorVentaRespuesta);
+  
+  // Crea un nuevo documento asociado a una venta (con archivo)
+  rpc CrearDocumento (CrearDocumentoSolicitud) returns (CrearDocumentoRespuesta);
+  
+  // Elimina (soft delete) un documento
+  rpc EliminarDocumento (EliminarDocumentoSolicitud) returns (EliminarDocumentoRespuesta);
+}
+
+// Solicitud para consultar digitalización (zonificación dinámica como Reportes)
+message ConsultarDigitalizacionSolicitud {
+  string sponsor = 1;                    // Filtro opcional por sponsor (idCompania)
+  string identificacion_titular = 2;     // Filtro opcional por número de identificación del titular
+  string documentos = 3;                 // Filtro opcional por documentos
+  string estado = 4;                     // Filtro opcional por estado
+  int32 grupo_producto = 5;              // Filtro opcional por grupo de producto
+  int32 producto = 11;                   // Filtro opcional por producto
+  int32 plan = 12;                       // Filtro opcional por plan
+  string region = 6;                     // Filtro opcional por región (GUID -> IdJerarquiaZona)
+  string zona = 13;                      // Filtro opcional por zona (GUID -> IdJerarquiaZona)
+  string lugar = 14;                     // Filtro opcional por lugar/agencia (GUID -> IdLugar)
+  string fecha_desde = 7;                // Filtro opcional por fecha desde (ISO 8601)
+  string fecha_hasta = 8;                // Filtro opcional por fecha hasta (ISO 8601)
+  int32 pagina = 9;                      // Número de página para paginación (opcional)
+  int32 tamano_pagina = 10;              // Tamaño de página para paginación (opcional)
+}
+
+// Respuesta de consulta de digitalización
+message ConsultarDigitalizacionRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated VentaConClienteDto ventas = 3;
+  PaginacionDto paginacion = 4;
+}
+
+// Solicitud para consultar documentos por venta
+message ConsultarDocumentosPorVentaSolicitud {
+  string id_venta = 1;                   // ID de la venta (GUID)
+  int32 pagina = 2;                      // Número de página para paginación (opcional)
+  int32 tamano_pagina = 3;               // Tamaño de página para paginación (opcional)
+}
+
+// Respuesta de consulta de documentos por venta
+message ConsultarDocumentosPorVentaRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated DocumentoDto documentos = 3;
+  PaginacionDto paginacion = 4;
+}
+
+// Solicitud para crear documento
+message CrearDocumentoSolicitud {
+  string id_venta = 1;                   // ID de la venta (GUID)
+  string id_cat_tipo_documento = 2;      // ID del catálogo de tipo de documento (opcional, usa "DIGITALIZACION" por defecto)
+  string id_cat_estado_documento = 3;     // ID del catálogo de estado de documento (opcional, usa "CARGADO" por defecto)
+  string numero_certificado = 4;          // Número de certificado (opcional)
+  string referencia_externa = 5;          // Referencia externa (opcional)
+  int32 id_contrato_affinity = 6;         // ID de contrato Affinity (opcional)
+  string codigo_digitalizacion = 7;      // Código de digitalización (opcional)
+  bytes contenido_archivo = 8;           // Contenido del archivo en bytes
+  string nombre_archivo = 9;             // Nombre del archivo
+  string extension = 10;                 // Extensión del archivo
+  int32 tamanio = 11;                    // Tamaño del archivo en bytes
+}
+
+// Respuesta de creación de documento
+message CrearDocumentoRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  DocumentoDto documento = 3;
+}
+
+// Solicitud para eliminar documento
+message EliminarDocumentoSolicitud {
+  string id_documento = 1;               // ID del documento a eliminar (GUID)
+}
+
+// Respuesta de eliminación de documento
+message EliminarDocumentoRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  string id_documento = 3;                // ID del documento eliminado
+}
+
+// DTO de venta con información de cliente
+message VentaConClienteDto {
+  string id_ventas = 1;
+  int32 id_producto = 2;                 // ID del catálogo Producto (opcional)
+  string nombre_producto = 3;            // Nombre del producto (opcional)
+  string fecha_venta = 4;                // Fecha de la venta (ISO 8601, opcional)
+  string fecha_creacion = 5;             // Fecha de creación (ISO 8601)
+  int32 id_grupo_producto = 6;          // ID del catálogo GrupoPlan (opcional)
+  string nombre_grupo_producto = 7;     // Nombre del grupo de producto (opcional)
+  int32 id_plan = 8;                     // ID del catálogo Plan (opcional)
+  string nombre_plan = 9;                // Nombre del plan (opcional)
+  string id_vendedor = 10;               // ID del vendedor (GUID)
+  string nombre_vendedor = 11;           // Nombre del vendedor (opcional)
+  string id_cliente = 12;                // ID del cliente (GUID)
+  string nombre_cliente = 13;            // Nombre del cliente (opcional)
+  string id_cat_estado = 14;             // Estado de la venta
+  string id_jerarquia_zona = 15;         // ID de jerarquía de zona (GUID)
+  string nombre_jerarquia_zona = 16;     // Nombre de jerarquía de zona (opcional)
+  string id_lugar = 17;                  // ID de lugar (GUID)
+  string nombre_lugar = 18;              // Nombre del lugar (opcional)
+  string sucursal = 19;                  // Nombre de la sucursal (opcional, alias de nombre_lugar)
+}
+
+// DTO de documento
+message DocumentoDto {
+  string id_documentos = 1;
+  string id_ventas = 2;
+  string id_cat_tipo_documento = 3;
+  string numero_certificado = 4;
+  string repositorio = 5;
+  string nombre_archivo = 6;
+  string extension = 7;
+  int32 tamanio = 8;
+  string id_cat_estado_documento = 9;
+  string id_generado_por_usuario = 10;
+  string fecha_generacion = 11;          // ISO 8601
+  string referencia_externa = 12;
+  int32 id_contrato_affinity = 13;
+  string codigo_digitalizacion = 14;
+  bool activo = 15;
+  string fecha_creacion = 16;            // ISO 8601
+  string fecha_modificacion = 17;        // ISO 8601 (opcional)
+  string fecha_eliminacion = 18;        // ISO 8601 (opcional)
+  string usuario_creacion = 19;
+  string usuario_modificacion = 20;      // Opcional
+  string usuario_eliminacion = 21;      // Opcional
+}
+
+// DTO de paginación
+message PaginacionDto {
+  int32 pagina_actual = 1;
+  int32 tamano_pagina = 2;
+  int32 total_registros = 3;
+  int32 total_paginas = 4;
+  bool tiene_pagina_anterior = 5;
+  bool tiene_pagina_siguiente = 6;
+}

@@ -1,0 +1,191 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Compartido.Grpc.Usuarios";
+
+package usuarios;
+
+// Servicio gRPC de Usuarios
+service UsuariosGrpc {
+  // Obtiene un usuario por su correo electrónico
+  rpc ObtenerPorCorreo (ObtenerPorCorreoSolicitud) returns (UsuarioRespuestaGrpc);
+  
+  // Obtiene un usuario por su ID
+  rpc ObtenerPorId (ObtenerPorIdSolicitud) returns (UsuarioRespuestaGrpc);
+  
+  // Obtiene el IdAffinity de CompaniaNegocio por IdTenant
+  // NOTA: El id_compania en la solicitud es en realidad IdTenant de CompaniaNegocio (viene del token JWT)
+  rpc ObtenerIdAffinityPorCompania (ObtenerIdAffinityPorCompaniaSolicitud) returns (ObtenerIdAffinityPorCompaniaRespuesta);
+  // Persiste NombreCarpetaBlob en CompaniaNegocios por IdTenant (solo si aún está vacío; idempotente)
+  rpc ActualizarNombreCarpetaBlobPorIdTenant (ActualizarNombreCarpetaBlobPorIdTenantSolicitud) returns (ActualizarNombreCarpetaBlobPorIdTenantRespuesta);
+  // Obtiene el LogoUrl de CompaniaNegocio por IdAffinity (búsqueda inversa)
+  // Busca CompaniaNegocio con IdAffinity y rol SPONSOR, retorna el LogoUrl desde la tabla Companias
+  rpc ObtenerLogoUrlPorIdAffinity (ObtenerLogoUrlPorIdAffinitySolicitud) returns (ObtenerLogoUrlPorIdAffinityRespuesta);
+  // Obtiene un lugar por su ID
+  rpc ObtenerLugarPorId (ObtenerLugarPorIdSolicitud) returns (LugarRespuestaGrpc);
+  // Obtiene un lugar por su IdAffinity (tabla Lugares)
+  rpc ObtenerLugarPorIdAffinity (ObtenerLugarPorIdAffinitySolicitud) returns (LugarRespuestaGrpc);
+  
+  // Obtiene una zona por su ID
+  rpc ObtenerZonaPorId (ObtenerZonaPorIdSolicitud) returns (ZonaRespuestaGrpc);
+  // Obtiene una zona por su IdAffinity (tabla JerarquiaZonas)
+  rpc ObtenerZonaPorIdAffinity (ObtenerZonaPorIdAffinitySolicitud) returns (ZonaRespuestaGrpc);
+  // Obtiene el contexto de zona del usuario para filtrar ventas por jerarquía (id_zona, es_ultimo_nivel, ids_zonas_visibles)
+  rpc ObtenerContextoZonaUsuario (ObtenerContextoZonaUsuarioSolicitud) returns (ObtenerContextoZonaUsuarioRespuesta);
+  // Obtiene el ID del lugar y todos los IDs de sus hijos (descendientes) para filtrar ventas por lugar y sucursales hijas
+  rpc ObtenerIdsLugaresIncluyendoHijos (ObtenerIdsLugaresIncluyendoHijosSolicitud) returns (ObtenerIdsLugaresIncluyendoHijosRespuesta);
+  // Expande lugares con sus hijos: recibe ids_lugares y retorna esos IDs más todos los descendientes en la jerarquía (para filtrar ventas por lugar)
+  rpc FiltrarUsuariosPorCompaniaYZonificacion (FiltrarUsuariosPorCompaniaYZonificacionSolicitud) returns (FiltrarUsuariosPorCompaniaYZonificacionRespuesta);
+}
+
+// Solicitud para obtener usuario por correo
+message ObtenerPorCorreoSolicitud {
+  string correo = 1;
+}
+
+// Solicitud para obtener usuario por ID
+message ObtenerPorIdSolicitud {
+  string id_usuario = 1;
+}
+
+// Respuesta con datos de usuario
+message UsuarioRespuestaGrpc {
+  string id_usuario = 1;
+  string correo = 2;
+  string nombre = 3;
+  string apellido = 4;
+  int32 tipo = 5; // 1=INTERNO, 2=EXTERNO
+  string id_compania = 6; // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
+  bool es_activo = 7;
+  string fecha_creacion = 8;
+  string fecha_modificacion = 9;
+  int32 id_affinity = 10; // IdAffinity del usuario (opcional, puede ser 0 si no tiene)
+  string documento = 11; // Número de identificación del usuario
+}
+
+// Solicitud para obtener IdAffinity por IdTenant
+message ObtenerIdAffinityPorCompaniaSolicitud {
+  string id_compania = 1; // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
+}
+
+// Respuesta con IdAffinity de CompaniaNegocio
+message ObtenerIdAffinityPorCompaniaRespuesta {
+  int32 id_affinity = 1; // IdAffinity de CompaniaNegocio (0 si no se encuentra o es null)
+  bool encontrado = 2; // Indica si se encontró un CompaniaNegocio activo
+  string id_codigo_rol = 3; // IdCodigoRol de CompaniaNegocio (vacío si no se encuentra)
+  string codigo_rol = 4; // CodigoRol de CompaniaNegocio (vacío si no se encuentra)
+  string nombre_compania = 5; // Nombre de la compañía (RazonSocial) (vacío si no se encuentra)
+  string logo_url = 6; // URL del blob para obtener la imagen del logo (tabla Companias.LogoUrl) (vacío si no se encuentra)
+  string nombre_carpeta_blob = 7; // Nombre de carpeta en Blob (CompaniaNegocios.NombreCarpetaBlob); vacío si no aplica
+}
+
+// Solicitud para actualizar NombreCarpetaBlob (IdTenant = claim id_compania / IdCompaniaNegocio de la venta)
+message ActualizarNombreCarpetaBlobPorIdTenantSolicitud {
+  string id_tenant = 1;
+  string nombre_carpeta_blob = 2;
+}
+
+message ActualizarNombreCarpetaBlobPorIdTenantRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+}
+
+// Solicitud para obtener LogoUrl por IdAffinity
+message ObtenerLogoUrlPorIdAffinitySolicitud {
+  int32 id_affinity = 1; // IdAffinity de CompaniaNegocio (ID_SPONSOR numérico)
+}
+
+// Respuesta con LogoUrl de CompaniaNegocio por IdAffinity
+message ObtenerLogoUrlPorIdAffinityRespuesta {
+  bool encontrado = 1; // Indica si se encontró un CompaniaNegocio activo con IdAffinity y rol SPONSOR
+  string nombre_compania = 2; // Nombre de la compañía (RazonSocial) (vacío si no se encuentra)
+  string logo_url = 3; // URL del blob para obtener la imagen del logo (tabla Companias.LogoUrl) (vacío si no se encuentra)
+}
+
+// Solicitud para obtener lugar por ID
+message ObtenerLugarPorIdSolicitud {
+  string id_lugar = 1;
+}
+
+// Solicitud para obtener lugar por IdAffinity
+message ObtenerLugarPorIdAffinitySolicitud {
+  int32 id_affinity = 1;
+}
+
+// Respuesta con datos de lugar
+message LugarRespuestaGrpc {
+  string id_lugar = 1;
+  string id_compania = 2;
+  string id_zona = 3;
+  string id_lugar_padre = 4; // Puede estar vacío si es raíz
+  string codigo_lugar = 5;
+  string nombre_lugar = 6;
+  bool activo = 7;
+  int32 id_affinity = 8; // IdAffinity del lugar (opcional, puede ser 0 si no tiene)
+}
+
+// Solicitud para obtener zona por ID
+message ObtenerZonaPorIdSolicitud {
+  string id_zona = 1;
+}
+
+// Solicitud para obtener zona por IdAffinity
+message ObtenerZonaPorIdAffinitySolicitud {
+  int32 id_affinity = 1;
+}
+
+// Respuesta con datos de zona
+message ZonaRespuestaGrpc {
+  string id_zona = 1;
+  string id_compania = 2;
+  string id_zona_padre = 3; // Puede estar vacío si es raíz
+  string tipo_zona = 4;
+  string nombre_zona = 5;
+  string ruta_zona = 6;
+  int32 nivel = 7;
+  bool activo = 8;
+}
+
+// Solicitud para obtener contexto de zona del usuario (jerarquía para filtrado de ventas)
+message ObtenerContextoZonaUsuarioSolicitud {
+  string id_usuario = 1;
+}
+
+// Respuesta con contexto de zona: si es_ultimo_nivel el usuario solo ve sus ventas; si no, ve ventas de ids_zonas_visibles
+message ObtenerContextoZonaUsuarioRespuesta {
+  string id_zona = 1;                    // GUID de la zona del usuario (vacío si no tiene)
+  bool es_ultimo_nivel = 2;               // true = solo ve sus ventas (filtrar por IdVendedor)
+  repeated string ids_zonas_visibles = 3; // Zona del usuario + zonas hijas (para filtrar ventas por jerarquía)
+  bool ignorar_zonificacion = 4;          // true = Administrador de Servicios (u homólogo): no filtrar por zona/lugar/vendedor según jerarquía de zonas
+  repeated string ids_lugares_visibles = 5; // Lugares del usuario + lugares hijos; si no está vacío, filtrar ventas solo por estos lugares (además de zona)
+  repeated string ids_tenants_ventas_jerarquia = 6;
+}
+
+// Solicitud para obtener IDs de un lugar y todos sus descendientes (para filtro "lugar y sucursales hijas" en ventas)
+message ObtenerIdsLugaresIncluyendoHijosSolicitud {
+  string id_lugar = 1;      // GUID del lugar raíz
+  string id_compania = 2;   // IdTenant de CompaniaNegocio (opcional, para validar que el lugar pertenece a la compañía)
+}
+
+// Respuesta con el lugar y todos sus hijos (ids_lugares incluye id_lugar + descendientes)
+message ObtenerIdsLugaresIncluyendoHijosRespuesta {
+  repeated string ids_lugares = 1; // Incluye el lugar solicitado y todos sus lugares hijos (activos)
+}
+
+// Solicitud para filtrar usuarios por compañía y zonificación (lugares + jerarquía)
+message FiltrarUsuariosPorCompaniaYZonificacionSolicitud {
+  string id_tenant = 1;              // IdTenant de CompaniaNegocio (GUID)
+  repeated string ids_lugares = 2;  // Lista de IDs de lugares (GUID); se incluyen usuarios con estos lugares o con lugares bajo su jerarquía
+}
+
+// Usuario mínimo para respuesta de filtro por zonificación
+message UsuarioJerarquiaRespuestaGrpc {
+  string id_usuario = 1;
+  int32 id_affinity = 2;  // 0 si no tiene
+  string nombres = 3;
+  string apellidos = 4;
+}
+
+// Respuesta con usuarios filtrados por compañía y zonificación
+message FiltrarUsuariosPorCompaniaYZonificacionRespuesta {
+  repeated string ids_lugares = 1;
+}

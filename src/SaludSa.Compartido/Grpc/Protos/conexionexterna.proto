@@ -1,0 +1,449 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Compartido.Grpc.ConexionExterna";
+
+package conexionexterna;
+
+// Servicio gRPC de Conexión Externa
+service ConexionExternaGrpc {
+  // Obtiene los dependientes de un contrato desde Affinity API
+  rpc ObtenerDependientes (ObtenerDependientesRequest) returns (ObtenerDependientesResponse);
+  
+  // Obtiene los pagos e instalmentos de un contrato desde Affinity API
+  rpc ObtenerPagosInstalmentos (ObtenerPagosInstalmentosRequest) returns (ObtenerPagosInstalmentosResponse);
+  
+  // Obtiene los productos de requerimiento desde Affinity API
+  rpc ObtenerProductosRequerimiento (ObtenerProductosRequerimientoRequest) returns (ObtenerProductosRequerimientoResponse);
+  
+  // Genera un requerimiento en Affinity API
+  rpc GenerarRequerimiento (GenerarRequerimientoRequest) returns (GenerarRequerimientoResponse);
+  
+  // Obtiene las cancelaciones de un cliente desde CustomerSupport API
+  rpc ObtenerCancelacionesCustomerSupport (ObtenerCancelacionesCustomerSupportRequest) returns (ObtenerCancelacionesCustomerSupportResponse);
+  
+  // Obtiene los incidentes de un cliente desde CustomerSupport API
+  rpc ObtenerIncidentesCustomerSupport (ObtenerIncidentesCustomerSupportRequest) returns (ObtenerIncidentesCustomerSupportResponse);
+  
+  // Obtiene el control de calidad de un cliente desde CustomerSupport API
+  rpc ObtenerControlCalidadCustomerSupport (ObtenerControlCalidadCustomerSupportRequest) returns (ObtenerControlCalidadCustomerSupportResponse);
+  
+  // Obtiene las citas de un cliente desde CustomerSupport API
+  rpc ObtenerCitasCustomerSupport (ObtenerCitasCustomerSupportRequest) returns (ObtenerCitasCustomerSupportResponse);
+
+  // Obtiene las gestiones de atención al cliente (customerService) desde CustomerSupport API
+  rpc ObtenerCustomerServiceCustomerSupport (ObtenerCustomerServiceCustomerSupportRequest) returns (ObtenerCustomerServiceCustomerSupportResponse);
+
+  // Obtiene las gestiones de campaña de bienvenida (welcomeCampaign) desde CustomerSupport API
+  rpc ObtenerWelcomeCampaignCustomerSupport (ObtenerWelcomeCampaignCustomerSupportRequest) returns (ObtenerWelcomeCampaignCustomerSupportResponse);
+
+  // Obtiene el nombre de archivo de digitalización por contract_id (API getFileName)
+  rpc ObtenerNombreArchivoDigitalizacion (ObtenerNombreArchivoDigitalizacionRequest) returns (ObtenerNombreArchivoDigitalizacionResponse);
+
+  // Obtiene los servicios de asistencia por cliente y compañía desde CustomerSupport API (getAssistanceServicesByClientCompany)
+  rpc ObtenerServiciosAsistenciaPorClienteCompania (ObtenerServiciosAsistenciaPorClienteCompaniaRequest) returns (ObtenerServiciosAsistenciaPorClienteCompaniaResponse);
+
+  // Obtiene complaint desde CustomerSupport API (api/CustomerSupport/complaint/{id})
+  rpc ObtenerComplaintCustomerSupport (ObtenerComplaintCustomerSupportRequest) returns (ObtenerComplaintCustomerSupportResponse);
+
+  // Crea una solicitud de asistencia en CustomerSupport API (POST api/CustomerSupport/assistanceRequest)
+  rpc CrearSolicitudAsistenciaCustomerSupport (CrearSolicitudAsistenciaCustomerSupportRequest) returns (CrearSolicitudAsistenciaCustomerSupportResponse);
+}
+
+// Solicitud para obtener dependientes (Affinity API: GET /api/dependents/{contract_id} o por certificado o por client_id).
+// Prioridad: client_id > contract_id > numero_certificado.
+message ObtenerDependientesRequest {
+  string numero_certificado = 1;
+  int32 contract_id = 2;
+  // IdAffinity del cliente (Clientes.IdAffinity); si > 0 se consultan dependientes por cliente.
+  int32 client_id = 3;
+}
+
+// Respuesta con lista de dependientes
+message ObtenerDependientesResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated DependienteDto dependientes = 3;
+}
+
+// Solicitud para obtener pagos e instalmentos
+message ObtenerPagosInstalmentosRequest {
+  string id_contrato = 1;
+}
+
+// Respuesta con datos de pagos e instalmentos
+message ObtenerPagosInstalmentosResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  PagosInstalmentosDto pagos = 3;
+}
+
+// DTO que representa un dependiente
+message DependienteDto {
+  int32 dependent_id = 1;
+  string identification = 2;
+  string identification_type = 3;
+  string names = 4;
+  string surnames = 5;
+  string birthdate = 6;
+  string relationship = 7;
+  string gender = 8;
+  int32 age = 9;
+}
+
+// DTO que representa los datos de pagos e instalmentos
+message PagosInstalmentosDto {
+  double total = 1;
+  double total_paid = 2;
+  double total_credit_note = 3;
+  repeated InstalmentoDto installments = 4;
+}
+
+// DTO que representa un instalmento (cuota de pago)
+message InstalmentoDto {
+  int32 payment_installment_id = 1;
+  int32 contract_id = 2;
+  int32 payment_installment_number = 3;
+  string date_to_pay = 4;
+  string created_date = 5;
+  string date_paid = 6;
+  double installment_amount = 7;
+  string installment_status_name = 8;
+}
+
+// Solicitud para obtener productos de requerimiento
+message ObtenerProductosRequerimientoRequest {
+  string id_compania = 1;
+  string identificacion = 2;
+}
+
+// Respuesta con lista de productos de requerimiento
+message ObtenerProductosRequerimientoResponse {
+  bool exito = 1 [json_name = "exito"];
+  string mensaje = 2 [json_name = "mensaje"];
+  repeated ProductoRequerimientoDto productos = 3 [json_name = "productos"];
+}
+
+// DTO que representa un producto de requerimiento (todos los campos de Affinity)
+message ProductoRequerimientoDto {
+  string plan = 1 [json_name = "plan"];
+  int32 client_id = 2 [json_name = "clientId"];
+  string start_date = 3 [json_name = "startDate"];
+  string end_date = 4 [json_name = "endDate"];
+  int32 contract_id = 5 [json_name = "contractId"];
+  string certificate_number = 6 [json_name = "certificateNumber"];
+  int32 product_id = 7 [json_name = "productId"];
+  string product_name = 8 [json_name = "productName"];
+  int32 product_group_id = 9 [json_name = "productGroupId"];
+  string product_group_name = 10 [json_name = "productGroupName"];
+  int32 plan_id = 11 [json_name = "planId"];
+  string plan_name = 12 [json_name = "planName"];
+  string state_contract_name = 13 [json_name = "stateContractName"];
+}
+
+// Solicitud para generar un requerimiento
+message GenerarRequerimientoRequest {
+  string company_id = 1 [json_name = "companyId"];
+  string identificacion = 2 [json_name = "identificacion"];
+  string client_id = 3 [json_name = "clientId"];
+  string type_requirement_id = 4 [json_name = "typeRequirementId"];
+  string requester_type_id = 5 [json_name = "requesterTypeId"];
+  string contract_id = 6 [json_name = "contractId"];
+  string relationship_requester = 7 [json_name = "relationshipRequester"];
+  string requester_name = 8 [json_name = "requesterName"];
+  string contact_phone = 9 [json_name = "contactPhone"];
+  string observation = 10 [json_name = "observation"];
+}
+
+// Respuesta con datos del requerimiento generado
+message GenerarRequerimientoResponse {
+  bool exito = 1 [json_name = "exito"];
+  string mensaje = 2 [json_name = "mensaje"];
+  GenerarRequerimientoDto requerimiento = 3 [json_name = "requerimiento"];
+}
+
+// DTO que representa un requerimiento generado
+message GenerarRequerimientoDto {
+  int32 requirement_flow_event_id = 1 [json_name = "requirementFlowEventId"];
+}
+
+// Solicitud para obtener cancelaciones de CustomerSupport
+message ObtenerCancelacionesCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de cancelaciones de CustomerSupport
+message ObtenerCancelacionesCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated CancelacionCustomerSupportDto cancelaciones = 3;
+}
+
+// DTO que representa una cancelación de CustomerSupport
+message CancelacionCustomerSupportDto {
+  string title = 1;
+  int32 company_id = 2;
+  int32 plan_id = 3;
+  string company_name = 4;
+  string plan_name = 5;
+  string event_date = 6;
+  string reason = 7;
+  string user = 8;
+}
+
+// Solicitud para obtener incidentes de CustomerSupport
+message ObtenerIncidentesCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de incidentes de CustomerSupport
+message ObtenerIncidentesCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated IncidenteCustomerSupportDto incidentes = 3;
+}
+
+// DTO que representa un incidente de CustomerSupport
+message IncidenteCustomerSupportDto {
+  string title = 1;
+  string status = 2;
+  string notification_date = 3;
+  string incident_date = 4;
+  string incident_number = 5;
+  int32 company_id = 6;
+  string company_name = 7;
+  int32 plan_id = 8;
+  string plan_name = 9;
+  string observation = 10;
+  string operator_name = 11;
+  string entry_date = 12;
+}
+
+// Solicitud para obtener control de calidad de CustomerSupport
+message ObtenerControlCalidadCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de registros de control de calidad de CustomerSupport
+message ObtenerControlCalidadCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated ControlCalidadCustomerSupportDto registros = 3;
+}
+
+// DTO que representa un registro de control de calidad de CustomerSupport
+message ControlCalidadCustomerSupportDto {
+  string title = 1;
+  int32 company_id = 2;
+  string company_name = 3;
+  int32 plan_id = 4;
+  string plan_name = 5;
+  string operator_name = 6;
+  string entry_date = 7;
+  string observation = 8;
+  repeated ControlCalidadHandlingDto handlings = 9;
+  repeated ControlCalidadDetailDto detail = 10;
+  repeated ControlCalidadSurveyDto survey = 11;
+}
+
+// DTO de manejo (handling) dentro de control de calidad
+message ControlCalidadHandlingDto {
+  string handling_date = 1;
+  string operator_name = 2;
+  string observation = 3;
+  string phone = 4;
+}
+
+// DTO de detalle dentro de control de calidad
+message ControlCalidadDetailDto {
+  int32 company_id = 1;
+  string company_name = 2;
+  int32 plan_id = 3;
+  string plan_name = 4;
+  string appointment_date = 5;
+  string patient = 6;
+  string relationship = 7;
+  string specialty_type = 8;
+  string specialty = 9;
+  string ciudad = 10;
+  string clinic = 11;
+  string doctor = 12;
+  string observation = 13;
+}
+
+// DTO de encuesta dentro de control de calidad
+message ControlCalidadSurveyDto {
+  string title = 1;
+  int32 company_id = 2;
+  string company_name = 3;
+  int32 plan_id = 4;
+  string plan_name = 5;
+  string identification = 6;
+  string full_name = 7;
+  string phone = 8;
+  string survey_date = 9;
+  repeated ControlCalidadQuestionDto questions = 10;
+}
+
+// DTO de pregunta/respuesta en encuesta
+message ControlCalidadQuestionDto {
+  string question = 1;
+  string answer = 2;
+}
+
+// Solicitud para obtener citas de CustomerSupport
+message ObtenerCitasCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de citas de CustomerSupport
+message ObtenerCitasCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated CitaCustomerSupportDto citas = 3;
+}
+
+// DTO que representa una cita de CustomerSupport (endpoint appointment)
+message CitaCustomerSupportDto {
+  string title = 1;
+  string patient_name = 2;
+  string relationship_patient = 3;
+  int32 company_id = 4;
+  int32 plan_id = 5;
+  string company_name = 6;
+  string plan_name = 7;
+  string appointment_date = 8;
+  string specialty_name = 9;
+  string city = 10;
+  string clinic = 11;
+  string doctor = 12;
+  string user = 13;
+  string event_date = 14;
+  string specialty_type = 15;
+  string status = 16;
+  string promotion_benefit_name = 17;
+}
+
+// Solicitud para obtener gestiones de atención al cliente (customerService)
+message ObtenerCustomerServiceCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de gestiones de atención al cliente
+message ObtenerCustomerServiceCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated CustomerServiceCustomerSupportDto registros = 3;
+}
+
+// DTO que representa una gestión de atención al cliente (customerService)
+message CustomerServiceCustomerSupportDto {
+  string title = 1;
+  int32 company_id = 2;
+  string company_name = 3;
+  int32 plan_id = 4;
+  string plan_name = 5;
+  string entry_date = 6;
+  string observation = 7;
+  string operator_name = 8;
+}
+
+// Solicitud para obtener gestiones de campaña de bienvenida (welcomeCampaign)
+message ObtenerWelcomeCampaignCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de gestiones de campaña de bienvenida
+message ObtenerWelcomeCampaignCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated WelcomeCampaignCustomerSupportDto registros = 3;
+}
+
+// Pregunta/respuesta dentro de la encuesta de campaña de bienvenida
+message WelcomeCampaignSurveyQuestionDto {
+  string question = 1;
+  string answer = 2;
+}
+
+// Ítem de encuesta dentro de una gestión de campaña de bienvenida (survey[])
+message WelcomeCampaignSurveyItemDto {
+  string title = 1;
+  int32 company_id = 2;
+  string company_name = 3;
+  int32 plan_id = 4;
+  string plan_name = 5;
+  string identification = 6;
+  string full_name = 7;
+  string phone = 8;
+  string survey_date = 9;
+  repeated WelcomeCampaignSurveyQuestionDto questions = 10;
+}
+
+// DTO que representa una gestión de campaña de bienvenida (welcomeCampaign)
+message WelcomeCampaignCustomerSupportDto {
+  string title = 1;
+  int32 company_id = 2;
+  string company_name = 3;
+  int32 plan_id = 4;
+  string plan_name = 5;
+  string entry_date = 6;
+  string observation = 7;
+  string operator_name = 8;
+  string type = 9;
+  string email = 10;
+  string campaign_status = 11;
+  string phone = 12;
+  repeated WelcomeCampaignSurveyItemDto survey = 13;
+}
+
+// Solicitud para obtener el nombre de archivo de digitalización (getFileName)
+message ObtenerNombreArchivoDigitalizacionRequest {
+  int32 contract_id = 1;
+}
+
+// Respuesta con solo el nombre del archivo de digitalización
+message ObtenerNombreArchivoDigitalizacionResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string nombre_archivo = 3;
+}
+
+// Solicitud para obtener servicios de asistencia por cliente y compañía (CustomerSupport getAssistanceServicesByClientCompany)
+message ObtenerServiciosAsistenciaPorClienteCompaniaRequest {
+  string client_identification = 1;
+  string assistance_company_id = 2;
+}
+
+// Respuesta con el contenido devuelto por getAssistanceServicesByClientCompany (text/plain o JSON)
+message ObtenerServiciosAsistenciaPorClienteCompaniaResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string contenido = 3;
+}
+
+// Solicitud para obtener complaint desde CustomerSupport (api/CustomerSupport/complaint/{id})
+message ObtenerComplaintCustomerSupportRequest {
+  string id = 1;
+}
+
+// Respuesta con el contenido devuelto por complaint (JSON u otro)
+message ObtenerComplaintCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string contenido = 3;
+}
+
+// Solicitud para crear solicitud de asistencia (CustomerSupport POST assistanceRequest)
+message CrearSolicitudAsistenciaCustomerSupportRequest {
+  int32 contract_id = 1;
+  int32 request_type_id = 2;
+  int32 user_id = 3;
+}
+
+// Respuesta con el contenido devuelto por assistanceRequest (JSON con status, data.customer_service_id, error, message)
+message CrearSolicitudAsistenciaCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string contenido = 3;
+}
+

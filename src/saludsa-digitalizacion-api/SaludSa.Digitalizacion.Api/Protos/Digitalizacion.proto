@@ -1,0 +1,124 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Digitalizacion.Api.Grpc";
+
+package blobstorage;
+
+// Servicio gRPC de Blob Storage (para almacenamiento de archivos)
+service BlobStorageGrpc {
+  // Crea un nuevo blob
+  rpc CrearBlob (CrearBlobSolicitud) returns (BlobRespuesta);
+  
+  // Elimina un blob existente
+  rpc EliminarBlob (EliminarBlobSolicitud) returns (EliminarBlobRespuesta);
+  
+  // Reemplaza el contenido de un blob existente
+  rpc ReemplazarBlob (ReemplazarBlobSolicitud) returns (BlobRespuesta);
+  
+  // Obtiene un blob existente
+  rpc ObtenerBlob (ObtenerBlobSolicitud) returns (ObtenerBlobRespuesta);
+
+  // Crea bajo una carpeta raíz las subcarpetas virtuales ACTUALIZADOS, DESTINO y ELIMINADOS (blobs marcador; idempotente)
+  rpc CrearEstructuraCarpetasDigitalizacion (CrearEstructuraCarpetasDigitalizacionSolicitud) returns (CrearEstructuraCarpetasDigitalizacionRespuesta);
+
+  // Mueve un archivo entre subcarpetas de digitalización (misma raíz de sponsor), validando origen y destino
+  rpc MoverBlobDigitalizacion (MoverBlobDigitalizacionSolicitud) returns (MoverBlobDigitalizacionRespuesta);
+}
+
+// Solicitud para crear un blob
+message CrearBlobSolicitud {
+  string contenedor = 1;
+  string nombre_blob = 2;
+  bytes contenido = 3;
+  string tipo_contenido = 4;  // Opcional, MIME type
+  map<string, string> metadatos = 5;  // Opcional
+  string nombre_conexion = 6;  // Opcional, nombre del secreto en Key Vault que contiene la cadena de conexión
+}
+
+// Solicitud para eliminar un blob
+message EliminarBlobSolicitud {
+  string contenedor = 1;
+  string nombre_blob = 2;
+  string nombre_conexion = 3;  // Opcional, nombre del secreto en Key Vault que contiene la cadena de conexión
+}
+
+// Solicitud para reemplazar un blob
+message ReemplazarBlobSolicitud {
+  string contenedor = 1;
+  string nombre_blob = 2;
+  bytes contenido = 3;
+  string tipo_contenido = 4;  // Opcional, MIME type
+  map<string, string> metadatos = 5;  // Opcional
+  string nombre_conexion = 6;  // Opcional, nombre del secreto en Key Vault que contiene la cadena de conexión
+}
+
+// Solicitud para obtener un blob
+message ObtenerBlobSolicitud {
+  string contenedor = 1;
+  string nombre_blob = 2;
+  string nombre_conexion = 3;  // Opcional, nombre del secreto en Key Vault que contiene la cadena de conexión
+}
+
+// Respuesta con información del blob
+message BlobRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  BlobInfo blob = 3;
+}
+
+// Respuesta de eliminación
+message EliminarBlobRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+}
+
+// Respuesta con contenido del blob
+message ObtenerBlobRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  bytes contenido = 3;
+  BlobInfo blob = 4;
+}
+
+// Información del blob
+message BlobInfo {
+  string contenedor = 1;
+  string nombre_blob = 2;
+  string uri = 3;
+  string tipo_contenido = 4;
+  int64 tamanio = 5;
+  string fecha_modificacion = 6;  // ISO 8601
+  map<string, string> metadatos = 7;
+}
+
+message CrearEstructuraCarpetasDigitalizacionSolicitud {
+  string nombre_carpeta_raiz = 1;
+  string contenedor = 2;
+  string nombre_conexion = 3;
+}
+
+message CrearEstructuraCarpetasDigitalizacionRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  string nombre_carpeta_raiz_sanitizado = 3;
+  repeated string rutas_marcadores_creadas = 4;
+  repeated string rutas_marcadores_existentes = 5;
+}
+
+message MoverBlobDigitalizacionSolicitud {
+  string nombre_carpeta_raiz = 1;
+  string carpeta_origen = 2;
+  string carpeta_destino = 3;
+  string ruta_relativa_blob = 4;
+  string contenedor = 5;
+  string nombre_conexion = 6;
+}
+
+message MoverBlobDigitalizacionRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  string contenedor = 3;
+  string nombre_blob_origen = 4;
+  string nombre_blob_destino = 5;
+  string uri_destino = 6;
+}

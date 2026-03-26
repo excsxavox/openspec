@@ -1,0 +1,3640 @@
+{
+	"info": {
+		"_postman_id": "saludsa-reportes-api-collection",
+		"name": "SaludSa Reportes API",
+		"description": "Colección de endpoints para la API de Reportes de SaludSa",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "saludsa-dev"
+	},
+	"item": [
+		{
+			"name": "Utilidades",
+			"item": [
+				{
+					"name": "Root - Información del servicio",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								""
+							]
+						},
+						"description": "Endpoint raíz que retorna información básica del servicio"
+					},
+					"response": []
+				},
+				{
+					"name": "Health Check - Verificar salud del servicio",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/salud",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"salud"
+							]
+						},
+						"description": "Endpoint de salud para verificar que el servicio está funcionando correctamente"
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints de utilidad y verificación del servicio"
+		},
+		{
+			"name": "Reporte de Ventas",
+			"item": [
+				{
+					"name": "Obtener Filtros",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/filtros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"filtros"
+							]
+						},
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte de Ventas.\n\nEste endpoint prueba la conexión a Microsoft Fabric obteniendo los filtros disponibles (Sponsors, Tipos de Producto, Productos, Planes, Agencias, Ciudades, Provincias)."
+					},
+					"response": [
+						{
+							"name": "Respuesta Exitosa",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/reportes/v1/ventas/filtros",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"reportes",
+										"v1",
+										"ventas",
+										"filtros"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"sponsors\": [\n      {\n        \"id\": \"1\",\n        \"codigo\": \"SPO001\",\n        \"nombre\": \"Sponsor Ejemplo\"\n      }\n    ],\n    \"tiposProducto\": [],\n    \"productos\": [],\n    \"planes\": [],\n    \"agencias\": [],\n    \"ciudades\": [],\n    \"provincias\": []\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Filtros obtenidos exitosamente\",\n    \"detalle\": []\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Consultar Ventas - Con Filtros Dinámicos (JSON)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": [\"1\"],\n  \"planes\": [\"1\", \"37\"],\n  \"idAgencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Ventas usando filtros dinámicos (JSON).\n\n**Filtros Estáticos:**\n- `productos`: Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN\n- `sponsors`: Lista de IDs de sponsors (ej: [\"1\", \"2\"]) - Filtra por ID_SPONSOR\n\n**Filtros Dinámicos:**\nCualquier campo adicional enviado en el JSON que no sea uno de los campos fijos (`fechaDesde`, `fechaHasta`, `productos`, `planes`, `sponsors`, `vendedores`) será capturado automáticamente y aplicado como un filtro sobre la columna `ID_JSON` en Microsoft Fabric.\n\n**Ejemplo:**\n- `idAgencia`: \"108\" -> Aplicará un filtro LIKE sobre ID_JSON buscando el patrón `\"idAgencia\":\"108\"`\n\n**Nota:** El filtro de fechas se aplica sobre `FECHA_VENTA` (no sobre `FECHA_ACTIVACION_PLAN`)."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas - Con Paginación (Primera Página)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25",
+									"description": "Cantidad de registros por página (máximo 100)"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Ventas con paginación (primera página).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\n**Filtros opcionales (listas):**\n- `productos`: Lista de IDs de productos - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes - Filtra por ID_PLAN\n- `sponsors`: Lista de IDs de sponsors - Filtra por ID_SPONSOR\n- `vendedores`: Lista de identificaciones de vendedores\n\n**Nota:** Si un filtro es `null` o una lista vacía, no se aplica ese filtro.\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación."
+					},
+					"response": [
+						{
+							"name": "Respuesta Exitosa",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"pagina\": 1,\n  \"tamanoPagina\": 25\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"reportes",
+										"v1",
+										"ventas",
+										"consultar"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"datos\": [\n      {\n        \"numeroCertificado\": \"CERT-001\",\n        \"identificacionTitular\": \"CLI001\",\n        \"nombreTitular\": \"María García\",\n        \"identificacionVendedor\": \"VEN001\",\n        \"nombreVendedor\": \"Juan Pérez\",\n        \"plan\": \"Plan Básico\",\n        \"formaPago\": \"Mensual\",\n        \"tipoDeCuenta\": \"AHORROS\",\n        \"tipoVenta\": \"Nueva\",\n        \"fechaVenta\": \"01/10/2024 14:30:00\",\n        \"montoPago\": 150.00,\n        \"fechaPrimerPago\": \"01/11/2024 23:59:59\",\n        \"estado\": \"Activo\"\n      }\n    ],\n    \"paginado\": {\n      \"totalRegistros\": 1,\n      \"paginaActual\": 1,\n      \"tamanoPagina\": 25,\n      \"totalPaginas\": 1\n    }\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Consultar Ventas - Con Filtros y Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": [\"1\"],\n  \"planes\": [\"1\", \"37\"],\n  \"sponsors\": null,\n  \"vendedores\": null,\n  \"idAgencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar?pagina=1&tamanoPagina=50",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "50"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Ventas aplicando filtros con paginación.\n\n**Ejemplo de consulta con filtros:**\n- `fechaDesde` y `fechaHasta`: Rango de fechas obligatorio (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n- `productos`: Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN\n- `sponsors`: Lista de IDs de sponsors (ej: [\"1\", \"2\"]) - Filtra por ID_SPONSOR\n- `vendedores`: Lista de identificaciones de vendedores\n- Paginación personalizada (50 registros por página)\n\n**Nota:** Los filtros opcionales se aplican como listas. Si una lista tiene valores, se filtra por esos valores. Si es `null` o vacía, no se aplica ese filtro.\n\n**Filtros Dinámicos (JSON):**\nCualquier campo adicional (ej: `idAgencia`) se aplicará automáticamente como un filtro sobre la columna `ID_JSON` de la base de datos usando LIKE.\n\nLos parámetros de paginación se envían como query params: ?pagina=1&tamanoPagina=50"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas - Sin Paginación (Todos los Datos)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Ventas SIN paginación (retorna todos los datos).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n\n**Filtros opcionales (listas):**\n- `productos`: Lista de IDs de productos - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes - Filtra por ID_PLAN\n- `sponsors`: Lista de IDs de sponsors - Filtra por ID_SPONSOR\n- `vendedores`: Lista de identificaciones de vendedores\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
+					},
+					"response": [
+						{
+							"name": "Respuesta Sin Paginación",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"reportes",
+										"v1",
+										"ventas",
+										"consultar"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": [\n    {\n      \"numeroCertificado\": \"CERT-001\",\n      \"identificacionTitular\": \"CLI001\",\n      \"nombreTitular\": \"María García\",\n      \"identificacionVendedor\": \"VEN001\",\n      \"nombreVendedor\": \"Juan Pérez\",\n      \"plan\": \"Plan Básico\",\n      \"formaPago\": \"Mensual\",\n      \"tipoDeCuenta\": \"AHORROS\",\n      \"tipoVenta\": \"Nueva\",\n      \"fechaVenta\": \"01/10/2024 14:30:00\",\n      \"montoPago\": 150.00,\n      \"fechaPrimerPago\": \"01/11/2024 23:59:59\",\n      \"estado\": \"Activo\"\n    }\n  ],\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Consultar Ventas - Solo Fechas (Con Paginación)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Ventas filtrando solo por rango de fechas con paginación.\n\nEjemplo útil para obtener las ventas de un período específico de forma paginada.\n\nLos parámetros de paginación se envían como query params: ?pagina=1&tamanoPagina=25"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas - Segunda Página",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar?pagina=2&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "2",
+									"description": "Segunda página de resultados"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta la segunda página de resultados.\n\nEjemplo de paginación para navegar entre páginas de resultados.\n\nLos parámetros de paginación se envían como query params: ?pagina=2&tamanoPagina=25"
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte de Ventas - Básico",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"productos\": [\"1\"],\n    \"planes\": [\"1\", \"37\"],\n    \"sponsors\": null,\n    \"vendedores\": null,\n    \"idAgencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Ventas a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n  - `productos` (opcional): Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n  - `planes` (opcional): Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN\n  - `sponsors` (opcional): Lista de IDs de sponsors (ej: [\"1\", \"2\"]) - Filtra por ID_SPONSOR\n  - `vendedores` (opcional): Lista de identificaciones de vendedores\n  - **Cualquier otro campo**: Se aplicará como filtro dinámico sobre la columna `ID_JSON` (ej: `idAgencia`).\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\n**Nota:** Las fechas son obligatorias. Los filtros opcionales se aplican como listas.\n\nEl archivo se descarga automáticamente con el nombre especificado."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte de Ventas - Con Filtros y Logo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_ConFiltros_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"productos\": [\"1\"],\n    \"planes\": [\"1\", \"37\"],\n    \"sponsors\": null,\n    \"vendedores\": null,\n    \"idAgencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Ventas con filtros aplicados y logo del Sponsor.\n\n**Características:**\n- Filtros aplicados (productos, planes, filtros dinámicos JSON)\n- Logo del Sponsor (si existe en la ruta configurada: C:\\Logos\\{SponsorId}.png)\n- Nombre de archivo personalizado\n\n**Filtros aplicados:**\n- `fechaDesde` y `fechaHasta`: Obligatorios\n- `productos`: Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN_PRODUCTO\n- `idAgencia`: Filtro dinámico sobre ID_JSON\n\n**Nota:** Si el logo no existe, el reporte se generará sin logo pero se registrará una alerta en los logs."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte de Ventas - Con Mapeo de Columnas",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_Personalizado_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": null,\n    \"vendedores\": null\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": {\n    \"Sucursal\": \"SUCURSAL\",\n    \"IdentificacionVendedor\": \"ID VENDEDOR\",\n    \"Vendedor\": \"VENDEDOR\",\n    \"Cliente\": \"CLIENTE\",\n    \"CmpFechaVenta\": \"FECHA VENTA\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Ventas con mapeo personalizado de nombres de columnas.\n\n**Mapeo de Columnas:**\n- Si se proporciona `columnMappings`, se fusionará con el mapeo automático\n- Las columnas especificadas en `columnMappings` tendrán prioridad sobre el mapeo automático\n- Las columnas no especificadas usarán el mapeo automático (ej: \"SucursalAgencia\" → \"SUCURSAL AGENCIA\")\n\n**Ejemplo:**\n- `SucursalAgencia` → \"SUCURSAL\" (personalizado)\n- `IdVendedor` → \"ID. VENDEDOR\" (automático, ya que no está en el mapeo)\n- `NombreVendedor` → \"VENDEDOR\" (personalizado)"
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Ventas"
+		},
+		{
+			"name": "Reporte Total",
+			"item": [
+				{
+					"name": "Obtener Filtros",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/filtros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"totales",
+								"filtros"
+							]
+						},
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte Total.\n\n**Respuesta incluye:**\n- `sponsors`: Lista de sponsors disponibles\n- `tiposProducto`: Lista de tipos de producto\n- `productos`: Lista de productos\n- `planes`: Lista de planes\n- `agencias`: Lista de agencias\n- `ciudades`: Lista de ciudades\n- `provincias`: Lista de provincias\n- `tiposFecha`: Lista de tipos de fecha disponibles\n  - `codigo: \"1\"`, `nombre: \"Fecha de Venta\"` (TipoFecha.FechaVenta)\n  - `codigo: \"2\"`, `nombre: \"Fecha de Cobro\"` (TipoFecha.FechaCobro)"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Totales - Con Paginación (Primera Página)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"tipoFecha\": 1,\n  \"productos\": [\"1\", \"5\"],\n  \"planes\": [\"1\", \"37\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"vendedores\": [\"10\", \"25\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"totales",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25",
+									"description": "Cantidad de registros por página (máximo 100)"
+								}
+							]
+						},
+						"description": "Consulta el Reporte Total con paginación (primera página).\n\n**⚠️ ENDPOINT PÚBLICO (NO REQUIERE TOKEN):** Este endpoint está configurado como público para facilitar las pruebas en Postman. No es necesario incluir el header `Authorization`.\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `tipoFecha`: Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n  - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`. **Incluye registros con `CMP_FECHA_VENTA = NULL`** (estados como EXPIRADO, EN GRACIA, CANCELADO CLIENTE, CANCELADO AUTOMÁTICO)\n  - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n\n**Campos opcionales:**\n- `productos`: Lista de IDs de productos para filtrar\n- `planes`: Lista de IDs de planes para filtrar\n- `sponsors`: Lista de IDs de sponsors (números, no texto)\n- `vendedores`: Lista de IDs de vendedores para filtrar\n- `filtrosDinamicos`: Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Totales - Sin Paginación (Todos los Datos)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"tipoFecha\": 1,\n  \"productos\": [\"1\", \"5\"],\n  \"planes\": [\"1\", \"37\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"vendedores\": [\"10\", \"25\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"totales",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte Total SIN paginación (retorna todos los datos).\n\n**⚠️ ENDPOINT PÚBLICO (NO REQUIERE TOKEN):** Este endpoint está configurado como público para facilitar las pruebas en Postman. No es necesario incluir el header `Authorization`.\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `tipoFecha`: Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n  - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`. **Incluye registros con `CMP_FECHA_VENTA = NULL`** (estados como EXPIRADO, EN GRACIA, CANCELADO CLIENTE, CANCELADO AUTOMÁTICO)\n  - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n\n**Campos opcionales:**\n- `productos`: Lista de IDs de productos para filtrar\n- `planes`: Lista de IDs de planes para filtrar\n- `sponsors`: Lista de IDs de sponsors (números, no texto)\n- `vendedores`: Lista de IDs de vendedores para filtrar\n- `filtrosDinamicos`: Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte Total - Básico",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"tipoFecha\": 1,\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": null,\n    \"vendedores\": null\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"totales",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte Total a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `tipoFecha` (obligatorio): Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n    - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`\n    - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n  - `productos` (opcional): Lista de IDs de productos para filtrar\n  - `planes` (opcional): Lista de IDs de planes para filtrar\n  - `sponsors` (opcional): Lista de IDs de sponsors (números, no texto)\n  - `vendedores` (opcional): Lista de IDs de vendedores para filtrar\n  - `filtrosDinamicos` (opcional): Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\nEl archivo se descarga automáticamente con el nombre especificado.\n\n**Campos del Reporte Total (27 campos):**\n- Datos Identificación (5): TipoIdentificacion, Identificacion, NombresApellidos, NumeroCertificado, Nacionalidad\n- Datos Comerciales (3): CedulaEjecutivo, EjecutivoSponsor, CargoEjecutivo\n- Métricas Financieras (5): CuotasCobradas, CuotasDevueltas, FechaCoberturaDesde, FechaRealPrimerPago, FechaRealUltimoPago\n- Estados y Fechas (6): Estado, Citas, Quejas, FechaCoberturaHasta, FechaCancelacion, MotivoCancelacion\n- Información Adicional (6): TipoVenta, CedulaTitularPagador, TitularPagador, Producto, PlanProducto, FechaActivacionPlan\n- Otros (3): FechaDigitalizacion, ValoresDevueltos, UltimaFechaDevolucion"
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte Total - Con Logo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_ConLogo_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"tipoFecha\": 1,\n    \"productos\": [\"1\", \"5\"],\n    \"planes\": [\"1\", \"37\"],\n    \"sponsors\": [\"1\", \"2\"],\n    \"vendedores\": [\"10\", \"25\"]\n  },\n  \"sponsorId\": \"SPO001\",\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"totales",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte Total con logo del Sponsor.\n\n**Características:**\n- Logo del Sponsor (si existe en la ruta configurada: C:\\Logos\\{SponsorId}.png)\n- Nombre de archivo personalizado\n\n**Nota:** Si el logo no existe, el reporte se generará sin logo pero se registrará una alerta en los logs."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte Total.\n\n**Nota:** Por ahora solo se implementa el filtro de fechas usando CMP_FECHA_VENTA. Los filtros adicionales (Sponsor, Grupo de Productos, Productos, Planes, Ubicación) y el TipoFecha (\"venta\" vs \"cobro\") se implementarán en el futuro."
+		},
+		{
+			"name": "Reporte de Ventas y Desempeño",
+			"item": [
+				{
+					"name": "Obtener Filtros",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/filtros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"filtros"
+							]
+						},
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte de Ventas y Desempeño.\n\nEste endpoint retorna los filtros disponibles (Sponsors, Tipos de Producto, Productos, Planes) para el reporte de ventas y desempeño."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas y Desempeño - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25",
+									"description": "Cantidad de registros por página (máximo 100)"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Ventas y Desempeño con paginación.\n\n**Fuente de datos:**\nEl reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas, incluyendo COBROS_PERIODOS_ANTERIORES.\n\n**Ejemplo de uso:**\nEste ejemplo usa las fechas del 01/10/2025 al 31/10/2025 (octubre 2025), equivalente al query SQL:\n```sql\nSELECT * FROM sl_rp_metricas_ventas_ejecutivo MV\nWHERE MV.FECHA_VIGENCIA >= '2025-10-01' AND MV.FECHA_VIGENCIA < '2025-11-01'\n```\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Filtros opcionales:**\n- `productos`: Lista de IDs de productos (ej: [\"1\", \"2\"])\n- `planes`: Lista de IDs de planes (ej: [\"10\", \"20\"])\n- `sponsors`: Lista de IDs de sponsors (ej: [\"9\"] para Banco Internacional)\n- `vendedores`: Lista de identificaciones de vendedores/asesores (ej: [\"1804428710\", \"1104684848\"])\n\n**Filtros dinámicos (zonificación):**\nCualquier campo adicional enviado en el JSON se aplicará como filtro sobre la columna `ID_JSON`.\n\n**Estructura del JSON en ID_JSON:** `{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}`\n\n**Filtros disponibles:**\n- `zona`: Filtra por zona (ej: \"14\")\n- `sucursal`: Filtra por sucursal (ej: \"38\")\n- `agencia`: Filtra por agencia (ej: \"108\")\n\n**Ejemplo de request con zonificación:**\n```json\n{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**Respuesta (valores reales):**\n- `zonificacionSponsor`: Zonificación extraída del JSON (ej: \"14 - 38 - 108\")\n- `identificacionVendedor`: Cédula del vendedor (ej: \"1804428710\")\n- `nombreVendedor`: Nombre completo del vendedor (ej: \"GARCIA CARRERA GUADALUPE KARIN\")\n- `cargoVendedor`: Cargo del vendedor (ej: \"Ventas Asesor\")\n- `vendidos`: Total vendidos (excluyendo anulados) (ej: 19)\n- `cobrados`: Productos con estado ACTIVO (ej: 19)\n- `noCobrados`: Productos en otros estados (EN GRACIA, MOROSO, etc.) (ej: 0)\n- `anulados`: Productos con estado ANULADA (ej: 0)\n- `cobrosPeriodosAnteriores`: Cobros históricos de meses anteriores (ej: 8)\n\n**Validación:** Vendidos = Cobrados + NoCobrados (excluyendo anulados)\n\n**Nota:** Ver el ejemplo de respuesta incluido para ver valores reales de octubre 2025."
+					},
+					"response": [
+						{
+							"name": "Ejemplo de respuesta exitosa (Octubre 2025)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar?pagina=1&tamanoPagina=25",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "reportes", "v1", "ventas-desempeno", "consultar"],
+									"query": [
+										{"key": "pagina", "value": "1"},
+										{"key": "tamanoPagina", "value": "25"}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"body": "{\n  \"exito\": true,\n  \"mensaje\": \"Consulta completada exitosamente\",\n  \"datos\": {\n    \"datos\": [\n      {\n        \"zonificacionSponsor\": \"14 - 38 - 108\",\n        \"identificacionVendedor\": \"1804428710\",\n        \"nombreVendedor\": \"GARCIA CARRERA GUADALUPE KARIN\",\n        \"cargoVendedor\": \"Ventas Asesor\",\n        \"vendidos\": 19,\n        \"cobrados\": 19,\n        \"noCobrados\": 0,\n        \"anulados\": 0,\n        \"cobrosPeriodosAnteriores\": 8\n      },\n      {\n        \"zonificacionSponsor\": \"14 - 38 - 108\",\n        \"identificacionVendedor\": \"1104684848\",\n        \"nombreVendedor\": \"CASTILLO CASTRO CLAUDIA MARTINA\",\n        \"cargoVendedor\": \"Ventas Asesor\",\n        \"vendidos\": 2,\n        \"cobrados\": 2,\n        \"noCobrados\": 0,\n        \"anulados\": 0,\n        \"cobrosPeriodosAnteriores\": 0\n      },\n      {\n        \"zonificacionSponsor\": \"14 - 38 - 108\",\n        \"identificacionVendedor\": \"1724193865\",\n        \"nombreVendedor\": \"DUEÑAS YUGCHA CYNTHIA PACLA\",\n        \"cargoVendedor\": \"Ventas Asesor\",\n        \"vendidos\": 1,\n        \"cobrados\": 1,\n        \"noCobrados\": 0,\n        \"anulados\": 0,\n        \"cobrosPeriodosAnteriores\": 0\n      }\n    ],\n    \"paginado\": {\n      \"paginaActual\": 1,\n      \"tamanoPagina\": 25,\n      \"totalRegistros\": 150,\n      \"totalPaginas\": 6\n    }\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Consultar Ventas y Desempeño - Con Filtros de Zonificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": [\"9\"],\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Ventas y Desempeño con filtros de zonificación.\n\n**Fuente de datos:**\nEl reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas.\n\n**Filtros aplicados:**\n- `sponsors`: Filtra por sponsor específico\n- `vendedores`: Lista de identificaciones de vendedores/asesores (opcional)\n- `zona`: Filtra por zona (filtro dinámico sobre ID_JSON)\n- `sucursal`: Filtra por sucursal (filtro dinámico sobre ID_JSON)\n- `agencia`: Filtra por agencia (filtro dinámico sobre ID_JSON)\n\n**Estructura del JSON en ID_JSON:**\nLa tabla almacena la zonificación en el campo `ID_JSON` con esta estructura:\n```json\n{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}\n```\n\n**Nota sobre zonificación:**\nLos filtros dinámicos de zonificación se aplican usando LIKE sobre la columna ID_JSON en la base de datos. Esto permite filtrar por niveles jerárquicos de zonificación (zona → sucursal → agencia) según la estructura del JSON almacenado.\n\n**Ejemplo de filtrado:**\n- Si envías `\"zona\": \"14\"`, filtrará todos los registros donde ID_JSON contenga `\"zona\":\"14\"`\n- Si envías `\"zona\": \"14\"` y `\"sucursal\": \"38\"`, filtrará registros que tengan ambos valores\n\n**Campos de respuesta:**\nTodos los campos están completamente implementados y contienen valores reales:\n- `cargoVendedor`: Cargo del vendedor (valores reales)\n- `cobrosPeriodosAnteriores`: Cobros históricos de meses anteriores (valores correctos)"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas y Desempeño - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Ventas y Desempeño SIN paginación (retorna todos los datos).\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte de Ventas y Desempeño",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptVentasyDesempeno_BcoInternacional_aleon_01102025_001.xlsx\",\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Ventas y Desempeño a Excel (.xlsx).\n\n**Fuente de datos:**\nEl reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas, garantizando datos completos y precisos.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreArchivo`: Nombre del archivo a descargar (formato: RptVentasyDesempeno_Sponsor_usuario_fecha_num.xlsx)\n- `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `productos` (opcional): Lista de IDs de productos\n- `planes` (opcional): Lista de IDs de planes\n- `sponsors` (opcional): Lista de sponsors\n- `vendedores` (opcional): Lista de identificaciones de vendedores/asesores\n\n**Filtros dinámicos (zonificación):**\nCualquier campo adicional se aplicará como filtro sobre ID_JSON:\n- `zona`: Filtra por zona (ej: \"14\")\n- `sucursal`: Filtra por sucursal (ej: \"38\")\n- `agencia`: Filtra por agencia (ej: \"108\")\n\n**Estructura del JSON en ID_JSON:** `{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}`\n\n**Columnas del reporte (todas con valores reales):**\n1. ZONIFICACIÓN SEGÚN SPONSOR (ej: \"14 - 38 - 108\")\n2. IDENTIFICACIÓN VENDEDOR\n3. NOMBRE VENDEDOR\n4. CARGO VENDEDOR (valores reales)\n5. VENDIDOS\n6. COBRADOS\n7. NO COBRADOS\n8. ANULADOS\n9. COBROS PERÍODOS ANTERIORES (valores correctos)\n\nEl archivo se descarga automáticamente con el nombre especificado."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Ventas y Desempeño.\n\n**Fuente de datos:**\nEste reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas, garantizando:\n- Alto rendimiento (datos pre-agregados)\n- Datos completos y precisos\n- Todos los campos con valores reales\n\n**Métricas del reporte:**\n- Vendidos: Total de productos vendidos (excluyendo ANULADA)\n- Cobrados: Productos con estado ACTIVO\n- No Cobrados: Productos en otros estados (EN GRACIA, MOROSO, CANCELADO, etc.)\n- Anulados: Productos con estado ANULADA\n- Cobros Períodos Anteriores: Cobros históricos de meses anteriores (valores correctos)\n\n**Regla de negocio:** Vendidos = Cobrados + NoCobrados (excluyendo anulados)\n\n**Campos implementados:**\n- CARGO_VENDEDOR: Cargo del vendedor (valores reales desde la tabla pre-agregada)\n- COBROS_PERIODOS_ANTERIORES: Cobros históricos de meses anteriores (valores correctos desde la tabla pre-agregada)\n- ZONIFICACIÓN: Extraída del campo ID_JSON con estructura `{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}`"
+		},
+		{
+			"name": "Reporte de Cuotas Cobradas",
+			"item": [
+				{
+					"name": "Obtener Filtros de Cuotas Cobradas",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/filtros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"filtros"
+							]
+						},
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte de Cuotas Cobradas.\n\n**Filtros disponibles:**\n- **Sponsors:** Lista de patrocinadores (ej: ID 9 = Banco Internacional)\n- **Grupos de Producto:** Agrupación de productos por categoría\n- **Productos:** Lista de productos disponibles\n- **Planes:** Lista de planes asociados a productos\n\n**Nota sobre Zonificación:**\nLa zonificación se maneja mediante **filtros dinámicos** en el request de consulta/exportación (igual que los demás reportes). El campo `zonificaciones` retorna vacío porque las opciones dependen de cada sponsor.\n\n**Control de acceso:**\nLos filtros se adaptan dinámicamente según el perfil del usuario:\n- **TPA:** Acceso total a todos los sponsors\n- **Sponsor Administrador:** Solo su sponsor (bloqueado)\n- **Gerencias/Jefaturas/Asesores:** Según jerarquía\n- **Aseguradora:** Sponsors asociados al usuario\n\n**Ejemplo de respuesta:**\n```json\n{\n  \"exito\": true,\n  \"datos\": {\n    \"sponsors\": [\n      {\"id\": \"9\", \"codigo\": \"9\", \"nombre\": \"Banco Internacional\"}\n    ],\n    \"gruposProducto\": [\n      {\"id\": \"1\", \"codigo\": \"1\", \"nombre\": \"SEGUROS DE VIDA\", \"sponsorId\": \"9\"}\n    ],\n    \"productos\": [\n      {\"id\": \"1\", \"codigo\": \"1\", \"nombre\": \"Vida Individual\", \"tipoProductoId\": \"1\"}\n    ],\n    \"planes\": [\n      {\"id\": \"26\", \"codigo\": \"26\", \"nombre\": \"Familia Protegida Plus\", \"productoId\": \"1\"}\n    ],\n    \"zonificaciones\": []\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Cuotas Cobradas - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25",
+									"description": "Cantidad de registros por página (máximo 100)"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Cuotas Cobradas CON paginación.\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha de fin (formato: dd/MM/yyyy)\n\n**Campos opcionales (filtros estáticos):**\n- `sponsors`: Lista de IDs de sponsors (ej: [\"9\"] = Banco Internacional)\n- `gruposProducto`: Lista de IDs de grupos de producto\n- `productos`: Lista de IDs de productos\n- `planes`: Lista de IDs de planes\n\n**Query Parameters:**\n- `pagina`: Número de página (inicia en 1)\n- `tamanoPagina`: Cantidad de registros por página (máximo 100)\n\n**13 Campos del reporte:**\n1. FECHA VENTA\n2. IDENTIFICACIÓN TITULAR\n3. NOMBRE TITULAR\n4. ZONIFICACIÓN (según sponsor)\n5. IDENTIFICACIÓN VENDEDOR\n6. NOMBRE VENDEDOR\n7. CUOTAS COBRADAS\n8. FECHA COBERTURA DESDE\n9. FECHA REAL ÚLTIMO PAGO\n10. ESTADO\n11. MOTIVO CANCELACIÓN\n12. IDENTIFICACIÓN CONTRATANTE\n13. NOMBRE CONTRATANTE\n\n**Estructura de respuesta paginada:**\n```json\n{\n  \"exito\": true,\n  \"datos\": {\n    \"datos\": [\n      {\n        \"fechaVenta\": \"15/03/2025\",\n        \"identificacionTitular\": \"1712345678\",\n        \"nombreTitular\": \"GARCIA MARTINEZ JUAN CARLOS\",\n        \"zonificacion\": \"{\\\"zona\\\": \\\"14\\\", \\\"sucursal\\\": \\\"38\\\", \\\"agencia\\\": \\\"108\\\"}\",\n        \"identificacionVendedor\": \"1804428710\",\n        \"nombreVendedor\": \"GARCIA CARRERA GUADALUPE KARIN\",\n        \"cuotasCobradas\": 5,\n        \"fechaCoberturaDesde\": \"01/04/2025\",\n        \"fechaRealUltimoPago\": \"01/08/2025\",\n        \"estado\": \"ACTIVO\",\n        \"motivoCancelacion\": null,\n        \"identificacionContratante\": \"1712345678\",\n        \"nombreContratante\": \"GARCIA MARTINEZ JUAN CARLOS\"\n      }\n    ],\n    \"paginado\": {\n      \"paginaActual\": 1,\n      \"tamanoPagina\": 25,\n      \"totalRegistros\": 1500,\n      \"totalPaginas\": 60\n    }\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Cuotas Cobradas - Con Filtros de Zonificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Cuotas Cobradas con **filtros dinámicos de zonificación**.\n\n**Filtros dinámicos (zonificación):**\nCualquier campo adicional enviado en el JSON que no sea uno de los campos fijos (`fechaDesde`, `fechaHasta`, `sponsors`, `gruposProducto`, `productos`, `planes`) será capturado automáticamente y aplicado como filtro sobre la columna `ID_JSON` en la base de datos.\n\n**Estructura del JSON en ID_JSON:**\n```json\n{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}\n```\n\n**Filtros de zonificación disponibles:**\n- `zona`: Filtra por zona (ej: \"14\")\n- `sucursal`: Filtra por sucursal (ej: \"38\")\n- `agencia`: Filtra por agencia (ej: \"108\")\n\n**Ejemplo de request con zonificación:**\n```json\n{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**Cómo funciona:**\n- Si envías `\"zona\": \"14\"`, filtrará todos los registros donde ID_JSON contenga `\"zona\":\"14\"`\n- Si envías `\"zona\": \"14\"` y `\"sucursal\": \"38\"`, filtrará registros que tengan ambos valores\n- Los filtros son jerárquicos: Zona → Sucursal → Agencia\n\n**Nota:** Este patrón de filtros dinámicos es el mismo usado en los reportes de Ventas, Ventas y Desempeño, Cancelaciones y Total."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Cuotas Cobradas - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/10/2025\",\n  \"fechaHasta\": \"31/10/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Cuotas Cobradas SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha de fin (formato: dd/MM/yyyy)\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`\n\n**Estructura de respuesta sin paginación:**\n```json\n{\n  \"exito\": true,\n  \"datos\": [\n    {\n      \"fechaVenta\": \"15/10/2025\",\n      \"identificacionTitular\": \"1712345678\",\n      \"nombreTitular\": \"GARCIA MARTINEZ JUAN CARLOS\",\n      ...\n    }\n  ]\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Cuotas Cobradas - Básico",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptCuotasCobradas_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Cuotas Cobradas a Excel (.xlsx) con formato corporativo.\n\n**Nomenclatura del archivo (según documento de requerimientos):**\n`RptCuotasCobradas_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptCuotasCobradas_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Campos del request:**\n- `tipoExportacion`: \"Excel\" (único valor soportado)\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `fechaDesde` (obligatorio): Fecha inicio (formato: dd/MM/yyyy)\n- `fechaHasta` (obligatorio): Fecha fin (formato: dd/MM/yyyy)\n- `sponsors` (opcional): Lista de IDs de sponsors\n- `gruposProducto` (opcional): Lista de IDs de grupos de producto\n- `productos` (opcional): Lista de IDs de productos\n- `planes` (opcional): Lista de IDs de planes\n\n**Estructura del archivo Excel:**\n1. **Encabezado corporativo:**\n   - Logo Nexsa + Logo del sponsor\n   - Título: \"REPORTE DE CUOTAS COBRADAS\"\n   - Fecha de generación\n\n2. **Filtros aplicados (encabezado):**\n   - Período seleccionado\n   - Grupo Producto\n   - Lista Producto\n   - Plan\n   - Zonificación\n\n3. **Tabla de datos (13 columnas):**\n   - FECHA VENTA\n   - IDENTIFICACIÓN TITULAR\n   - NOMBRE TITULAR\n   - ZONIFICACIÓN\n   - IDENTIFICACIÓN VENDEDOR\n   - NOMBRE VENDEDOR\n   - CUOTAS COBRADAS\n   - FECHA COBERTURA DESDE\n   - FECHA REAL ÚLTIMO PAGO\n   - ESTADO\n   - MOTIVO CANCELACIÓN\n   - IDENTIFICACIÓN CONTRATANTE\n   - NOMBRE CONTRATANTE\n\n**Performance:**\n- Hasta 25,000 registros: < 30 segundos\n- Exportación del archivo: < 5 segundos\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Cuotas Cobradas - Con Zonificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptCuotasCobradas_BcoInternacional_aleon_13012026_002.xlsx\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": [\"1\"],\n  \"productos\": null,\n  \"planes\": [\"26\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Cuotas Cobradas con **filtros de zonificación** aplicados.\n\n**Filtros aplicados en este ejemplo:**\n- `sponsors`: [\"9\"] (Banco Internacional)\n- `gruposProducto`: Grupo 1\n- `planes`: Familia Protegida Plus (ID: 26)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Filtros dinámicos de zonificación:**\nLos campos `zona`, `sucursal`, `agencia` son capturados automáticamente y aplicados como filtro sobre `ID_JSON` en la base de datos.\n\n**Estructura del JSON en ID_JSON:**\n```json\n{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}\n```\n\n**Nomenclatura del archivo:**\n`RptCuotasCobradas_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\n**Nota:** El número secuencial (001, 002, ...) se usa cuando el usuario genera múltiples reportes el mismo día."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Cuotas Cobradas.\n\n**Propósito:**\nVisualizar y exportar información detallada de las cuotas cobradas por sponsor, incluyendo datos del titular, vendedor, contratante y estado de los pagos.\n\n**Fuentes de datos:**\n- `sl_rp_hechos_contratos`: Tabla principal de contratos\n- `sl_rp_dim_clientes`: Información del titular\n- `sl_rp_dim_titulares`: Información del contratante/pagador\n- `sl_rp_dim_ejecutivos`: Información del vendedor\n- `sl_rp_dim_productos`: Información de producto, plan y grupo\n- `sl_rp_metricas_pagos`: Métricas de pagos y cuotas cobradas\n\n**Características:**\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ **Filtros dinámicos por zonificación** (zona, sucursal, agencia)\n- ✅ Control de acceso por perfil de usuario\n- ✅ 13 campos de información detallada\n- ✅ Performance optimizado (<30s para 25K registros)\n\n**Filtros disponibles:**\n1. **Filtros estáticos** (del endpoint /filtros):\n   - Sponsors\n   - Grupos de Producto\n   - Productos\n   - Planes\n\n2. **Filtros dinámicos** (en el request):\n   - `zona`: Filtra por zona\n   - `sucursal`: Filtra por sucursal\n   - `agencia`: Filtra por agencia\n   - Cualquier otro campo que coincida con la estructura del ID_JSON\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor (bloqueado)\n3. **Sponsor Gerencias/Jefaturas/Asesores:** Según jerarquía\n4. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/filtros`)\n2. Consultar con paginación para vista previa (`/consultar?pagina=1&tamanoPagina=25`)\n3. Exportar a Excel con los filtros deseados (`/exportar`)"
+		},
+		{
+			"name": "Reporte de Detalle de Pagos",
+			"item": [
+				{
+					"name": "Obtener Filtros - Tipos de Reporte (API Catálogos)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{catalogosBaseUrl}}/api/catalogos/v1/detalles-por-codigo-maestro?codigo=TIPO_REPORTE_DETALLE_PAGOS",
+							"host": [
+								"{{catalogosBaseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"detalles-por-codigo-maestro"
+							],
+							"query": [
+								{
+									"key": "codigo",
+									"value": "TIPO_REPORTE_DETALLE_PAGOS",
+									"description": "Código del catálogo maestro"
+								}
+							]
+						},
+						"description": "Obtiene las opciones de **Tipo de Reporte** desde la **API de Catálogos** (catálogo propio TIPO_REPORTE_DETALLE_PAGOS).\n\n**Endpoint:** `GET {{catalogosBaseUrl}}/api/catalogos/v1/detalles-por-codigo-maestro?codigo=TIPO_REPORTE_DETALLE_PAGOS`\n\n**Respuesta:** Lista de `CatalogoDetalleDto` (idCatalogoDetalles, codigo, valor, orden). Códigos: DETALLE_PAGOS_GRUPALES, DETALLE_PAGO_POR_PRODUCTO.\n\nUsar el campo `codigo` en el body de consultar/totales/exportar de Reportes como `tipoReporte` (un valor por consulta). Configurar variable de entorno `catalogosBaseUrl` (ej: https://localhost:7004)."
+					},
+					"response": []
+				},
+				{
+					"name": "Totales - Obtener totales agregados",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\",\n  \"tipoReporte\": \"DETALLE_PAGO_POR_PRODUCTO\",\n  \"sponsors\": [\"8\"],\n  \"perfiles\": [],\n  \"nombreUsuario\": [],\n  \"seleccionadoTodos\": [\"perfiles\", \"agencia\", \"usuarios\"],\n  \"zona\": [\"9\"],\n  \"sucursal\": [\"25\"],\n  \"agencia\": [\"65\", \"66\", \"67\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/detalle-pagos/totales",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"detalle-pagos",
+								"totales"
+							]
+						},
+						"description": "Obtiene los **totales agregados** del Reporte de Detalle de Pagos (bloque de resumen).\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/totales`\n\n**Body (estándar + tipoReporte):**\n- `fechaHasta` (obligatorio): Fecha fin (dd/MM/yyyy)\n- `fechaDesde` (opcional): Fecha inicio\n- `tipoReporte` (opcional): Un solo valor por consulta. Códigos del catálogo: `DETALLE_PAGOS_GRUPALES`, `DETALLE_PAGO_POR_PRODUCTO`\n- `sponsors`, `perfiles`, `nombreUsuario`, `seleccionadoTodos`, `zona`, `sucursal`, `agencia`, `gruposProducto`: listas opcionales para filtrar.\n\n**Respuesta (ReporteDetallePagosTotalesDto):** totalRegistros, totalCobrosPeriodoCantidad/Valor, totalCobrosCuentasCantidad/Valor, totalCobrosTarjetasCantidad/Valor, totalImpuestosCantidad/Valor, etc."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar (datos) - Con paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\",\n  \"tipoReporte\": \"DETALLE_PAGO_POR_PRODUCTO\",\n  \"sponsors\": [\"8\"],\n  \"perfiles\": [],\n  \"nombreUsuario\": [],\n  \"seleccionadoTodos\": [\"perfiles\", \"agencia\", \"usuarios\"],\n  \"zona\": [\"9\"],\n  \"sucursal\": [\"25\"],\n  \"agencia\": [\"65\", \"66\", \"67\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/detalle-pagos/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"detalle-pagos",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25",
+									"description": "Cantidad de registros por página"
+								}
+							]
+						},
+						"description": "Consulta el **detalle de datos** del Reporte de Detalle de Pagos CON paginación.\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/consultar`\n\n**Body (estándar + tipoReporte):** fechaHasta (obligatorio), fechaDesde, tipoReporte (un valor: DETALLE_PAGOS_GRUPALES | DETALLE_PAGO_POR_PRODUCTO), sponsors, perfiles, nombreUsuario, seleccionadoTodos, zona, sucursal, agencia, gruposProducto.\n\n**Query:** pagina, tamanoPagina. Respuesta paginada: datos, totalRegistros, paginaActual, totalPaginas."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar (datos) - Sin paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/02/2026\",\n  \"fechaHasta\": \"09/02/2026\",\n  \"tipoReporte\": \"DETALLE_PAGO_POR_PRODUCTO\",\n  \"sponsors\": [\"8\"],\n  \"perfiles\": [],\n  \"nombreUsuario\": [],\n  \"seleccionadoTodos\": [\"perfiles\", \"agencia\", \"usuarios\"],\n  \"zona\": [\"9\"],\n  \"sucursal\": [\"25\"],\n  \"agencia\": [\"65\", \"66\", \"67\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/detalle-pagos/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"detalle-pagos",
+								"consultar"
+							]
+						},
+						"description": "Consulta el **detalle de datos** del Reporte de Detalle de Pagos SIN paginación (todos los registros). Mismo body estándar + tipoReporte. No enviar pagina ni tamanoPagina."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Detalle de Pagos - Excel",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DETALLE DE PAGOS\",\n  \"nombreArchivo\": \"RptDetallePagos_20260209.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/02/2026\",\n    \"fechaHasta\": \"09/02/2026\",\n    \"tipoReporte\": \"DETALLE_PAGO_POR_PRODUCTO\",\n    \"sponsors\": [\"8\"],\n    \"perfiles\": [],\n    \"nombreUsuario\": [],\n    \"seleccionadoTodos\": [\"perfiles\", \"agencia\", \"usuarios\"],\n    \"zona\": [\"9\"],\n    \"sucursal\": [\"25\"],\n    \"agencia\": [\"65\", \"66\", \"67\"]\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/detalle-pagos/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"detalle-pagos",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Detalle de Pagos a Excel (.xlsx).\n\n**Endpoint:** `POST /api/reportes/v1/detalle-pagos/exportar`\n\n**Body:** tipoExportacion, nombreArchivo, sponsorId, columnMappings. En **filtros** enviar el mismo contrato estándar: fechaHasta (obligatorio), fechaDesde, tipoReporte (un valor: DETALLE_PAGOS_GRUPALES | DETALLE_PAGO_POR_PRODUCTO), sponsors, zona, sucursal, agencia, perfiles, nombreUsuario, seleccionadoTodos, gruposProducto."
+					},
+					"response": []
+				}
+			],
+			"description": "Reporte de Detalle de Pagos.\n\n**Endpoints:**\n1. `POST detalle-pagos/totales` — Totales agregados.\n2. `POST detalle-pagos/consultar` — Detalle (con o sin paginación).\n3. `POST detalle-pagos/exportar` — Exportar Excel.\n\n**Body estándar en todos:** fechaHasta (obligatorio), fechaDesde, tipoReporte (un valor por consulta: DETALLE_PAGOS_GRUPALES | DETALLE_PAGO_POR_PRODUCTO), sponsors, perfiles, nombreUsuario, seleccionadoTodos, zona, sucursal, agencia, gruposProducto. Filtros aplicados por sponsor y zonificación (IdJson)."
+		},
+		{
+			"name": "Reporte de Alertas",
+			"item": [
+				{
+					"name": "Obtener Filtros de Alertas",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/filtros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"filtros"
+							]
+						},
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte de Alertas.\n\n**IMPORTANTE - Qué debe hacer el frontend:**\n1. **Obtener nombres de reportes:** Consultar catálogo maestro-detalle desde `/api/catalogos/v1/maestro-detalles?codigo=REPORTES_ALERTAS`\n   - Códigos disponibles: `REVENTAS`, `CANCELACIONES_CUOTA_01`, `CANCELACIONES_VENDEDOR`, `DEVOLUCIONES`\n2. **Usar IDs de sponsors:** El campo `Id` del `SponsorFiltroDto` (ej: \"9\"), NO el `Nombre`\n3. **Filtros dinámicos:** Los campos `zona`, `sucursal`, `agencia`, etc. se envían como campos adicionales en el JSON\n\n**Filtros disponibles (compartidos entre todos los sub-reportes):**\n- **Sponsors:** Lista de patrocinadores (usar campo `Id`, ej: [\"9\"])\n- **Grupos de Producto:** Agrupación de productos por categoría\n- **Productos:** Lista de productos disponibles\n- **Planes:** Lista de planes asociados a productos\n- **Vendedores:** Lista de vendedores (solo para sub-reporte Cancelaciones por Vendedor)"
+					},
+					"response": []
+				},
+				{
+					"name": "Alertas - Consultar Unificado",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"REVENTAS\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta cualquier tipo de Reporte de Alertas usando un endpoint unificado.\n\n**IMPORTANTE:**\nEl tipo de reporte se especifica mediante el campo `tipoReporte` en el body usando los **códigos del catálogo**.\n\n**Códigos válidos del catálogo para `tipoReporte`:**\n- `\"REVENTAS\"` - Reporte de Re-ventas\n- `\"CANCELACIONES_CUOTA_01\"` - Reporte de Cancelaciones Cuota 0 y 1\n- `\"CANCELACIONES_VENDEDOR\"` - Reporte de Cancelaciones por Vendedor\n- `\"DEVOLUCIONES\"` - Reporte de Devoluciones\n\n**También acepta nombres descriptivos (compatibilidad):**\n- `\"Re-ventas\"`, `\"Cancelaciones Cuota 0 y 1\"`, `\"Cancelaciones por Vendedor\"`, `\"Devoluciones\"`\n\n**Ejemplos de uso con códigos del catálogo:**\n\n**1. Re-ventas:**\n```json\n{\n  \"tipoReporte\": \"REVENTAS\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**2. Cancelaciones Cuota 0 y 1:**\n```json\n{\n  \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": [\"1\"],\n  \"productos\": [\"5\"],\n  \"planes\": [\"26\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**3. Cancelaciones por Vendedor:**\n```json\n{\n  \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": [\"1234567890\", \"0987654321\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**Nota importante para Cancelaciones por Vendedor:**\n- Las fechas `fechaDesde` y `fechaHasta` se usan como FILTROS del período de análisis\n- El período seleccionado se mostrará en el encabezado del Excel como \"Periodo seleccionado\"\n- Las fechas NO aparecen como columnas en el reporte (es un reporte agregado por vendedor con métricas)\n- Campos del reporte: GRUPO PRODUCTO, PRODUCTO, PLAN, IDENTIFICACIÓN VENDEDOR, NOMBRE VENDEDOR, SUCURSAL, NUM. VENTAS, CANCELACIONES 0-2 CUOTAS, %, CANCELACIONES 3+ CUOTAS, %\n\n**4. Devoluciones:**\n```json\n{\n  \"tipoReporte\": \"DEVOLUCIONES\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**Paginación:**\n- Si se proporcionan query params `?pagina=1&tamanoPagina=25`, la respuesta será paginada.\n- Si NO se proporcionan, se retornan todos los datos sin paginación.\n\n**Filtros dinámicos:**\nPuede incluir `zona`, `sucursal`, `agencia`, `region`, `provincia`, `ciudad` según la estructura del ID_JSON."
+					},
+					"response": []
+				},
+				{
+					"name": "Alertas - Exportar Unificado",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"REVENTAS\",\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"Reporte de Alertas - Re-ventas\",\n  \"nombreArchivo\": \"RptAlertasReventas_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"tipoReporte\": \"REVENTAS\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"vendedores\": null,\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"exportar"
+							]
+						}
+					},
+					"description": "Exporta cualquier tipo de Reporte de Alertas a Excel usando un endpoint unificado.\n\n**IMPORTANTE:**\nEl tipo de reporte se especifica mediante el campo `tipoReporte` en el body (tanto en el nivel raíz como dentro de `filtros`) usando los **códigos del catálogo**.\n\n**Códigos válidos del catálogo para `tipoReporte`:**\n- `\"REVENTAS\"` - Reporte de Re-ventas\n- `\"CANCELACIONES_CUOTA_01\"` - Reporte de Cancelaciones Cuota 0 y 1\n- `\"CANCELACIONES_VENDEDOR\"` - Reporte de Cancelaciones por Vendedor\n- `\"DEVOLUCIONES\"` - Reporte de Devoluciones\n\n**También acepta nombres descriptivos (compatibilidad):**\n- `\"Re-ventas\"`, `\"Cancelaciones Cuota 0 y 1\"`, `\"Cancelaciones por Vendedor\"`, `\"Devoluciones\"`\n\n**Nomenclatura del archivo:**\n`RptAlertas[TipoReporte]_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplos:\n- `RptAlertasReventas_BancoInternacional_aleon_13012026_001.xlsx`\n- `RptAlertasCancelacionesVendedor_BancoInternacional_aleon_13012026_001.xlsx`\n\n**Nota sobre Cancelaciones por Vendedor:**\n- Las fechas `fechaDesde` y `fechaHasta` son filtros del período (no columnas en el reporte)\n- El período se muestra en el encabezado del Excel como \"Periodo seleccionado\"\n- Este reporte es agregado por vendedor y muestra métricas de cancelación, sin fechas individuales",
+					"response": []
+				},
+				{
+					"name": "REVENTAS - Consultar con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"REVENTAS\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Re-ventas con paginación.\n\n**Propósito:**\nIdentificar ventas canceladas y nuevamente vendidas al mismo cliente dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"REVENTAS\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (obligatorio)\n- `fechaHasta\": \"31/12/2025\" (obligatorio)\n- `sponsors\": [\"9\"] (Banco Internacional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Paginación:**\n- Página 1 con 25 registros por página"
+					},
+					"response": []
+				},
+				{
+					"name": "REVENTAS - Consultar sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"REVENTAS\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Re-ventas SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
+					},
+					"response": []
+				},
+				{
+					"name": "REVENTAS - Exportar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"REVENTAS\",\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE ALERTAS - RE-VENTAS\",\n  \"nombreArchivo\": \"RptAlertasReventas_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"tipoReporte\": \"REVENTAS\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"vendedores\": null,\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Alertas - Re-ventas a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasReventas_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasReventas_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Filtros aplicados:**\n- `sponsors`: [\"9\"] (Banco Internacional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
+					},
+					"response": []
+				},
+				{
+					"name": "CANCELACIONES_CUOTA_01 - Consultar con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": [\"1\"],\n  \"productos\": [\"5\"],\n  \"planes\": [\"26\"],\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Cancelaciones Cuota 0 y 1 con paginación.\n\n**Propósito:**\nIdentificar ventas canceladas en cuota inicial o primera cuota dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"CANCELACIONES_CUOTA_01\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (obligatorio)\n- `fechaHasta\": \"31/12/2025\" (obligatorio)\n- `sponsors\": [\"9\"] (Banco Internacional)\n- `gruposProducto\": [\"1\"]\n- `productos\": [\"5\"]\n- `planes\": [\"26\"]\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Paginación:**\n- Página 1 con 25 registros por página"
+					},
+					"response": []
+				},
+				{
+					"name": "CANCELACIONES_CUOTA_01 - Consultar sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Cancelaciones Cuota 0 y 1 SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
+					},
+					"response": []
+				},
+				{
+					"name": "CANCELACIONES_CUOTA_01 - Exportar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE ALERTAS - CANCELACIONES CUOTA 0 Y 1\",\n  \"nombreArchivo\": \"RptAlertasCancelacionesCuota01_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": [\"1\"],\n    \"productos\": [\"5\"],\n    \"planes\": [\"26\"],\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Alertas - Cancelaciones Cuota 0 y 1 a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasCancelacionesCuota01_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasCancelacionesCuota01_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Filtros aplicados:**\n- `sponsors`: [\"9\"] (Banco Internacional)\n- `gruposProducto`: [\"1\"]\n- `productos`: [\"5\"]\n- `planes`: [\"26\"]\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
+					},
+					"response": []
+				},
+				{
+					"name": "CANCELACIONES_VENDEDOR - Consultar con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": [\"1234567890\", \"0987654321\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Cancelaciones por Vendedor con paginación.\n\n**Propósito:**\nIdentificar el porcentaje de cancelaciones por vendedor dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"CANCELACIONES_VENDEDOR\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (opcional - filtra desde esta fecha)\n- `fechaHasta`: \"31/12/2025\" (obligatorio - filtra hasta esta fecha)\n- `sponsors`: [\"9\"] (Banco Internacional)\n- `vendedores`: [\"1234567890\", \"0987654321\"] (identificaciones de vendedores - opcional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Importante sobre las fechas:**\n- Las fechas `fechaDesde` y `fechaHasta` se usan como FILTROS del período de análisis\n- El período seleccionado se mostrará en el encabezado del Excel como \"Periodo seleccionado\"\n- Las fechas NO aparecen como columnas en el reporte (es un reporte agregado por vendedor)\n- El filtro se aplica usando `FechaCarga` de la tabla agregada\n\n**Paginación:**\n- Página 1 con 25 registros por página\n\n**Campos del reporte:**\n- GRUPO PRODUCTO, PRODUCTO, PLAN\n- IDENTIFICACIÓN VENDEDOR, NOMBRE VENDEDOR, SUCURSAL\n- NUM. VENTAS\n- NUM. CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n- % CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n- NUM. CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS\n- % CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS"
+					},
+					"response": []
+				},
+				{
+					"name": "CANCELACIONES_VENDEDOR - Consultar sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": [\"1234567890\", \"0987654321\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Cancelaciones por Vendedor SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**Filtros aplicados:**\n- `tipoReporte`: \"CANCELACIONES_VENDEDOR\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (opcional - filtra desde esta fecha)\n- `fechaHasta`: \"31/12/2025\" (obligatorio - filtra hasta esta fecha)\n- `sponsors`: [\"9\"] (Banco Internacional)\n- `vendedores`: [\"1234567890\", \"0987654321\"] (identificaciones de vendedores - opcional)\n\n**Importante sobre las fechas:**\n- Las fechas `fechaDesde` y `fechaHasta` se usan como FILTROS del período de análisis\n- El período seleccionado se mostrará en el encabezado del Excel como \"Periodo seleccionado\"\n- Las fechas NO aparecen como columnas en el reporte (es un reporte agregado por vendedor)\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
+					},
+					"response": []
+				},
+				{
+					"name": "CANCELACIONES_VENDEDOR - Exportar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE ALERTAS - CANCELACIONES POR VENDEDOR\",\n  \"nombreArchivo\": \"RptAlertasCancelacionesVendedor_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"vendedores\": [\"1234567890\", \"0987654321\"],\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Alertas - Cancelaciones por Vendedor a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasCancelacionesVendedor_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasCancelacionesVendedor_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Filtros aplicados:**\n- `tipoReporte`: \"CANCELACIONES_VENDEDOR\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (opcional - filtra desde esta fecha)\n- `fechaHasta`: \"31/12/2025\" (obligatorio - filtra hasta esta fecha)\n- `sponsors`: [\"9\"] (Banco Internacional)\n- `vendedores`: [\"1234567890\", \"0987654321\"] (identificaciones de vendedores - opcional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Importante sobre las fechas:**\n- Las fechas `fechaDesde` y `fechaHasta` se usan como FILTROS del período de análisis\n- El período seleccionado se mostrará en el encabezado del Excel como \"Periodo seleccionado\"\n- Las fechas NO aparecen como columnas en el reporte (es un reporte agregado por vendedor)\n- El filtro se aplica usando `FechaCarga` de la tabla agregada\n\n**Campos del reporte (según documento):**\n- GRUPO PRODUCTO, PRODUCTO, PLAN\n- IDENTIFICACIÓN VENDEDOR, NOMBRE VENDEDOR, SUCURSAL\n- NUM. VENTAS\n- NUM. CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n- % CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n- NUM. CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS\n- % CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
+					},
+					"response": []
+				},
+				{
+					"name": "DEVOLUCIONES - Consultar con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"DEVOLUCIONES\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Devoluciones con paginación.\n\n**🔓 ENDPOINT PÚBLICO (NO REQUIERE AUTENTICACIÓN)**\nEste endpoint es público para facilitar las pruebas. No requiere token de autenticación.\n\n**Propósito:**\nIdentificar información de devoluciones a clientes dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"DEVOLUCIONES\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (opcional)\n- `fechaHasta\": \"31/12/2025\" (obligatorio)\n- `sponsors\": [\"9\"] (Banco Internacional)\n- `productos`: null (opcional)\n- `planes`: null (opcional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Paginación:**\n- Página 1 con 25 registros por página"
+					},
+					"response": []
+				},
+				{
+					"name": "DEVOLUCIONES - Consultar sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"DEVOLUCIONES\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Devoluciones SIN paginación (retorna todos los datos).\n\n**🔓 ENDPOINT PÚBLICO (NO REQUIERE AUTENTICACIÓN)**\nEste endpoint es público para facilitar las pruebas. No requiere token de autenticación.\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
+					},
+					"response": []
+				},
+				{
+					"name": "DEVOLUCIONES - Exportar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"DEVOLUCIONES\",\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE ALERTAS - DEVOLUCIONES\",\n  \"nombreArchivo\": \"RptAlertasDevoluciones_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"tipoReporte\": \"DEVOLUCIONES\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Alertas - Devoluciones a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasDevoluciones_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasDevoluciones_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Filtros aplicados:**\n- `sponsors`: [\"9\"] (Banco Internacional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Alertas.\n\n**IMPORTANTE:** Todos los reportes de alertas se consultan mediante endpoints UNIFICADOS que requieren el campo `tipoReporte`.\n\n**Endpoints disponibles:**\n- `GET /alertas/filtros` - Obtener filtros disponibles\n- `POST /alertas/consultar` - Consultar cualquier tipo de reporte (requiere `tipoReporte`)\n  - 🔓 **PÚBLICO:** El endpoint de consulta es público para facilitar las pruebas (no requiere autenticación)\n- `POST /alertas/exportar` - Exportar cualquier tipo de reporte (requiere `tipoReporte`)\n  - 🔒 **PROTEGIDO:** Requiere autenticación\n\n**4 Tipos de reporte disponibles (se especifican con `tipoReporte`):**\n1. **REVENTAS** - Identificar ventas canceladas y nuevamente vendidas al mismo cliente\n2. **CANCELACIONES_CUOTA_01** - Ventas canceladas en cuota inicial o primera cuota\n3. **CANCELACIONES_VENDEDOR** - Porcentaje de cancelaciones por vendedor\n4. **DEVOLUCIONES** - Información de devoluciones a clientes\n\n**Características:**\n- ✅ Endpoint unificado para todos los tipos de reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación\n- ✅ Control de acceso por perfil de usuario\n- ✅ Log de auditoría para cada exportación\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor\n3. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/alertas/filtros`)\n2. Consultar catálogo de tipos de reporte desde `/api/catalogos/v1/maestro-detalles?codigo=REPORTES_ALERTAS`\n3. Consultar con paginación usando `/alertas/consultar` con `tipoReporte` correspondiente (🔓 público para testing)\n4. Exportar a Excel usando `/alertas/exportar` con `tipoReporte` correspondiente (🔒 requiere autenticación)"
+		},
+		{
+			"name": "Reporte de Movimiento de Agencias",
+			"item": [
+				{
+					"name": "Consultar Movimiento de Agencias - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"perfiles\": null,\n  \"nombreUsuario\": null,\n  \"region\": \"1\",\n  \"zona\": \"14\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/movimiento-agencias/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"movimiento-agencias",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Movimiento de Agencias con paginación.\n\n**Propósito:**\nVisualizar movimientos históricos de personal (perfiles que realicen ventas) entre agencias/sucursales, indicando desde cuándo y hasta cuándo una persona estuvo asignada a una oficina y bajo qué perfil.\n\n**Filtros obligatorios:**\n- `fechaDesde`: Fecha inicial del rango (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha final del rango (formato: dd/MM/yyyy)\n- `sponsors`: Lista de IDs de sponsors (al menos uno)\n\n**Filtros opcionales:**\n- `perfiles`: Lista de IDs de perfiles (null = \"Todos\")\n- `nombreUsuario`: Búsqueda de texto en nombre o identificación del vendedor\n- `region`, `zona`, `agencia`: Filtros dinámicos de zonificación (según jerarquía del usuario)\n\n**6 Campos del reporte:**\n1. PERFIL\n2. IDENTIFICACIÓN VENDEDOR\n3. NOMBRE VENDEDOR\n4. SUCURSAL\n5. DÍAS EN SUCURSAL (formato: \"20 DÍAS\")\n6. FECHAS EN SUCURSAL (formato: \"Del: 01/12/2025 al: 20/12/2025\")\n\n**Reglas de negocio:**\n- El filtro de fechas usa solape (overlap) con FECHA_DESDE y FECHA_HASTA de la tabla\n- Si un usuario estuvo en múltiples agencias, aparece una línea por cada agencia\n- Los campos DIAS_EN_SUCURSAL y FECHAS_EN_SUCURSAL vienen calculados desde la BD\n\n**Control de permisos:**\n- **TPA:** Sponsor editable\n- **Sponsor Admin:** Sponsor bloqueado (autocargado)\n- **Gerencia/Jefatura:** Sponsor bloqueado, zonificación según jerarquía\n- **Asesor Comercial:** Sponsor bloqueado, zonificación bloqueada, solo ve sus propios movimientos\n- **Aseguradora:** Sponsor editable (solo sponsors con negocio)"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Movimiento de Agencias - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"perfiles\": null,\n  \"nombreUsuario\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/movimiento-agencias/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"movimiento-agencias",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Movimiento de Agencias sin paginación (retorna todos los registros).\n\n**Uso:**\nCuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que coincidan con los filtros aplicados.\n\n**Nota:**\nPara exportaciones grandes, es recomendable usar el endpoint de exportación directamente."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Movimiento de Agencias",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE MOVIMIENTO DE AGENCIAS\",\n  \"nombreArchivo\": \"RptMovimientoAgencias_BancoInternacional_aleon_19122025_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"perfiles\": null,\n    \"nombreUsuario\": null,\n    \"region\": \"1\",\n    \"zona\": \"14\",\n    \"agencia\": \"108\"\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/movimiento-agencias/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"movimiento-agencias",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Movimiento de Agencias a Excel.\n\n**Nomenclatura del archivo:**\n`RptMovimientoAgencias_[NombreSponsor]_[usuario]_[fechadeconsulta]_[numsecuencial].xlsx`\n\nEjemplo: `RptMovimientoAgencias_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Estructura del Excel exportado:**\n- Encabezado con logo Nexsa y logo Sponsor (si está configurado)\n- Título del reporte\n- Texto de filtros aplicados:\n  - Periodo seleccionado\n  - Perfil\n  - Zonificación\n- Tabla con las 6 columnas del reporte\n\n**Campos exportados:**\n1. PERFIL\n2. IDENTIFICACIÓN VENDEDOR\n3. NOMBRE VENDEDOR\n4. SUCURSAL\n5. DÍAS EN SUCURSAL\n6. FECHAS EN SUCURSAL\n\n**Nota:**\nEl nombre del archivo debe ser generado por el frontend y enviado en el campo `nombreArchivo`."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Movimiento de Agencias.\n\n**Propósito:**\nPermitir a los sponsor y áreas de control visualizar y auditar los movimientos históricos de personal (perfiles que realicen ventas) entre agencias/sucursales, indicando desde cuándo y hasta cuándo una persona estuvo asignada a una oficina y bajo qué perfil.\n\n**Características:**\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación\n- ✅ Control de acceso por perfil de usuario\n- ✅ Log de auditoría para cada consulta y exportación\n- ✅ Búsqueda por nombre de usuario\n\n**Perfiles soportados:**\n1. **TPA:** Sponsor editable, acceso total\n2. **Sponsor Administrador:** Sponsor bloqueado (autocargado)\n3. **Gerencia/Jefatura:** Sponsor bloqueado, zonificación según jerarquía\n4. **Asesor Comercial:** Sponsor bloqueado, zonificación bloqueada, solo ve sus propios movimientos\n5. **Aseguradora:** Sponsor editable (solo sponsors con negocio)\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Exportar a Excel para análisis completo"
+		},
+		{
+			"name": "Reporte de Siniestros",
+			"item": [
+				{
+					"name": "Consultar Siniestros - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"identificacionTitular\": null,\n  \"nombreTitular\": null,\n  \"estadoSiniestro\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/siniestros/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"siniestros",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Siniestros con paginación.\n\n**Propósito:**\nProveer un listado consolidado de siniestros que permita consultar el estado de los siniestros enviados a aseguradoras, realizar seguimiento administrativo y de control.\n\n**Filtros obligatorios:**\n- `fechaHasta`: Fecha final del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Filtra por FECHA_SINIESTRO\n\n**Filtros opcionales:**\n- `fechaDesde`: Fecha inicial del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Si no se envía, no se aplica filtro de fecha desde. Filtra por FECHA_SINIESTRO\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `gruposProducto`: Lista de IDs de grupos de producto (filtra por ID_GRUPO_PRODUCTO)\n- `productos`: Lista de nombres de productos (filtra por PRODUCTO)\n- `planes`: Lista de nombres de planes (filtra por PLAN)\n- `identificacionTitular`: Identificación del titular (debe ser numérico y exactamente 10 caracteres) - búsqueda exacta\n- `nombreTitular`: Búsqueda de texto en nombre del titular (LIKE en NOMBRE_TITULAR)\n- `estadoSiniestro`: Estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa con LIKE\n\n**28 Campos del reporte:**\n1. NÚMERO DE SINIESTRO\n2. SPONSOR\n3. PÓLIZA\n4. GRUPO DE PRODUCTO\n5. PRODUCTO\n6. PLAN\n7. PROVINCIA SINIESTRO\n8. CIUDAD SINIESTRO\n9. NUM. CERTIFICADO\n10. IDENTIFICACIÓN TITULAR\n11. NOMBRE TITULAR\n12. FECHA DE NOTIFICACIÓN SINIESTRO\n13. FECHA SINIESTRO\n14. TIPO COBERTURA\n15. COBERTURA\n16. DIAGNÓSTICO\n17. NUM. LIQUIDACIÓN\n18. FECHA ENTREGA DOCUMENTOS\n19. VALOR SINIESTRO\n20. VALOR DEDUCIBLE\n21. VALOR A PAGAR\n22. VALOR PAGADO\n23. VALOR PENDIENTE DE PAGO\n24. ESTADO SINIESTRO\n25. FECHA ÚLTIMO PAGO\n26. NUM. DÍAS ASEGURADORA\n27. IDENTIFICACIÓN CONTRATANTE\n28. NOMBRE CONTRATANTE\n\n**Validaciones:**\n- `identificacionTitular`: Debe ser numérico y tener exactamente 10 caracteres\n\n**Reglas de negocio:**\n- El filtro de fechas se aplica SOLO sobre FECHA_SINIESTRO (no sobre FECHA_NOTIFICACION_SINIESTRO)\n- El filtro `estadoSiniestro` realiza una búsqueda LIKE (coincidencias parciales) en el campo ESTADO_SINIESTRO"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Siniestros - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"identificacionTitular\": \"1710052540\",\n  \"estadoSiniestro\": \"Pagado Cerrado\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/siniestros/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"siniestros",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Siniestros sin paginación (retorna todos los registros).\n\n**Uso:**\nCuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que coincidan con los filtros aplicados.\n\n**Ejemplo de filtros:**\n- Búsqueda por identificación de titular (numérico, 10 caracteres)\n- Filtro por estado de siniestro (búsqueda LIKE)\n- Búsqueda por nombre de titular (texto parcial)\n\n**Nota:**\nPara exportaciones grandes, es recomendable usar el endpoint de exportación directamente."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Siniestros",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE SINIESTROS\",\n  \"nombreArchivo\": \"RptSiniestros_BancoInternacional_aleon_19122025_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"identificacionTitular\": null,\n    \"nombreTitular\": null,\n    \"estadoSiniestro\": \"Pagado Cerrado\"\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/siniestros/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"siniestros",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Siniestros a Excel.\n\n**Nomenclatura del archivo:**\n`RptSiniestros_[NombreSponsor]_[usuario]_[fechadeconsulta]_[numsecuencial].xlsx`\n\nEjemplo: `RptSiniestros_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Estructura del Excel exportado:**\n- Encabezado con logo Nexsa y logo Sponsor (si está configurado)\n- Título del reporte: \"REPORTE DE SINIESTROS\"\n- Texto de filtros aplicados:\n  - Periodo seleccionado: {FechaDesde} - {FechaHasta}\n  - Estado Siniestro: {EstadoSiniestro}\n- Tabla con las 28 columnas del reporte\n\n**Campos exportados:**\nLos 28 campos del reporte en el orden especificado (ver endpoint de consulta).\n\n**Nota:**\nEl nombre del archivo debe ser generado por el frontend y enviado en el campo `nombreArchivo`."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Siniestros.\n\n**Propósito:**\nProveer un listado consolidado de siniestros que permita consultar el estado de los siniestros enviados a aseguradoras, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 28 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Validación específica: Identificación Titular (numérico, 10 caracteres)\n- ✅ Búsqueda por nombre de titular (LIKE)\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_SINIESTRO (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `gruposProducto`: Lista de IDs de grupos de producto (filtra por ID_GRUPO_PRODUCTO)\n- `productos`: Lista de nombres de productos (filtra por PRODUCTO)\n- `planes`: Lista de nombres de planes (filtra por PLAN)\n- `identificacionTitular`: Identificación del titular (numérico, 10 caracteres) - búsqueda exacta\n- `nombreTitular`: Nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)\n- `estadoSiniestro`: Estado del siniestro (búsqueda LIKE en ESTADO_SINIESTRO)\n\n**Validaciones:**\n- `identificacionTitular`: Debe ser numérico y tener exactamente 10 caracteres\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
+		},
+		{
+			"name": "Reporte de Digitalización",
+			"item": [
+				{
+					"name": "Consultar Digitalización - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"14/03/2025\",\n  \"fechaHasta\": \"15/03/2025\",\n  \"productos\": [\"3\", \"43\"],\n  \"planes\": [\"3\", \"69\"],\n  \"sponsors\": [\"9\"],\n  \"estado\": \"todos\",\n  \"identificacionTitular\": \"\",\n  \"documentos\": \"todos\",\n  \"region\": [\"141\", \"144\"],\n  \"zona\": [\"147\", \"205\"],\n  \"agencia\": [\"151\", \"211\"],\n  \"asesor\": [\"\"],\n  \"gruposProducto\": [\"3\", \"43\"],\n  \"seleccionadoTodos\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Digitalización con paginación.\n\n**Request (ReporteDigitalizacionConsultaRequest) - Estructura plana:**\n- `fechaHasta` (obligatorio): Fecha fin del rango (dd/MM/yyyy)\n- `fechaDesde` (opcional): Fecha inicio del rango\n- `productos`, `planes`, `sponsors` (opcionales): Listas de IDs\n- `estado` (opcional): Estado de digitalización\n- `documentos` (opcional): \"todos\" | \"digitalizados\" | \"pendientes\"\n- `identificacionTitular` (opcional): Búsqueda por identificación\n- `region`, `zona`, `agencia` (opcionales): Listas de IDs para filtrar por ID_JSON\n- `asesor` (opcional): Lista de IDs de vendedor (ID_VENDEDOR)\n- `gruposProducto` (opcional): Lista de IDs de grupo de producto\n- `seleccionadoTodos` (opcional): Si contiene \"region\"/\"zona\"/\"agencia\"/\"gruposProducto\"/\"asesor\" no se aplica ese filtro\n\n**Query:** `pagina`, `tamanoPagina` opcionales."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Digitalización - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"estado\": null,\n  \"identificacionTitular\": null,\n  \"documentos\": \"todos\",\n  \"region\": null,\n  \"zona\": null,\n  \"agencia\": null,\n  \"asesor\": null,\n  \"gruposProducto\": null,\n  \"seleccionadoTodos\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Digitalización sin paginación (retorna todos los registros).\n\n**Request:** fechaHasta (obligatorio), fechaDesde, productos, planes, sponsors, estado, documentos, region, zona, agencia, asesor, gruposProducto (todos opcionales). Sin query pagina/tamanoPagina se retornan todos los registros. Para volúmenes grandes use el endpoint de exportación."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Digitalización - Con Filtros Completos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"productos\": [\"3\", \"43\"],\n  \"planes\": [\"3\", \"69\"],\n  \"sponsors\": [\"9\"],\n  \"estado\": null,\n  \"identificacionTitular\": \"1234567890\",\n  \"documentos\": \"todos\",\n  \"region\": [\"141\", \"144\"],\n  \"zona\": [\"147\", \"205\"],\n  \"agencia\": [\"151\", \"211\"],\n  \"asesor\": null,\n  \"gruposProducto\": [\"3\", \"43\"],\n  \"seleccionadoTodos\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/consultar?pagina=1&tamanoPagina=50",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "50"
+								}
+							]
+						},
+						"description": "Consulta con filtros completos. Estructura plana: fechaDesde, fechaHasta, productos, planes, sponsors, estado, documentos, region, zona, agencia, asesor, gruposProducto, seleccionadoTodos. Reemplace con valores reales del sistema."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Digitalización - Solo fechas",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"04/03/2026\",\n  \"fechaHasta\": \"04/03/2026\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": [\"8\"],\n  \"estado\": null,\n  \"identificacionTitular\": null,\n  \"documentos\": \"todos\",\n  \"region\": null,\n  \"zona\": null,\n  \"agencia\": null,\n  \"asesor\": null,\n  \"gruposProducto\": null,\n  \"seleccionadoTodos\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta mínima: solo fechas y sponsors. Resto de filtros opcionales."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Digitalización",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DIGITALIZACIÓN\",\n  \"nombreArchivo\": \"RptDigitalizacion_BancoInternacional_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"fechaDesde\": \"14/03/2025\",\n    \"fechaHasta\": \"15/03/2025\",\n    \"productos\": [\"3\", \"43\"],\n    \"planes\": [\"3\", \"69\"],\n    \"sponsors\": [\"9\"],\n    \"estado\": null,\n    \"identificacionTitular\": null,\n    \"documentos\": \"todos\",\n    \"region\": [\"141\", \"144\"],\n    \"zona\": [\"147\", \"205\"],\n    \"agencia\": [\"151\", \"211\"],\n    \"asesor\": null,\n    \"gruposProducto\": [\"3\", \"43\"],\n    \"seleccionadoTodos\": []\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Digitalización a Excel.\n\n**Request:** tipoExportacion, nombreReporte, nombreArchivo, sponsorId (opcional), columnMappings (opcional).\n\n**filtros** (ReporteDigitalizacionExportarRequest) - estructura plana:\n- fechaHasta (obligatorio), fechaDesde (opcional)\n- productos, planes, sponsors, region, zona, agencia, asesor, gruposProducto (opcionales, listas)\n- estado, documentos (\"todos\"|\"digitalizados\"|\"pendientes\"), identificacionTitular (opcionales)\n- seleccionadoTodos (opcional): si contiene \"region\"/\"zona\"/\"agencia\"/\"gruposProducto\"/\"asesor\" no se aplica ese filtro"
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Digitalización - Solo fechas y sponsors",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DIGITALIZACIÓN\",\n  \"nombreArchivo\": \"RptDigitalizacion_001.xlsx\",\n  \"sponsorId\": \"8\",\n  \"filtros\": {\n    \"fechaDesde\": \"04/03/2026\",\n    \"fechaHasta\": \"04/03/2026\",\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": [\"8\"],\n    \"estado\": null,\n    \"identificacionTitular\": null,\n    \"documentos\": \"todos\",\n    \"region\": null,\n    \"zona\": null,\n    \"agencia\": null,\n    \"asesor\": null,\n    \"gruposProducto\": null,\n    \"seleccionadoTodos\": null\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"exportar"
+							]
+						},
+						"description": "Exportar con filtros mínimos: fechaHasta obligatorio; fechaDesde, productos, planes, sponsors, estado, documentos, region, zona, agencia, asesor, gruposProducto opcionales."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints del Reporte de Digitalización.\n\n**Consulta:** POST body con estructura plana. fechaHasta obligatorio; fechaDesde, productos, planes, sponsors, estado, documentos, region, zona, agencia, asesor, gruposProducto, seleccionadoTodos opcionales. Query: pagina, tamanoPagina.\n\n**Exportación:** POST body = ExportarReporteRequest; filtros = ReporteDigitalizacionExportarRequest (misma estructura plana que consulta).\n\n**documentos:** \"todos\" (sin filtro), \"digitalizados\" (DOCUMENTO_DIGITALIZADO no null), \"pendientes\" (DOCUMENTO_DIGITALIZADO null).\n\n**seleccionadoTodos:** Si contiene \"region\"/\"zona\"/\"agencia\"/\"gruposProducto\"/\"asesor\" no se aplica ese filtro."
+		},
+		{
+			"name": "Reporte de Requerimientos",
+			"item": [
+				{
+					"name": "Consultar Requerimientos - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"estados\": null,\n  \"tiposSolicitud\": null,\n  \"sponsors\": null,\n  \"usuario\": null,\n  \"tipoUsuario\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/requerimientos/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"requerimientos",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Requerimientos con paginación.\n\n**⚠️ ENDPOINT PÚBLICO:** Este endpoint NO requiere autenticación (sin token Bearer) para facilitar pruebas en Postman.\n\n**Propósito:**\nProveer un listado de requerimientos que permita consultar el estado de los requerimientos notificados, realizar seguimiento administrativo y de control.\n\n**Filtros obligatorios:**\n- `fechaHasta`: Fecha final del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Filtra por FECHA_NOTIFICACION_REQUERIMIENTO\n\n**Filtros opcionales:**\n- `fechaDesde`: Fecha inicial del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Si no se envía o es null, no se aplica filtro de fecha desde. Filtra por FECHA_NOTIFICACION_REQUERIMIENTO\n- `estados`: Lista de IDs de estados (filtra por ID_ESTADO)\n- `tiposSolicitud`: Lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `usuario`: Filtro por nombre o identificación del solicitante\n- `tipoUsuario`: \"nombre\" o \"identificacion\" (si no se especifica, se detecta automáticamente)\n\n**Filtros dinámicos:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON) mediante el campo `FiltrosDinamicos`.\n\n**17 Campos del reporte:**\n1. SOLICITUD\n2. TIPO_SOLICITUD\n3. ESTADO\n4. ID_ESTADO\n5. ID_TIPO_EVENTO\n6. ID_SOLICITANTE\n7. IDENTIFICACION_SOLICITANTE\n8. NOMBRE_SOLICITANTE\n9. TELEFONO_SOLICITANTE\n10. RELACION_TITULAR\n11. ID_SPONSOR\n12. SPONSOR\n13. FECHA_NOTIFICACION_REQUERIMIENTO\n14. ID_GESTOR_SOLICITUD\n15. GESTOR_SOLICITUD\n16. OBSERVACION\n17. OBSERVACION_FECHA_USUARIO\n\n**Reglas de negocio:**\n- El filtro de fechas se aplica SOLO sobre FECHA_NOTIFICACION_REQUERIMIENTO\n- Los filtros dinámicos se aplican sobre las columnas ID_JSON y DESCRIPCION_JSON"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Requerimientos - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"estados\": [\"1\", \"2\"],\n  \"tiposSolicitud\": [\"1\", \"2\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"usuario\": \"Juan Pérez\",\n  \"tipoUsuario\": \"nombre\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/requerimientos/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"requerimientos",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Requerimientos sin paginación (retorna todos los registros).\n\n**⚠️ ENDPOINT PÚBLICO:** Este endpoint NO requiere autenticación (sin token Bearer) para facilitar pruebas en Postman.\n\n**Uso:**\nCuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que coincidan con los filtros aplicados.\n\n**Ejemplo de filtros:**\n- Filtro por estados específicos\n- Filtro por tipos de solicitud\n- Filtro por sponsors\n- Filtro por rango de fechas\n- Filtro por usuario (nombre o identificación)\n- Filtros dinámicos\n\n**Nota:**\nPara exportaciones grandes, es recomendable usar el endpoint de exportación directamente."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Requerimientos - Con Filtros Completos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"estados\": [\"1\", \"2\"],\n  \"tiposSolicitud\": [\"1\", \"2\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"usuario\": \"1234567890\",\n  \"tipoUsuario\": \"identificacion\",\n  \"zona\": \"1\",\n  \"sucursal\": \"10\",\n  \"provincia\": \"5\",\n  \"ciudad\": \"15\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/requerimientos/consultar?pagina=1&tamanoPagina=50",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"requerimientos",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "50"
+								}
+							]
+						},
+						"description": "Consulta con todos los filtros disponibles: estados, tiposSolicitud, sponsors, usuario y filtros dinámicos de zonificación.\n\n**⚠️ ENDPOINT PÚBLICO:** Este endpoint NO requiere autenticación (sin token Bearer) para facilitar pruebas en Postman."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Requerimientos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE REQUERIMIENTOS\",\n  \"nombreArchivo\": \"RptRequerimientos_BancoInternacional_aleon_19122025_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"estados\": [\"1\"],\n    \"tiposSolicitud\": [\"1\"],\n    \"sponsors\": [\"9\"],\n    \"nombreOIdentificacionSolicitante\": \"Juan Pérez\",\n    \"zona\": \"1\",\n    \"provincia\": \"5\",\n    \"ciudad\": \"15\"\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/requerimientos/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"requerimientos",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Requerimientos a Excel.\n\n**Nomenclatura del archivo:**\n`RptRequerimientos_[NombreSponsor]_[usuario]_[fechadeconsulta]_[numsecuencial].xlsx`\n\nEjemplo: `RptRequerimientos_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Estructura del Excel exportado:**\n- Encabezado con logo Nexsa y logo Sponsor (si está configurado)\n- Título del reporte: \"REPORTE DE REQUERIMIENTOS\"\n- Texto de filtros aplicados:\n  - Periodo seleccionado: {FechaDesde} - {FechaHasta}\n  - Estados: {Estados}\n  - Tipos de Solicitud: {TiposSolicitud}\n  - Sponsors: {Sponsors}\n  - Filtros de zonificación aplicados\n- Tabla con las 17 columnas del reporte\n\n**Campos exportados:**\nLos 17 campos del reporte en el orden especificado:\n1. SOLICITUD\n2. TIPO_SOLICITUD\n3. ESTADO\n4. ID_ESTADO\n5. ID_TIPO_EVENTO\n6. ID_SOLICITANTE\n7. IDENTIFICACION_SOLICITANTE\n8. NOMBRE_SOLICITANTE\n9. TELEFONO_SOLICITANTE\n10. RELACION_TITULAR\n11. ID_SPONSOR\n12. SPONSOR\n13. FECHA_NOTIFICACION_REQUERIMIENTO\n14. ID_GESTOR_SOLICITUD\n15. GESTOR_SOLICITUD\n16. OBSERVACION\n17. OBSERVACION_FECHA_USUARIO\n\n**Nota:**\nEl nombre del archivo debe ser generado por el frontend y enviado en el campo `nombreArchivo`."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Requerimientos.\n\n**⚠️ ENDPOINTS PÚBLICOS:** Los endpoints de consulta (`/requerimientos/consultar`) NO requieren autenticación para facilitar pruebas en Postman. El endpoint de exportación sí requiere autenticación.\n\n**Propósito:**\nProveer un listado consolidado de requerimientos que permita consultar el estado de los requerimientos notificados, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 17 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_NOTIFICACION_REQUERIMIENTO (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `estados`: Lista de IDs de estados (filtra por ID_ESTADO)\n- `tiposSolicitud`: Lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `usuario`: Filtro por nombre o identificación del solicitante\n- `tipoUsuario`: \"nombre\" o \"identificacion\" (si no se especifica, se detecta automáticamente: numérico = identificación, texto = nombre)\n\n**Filtros dinámicos de zonificación:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON):\n- `zona`: Filtro por zona\n- `sucursal`: Filtro por sucursal\n- `agencia`: Filtro por agencia\n- `region`: Filtro por región\n- `provincia`: Filtro por provincia\n- `ciudad`: Filtro por ciudad\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
+		},
+		{
+			"name": "Reporte de Liquidación Resumen",
+			"item": [
+				{
+					"name": "Consultar Liquidación Resumen - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-10\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-resumen/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-resumen",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Liquidación Resumen para un período año-mes con paginación.\n\n**Filtro obligatorio:**\n- `fechaAnioMes`: Período en formato yyyy-MM (ej: \"2025-10\" para octubre 2025). Filtra por FECHA_ANIO_MES.\n\n**Query opcionales:**\n- `pagina`: Número de página (ej: 1).\n- `tamanoPagina`: Tamaño de página (ej: 25).\n\n**Campos del reporte:**\nFECHA_ANIO_MES, SPONSOR, PRODUCTO, PLANES_VENDIDO, COBROS_REALIZADOS, PRIMEROS_PAGOS, PAGOS_RECURRENTES, NO_COBRADOS, TOTAL_SD, DEVOLUCIONES, TOTAL_VENTAS, CMP_VALOR_NOTAS, ID_JSON, DESCRIPCION_JSON."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Liquidación Resumen - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-10\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-resumen/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-resumen",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Liquidación Resumen sin paginación (retorna todos los registros del período). No enviar query params pagina ni tamanoPagina."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints del Reporte de Liquidación Resumen (Fabric).\n\n**Propósito:** Consulta y exportación del resumen de liquidación por período año-mes (FECHA_ANIO_MES).\n\n**Filtro:** `fechaAnioMes` (yyyy-MM). Paginación opcional en consultar. Exportación a Excel con formato corporativo."
+		},
+		{
+			"name": "Reporte de Liquidación Mensual Producto",
+			"item": [
+				{
+					"name": "Consultar Liquidación Mensual Producto - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-10\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-mensual-producto/consultar?pagina=1&tamanoPagina=100",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-mensual-producto",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "100"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Liquidación Mensual por Producto (sl_rp_liquidacion_mensual_producto) para un período año-mes con paginación. Filtro: fechaAnioMes (yyyy-MM)."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Liquidación Mensual Producto - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-10\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-mensual-producto/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-mensual-producto",
+								"consultar"
+							]
+						},
+						"description": "Consulta sin paginación (todos los registros del período)."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints del Reporte de Liquidación Mensual por Producto (sl_rp_liquidacion_mensual_producto). Filtro: fechaAnioMes (yyyy-MM). Consultar con/sin paginación."
+		},
+		{
+			"name": "Reporte de Liquidación Distribución Primas",
+			"item": [
+				{
+					"name": "Consultar Liquidación Distribución Primas - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-11\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-distribucion-primas/consultar?pagina=1&tamanoPagina=100",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-distribucion-primas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "100"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas con GROUP BY) para un período año-mes con paginación. Filtro: fechaAnioMes (yyyy-MM)."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Liquidación Distribución Primas - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaAnioMes\": \"2025-11\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/liquidacion-distribucion-primas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"liquidacion-distribucion-primas",
+								"consultar"
+							]
+						},
+						"description": "Consulta sin paginación (todos los registros del período)."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints del Reporte de Liquidación Distribución de Primas (sl_rp_liquidacion_distribucion_primas con GROUP BY). Filtro: fechaAnioMes (yyyy-MM). Consultar con/sin paginación."
+		},
+		{
+			"name": "Reporte de Liquidación - Exportar (unificado)",
+			"item": [
+				{
+					"name": "Exportar Reporte Liquidación (Resumen + Mensual Producto + Distribución Primas)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE LIQUIDACIÓN\",\n  \"nombreArchivo\": \"\",\n  \"filtros\": {\n    \"fechaAnioMes\": \"2025-11\"\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/reporte-liquidacion-exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"reporte-liquidacion-exportar"
+							]
+						},
+						"description": "Exporta en un único documento Excel los tres reportes de liquidación (Resumen, Mensual Producto y Distribución de Primas) para el período indicado. Body: filtros.fechaAnioMes (yyyy-MM). El nombreArchivo puede ir vacío (se genera automáticamente). Respuesta: JSON con fileName y content (base64)."
+					},
+					"response": []
+				}
+			],
+			"description": "Exportación unificada de los tres reportes de liquidación en un solo Excel (tres hojas)."
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:7005",
+			"type": "string"
+		}
+	]
+}
+

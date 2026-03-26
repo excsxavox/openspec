@@ -1,0 +1,89 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SaludSa.Compartido.Infraestructura.Persistencia;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
+
+namespace SaludSa.Usuarios.Infraestructura.Persistencia.Mapeos;
+
+/// <summary>
+/// Configuración de mapeo para la entidad JerarquiaZona
+/// </summary>
+public class JerarquiaZonaMapeoConfigurador : IEntityTypeConfiguration<JerarquiaZona>
+{
+    public void Configure(EntityTypeBuilder<JerarquiaZona> builder)
+    {
+        // Nombre de tabla
+        builder.ToTable("JerarquiaZonas");
+
+        // Clave primaria
+        builder.HasKey(e => e.IdZona);
+
+        builder.Property(e => e.IdZona)
+            .HasColumnName("IdZona")
+            .IsRequired();
+
+        // Propiedades
+        builder.Property(e => e.IdCompania)
+            .HasColumnName("IdCompania")
+            .IsRequired();
+
+        builder.Property(e => e.IdAffinity)
+            .HasColumnName("IdAffinity");
+
+        builder.Property(e => e.IdZonaPadre)
+            .HasColumnName("IdZonaPadre");
+
+        builder.Property(e => e.TipoZona)
+            .HasColumnName("TipoZona")
+            .HasMaxLength(50)
+            .IsRequired();
+
+        builder.Property(e => e.NombreZona)
+            .HasColumnName("NombreZona")
+            .HasMaxLength(200)
+            .IsRequired();
+
+        builder.Property(e => e.RutaZona)
+            .HasColumnName("RutaZona")
+            .HasMaxLength(500)
+            .IsRequired();
+
+        builder.Property(e => e.Nivel)
+            .HasColumnName("Nivel")
+            .IsRequired();
+
+        // Campos de auditoría
+        builder.ConfigureAuditoria();
+
+        // Índices
+        builder.HasIndex(e => e.IdCompania)
+            .HasDatabaseName("IX_JerarquiaZonas_IdCompania");
+
+        builder.HasIndex(e => e.IdZonaPadre)
+            .HasDatabaseName("IX_JerarquiaZonas_IdZonaPadre");
+
+        builder.HasIndex(e => e.TipoZona)
+            .HasDatabaseName("IX_JerarquiaZonas_TipoZona");
+
+        builder.HasIndex(e => e.RutaZona)
+            .HasDatabaseName("IX_JerarquiaZonas_RutaZona");
+
+        builder.HasIndex(e => e.Activo)
+            .HasDatabaseName("IX_JerarquiaZonas_Activo");
+
+        // Relaciones
+        // Relación Foreign Key: IdCompania ahora referencia a CompaniaNegocio.IdTenant
+        builder.HasOne<CompaniaNegocio>()
+            .WithMany()
+            .HasForeignKey(e => e.IdCompania)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_JerarquiaZonas_CompaniaNegocios_IdTenant");
+
+        // Relación recursiva (zona padre)
+        builder.HasOne<JerarquiaZona>()
+            .WithMany()
+            .HasForeignKey(e => e.IdZonaPadre)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+

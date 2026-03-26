@@ -1,0 +1,21 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'usuarios-ci'
+      trigger:
+        branches:
+          include:
+            - master
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Usuarios API'
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    appNameProd: 'app-usuarios-nexsa'
+    environmentProd: 'app-usuarios-nexsa'
+    useEnvironmentProd: true
+    enableProd: true

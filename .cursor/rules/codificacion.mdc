@@ -1,0 +1,53 @@
+---
+name: codificacion
+alwaysApply: true
+rules:
+  - id: nomenclatura-espanol-pascalcase
+    description: "Nomenclatura 100% en español con PascalCase obligatorio"
+    value: |
+      ## 📋 Nomenclatura en Español - PascalCase
+
+      ### Reglas Generales
+
+      **Clases, Interfaces, Métodos Públicos, Propiedades:**
+      - `PascalCase` 100% en español
+      - Sin abreviaciones
+      - Interfaces comienzan con `I`: `IUsuarioRepositorio`
+
+      **Variables Locales, Parámetros:**
+      - `camelCase` en español
+
+      **Constantes:**
+      - `MAYUSCULAS_CON_GUION_BAJO`
+
+      **Miembros Privados:**
+      - Prefijo guion bajo: `_nombrePrivado`
+
+      **Booleanos:**
+      - Prefijo: `Es` o `Tiene` (EsActivo, TienePermiso)
+
+      **Métodos Asincronos:**
+      - Sufijo: `Async` (ObtenerAsync, CrearAsync)
+
+      **Archivos:**
+      - Mismo nombre que la clase principal (PascalCase)
+
+      **Namespaces:**
+      - `SaludSa.{Dominio}.{Capa}` todo PascalCase sin guiones
+
+      ### Sufijos Obligatorios
+
+      - Repositorio: `IUsuarioRepositorio`, `UsuarioRepositorio`
+      - Servicio: `IValidadorCorreoServicio`, `ValidadorCorreoServicio`
+      - Caso de Uso: `ObtenerPorHashCorreoCasoDeUso`
+      - Contexto DB: `UsuarioContextoDb`
+      - Excepción: `UsuarioNoEncontradoExcepcion`
+      - Contrato REST: `ValidarCorreoRequest`, `ValidarCorreoRespuesta`
+      - Cliente gRPC: `ServicioClienteUsuariosGrpc`
+      - Servidor gRPC: `UsuariosServicioGrpc`
+
+      ### Conversión English → Español
+
+      User→Usuario, Email→Correo, Password→Contrasena, Repository→Repositorio, Service→Servicio, Exception→Excepcion, Entity→Entidad, UseCase→CasoDeUso, Status→Estado, Active→Activo, Failed→Incorrecto, Success→Exito, Database→BaseDatos, Context→Contexto, Configuration→Configuracion
+
+---

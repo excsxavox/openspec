@@ -1,0 +1,97 @@
+## Ignorar archivos binarios y de compilación de .NET
+bin/
+obj/
+out/
+*.dll
+!src/saludsa-ventas-api/SaludSa.Ventas.Api/libs/libwkhtmltox.dll
+*.exe
+*.pdb
+
+## Archivos de usuario de Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Archivos de usuario de JetBrains Rider
+.idea/
+*.sln.iml
+
+## Archivos de dependencias de NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+## Archivos de pruebas
+TestResults/
+CoverageReport/
+*.trx
+*.coverage
+*.coveragexml
+
+## Archivos de sistema
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+## Archivos de entorno
+.env
+.env.local
+.env.*.local
+
+## Archivos de configuración de desarrollo
+**/appsettings.Development.json
+**/PublishProfiles/**
+
+## Logs
+logs/
+*.log
+
+## Docker
+docker-compose.override.yml
+
+## Build artifacts
+publish/
+dist/
+artifacts/
+
+## Archivos temporales y de análisis (no subir)
+temp-analisis/
+
+## Configuración personal de IDE (no subir)
+.cursorignore
+.vscode/settings.json
+
+## Herramientas locales (no subir)
+LimpiarRedis/
+
+## Scripts de seed/inserción (datos locales, no subir)
+scripts/seed-*.sql
+
+## Documentación local (no subir)
+docs/
+!README.md
+tools/SaludSaLoggingApi/*.md
+tools/scripts/
+ARQUITECTURA-HEXAGONAL-IMPLEMENTADA.md
+GUIA-IMPLEMENTACION-ENDPOINT-PRODUCTOS.md
+CONFIGURACION-GRPC-PRODUCCION.md
+
+## Proyectos omitidos temporalmente de esta rama
+## Configuración del SonarQube
+*.sonarqube/
+ejecutar-sonar.ps1
+sonar_report/*
+sonar_prompts/*
+test_grpc/*
+/sonar_prompts
+/sonar_report
+CoverageReport/*
+plantillas_descargadas
+ImagenesCertificado
+incentivos_doc/
+catalogos/

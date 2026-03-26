@@ -1,0 +1,202 @@
+### =========================================
+### REGISTRAR PROPIEDAD EN AFFINITY
+### Datos basados en catálogos precargados en Redis
+### 
+### COMBINACIÓN REAL - SPONSOR 9 (Banco Internacional):
+### - sponsorId: 9
+### - grupoId: 13 (EMPRESA PROTEGIDA)
+### - productoId: 25 (EMPRESA PROTEGIDA 1)
+### - planId: 42 (OPCIÓN 1 CON EDIFICACIÓN)
+### - detallePlanId: 42
+### - tipoCliente: JURIDICO (Código: "B")
+### =========================================
+@baseUrl = https://localhost:7006
+
+###
+### EJEMPLO 1: Empresa Comercial - Quito
+### RUC, con sucursal, coberturas de contenido y estructura
+###
+POST {{baseUrl}}/api/catalogos/v1/registrar-propiedad
+Content-Type: application/json
+
+{
+  "codigoIdentificacion": "RUC",
+  "identificacion": "1792345678001",
+  "nombre": "Comercial El Éxito",
+  "apellido": "Cía. Ltda.",
+  "fechaNacimiento": "2010-03-20T00:00:00Z",
+  "vendedorId": 1,
+  "detallePlanId": 42,
+  "provinciaId": 11,
+  "ciudadId": 1,
+  "tipoCuentaId": 1,
+  "tieneCoberturaContenido": true,
+  "tieneCoberturaEstructura": true,
+  "estructuraId": 1,
+  "nombreNegocio": "Comercial El Éxito Cía. Ltda.",
+  "direccion": "Av. Amazonas N24-03 y Colón",
+  "email": "ventas@elexito.com.ec",
+  "cuentaOnlineId": 1,
+  "anoConstruccion": "2015",
+  "numeroPisos": 3,
+  "telefono": "022234567",
+  "tipoTelefonoId": 1,
+  "callesPrincipales": "Av. Amazonas",
+  "numeracion": "N24-03",
+  "facturacion": {
+    "codigoIdentificacion": "RUC",
+    "identificacion": "1792345678001",
+    "nombre": "Comercial El Éxito",
+    "apellido": "Cía. Ltda.",
+    "ciudadId": 1,
+    "direccion": "Av. Amazonas N24-03 y Colón",
+    "email": "facturacion@elexito.com.ec",
+    "provinciaTelefonoId": 2,
+    "telefono": "022234567"
+  },
+  "sucursales": [
+    {
+      "ciudadId": 1,
+      "direccion": "Av. 6 de Diciembre N33-150",
+      "porcentajeContenido": 60.0,
+      "porcentajeEstructura": 60.0,
+      "callePrincipal": "Av. 6 de Diciembre",
+      "numeracion": "N33-150",
+      "calleSecundaria": "Av. República",
+      "sector": "Norte",
+      "informacionAdicional": "Local comercial - Planta baja",
+      "materialesEstructura": [1, 2]
+    }
+  ]
+}
+
+###
+### EJEMPLO 2: Restaurante en Guayaquil
+### RUC, múltiples sucursales
+###
+POST {{baseUrl}}/api/catalogos/v1/registrar-propiedad
+Content-Type: application/json
+
+{
+  "codigoIdentificacion": "RUC",
+  "identificacion": "0992345678001",
+  "nombre": "Restaurante Mar y Tierra",
+  "apellido": "S.A.",
+  "fechaNacimiento": "2018-06-15T00:00:00Z",
+  "vendedorId": 2,
+  "detallePlanId": 42,
+  "provinciaId": 9,
+  "ciudadId": 2,
+  "tipoCuentaId": 1,
+  "tieneCoberturaContenido": true,
+  "tieneCoberturaEstructura": false,
+  "estructuraId": null,
+  "nombreNegocio": "Restaurante Mar y Tierra S.A.",
+  "direccion": "Malecón Simón Bolívar 100",
+  "email": "contacto@marytier ra.com.ec",
+  "cuentaOnlineId": 2,
+  "anoConstruccion": "2020",
+  "numeroPisos": 2,
+  "telefono": "042567890",
+  "tipoTelefonoId": 1,
+  "callesPrincipales": "Malecón Simón Bolívar",
+  "numeracion": "100",
+  "facturacion": {
+    "codigoIdentificacion": "RUC",
+    "identificacion": "0992345678001",
+    "nombre": "Restaurante Mar y Tierra",
+    "apellido": "S.A.",
+    "ciudadId": 2,
+    "direccion": "Malecón Simón Bolívar 100",
+    "email": "finanzas@marytierra.com.ec",
+    "provinciaTelefonoId": 4,
+    "telefono": "042567890"
+  },
+  "sucursales": [
+    {
+      "ciudadId": 2,
+      "direccion": "Malecón Simón Bolívar 100",
+      "porcentajeContenido": 80.0,
+      "porcentajeEstructura": 0.0,
+      "callePrincipal": "Malecón Simón Bolívar",
+      "numeracion": "100",
+      "calleSecundaria": "Junín",
+      "sector": "Centro",
+      "informacionAdicional": "Local principal - Frente al río",
+      "materialesEstructura": [1, 3]
+    },
+    {
+      "ciudadId": 2,
+      "direccion": "Av. Francisco de Orellana Km 2.5",
+      "porcentajeContenido": 20.0,
+      "porcentajeEstructura": 0.0,
+      "callePrincipal": "Av. Francisco de Orellana",
+      "numeracion": "Km 2.5",
+      "calleSecundaria": "Blue Towers",
+      "sector": "Norte",
+      "informacionAdicional": "Sucursal centro comercial",
+      "materialesEstructura": [1]
+    }
+  ]
+}
+
+###
+### EJEMPLO 3: Panadería en Cuenca, Azuay
+### RUC, estructura simple, una sucursal
+###
+POST {{baseUrl}}/api/catalogos/v1/registrar-propiedad
+Content-Type: application/json
+
+{
+  "codigoIdentificacion": "RUC",
+  "identificacion": "0192345678001",
+  "nombre": "Panadería Don Pan",
+  "apellido": "Cía. Ltda.",
+  "fechaNacimiento": "2012-09-10T00:00:00Z",
+  "vendedorId": 3,
+  "detallePlanId": 42,
+  "provinciaId": 1,
+  "ciudadId": 3,
+  "tipoCuentaId": 2,
+  "tieneCoberturaContenido": true,
+  "tieneCoberturaEstructura": true,
+  "estructuraId": 2,
+  "nombreNegocio": "Panadería Don Pan Cía. Ltda.",
+  "direccion": "Calle Bolívar 8-45 y Sucre",
+  "email": "info@donpan.com.ec",
+  "cuentaOnlineId": null,
+  "anoConstruccion": "1995",
+  "numeroPisos": 1,
+  "telefono": "072812345",
+  "tipoTelefonoId": 1,
+  "callesPrincipales": "Calle Bolívar",
+  "numeracion": "8-45",
+  "facturacion": {
+    "codigoIdentificacion": "RUC",
+    "identificacion": "0192345678001",
+    "nombre": "Panadería Don Pan",
+    "apellido": "Cía. Ltda.",
+    "ciudadId": 3,
+    "direccion": "Calle Bolívar 8-45 y Sucre",
+    "email": "contabilidad@donpan.com.ec",
+    "provinciaTelefonoId": 7,
+    "telefono": "072812345"
+  },
+  "sucursales": [
+    {
+      "ciudadId": 3,
+      "direccion": "Calle Bolívar 8-45 y Sucre",
+      "porcentajeContenido": 40.0,
+      "porcentajeEstructura": 50.0,
+      "callePrincipal": "Calle Bolívar",
+      "numeracion": "8-45",
+      "calleSecundaria": "Sucre",
+      "sector": "Centro Histórico",
+      "informacionAdicional": "Local en planta baja - Horno artesanal",
+      "materialesEstructura": [1, 2, 3]
+    }
+  ]
+}
+
+###
+

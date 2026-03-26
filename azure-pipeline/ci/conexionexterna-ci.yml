@@ -1,0 +1,33 @@
+trigger:
+  branches:
+    include:
+      - develop
+      - test
+      - master
+  paths:
+    include:
+      - src/saludsa-conexion-externa-api/**
+      - src/SaludSa.Compartido/**
+      - azure-pipeline/ci/conexionexterna-ci.yml
+      - azure-pipeline/templates/**
+
+pr:
+  branches:
+    include:
+      - develop
+      - test
+      - master
+  paths:
+    include:
+      - src/saludsa-conexion-externa-api/**
+      - src/SaludSa.Compartido/**
+      - azure-pipeline/ci/conexionexterna-ci.yml
+      - azure-pipeline/templates/**
+
+extends:
+  template: ../templates/ci-dotnet.yml
+  parameters:
+    serviceName: 'Conexion Externa API'
+    projectPath: 'src/saludsa-conexion-externa-api'
+    projectPattern: '*.Api.csproj'
+    artifactName: 'conexionexterna'

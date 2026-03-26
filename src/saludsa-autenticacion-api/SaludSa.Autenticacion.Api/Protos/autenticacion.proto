@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Autenticacion.Api.Grpc";
+
+package autenticacion;
+
+// Servicio gRPC de Autenticación
+service AutenticacionGrpc {
+  // Valida si un usuario tiene una sesión activa
+  rpc ValidarSesionActiva (ValidarSesionSolicitud) returns (ValidarSesionRespuesta);
+  
+  // Valida token, sesión activa y permisos en una sola llamada
+  rpc ValidarAcceso (ValidarAccesoSolicitud) returns (ValidarAccesoRespuesta);
+}
+
+// Solicitud para validar sesión activa
+message ValidarSesionSolicitud {
+  string id_usuario = 1; // GUID del usuario
+  string id_sesion = 2;  // GUID de la sesión específica
+}
+
+// Respuesta de validación de sesión
+message ValidarSesionRespuesta {
+  bool tiene_sesion_activa = 1;
+  string mensaje = 2; // Mensaje opcional
+}
+
+// Solicitud para validar acceso completo (token + sesión + permisos)
+message ValidarAccesoSolicitud {
+  string token = 1; // Token JWT completo
+  string ruta_api = 2; // Ruta API a validar (ej: /api/perfil/v1/perfiles)
+  string metodo_http = 3; // Método HTTP (GET, POST, PUT, DELETE, etc.)
+}
+
+// Respuesta de validación de acceso
+message ValidarAccesoRespuesta {
+  bool permitido = 1; // Indica si el acceso está permitido
+  string mensaje = 2; // Mensaje descriptivo
+  string codigo_error = 3; // Código de error si no está permitido (TOKEN_INVALIDO, SESION_INACTIVA, PERMISO_DENEGADO)
+  string id_usuario = 4; // ID del usuario extraído del token (si fue válido)
+}
+

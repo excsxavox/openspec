@@ -1,0 +1,200 @@
+using AutoMapper;
+using Microsoft.EntityFrameworkCore;
+using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
+using Reportes.Aplicacion.Puertos;
+using Reportes.Dominio.Repositorios;
+using Reportes.Infraestructura.Data;
+using Reportes.Infraestructura.Entidades;
+using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities.Fecha;
+
+namespace Reportes.Infraestructura.Repositorios;
+
+/// <summary>
+/// Implementación del repositorio de cancelaciones usando LINQ sobre
+/// sl_rp_cancelaciones_automaticas y sl_rp_cancelaciones_retenidas.
+/// </summary>
+public class CancelacionRepositorio : ICancelacionRepositorio
+{
+    private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
+    private readonly ILoggerPort _loggerEventGrid;
+    private readonly IMapper _mapper;
+    private readonly IResolverNombresPlanesServicio _resolverNombresPlanes;
+
+    /// <summary>
+    /// Inicializa el repositorio con la factoría de contexto, logger, mapper y resolver de nombres de planes.
+    /// </summary>
+    public CancelacionRepositorio(
+        IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
+        ILoggerPort loggerEventGrid,
+        IMapper mapper,
+        IResolverNombresPlanesServicio resolverNombresPlanes)
+    {
+        _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+        _resolverNombresPlanes = resolverNombresPlanes ?? throw new ArgumentNullException(nameof(resolverNombresPlanes));
+    }
+
+    /// <summary>
+    /// Consulta cancelaciones con los filtros especificados y paginación.
+    /// </summary>
+    public async Task<(List<ReporteCancelacionesItemDto> Datos, int TotalRegistros)> ConsultarCancelacionesAsync(
+        ReporteCancelacionesFiltrosRequest request,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+            var filtros = ConstruirFiltrosConsulta(request);
+
+            var query = CancelacionesQueryBuilder.ConstruirQuery(context, filtros);
+
+            var totalRegistros = await query.CountAsync(cancellationToken);
+
+            var offset = (pagina - 1) * tamanoPagina;
+            var filas = await query
+                .Skip(offset)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
+
+            var datos = _mapper.Map<List<ReporteCancelacionesItemDto>>(filas);
+            await CompletarPlanCuandoVacioAsync(datos, cancellationToken);
+
+            return (datos, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar cancelaciones",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Consulta todas las cancelaciones que coinciden con los filtros, sin paginación, para exportación.
+    /// </summary>
+    public async Task<List<ReporteCancelacionesItemDto>> ConsultarCancelacionesParaExportarAsync(
+        ReporteCancelacionesFiltrosRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+            var filtros = ConstruirFiltrosConsulta(request);
+
+            var query = CancelacionesQueryBuilder.ConstruirQuery(context, filtros);
+
+            var filas = await query.ToListAsync(cancellationToken);
+
+            var datos = _mapper.Map<List<ReporteCancelacionesItemDto>>(filas);
+            await CompletarPlanCuandoVacioAsync(datos, cancellationToken);
+
+            return datos;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar cancelaciones para exportar",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Construye los filtros de consulta a partir del request.
+    /// Las fechas se normalizan a solo año/mes/día (sin hora): desde = inicio del día, hasta = fin del día inclusive.
+    /// </summary>
+    private static CancelacionesFiltrosConsulta ConstruirFiltrosConsulta(ReporteCancelacionesFiltrosRequest request)
+    {
+        DateTime? fechaDesde = null;
+        if (!string.IsNullOrWhiteSpace(request.FechaDesde))
+        {
+            var parsedDesde = Formato.StringToDateTime(request.FechaDesde)
+                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+            fechaDesde = parsedDesde.Date;
+        }
+
+        var fechaHasta = Formato.StringToDateTime(request.FechaHasta)
+            ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
+        var fechaHastaExclusiva = fechaHasta.Date.AddDays(1);
+
+        return new CancelacionesFiltrosConsulta(
+            fechaDesde,
+            fechaHastaExclusiva,
+            ParsearIdsShort(request.GruposProducto),
+            ParsearIdsInt(request.Productos),
+            ParsearIdsInt(request.Planes),
+            ParsearIdsShort(request.Sponsors),
+            ParsearIdsShort(request.Vendedores),
+            request.TipoCancelacion,
+            request.TipoReporte,
+            CancelacionesSqlBuilder.ObtenerPatronesIdJson(request.FiltrosDinamicos));
+    }
+
+    /// <summary>
+    /// Completa CmpPlanProducto cuando viene vacío resolviendo el nombre desde IdPlanProducto.
+    /// </summary>
+    private async Task CompletarPlanCuandoVacioAsync(
+        List<ReporteCancelacionesItemDto> datos,
+        CancellationToken cancellationToken)
+    {
+        if (datos == null || datos.Count == 0)
+            return;
+
+        var idsAResolver = datos
+            .Where(d => string.IsNullOrWhiteSpace(d.CmpPlanProducto) && d.IdPlanProducto.HasValue)
+            .Select(d => d.IdPlanProducto!.Value)
+            .Distinct()
+            .ToList();
+
+        if (idsAResolver.Count == 0)
+            return;
+
+        var dictNombres = await _resolverNombresPlanes.ObtenerNombresPlanesPorIdAsync(idsAResolver, cancellationToken);
+
+        foreach (var item in datos)
+        {
+            if (string.IsNullOrWhiteSpace(item.CmpPlanProducto) && item.IdPlanProducto.HasValue &&
+                dictNombres.TryGetValue(item.IdPlanProducto.Value, out var nombre))
+            {
+                item.CmpPlanProducto = nombre;
+            }
+        }
+    }
+
+    private static List<int> ParsearIdsInt(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<int>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
+            .Select(int.Parse)
+            .ToList();
+    }
+
+    private static List<short> ParsearIdsShort(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<short>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
+            .Select(short.Parse)
+            .ToList();
+    }
+}

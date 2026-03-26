@@ -1,0 +1,23 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'autenticacion-ci'
+      trigger:
+        branches:
+          include:
+            - test
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Autenticacion API'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-autenticacion-nexsa-dev'
+    appNameTest: 'app-autenticacion-nexsa-test'
+    environmentDev: 'app-autenticacion-nexsa-dev'
+    environmentTest: 'app-autenticacion-nexsa-test'
+    enableDev: false
+    enableTest: true
