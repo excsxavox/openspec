@@ -1,23 +1,39 @@
 using SaludSa.IncentivoFunction.Application.Puertos;
 using SaludSa.IncentivoFunction.Domain.Entidades;
+using SaludSa.IncentivoFunction.Domain.Puertos;
 
 namespace SaludSa.IncentivoFunction.Application.UseCases;
 
 /// <summary>
 /// Caso de uso que consulta el detalle por plan y lo agrupa por persona (idVendedor/idGerente),
 /// devolviendo un registro por persona con detallePorPlan y totales para que el orquestador no tenga que agregar.
+/// Uso previsto: <b>como máximo un</b> id en <see cref="FiltroVentasResumen.IdsVendedores"/> o <b>como máximo un</b> id en
+/// <see cref="FiltroVentasResumen.IdsGerentes"/> (el API Ventas lo valida en reporte; aquí se refuerza para llamadas directas a la Function).
 /// </summary>
 public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsultarDetalleIncentivosInternacionalPorPersonaUseCase
 {
+    private const string CodigoPerfilGerente = "GERENTE";
+
+    /// <summary>Mensaje cuando hay más de un vendedor en el filtro.</summary>
+    public const string MensajeVariosVendedores =
+        "DetalleIncentivosInternacionalPorPersona admite como máximo un idVendedor en idVendedores.";
+
+    /// <summary>Mensaje cuando hay más de un gerente en el filtro.</summary>
+    public const string MensajeVariosGerentes =
+        "DetalleIncentivosInternacionalPorPersona admite como máximo un idGerente en idGerentes.";
+
     private readonly IConsultarDetalleIncentivosInternacionalPorPlanUseCase _porPlanUseCase;
+    private readonly IVentasEquipoZonificacionConsultaPort _ventasConsultaPort;
 
     /// <summary>
     /// Inicializa el caso de uso.
     /// </summary>
     public ConsultarDetalleIncentivosInternacionalPorPersonaUseCase(
-        IConsultarDetalleIncentivosInternacionalPorPlanUseCase porPlanUseCase)
+        IConsultarDetalleIncentivosInternacionalPorPlanUseCase porPlanUseCase,
+        IVentasEquipoZonificacionConsultaPort ventasConsultaPort)
     {
         _porPlanUseCase = porPlanUseCase ?? throw new ArgumentNullException(nameof(porPlanUseCase));
+        _ventasConsultaPort = ventasConsultaPort ?? throw new ArgumentNullException(nameof(ventasConsultaPort));
     }
 
     /// <inheritdoc />
@@ -25,6 +41,8 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
         FiltroVentasResumen filtro,
         CancellationToken cancellationToken = default)
     {
+        ValidarFiltroUnSoloActorInternacionalPorPersona(filtro);
+
         var filasPorPlan = await _porPlanUseCase
             .EjecutarAsync(filtro, cancellationToken)
             .ConfigureAwait(false);
@@ -33,6 +51,14 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
         if (listaPorPlan.Count == 0)
         {
             return Array.Empty<DetalleIncentivosInternacionalPorPersonaInfo>();
+        }
+
+        IReadOnlyDictionary<Guid, int>? conteoComisionadosPorGerente = null;
+        if (string.Equals(filtro.CodigoPerfil, CodigoPerfilGerente, StringComparison.OrdinalIgnoreCase))
+        {
+            conteoComisionadosPorGerente = await _ventasConsultaPort
+                .ContarComisionadosEquipoPorGerenteAsync(filtro, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         var agrupado = listaPorPlan
@@ -47,6 +73,9 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
                         VentasMesActualCobradas = f.VentasMesActualCobradas,
                         VentasMesesAnterioresCobradas = f.VentasMesesAnterioresCobradas,
                         VentasCobradasDigitalizadas = f.VentasCobradasDigitalizadas,
+                        UpgradesMesActualCobradas = f.UpgradesMesActualCobradas,
+                        UpgradesMesesAnterioresCobradas = f.UpgradesMesesAnterioresCobradas,
+                        UpgradesCobradasDigitalizadas = f.UpgradesCobradasDigitalizadas,
                         PuntosGanadosVentas = f.PuntosGanadosVentas,
                         PuntosGanadosUpgrades = f.PuntosGanadosUpgrades,
                         PuntosGanadosPlan = f.PuntosGanadosPlan,
@@ -58,13 +87,10 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
                 var totalPuntosDigitalizados = grupo.Sum(f => f.TotalPuntosDigitalizadosPlan);
 
                 int? numeroVendedores = null;
-                if (filtro.GerentesVendedores != null && filtro.GerentesVendedores.Count > 0)
+                if (conteoComisionadosPorGerente != null
+                    && conteoComisionadosPorGerente.TryGetValue(idVendedor, out var nComisionados))
                 {
-                    var gerente = filtro.GerentesVendedores.FirstOrDefault(g => g.IdGerente == idVendedor);
-                    if (gerente != null)
-                    {
-                        numeroVendedores = gerente.Vendedores.Count;
-                    }
+                    numeroVendedores = nComisionados;
                 }
 
                 return new DetalleIncentivosInternacionalPorPersonaInfo
@@ -79,5 +105,19 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
             .ToList();
 
         return agrupado;
+    }
+
+    /// <summary>
+    /// Exige como máximo un vendedor y como máximo un gerente en el filtro (contrato del incentivo por persona).
+    /// </summary>
+    private static void ValidarFiltroUnSoloActorInternacionalPorPersona(FiltroVentasResumen filtro)
+    {
+        var nV = filtro.IdsVendedores?.Count ?? 0;
+        if (nV > 1)
+            throw new ArgumentException(MensajeVariosVendedores, nameof(filtro));
+
+        var nG = filtro.IdsGerentes?.Count ?? 0;
+        if (nG > 1)
+            throw new ArgumentException(MensajeVariosGerentes, nameof(filtro));
     }
 }
