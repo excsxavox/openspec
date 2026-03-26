@@ -27,7 +27,7 @@ internal static class VentasConsultaAdaptadorZonificacion
         CancellationToken cancellationToken)
     {
         var query = context.ZonificacionVenta.AsNoTracking()
-            .Where(z => z.IdCompania == parametros.IdCompania && z.FechaEliminacion == null)
+            .Where(z => z.IdCompania == parametros.IdCompania)
             .Where(z =>
                 (z.FechaInicioCambio == null || z.FechaInicioCambio < parametros.FechaFinReporte)
                 && (z.FechaFinCambio == null || z.FechaFinCambio > parametros.FechaInicioReporte));

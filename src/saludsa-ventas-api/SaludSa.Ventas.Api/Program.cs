@@ -280,6 +280,7 @@ app.UseAuthorization();
 
 // Mapear servicios gRPC (antes de MapControllers)
 app.MapGrpcService<SaludSa.Ventas.Api.Grpc.DigitalizacionServicioGrpc>();
+app.MapGrpcService<SaludSa.Ventas.Api.Grpc.VentasIncentivosReporteServicioGrpc>();
 
 app.MapControllers();
 
