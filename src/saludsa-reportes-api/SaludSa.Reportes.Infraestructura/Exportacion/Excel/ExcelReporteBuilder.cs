@@ -102,6 +102,8 @@ public class ExcelReporteBuilder : IReporteBuilder
     private bool _diferirLogoDerechoGrupales;
     /// <summary>Columna 1-based del ancla del logo Nexsa en cabecera; por defecto <see cref="ColumnaLogoIzquierdo"/> (C).</summary>
     private int _columnaAnclaLogoIzquierdoCabecera = ColumnaLogoIzquierdo;
+    /// <summary>Si es true, se estima y fija la altura de las filas de filtros de cabecera (merge + wrap). Solo debe activarse en export detalle liquidación; el resto de reportes conservan alturas por defecto de Excel.</summary>
+    private bool _estimarAlturaFilasFiltrosCabecera;
     private Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesAgregadosDto? _totalesDetallePagos;
     private readonly ILoggerPort? _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
@@ -208,6 +210,16 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>Primera columna del contenido del reporte en la hoja activa.</summary>
     internal int ObtenerColumnaInicioContenidoExportacion() => _columnaInicioContenido;
+
+    /// <summary>
+    /// Activa o desactiva el cálculo de altura de las filas de filtros en cabecera tras merge y texto ajustado.
+    /// Debe quedar en <c>false</c> salvo durante el export de detalle liquidación; restaurar en <c>finally</c> si el builder es compartido.
+    /// </summary>
+    /// <param name="habilitar">Si es true, <see cref="AjustarAlturaFilasFiltrosCabecera"/> y <see cref="RecalcularAlturaFilasFiltrosCabecera"/> aplican la estimación; si es false, no se modifica el alto de esas filas.</param>
+    internal void ConfigurarEstimacionAlturaFilasFiltrosCabecera(bool habilitar)
+    {
+        _estimarAlturaFilasFiltrosCabecera = habilitar;
+    }
 
     /// <summary>
     /// Redimensiona el logo con ancho fijo (5 cm = 190 px) y altura automática para mantener la proporción.
@@ -859,6 +871,11 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <param name="ultimaColumna">Última columna del bloque de cabecera (mismo ancho que el cuerpo del reporte).</param>
     private void AjustarAlturaFilasFiltrosCabecera(int ultimaColumna)
     {
+        if (!_estimarAlturaFilasFiltrosCabecera)
+        {
+            return;
+        }
+
         if (_filaCabeceraFin < FilaCabeceraInicio + 3)
         {
             return;
