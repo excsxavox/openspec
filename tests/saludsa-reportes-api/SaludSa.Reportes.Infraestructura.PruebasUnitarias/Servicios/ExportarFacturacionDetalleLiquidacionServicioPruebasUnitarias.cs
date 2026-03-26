@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Moq;
@@ -52,6 +53,14 @@ public class ExportarFacturacionDetalleLiquidacionServicioPruebasUnitarias
             mockProductos.Object,
             mockPlanes.Object,
             mockLogger);
+    }
+
+    private static bool ObtenerEstimacionAlturaFiltrosCabeceraDesdeCampo(ExcelReporteBuilder builder)
+    {
+        var campo = typeof(ExcelReporteBuilder).GetField("_estimarAlturaFilasFiltrosCabecera",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(campo);
+        return (bool)(campo.GetValue(builder) ?? false);
     }
 
     private static ExportarReporteRequest CrearRequestValido(JsonElement? filtros = null)
@@ -218,5 +227,23 @@ public class ExportarFacturacionDetalleLiquidacionServicioPruebasUnitarias
         await servicio.ExportarAsync(request);
 
         Assert.Equal(2, builder.ObtenerColumnaInicioContenidoExportacion());
+    }
+
+    /// <summary>
+    /// El <c>finally</c> del export debe desactivar la estimación de altura de filtros para no afectar otros usos del builder en el mismo scope.
+    /// </summary>
+    [Fact]
+    public async Task ExportarAsync_AlTerminar_DeberiaDejarEstimacionAlturaFiltrosCabeceraDesactivada()
+    {
+        var mockBlob = new Mock<IBlobStorageGrpcClient>();
+        var mockConfig = new Mock<IConfiguration>();
+        mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns((string?)null);
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
+        var servicio = CrearServicio(excelBuilder: builder);
+        var request = CrearRequestValido();
+
+        await servicio.ExportarAsync(request);
+
+        Assert.False(ObtenerEstimacionAlturaFiltrosCabeceraDesdeCampo(builder));
     }
 }

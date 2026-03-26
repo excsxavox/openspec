@@ -34,6 +34,12 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
     /// <summary>Ancho mínimo (unidades Excel) para columnas DEBE, HABER, subtotales, TOTAL y % PRIMA NETA.</summary>
     private const double AnchoMinimoColumnasImportes = 18;
 
+    /// <summary>Ancho extra (unidades Excel) solo para la columna «SUBTOTAL DEBE» del encabezado de distribución.</summary>
+    private const double AnchoAdicionalColumnaSubtotalDebe = 4;
+
+    /// <summary>Tamaño de fuente (pt) para la fila «PERÍODO» y el texto del período en el desglose de cobros.</summary>
+    private const int TamañoFuentePeriodoDesgloseCobros = 10;
+
     /// <summary>
     /// Escribe en la hoja el cuerpo del reporte (resumen, desglose y tabla de distribución). La cabecera con logos debe existir ya.
     /// </summary>
@@ -93,6 +99,17 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
 
         ws.Columns().AdjustToContents();
         AplicarAnchoMinimoColumnasImportesDistribucion(ws, colInicio, colUltima);
+        EnsancharSoloColumnaSubtotalDebe(ws, colInicio);
+    }
+
+    /// <summary>
+    /// Aumenta el ancho de la columna «SUBTOTAL DEBE» (cuarta columna de la tabla de distribución).
+    /// </summary>
+    private static void EnsancharSoloColumnaSubtotalDebe(IXLWorksheet ws, int colInicioTabla)
+    {
+        var indiceColumnaSubtotalDebe = colInicioTabla + 3;
+        var columna = ws.Column(indiceColumnaSubtotalDebe);
+        columna.Width += AnchoAdicionalColumnaSubtotalDebe;
     }
 
     /// <summary>
@@ -174,12 +191,7 @@ internal static class FacturacionDetalleLiquidacionExcelBuilder
         ws.Cell(fila, colBloqueDesglose).Style.Font.Bold = true;
         ws.Cell(fila, colBloqueDesglose + 1).Value = textoPeriodo;
         ws.Range(fila, colBloqueDesglose + 1, fila, colBloqueDesglose + 2).Merge();
-        fila++;
-
-        ws.Cell(fila, colBloqueDesglose).Value = "TARIFAS";
-        ws.Cell(fila, colBloqueDesglose).Style.Font.Bold = true;
-        ws.Cell(fila, colBloqueDesglose + 1).Value = "";
-        ws.Cell(fila, colBloqueDesglose + 1).Style.Font.FontColor = ColorAzulTextoValor;
+        ws.Range(fila, colBloqueDesglose, fila, colBloqueDesglose + 2).Style.Font.FontSize = TamañoFuentePeriodoDesgloseCobros;
         fila++;
 
         ws.Cell(fila, colBloqueDesglose).Value = "N° PAGOS";
