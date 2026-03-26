@@ -379,7 +379,13 @@ public partial class VentasConsultaAdaptador
                         new[] { filtroGerente },
                         puntosGanadosPorVendedorG,
                         puntosCobradosAntPorVendedorG);
-                    var det = filasGerenteMes.FirstOrDefault();
+                    var filasGerenteMesRellenas = RellenarIdPerfilDetalleInternacionalDesdeZonificacion(
+                        filasGerenteMes,
+                        zonas,
+                        filtro.IdCompania,
+                        fechaInicio,
+                        fechaFin);
+                    var det = filasGerenteMesRellenas.FirstOrDefault();
                     if (det == null || (det.TotalPuntos == 0 && det.TotalPuntosDigitalizados == 0))
                         continue;
                     resultadoPorMes.Add(MapearDetalleInternacionalAPorMes(anio, mes, det));
@@ -409,7 +415,13 @@ public partial class VentasConsultaAdaptador
                 var puntosCobradosAntPorVendedor = AgregarPuntosDetalleInternacional(
                     ventasCobradasAnt, puntosPorIdPlanPorMes, puntosUpgradePorIdPlanPorMes);
                 var detalleMes = ConstruirResultadoDetalleInternacional(puntosGanadosPorVendedor, puntosCobradosAntPorVendedor);
-                foreach (var det in detalleMes)
+                var detalleMesRelleno = RellenarIdPerfilDetalleInternacionalDesdeZonificacion(
+                    detalleMes,
+                    zonas,
+                    filtro.IdCompania,
+                    fechaInicio,
+                    fechaFin);
+                foreach (var det in detalleMesRelleno)
                 {
                     if (det.TotalPuntos == 0 && det.TotalPuntosDigitalizados == 0)
                         continue;
@@ -439,6 +451,8 @@ public partial class VentasConsultaAdaptador
             TotalPuntos = det.TotalPuntos,
             TotalPuntosDigitalizados = det.TotalPuntosDigitalizados,
             IdLugaresConcatenados = det.IdLugaresConcatenados,
+            LugaresConVigenciaZonificacion = det.LugaresConVigenciaZonificacion,
+            IdPerfil = det.IdPerfil,
             NumeroVendedores = det.NumeroVendedores
         };
 

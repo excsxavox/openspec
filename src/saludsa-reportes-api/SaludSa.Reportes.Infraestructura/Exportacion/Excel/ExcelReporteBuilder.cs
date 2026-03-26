@@ -102,6 +102,8 @@ public class ExcelReporteBuilder : IReporteBuilder
     private bool _diferirLogoDerechoGrupales;
     /// <summary>Columna 1-based del ancla del logo Nexsa en cabecera; por defecto <see cref="ColumnaLogoIzquierdo"/> (C).</summary>
     private int _columnaAnclaLogoIzquierdoCabecera = ColumnaLogoIzquierdo;
+    /// <summary>Si es true, el Nexsa se ancla en la columna siguiente al inicio del recuadro (<see cref="_columnaInicioContenido"/> + 1) y el logo derecho en la penúltima columna del bloque.</summary>
+    private bool _insetLogosUnaColumnaRecuadro;
     /// <summary>Si es true, se estima y fija la altura de las filas de filtros de cabecera (merge + wrap). Solo debe activarse en export detalle liquidación; el resto de reportes conservan alturas por defecto de Excel.</summary>
     private bool _estimarAlturaFilasFiltrosCabecera;
     private Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesAgregadosDto? _totalesDetallePagos;
@@ -196,6 +198,16 @@ public class ExcelReporteBuilder : IReporteBuilder
         _columnaAnclaLogoIzquierdoCabecera = alinearConInicioContenido
             ? _columnaInicioContenido
             : ColumnaLogoIzquierdo;
+    }
+
+    /// <summary>
+    /// Ancla los logos con margen interior respecto al borde del encabezado: Nexsa en la primera columna del
+    /// recuadro + 1 y logo del sponsor en la penúltima columna del ancho fusionado. Restaurar a <c>false</c> en <c>finally</c> si el builder es compartido.
+    /// </summary>
+    /// <param name="inset">Si es true, aplica el inset; no aplica a modo Detalle Pagos Grupales.</param>
+    internal void ConfigurarLogosInsetUnaColumnaRecuadro(bool inset)
+    {
+        _insetLogosUnaColumnaRecuadro = inset;
     }
 
     /// <summary>
@@ -490,6 +502,9 @@ public class ExcelReporteBuilder : IReporteBuilder
             using var logoStream = new MemoryStream(pngBytes);
 
             var columnaLogoIzq = _encabezadoDetallePagosGrupales ? _columnaInicioContenido : _columnaAnclaLogoIzquierdoCabecera;
+            if (!_encabezadoDetallePagosGrupales && _insetLogosUnaColumnaRecuadro)
+                columnaLogoIzq = _columnaInicioContenido + 1;
+
             var picture = _worksheet.AddPicture(logoStream)
                 .MoveTo(_worksheet.Cell(fila, columnaLogoIzq))
                 .WithSize(anchoLogo, altoLogo);
@@ -804,7 +819,17 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// </summary>
     private void AplicarMergeFilaSponsorModoEstandar(int ultimaColumna, int filaLogo)
     {
-        var columnaLogoDerecho = Math.Max(_columnaInicioContenido, ultimaColumna - 1);
+        int columnaLogoDerecho;
+        if (_insetLogosUnaColumnaRecuadro)
+        {
+            var penultima = ultimaColumna - 1;
+            columnaLogoDerecho = penultima >= _columnaInicioContenido ? penultima : ultimaColumna;
+        }
+        else
+        {
+            columnaLogoDerecho = Math.Max(_columnaInicioContenido, ultimaColumna - 1);
+        }
+
         AgregarLogoDerechoEnCelda(filaLogo, columnaLogoDerecho, alinearDerechaEnCelda: false);
 
         if (string.IsNullOrWhiteSpace(_nombreSponsor))
@@ -1681,6 +1706,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         _filaCabeceraFin = 0;
         _filaTablaEncabezados = 0;
         _totalesDetallePagos = null;
+        _insetLogosUnaColumnaRecuadro = false;
     }
 
     /// <summary>

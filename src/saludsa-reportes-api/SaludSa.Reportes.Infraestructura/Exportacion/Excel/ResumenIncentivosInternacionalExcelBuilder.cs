@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using ClosedXML.Excel;
 
@@ -9,15 +10,20 @@ namespace Reportes.Infraestructura.Exportacion.Excel;
 /// </summary>
 internal static class ResumenIncentivosInternacionalExcelBuilder
 {
-    private const string FormatoDecimal = "#,##0.00";
-    private const string EncabezadoIncentivoLinea1 = "Incentivo";
-    private const string EncabezadoIncentivoLinea2 = "Mes";
-    private const double AnchoColumnaIdentificacion = 34;
-    private const double AnchoColumnaNombre = 42;
-    private const double AnchoColumnaPerfil = 34;
-    private const double AnchoColumnaAgencia = 50;
-    private const double AnchoColumnaMesIncentivo = 18;
-    private const double AnchoColumnaTotal = 15;
+    private const string FORMATO_DECIMAL = "#,##0.00";
+    private const string ENCABEZADO_INCENTIVO_LINEA1 = "Incentivo";
+    private const string ENCABEZADO_INCENTIVO_LINEA2 = "Mes";
+    private const string CULTURA_ESPAÑOL_ES = "es-ES";
+    private const string ETIQUETA_IDENTIFICACION = "Identificación";
+    private const string ETIQUETA_NOMBRE = "Nombre";
+    private const string ETIQUETA_PERFIL = "Perfil";
+    private const string ETIQUETA_AGENCIA = "Agencia";
+    private const string ETIQUETA_TOTAL = "Total";
+    private const string ETIQUETA_TOTALES = "Totales";
+    private const int CANTIDAD_COLUMNAS_FIJAS = 4;
+    private const double ANCHO_COLUMNA_FIJA_DATOS = 22;
+    private const double ANCHO_COLUMNA_PERIODO_MES = 13;
+    private const double ANCHO_COLUMNA_SUMA_TOTAL = 14;
     /// <summary>Altura de la fila de encabezados de tabla (tres líneas en columnas de mes).</summary>
     private const double AlturaFilaEncabezadosTablaPt = 54;
 
@@ -44,11 +50,26 @@ internal static class ResumenIncentivosInternacionalExcelBuilder
         IReadOnlyList<(int Anio, int Mes)> mesesOrdenados,
         IReadOnlyList<FilaPivotResumenIncentivosInternacional> filas)
     {
-        var culturaEs = new CultureInfo("es-ES");
-        var col = columnaInicio;
-        var fila = filaInicio;
+        var culturaEs = new CultureInfo(CULTURA_ESPAÑOL_ES);
+        var fila = EscribirEncabezadosTablaPivot(ws, filaInicio, columnaInicio, mesesOrdenados, culturaEs);
+        fila = EscribirFilasCuerpoTablaPivot(ws, fila, columnaInicio, mesesOrdenados, filas);
+        if (filas.Count > 0 && mesesOrdenados.Count > 0)
+            fila = EscribirFilaTotalesTablaPivot(ws, fila, columnaInicio, mesesOrdenados, filas);
 
-        var etiquetasFijas = new[] { "Identificación", "Nombre", "Perfil", "Agencia" };
+        AjustarAnchosColumnasTabla(ws, columnaInicio, mesesOrdenados.Count);
+
+        return fila - 1;
+    }
+
+    private static int EscribirEncabezadosTablaPivot(
+        IXLWorksheet ws,
+        int fila,
+        int columnaInicio,
+        IReadOnlyList<(int Anio, int Mes)> mesesOrdenados,
+        CultureInfo culturaEs)
+    {
+        var col = columnaInicio;
+        var etiquetasFijas = new[] { ETIQUETA_IDENTIFICACION, ETIQUETA_NOMBRE, ETIQUETA_PERFIL, ETIQUETA_AGENCIA };
         foreach (var etiqueta in etiquetasFijas)
         {
             var c = ws.Cell(fila, col++);
@@ -60,104 +81,118 @@ internal static class ResumenIncentivosInternacionalExcelBuilder
         {
             var c = ws.Cell(fila, col++);
             var nombreMes = culturaEs.DateTimeFormat.GetMonthName(mes).ToUpperInvariant();
-            c.Value = $"{EncabezadoIncentivoLinea1}\n{EncabezadoIncentivoLinea2}\n{nombreMes} - {anio}";
+            c.Value = $"{ENCABEZADO_INCENTIVO_LINEA1}\n{ENCABEZADO_INCENTIVO_LINEA2}\n{nombreMes} - {anio}";
             AplicarEstiloCabeceraColumnaMesMultilinea(c);
         }
 
         var celdaTotal = ws.Cell(fila, col);
-        celdaTotal.Value = "Total";
+        celdaTotal.Value = ETIQUETA_TOTAL;
         AplicarEstiloCabeceraColumna(celdaTotal);
 
         ws.Row(fila).Height = AlturaFilaEncabezadosTablaPt;
+        return fila + 1;
+    }
 
-        fila++;
+    private static int EscribirFilasCuerpoTablaPivot(
+        IXLWorksheet ws,
+        int fila,
+        int columnaInicio,
+        IReadOnlyList<(int Anio, int Mes)> mesesOrdenados,
+        IReadOnlyList<FilaPivotResumenIncentivosInternacional> filas)
+    {
         var indiceFila = 0;
         foreach (var fp in filas)
         {
-            col = columnaInicio;
-            var fondoAlterno = indiceFila % 2 == 1 ? ColorGrisFilaAlterna : XLColor.White;
+            var col = columnaInicio;
+            var fondoAlterno = indiceFila % 2 == 1 ? ColorGrisFilaAlterna : ColorBlanco;
             EscribirCeldaTexto(ws, fila, col++, fp.Identificacion, fondoAlterno, wrapText: true);
             EscribirCeldaTexto(ws, fila, col++, fp.Nombre, fondoAlterno, wrapText: true);
             EscribirCeldaTexto(ws, fila, col++, fp.Perfil, fondoAlterno, wrapText: true);
             EscribirCeldaTexto(ws, fila, col++, fp.Agencia, fondoAlterno, wrapText: true);
 
-            foreach (var (anio, mes) in mesesOrdenados)
+            foreach (var claveMes in mesesOrdenados)
             {
-                var clave = (anio, mes);
-                var valor = fp.ComisionesPorMes.TryGetValue(clave, out var v) ? v : 0m;
+                var valor = ObtenerComision(fp.ComisionesPorMes, claveMes);
                 var celda = ws.Cell(fila, col++);
                 celda.Value = valor;
-                celda.Style.NumberFormat.Format = FormatoDecimal;
-                celda.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
-                celda.Style.Fill.BackgroundColor = fondoAlterno;
+                AplicarEstiloCeldaMoneda(celda, fondoAlterno, negrita: false);
             }
 
             var cTot = ws.Cell(fila, col);
             cTot.Value = fp.Total;
-            cTot.Style.NumberFormat.Format = FormatoDecimal;
-            cTot.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
-            cTot.Style.Fill.BackgroundColor = fondoAlterno;
-            cTot.Style.Font.Bold = true;
+            AplicarEstiloCeldaMoneda(cTot, fondoAlterno, negrita: true);
 
             fila++;
             indiceFila++;
         }
 
-        if (filas.Count > 0 && mesesOrdenados.Count > 0)
+        return fila;
+    }
+
+    private static int EscribirFilaTotalesTablaPivot(
+        IXLWorksheet ws,
+        int fila,
+        int columnaInicio,
+        IReadOnlyList<(int Anio, int Mes)> mesesOrdenados,
+        IReadOnlyList<FilaPivotResumenIncentivosInternacional> filas)
+    {
+        var col = columnaInicio;
+        for (var i = 0; i < CANTIDAD_COLUMNAS_FIJAS; i++)
         {
-            col = columnaInicio;
-            for (var i = 0; i < 4; i++)
-            {
-                var c = ws.Cell(fila, col++);
-                c.Value = i == 0 ? "Totales" : string.Empty;
-                c.Style.Font.Bold = true;
-                c.Style.Fill.BackgroundColor = ColorAzulCabecera;
-                c.Style.Font.FontColor = ColorBlanco;
-            }
-
-            for (var mi = 0; mi < mesesOrdenados.Count; mi++)
-            {
-                var sumaMes = filas.Sum(f =>
-                {
-                    var (y, m) = mesesOrdenados[mi];
-                    return f.ComisionesPorMes.TryGetValue((y, m), out var x) ? x : 0m;
-                });
-                var c = ws.Cell(fila, col++);
-                c.Value = sumaMes;
-                c.Style.NumberFormat.Format = FormatoDecimal;
-                c.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
-                c.Style.Font.Bold = true;
-                c.Style.Fill.BackgroundColor = ColorAzulCabecera;
-                c.Style.Font.FontColor = ColorBlanco;
-            }
-
-            var sumaTotal = filas.Sum(f => f.Total);
-            var cT = ws.Cell(fila, col);
-            cT.Value = sumaTotal;
-            cT.Style.NumberFormat.Format = FormatoDecimal;
-            cT.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
-            cT.Style.Font.Bold = true;
-            cT.Style.Fill.BackgroundColor = ColorAzulCabecera;
-            cT.Style.Font.FontColor = ColorBlanco;
-            fila++;
+            var c = ws.Cell(fila, col++);
+            c.Value = i == 0 ? ETIQUETA_TOTALES : string.Empty;
+            c.Style.Font.Bold = true;
+            c.Style.Fill.BackgroundColor = ColorAzulCabecera;
+            c.Style.Font.FontColor = ColorBlanco;
         }
 
-        AjustarAnchosColumnasTabla(ws, columnaInicio, mesesOrdenados.Count);
+        foreach (var claveMes in mesesOrdenados)
+        {
+            var sumaMes = SumarComisionMes(filas, claveMes);
+            var c = ws.Cell(fila, col++);
+            c.Value = sumaMes;
+            AplicarEstiloCeldaMoneda(c, ColorAzulCabecera, negrita: true);
+            c.Style.Font.FontColor = ColorBlanco;
+        }
 
-        return fila - 1;
+        var sumaTotal = filas.Sum(f => f.Total);
+        var cT = ws.Cell(fila, col);
+        cT.Value = sumaTotal;
+        AplicarEstiloCeldaMoneda(cT, ColorAzulCabecera, negrita: true);
+        cT.Style.Font.FontColor = ColorBlanco;
+        return fila + 1;
+    }
+
+    private static decimal ObtenerComision(
+        IReadOnlyDictionary<(int Anio, int Mes), decimal> comisionesPorMes,
+        (int Anio, int Mes) clave) =>
+        comisionesPorMes.TryGetValue(clave, out var v) ? v : 0m;
+
+    private static decimal SumarComisionMes(
+        IReadOnlyList<FilaPivotResumenIncentivosInternacional> filas,
+        (int Anio, int Mes) claveMes) =>
+        filas.Sum(f => ObtenerComision(f.ComisionesPorMes, claveMes));
+
+    private static void AplicarEstiloCeldaMoneda(IXLCell celda, XLColor fondo, bool negrita)
+    {
+        celda.Style.NumberFormat.Format = FORMATO_DECIMAL;
+        celda.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+        celda.Style.Fill.BackgroundColor = fondo;
+        if (negrita)
+            celda.Style.Font.Bold = true;
     }
 
     private static void AjustarAnchosColumnasTabla(IXLWorksheet ws, int columnaInicio, int cantidadMeses)
     {
-        var ultimaColumna = columnaInicio + 4 + cantidadMeses + 1 - 1;
+        var ultimaColumna = columnaInicio + CANTIDAD_COLUMNAS_FIJAS + cantidadMeses;
         for (var col = columnaInicio; col <= ultimaColumna; col++)
         {
-            if (col <= columnaInicio + 3)
-                ws.Column(col).Width = 22;
+            if (col <= columnaInicio + CANTIDAD_COLUMNAS_FIJAS - 1)
+                ws.Column(col).Width = ANCHO_COLUMNA_FIJA_DATOS;
             else if (col < ultimaColumna)
-                ws.Column(col).Width = 13;
+                ws.Column(col).Width = ANCHO_COLUMNA_PERIODO_MES;
             else
-                ws.Column(col).Width = 14;
+                ws.Column(col).Width = ANCHO_COLUMNA_SUMA_TOTAL;
         }
     }
 
@@ -165,7 +200,7 @@ internal static class ResumenIncentivosInternacionalExcelBuilder
     /// Calcula el ancho en columnas del cuerpo para fusionar cabecera corporativa.
     /// </summary>
     public static int CalcularNumeroColumnasAnchoCabecera(int cantidadMeses) =>
-        Math.Max(NumeroColumnasAnchoCabeceraMinimo, 4 + cantidadMeses + 1);
+        Math.Max(NumeroColumnasAnchoCabeceraMinimo, CANTIDAD_COLUMNAS_FIJAS + cantidadMeses + 1);
 
     private static void AplicarEstiloCabeceraColumna(IXLCell c)
     {

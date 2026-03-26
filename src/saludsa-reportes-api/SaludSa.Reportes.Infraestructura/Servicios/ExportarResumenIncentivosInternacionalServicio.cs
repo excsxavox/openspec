@@ -24,6 +24,7 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
 
     private readonly IVentasIncentivosReporteGrpcClient _ventasGrpc;
     private readonly ExcelReporteBuilder _excelBuilder;
+    private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly ILoggerPort _logger;
 
@@ -33,11 +34,14 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
     public ExportarResumenIncentivosInternacionalServicio(
         IVentasIncentivosReporteGrpcClient ventasGrpc,
         ExcelReporteBuilder excelReporteBuilder,
+        IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsorParaReporte,
         ILoggerPort logger,
         IHttpContextAccessor? httpContextAccessor = null)
     {
         _ventasGrpc = ventasGrpc ?? throw new ArgumentNullException(nameof(ventasGrpc));
         _excelBuilder = excelReporteBuilder ?? throw new ArgumentNullException(nameof(excelReporteBuilder));
+        _obtenerDatosSponsor = obtenerDatosSponsorParaReporte
+            ?? throw new ArgumentNullException(nameof(obtenerDatosSponsorParaReporte));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _httpContextAccessor = httpContextAccessor;
     }
@@ -53,12 +57,28 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
             throw new ArgumentException(MensajeCompaniaIdRequerido, nameof(request));
 
         var metadata = CrearMetadataAuthorizationOpcional();
+        var sponsorId = ObtenerSponsorIdParaCabecera(request);
+        var ventasTask = _ventasGrpc.ConsultarResumenInternacionalParaExportacionAsync(
+            solicitud,
+            metadata,
+            cancellationToken);
+        Task<(string? NombreCompania, byte[]? LogoBytes)>? sponsorTask = string.IsNullOrWhiteSpace(sponsorId)
+            ? null
+            : _obtenerDatosSponsor.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
+
         ConsultarResumenInternacionalExportacionRespuesta respuesta;
+        string? nombreSponsor = null;
+        byte[]? logoSponsor = null;
         try
         {
-            respuesta = await _ventasGrpc
-                .ConsultarResumenInternacionalParaExportacionAsync(solicitud, metadata, cancellationToken)
-                .ConfigureAwait(false);
+            if (sponsorTask is not null)
+                await Task.WhenAll(ventasTask, sponsorTask).ConfigureAwait(false);
+            else
+                await ventasTask.ConfigureAwait(false);
+
+            respuesta = await ventasTask.ConfigureAwait(false);
+            if (sponsorTask is not null)
+                (nombreSponsor, logoSponsor) = await sponsorTask.ConfigureAwait(false);
         }
         catch (NotSupportedException ex)
         {
@@ -90,12 +110,17 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
         {
             _excelBuilder.ConfigurarColumnaInicioContenidoExportacion(3);
             _excelBuilder.ConfigurarColumnaLogoIzquierdoCabecera(true);
+            _excelBuilder.ConfigurarLogosInsetUnaColumnaRecuadro(true);
 
             var titulo = string.IsNullOrWhiteSpace(request.NombreReporte)
                 ? TituloReportePredeterminado
                 : request.NombreReporte.Trim();
 
             _excelBuilder.AddHeader(titulo, fechaInicio, fechaFin);
+            if (logoSponsor is { Length: > 0 })
+                _excelBuilder.AddLogo(logoSponsor);
+            if (!string.IsNullOrWhiteSpace(nombreSponsor))
+                _excelBuilder.AddSponsorNombre(nombreSponsor);
 
             var filtrosZonificacion = ConstruirListaFiltrosCabecera(solicitud, fechaInicio, fechaFin, textoVendedoresParaCabecera);
             _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, filtrosZonificacion);
@@ -121,6 +146,7 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
         }
         finally
         {
+            _excelBuilder.ConfigurarLogosInsetUnaColumnaRecuadro(false);
             _excelBuilder.ConfigurarColumnaLogoIzquierdoCabecera(false);
             _excelBuilder.ConfigurarColumnaInicioContenidoExportacion(2);
         }
@@ -135,16 +161,53 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
         return m;
     }
 
+    /// <summary>
+    /// Resuelve el sponsor para nombre y logo en cabecera: <see cref="ExportarReporteRequest.SponsorId"/>,
+    /// o en <c>filtros</c> las propiedades <c>sponsorId</c> / <c>sponsor_id</c> (texto o número),
+    /// o el primer elemento de <c>sponsors</c> (alineado con exportación de facturación).
+    /// </summary>
+    private static string? ObtenerSponsorIdParaCabecera(ExportarReporteRequest request)
+    {
+        if (!string.IsNullOrWhiteSpace(request.SponsorId))
+            return request.SponsorId.Trim();
+
+        if (request.Filtros.ValueKind != JsonValueKind.Object)
+            return null;
+
+        if (request.Filtros.TryGetProperty("sponsors", out var arr) &&
+            arr.ValueKind == JsonValueKind.Array &&
+            arr.GetArrayLength() > 0)
+        {
+            var first = arr[0];
+            return first.ValueKind == JsonValueKind.Number ? first.GetRawText() : first.GetString();
+        }
+
+        if (request.Filtros.TryGetProperty("sponsorId", out var sid))
+            return ExtraerTextoONumeroJson(sid);
+
+        if (request.Filtros.TryGetProperty("sponsor_id", out var sidSnake))
+            return ExtraerTextoONumeroJson(sidSnake);
+
+        return null;
+    }
+
+    private static string? ExtraerTextoONumeroJson(JsonElement el)
+    {
+        return el.ValueKind switch
+        {
+            JsonValueKind.String => el.GetString() is { } s && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null,
+            JsonValueKind.Number => el.GetRawText(),
+            _ => null
+        };
+    }
+
     private static List<(string Etiqueta, string Valor)> ConstruirListaFiltrosCabecera(
         ConsultarResumenInternacionalExportacionSolicitud solicitud,
         DateTime? fechaInicio,
         DateTime? fechaFin,
         string? textoVendedoresResueltoDesdeDatos)
     {
-        var lista = new List<(string Etiqueta, string Valor)>
-        {
-            ("Compañía", solicitud.CompaniaId)
-        };
+        var lista = new List<(string Etiqueta, string Valor)>();
         if (!string.IsNullOrWhiteSpace(solicitud.IdTenant))
             lista.Add(("Tenant", solicitud.IdTenant));
         if (!string.IsNullOrWhiteSpace(solicitud.CodigoPerfil))
