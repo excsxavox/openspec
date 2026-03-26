@@ -50,8 +50,11 @@ public class ExcelReporteBuilder : IReporteBuilder
     private const string FormatoFecha = "dd/MM/yyyy";
     private const string FormatoDecimal = "#,##0.00";
     private const string ValorFiltroTodos = "Todos";
-    /// <summary>Texto en columna Cantidad cuando no aplica mostrar conteo (p. ej. prima tarjetas, total impuestos).</summary>
-    private const string TotalesCantidadNoAplicable = "-";
+    /// <summary>Celda Cantidad vacía en la fila Total impuestos del export detalle de pagos (sin guion ni cero).</summary>
+    private const string TotalesDetallePagosCantidadImpuestosVacia = "";
+
+    /// <summary>Celda Cantidad en la fila Prima total tarjetas cuando no aplica conteo (misma convención que devoluciones en cero).</summary>
+    private const string TotalesDetallePagosCantidadPrimaTarjetasSinConteo = "0";
     private const string NombreHojaPorDefecto = "Reporte";
     private const string NombreHojaResumenGrupales = "Resumen de pagos";
     private const string NombreHojaDetalleGrupales = "Detalle de pagos";
@@ -1490,17 +1493,17 @@ public class ExcelReporteBuilder : IReporteBuilder
             FormatearValor(_totalesDetallePagos.TotalCobrosTarjetasValor),
             alturaFilaDatos);
 
-        // Total impuestos: solo se exporta el valor; no la cantidad de registros
+        // Total impuestos: solo valor; columna Cantidad vacía (sin "-", sin "0")
         AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Total impuestos",
-            TotalesCantidadNoAplicable,
+            TotalesDetallePagosCantidadImpuestosVacia,
             FormatearValor(_totalesDetallePagos.TotalImpuestosValor),
             alturaFilaDatos);
 
-        // Prima total tarjetas
+        // Prima total tarjetas: Cantidad "0" en lugar de guion cuando no aplica conteo
         AgregarFilaTotal(filaActual++, (columnaConcepto, columnaCantidad, columnaValor),
             "Prima total tarjetas",
-            TotalesCantidadNoAplicable,
+            TotalesDetallePagosCantidadPrimaTarjetasSinConteo,
             FormatearValor(_totalesDetallePagos.PrimaTotalTarjetasValor),
             alturaFilaDatos);
 
@@ -1569,23 +1572,6 @@ public class ExcelReporteBuilder : IReporteBuilder
         cell.Style.Fill.BackgroundColor = _colorCabeceraReporte;
         cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-    }
-
-    /// <summary>
-    /// Agrega un total individual en la fila y columna especificadas.
-    /// </summary>
-    /// <param name="fila">Fila donde se agregará el total</param>
-    /// <param name="columna">Columna donde se agregará el total</param>
-    /// <param name="texto">Texto completo del total (ej: "Total N° de cobros período: 36200 Valor: $567137.74")</param>
-    private void AgregarTotalVertical(int fila, int columna, string texto)
-    {
-        var totalCell = _worksheet.Cell(fila, columna);
-        totalCell.Value = texto;
-        totalCell.Style.Font.FontName = FuenteRoboto;
-        totalCell.Style.Font.FontSize = 11;
-        totalCell.Style.Font.Bold = true;
-        totalCell.Style.Font.FontColor = _colorCabeceraReporte;
-        totalCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
     }
 
     /// <summary>
