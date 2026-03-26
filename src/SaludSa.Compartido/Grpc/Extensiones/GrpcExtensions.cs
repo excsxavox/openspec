@@ -545,6 +545,7 @@ public static class GrpcExtensions
         });
 
         services.AddScoped<IObtenerNombrePerfilPorUsuario, ObtenerNombrePerfilPorUsuarioGrpc>();
+        services.AddScoped<IObtenerNombrePerfilPorId, ObtenerNombrePerfilPorIdGrpc>();
 
         return services;
     }

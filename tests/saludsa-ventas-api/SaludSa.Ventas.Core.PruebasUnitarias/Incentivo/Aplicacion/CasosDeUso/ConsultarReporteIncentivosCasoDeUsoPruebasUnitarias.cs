@@ -16,18 +16,18 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IObtenerResumenIncentivosOrquestadoCasoDeUso> _mockOrquestador;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
-    private readonly Mock<IObtenerNombrePerfilPorUsuario> _mockObtenerNombrePerfil;
+    private readonly Mock<IObtenerNombrePerfilPorId> _mockObtenerNombrePerfilPorId;
     private readonly ConsultarReporteIncentivosCasoDeUso _casoDeUso;
 
     public ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias()
     {
         _mockOrquestador = new Mock<IObtenerResumenIncentivosOrquestadoCasoDeUso>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
-        _mockObtenerNombrePerfil = new Mock<IObtenerNombrePerfilPorUsuario>();
+        _mockObtenerNombrePerfilPorId = new Mock<IObtenerNombrePerfilPorId>();
         _casoDeUso = new ConsultarReporteIncentivosCasoDeUso(
             _mockOrquestador.Object,
             _mockServicioUsuarios.Object,
-            _mockObtenerNombrePerfil.Object);
+            _mockObtenerNombrePerfilPorId.Object);
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
             new ConsultarReporteIncentivosCasoDeUso(
                 null!,
                 _mockServicioUsuarios.Object,
-                _mockObtenerNombrePerfil.Object));
+                _mockObtenerNombrePerfilPorId.Object));
         Assert.Equal("orquestador", ex.ParamName);
     }
 
@@ -48,19 +48,19 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
             new ConsultarReporteIncentivosCasoDeUso(
                 _mockOrquestador.Object,
                 null!,
-                _mockObtenerNombrePerfil.Object));
+                _mockObtenerNombrePerfilPorId.Object));
         Assert.Equal("servicioUsuarios", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConObtenerNombrePerfilPorUsuarioNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConObtenerNombrePerfilPorIdNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarReporteIncentivosCasoDeUso(
                 _mockOrquestador.Object,
                 _mockServicioUsuarios.Object,
                 null!));
-        Assert.Equal("obtenerNombrePerfilPorUsuario", ex.ParamName);
+        Assert.Equal("obtenerNombrePerfilPorId", ex.ParamName);
     }
 
     [Fact]
@@ -95,12 +95,14 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
     {
         var idVendedor = Guid.NewGuid();
         var idLugar = Guid.NewGuid();
+        var idPerfil = Guid.NewGuid();
         var listaOrquestador = new List<IReadOnlyDictionary<string, object?>>
         {
             new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
             {
                 ["idVendedor"] = idVendedor,
-                ["idLugaresConcatenados"] = idLugar.ToString()
+                ["idLugaresConcatenados"] = idLugar.ToString(),
+                ["idPerfil"] = idPerfil
             }
         };
 
@@ -125,8 +127,8 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, string> { [idLugar] = "Sucursal Norte" });
 
-        _mockObtenerNombrePerfil
-            .Setup(p => p.ObtenerNombrePerfilAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+        _mockObtenerNombrePerfilPorId
+            .Setup(p => p.ObtenerNombrePerfilAsync(idPerfil, It.IsAny<CancellationToken>()))
             .ReturnsAsync("Asesor Comercial");
 
         var contexto = new ContextoReporteIncentivosDto();
@@ -170,7 +172,7 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
         _mockServicioUsuarios
             .Setup(s => s.ObtenerNombresLugaresAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, string>());
-        _mockObtenerNombrePerfil
+        _mockObtenerNombrePerfilPorId
             .Setup(p => p.ObtenerNombrePerfilAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string?)null);
 
@@ -350,7 +352,7 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
                 It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, string>());
-        _mockObtenerNombrePerfil
+        _mockObtenerNombrePerfilPorId
             .Setup(p => p.ObtenerNombrePerfilAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string?)null);
 
