@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
+using Google.Protobuf.Collections;
 using Grpc.Core;
 using Microsoft.AspNetCore.Http;
 using Reportes.Aplicacion.Contratos;
@@ -240,7 +242,7 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
     /// </summary>
     private static string ResolverNombresVendedoresParaCabecera(
         IReadOnlyList<JsonElement> filasDatos,
-        IReadOnlyList<string> idsVendedoresSolicitados)
+        RepeatedField<string> idsVendedoresSolicitados)
     {
         if (idsVendedoresSolicitados.Count == 0)
             return string.Empty;
@@ -368,6 +370,9 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
         return lista;
     }
 
+    private static DateTime CrearPrimerDiaDelMesUnspecified(int año, int mes) =>
+        new DateTime(año, mes, 1, 0, 0, 0, DateTimeKind.Unspecified);
+
     private static List<(int Anio, int Mes)> CalcularMesesParaColumnas(
         IReadOnlyList<JsonElement> filas,
         DateTime? fechaInicio,
@@ -375,8 +380,8 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
     {
         if (fechaInicio.HasValue && fechaFin.HasValue)
         {
-            var desde = new DateTime(fechaInicio.Value.Year, fechaInicio.Value.Month, 1);
-            var hasta = new DateTime(fechaFin.Value.Year, fechaFin.Value.Month, 1);
+            var desde = CrearPrimerDiaDelMesUnspecified(fechaInicio.Value.Year, fechaInicio.Value.Month);
+            var hasta = CrearPrimerDiaDelMesUnspecified(fechaFin.Value.Year, fechaFin.Value.Month);
             var list = new List<(int, int)>();
             for (var d = desde; d <= hasta; d = d.AddMonths(1))
                 list.Add((d.Year, d.Month));
@@ -399,66 +404,93 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
         string? codigoPerfilFiltro)
     {
         var porVendedor = new Dictionary<string, AgregadoVendedor>(StringComparer.OrdinalIgnoreCase);
-
         foreach (var el in filas)
-        {
-            var idV = ObtenerCadena(el, "idVendedor", "id_vendedor") ?? string.Empty;
-            if (string.IsNullOrEmpty(idV))
-                continue;
+            AcumularElementoJsonEnAgregadoPorVendedor(el, porVendedor, codigoPerfilFiltro);
 
-            if (!TryGetInt(el, "anio", out var anio) || !TryGetInt(el, "mes", out var mes))
-                continue;
-
-            var comision = ObtenerDecimal(el, "Comision", "comision");
-            if (!porVendedor.TryGetValue(idV, out var agg))
-            {
-                agg = new AgregadoVendedor();
-                porVendedor[idV] = agg;
-            }
-
-            var clave = (anio, mes);
-            agg.ComisionesPorMes.TryGetValue(clave, out var acum);
-            agg.ComisionesPorMes[clave] = acum + comision;
-
-            if (string.IsNullOrEmpty(agg.Identificacion))
-                agg.Identificacion = ObtenerCadena(el, "identificacionVendedor", "identificacion_vendedor") ?? string.Empty;
-            if (string.IsNullOrEmpty(agg.Nombre))
-                agg.Nombre = ObtenerCadena(el, "nombreVendedor", "nombre_vendedor") ?? string.Empty;
-            var perfilNombre = ObtenerCadena(el, "nombrePerfil", "nombre_perfil");
-            if (!string.IsNullOrWhiteSpace(perfilNombre))
-                agg.Perfil = perfilNombre;
-            else if (!string.IsNullOrWhiteSpace(codigoPerfilFiltro) && string.IsNullOrEmpty(agg.Perfil))
-                agg.Perfil = codigoPerfilFiltro;
-
-            var agencia = ObtenerCadena(el, "nombresLugaresConcatenados", "nombres_lugares_concatenados");
-            if (!string.IsNullOrWhiteSpace(agencia))
-                agg.Agencia = agencia;
-        }
+        var agregadosOrdenados = porVendedor
+            .OrderBy(x => x.Value.Nombre, StringComparer.OrdinalIgnoreCase)
+            .Select(kv => kv.Value);
 
         var resultado = new List<FilaPivotResumenIncentivosInternacional>();
-        foreach (var kv in porVendedor.OrderBy(x => x.Value.Nombre, StringComparer.OrdinalIgnoreCase))
-        {
-            var agg = kv.Value;
-            var dict = new Dictionary<(int Anio, int Mes), decimal>();
-            decimal total = 0;
-            foreach (var (y, m) in meses)
-            {
-                var clave = (y, m);
-                agg.ComisionesPorMes.TryGetValue(clave, out var v);
-                dict[clave] = v;
-                total += v;
-            }
-
-            resultado.Add(new FilaPivotResumenIncentivosInternacional(
-                agg.Identificacion,
-                agg.Nombre,
-                string.IsNullOrEmpty(agg.Perfil) ? (codigoPerfilFiltro ?? string.Empty) : agg.Perfil,
-                agg.Agencia,
-                dict,
-                total));
-        }
+        foreach (var agg in agregadosOrdenados)
+            resultado.Add(CrearFilaPivotDesdeAgregado(agg, meses, codigoPerfilFiltro));
 
         return resultado;
+    }
+
+    private static void AcumularElementoJsonEnAgregadoPorVendedor(
+        JsonElement el,
+        Dictionary<string, AgregadoVendedor> porVendedor,
+        string? codigoPerfilFiltro)
+    {
+        var idV = ObtenerCadena(el, "idVendedor", "id_vendedor") ?? string.Empty;
+        if (string.IsNullOrEmpty(idV))
+            return;
+
+        if (!TryGetInt(el, "anio", out var anio) || !TryGetInt(el, "mes", out var mes))
+            return;
+
+        var comision = ObtenerDecimal(el, "Comision", "comision");
+        if (!porVendedor.TryGetValue(idV, out var agg))
+        {
+            agg = new AgregadoVendedor();
+            porVendedor[idV] = agg;
+        }
+
+        var clave = (anio, mes);
+        agg.ComisionesPorMes.TryGetValue(clave, out var acum);
+        agg.ComisionesPorMes[clave] = acum + comision;
+
+        ActualizarMetadatosAgregadoDesdeFilaJson(el, agg, codigoPerfilFiltro);
+    }
+
+    private static void ActualizarMetadatosAgregadoDesdeFilaJson(
+        JsonElement el,
+        AgregadoVendedor agg,
+        string? codigoPerfilFiltro)
+    {
+        if (string.IsNullOrEmpty(agg.Identificacion))
+            agg.Identificacion = ObtenerCadena(el, "identificacionVendedor", "identificacion_vendedor") ?? string.Empty;
+        if (string.IsNullOrEmpty(agg.Nombre))
+            agg.Nombre = ObtenerCadena(el, "nombreVendedor", "nombre_vendedor") ?? string.Empty;
+
+        var perfilNombre = ObtenerCadena(el, "nombrePerfil", "nombre_perfil");
+        if (!string.IsNullOrWhiteSpace(perfilNombre))
+            agg.Perfil = perfilNombre;
+        else if (!string.IsNullOrWhiteSpace(codigoPerfilFiltro) && string.IsNullOrEmpty(agg.Perfil))
+            agg.Perfil = codigoPerfilFiltro;
+
+        var agencia = ObtenerCadena(el, "nombresLugaresConcatenados", "nombres_lugares_concatenados");
+        if (!string.IsNullOrWhiteSpace(agencia))
+            agg.Agencia = agencia;
+    }
+
+    private static FilaPivotResumenIncentivosInternacional CrearFilaPivotDesdeAgregado(
+        AgregadoVendedor agg,
+        IReadOnlyList<(int Anio, int Mes)> meses,
+        string? codigoPerfilFiltro)
+    {
+        var dict = new Dictionary<(int Anio, int Mes), decimal>();
+        decimal total = 0;
+        foreach (var (y, m) in meses)
+        {
+            var clave = (y, m);
+            agg.ComisionesPorMes.TryGetValue(clave, out var v);
+            dict[clave] = v;
+            total += v;
+        }
+
+        var perfilMostrado = string.IsNullOrEmpty(agg.Perfil)
+            ? (codigoPerfilFiltro ?? string.Empty)
+            : agg.Perfil;
+
+        return new FilaPivotResumenIncentivosInternacional(
+            agg.Identificacion,
+            agg.Nombre,
+            perfilMostrado,
+            agg.Agencia,
+            dict,
+            total);
     }
 
     private sealed class AgregadoVendedor
@@ -522,15 +554,13 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
         value = default;
         if (el.ValueKind != JsonValueKind.Object)
             return false;
-        foreach (var p in el.EnumerateObject())
-        {
-            if (string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
-            {
-                value = p.Value;
-                return true;
-            }
-        }
 
-        return false;
+        var prop = el.EnumerateObject()
+            .FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (prop.Name is null)
+            return false;
+
+        value = prop.Value;
+        return true;
     }
 }
