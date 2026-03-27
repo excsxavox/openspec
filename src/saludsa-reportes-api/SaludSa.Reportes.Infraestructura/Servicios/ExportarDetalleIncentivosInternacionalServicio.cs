@@ -410,7 +410,7 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
         ObtenerCadena(filaListado, "idVendedor", "id_vendedor");
 
     private static List<ColumnaGrupoCatalogoInternacional> ResolverColumnasCatalogo(
-        IReadOnlyList<JsonElement?> detalles,
+        JsonElement?[] detalles,
         IReadOnlyList<JsonElement> listado)
     {
         foreach (var detalle in detalles)
@@ -455,7 +455,7 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
     }
 
     private static List<ColumnaGrupoCatalogoInternacional> ConstruirCatalogoDesdeDetallePorPlan(
-        IReadOnlyList<JsonElement?> detalles)
+        JsonElement?[] detalles)
     {
         var resultado = new List<ColumnaGrupoCatalogoInternacional>();
         var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -517,14 +517,14 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
 
     private static List<FilaExportacionDetalleIncentivosInternacional> ConstruirFilasExcel(
         List<JsonElement> listado,
-        IReadOnlyList<JsonElement?> detalles,
+        JsonElement?[] detalles,
         List<ColumnaGrupoCatalogoInternacional> columnasGrupo)
     {
         var filas = new List<FilaExportacionDetalleIncentivosInternacional>();
         for (var i = 0; i < listado.Count; i++)
         {
             var itemListado = listado[i];
-            var detalle = i < detalles.Count ? detalles[i] : null;
+            var detalle = i < detalles.Length ? detalles[i] : null;
 
             var identificacion = ObtenerCadena(itemListado, "identificacionVendedor", "identificacion_vendedor") ?? string.Empty;
             var nombre = ObtenerCadena(itemListado, "nombreVendedor", "nombre_vendedor") ?? string.Empty;
