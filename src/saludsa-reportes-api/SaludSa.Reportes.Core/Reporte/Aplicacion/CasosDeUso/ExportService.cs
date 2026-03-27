@@ -1,8 +1,3 @@
-using System.Dynamic;
-using System.Linq;
-using System.Reflection;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Reportes.Aplicacion.Contratos;
@@ -11,6 +6,12 @@ using Reportes.Aplicacion.Servicios;
 using Reportes.Dominio.Entidades;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
+using System.Dynamic;
+using System.Linq;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace Reportes.Aplicacion.CasosDeUso;
 
@@ -233,6 +234,9 @@ public class ExportService : IExportService
         _ = strategyFactory.Create(request.TipoExportacion);
         var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
 
+
+
+
         if (tipoReporte == TipoReporte.DetallePagosGrupales)
         {
             builder.ActivarEncabezadoDetallePagosGrupales();
@@ -299,6 +303,13 @@ public class ExportService : IExportService
         {
             await TraducirEstadoSiniestroATextoAsync(siniestros, cancellationToken);
         }
+
+        // Si es Movimiento de Agencias, limpiar el nombre de la sucursal (Sucursal)
+        if (tipoReporte == TipoReporte.MovimientoAgencias && datos is List<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto> movimientos)
+        {
+            LimpiarNombreSucursalMovimientos(movimientos);
+        }
+
 
         if (tipoReporte == TipoReporte.DetallePagosGrupales)
         {
@@ -448,6 +459,25 @@ public class ExportService : IExportService
         }
 
         return (string.Join(", ", textosResultantes), huboModificacion);
+    }
+
+    /// <summary>
+    /// Limpia el nombre de la sucursal eliminando números al final (ej. "AG. GRANADOS 2" -> "AG. GRANADOS").
+    /// </summary>
+    private static void LimpiarNombreSucursalMovimientos(List<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto> movimientos)
+    {
+        var regex = new System.Text.RegularExpressions.Regex(@"\s+\d+$", System.Text.RegularExpressions.RegexOptions.Compiled);
+        foreach (var item in movimientos)
+        {
+            if (!string.IsNullOrWhiteSpace(item.Sucursal))
+            {
+                item.Sucursal = regex.Replace(item.Sucursal.Trim(), string.Empty);
+            }
+            if (!string.IsNullOrWhiteSpace(item.NombreAgencia))
+            {
+                item.NombreAgencia = regex.Replace(item.NombreAgencia.Trim(), string.Empty);
+            }
+        }
     }
 
     /// <summary>
@@ -904,7 +934,7 @@ public class ExportService : IExportService
             }
         }
 
-        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO))
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.TRANSACCION, ClavesFiltros.ESTADO_SINIESTRO, "transaccion_todos_label"))
         {
             valorAResolver = ValorFiltroTodos;
         }
@@ -1290,7 +1320,15 @@ public class ExportService : IExportService
                 fechaHasta),
             TipoReporte.MovimientoAgencias => new ReporteMovimientoAgencias(
                 titulo,
-                datos.Cast<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto>().ToList(),
+                    datos.Cast<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto>()
+                     .Select(d => {
+                         if (!string.IsNullOrEmpty(d.Sucursal))
+                         {
+                             // Limpiar sufijos numéricos al final del nombre de la agencia (ej: "AG. GRANADOS 2" -> "AG. GRANADOS")
+                             d.Sucursal = Regex.Replace(d.Sucursal, @"\s+\d+$", "");
+                         }
+                         return d;
+                     }).ToList(),
                 logo,
                 fechaDesde,
                 fechaHasta),

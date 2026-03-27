@@ -1725,7 +1725,7 @@ public record ReporteSiniestrosItemDto(
     string? IdEstadoSiniestro,
     [property: ExcelColumn(Name = "FECHA INGRESO RECLAMO", Order = 30, Hidden = true)]
     string? FechaIngresoReclamo,
-    [property: ExcelColumn(Name = "NOMBRE ASEGURADORA", Order = 31)]
+    [property: ExcelColumn(Name = "NOMBRE ASEGURADORA", Order = 31, Hidden = true)]
     string? NombreAseguradora = null
 );
 
