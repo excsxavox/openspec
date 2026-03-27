@@ -64,7 +64,7 @@ public class ReporteLiquidacionCompletoExcelBuilderPruebasUnitarias
         var hojaResumen = workbook.Worksheet("Liquidación Resumen");
 
         Assert.Equal("Reporte de Liquidación Resumen", hojaResumen.Cell(1, 1).GetString());
-        Assert.Equal("FECHA_ANIO_MES", hojaResumen.Cell(2, 1).GetString());
+        Assert.Equal("FECHA AÑO MES", hojaResumen.Cell(2, 1).GetString());
         Assert.Equal("2024-01", hojaResumen.Cell(3, 1).GetString());
         Assert.Equal("Sponsor A", hojaResumen.Cell(3, 2).GetString());
     }
@@ -94,7 +94,7 @@ public class ReporteLiquidacionCompletoExcelBuilderPruebasUnitarias
         var hojaMensual = workbook.Worksheet("Liquidación Mensual Producto");
 
         Assert.Equal("Reporte de Liquidación Mensual por Producto", hojaMensual.Cell(1, 1).GetString());
-        Assert.Equal("FECHA_ANIO_MES", hojaMensual.Cell(2, 1).GetString());
+        Assert.Equal("FECHA AÑO MES", hojaMensual.Cell(2, 1).GetString());
         Assert.Equal("2024-02", hojaMensual.Cell(3, 1).GetString());
         Assert.Equal(1500.50m, hojaMensual.Cell(3, 4).GetValue<decimal>());
     }

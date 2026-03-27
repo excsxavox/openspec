@@ -75,7 +75,7 @@ public class FormatoTextoPruebasUnitarias
     {
         var resultado = FormatoTexto.ConvertirAFormatoEncabezado("NumeroCertificado");
 
-        Assert.Equal("NUMERO CERTIFICADO", resultado);
+        Assert.Equal("NÚMERO CERTIFICADO", resultado);
     }
 
     [Fact]
@@ -92,6 +92,28 @@ public class FormatoTextoPruebasUnitarias
         var resultado = FormatoTexto.ConvertirAFormatoEncabezado("");
 
         Assert.Empty(resultado);
+    }
+
+    [Theory]
+    [InlineData("NumeroPoliza", "NÚMERO PÓLIZA")]
+    [InlineData("FechaAnioMes", "FECHA AÑO MES")]
+    [InlineData("RegionZona", "REGIÓN ZONA")]
+    [InlineData("NumDiasHabiles", "NUM DÍAS HABILES")]
+    [InlineData("TelefonoContacto", "TELÉFONO CONTACTO")]
+    [InlineData("MotivoCancelacion", "MOTIVO CANCELACIÓN")]
+    public void ConvertirAFormatoEncabezado_ConPalabrasDelDiccionario_DeberiaAplicarTildes(string pascalCase, string esperado)
+    {
+        var resultado = FormatoTexto.ConvertirAFormatoEncabezado(pascalCase);
+
+        Assert.Equal(esperado, resultado);
+    }
+
+    [Fact]
+    public void ConvertirAFormatoEncabezado_ConPalabrasYaAcentuadas_DeberiaConservarTildesTrasMayusculas()
+    {
+        var resultado = FormatoTexto.ConvertirAFormatoEncabezado("RegiónNorte");
+
+        Assert.Equal("REGIÓN NORTE", resultado);
     }
 
     #endregion
