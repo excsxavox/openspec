@@ -32,6 +32,15 @@ public class DetalleIncentivosInternacionalPorMesInfo
     /// <summary>Identificadores de lugar concatenados por coma para enriquecimiento en API Ventas.</summary>
     public string? IdLugaresConcatenados { get; init; }
 
+    /// <summary>
+    /// Lugares con fechas de vigencia en <c>ZonificacionVenta</c> (mismo contrato que <see cref="DetalleIncentivosInternacionalInfo"/>).
+    /// </summary>
+    public IReadOnlyList<LugarVigenciaZonificacionInternacional> LugaresConVigenciaZonificacion { get; init; } =
+        Array.Empty<LugarVigenciaZonificacionInternacional>();
+
+    /// <summary>Identificador de perfil en <c>ZonificacionVenta</c> para el usuario de la fila en el período del informe.</summary>
+    public Guid? IdPerfil { get; init; }
+
     /// <summary>Denominador del promedio cuando el informe es por gerente; en otro caso <c>null</c>.</summary>
     public int? NumeroVendedores { get; init; }
 }

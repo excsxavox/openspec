@@ -16,6 +16,7 @@ public class ParametroIncentivoFiltroPruebasUnitarias
         Assert.Null(parametro.Parametro);
         Assert.Null(parametro.TipoParametro);
         Assert.Null(parametro.CalculoExtra);
+        Assert.Null(parametro.Descripcion);
     }
 
     [Fact]
@@ -25,12 +26,14 @@ public class ParametroIncentivoFiltroPruebasUnitarias
             valor: "V1",
             parametro: "P1",
             tipoParametro: "T1",
-            calculoExtra: "C1");
+            calculoExtra: "C1",
+            descripcion: "D1");
 
         Assert.Equal("V1", parametro.Valor);
         Assert.Equal("P1", parametro.Parametro);
         Assert.Equal("T1", parametro.TipoParametro);
         Assert.Equal("C1", parametro.CalculoExtra);
+        Assert.Equal("D1", parametro.Descripcion);
     }
 
     [Fact]
@@ -42,5 +45,6 @@ public class ParametroIncentivoFiltroPruebasUnitarias
         Assert.Null(parametro.Parametro);
         Assert.Equal("Y", parametro.TipoParametro);
         Assert.Null(parametro.CalculoExtra);
+        Assert.Null(parametro.Descripcion);
     }
 }

@@ -90,6 +90,7 @@ public static class InyeccionDependencias
         services.AddScoped<IReporteBuilder>(sp => sp.GetRequiredService<ExcelReporteBuilder>());
 
         services.AddScoped<IExportarFacturacionDetalleLiquidacionServicio, ExportarFacturacionDetalleLiquidacionServicio>();
+        services.AddScoped<IExportarResumenIncentivosInternacionalServicio, ExportarResumenIncentivosInternacionalServicio>();
 
         // Registrar orquestador de exportación (se resuelve después de ConfigurarLoggingEventGrid)
         services.AddScoped<IRegistradorAuditoriaExportacion>(sp =>

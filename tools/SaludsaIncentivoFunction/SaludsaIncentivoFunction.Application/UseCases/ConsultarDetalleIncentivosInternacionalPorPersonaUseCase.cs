@@ -61,6 +61,8 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
                 .ConfigureAwait(false);
         }
 
+        var referenciasCatalogo = InternacionalMetadatoParametros.ConstruirReferenciasCatalogo(filtro.Parametros);
+
         var agrupado = listaPorPlan
             .GroupBy(f => f.IdVendedor)
             .Select(grupo =>
@@ -70,6 +72,14 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
                     .Select(f => new DetallePorPlanItem
                     {
                         IdPlan = f.IdPlan,
+                        IdGrupoProducto = f.IdGrupoProducto,
+                        IdProducto = f.IdProducto,
+                        EsAgregacionPorGrupoProducto = f.EsAgregacionPorGrupoProducto,
+                        NombreProductoParametrizado = InternacionalMetadatoParametros.ResolverNombreProductoParametrizado(
+                            f.IdPlan,
+                            f.IdGrupoProducto,
+                            f.IdProducto ?? 0,
+                            filtro.Parametros),
                         VentasMesActualCobradas = f.VentasMesActualCobradas,
                         VentasMesesAnterioresCobradas = f.VentasMesesAnterioresCobradas,
                         VentasCobradasDigitalizadas = f.VentasCobradasDigitalizadas,
@@ -97,6 +107,7 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
                 {
                     IdVendedor = idVendedor,
                     DetallePorPlan = detallePorPlan,
+                    ReferenciasCatalogoInternacional = referenciasCatalogo,
                     TotalPuntosGanados = totalPuntosGanados,
                     TotalPuntosDigitalizados = totalPuntosDigitalizados,
                     NumeroVendedores = numeroVendedores

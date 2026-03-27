@@ -37,7 +37,7 @@ public partial class VentasConsultaAdaptador
                 && v.FechaVenta.Value < filtro.FechaFin
                 && (idsVendedoresSet == null || idsVendedoresSet.Contains(v.IdVendedor))
                 && (filtro.IdsLugares == null || filtro.IdsLugares.Count == 0 || filtro.IdsLugares.Contains(v.IdLugar)))
-            .Select(v => new { v.IdVendedor, v.IdPlan, FechaVenta = v.FechaVenta!.Value, v.IdLugar });
+            .Select(v => new { v.IdVentas, v.IdVendedor, v.IdPlan, FechaVenta = v.FechaVenta!.Value, v.IdLugar });
 
         var datos = await query.ToListAsync(cancellationToken);
 
@@ -61,7 +61,12 @@ public partial class VentasConsultaAdaptador
 
         var porVendedorPlan = datosParaAgrupar
             .GroupBy(x => new { x.IdVendedor, x.IdPlan })
-            .Select(g => new { g.Key.IdVendedor, g.Key.IdPlan, Cantidad = g.Count() })
+            .Select(g => new
+            {
+                g.Key.IdVendedor,
+                g.Key.IdPlan,
+                Cantidad = g.Select(x => x.IdVentas).Distinct().Count()
+            })
             .ToList();
 
         var resultado = porVendedorPlan
@@ -116,6 +121,7 @@ public partial class VentasConsultaAdaptador
                 && (filtro.IdsLugares == null || filtro.IdsLugares.Count == 0 || filtro.IdsLugares.Contains(v.IdLugar)))
             .Select(v => new
             {
+                v.IdVentas,
                 v.IdVendedor,
                 v.IdPlan,
                 FechaVenta = v.FechaVenta!.Value,
@@ -131,14 +137,19 @@ public partial class VentasConsultaAdaptador
         if (VentasConsultaAdaptadorZonificacion.EsPerfilGerenteInforme(filtro.CodigoPerfil)
             && idsGerentesInformeDetalle.Count > 0)
         {
-            var filasHunter = datos.Select(d => (d.IdVendedor, d.IdPlan, d.FechaVenta, d.IdLugar)).ToList();
+            var filasHunter = datos.Select(d => (d.IdVentas, d.IdVendedor, d.IdPlan, d.FechaVenta, d.IdLugar)).ToList();
             return ConstruirDetalleHunterGerentesPorZonificacion(
                 filasHunter, filtro, zonas, idsGerentesInformeDetalle, idPlanTitularSolo, idPlanTitularFamilia);
         }
 
         var porVendedorPlan = datos
             .GroupBy(x => new { x.IdVendedor, x.IdPlan })
-            .Select(g => new { g.Key.IdVendedor, g.Key.IdPlan, Cantidad = g.Count() })
+            .Select(g => new
+            {
+                g.Key.IdVendedor,
+                g.Key.IdPlan,
+                Cantidad = g.Select(x => x.IdVentas).Distinct().Count()
+            })
             .ToList();
 
         var ventasPorVendedor = porVendedorPlan
@@ -193,7 +204,7 @@ public partial class VentasConsultaAdaptador
     /// <param name="idPlanTitularFamilia">Identificador numérico del plan titular familia.</param>
     /// <returns>Lista combinada de detalles por gerente, ordenada por <c>IdGerente</c>.</returns>
     private static List<DetalleIncentivosHunterInfo> ConstruirDetalleHunterGerentesPorZonificacion(
-        IReadOnlyList<(Guid IdVendedor, int IdPlan, DateTime FechaVenta, Guid IdLugar)> datos,
+        IReadOnlyList<(Guid IdVentas, Guid IdVendedor, int IdPlan, DateTime FechaVenta, Guid IdLugar)> datos,
         FiltroVentasResumen filtro,
         IReadOnlyList<ZonificacionVentaLectura> zonas,
         IReadOnlyList<Guid> idsGerentesInforme,
@@ -212,7 +223,12 @@ public partial class VentasConsultaAdaptador
                     zonas, filtro.IdCompania, idGerente, r.IdVendedor, r.IdLugar, r.FechaVenta)).ToList();
             var porVendedorPlan = datosG
                 .GroupBy(x => new { x.IdVendedor, x.IdPlan })
-                .Select(g => new { g.Key.IdVendedor, g.Key.IdPlan, Cantidad = g.Count() })
+                .Select(g => new
+                {
+                    g.Key.IdVendedor,
+                    g.Key.IdPlan,
+                    Cantidad = g.Select(x => x.IdVentas).Distinct().Count()
+                })
                 .ToList();
             var ventasPorVendedor = porVendedorPlan
                 .GroupBy(x => x.IdVendedor)

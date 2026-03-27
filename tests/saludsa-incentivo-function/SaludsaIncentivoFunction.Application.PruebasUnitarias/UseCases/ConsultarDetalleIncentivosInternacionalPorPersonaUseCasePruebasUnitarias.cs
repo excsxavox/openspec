@@ -111,6 +111,7 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCasePruebasUnit
         Assert.Equal(10, resultado[0].TotalPuntosDigitalizados);
         Assert.Null(resultado[0].NumeroVendedores);
         Assert.Equal(2, resultado[0].DetallePorPlan.Count);
+        Assert.Empty(resultado[0].ReferenciasCatalogoInternacional);
         _mockEquipo.Verify(
             p => p.ContarComisionadosEquipoPorGerenteAsync(It.IsAny<FiltroVentasResumen>(), It.IsAny<CancellationToken>()),
             Times.Never);
