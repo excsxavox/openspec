@@ -12,6 +12,19 @@ public class DetalleIncentivosInternacionalPorPlanInfo
     /// <summary>Identificador del plan (producto).</summary>
     public int IdPlan { get; init; }
 
+    /// <summary>
+    /// Identificador de grupo de producto en venta (tabla Ventas). En fila agregada por catálogo coincide con el grupo colapsado.
+    /// </summary>
+    public int IdGrupoProducto { get; init; }
+
+    /// <summary>Identificador de producto en venta. <c>null</c> en fila agregada por grupo de catálogo.</summary>
+    public int? IdProducto { get; init; }
+
+    /// <summary>
+    /// <c>true</c> si la fila es agregación por catálogo Internacional (<see cref="IdPlan"/> = <c>0</c>, <see cref="IdGrupoProducto"/> del grupo).
+    /// </summary>
+    public bool EsAgregacionPorGrupoProducto { get; init; }
+
     /// <summary>Ventas nuevas (sin <c>IdVentasPadre</c>) del mes actual cobradas en el período.</summary>
     public int VentasMesActualCobradas { get; init; }
 
