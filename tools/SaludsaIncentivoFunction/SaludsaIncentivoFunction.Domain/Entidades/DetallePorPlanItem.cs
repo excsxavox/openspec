@@ -5,8 +5,20 @@ namespace SaludSa.IncentivoFunction.Domain.Entidades;
 /// </summary>
 public class DetallePorPlanItem
 {
-    /// <summary>Identificador del plan (producto).</summary>
+    /// <summary>Identificador del plan en venta (<c>Venta.IdPlan</c>).</summary>
     public int IdPlan { get; init; }
+
+    /// <summary>Grupo de producto en venta (<c>Venta.IdGrupoProducto</c>).</summary>
+    public int IdGrupoProducto { get; init; }
+
+    /// <summary>Producto en venta (<c>Venta.IdProducto</c>); <c>null</c> si la fila es agregación por grupo.</summary>
+    public int? IdProducto { get; init; }
+
+    /// <summary>Nombre según parámetros API de catálogo o exclusión Internacional.</summary>
+    public string? NombreProductoParametrizado { get; init; }
+
+    /// <summary><c>true</c> si es fila sintética por agregación de catálogo (<see cref="IdPlan"/> <c>0</c>).</summary>
+    public bool EsAgregacionPorGrupoProducto { get; init; }
 
     /// <summary>Ventas del mes actual cobradas.</summary>
     public int VentasMesActualCobradas { get; init; }

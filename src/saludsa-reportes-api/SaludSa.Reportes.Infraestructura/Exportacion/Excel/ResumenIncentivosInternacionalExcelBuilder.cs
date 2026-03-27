@@ -164,7 +164,7 @@ internal static class ResumenIncentivosInternacionalExcelBuilder
     }
 
     private static decimal ObtenerComision(
-        IReadOnlyDictionary<(int Anio, int Mes), decimal> comisionesPorMes,
+        Dictionary<(int Anio, int Mes), decimal> comisionesPorMes,
         (int Anio, int Mes) clave) =>
         comisionesPorMes.TryGetValue(clave, out var v) ? v : 0m;
 

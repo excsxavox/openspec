@@ -28,7 +28,7 @@ public class VentasQuery
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
 
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
@@ -56,7 +56,7 @@ public class VentasQuery
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
 
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
@@ -84,7 +84,7 @@ public class VentasQuery
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
 
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
@@ -112,7 +112,7 @@ public class VentasQuery
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
             idVendedores, idLugares, parametrosDominio,
@@ -137,7 +137,7 @@ public class VentasQuery
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
             idVendedores, idLugares, parametrosDominio,
@@ -165,7 +165,7 @@ public class VentasQuery
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
             idVendedores, idLugares, parametrosDominio,
@@ -191,7 +191,7 @@ public class VentasQuery
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
 
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
