@@ -89,14 +89,16 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
             var filasExcel = ConstruirFilasExcel(elementosListado, detallesPorIndice, columnasGrupo);
 
             return await GenerarLibroExcelDetalleInternacionalAsync(
-                    request,
-                    filtros,
-                    solicitudListado,
-                    sponsorId,
-                    elementosListado,
-                    columnasGrupo,
-                    filasExcel,
-                    totalRegistros,
+                    new ParametrosCabeceraLibroExcelDetalleInternacional(
+                        request,
+                        filtros,
+                        solicitudListado,
+                        sponsorId),
+                    new ParametrosTablaLibroExcelDetalleInternacional(
+                        elementosListado,
+                        columnasGrupo,
+                        filasExcel,
+                        totalRegistros),
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -132,7 +134,7 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
     /// Por cada fila del listado consulta el detalle por persona y guarda el texto JSON del primer elemento (sin retener <see cref="JsonElement"/> ligados a documentos dispuestos).
     /// </summary>
     private async Task<string?[]> ObtenerJsonDetallePorFilaEnParaleloAsync(
-        IReadOnlyList<JsonElement> elementosListado,
+        List<JsonElement> elementosListado,
         ConsultarResumenInternacionalExportacionSolicitud solicitudListado,
         bool usarGerentesParaDetalle,
         Metadata? metadata,
@@ -208,31 +210,27 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
     /// Arma cabecera, filtros y tabla en el builder de Excel; un solo bloque try/catch para errores de generación.
     /// </summary>
     private async Task<(byte[] ArchivoBytes, int TotalRegistros)> GenerarLibroExcelDetalleInternacionalAsync(
-        ExportarReporteRequest request,
-        JsonElement filtros,
-        ConsultarResumenInternacionalExportacionSolicitud solicitudListado,
-        string? sponsorId,
-        IReadOnlyList<JsonElement> elementosListado,
-        IReadOnlyList<ColumnaGrupoCatalogoInternacional> columnasGrupo,
-        IReadOnlyList<FilaExportacionDetalleIncentivosInternacional> filasExcel,
-        int totalRegistros,
+        ParametrosCabeceraLibroExcelDetalleInternacional cabecera,
+        ParametrosTablaLibroExcelDetalleInternacional tabla,
         CancellationToken cancellationToken)
     {
-        var fechaInicio = ParsearFechaDesdeFiltros(filtros, "fechaInicio", "fechaInicioIso");
-        var fechaFin = ParsearFechaDesdeFiltros(filtros, "fechaFin", "fechaFinIso");
+        var fechaInicio = ParsearFechaDesdeFiltros(cabecera.Filtros, "fechaInicio", "fechaInicioIso");
+        var fechaFin = ParsearFechaDesdeFiltros(cabecera.Filtros, "fechaFin", "fechaFinIso");
 
-        Task<(string? NombreCompania, byte[]? LogoBytes)>? tareaSponsor = string.IsNullOrWhiteSpace(sponsorId)
+        Task<(string? NombreCompania, byte[]? LogoBytes)>? tareaSponsor = string.IsNullOrWhiteSpace(cabecera.SponsorId)
             ? null
-            : _obtenerDatosSponsor.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
+            : _obtenerDatosSponsor.ObtenerNombreYLogoAsync(cabecera.SponsorId, cancellationToken);
         string? nombreSponsor = null;
         byte[]? logoSponsor = null;
         if (tareaSponsor is not null)
             (nombreSponsor, logoSponsor) = await tareaSponsor.ConfigureAwait(false);
 
-        var nombreColumnas = DetalleIncentivosInternacionalExcelBuilder.CalcularNumeroColumnasAnchoCabecera(columnasGrupo.Count);
+        var nombreColumnas = DetalleIncentivosInternacionalExcelBuilder.CalcularNumeroColumnasAnchoCabecera(tabla.ColumnasGrupo.Count);
         string? textoVendedoresParaCabecera = null;
-        if (solicitudListado.Vendedores.Count > 0)
-            textoVendedoresParaCabecera = ResolverNombresPersonasParaCabecera(elementosListado, solicitudListado.Vendedores);
+        if (cabecera.SolicitudListado.Vendedores.Count > 0)
+            textoVendedoresParaCabecera = ResolverNombresPersonasParaCabecera(
+                tabla.ElementosListado,
+                cabecera.SolicitudListado.Vendedores);
 
         try
         {
@@ -240,9 +238,9 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
             _excelBuilder.ConfigurarColumnaLogoIzquierdoCabecera(true);
             _excelBuilder.ConfigurarLogosInsetUnaColumnaRecuadro(true);
 
-            var titulo = string.IsNullOrWhiteSpace(request.NombreReporte)
+            var titulo = string.IsNullOrWhiteSpace(cabecera.Request.NombreReporte)
                 ? TituloReportePredeterminado
-                : request.NombreReporte.Trim();
+                : cabecera.Request.NombreReporte.Trim();
 
             _excelBuilder.AddHeader(titulo, fechaInicio, fechaFin);
             if (logoSponsor is { Length: > 0 })
@@ -251,7 +249,7 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
                 _excelBuilder.AddSponsorNombre(nombreSponsor);
 
             var filtrosCabecera = ConstruirListaFiltrosCabecera(
-                solicitudListado,
+                cabecera.SolicitudListado,
                 fechaInicio,
                 fechaFin,
                 textoVendedoresParaCabecera);
@@ -261,10 +259,15 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
             var hoja = _excelBuilder.ObtenerHojaActivaParaContenidoAdicional();
             var colInicio = _excelBuilder.ObtenerColumnaInicioContenidoExportacion();
 
-            DetalleIncentivosInternacionalExcelBuilder.EscribirTabla(hoja, filaCuerpo, colInicio, columnasGrupo, filasExcel);
+            DetalleIncentivosInternacionalExcelBuilder.EscribirTabla(
+                hoja,
+                filaCuerpo,
+                colInicio,
+                tabla.ColumnasGrupo,
+                tabla.FilasExcel);
 
             _excelBuilder.RecalcularAlturaFilasFiltrosCabecera(nombreColumnas);
-            return (_excelBuilder.Build(), totalRegistros);
+            return (_excelBuilder.Build(), tabla.TotalRegistros);
         }
         catch (Exception ex) when (ex is not ArgumentException and not ErrorOperacionException)
         {
@@ -513,9 +516,9 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
     }
 
     private static List<FilaExportacionDetalleIncentivosInternacional> ConstruirFilasExcel(
-        IReadOnlyList<JsonElement> listado,
+        List<JsonElement> listado,
         IReadOnlyList<JsonElement?> detalles,
-        IReadOnlyList<ColumnaGrupoCatalogoInternacional> columnasGrupo)
+        List<ColumnaGrupoCatalogoInternacional> columnasGrupo)
     {
         var filas = new List<FilaExportacionDetalleIncentivosInternacional>();
         for (var i = 0; i < listado.Count; i++)
@@ -538,11 +541,12 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
             var totalDig = ObtenerTotalPuntosDigitalizadosFila(detalle, itemListado);
 
             filas.Add(new FilaExportacionDetalleIncentivosInternacional(
-                identificacion,
-                nombre,
-                cargo,
-                codigoAgente,
-                ubicacion,
+                new DatosPersonaFilaDetalleIncentivosInternacional(
+                    identificacion,
+                    nombre,
+                    cargo,
+                    codigoAgente,
+                    ubicacion),
                 metricas,
                 totalGanados,
                 totalDig));
