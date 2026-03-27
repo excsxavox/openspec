@@ -79,7 +79,7 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
     {
         try
         {
-            var (_, encontrado, nombreCompania, logoUrl, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
+            var (_, encontrado, nombreCompania, logoUrl, _, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
 
             if (!encontrado)
             {

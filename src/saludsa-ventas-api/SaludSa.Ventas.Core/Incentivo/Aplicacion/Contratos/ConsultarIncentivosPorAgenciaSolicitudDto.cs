@@ -1,7 +1,10 @@
+using System.Text.Json.Serialization;
+
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
-/// Solicitud para consultar incentivos por agencia, alineada con los filtros de búsqueda de la pantalla (sponsor, periodo, región, zona, agencia y fechas).
+/// Solicitud para consultar incentivos por agencia: periodo (<see cref="Periodo"/> o <see cref="TipoPeriodo"/>), fechas, sponsor y
+/// al menos un filtro geográfico: <see cref="IdLugar"/> (GUIDs) y/o <see cref="Region"/>, <see cref="Zona"/> y/o <see cref="Agencia"/> (combinables).
 /// </summary>
 public class ConsultarIncentivosPorAgenciaSolicitudDto
 {
@@ -21,19 +24,34 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
     public string Periodo { get; set; } = string.Empty;
 
     /// <summary>
-    /// Región seleccionada (p. ej. Sierra).
+    /// Tipo de periodo enviado por algunas pantallas (p. ej. <c>MENSUAL</c>). Si viene informado, satisface la validación de periodo junto con <see cref="Periodo"/> (JSON: <c>tipoPeriodo</c>).
     /// </summary>
-    public string Region { get; set; } = string.Empty;
+    public string? TipoPeriodo { get; set; }
 
     /// <summary>
-    /// Zona seleccionada (p. ej. Centro Sur).
+    /// Identificadores de lugar (GUID de agencia/sucursal) alineados con <c>Ventas.ZonificacionVenta.IdLugar</c>.
+    /// Si la lista contiene al menos un GUID válido, el filtro usa solo esos lugares (sin región/zona/agencia). JSON: <c>idLugar</c> como cadena única o arreglo.
     /// </summary>
-    public string Zona { get; set; } = string.Empty;
+    [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
+    public List<string>? IdLugar { get; set; }
 
     /// <summary>
-    /// Agencia seleccionada; puede ser un identificador concreto o el valor reservado para “todas” (p. ej. <c>Todas</c>), según acuerdo con el front.
+    /// Región(es): nombres o IdAffinity numérico como string (p. ej. <c>["145"]</c>). JSON: cadena o arreglo.
     /// </summary>
-    public string Agencia { get; set; } = string.Empty;
+    [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
+    public List<string>? Region { get; set; }
+
+    /// <summary>
+    /// Zona(s): nombres o IdAffinity numérico como string. JSON: cadena o arreglo.
+    /// </summary>
+    [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
+    public List<string>? Zona { get; set; }
+
+    /// <summary>
+    /// Agencia(s): IdLugar GUID, IdAffinity de lugar o <c>Todas</c>. JSON: cadena o arreglo.
+    /// </summary>
+    [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
+    public List<string>? Agencia { get; set; }
 
     /// <summary>
     /// Fecha inicial del rango (inclusive), equivalente al inicio del campo Fecha en la UI.

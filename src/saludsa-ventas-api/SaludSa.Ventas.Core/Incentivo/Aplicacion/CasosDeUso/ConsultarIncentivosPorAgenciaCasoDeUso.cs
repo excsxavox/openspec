@@ -15,9 +15,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private const string MensajeSponsorRequerido =
         "Debe indicar el sponsor: idTenant (GUID o IdAffinity numérico), idAffinity o idCompania/companiaId (GUID).";
     private const string MensajePeriodoRequerido = "El periodo es requerido.";
-    private const string MensajeRegionRequerida = "La región es requerida.";
-    private const string MensajeZonaRequerida = "La zona es requerida.";
-    private const string MensajeAgenciaRequerida = "La agencia es requerida.";
+    private const string MensajeFiltroGeograficoRequerido =
+        "Debe indicar al menos un filtro geográfico: idLugar (GUID válido), región, zona o agencia.";
     private const string MensajeFechasRequeridas = "Las fechas de inicio y fin del rango son requeridas.";
     private const string MensajeFechaInicioMayorQueFin = "La fecha de inicio no puede ser posterior a la fecha de fin.";
 
@@ -40,6 +39,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     {
         ArgumentNullException.ThrowIfNull(solicitud);
 
+        AjustarRangoFechasSiPeriodoMensual(solicitud);
         ValidarFiltrosObligatorios(solicitud);
 
         var contexto = new ConsultaIncentivosPorAgenciaContextoConstruccion(solicitud);
@@ -89,24 +89,14 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             throw new InvalidOperationException(MensajeSponsorRequerido);
         }
 
-        if (string.IsNullOrWhiteSpace(solicitud.Periodo))
+        if (string.IsNullOrWhiteSpace(solicitud.Periodo) && string.IsNullOrWhiteSpace(solicitud.TipoPeriodo))
         {
             throw new InvalidOperationException(MensajePeriodoRequerido);
         }
 
-        if (string.IsNullOrWhiteSpace(solicitud.Region))
+        if (!TieneAlMenosUnFiltroGeografico(solicitud))
         {
-            throw new InvalidOperationException(MensajeRegionRequerida);
-        }
-
-        if (string.IsNullOrWhiteSpace(solicitud.Zona))
-        {
-            throw new InvalidOperationException(MensajeZonaRequerida);
-        }
-
-        if (string.IsNullOrWhiteSpace(solicitud.Agencia))
-        {
-            throw new InvalidOperationException(MensajeAgenciaRequerida);
+            throw new InvalidOperationException(MensajeFiltroGeograficoRequerido);
         }
 
         if (!solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
@@ -151,5 +141,66 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         return !string.IsNullOrWhiteSpace(valor)
             && Guid.TryParse(valor.Trim(), out var g)
             && g != Guid.Empty;
+    }
+
+    private static bool TieneAlMenosUnIdLugarValido(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        if (solicitud.IdLugar == null || solicitud.IdLugar.Count == 0)
+        {
+            return false;
+        }
+
+        return solicitud.IdLugar.Any(id =>
+            !string.IsNullOrWhiteSpace(id)
+            && Guid.TryParse(id.AsSpan().Trim(), out var g)
+            && g != Guid.Empty);
+    }
+
+    private static bool TieneAlMenosUnFiltroGeografico(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        return TieneAlMenosUnIdLugarValido(solicitud)
+            || ListaTieneValorReal(solicitud.Region)
+            || ListaTieneValorReal(solicitud.Zona)
+            || ListaTieneValorReal(solicitud.Agencia);
+    }
+
+    private static bool ListaTieneValorReal(IReadOnlyList<string>? lista)
+    {
+        return lista != null && lista.Any(s => !string.IsNullOrWhiteSpace(s));
+    }
+
+    /// <summary>
+    /// En vista mensual, la UI suele mostrar un solo mes pero a veces envía <c>fechaInicio</c> en el mes anterior
+    /// (p. ej. desfase UTC o rango mal armado), generando dos filas. Se fija el rango al mes calendario de <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.FechaFin"/>.
+    /// </summary>
+    private static void AjustarRangoFechasSiPeriodoMensual(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        if (!EsPeriodoMensualPantalla(solicitud)
+            || !solicitud.FechaInicio.HasValue
+            || !solicitud.FechaFin.HasValue)
+        {
+            return;
+        }
+
+        var referencia = solicitud.FechaFin.Value;
+        var anio = referencia.Year;
+        var mes = referencia.Month;
+        var kind = referencia.Kind;
+        var primerDia = new DateTime(anio, mes, 1, 0, 0, 0, kind);
+        var diasMes = DateTime.DaysInMonth(anio, mes);
+        var ultimoDia = new DateTime(anio, mes, diasMes, 0, 0, 0, kind);
+        solicitud.FechaInicio = primerDia;
+        solicitud.FechaFin = ultimoDia;
+    }
+
+    private static bool EsPeriodoMensualPantalla(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        return TextoEsPeriodoMensual(solicitud.TipoPeriodo) || TextoEsPeriodoMensual(solicitud.Periodo);
+    }
+
+    private static bool TextoEsPeriodoMensual(string? texto)
+    {
+        return !string.IsNullOrWhiteSpace(texto)
+               && texto.Trim().Equals("mensual", StringComparison.OrdinalIgnoreCase);
     }
 }

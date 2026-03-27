@@ -4,8 +4,8 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para obtener el IdAffinity de CompaniaNegocio por IdTenant
-/// NOTA: El parámetro idCompania en realidad es IdTenant de CompaniaNegocio (viene del token JWT)
+/// Caso de uso para obtener el IdAffinity de CompaniaNegocio.
+/// Acepta <see cref="CompaniaNegocio.IdTenant"/> (token / Ventas) o, si no hay fila, el <see cref="CompaniaNegocio.IdCompania"/> (FK a tabla Companias).
 /// </summary>
 public class ObtenerIdAffinityPorCompaniaCasoDeUso : IObtenerIdAffinityPorCompaniaCasoDeUso
 {
@@ -18,35 +18,40 @@ public class ObtenerIdAffinityPorCompaniaCasoDeUso : IObtenerIdAffinityPorCompan
     }
 
     /// <summary>
-    /// Obtiene el IdAffinity, IdCodigoRol, CodigoRol, NombreCompania y LogoUrl de CompaniaNegocio por IdTenant
-    /// NOTA: El parámetro idCompania en realidad es IdTenant de CompaniaNegocio (viene del claim id_compania del token)
+    /// Obtiene el IdAffinity, IdCodigoRol, CodigoRol, NombreCompania y LogoUrl de CompaniaNegocio.
     /// </summary>
-    /// <param name="idCompania">IdTenant de CompaniaNegocio (viene del claim id_compania del token)</param>
+    /// <param name="idCompania">IdTenant de CompaniaNegocio o, alternativamente, IdCompania de la tabla Companias (FK en CompaniaNegocios).</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con (IdAffinity, Encontrado, IdCodigoRol, CodigoRol, NombreCompania, LogoUrl, NombreCarpetaBlob). Los valores serán null si no se encuentra o no tienen valor.</returns>
-    public async Task<(int? IdAffinity, bool Encontrado, Guid? IdCodigoRol, string? CodigoRol, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob)> EjecutarAsync(
+    /// <returns>Tupla con datos del negocio; <c>IdTenant</c> es el persistido en Ventas para zonificación.</returns>
+    public async Task<(int? IdAffinity, bool Encontrado, Guid? IdCodigoRol, string? CodigoRol, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob, Guid? IdTenant)> EjecutarAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        // NOTA: idCompania en realidad es IdTenant de CompaniaNegocio
-        // Buscar directamente por IdTenant con Compania incluida
-        var resultado = await _companiaNegocioRepositorio.ObtenerPorIdConCompaniaAsync(idCompania, cancellationToken);
-        
+        var resultado = await _companiaNegocioRepositorio
+            .ObtenerPorIdConCompaniaAsync(idCompania, cancellationToken)
+            .ConfigureAwait(false);
+
         if (resultado == null)
         {
-            return (null, false, null, null, null, null, null);
+            resultado = await _companiaNegocioRepositorio
+                .ObtenerPrimeroActivoPorIdCompaniaTablaCompaniasAsync(idCompania, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (resultado == null)
+        {
+            return (null, false, null, null, null, null, null, null);
         }
 
         var (negocio, compania) = resultado.Value;
 
         if (!negocio.Activo)
         {
-            return (null, false, null, null, null, null, null);
+            return (null, false, null, null, null, null, null, null);
         }
 
         var nombreCarpetaBlob = string.IsNullOrWhiteSpace(negocio.NombreCarpetaBlob) ? null : negocio.NombreCarpetaBlob.Trim();
 
-        // Retornar IdAffinity, IdCodigoRol, CodigoRol, NombreCompania (RazonSocial), LogoUrl (tabla Companias) y NombreCarpetaBlob (CompaniaNegocio)
-        return (negocio.IdAffinity, true, negocio.IdCodigoRol, negocio.CodigoRol, compania.RazonSocial, compania.LogoUrl, nombreCarpetaBlob);
+        return (negocio.IdAffinity, true, negocio.IdCodigoRol, negocio.CodigoRol, compania.RazonSocial, compania.LogoUrl, nombreCarpetaBlob, negocio.IdTenant);
     }
 }

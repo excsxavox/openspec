@@ -40,7 +40,7 @@ public class ServicioCompania : IServicioCompania
     {
         try
         {
-            var (idAffinity, encontrado, nombreCompania, _, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
+            var (idAffinity, encontrado, nombreCompania, _, _, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
                 idTenant, cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(nombreCompania))
@@ -138,7 +138,7 @@ public class ServicioCompania : IServicioCompania
         {
             try
             {
-                var (_, _, nombreCompania, logoUrl, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
+                var (_, _, nombreCompania, logoUrl, _, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
                     idCompania.Value, cancellationToken);
                 var logoBase64 = await ObtenerLogoComoBase64Async(logoUrl, cancellationToken);
                 var dto = new ContextoSponsorDto

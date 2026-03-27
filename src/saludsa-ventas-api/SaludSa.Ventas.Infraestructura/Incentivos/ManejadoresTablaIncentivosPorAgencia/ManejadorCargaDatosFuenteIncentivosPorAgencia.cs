@@ -1,14 +1,25 @@
+using System.Text.RegularExpressions;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
+using ZonificacionVentaEntidad = SaludSa.Ventas.Core.ZonificacionVenta.Entidades.ZonificacionVenta;
 
 namespace SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
 
 /// <summary>
-/// Carga el número de ejecutivos por mes desde <c>Ventas.ZonificacionVenta</c>, filtrando lugares por región/zona (ruta gRPC Usuarios) y agencia (lugar raíz con hijos o todas).
+/// Carga por mes el número de ejecutivos como <c>IdVendedor</c> distintos con ventas en el mes (mismo universo que ventas Affinity completadas),
+/// sin consultar <c>ZonificacionVenta</c>; la meta del período según <c>IncentivoParametros</c>
+/// (modelo Internacional: <c>MetaPuntosGerenteNivel1</c> × ejecutivos del mes; alternativas en monto)
+/// y el cumplimiento respecto a ventas/puntos del período; filtra lugares por región/zona (gRPC Usuarios) y agencia;
+/// puntos cobrados/digitalizados por mes con <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> y parametrización por plan.
 /// </summary>
 public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenciaTablaManejador
 {
@@ -16,9 +27,11 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
     private const string ValorFiltroTodas = "Todas";
     private const string ClaveLogIdCompania = "IdCompania";
     private const string MensajeErrorCargaEjecutivos =
-        "Error al calcular el número de ejecutivos por zonificación para incentivos por agencia.";
+        "Error al calcular el número de ejecutivos por ventas del mes para incentivos por agencia.";
 
     private readonly IZonificacionVentaRepositorio _zonificacionVentaRepositorio;
+    private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
+    private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -27,11 +40,16 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
     /// </summary>
     public ManejadorCargaDatosFuenteIncentivosPorAgencia(
         IZonificacionVentaRepositorio zonificacionVentaRepositorio,
+        IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
+        IVentaRepositorio ventaRepositorio,
         IServicioUsuarios servicioUsuarios,
         ILoggerPort loggerEventGrid)
     {
         _zonificacionVentaRepositorio = zonificacionVentaRepositorio
             ?? throw new ArgumentNullException(nameof(zonificacionVentaRepositorio));
+        _parametrizacionIncentivoRepositorio = parametrizacionIncentivoRepositorio
+            ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
+        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
@@ -48,6 +66,7 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
         cancellationToken.ThrowIfCancellationRequested();
 
         var solicitud = contexto.Solicitud;
+
         var (tieneCompania, idCompania) = await ResolverIdTenantParaConsultaAsync(solicitud, cancellationToken)
             .ConfigureAwait(false);
         if (!tieneCompania)
@@ -71,8 +90,49 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
 
             if (idsLugarFiltrados.Count == 0)
             {
+                _loggerEventGrid.Info(
+                    "Incentivos por agencia: tras aplicar filtros no quedó ningún IdLugar con zonificación activa para la compañía; NumeroEjecutivos y métricas dependientes quedan en cero. Revise región/zona/agencia, idLugar y que existan filas en ZonificacionVenta.",
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLogIdCompania, idCompania.ToString() }
+                    });
                 return;
             }
+
+            var incluirDetalleVentasPorEjecutivo =
+                IncentivosPorAgenciaDetalleVentasHelper.DebeIncluirListaVentasPorEjecutivo(solicitud);
+            List<ZonificacionVentaEntidad>? zonificacionesParaDetalleVentas = null;
+            if (incluirDetalleVentasPorEjecutivo)
+            {
+                zonificacionesParaDetalleVentas = await _zonificacionVentaRepositorio
+                    .ConsultarTodosAsync(
+                        new ConsultarZonificacionVentaFiltros(IdCompania: idCompania, Activo: true),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            var fechaVigenciaParametros = DateOnly.FromDateTime(solicitud.FechaInicio!.Value);
+            var parametrosIncentivo = await _parametrizacionIncentivoRepositorio
+                .ObtenerParametrosPorCodigoIncentivoAsync(
+                    IncentivosPorAgenciaParametrizacionConstantes.CodigoIncentivo,
+                    idCompania,
+                    fechaVigenciaParametros,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var (puntosPorPlan, puntosUpgradePorPlan) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametrosIncentivo);
+
+            var hayMetaPuntosNivel1 = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
+                parametrosIncentivo,
+                IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
+                out var metaPuntosNivel1);
+            var hayMetaMensual = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
+                parametrosIncentivo,
+                IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaVentasMensualAgencia,
+                out var metaMensualAgencia);
+            var hayMetaPorEjecutivo = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
+                parametrosIncentivo,
+                IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaVentasPorEjecutivo,
+                out var metaUnitariaPorEjecutivo);
 
             var meses = EnumerarPrimerDiaDeCadaMes(
                 solicitud.FechaInicio!.Value,
@@ -85,16 +145,83 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var primerDia = meses[i];
-                var ultimoDia = primerDia.AddMonths(1).AddDays(-1);
-                var conteo = await _zonificacionVentaRepositorio
-                    .ContarUsuariosDistintosConVigenciaEnMesAsync(
+                var conteo = await _ventaRepositorio
+                    .ContarVendedoresDistintosPorVentasCompletadasConAffinityPorLugaresYMesAsync(
                         idCompania,
                         idsLugarFiltrados,
                         primerDia,
-                        ultimoDia,
                         cancellationToken)
                     .ConfigureAwait(false);
                 filasMensuales[i].NumeroEjecutivos = conteo;
+                var ventasPeriodo = await _ventaRepositorio
+                    .ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync(
+                        idCompania,
+                        idsLugarFiltrados,
+                        primerDia,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                filasMensuales[i].VentasPeriodo = ventasPeriodo;
+                var respaldoPuntosSinMapaPlan = hayMetaPuntosNivel1 ? metaPuntosNivel1 : (decimal?)null;
+                var puntosCobrados = await _ventaRepositorio
+                    .SumarPuntosPrimeraCuotaPagadaEnMesPorLugaresAsync(
+                        idCompania,
+                        idsLugarFiltrados,
+                        primerDia,
+                        puntosPorPlan,
+                        puntosUpgradePorPlan,
+                        respaldoPuntosSinMapaPlan,
+                        null,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                var ventasDigitalizadas = await _ventaRepositorio
+                    .ContarVentasCompletadasConContratoAffinityYDocumentoDigitalizadoPorLugaresYMesAsync(
+                        idCompania,
+                        idsLugarFiltrados,
+                        primerDia,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                filasMensuales[i].PuntosCobradosPeriodo = puntosCobrados;
+                filasMensuales[i].PuntosDigitalizadosPeriodo = ventasDigitalizadas;
+                var metaPeriodo = ResolverMetaPeriodoSegunParametrizacion(
+                    hayMetaPuntosNivel1,
+                    metaPuntosNivel1,
+                    hayMetaMensual,
+                    metaMensualAgencia,
+                    hayMetaPorEjecutivo,
+                    metaUnitariaPorEjecutivo,
+                    conteo);
+                filasMensuales[i].MetaPeriodo = metaPeriodo;
+                filasMensuales[i].Cumplimiento = CumplimientoIncentivosPorAgenciaFormateador.Formatear(
+                    filasMensuales[i].VentasPeriodo,
+                    metaPeriodo);
+                if (incluirDetalleVentasPorEjecutivo && zonificacionesParaDetalleVentas != null)
+                {
+                    filasMensuales[i].Ventas = await ConstruirListaVentasRealizadasPorEjecutivoMesAsync(
+                        idCompania,
+                        idsLugarFiltrados,
+                        primerDia,
+                        puntosPorPlan,
+                        puntosUpgradePorPlan,
+                        hayMetaPuntosNivel1 ? metaPuntosNivel1 : (decimal?)null,
+                        zonificacionesParaDetalleVentas,
+                        cancellationToken).ConfigureAwait(false);
+                }
+                else if (IncentivosPorAgenciaDetalleVentasHelper.DebeIncluirResumenVentasPorAgencia(solicitud))
+                {
+                    filasMensuales[i].Ventas = await ConstruirListaResumenVentasPorAgenciaMesAsync(
+                        idCompania,
+                        idsLugarFiltrados,
+                        primerDia,
+                        puntosPorPlan,
+                        puntosUpgradePorPlan,
+                        hayMetaPuntosNivel1,
+                        metaPuntosNivel1,
+                        hayMetaMensual,
+                        metaMensualAgencia,
+                        hayMetaPorEjecutivo,
+                        metaUnitariaPorEjecutivo,
+                        cancellationToken).ConfigureAwait(false);
+                }
             }
         }
         catch (OperationCanceledException)
@@ -133,6 +260,14 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             return Array.Empty<Guid>();
         }
 
+        var idsSolicitadosExplicitos = ParsearGuidsDesdeCadenas(solicitud.IdLugar);
+        if (idsSolicitadosExplicitos.Count > 0)
+        {
+            var permitidos = idsLugaresConAsignacion.ToHashSet();
+            var intersectados = idsSolicitadosExplicitos.Where(permitidos.Contains).ToList();
+            return intersectados;
+        }
+
         var lugarIdZona = await _servicioUsuarios
             .ObtenerIdZonaPorIdsLugarAsync(idsLugaresConAsignacion, cancellationToken)
             .ConfigureAwait(false);
@@ -142,8 +277,10 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             .ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken)
             .ConfigureAwait(false);
 
-        var region = solicitud.Region ?? string.Empty;
-        var zona = solicitud.Zona ?? string.Empty;
+        var criteriosRegion = await ResolverTextosJerarquiaDesdeListaAsync(solicitud.Region, cancellationToken)
+            .ConfigureAwait(false);
+        var criteriosZona = await ResolverTextosJerarquiaDesdeListaAsync(solicitud.Zona, cancellationToken)
+            .ConfigureAwait(false);
 
         var porJerarquia = idsLugaresConAsignacion
             .Where(id =>
@@ -158,7 +295,10 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
                     return false;
                 }
 
-                return CoincideJerarquiaConFiltros(datosZona.RutaJerarquia ?? datosZona.Nombre, region, zona);
+                return CoincideJerarquiaConListas(
+                    datosZona.RutaJerarquia ?? datosZona.Nombre,
+                    criteriosRegion,
+                    criteriosZona);
             })
             .ToHashSet();
 
@@ -167,25 +307,170 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             return Array.Empty<Guid>();
         }
 
-        if (EsValorTodas(solicitud.Agencia))
-        {
-            return porJerarquia.ToList();
-        }
-
-        if (!Guid.TryParse(solicitud.Agencia.AsSpan().Trim(), out var idLugarAgencia) || idLugarAgencia == Guid.Empty)
-        {
-            _loggerEventGrid.Info(
-                "Agencia no es GUID ni 'Todas'; se aplican todos los lugares que coinciden con región y zona.",
-                new Dictionary<string, string> { { "Agencia", solicitud.Agencia } });
-            return porJerarquia.ToList();
-        }
-
-        var idsAgenciaYHijos = await _servicioUsuarios
-            .ObtenerIdsLugaresIncluyendoHijosAsync(idLugarAgencia, idCompania, cancellationToken)
+        var permitidosJerarquia = porJerarquia;
+        var refinado = await ResolverLugaresDesdeListaAgenciaAsync(
+                idCompania,
+                solicitud.Agencia,
+                permitidosJerarquia,
+                cancellationToken)
             .ConfigureAwait(false);
 
-        var conjuntoHijos = idsAgenciaYHijos.ToHashSet();
-        return porJerarquia.Where(conjuntoHijos.Contains).ToList();
+        if (refinado != null)
+        {
+            return refinado;
+        }
+
+        if (!ListaAgenciaEsSoloTodas(solicitud.Agencia))
+        {
+            _loggerEventGrid.Info(
+                "Agencia: valores no resueltos como GUID o IdAffinity; se aplican todos los lugares que coinciden con región y zona.",
+                new Dictionary<string, string>());
+        }
+
+        return porJerarquia.ToList();
+    }
+
+    private async Task<List<string>> ResolverTextosJerarquiaDesdeListaAsync(
+        IReadOnlyList<string>? valores,
+        CancellationToken cancellationToken)
+    {
+        if (valores == null || valores.Count == 0)
+        {
+            return new List<string>();
+        }
+
+        var salida = new List<string>();
+        foreach (var v in valores)
+        {
+            if (string.IsNullOrWhiteSpace(v) || EsValorTodas(v))
+            {
+                continue;
+            }
+
+            if (int.TryParse(v.AsSpan().Trim(), out var aff) && aff > 0)
+            {
+                var nombre = await _servicioUsuarios
+                    .ObtenerNombreZonaPorIdAffinityAsync(aff, cancellationToken)
+                    .ConfigureAwait(false);
+                if (!string.IsNullOrWhiteSpace(nombre))
+                {
+                    salida.Add(nombre);
+                }
+            }
+            else
+            {
+                salida.Add(v.Trim());
+            }
+        }
+
+        return salida;
+    }
+
+    private async Task<IReadOnlyList<Guid>?> ResolverLugaresDesdeListaAgenciaAsync(
+        Guid idCompania,
+        IReadOnlyList<string>? agencia,
+        HashSet<Guid> permitidos,
+        CancellationToken cancellationToken)
+    {
+        if (ListaAgenciaEsSoloTodas(agencia))
+        {
+            return null;
+        }
+
+        var raices = new List<Guid>();
+        foreach (var item in agencia!)
+        {
+            if (EsValorTodas(item))
+            {
+                continue;
+            }
+
+            if (Guid.TryParse(item.AsSpan().Trim(), out var g) && g != Guid.Empty)
+            {
+                raices.Add(g);
+            }
+            else if (int.TryParse(item.AsSpan().Trim(), out var aff) && aff > 0)
+            {
+                var idL = await _servicioUsuarios
+                    .ObtenerIdLugarPorIdAffinityAsync(aff, cancellationToken)
+                    .ConfigureAwait(false);
+                if (idL.HasValue)
+                {
+                    raices.Add(idL.Value);
+                }
+            }
+        }
+
+        if (raices.Count == 0)
+        {
+            return null;
+        }
+
+        var union = new HashSet<Guid>();
+        foreach (var raiz in raices.Distinct())
+        {
+            var expandidos = await _servicioUsuarios
+                .ObtenerIdsLugaresIncluyendoHijosAsync(raiz, idCompania, cancellationToken)
+                .ConfigureAwait(false);
+            foreach (var x in expandidos)
+            {
+                if (permitidos.Contains(x))
+                {
+                    union.Add(x);
+                }
+            }
+        }
+
+        return union.ToList();
+    }
+
+    private static bool ListaAgenciaEsSoloTodas(IReadOnlyList<string>? agencia)
+    {
+        return agencia == null || agencia.Count == 0 || agencia.All(EsValorTodas);
+    }
+
+    private static bool CoincideJerarquiaConListas(
+        string? rutaONombreZona,
+        IReadOnlyList<string> criteriosRegion,
+        IReadOnlyList<string> criteriosZona)
+    {
+        if (string.IsNullOrWhiteSpace(rutaONombreZona))
+        {
+            return false;
+        }
+
+        var segmentos = rutaONombreZona
+            .Split('>', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim())
+            .ToList();
+
+        if (segmentos.Count == 0)
+        {
+            segmentos.Add(rutaONombreZona.Trim());
+        }
+
+        return CriteriosJerarquiaCumplen(criteriosRegion, segmentos)
+            && CriteriosJerarquiaCumplen(criteriosZona, segmentos);
+    }
+
+    private static bool CriteriosJerarquiaCumplen(IReadOnlyList<string> criterios, List<string> segmentos)
+    {
+        if (criterios == null || criterios.Count == 0)
+        {
+            return true;
+        }
+
+        var relevantes = criterios
+            .Where(c => !EsValorTodas(c))
+            .Select(c => c.Trim())
+            .ToList();
+
+        if (relevantes.Count == 0)
+        {
+            return true;
+        }
+
+        return relevantes.Any(c => segmentos.Any(s => s.Equals(c, StringComparison.OrdinalIgnoreCase)));
     }
 
     private async Task<(bool TieneCompania, Guid IdCompania)> ResolverIdTenantParaConsultaAsync(
@@ -194,12 +479,14 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
     {
         if (IntentarGuidNoVacio(solicitud.IdCompania, out var desdeCampoCompania))
         {
-            return (true, desdeCampoCompania);
+            return await ResolverGuidRecibidoHaciaIdTenantZonificacionVentasAsync(desdeCampoCompania, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         if (IntentarGuidNoVacio(solicitud.CompaniaId, out var desdeCompaniaId))
         {
-            return (true, desdeCompaniaId);
+            return await ResolverGuidRecibidoHaciaIdTenantZonificacionVentasAsync(desdeCompaniaId, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         if (!string.IsNullOrWhiteSpace(solicitud.IdAffinity)
@@ -234,6 +521,63 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
         return (false, Guid.Empty);
     }
 
+    /// <summary>
+    /// Convierte el GUID de body (IdTenant o IdCompania de tabla Companias) al IdTenant persistido en Ventas.ZonificacionVenta vía Usuarios (affinity → tenant).
+    /// Si no se puede resolver, se usa el GUID original.
+    /// </summary>
+    private async Task<(bool TieneCompania, Guid IdCompania)> ResolverGuidRecibidoHaciaIdTenantZonificacionVentasAsync(
+        Guid guidRecibido,
+        CancellationToken cancellationToken)
+    {
+        var (idAffinity, encontrado, idTenantDirecto) = await _servicioUsuarios
+            .ObtenerIdAffinityPorCompaniaAsync(guidRecibido, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (encontrado && idTenantDirecto.HasValue && idTenantDirecto.Value != Guid.Empty)
+        {
+            return (true, idTenantDirecto.Value);
+        }
+
+        if (encontrado && idAffinity.HasValue && idAffinity.Value > 0)
+        {
+            var (okTenant, idTenant) = await _servicioUsuarios
+                .ObtenerIdTenantPorIdAffinityAsync(idAffinity.Value, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (okTenant && idTenant.HasValue && idTenant.Value != Guid.Empty)
+            {
+                return (true, idTenant.Value);
+            }
+        }
+
+        return (true, guidRecibido);
+    }
+
+    private static List<Guid> ParsearGuidsDesdeCadenas(IReadOnlyList<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+        {
+            return new List<Guid>();
+        }
+
+        var vistos = new HashSet<Guid>();
+        var resultado = new List<Guid>();
+        foreach (var v in valores)
+        {
+            if (string.IsNullOrWhiteSpace(v))
+            {
+                continue;
+            }
+
+            if (Guid.TryParse(v.AsSpan().Trim(), out var g) && g != Guid.Empty && vistos.Add(g))
+            {
+                resultado.Add(g);
+            }
+        }
+
+        return resultado;
+    }
+
     private static bool IntentarGuidNoVacio(string? texto, out Guid guid)
     {
         guid = Guid.Empty;
@@ -258,27 +602,391 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             || string.Equals(valor.Trim(), ValorFiltroTodas, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool CoincideJerarquiaConFiltros(string? rutaONombreZona, string regionSolicitada, string zonaSolicitada)
+    /// <summary>
+    /// Prioridad: <c>MetaPuntosGerenteNivel1</c> × número de ejecutivos del mes, meta mensual fija, meta unitaria × ejecutivos.
+    /// </summary>
+    private static decimal ResolverMetaPeriodoSegunParametrizacion(
+        bool hayMetaPuntosNivel1,
+        decimal metaPuntosNivel1,
+        bool hayMetaMensual,
+        decimal metaMensualAgencia,
+        bool hayMetaPorEjecutivo,
+        decimal metaUnitariaPorEjecutivo,
+        int numeroEjecutivos)
     {
-        if (string.IsNullOrWhiteSpace(rutaONombreZona))
+        if (hayMetaPuntosNivel1)
         {
-            return false;
+            return decimal.Round(metaPuntosNivel1 * numeroEjecutivos, 2, MidpointRounding.AwayFromZero);
         }
 
-        var segmentos = rutaONombreZona
-            .Split('>', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Trim())
+        if (hayMetaMensual)
+        {
+            return metaMensualAgencia;
+        }
+
+        if (hayMetaPorEjecutivo)
+        {
+            return decimal.Round(metaUnitariaPorEjecutivo * numeroEjecutivos, 2, MidpointRounding.AwayFromZero);
+        }
+
+        return 0;
+    }
+
+    private async Task<List<IncentivoVentasMesLineaDto>> ConstruirListaResumenVentasPorAgenciaMesAsync(
+        Guid idCompania,
+        IReadOnlyList<Guid> idsLugarFiltrados,
+        DateTime primerDiaMes,
+        IReadOnlyDictionary<int, decimal> puntosPorPlan,
+        IReadOnlyDictionary<int, decimal> puntosUpgradePorPlan,
+        bool hayMetaPuntosNivel1,
+        decimal metaPuntosNivel1,
+        bool hayMetaMensual,
+        decimal metaMensualAgencia,
+        bool hayMetaPorEjecutivo,
+        decimal metaUnitariaPorEjecutivo,
+        CancellationToken cancellationToken)
+    {
+        var nombresLugares = await _servicioUsuarios
+            .ObtenerNombresLugaresAsync(idsLugarFiltrados, idCompania, cancellationToken)
+            .ConfigureAwait(false);
+
+        var lugarIdZona = await _servicioUsuarios
+            .ObtenerIdZonaPorIdsLugarAsync(idsLugarFiltrados, cancellationToken)
+            .ConfigureAwait(false);
+
+        var idsZonas = lugarIdZona.Values.Where(z => z != Guid.Empty).Distinct().ToList();
+        var zonasConRuta = idsZonas.Count > 0
+            ? await _servicioUsuarios
+                .ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken)
+                .ConfigureAwait(false)
+            : new Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>();
+
+        var puntosNoDigPorLugar = await AcumularPuntosNoDigitalizadosPorLugarDetalleMesAsync(
+            idCompania,
+            idsLugarFiltrados,
+            primerDiaMes,
+            puntosPorPlan,
+            puntosUpgradePorPlan,
+            hayMetaPuntosNivel1 ? metaPuntosNivel1 : (decimal?)null,
+            cancellationToken).ConfigureAwait(false);
+
+        var idsOrdenados = idsLugarFiltrados
+            .OrderBy(id =>
+                nombresLugares.TryGetValue(id, out var nombre) ? nombre : id.ToString(),
+                StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        if (segmentos.Count == 0)
+        var metricasPorLugar = new Dictionary<Guid, (int Conteo, decimal Ventas, decimal PuntosCobrados, int Digitalizadas)>();
+        foreach (var idLugar in idsOrdenados)
         {
-            segmentos.Add(rutaONombreZona.Trim());
+            cancellationToken.ThrowIfCancellationRequested();
+            var unico = new List<Guid> { idLugar };
+            var conteo = await _ventaRepositorio
+                .ContarVendedoresDistintosPorVentasCompletadasConAffinityPorLugaresYMesAsync(
+                    idCompania,
+                    unico,
+                    primerDiaMes,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var ventas = await _ventaRepositorio
+                .ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync(
+                    idCompania,
+                    unico,
+                    primerDiaMes,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var puntosCobrados = await _ventaRepositorio
+                .SumarPuntosPrimeraCuotaPagadaEnMesPorLugaresAsync(
+                    idCompania,
+                    unico,
+                    primerDiaMes,
+                    puntosPorPlan,
+                    puntosUpgradePorPlan,
+                    hayMetaPuntosNivel1 ? metaPuntosNivel1 : (decimal?)null,
+                    null,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var digitalizadas = await _ventaRepositorio
+                .ContarVentasCompletadasConContratoAffinityYDocumentoDigitalizadoPorLugaresYMesAsync(
+                    idCompania,
+                    unico,
+                    primerDiaMes,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            metricasPorLugar[idLugar] = (conteo, ventas, puntosCobrados, digitalizadas);
         }
 
-        var regionOk = EsValorTodas(regionSolicitada)
-            || segmentos.Any(s => s.Equals(regionSolicitada.Trim(), StringComparison.OrdinalIgnoreCase));
-        var zonaOk = EsValorTodas(zonaSolicitada)
-            || segmentos.Any(s => s.Equals(zonaSolicitada.Trim(), StringComparison.OrdinalIgnoreCase));
-        return regionOk && zonaOk;
+        var lineas = new List<IncentivoVentasMesLineaDto>();
+        foreach (var idLugar in idsOrdenados)
+        {
+            if (!metricasPorLugar.TryGetValue(
+                    idLugar,
+                    out var metricas))
+            {
+                metricas = (0, 0m, 0m, 0);
+            }
+
+            var meta = ResolverMetaPeriodoSegunParametrizacion(
+                hayMetaPuntosNivel1,
+                metaPuntosNivel1,
+                hayMetaMensual,
+                metaMensualAgencia,
+                hayMetaPorEjecutivo,
+                metaUnitariaPorEjecutivo,
+                metricas.Conteo);
+            var cumplimiento = CumplimientoIncentivosPorAgenciaFormateador.Formatear(metricas.Ventas, meta);
+            nombresLugares.TryGetValue(idLugar, out var nombreAgencia);
+            var ruta = ResolverRutaJerarquiaLugar(idLugar, lugarIdZona, zonasConRuta);
+            puntosNoDigPorLugar.TryGetValue(idLugar, out var pnd);
+
+            lineas.Add(new IncentivoVentasMesLineaDto
+            {
+                Tipo = IncentivosPorAgenciaVentasMesTipoConstantes.Agencia,
+                ResumenAgencia = new IncentivoResumenAgenciaMesDto
+                {
+                    IdLugar = idLugar,
+                    CodigoAgencia = ExtraerCodigoPrefijoNumericoDesdeNombre(nombreAgencia),
+                    NombreAgencia = nombreAgencia,
+                    RutaJerarquia = ruta,
+                    NumeroEjecutivos = metricas.Conteo,
+                    MetaPeriodo = meta,
+                    VentasPeriodo = metricas.Ventas,
+                    PuntosCobradosPeriodo = metricas.PuntosCobrados,
+                    PuntosDigitalizadosPeriodo = metricas.Digitalizadas,
+                    PuntosNoDigitalizadosPeriodo = pnd,
+                    Cumplimiento = cumplimiento
+                }
+            });
+        }
+
+        return lineas;
     }
+
+    private static string? ResolverRutaJerarquiaLugar(
+        Guid idLugar,
+        IReadOnlyDictionary<Guid, Guid> lugarIdZona,
+        IReadOnlyDictionary<Guid, (string? Nombre, string? RutaJerarquia)> zonasConRuta)
+    {
+        if (!lugarIdZona.TryGetValue(idLugar, out var idZona) || idZona == Guid.Empty)
+        {
+            return null;
+        }
+
+        if (!zonasConRuta.TryGetValue(idZona, out var datos))
+        {
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(datos.RutaJerarquia) ? datos.Nombre : datos.RutaJerarquia;
+    }
+
+    private static string? ExtraerCodigoPrefijoNumericoDesdeNombre(string? nombre)
+    {
+        if (string.IsNullOrWhiteSpace(nombre))
+        {
+            return null;
+        }
+
+        var coincidencia = Regex.Match(nombre.Trim(), @"^\s*(\d+)", RegexOptions.CultureInvariant);
+        return coincidencia.Success ? coincidencia.Groups[1].Value : null;
+    }
+
+    private async Task<Dictionary<Guid, decimal>> AcumularPuntosNoDigitalizadosPorLugarDetalleMesAsync(
+        Guid idCompania,
+        IReadOnlyList<Guid> idsLugarFiltrados,
+        DateTime primerDiaMes,
+        IReadOnlyDictionary<int, decimal> puntosPorPlan,
+        IReadOnlyDictionary<int, decimal> puntosUpgradePorPlan,
+        decimal? metaPuntosNivel1,
+        CancellationToken cancellationToken)
+    {
+        var acum = idsLugarFiltrados.Distinct().ToDictionary(id => id, _ => 0m);
+        var ventas = await _ventaRepositorio
+            .ListarVentasParaDetallePuntosPorMesEnLugaresAsync(
+                idCompania,
+                idsLugarFiltrados,
+                primerDiaMes,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (ventas.Count == 0)
+        {
+            return acum;
+        }
+
+        var inicioMes = primerDiaMes.Date;
+        var finExcl = inicioMes.AddMonths(1);
+        var idsContrato = ventas
+            .Where(v => v.IdContratoAffinity.HasValue && v.IdContratoAffinity.Value > 0)
+            .Select(v => v.IdContratoAffinity!.Value)
+            .Distinct()
+            .ToList();
+
+        var cubPorContrato = await _ventaRepositorio
+            .ObtenerPrimeraCuotaPorContratosAffinityAsync(idsContrato, cancellationToken)
+            .ConfigureAwait(false);
+
+        var idsVentasLista = ventas.Select(v => v.IdVentas).ToList();
+        var digitalizadas = await _ventaRepositorio
+            .ObtenerIdsVentasConCodigoDigitalizacionAsync(idsVentasLista, cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var venta in ventas)
+        {
+            if (!venta.IdContratoAffinity.HasValue || venta.IdContratoAffinity.Value <= 0)
+            {
+                continue;
+            }
+
+            cubPorContrato.TryGetValue(venta.IdContratoAffinity.Value, out var cub);
+            var dtoPuntos = VentaRealizadaPuntosCalculadora.Calcular(
+                venta,
+                inicioMes,
+                finExcl,
+                puntosPorPlan,
+                puntosUpgradePorPlan,
+                metaPuntosNivel1,
+                cub,
+                digitalizadas.Contains(venta.IdVentas));
+
+            if (acum.ContainsKey(venta.IdLugar))
+            {
+                acum[venta.IdLugar] += dtoPuntos.PuntosNoDigitalizados;
+            }
+        }
+
+        return acum;
+    }
+
+    private async Task<List<IncentivoVentasMesLineaDto>> ConstruirListaVentasRealizadasPorEjecutivoMesAsync(
+        Guid idCompania,
+        IReadOnlyList<Guid> idsLugarFiltrados,
+        DateTime primerDiaMes,
+        IReadOnlyDictionary<int, decimal> puntosPorPlan,
+        IReadOnlyDictionary<int, decimal> puntosUpgradePorPlan,
+        decimal? metaPuntosNivel1,
+        IReadOnlyList<ZonificacionVentaEntidad> zonificacionesActivas,
+        CancellationToken cancellationToken)
+    {
+        var ventas = await _ventaRepositorio
+            .ListarVentasParaDetallePuntosPorMesEnLugaresAsync(
+                idCompania,
+                idsLugarFiltrados,
+                primerDiaMes,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (ventas.Count == 0)
+        {
+            return new List<IncentivoVentasMesLineaDto>();
+        }
+
+        var inicioMes = primerDiaMes.Date;
+        var finExcl = inicioMes.AddMonths(1);
+
+        var idsContrato = ventas
+            .Where(v => v.IdContratoAffinity.HasValue && v.IdContratoAffinity.Value > 0)
+            .Select(v => v.IdContratoAffinity!.Value)
+            .Distinct()
+            .ToList();
+
+        var cubPorContrato = await _ventaRepositorio
+            .ObtenerPrimeraCuotaPorContratosAffinityAsync(idsContrato, cancellationToken)
+            .ConfigureAwait(false);
+
+        var idsVentasLista = ventas.Select(v => v.IdVentas).ToList();
+        var digitalizadas = await _ventaRepositorio
+            .ObtenerIdsVentasConCodigoDigitalizacionAsync(idsVentasLista, cancellationToken)
+            .ConfigureAwait(false);
+
+        var acumulador = new Dictionary<(Guid Vendedor, Guid Lugar), (decimal Pv, decimal Pnc, decimal Pc, decimal Pcma, decimal Pnd)>();
+        foreach (var venta in ventas)
+        {
+            if (!venta.IdContratoAffinity.HasValue || venta.IdContratoAffinity.Value <= 0)
+            {
+                continue;
+            }
+
+            cubPorContrato.TryGetValue(venta.IdContratoAffinity.Value, out var cub);
+            var dtoPuntos = VentaRealizadaPuntosCalculadora.Calcular(
+                venta,
+                inicioMes,
+                finExcl,
+                puntosPorPlan,
+                puntosUpgradePorPlan,
+                metaPuntosNivel1,
+                cub,
+                digitalizadas.Contains(venta.IdVentas));
+
+            var clave = (venta.IdVendedor, venta.IdLugar);
+            acumulador.TryGetValue(clave, out var t);
+            acumulador[clave] = (
+                t.Pv + dtoPuntos.PuntosVendidos,
+                t.Pnc + dtoPuntos.PuntosNoCobrados,
+                t.Pc + dtoPuntos.PuntosCobrados,
+                t.Pcma + dtoPuntos.PuntosCobradosMesesAnteriores,
+                t.Pnd + dtoPuntos.PuntosNoDigitalizados);
+        }
+
+        var idsVendedores = acumulador.Keys.Select(k => k.Vendedor).Where(id => id != Guid.Empty).Distinct().ToList();
+        var infoUsuarios = await _servicioUsuarios
+            .ObtenerInformacionUsuariosAsync(idsVendedores, idCompania, cancellationToken)
+            .ConfigureAwait(false);
+
+        var nombresLugares = await _servicioUsuarios
+            .ObtenerNombresLugaresAsync(
+                acumulador.Keys.Select(k => k.Lugar).Distinct(),
+                idCompania,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var zonasPorUsuarioLugar = zonificacionesActivas
+            .Where(z => z.Activo)
+            .GroupBy(z => (z.IdUsuario, z.IdLugar))
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(x => x.FechaInicioCambio ?? DateTime.MinValue).First());
+
+        var resultado = new List<IncentivoVentasMesLineaDto>();
+        foreach (var kvp in acumulador.OrderBy(x =>
+                     infoUsuarios.TryGetValue(x.Key.Vendedor, out var u)
+                         ? u.NombreCompleto ?? string.Empty
+                         : string.Empty))
+        {
+            var (idVendedor, idLugar) = kvp.Key;
+            var pts = kvp.Value;
+            if (pts.Pv == 0 && pts.Pnc == 0 && pts.Pc == 0 && pts.Pcma == 0 && pts.Pnd == 0)
+            {
+                continue;
+            }
+
+            zonasPorUsuarioLugar.TryGetValue((idVendedor, idLugar), out var zonaRow);
+            infoUsuarios.TryGetValue(idVendedor, out var userInfo);
+            nombresLugares.TryGetValue(idLugar, out var nombreLugar);
+
+            resultado.Add(new IncentivoVentasMesLineaDto
+            {
+                Tipo = IncentivosPorAgenciaVentasMesTipoConstantes.Ejecutivo,
+                DetalleEjecutivo = new IncentivoVentaRealizadaEjecutivoDto
+                {
+                    IdVendedor = idVendedor,
+                    IdentificacionVendedor = userInfo.NumeroIdentificacion,
+                    NombreVendedor = userInfo.NombreCompleto,
+                    Perfil = zonaRow?.CodigoPerfil,
+                    IdLugar = idLugar,
+                    NombreAgencia = nombreLugar,
+                    ZonificacionVigenciaDesde = zonaRow?.FechaInicioCambio,
+                    ZonificacionVigenciaHasta = zonaRow?.FechaFinCambio,
+                    PuntosVendidos = pts.Pv,
+                    PuntosNoCobrados = pts.Pnc,
+                    PuntosCobrados = pts.Pc,
+                    PuntosCobradosMesesAnteriores = pts.Pcma,
+                    PuntosNoDigitalizados = pts.Pnd
+                }
+            });
+        }
+
+        return resultado;
+    }
+
 }

@@ -82,6 +82,7 @@ message ObtenerIdAffinityPorCompaniaRespuesta {
   string nombre_compania = 5; // Nombre de la compañía (RazonSocial) (vacío si no se encuentra)
   string logo_url = 6; // URL del blob para obtener la imagen del logo (tabla Companias.LogoUrl) (vacío si no se encuentra)
   string nombre_carpeta_blob = 7; // Nombre de carpeta en Blob (CompaniaNegocios.NombreCarpetaBlob); vacío si no aplica
+  string id_tenant = 8; // CompaniaNegocios.IdTenant (mismo GUID que Ventas.ZonificacionVenta.IdCompania); vacío si no aplica
 }
 
 // Solicitud para actualizar NombreCarpetaBlob (IdTenant = claim id_compania / IdCompaniaNegocio de la venta)

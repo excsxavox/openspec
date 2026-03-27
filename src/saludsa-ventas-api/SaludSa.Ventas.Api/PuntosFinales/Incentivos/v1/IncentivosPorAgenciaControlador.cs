@@ -35,7 +35,8 @@ public class IncentivosPorAgenciaControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Consulta incentivos por agencia. Filtros alineados con la pantalla: sponsor (idTenant), periodo, región, zona, agencia y rango de fechas.
+    /// Consulta incentivos por agencia. Cuerpo: sponsor (<c>idTenant</c>, <c>idCompania</c>, etc.), fechas, <c>periodo</c> o <c>tipoPeriodo</c>,
+    /// y al menos un filtro geográfico: <c>idLugar</c> (GUID(s) en <c>ZonificacionVenta.IdLugar</c>) y/o región, zona y/o agencia; filtros dinámicos pueden traer <c>idLugar</c>/<c>id_lugar</c>/<c>lugar</c>.
     /// Si se envía uno de pagina/tamanoPagina en el cuerpo, deben enviarse ambos.
     /// </summary>
     /// <param name="request">Filtros obligatorios de búsqueda y opcionales de compañía y paginación.</param>
@@ -66,6 +67,8 @@ public class IncentivosPorAgenciaControlador : VentasControladorBase
         {
             request.CompaniaId = request.IdCompania;
         }
+
+        FiltrosIncentivosPorAgenciaHelper.AplicarFiltrosDinamicos(request);
 
         try
         {

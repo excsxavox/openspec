@@ -310,8 +310,17 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         IReadOnlyCollection<Guid> idsLugar,
         DateTime primerDiaMes,
         DateTime ultimoDiaMes,
+        IReadOnlyCollection<string> codigosPerfilIncluidos,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(codigosPerfilIncluidos);
+        if (codigosPerfilIncluidos.Count == 0)
+        {
+            throw new ArgumentException(
+                "Debe indicar al menos un código de perfil para el conteo de ejecutivos por zonificación.",
+                nameof(codigosPerfilIncluidos));
+        }
+
         if (idsLugar == null || idsLugar.Count == 0)
         {
             return 0;
@@ -320,6 +329,11 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         try
         {
             var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
+            var codigosPerfilNormalizados = codigosPerfilIncluidos
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Select(c => c.Trim().ToUpperInvariant())
+                .Distinct()
+                .ToList();
             var inicioDia = primerDiaMes.Date;
             var finDia = ultimoDiaMes.Date;
             var finExclusivo = finDia.AddDays(1);
@@ -327,7 +341,11 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
             return await _context.ZonificacionesVenta
                 .AsNoTracking()
                 .Where(z => z.Activo && z.IdCompania == idCompania)
+                .Where(z => z.IdUsuario != Guid.Empty)
                 .Where(z => idsSet.Contains(z.IdLugar))
+                .Where(z =>
+                    string.IsNullOrWhiteSpace(z.CodigoPerfil)
+                    || codigosPerfilNormalizados.Contains(z.CodigoPerfil.ToUpper()))
                 .Where(z => (z.FechaInicioCambio ?? z.FechaCreacion) < finExclusivo)
                 .Where(z => !z.FechaFinCambio.HasValue || z.FechaFinCambio.Value.Date >= inicioDia)
                 .Select(z => z.IdUsuario)

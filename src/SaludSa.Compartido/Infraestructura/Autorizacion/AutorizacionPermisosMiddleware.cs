@@ -204,6 +204,13 @@ public class AutorizacionPermisosMiddleware
         }
         catch (Exception ex)
         {
+            var path = context.Request.Path.Value?.ToLower() ?? string.Empty;
+            // gRPC exige marco de respuesta propio; responder JSON rompe al cliente (p. ej. StatusCode.Unknown).
+            if (EsRutaGrpc(path))
+            {
+                throw;
+            }
+
             _logger.Error($"Excepción no controlada en {context.Request.Method} {context.Request.Path}", ex);
 
             if (context.Response.HasStarted)

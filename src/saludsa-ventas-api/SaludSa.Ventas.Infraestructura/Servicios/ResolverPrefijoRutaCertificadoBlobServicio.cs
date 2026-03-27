@@ -49,7 +49,7 @@ public class ResolverPrefijoRutaCertificadoBlobServicio : IResolverPrefijoRutaCe
                 return null;
             }
 
-            var (_, encontrado, nombreCompania, _, nombreCarpetaBlob) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
+            var (_, encontrado, nombreCompania, _, nombreCarpetaBlob, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
                 venta.IdCompania,
                 cancellationToken);
 
@@ -62,7 +62,7 @@ public class ResolverPrefijoRutaCertificadoBlobServicio : IResolverPrefijoRutaCe
             {
                 await IntentarAprovisionarAlResolverRutaAsync(idVentas, venta.IdCompania, cancellationToken);
 
-                (_, encontrado, nombreCompania, _, nombreCarpetaBlob) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
+                (_, encontrado, nombreCompania, _, nombreCarpetaBlob, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
                     venta.IdCompania,
                     cancellationToken);
 

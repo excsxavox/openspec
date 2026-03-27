@@ -153,9 +153,10 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de compañía inválido"));
             }
 
-            var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania, logoUrl, nombreCarpetaBlob) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
-                idCompania,
-                context.CancellationToken);
+            var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania, logoUrl, nombreCarpetaBlob, idTenantNegocio) =
+                await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
+                    idCompania,
+                    context.CancellationToken);
 
             if (encontrado && string.IsNullOrWhiteSpace(nombreCompania))
             {
@@ -178,7 +179,10 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 CodigoRol = codigoRol ?? string.Empty,
                 NombreCompania = nombreCompania ?? string.Empty,
                 LogoUrl = logoUrl ?? string.Empty,
-                NombreCarpetaBlob = nombreCarpetaBlob ?? string.Empty
+                NombreCarpetaBlob = nombreCarpetaBlob ?? string.Empty,
+                IdTenant = idTenantNegocio.HasValue && idTenantNegocio.Value != Guid.Empty
+                    ? idTenantNegocio.Value.ToString()
+                    : string.Empty
             };
         }
         catch (Exception ex)

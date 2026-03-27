@@ -277,13 +277,15 @@ public class UsuariosGrpcClientPruebasUnitarias
     public async Task ObtenerIdAffinityPorCompaniaAsync_ConRespuestaValida_DeberiaRetornarTupla()
     {
         var idCompania = Guid.NewGuid();
+        var idTenantEsperado = Guid.Parse("a1b2c3d4-e5f6-4789-a012-3456789abcde");
         var respuesta = new ObtenerIdAffinityPorCompaniaRespuesta
         {
             IdAffinity = 42,
             Encontrado = true,
             NombreCompania = "Test SA",
             LogoUrl = "https://logo.png",
-            NombreCarpetaBlob = "carpeta-blob"
+            NombreCarpetaBlob = "carpeta-blob",
+            IdTenant = idTenantEsperado.ToString()
         };
 
         _mockCliente
@@ -299,7 +301,7 @@ public class UsuariosGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        var (idAffinity, encontrado, nombreCompania, logoUrl, nombreCarpetaBlob) =
+        var (idAffinity, encontrado, nombreCompania, logoUrl, nombreCarpetaBlob, idTenant) =
             await _cliente.ObtenerIdAffinityPorCompaniaAsync(idCompania);
 
         Assert.Equal(42, idAffinity);
@@ -307,6 +309,7 @@ public class UsuariosGrpcClientPruebasUnitarias
         Assert.Equal("Test SA", nombreCompania);
         Assert.Equal("https://logo.png", logoUrl);
         Assert.Equal("carpeta-blob", nombreCarpetaBlob);
+        Assert.Equal(idTenantEsperado, idTenant);
     }
 
     #endregion

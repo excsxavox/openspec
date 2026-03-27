@@ -7,6 +7,8 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using EntidadesCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -22,6 +24,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
     private readonly Mock<IMetodoPagoClienteRepositorio> _mockMetodoPagoClienteRepositorio;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
+    private readonly Mock<IParametrizacionIncentivoRepositorio> _mockParametrizacionIncentivoRepositorio;
     private readonly Mock<ILoggerPort> _mockLogger;
 
     public ConsultarVentasConClienteCasoDeUsoPruebasUnitarias()
@@ -35,6 +38,24 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             .ReturnsAsync(new Dictionary<Guid, string>());
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
+        _mockParametrizacionIncentivoRepositorio = new Mock<IParametrizacionIncentivoRepositorio>();
+        _mockParametrizacionIncentivoRepositorio
+            .Setup(r => r.ObtenerParametrosPorCodigoIncentivoAsync(
+                It.IsAny<string>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<DateOnly>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ParametroIncentivoDto>());
+        _mockVentaRepositorio
+            .Setup(r => r.ObtenerPrimeraCuotaPorContratosAffinityAsync(
+                It.IsAny<IReadOnlyCollection<long>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<long, PrimeraCuotaPorContratoAffinityLectura>());
+        _mockVentaRepositorio
+            .Setup(r => r.ObtenerIdsVentasConCodigoDigitalizacionAsync(
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HashSet<Guid>());
         _mockLogger = new Mock<ILoggerPort>();
     }
 
@@ -45,6 +66,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
         IServicioCatalogos servicioCatalogos,
         IServicioUsuarios servicioUsuarios,
+        IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
         ILoggerPort logger)
     {
         return new ConsultarVentasConClienteCasoDeUso(
@@ -54,6 +76,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             metodoPagoClienteRepositorio,
             servicioCatalogos,
             servicioUsuarios,
+            parametrizacionIncentivoRepositorio,
             logger);
     }
 
@@ -68,6 +91,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockMetodoPagoClienteRepositorio.Object,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
+                _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
         Assert.Equal("ventaRepositorio", ex.ParamName);
@@ -84,6 +108,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockMetodoPagoClienteRepositorio.Object,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
+                _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
         Assert.Equal("clienteRepositorio", ex.ParamName);
@@ -100,6 +125,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockMetodoPagoClienteRepositorio.Object,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
+                _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
         Assert.Equal("intervinienteRepositorio", ex.ParamName);
@@ -116,6 +142,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 null!,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
+                _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
         Assert.Equal("metodoPagoClienteRepositorio", ex.ParamName);
@@ -132,6 +159,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockMetodoPagoClienteRepositorio.Object,
                 null!,
                 _mockServicioUsuarios.Object,
+                _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
         Assert.Equal("servicioCatalogos", ex.ParamName);
@@ -148,9 +176,27 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockMetodoPagoClienteRepositorio.Object,
                 _mockServicioCatalogos.Object,
                 null!,
+                _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
         Assert.Equal("servicioUsuarios", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConParametrizacionIncentivoRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            CrearCasoDeUso(
+                _mockVentaRepositorio.Object,
+                _mockClienteRepositorio.Object,
+                _mockIntervinienteRepositorio.Object,
+                _mockMetodoPagoClienteRepositorio.Object,
+                _mockServicioCatalogos.Object,
+                _mockServicioUsuarios.Object,
+                null!,
+                _mockLogger.Object));
+
+        Assert.Equal("parametrizacionIncentivoRepositorio", ex.ParamName);
     }
 
     [Fact]
@@ -164,6 +210,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockMetodoPagoClienteRepositorio.Object,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
+                _mockParametrizacionIncentivoRepositorio.Object,
                 null!));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
@@ -193,6 +240,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
+            _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
         var resultado = await casoDeUso.EjecutarAsync(request);
@@ -228,6 +276,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
+            _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
         var resultado = await casoDeUso.EjecutarAsync(request);
@@ -261,6 +310,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
+            _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
         var resultado = await casoDeUso.EjecutarAsync(request, idCompania, 1, 10);
@@ -290,6 +340,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
+            _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
         var resultado = await casoDeUso.EjecutarAsync(request, idCompania, null, null);
@@ -322,6 +373,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
+            _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -370,7 +422,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
 
         _mockServicioUsuarios
             .Setup(s => s.ObtenerIdAffinityPorCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((9, true));
+            .ReturnsAsync((9, true, (Guid?)null));
 
         _mockServicioUsuarios
             .Setup(s => s.ObtenerInformacionUsuariosAsync(
@@ -410,6 +462,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
+            _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
         var resultado = await casoDeUso.EjecutarAsync(request, idCompania, 1, 10);
@@ -463,6 +516,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
+            _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
         var resultado = await casoDeUso.EjecutarAsync(request);
@@ -518,6 +572,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
+            _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
         var resultado = await casoDeUso.EjecutarAsync(request);
@@ -561,6 +616,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
+            _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
         var resultado = await casoDeUso.EjecutarAsync(request, idCompania, 1, 10);
@@ -599,6 +655,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
+            _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
         await casoDeUso.EjecutarAsync(request, idCompania, 1, 10);

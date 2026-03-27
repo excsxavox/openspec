@@ -56,8 +56,8 @@ public class ManejadorGenerarFilasMensualesIncentivosPorAgencia : IIncentivosPor
         {
             Mes = FormatearEtiquetaMes(primerDiaDelMes),
             NumeroEjecutivos = 0,
-            MetaPeriodo = 0,
             VentasPeriodo = 0,
+            MetaPeriodo = 0,
             PuntosCobradosPeriodo = 0,
             PuntosDigitalizadosPeriodo = 0,
             Cumplimiento = "0,00%",

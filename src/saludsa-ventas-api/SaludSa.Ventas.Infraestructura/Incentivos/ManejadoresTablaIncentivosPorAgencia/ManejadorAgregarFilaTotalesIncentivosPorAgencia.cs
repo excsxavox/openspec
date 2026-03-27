@@ -1,4 +1,3 @@
-using System.Globalization;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
@@ -32,33 +31,27 @@ public class ManejadorAgregarFilaTotalesIncentivosPorAgencia : IIncentivosPorAge
 
         contexto.Filas.RemoveAll(f => f.EsFilaTotales);
 
-        var sumaMeta = filasDatos.Sum(f => f.MetaPeriodo);
         var sumaVentas = filasDatos.Sum(f => f.VentasPeriodo);
+        var sumaMeta = filasDatos.Sum(f => f.MetaPeriodo);
         var sumaPuntosCobrados = filasDatos.Sum(f => f.PuntosCobradosPeriodo);
         var sumaPuntosDigitalizados = filasDatos.Sum(f => f.PuntosDigitalizadosPeriodo);
+        var sumaEjecutivosMensual = filasDatos.Sum(f => f.NumeroEjecutivos);
 
-        var cumplimientoTotales = sumaMeta > 0
-            ? FormatearPorcentaje(sumaVentas / sumaMeta * 100)
-            : "0,00%";
+        var cumplimientoTotales = CumplimientoIncentivosPorAgenciaFormateador.Formatear(sumaVentas, sumaMeta);
 
         contexto.Filas.Add(new FilaTablaIncentivosPorAgenciaDto
         {
             Mes = EtiquetaTotales,
-            NumeroEjecutivos = 0,
-            MetaPeriodo = sumaMeta,
+            NumeroEjecutivos = sumaEjecutivosMensual,
             VentasPeriodo = sumaVentas,
+            MetaPeriodo = sumaMeta,
             PuntosCobradosPeriodo = sumaPuntosCobrados,
             PuntosDigitalizadosPeriodo = sumaPuntosDigitalizados,
             Cumplimiento = cumplimientoTotales,
-            EsFilaTotales = true
+            EsFilaTotales = true,
+            Ventas = null
         });
 
         return Task.CompletedTask;
-    }
-
-    private static string FormatearPorcentaje(decimal valor)
-    {
-        var cultura = CultureInfo.GetCultureInfo("es-ES");
-        return $"{valor.ToString("F2", cultura)}%";
     }
 }

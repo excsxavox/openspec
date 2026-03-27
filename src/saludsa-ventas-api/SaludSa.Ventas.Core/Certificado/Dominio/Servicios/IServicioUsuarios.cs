@@ -24,6 +24,16 @@ public interface IServicioUsuarios
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene el nombre de una zona jerárquica por IdAffinity (mismo valor que envía el front en árbol de zonificación).
+    /// </summary>
+    Task<string?> ObtenerNombreZonaPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el IdLugar (GUID) por IdAffinity del lugar en Usuarios.
+    /// </summary>
+    Task<Guid?> ObtenerIdLugarPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene los nombres de múltiples zonas por sus IDs (optimizado)
     /// </summary>
     Task<Dictionary<Guid, string>> ObtenerNombresZonasAsync(
@@ -59,9 +69,9 @@ public interface IServicioUsuarios
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene el IdAffinity (idSponsor) de CompaniaNegocio por IdCompania mediante gRPC
+    /// Obtiene el IdAffinity de CompaniaNegocio y, si aplica, el IdTenant del negocio (mismo GUID que en Ventas.ZonificacionVenta).
     /// </summary>
-    Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+    Task<(int? IdAffinity, bool Encontrado, Guid? IdTenant)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default);
 

@@ -78,6 +78,27 @@ public class ServicioUsuarios : IServicioUsuarios
     }
 
     /// <inheritdoc />
+    public async Task<string?> ObtenerNombreZonaPorIdAffinityAsync(
+        int idAffinity,
+        CancellationToken cancellationToken = default)
+    {
+        return await _usuariosGrpcClient
+            .ObtenerNombreZonaPorIdAffinityAsync(idAffinity, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> ObtenerIdLugarPorIdAffinityAsync(
+        int idAffinity,
+        CancellationToken cancellationToken = default)
+    {
+        var detalle = await _usuariosGrpcClient
+            .ObtenerLugarPorIdAffinityCompletoAsync(idAffinity, cancellationToken)
+            .ConfigureAwait(false);
+        return detalle?.IdLugar;
+    }
+
+    /// <inheritdoc />
     public async Task<Dictionary<Guid, Guid>> ObtenerIdZonaPorIdsLugarAsync(
         IEnumerable<Guid> idsLugares,
         CancellationToken cancellationToken = default)
@@ -253,14 +274,14 @@ public class ServicioUsuarios : IServicioUsuarios
 
 
     /// <inheritdoc />
-    public async Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+    public async Task<(int? IdAffinity, bool Encontrado, Guid? IdTenant)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var (idAffinity, encontrado, _, _, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
-            return (idAffinity, encontrado);
+            var (idAffinity, encontrado, _, _, _, idTenant) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
+            return (idAffinity, encontrado, idTenant);
         }
         catch (Exception ex)
         {
