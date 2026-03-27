@@ -102,7 +102,7 @@ public class UsuariosGrpcClientPruebasUnitarias
             IdZona = idZona.ToString(),
             IdCompania = idCompania.ToString(),
             IdZonaPadre = "",
-            TipoZona = "Region",
+            TipoZona = "Región",
             NombreZona = "Norte",
             RutaZona = "/norte",
             Nivel = 1,

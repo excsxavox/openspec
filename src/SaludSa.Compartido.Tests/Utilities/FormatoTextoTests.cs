@@ -52,10 +52,17 @@ public class FormatoTextoTests
     }
 
     [Fact]
-    public void ConvertirAFormatoEncabezado_NumeroCertificado_DevuelveNUMEROCERTIFICADO()
+    public void ConvertirAFormatoEncabezado_NumeroCertificado_DevuelveNumerosConTilde()
     {
         var resultado = FormatoTexto.ConvertirAFormatoEncabezado("NumeroCertificado");
-        Assert.Equal("NUMERO CERTIFICADO", resultado);
+        Assert.Equal("NÚMERO CERTIFICADO", resultado);
+    }
+
+    [Fact]
+    public void ConvertirAFormatoEncabezado_IdentificacionTitular_DevuelveIdentificacionConTilde()
+    {
+        var resultado = FormatoTexto.ConvertirAFormatoEncabezado("IdentificacionTitular");
+        Assert.Equal("IDENTIFICACIÓN TITULAR", resultado);
     }
 
     [Fact]
@@ -63,6 +70,26 @@ public class FormatoTextoTests
     {
         var resultado = FormatoTexto.ConvertirAFormatoEncabezado("FechaPrimerPago");
         Assert.Equal("FECHA PRIMER PAGO", resultado);
+    }
+
+    [Theory]
+    [InlineData("NumeroPoliza", "NÚMERO PÓLIZA")]
+    [InlineData("FechaAnioMes", "FECHA AÑO MES")]
+    [InlineData("RegionZona", "REGIÓN ZONA")]
+    [InlineData("NumDiasHabiles", "NUM DÍAS HABILES")]
+    [InlineData("TelefonoContacto", "TELÉFONO CONTACTO")]
+    [InlineData("MotivoCancelacion", "MOTIVO CANCELACIÓN")]
+    public void ConvertirAFormatoEncabezado_VariasPropiedades_AplicaTildesEnPalabrasConocidas(string pascalCase, string esperado)
+    {
+        var resultado = FormatoTexto.ConvertirAFormatoEncabezado(pascalCase);
+        Assert.Equal(esperado, resultado);
+    }
+
+    [Fact]
+    public void ConvertirAFormatoEncabezado_RegiónNorte_ConservaTildeEnMayusculas()
+    {
+        var resultado = FormatoTexto.ConvertirAFormatoEncabezado("RegiónNorte");
+        Assert.Equal("REGIÓN NORTE", resultado);
     }
 
     [Fact]
