@@ -29,7 +29,7 @@ internal record ContextoConstruccionReporte(
 /// Servicio principal para exportar reportes
 /// Coordina la obtención de datos, creación del reporte y exportación al formato solicitado
 /// </summary>
-public class ExportService : IExportService
+public partial class ExportService : IExportService
 {
     /// <summary>Valor mostrado cuando un filtro tiene "Todos" seleccionado.</summary>
     private const string ValorFiltroTodos = "Todos";
@@ -234,15 +234,58 @@ public class ExportService : IExportService
         _ = strategyFactory.Create(request.TipoExportacion);
         var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
 
+        ConfigurarEncabezadosBase(builder, tipoReporte, reporte.Titulo, contexto);
 
+        // Extraer y establecer filtros de productos, grupo de productos, plan y zonificación para la fila 5
+        // Resuelve IDs a nombres usando tabla Lugares/JerarquiaZonas (IdAffinity) cuando el frontend solo envía códigos
+        _logger?.Info($"Extrayendo filtros productos/zonificación para {tipoReporte}", new Dictionary<string, string>
+        {
+            { "TipoReporte", tipoReporte.ToString() },
+            { "Paso", "4a_AntesExtraerFiltrosProductos" }
+        });
 
+        var (grupoProductos, productos, plan, filtrosZonificacion) = await ExtraerFiltrosProductosYZonificacionAsync(request.Filtros, tipoReporte, cancellationToken);
+        
+        _logger?.Info($"Filtros extraídos para {tipoReporte}", new Dictionary<string, string>
+        {
+            { "TipoReporte", tipoReporte.ToString() },
+            { "Paso", "4b_DespuesExtraerFiltrosProductos" }
+        });
 
+        // Configuración específica de filtros para ciertos reportes
+        filtrosZonificacion = await ConfigurarFiltrosEspecialesAsync(tipoReporte, request.Filtros, filtrosZonificacion, cancellationToken);
+
+        builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, filtrosZonificacion);
+
+        // Procesamiento de datos y totales específicos antes de la tabla
+        await ProcesarDatosYTotalesEspecificosAsync(builder, tipoReporte, request, datos, cancellationToken);
+
+        ConfigurarEstructuraFinalReporte(builder, tipoReporte);
+
+        // Procesar columnas dinámicas si el tipo de reporte lo requiere
+        ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
+
+        if (datos.Count == 0)
+        {
+            builder.AddMensajeSinDatos("No se encontraron registros para los filtros aplicados");
+        }
+
+        if (tipoReporte == TipoReporte.DetallePagosGrupales)
+        {
+            await AgregarSegundaHojaDetallePagosGrupalesAsync(builder, request, cancellationToken);
+        }
+
+        return builder.Build();
+    }
+
+    private void ConfigurarEncabezadosBase(IReporteBuilder builder, TipoReporte tipoReporte, string titulo, ContextoConstruccionReporte contexto)
+    {
         if (tipoReporte == TipoReporte.DetallePagosGrupales)
         {
             builder.ActivarEncabezadoDetallePagosGrupales();
         }
 
-        builder.AddHeader(reporte.Titulo, contexto.FechaDesde, contexto.FechaHasta);
+        builder.AddHeader(titulo, contexto.FechaDesde, contexto.FechaHasta);
 
         if (contexto.Logo != null)
         {
@@ -253,45 +296,45 @@ public class ExportService : IExportService
         {
             builder.AddSponsorNombre(contexto.NombreSponsor);
         }
+    }
 
-        // Extraer y establecer filtros de productos, grupo de productos, plan y zonificación para la fila 5
-        // Resuelve IDs a nombres usando tabla Lugares/JerarquiaZonas (IdAffinity) cuando el frontend solo envía códigos
-        _logger?.Info($"Extrayendo filtros productos/zonificación para {tipoReporte}", new Dictionary<string, string>
+    private async Task<IReadOnlyList<(string Etiqueta, string Valor)>> ConfigurarFiltrosEspecialesAsync(
+        TipoReporte tipoReporte, 
+        JsonElement filtrosJson, 
+        IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion, 
+        CancellationToken cancellationToken)
+    {
+        if (tipoReporte != TipoReporte.Requerimientos)
         {
-            { "TipoReporte", tipoReporte.ToString() },
-            { "Paso", "4a_AntesExtraerFiltrosProductos" }
-        });
-        var (grupoProductos, productos, plan, filtrosZonificacion) = await ExtraerFiltrosProductosYZonificacionAsync(request.Filtros, tipoReporte, cancellationToken);
-        _logger?.Info($"Filtros extraídos para {tipoReporte}", new Dictionary<string, string>
-        {
-            { "TipoReporte", tipoReporte.ToString() },
-            { "Paso", "4b_DespuesExtraerFiltrosProductos" }
-        });
-
-        // Add explicit headers for Requerimientos as requested by user
-        if (tipoReporte == TipoReporte.Requerimientos)
-        {
-            var filtrosReq = new List<(string Etiqueta, string Valor)>(filtrosZonificacion);
-
-            // Extract "estados" and add
-            var estadosStr = BuscarYNormalizarValor(request.Filtros, NombresFiltroEstados);
-            if (!string.IsNullOrWhiteSpace(estadosStr))
-            {
-                filtrosReq.Insert(0, ("Estado", estadosStr));
-            }
-
-            // Extract "nombreTitular" or "identificacionTitular" and add
-            var nombreTitular = BuscarYNormalizarValor(request.Filtros, NombresFiltroNombreTitular);
-            if (!string.IsNullOrWhiteSpace(nombreTitular))
-            {
-                filtrosReq.Insert(0, ("Nombre Titular", nombreTitular));
-            }
-
-            filtrosZonificacion = filtrosReq.AsReadOnly();
+            return filtrosZonificacion;
         }
 
-        builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, filtrosZonificacion);
+        var filtrosReq = new List<(string Etiqueta, string Valor)>(filtrosZonificacion);
 
+        // Extract "estados" and add
+        var estadosStr = BuscarYNormalizarValor(filtrosJson, NombresFiltroEstados);
+        if (!string.IsNullOrWhiteSpace(estadosStr))
+        {
+            filtrosReq.Insert(0, ("Estado", estadosStr));
+        }
+
+        // Extract "nombreTitular" or "identificacionTitular" and add
+        var nombreTitular = BuscarYNormalizarValor(filtrosJson, NombresFiltroNombreTitular);
+        if (!string.IsNullOrWhiteSpace(nombreTitular))
+        {
+            filtrosReq.Insert(0, ("Nombre Titular", nombreTitular));
+        }
+
+        return filtrosReq.AsReadOnly();
+    }
+
+    private async Task ProcesarDatosYTotalesEspecificosAsync<TItem>(
+        IReporteBuilder builder, 
+        TipoReporte tipoReporte, 
+        ExportarReporteRequest request, 
+        List<TItem> datos, 
+        CancellationToken cancellationToken)
+    {
         // Si es Detalle de Pagos, consultar y agregar totales antes de la tabla
         if (tipoReporte == TipoReporte.DetallePagos)
         {
@@ -309,28 +352,14 @@ public class ExportService : IExportService
         {
             LimpiarNombreSucursalMovimientos(movimientos);
         }
+    }
 
-
+    private void ConfigurarEstructuraFinalReporte(IReporteBuilder builder, TipoReporte tipoReporte)
+    {
         if (tipoReporte == TipoReporte.DetallePagosGrupales)
         {
             builder.ConfigurarExportacionDetallePagosGrupalesDosHojas();
         }
-
-        // Procesar columnas dinámicas si el tipo de reporte lo requiere
-
-        ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
-
-        if (datos.Count == 0)
-        {
-            builder.AddMensajeSinDatos("No se encontraron registros para los filtros aplicados");
-        }
-
-        if (tipoReporte == TipoReporte.DetallePagosGrupales)
-        {
-            await AgregarSegundaHojaDetallePagosGrupalesAsync(builder, request, cancellationToken);
-        }
-
-        return builder.Build();
     }
 
     /// <summary>
@@ -466,19 +495,21 @@ public class ExportService : IExportService
     /// </summary>
     private static void LimpiarNombreSucursalMovimientos(List<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto> movimientos)
     {
-        var regex = new System.Text.RegularExpressions.Regex(@"\s+\d+$", System.Text.RegularExpressions.RegexOptions.Compiled);
         foreach (var item in movimientos)
         {
             if (!string.IsNullOrWhiteSpace(item.Sucursal))
             {
-                item.Sucursal = regex.Replace(item.Sucursal.Trim(), string.Empty);
+                item.Sucursal = SucursalRegex().Replace(item.Sucursal.Trim(), string.Empty);
             }
             if (!string.IsNullOrWhiteSpace(item.NombreAgencia))
             {
-                item.NombreAgencia = regex.Replace(item.NombreAgencia.Trim(), string.Empty);
+                item.NombreAgencia = SucursalRegex().Replace(item.NombreAgencia.Trim(), string.Empty);
             }
         }
     }
+
+    [GeneratedRegex(@"\s+\d+$", RegexOptions.Compiled)]
+    private static partial Regex SucursalRegex();
 
     /// <summary>
     /// Convierte un JsonElement a string de manera legible para mostrar en el Excel.
@@ -1325,7 +1356,7 @@ public class ExportService : IExportService
                          if (!string.IsNullOrEmpty(d.Sucursal))
                          {
                              // Limpiar sufijos numéricos al final del nombre de la agencia (ej: "AG. GRANADOS 2" -> "AG. GRANADOS")
-                             d.Sucursal = Regex.Replace(d.Sucursal, @"\s+\d+$", "");
+                             d.Sucursal = SucursalRegex().Replace(d.Sucursal, "");
                          }
                          return d;
                      }).ToList(),
