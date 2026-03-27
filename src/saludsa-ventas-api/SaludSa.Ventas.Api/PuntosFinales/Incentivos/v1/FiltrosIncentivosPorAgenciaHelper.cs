@@ -5,7 +5,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
 /// Fusiona <see cref="ConsultarIncentivosPorAgenciaRequest.FiltrosDinamicos"/> en la solicitud cuando los campos explícitos vienen vacíos
-/// (mismo enfoque que digitalización y reportes). Incluye <c>idLugar</c> (GUIDs como en <c>Ventas.ZonificacionVenta.IdLugar</c>): claves <c>idLugar</c>, <c>id_lugar</c>, <c>lugar</c>.
+/// (mismo enfoque que digitalización y reportes). Incluye <c>idLugar</c> (GUIDs como en <c>Ventas.ZonificacionVenta.IdLugar</c>): claves <c>idLugar</c>, <c>id_lugar</c>, <c>lugar</c>; y <c>seleccionadoTodos</c> / <c>seleccionado_todos</c>.
 /// </summary>
 public static class FiltrosIncentivosPorAgenciaHelper
 {
@@ -24,6 +24,13 @@ public static class FiltrosIncentivosPorAgenciaHelper
         FusionarListaSiVacia(solicitud, s => s.Region, (s, v) => s.Region = v, ext, "region");
         FusionarListaSiVacia(solicitud, s => s.Zona, (s, v) => s.Zona = v, ext, "zona");
         FusionarListaSiVacia(solicitud, s => s.Agencia, (s, v) => s.Agencia = v, ext, "agencia");
+        FusionarListaSiVacia(
+            solicitud,
+            s => s.SeleccionadoTodos,
+            (s, v) => s.SeleccionadoTodos = v,
+            ext,
+            "seleccionadoTodos",
+            "seleccionado_todos");
         FusionarListaSiVacia(
             solicitud,
             s => s.IdLugar,

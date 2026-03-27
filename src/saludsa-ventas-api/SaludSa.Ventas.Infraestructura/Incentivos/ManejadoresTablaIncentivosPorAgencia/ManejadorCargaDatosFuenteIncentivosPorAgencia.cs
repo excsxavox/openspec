@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -26,6 +27,7 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
     private const int OrdenEjecucion = 50;
     private const string ValorFiltroTodas = "Todas";
     private const string ClaveLogIdCompania = "IdCompania";
+    private const string PrefijoLogConsolaIncentivosPorAgencia = "[IncentivosPorAgencia]";
     private const string MensajeErrorCargaEjecutivos =
         "Error al calcular el número de ejecutivos por ventas del mes para incentivos por agencia.";
 
@@ -101,6 +103,17 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
 
             var incluirDetalleVentasPorEjecutivo =
                 IncentivosPorAgenciaDetalleVentasHelper.DebeIncluirListaVentasPorEjecutivo(solicitud);
+            var propiedadesDiagnosticoFlujoVentas =
+                IncentivosPorAgenciaDetalleVentasHelper.ConstruirPropiedadesDiagnosticoFlujoVentas(solicitud);
+            propiedadesDiagnosticoFlujoVentas[ClaveLogIdCompania] = idCompania.ToString();
+            propiedadesDiagnosticoFlujoVentas["IdsLugarFiltradosCount"] =
+                idsLugarFiltrados.Count.ToString(CultureInfo.InvariantCulture);
+            _loggerEventGrid.Info(
+                "Incentivos por agencia: diagnóstico flujo colección ventas (Ejecutivo vs ResumenAgencia).",
+                propiedadesDiagnosticoFlujoVentas);
+            EscribirDiagnosticoConsolaIncentivosPorAgencia(
+                "Diagnóstico flujo colección ventas (Ejecutivo vs ResumenAgencia)",
+                propiedadesDiagnosticoFlujoVentas);
             List<ZonificacionVentaEntidad>? zonificacionesParaDetalleVentas = null;
             if (incluirDetalleVentasPorEjecutivo)
             {
@@ -221,6 +234,37 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
                         hayMetaPorEjecutivo,
                         metaUnitariaPorEjecutivo,
                         cancellationToken).ConfigureAwait(false);
+                }
+
+                if (i == 0)
+                {
+                    var ventasPrimerMes = filasMensuales[i].Ventas;
+                    var textoVentasLineas = ventasPrimerMes == null
+                        ? "null"
+                        : ventasPrimerMes.Count.ToString(CultureInfo.InvariantCulture);
+                    var propiedadesPrimerMesVentas = new Dictionary<string, string>
+                    {
+                        { ClaveLogIdCompania, idCompania.ToString() },
+                        {
+                            "IncluirDetalleVentasPorEjecutivo",
+                            incluirDetalleVentasPorEjecutivo.ToString(CultureInfo.InvariantCulture)
+                        },
+                        { "VentasLineasPrimerMes", textoVentasLineas },
+                        {
+                            "VentasPeriodoPrimerMes",
+                            filasMensuales[i].VentasPeriodo.ToString(CultureInfo.InvariantCulture)
+                        },
+                        {
+                            "NumeroEjecutivosPrimerMes",
+                            filasMensuales[i].NumeroEjecutivos.ToString(CultureInfo.InvariantCulture)
+                        }
+                    };
+                    _loggerEventGrid.Info(
+                        "Incentivos por agencia: primera fila mensual tras construir ventas.",
+                        propiedadesPrimerMesVentas);
+                    EscribirDiagnosticoConsolaIncentivosPorAgencia(
+                        "Primera fila mensual tras construir ventas",
+                        propiedadesPrimerMesVentas);
                 }
             }
         }
@@ -963,14 +1007,19 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             zonasPorUsuarioLugar.TryGetValue((idVendedor, idLugar), out var zonaRow);
             infoUsuarios.TryGetValue(idVendedor, out var userInfo);
             nombresLugares.TryGetValue(idLugar, out var nombreLugar);
+            var identificacionVendedor = userInfo.NumeroIdentificacion;
+            var idVendedorParaUi = !string.IsNullOrWhiteSpace(identificacionVendedor)
+                ? identificacionVendedor.Trim()
+                : idVendedor.ToString();
 
             resultado.Add(new IncentivoVentasMesLineaDto
             {
                 Tipo = IncentivosPorAgenciaVentasMesTipoConstantes.Ejecutivo,
                 DetalleEjecutivo = new IncentivoVentaRealizadaEjecutivoDto
                 {
-                    IdVendedor = idVendedor,
-                    IdentificacionVendedor = userInfo.NumeroIdentificacion,
+                    IdUsuarioVendedor = idVendedor,
+                    IdVendedor = idVendedorParaUi,
+                    IdentificacionVendedor = identificacionVendedor,
                     NombreVendedor = userInfo.NombreCompleto,
                     Perfil = zonaRow?.CodigoPerfil,
                     IdLugar = idLugar,
@@ -989,4 +1038,14 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
         return resultado;
     }
 
+    private static void EscribirDiagnosticoConsolaIncentivosPorAgencia(
+        string titulo,
+        IReadOnlyDictionary<string, string> propiedades)
+    {
+        Console.WriteLine($"{PrefijoLogConsolaIncentivosPorAgencia} {titulo}");
+        foreach (var kv in propiedades)
+        {
+            Console.WriteLine($"{PrefijoLogConsolaIncentivosPorAgencia}   {kv.Key}={kv.Value}");
+        }
+    }
 }

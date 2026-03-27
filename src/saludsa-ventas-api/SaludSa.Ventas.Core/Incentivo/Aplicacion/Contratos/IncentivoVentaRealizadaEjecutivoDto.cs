@@ -1,15 +1,26 @@
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Detalle por ejecutivo/agencia para la vista «Ventas realizadas» dentro de una fila mensual de incentivos por agencia.
 /// Se expone dentro de <see cref="IncentivoVentasMesLineaDto.DetalleEjecutivo"/> cuando el cliente envía filtro de agencia o <c>idLugar</c>.
+/// La resolución de nombre e identificación del vendedor sigue la misma línea que el listado de ventas con cliente
+/// (<see cref="ConsultarVentasConClienteCasoDeUso"/>) vía <c>ObtenerInformacionUsuariosAsync</c>.
 /// </summary>
 public class IncentivoVentaRealizadaEjecutivoDto
 {
-    /// <summary>Identificador del vendedor en Nexsa.</summary>
-    public Guid IdVendedor { get; set; }
+    /// <summary>
+    /// Número de identificación del vendedor (cédula), alineado a <see cref="VendedorVentaDto.NumeroIdentificacion"/>.
+    /// En JSON (<c>idVendedor</c>) sustituye al GUID para la columna «Identificación vendedor»; si Usuarios no devuelve cédula, se usa el GUID como texto.
+    /// </summary>
+    public string IdVendedor { get; set; } = string.Empty;
 
-    /// <summary>Número de identificación del vendedor (p. ej. cédula).</summary>
+    /// <summary>GUID del usuario vendedor en Nexsa (equivalente a <see cref="VendedorVentaDto.IdVendedor"/> y <c>Venta.IdVendedor</c>).</summary>
+    public Guid IdUsuarioVendedor { get; set; }
+
+    /// <summary>Número de identificación del vendedor (p. ej. cédula); coincide con <see cref="IdVendedor"/> cuando Usuarios aporta el valor.</summary>
     public string? IdentificacionVendedor { get; set; }
 
     /// <summary>Nombre completo del vendedor.</summary>

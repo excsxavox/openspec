@@ -11,7 +11,7 @@ public class ConsultarIncentivosPorAgenciaRequest : ConsultarIncentivosPorAgenci
 {
     /// <summary>
     /// Campos adicionales del JSON no mapeados a propiedades conocidas (filtros dinámicos del motor de reportes).
-    /// Claves habituales: <c>region</c>, <c>zona</c>, <c>agencia</c>, <c>tipoPeriodo</c>, <c>idLugar</c>.
+    /// Claves habituales: <c>region</c>, <c>zona</c>, <c>agencia</c>, <c>seleccionadoTodos</c>, <c>tipoPeriodo</c>, <c>idLugar</c>.
     /// </summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }

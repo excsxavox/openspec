@@ -49,9 +49,17 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
 
     /// <summary>
     /// Agencia(s): IdLugar GUID, IdAffinity de lugar o <c>Todas</c>. JSON: cadena o arreglo.
+    /// Valores concretos (distintos de vacío y de <c>Todas</c>) sin <c>agencia</c> en <see cref="SeleccionadoTodos"/> implican resumen por lugar en <c>ventas</c>; sin filtro concreto, con <c>agencia</c> en <see cref="SeleccionadoTodos"/> o con GUID en <see cref="IdLugar"/>, detalle por ejecutivo.
     /// </summary>
     [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
     public List<string>? Agencia { get; set; }
+
+    /// <summary>
+    /// Niveles en los que la UI aplicó «seleccionar todos» (p. ej. <c>["agencia"]</c>).
+    /// Si incluye <c>agencia</c>, <c>ventas</c> usa detalle por ejecutivo aunque el arreglo <see cref="Agencia"/> venga poblado. JSON: <c>seleccionadoTodos</c>.
+    /// </summary>
+    [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
+    public List<string>? SeleccionadoTodos { get; set; }
 
     /// <summary>
     /// Fecha inicial del rango (inclusive), equivalente al inicio del campo Fecha en la UI.

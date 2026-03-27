@@ -22,6 +22,12 @@ public class VentaRepositorio : IVentaRepositorio
 {
     private const string ClaveLogMensaje = "Mensaje";
     private const string LogKeyIdCompania = "IdCompania";
+
+    /// <summary>
+    /// Tamaño máximo de IDs por consulta con <c>IN</c> / <c>Contains</c> para no superar el límite de 2100 parámetros de SQL Server
+    /// junto al resto de predicados de la misma sentencia.
+    /// </summary>
+    private const int TamanoLoteContainsSqlServer = 500;
     
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
@@ -1288,46 +1294,63 @@ public class VentaRepositorio : IVentaRepositorio
         try
         {
             var idsList = idsContratoAffinity.Distinct().ToList();
+            var dictPrincipalGlobal = new Dictionary<long, DateTime?>();
+            var dictIntGlobal = new Dictionary<long, DateTime?>();
+            var idsConPrincipalGlobal = new HashSet<long>();
+            var idsConIntGlobal = new HashSet<long>();
 
-            var desdePrincipal = await _context.TempHisCubPrimerCuotas.AsNoTracking()
-                .Where(c => idsList.Contains(c.IdClientePlanProducto))
-                .GroupBy(c => c.IdClientePlanProducto)
-                .Select(g => new
+            foreach (var chunk in idsList.Chunk(TamanoLoteContainsSqlServer))
+            {
+                var lote = chunk.ToArray();
+                var desdePrincipal = await _context.TempHisCubPrimerCuotas.AsNoTracking()
+                    .Where(c => lote.Contains(c.IdClientePlanProducto))
+                    .GroupBy(c => c.IdClientePlanProducto)
+                    .Select(g => new
+                    {
+                        Id = g.Key,
+                        MaxPagada = g.Max(x => (DateTime?)x.CmpFechaPagada)
+                    })
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
+                var desdeInt = await _context.TempHisCubPrimerCuotaInts.AsNoTracking()
+                    .Where(c => lote.Contains(c.IdClientePlanProducto))
+                    .GroupBy(c => c.IdClientePlanProducto)
+                    .Select(g => new
+                    {
+                        Id = g.Key,
+                        MaxPagada = (DateTime?)g.Max(x => x.CmpFechaPagada)
+                    })
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
+                foreach (var row in desdePrincipal)
                 {
-                    Id = g.Key,
-                    MaxPagada = g.Max(x => (DateTime?)x.CmpFechaPagada)
-                })
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+                    var id = (long)row.Id;
+                    idsConPrincipalGlobal.Add(id);
+                    dictPrincipalGlobal[id] = row.MaxPagada;
+                }
 
-            var desdeInt = await _context.TempHisCubPrimerCuotaInts.AsNoTracking()
-                .Where(c => idsList.Contains(c.IdClientePlanProducto))
-                .GroupBy(c => c.IdClientePlanProducto)
-                .Select(g => new
+                foreach (var row in desdeInt)
                 {
-                    Id = g.Key,
-                    MaxPagada = (DateTime?)g.Max(x => x.CmpFechaPagada)
-                })
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            var dictPrincipal = desdePrincipal.ToDictionary(x => (long)x.Id, x => x.MaxPagada);
-            var dictInt = desdeInt.ToDictionary(x => (long)x.Id, x => x.MaxPagada);
-            var idsConPrincipal = desdePrincipal.Select(x => (long)x.Id).ToHashSet();
-            var idsConInt = desdeInt.Select(x => (long)x.Id).ToHashSet();
+                    var id = (long)row.Id;
+                    idsConIntGlobal.Add(id);
+                    dictIntGlobal[id] = row.MaxPagada;
+                }
+            }
 
             var resultado = new Dictionary<long, PrimeraCuotaPorContratoAffinityLectura>();
             foreach (var id in idsList)
             {
-                var existePrincipal = idsConPrincipal.Contains(id);
-                var existeInt = idsConInt.Contains(id);
+                var existePrincipal = idsConPrincipalGlobal.Contains(id);
+                var existeInt = idsConIntGlobal.Contains(id);
                 if (!existePrincipal && !existeInt)
                 {
                     continue;
                 }
 
-                dictPrincipal.TryGetValue(id, out var maxPrincipal);
-                dictInt.TryGetValue(id, out var maxInt);
+                dictPrincipalGlobal.TryGetValue(id, out var maxPrincipal);
+                dictIntGlobal.TryGetValue(id, out var maxInt);
                 resultado[id] = new PrimeraCuotaPorContratoAffinityLectura(
                     id,
                     existePrincipal,
@@ -1366,18 +1389,28 @@ public class VentaRepositorio : IVentaRepositorio
 
         try
         {
-            var set = idsVentas as HashSet<Guid> ?? idsVentas.ToHashSet();
-            var ids = await _context.Documentos.AsNoTracking()
-                .Where(d =>
-                    set.Contains(d.IdVentas)
-                    && d.CodigoDigitalizacion != null
-                    && d.CodigoDigitalizacion != "")
-                .Select(d => d.IdVentas)
-                .Distinct()
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+            var idsDistintos = (idsVentas as HashSet<Guid> ?? idsVentas.ToHashSet()).ToList();
+            var resultado = new HashSet<Guid>();
+            foreach (var chunk in idsDistintos.Chunk(TamanoLoteContainsSqlServer))
+            {
+                var lote = chunk.ToHashSet();
+                var ids = await _context.Documentos.AsNoTracking()
+                    .Where(d =>
+                        lote.Contains(d.IdVentas)
+                        && d.CodigoDigitalizacion != null
+                        && d.CodigoDigitalizacion != "")
+                    .Select(d => d.IdVentas)
+                    .Distinct()
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
 
-            return ids.ToHashSet();
+                foreach (var id in ids)
+                {
+                    resultado.Add(id);
+                }
+            }
+
+            return resultado;
         }
         catch (OperationCanceledException)
         {
@@ -1449,20 +1482,25 @@ public class VentaRepositorio : IVentaRepositorio
                 return ventasEnMes;
             }
 
-            var setContratos = idsContratoConPagoEnMes.ToHashSet();
-            var ventasCobroAntes = await _context.Ventas.AsNoTracking()
-                .Where(v =>
-                    v.Activo
-                    && v.IdCompania == idCompania
-                    && idsSet.Contains(v.IdLugar)
-                    && v.IdContratoAffinity != null
-                    && v.IdContratoAffinity > 0
-                    && v.FechaVenta.HasValue
-                    && v.FechaVenta < inicioMes
-                    && estadosCompletado.Contains(v.IdCatEstado)
-                    && setContratos.Contains((long)v.IdContratoAffinity!.Value))
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+            var ventasCobroAntes = new List<Venta>();
+            foreach (var chunk in idsContratoConPagoEnMes.Chunk(TamanoLoteContainsSqlServer))
+            {
+                var loteContratos = chunk.ToHashSet();
+                var parcial = await _context.Ventas.AsNoTracking()
+                    .Where(v =>
+                        v.Activo
+                        && v.IdCompania == idCompania
+                        && idsSet.Contains(v.IdLugar)
+                        && v.IdContratoAffinity != null
+                        && v.IdContratoAffinity > 0
+                        && v.FechaVenta.HasValue
+                        && v.FechaVenta < inicioMes
+                        && estadosCompletado.Contains(v.IdCatEstado)
+                        && loteContratos.Contains((long)v.IdContratoAffinity!.Value))
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
+                ventasCobroAntes.AddRange(parcial);
+            }
 
             return ventasEnMes
                 .Concat(ventasCobroAntes)

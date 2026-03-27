@@ -49,8 +49,8 @@ public class FilaTablaIncentivosPorAgenciaDto
     public bool EsFilaTotales { get; set; }
 
     /// <summary>
-    /// En filas mensuales: líneas de detalle según el filtro — por ejecutivo si hay <c>idLugar</c> o <c>agencia</c> concreta;
-    /// por agencia (resumen por lugar) si el filtro es solo región/zona. La fila <see cref="EsFilaTotales"/> no incluye esta lista.
+    /// En filas mensuales: por ejecutivo si hay <c>idLugar</c> (GUID) o <c>agencia</c> concreta; resumen por lugar si el filtro es solo región/zona.
+    /// La fila <see cref="EsFilaTotales"/> no incluye esta lista.
     /// </summary>
     public List<IncentivoVentasMesLineaDto>? Ventas { get; set; }
 }
