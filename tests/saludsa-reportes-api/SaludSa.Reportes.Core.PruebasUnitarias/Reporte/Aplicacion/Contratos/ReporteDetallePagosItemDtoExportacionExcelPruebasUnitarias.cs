@@ -24,23 +24,23 @@ public class ReporteDetallePagosItemDtoExportacionExcelPruebasUnitarias
 
         var encabezadosEsperados = new[]
         {
-            "N° Poliza",
-            "N° Certificado",
-            "Tipo Identificación",
-            "Número Identificación",
-            "Nombre Titular",
-            "Tipo de Cuenta",
-            "Fecha Efectiva de Pago",
-            "Prima Total",
-            "Impuesto Retenido",
-            "Prima Neta",
-            "Cobro Tarjeta",
-            "Grupo Producto",
-            "Producto",
-            "Plan",
-            "Contratante",
-            "Fecha cobertura desde",
-            "Fecha Real del primer pago"
+            "N° PÓLIZA",
+            "N° CERTIFICADO",
+            "TIPO IDENTIFICACIÓN",
+            "NÚMERO IDENTIFICACIÓN",
+            "NOMBRE TITULAR",
+            "TIPO DE CUENTA",
+            "FECHA EFECTIVA DE PAGO",
+            "PRIMA TOTAL",
+            "IMPUESTO RETENIDO",
+            "PRIMA NETA",
+            "COBRO TARJETA",
+            "GRUPO PRODUCTO",
+            "PRODUCTO",
+            "PLAN",
+            "CONTRATANTE",
+            "FECHA COBERTURA DESDE",
+            "FECHA REAL DEL PRIMER PAGO"
         };
 
         Assert.Equal(encabezadosEsperados.Length, columnasVisibles.Count);

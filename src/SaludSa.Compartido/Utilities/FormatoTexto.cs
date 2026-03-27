@@ -12,6 +12,46 @@ public static partial class FormatoTexto
 {
     private static readonly char[] SeparadorEspacios = { ' ' };
 
+    /// <summary>
+    /// Palabras típicas en nombres de propiedades (ASCII) y su forma correcta en mayúsculas con tilde o ñ en español.
+    /// </summary>
+    private static readonly Dictionary<string, string> PalabrasEncabezadoEspanolConTilde =
+        new(StringComparer.Ordinal)
+        {
+            ["ANIO"] = "AÑO",
+            ["APLICACION"] = "APLICACIÓN",
+            ["ASIGNACION"] = "ASIGNACIÓN",
+            ["AUTORIZACION"] = "AUTORIZACIÓN",
+            ["CANCELACION"] = "CANCELACIÓN",
+            ["CATEGORIA"] = "CATEGORÍA",
+            ["COMPANIA"] = "COMPAÑÍA",
+            ["COMPOSICION"] = "COMPOSICIÓN",
+            ["COTIZACION"] = "COTIZACIÓN",
+            ["DESCRIPCION"] = "DESCRIPCIÓN",
+            ["DEVOLUCION"] = "DEVOLUCIÓN",
+            ["DIAS"] = "DÍAS",
+            ["DIRECCION"] = "DIRECCIÓN",
+            ["DISCRIMINACION"] = "DISCRIMINACIÓN",
+            ["EMISION"] = "EMISIÓN",
+            ["IDENTIFICACION"] = "IDENTIFICACIÓN",
+            ["LIQUIDACION"] = "LIQUIDACIÓN",
+            ["MEDICION"] = "MEDICIÓN",
+            ["NOTIFICACION"] = "NOTIFICACIÓN",
+            ["NUMERO"] = "NÚMERO",
+            ["OBSERVACION"] = "OBSERVACIÓN",
+            ["OBTENCION"] = "OBTENCIÓN",
+            ["OPERACION"] = "OPERACIÓN",
+            ["POLIZA"] = "PÓLIZA",
+            ["REGION"] = "REGIÓN",
+            ["RELACION"] = "RELACIÓN",
+            ["RETENCION"] = "RETENCIÓN",
+            ["SITUACION"] = "SITUACIÓN",
+            ["TELEFONO"] = "TELÉFONO",
+            ["TRANSACCION"] = "TRANSACCIÓN",
+            ["UBICACION"] = "UBICACIÓN",
+            ["VERIFICACION"] = "VERIFICACIÓN",
+        };
+
     [GeneratedRegex(@"[^a-z0-9\s]", RegexOptions.None)]
     private static partial Regex CaracteresEspecialesRegex();
 
@@ -76,14 +116,16 @@ public static partial class FormatoTexto
 
     /// <summary>
     /// Convierte un nombre de propiedad en PascalCase a formato de encabezado con espacios y mayúsculas.
-    /// Detecta letras mayúsculas y antepone un espacio antes de cada una (excepto la primera), luego convierte el resultado completo a mayúsculas.
+    /// Detecta letras mayúsculas y antepone un espacio antes de cada una (excepto la primera), luego convierte el resultado completo a mayúsculas
+    /// y aplica tildes o ñ en palabras españolas frecuentes (p. ej. NÚMERO, IDENTIFICACIÓN, PÓLIZA).
+    /// Si el texto ya incluye caracteres acentuados, <see cref="string.ToUpperInvariant"/> los conserva.
     /// </summary>
     /// <param name="nombrePropiedad">Nombre de la propiedad en PascalCase (ej: "NumeroCertificado")</param>
-    /// <returns>Nombre formateado para encabezado (ej: "NUMERO CERTIFICADO")</returns>
+    /// <returns>Nombre formateado para encabezado (ej: "NÚMERO CERTIFICADO")</returns>
     /// <example>
-    /// "NumeroCertificado" → "NUMERO CERTIFICADO"
+    /// "NumeroCertificado" → "NÚMERO CERTIFICADO"
     /// "FechaPrimerPago" → "FECHA PRIMER PAGO"
-    /// "IdentificacionTitular" → "IDENTIFICACION TITULAR"
+    /// "IdentificacionTitular" → "IDENTIFICACIÓN TITULAR"
     /// </example>
     public static string ConvertirAFormatoEncabezado(string? nombrePropiedad)
     {
@@ -91,22 +133,45 @@ public static partial class FormatoTexto
             return string.Empty;
 
         var resultado = new StringBuilder();
-        
+
         for (int i = 0; i < nombrePropiedad.Length; i++)
         {
             char caracter = nombrePropiedad[i];
-            
+
             // Si es una letra mayúscula y no es el primer carácter, agregar un espacio antes
             if (char.IsUpper(caracter) && i > 0)
             {
                 resultado.Append(' ');
             }
-            
+
             resultado.Append(caracter);
         }
-        
-        // Convertir el resultado completo a mayúsculas
-        return resultado.ToString().ToUpperInvariant();
+
+        var enMayusculas = resultado.ToString().ToUpperInvariant();
+        return AplicarTildesEncabezadoPalabrasConocidas(enMayusculas);
+    }
+
+    /// <summary>
+    /// Sustituye tokens separados por espacio que coincidan con formas sin tilde por la ortografía en mayúsculas con tilde o ñ.
+    /// </summary>
+    private static string AplicarTildesEncabezadoPalabrasConocidas(string encabezadoEnMayusculas)
+    {
+        if (string.IsNullOrEmpty(encabezadoEnMayusculas))
+            return encabezadoEnMayusculas;
+
+        var partes = encabezadoEnMayusculas.Split(SeparadorEspacios, StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length == 0)
+            return encabezadoEnMayusculas;
+
+        for (var i = 0; i < partes.Length; i++)
+        {
+            if (PalabrasEncabezadoEspanolConTilde.TryGetValue(partes[i], out var conTilde))
+            {
+                partes[i] = conTilde;
+            }
+        }
+
+        return string.Join(' ', partes);
     }
 
     /// <summary>

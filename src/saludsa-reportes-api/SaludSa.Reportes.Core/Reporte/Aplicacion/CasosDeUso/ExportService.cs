@@ -1103,6 +1103,21 @@ public class ExportService : IExportService
         };
     }
 
+    /// <summary>
+    /// Encabezado en mayúsculas para columnas dinámicas (claves del JSON en <c>DescripcionJson</c>),
+    /// reutilizando los mismos nombres legibles que la sección de filtros para conservar tildes en español (p. ej. REGIÓN).
+    /// </summary>
+    /// <param name="clave">Nombre de la propiedad en el JSON (p. ej. <c>region</c>, <c>zona</c>).</param>
+    private static string ObtenerEncabezadoColumnaDinamica(string clave)
+    {
+        if (string.IsNullOrWhiteSpace(clave))
+        {
+            return clave;
+        }
+
+        return ObtenerNombreFiltroParaMostrar(clave).ToUpperInvariant();
+    }
+
     private static string FormatearNombrePropiedad(string clave)
     {
         if (string.IsNullOrWhiteSpace(clave)) return clave;
@@ -1517,7 +1532,7 @@ public class ExportService : IExportService
 
         foreach (var clave in columnasDinamicas)
         {
-            mapeoNombres[clave] = clave.ToUpper();
+            mapeoNombres[clave] = ObtenerEncabezadoColumnaDinamica(clave);
         }
     }
 
