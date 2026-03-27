@@ -3,8 +3,9 @@
 -- ============================================================================
 -- Tabla: [Ventas].[ZonificacionVenta] y [Ventas].[Ventas]
 -- Consultas (1)-(3): referencia histórica = ContarUsuariosDistintosConVigenciaEnMesAsync (vigencia en mes en z).
--- El endpoint de incentivos por agencia usa IVentaRepositorio.ContarVendedoresDistintosPorVentasCompletadasConAffinityPorLugaresYMesAsync
--- (solo Ventas: IdVendedor distintos, mismo universo que ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync). Alinear con (4)-(6).
+-- El endpoint de incentivos por agencia usa IVentaRepositorio.ContarVendedoresDistintosPorVentasCompletadasConAffinityYCubPrimeraCuotaPorLugaresYMesAsync
+-- (IdVendedor distintos en el mismo universo que puntos cobrados: Ventas.FechaVenta en el mes + IdContratoAffinity + EXISTS CUB con ID_CLIENTE_PLAN_PRODUCTO y CMP_FECHA_PAGADA en ese mes).
+-- Las secciones (4)-(6) siguen siendo solo ventas sin CUB; para cuadrar con pantalla hay que añadir JOIN a CUB como en la API.
 --
 -- Ejecutar TODO el script en un solo lote (F5) en la BD donde está el esquema Ventas.
 -- Resultados: (1) resumen + total, (2) conteo escalar, (3) detalle zonificación (vigencia en mes; referencia),

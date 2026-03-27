@@ -28,7 +28,50 @@ public class VentaRepositorio : IVentaRepositorio
     /// junto al resto de predicados de la misma sentencia.
     /// </summary>
     private const int TamanoLoteContainsSqlServer = 500;
-    
+
+    /// <summary>Venta del mes con <c>IdContratoAffinity</c> y primera cuota pagada en CUB en ese mismo mes calendario.</summary>
+    private readonly record struct VentaMesCubPrimeraCuotaFila(
+        Guid IdVentas,
+        Guid IdLugar,
+        Guid IdVendedor,
+        int IdPlan,
+        Guid? IdVentasPadre);
+
+    private static int CalcularConteoVendedoresDistintosCubDesdeFilas(IEnumerable<VentaMesCubPrimeraCuotaFila> filas) =>
+        filas
+            .GroupBy(f => f.IdVentas)
+            .Select(g => g.First().IdVendedor)
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .Count();
+
+    private static Dictionary<Guid, int> CalcularConteoVendedoresDistintosCubPorLugarDesdeFilas(
+        IEnumerable<VentaMesCubPrimeraCuotaFila> filas,
+        IReadOnlyCollection<Guid> idsLugar)
+    {
+        var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
+        var resultado = idsSet.ToDictionary(id => id, _ => 0);
+        foreach (var porLugar in filas.GroupBy(f => f.IdLugar))
+        {
+            if (!idsSet.Contains(porLugar.Key))
+            {
+                continue;
+            }
+
+            resultado[porLugar.Key] = CalcularConteoVendedoresDistintosCubDesdeFilas(porLugar);
+        }
+
+        return resultado;
+    }
+
+    private static Dictionary<Guid, int> CompletarConteosPorLugares(
+        IReadOnlyCollection<Guid> idsLugar,
+        IReadOnlyDictionary<Guid, int> conteosParciales)
+    {
+        var ids = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
+        return ids.ToDictionary(id => id, id => conteosParciales.TryGetValue(id, out var v) ? v : 0);
+    }
+
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -1073,6 +1116,60 @@ public class VentaRepositorio : IVentaRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<Dictionary<Guid, int>> ContarVentasAffinityCompletadasPorCadaLugarEnMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsLugar == null || idsLugar.Count == 0)
+        {
+            return new Dictionary<Guid, int>();
+        }
+
+        try
+        {
+            var inicioMes = primerDiaMes.Date;
+            var inicioMesSiguiente = inicioMes.AddMonths(1);
+            var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
+            var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
+
+            var parcial = await _context.Ventas
+                .AsNoTracking()
+                .Where(v =>
+                    v.Activo
+                    && v.IdCompania == idCompania
+                    && idsSet.Contains(v.IdLugar)
+                    && v.IdContratoAffinity != null
+                    && v.IdContratoAffinity > 0
+                    && v.FechaVenta.HasValue
+                    && v.FechaVenta >= inicioMes
+                    && v.FechaVenta < inicioMesSiguiente
+                    && estadosCompletado.Contains(v.IdCatEstado))
+                .GroupBy(v => v.IdLugar)
+                .Select(g => new { IdLugar = g.Key, Cnt = g.Count() })
+                .ToDictionaryAsync(x => x.IdLugar, x => x.Cnt, cancellationToken)
+                .ConfigureAwait(false);
+
+            return CompletarConteosPorLugares(idsLugar, parcial);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al contar ventas Affinity por cada lugar y mes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message },
+                    { LogKeyIdCompania, idCompania.ToString() }
+                });
+            throw new ErrorOperacionException(
+                "Error al contar ventas completadas con contrato Affinity por agencia y mes (por lugar)",
+                ex);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<int> ContarVendedoresDistintosPorVentasCompletadasConAffinityPorLugaresYMesAsync(
         Guid idCompania,
         IReadOnlyCollection<Guid> idsLugar,
@@ -1121,6 +1218,90 @@ public class VentaRepositorio : IVentaRepositorio
                 });
             throw new ErrorOperacionException(
                 "Error al contar ejecutivos por ventas del mes (sin zonificación)",
+                ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ContarVendedoresDistintosPorVentasCompletadasConAffinityYCubPrimeraCuotaPorLugaresYMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsLugar == null || idsLugar.Count == 0)
+        {
+            return 0;
+        }
+
+        try
+        {
+            var filas = await ConsultarFilasVentasMesConPrimeraCuotaCubAsync(
+                    idCompania,
+                    idsLugar,
+                    primerDiaMes,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return CalcularConteoVendedoresDistintosCubDesdeFilas(filas);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al contar vendedores distintos con CUB primera cuota por lugares y mes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message },
+                    { LogKeyIdCompania, idCompania.ToString() }
+                });
+            throw new ErrorOperacionException(
+                "Error al contar ejecutivos alineados a puntos cobrados (CUB) del mes",
+                ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Dictionary<Guid, int>> ContarVendedoresDistintosCubPorCadaLugarEnMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsLugar == null || idsLugar.Count == 0)
+        {
+            return new Dictionary<Guid, int>();
+        }
+
+        try
+        {
+            var filas = await ConsultarFilasVentasMesConPrimeraCuotaCubAsync(
+                    idCompania,
+                    idsLugar,
+                    primerDiaMes,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return CalcularConteoVendedoresDistintosCubPorLugarDesdeFilas(filas, idsLugar);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al contar vendedores distintos CUB por cada lugar y mes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message },
+                    { LogKeyIdCompania, idCompania.ToString() }
+                });
+            throw new ErrorOperacionException(
+                "Error al contar ejecutivos por lugar alineados a CUB del mes",
                 ex);
         }
     }
@@ -1186,34 +1367,27 @@ public class VentaRepositorio : IVentaRepositorio
     }
 
     /// <inheritdoc />
-    public async Task<decimal> SumarPuntosPrimeraCuotaPagadaEnMesPorLugaresAsync(
+    public async Task<Dictionary<Guid, int>> ContarVentasAffinityDigitalizadasPorCadaLugarEnMesAsync(
         Guid idCompania,
         IReadOnlyCollection<Guid> idsLugar,
         DateTime primerDiaMes,
-        IReadOnlyDictionary<int, decimal> puntosPorIdPlan,
-        IReadOnlyDictionary<int, decimal> puntosUpgradePorIdPlan,
-        decimal? puntosVentaNuevaRespaldoSinMapa,
-        decimal? puntosUpgradeRespaldoSinMapa,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(puntosPorIdPlan);
-        ArgumentNullException.ThrowIfNull(puntosUpgradePorIdPlan);
-
         if (idsLugar == null || idsLugar.Count == 0)
         {
-            return 0;
+            return new Dictionary<Guid, int>();
         }
 
         try
         {
             var inicioMes = primerDiaMes.Date;
-            var finExclusivoMes = inicioMes.AddMonths(1);
+            var inicioMesSiguiente = inicioMes.AddMonths(1);
             var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
             var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
-            var defectoNueva = puntosVentaNuevaRespaldoSinMapa ?? 1m;
-            var defectoUpgrade = puntosUpgradeRespaldoSinMapa ?? puntosVentaNuevaRespaldoSinMapa ?? 1m;
+            var documentos = _context.Documentos.AsNoTracking();
 
-            var ventasMesBase = _context.Ventas.AsNoTracking()
+            var parcial = await _context.Ventas
+                .AsNoTracking()
                 .Where(v =>
                     v.Activo
                     && v.IdCompania == idCompania
@@ -1222,44 +1396,19 @@ public class VentaRepositorio : IVentaRepositorio
                     && v.IdContratoAffinity > 0
                     && v.FechaVenta.HasValue
                     && v.FechaVenta >= inicioMes
-                    && v.FechaVenta < finExclusivoMes
-                    && estadosCompletado.Contains(v.IdCatEstado));
-
-            var cubPrimerCuota = _context.TempHisCubPrimerCuotas.AsNoTracking();
-            var cubPrimerCuotaInt = _context.TempHisCubPrimerCuotaInts.AsNoTracking();
-
-            var filasJoin = await ventasMesBase
-                .Where(v =>
-                    cubPrimerCuota.Any(c =>
-                        (long)c.IdClientePlanProducto == v.IdContratoAffinity
-                        && c.CmpFechaPagada != null)
-                    || cubPrimerCuotaInt.Any(c => (long)c.IdClientePlanProducto == v.IdContratoAffinity))
-                .Select(v => new { v.IdVentas, v.IdPlan, v.IdVentasPadre })
-                .ToListAsync(cancellationToken)
+                    && v.FechaVenta < inicioMesSiguiente
+                    && estadosCompletado.Contains(v.IdCatEstado))
+                .Where(v => documentos.Any(d =>
+                    d.IdVentas == v.IdVentas
+                    && d.Activo
+                    && d.CodigoDigitalizacion != null
+                    && d.CodigoDigitalizacion.Trim().Length > 0))
+                .GroupBy(v => v.IdLugar)
+                .Select(g => new { IdLugar = g.Key, Cnt = g.Count() })
+                .ToDictionaryAsync(x => x.IdLugar, x => x.Cnt, cancellationToken)
                 .ConfigureAwait(false);
 
-            var porVenta = filasJoin
-                .GroupBy(x => x.IdVentas)
-                .Select(g => g.First())
-                .ToList();
-
-            if (porVenta.Count == 0)
-            {
-                return 0;
-            }
-
-            decimal puntosCobrados = 0;
-            foreach (var row in porVenta)
-            {
-                var esUpgrade = row.IdVentasPadre.HasValue && row.IdVentasPadre.Value != Guid.Empty;
-                var puntosUnitarios = esUpgrade
-                    ? (puntosUpgradePorIdPlan.TryGetValue(row.IdPlan, out var pu) ? pu : defectoUpgrade)
-                    : (puntosPorIdPlan.TryGetValue(row.IdPlan, out var pv) ? pv : defectoNueva);
-
-                puntosCobrados += puntosUnitarios;
-            }
-
-            return puntosCobrados;
+            return CompletarConteosPorLugares(idsLugar, parcial);
         }
         catch (OperationCanceledException)
         {
@@ -1268,7 +1417,7 @@ public class VentaRepositorio : IVentaRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al sumar puntos por primera cuota pagada en mes",
+                "Error al contar ventas digitalizadas por cada lugar y mes",
                 ex,
                 new Dictionary<string, string>
                 {
@@ -1276,7 +1425,143 @@ public class VentaRepositorio : IVentaRepositorio
                     { LogKeyIdCompania, idCompania.ToString() }
                 });
             throw new ErrorOperacionException(
-                "Error al sumar puntos cobrados por primera cuota en el mes indicado",
+                "Error al contar ventas digitalizadas por agencia y mes (por lugar)",
+                ex);
+        }
+    }
+
+    /// <summary>
+    /// Ventas del mes con <c>IdContratoAffinity</c> y evidencia de primera cuota pagada en CUB en ese mismo mes
+    /// (<c>ID_CLIENTE_PLAN_PRODUCTO</c>, <c>CMP_FECHA_PAGADA</c>).
+    /// </summary>
+    private IQueryable<Venta> CrearConsultaVentasMesConAffinityYPrimeraCuotaPagadaEnCub(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes)
+    {
+        var inicioMes = primerDiaMes.Date;
+        var finExclusivoMes = inicioMes.AddMonths(1);
+        var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
+        var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
+
+        return _context.Ventas.AsNoTracking()
+            .Where(v =>
+                v.Activo
+                && v.IdCompania == idCompania
+                && idsSet.Contains(v.IdLugar)
+                && v.IdContratoAffinity != null
+                && v.IdContratoAffinity > 0
+                && v.FechaVenta.HasValue
+                && v.FechaVenta >= inicioMes
+                && v.FechaVenta < finExclusivoMes
+                && estadosCompletado.Contains(v.IdCatEstado))
+            .Where(v =>
+                _context.TempHisCubPrimerCuotas.Any(c =>
+                    c.IdClientePlanProducto == v.IdContratoAffinity
+                    && c.CmpFechaPagada != null
+                    && c.CmpFechaPagada >= inicioMes
+                    && c.CmpFechaPagada < finExclusivoMes)
+                || _context.TempHisCubPrimerCuotaInts.Any(c =>
+                    c.IdClientePlanProducto == v.IdContratoAffinity
+                    && c.CmpFechaPagada >= inicioMes
+                    && c.CmpFechaPagada < finExclusivoMes));
+    }
+
+    private async Task<List<VentaMesCubPrimeraCuotaFila>> ConsultarFilasVentasMesConPrimeraCuotaCubAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken)
+    {
+        var raw = await CrearConsultaVentasMesConAffinityYPrimeraCuotaPagadaEnCub(idCompania, idsLugar, primerDiaMes)
+            .Select(v => new { v.IdVentas, v.IdLugar, v.IdVendedor, v.IdPlan, v.IdVentasPadre })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return raw.ConvertAll(x => new VentaMesCubPrimeraCuotaFila(
+            x.IdVentas,
+            x.IdLugar,
+            x.IdVendedor,
+            x.IdPlan,
+            x.IdVentasPadre));
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsLugar == null || idsLugar.Count == 0)
+        {
+            return 0;
+        }
+
+        try
+        {
+            return await CrearConsultaVentasMesConAffinityYPrimeraCuotaPagadaEnCub(idCompania, idsLugar, primerDiaMes)
+                .CountAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al contar ventas con primera cuota pagada en CUB por lugares y mes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message },
+                    { LogKeyIdCompania, idCompania.ToString() }
+                });
+            throw new ErrorOperacionException(
+                "Error al contar ventas cobradas (CUB) por agencia y mes",
+                ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Dictionary<Guid, int>> ContarVentasCubPagadasEnMesPorCadaLugarAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsLugar == null || idsLugar.Count == 0)
+        {
+            return new Dictionary<Guid, int>();
+        }
+
+        try
+        {
+            var parcial = await CrearConsultaVentasMesConAffinityYPrimeraCuotaPagadaEnCub(idCompania, idsLugar, primerDiaMes)
+                .GroupBy(v => v.IdLugar)
+                .Select(g => new { IdLugar = g.Key, Cnt = g.Count() })
+                .ToDictionaryAsync(x => x.IdLugar, x => x.Cnt, cancellationToken)
+                .ConfigureAwait(false);
+
+            return CompletarConteosPorLugares(idsLugar, parcial);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al contar ventas CUB pagadas por cada lugar y mes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message },
+                    { LogKeyIdCompania, idCompania.ToString() }
+                });
+            throw new ErrorOperacionException(
+                "Error al contar ventas cobradas (CUB) por agencia y mes (por lugar)",
                 ex);
         }
     }
@@ -1442,71 +1727,9 @@ public class VentaRepositorio : IVentaRepositorio
 
         try
         {
-            var inicioMes = primerDiaMes.Date;
-            var finExclusivoMes = inicioMes.AddMonths(1);
-            var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
-            var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
-
-            var ventasEnMes = await _context.Ventas.AsNoTracking()
-                .Where(v =>
-                    v.Activo
-                    && v.IdCompania == idCompania
-                    && idsSet.Contains(v.IdLugar)
-                    && v.IdContratoAffinity != null
-                    && v.IdContratoAffinity > 0
-                    && v.FechaVenta.HasValue
-                    && v.FechaVenta >= inicioMes
-                    && v.FechaVenta < finExclusivoMes
-                    && estadosCompletado.Contains(v.IdCatEstado))
+            return await CrearConsultaVentasMesConAffinityYPrimeraCuotaPagadaEnCub(idCompania, idsLugar, primerDiaMes)
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
-
-            var cubConFecha = _context.TempHisCubPrimerCuotas.AsNoTracking()
-                .Where(c =>
-                    c.CmpFechaPagada != null
-                    && c.CmpFechaPagada >= inicioMes
-                    && c.CmpFechaPagada < finExclusivoMes)
-                .Select(c => (long)c.IdClientePlanProducto);
-            var intConFecha = _context.TempHisCubPrimerCuotaInts.AsNoTracking()
-                .Where(c => c.CmpFechaPagada >= inicioMes && c.CmpFechaPagada < finExclusivoMes)
-                .Select(c => (long)c.IdClientePlanProducto);
-
-            var idsContratoConPagoEnMes = await cubConFecha
-                .Union(intConFecha)
-                .Distinct()
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            if (idsContratoConPagoEnMes.Count == 0)
-            {
-                return ventasEnMes;
-            }
-
-            var ventasCobroAntes = new List<Venta>();
-            foreach (var chunk in idsContratoConPagoEnMes.Chunk(TamanoLoteContainsSqlServer))
-            {
-                var loteContratos = chunk.ToHashSet();
-                var parcial = await _context.Ventas.AsNoTracking()
-                    .Where(v =>
-                        v.Activo
-                        && v.IdCompania == idCompania
-                        && idsSet.Contains(v.IdLugar)
-                        && v.IdContratoAffinity != null
-                        && v.IdContratoAffinity > 0
-                        && v.FechaVenta.HasValue
-                        && v.FechaVenta < inicioMes
-                        && estadosCompletado.Contains(v.IdCatEstado)
-                        && loteContratos.Contains((long)v.IdContratoAffinity!.Value))
-                    .ToListAsync(cancellationToken)
-                    .ConfigureAwait(false);
-                ventasCobroAntes.AddRange(parcial);
-            }
-
-            return ventasEnMes
-                .Concat(ventasCobroAntes)
-                .GroupBy(v => v.IdVentas)
-                .Select(g => g.First())
-                .ToList();
         }
         catch (OperationCanceledException)
         {

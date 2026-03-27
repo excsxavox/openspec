@@ -1,7 +1,7 @@
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
-/// Métricas de incentivos por agencia para un mes y un lugar concreto (vista tabular «por agencia»).
+/// Métricas por sucursal/lugar en la vista «ejecutivo» de producto; en JSON va en <see cref="IncentivoVentasMesLineaDto.ResumenAgencia"/> con <see cref="IncentivoVentasMesLineaDto.Tipo"/> <c>Ejecutivo</c>.
 /// </summary>
 public class IncentivoResumenAgenciaMesDto
 {
@@ -20,13 +20,19 @@ public class IncentivoResumenAgenciaMesDto
     /// <summary>Cantidad de <c>IdVendedor</c> distintos con venta completada Affinity en el mes en este lugar.</summary>
     public int NumeroEjecutivos { get; set; }
 
+    /// <summary>
+    /// Número de vendedores por mes del rango <c>FechaInicio</c>–<c>FechaFin</c> de la solicitud, para esta agencia (columnas dinámicas tipo ENE–2025, FEB–2025).
+    /// <see cref="NumeroEjecutivos"/> repite el valor del mes de la fila de tabla en curso.
+    /// </summary>
+    public List<IncentivoNumeroEjecutivosPorMesElementoDto> NumeroEjecutivosPorMes { get; set; } = new List<IncentivoNumeroEjecutivosPorMesElementoDto>();
+
     /// <summary>Meta del período para este lugar según parametrización y número de ejecutivos del mes.</summary>
     public decimal MetaPeriodo { get; set; }
 
     /// <summary>Ventas completadas con contrato Affinity en el mes en este lugar.</summary>
     public decimal VentasPeriodo { get; set; }
 
-    /// <summary>Puntos cobrados en el mes (misma lógica que la fila mensual, desglosada por lugar).</summary>
+    /// <summary>Conteo de ventas del mes con Affinity validadas pagadas en CUB en el mes (misma lógica que la fila mensual, por lugar).</summary>
     public decimal PuntosCobradosPeriodo { get; set; }
 
     /// <summary>Cantidad de ventas del mes con documento digitalizado en este lugar.</summary>

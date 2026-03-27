@@ -11,7 +11,8 @@ public class FilaTablaIncentivosPorAgenciaDto
     public string Mes { get; set; } = string.Empty;
 
     /// <summary>
-    /// Cantidad de <c>IdVendedor</c> distintos con al menos una venta completada con Affinity en el mes y lugares filtrados (sin <c>ZonificacionVenta</c>).
+    /// Cantidad de <c>IdVendedor</c> distintos con al menos una venta en el mismo universo que <see cref="PuntosCobradosPeriodo"/>
+    /// (venta completada con Affinity y fecha de venta en el mes, con CUB <c>ID_CLIENTE_PLAN_PRODUCTO</c> + <c>CMP_FECHA_PAGADA</c> en ese mes, como en <c>ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync</c>).
     /// </summary>
     public int NumeroEjecutivos { get; set; }
 
@@ -27,8 +28,8 @@ public class FilaTablaIncentivosPorAgenciaDto
     public decimal MetaPeriodo { get; set; }
 
     /// <summary>
-    /// Puntos del mes: ventas completadas con <c>FechaVenta</c> en el mes, con registro de cobro en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c>
-    /// (<c>CMP_FECHA_PAGADA</c> informada) o fila en <c>TEMP_HIS_CUB_PRIMER_CUOTA_INT</c>; puntos por <c>IdPlan</c> en parámetros o respaldo <c>MetaPuntosGerenteNivel1</c>.
+    /// Conteo de ventas del mes con contrato Affinity validadas como pagadas en CUB en ese mes (<c>ID_CLIENTE_PLAN_PRODUCTO</c>, <c>CMP_FECHA_PAGADA</c>); ≤ <see cref="VentasPeriodo"/>.
+    /// El detalle por vendedor puede seguir mostrando puntos ponderados por plan en <c>IncentivoVentaRealizadaEjecutivoDto</c>.
     /// </summary>
     public decimal PuntosCobradosPeriodo { get; set; }
 
@@ -49,7 +50,7 @@ public class FilaTablaIncentivosPorAgenciaDto
     public bool EsFilaTotales { get; set; }
 
     /// <summary>
-    /// En filas mensuales: por ejecutivo si hay <c>idLugar</c> (GUID) o <c>agencia</c> concreta; resumen por lugar si el filtro es solo región/zona.
+    /// En filas mensuales: modo según <c>agencia</c> y <c>seleccionadoTodos</c> en la solicitud (<see cref="IncentivosPorAgenciaDetalleVentasHelper"/>).
     /// La fila <see cref="EsFilaTotales"/> no incluye esta lista.
     /// </summary>
     public List<IncentivoVentasMesLineaDto>? Ventas { get; set; }

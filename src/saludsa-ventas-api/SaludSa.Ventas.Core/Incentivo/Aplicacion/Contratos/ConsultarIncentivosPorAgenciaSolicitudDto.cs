@@ -49,14 +49,16 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
 
     /// <summary>
     /// Agencia(s): IdLugar GUID, IdAffinity de lugar o <c>Todas</c>. JSON: cadena o arreglo.
-    /// Valores concretos (distintos de vacío y de <c>Todas</c>) sin <c>agencia</c> en <see cref="SeleccionadoTodos"/> implican resumen por lugar en <c>ventas</c>; sin filtro concreto, con <c>agencia</c> en <see cref="SeleccionadoTodos"/> o con GUID en <see cref="IdLugar"/>, detalle por ejecutivo.
+    /// Modo <c>ventas</c>: sin valores concretos aquí → resumen por sucursal (<c>tipo</c> <c>Ejecutivo</c>).
+    /// Con valores concretos y <c>agencia</c> en <see cref="SeleccionadoTodos"/> → resumen (<c>Ejecutivo</c>).
+    /// Con valores concretos y sin <c>agencia</c> en <see cref="SeleccionadoTodos"/> → detalle por vendedor (<c>tipo</c> <c>Agencia</c>).
     /// </summary>
     [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
     public List<string>? Agencia { get; set; }
 
     /// <summary>
     /// Niveles en los que la UI aplicó «seleccionar todos» (p. ej. <c>["agencia"]</c>).
-    /// Si incluye <c>agencia</c>, <c>ventas</c> usa detalle por ejecutivo aunque el arreglo <see cref="Agencia"/> venga poblado. JSON: <c>seleccionadoTodos</c>.
+    /// Si incluye <c>agencia</c> junto con valores concretos en <see cref="Agencia"/>, <c>ventas</c> usa resumen por sucursal (<c>Ejecutivo</c>). JSON: <c>seleccionadoTodos</c>.
     /// </summary>
     [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
     public List<string>? SeleccionadoTodos { get; set; }

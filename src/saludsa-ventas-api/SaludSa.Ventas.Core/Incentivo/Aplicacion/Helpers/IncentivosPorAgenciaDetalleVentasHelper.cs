@@ -1,47 +1,42 @@
 using System.Globalization;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 /// <summary>
-/// Decide el modo de la colección <c>ventas</c>: detalle por ejecutivo o resumen por lugar (<c>tipo</c> <c>Agencia</c> en la respuesta).
-/// Resumen por lugar solo cuando el cliente envía filtro concreto en <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.Agencia"/>
-/// y <c>agencia</c> no figura en <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.SeleccionadoTodos"/>.
+/// Decide el modo de la colección <c>ventas</c>: detalle por vendedor (<c>tipo</c> JSON <c>Agencia</c>) o resumen por sucursal (<c>tipo</c> JSON <c>Ejecutivo</c>).
+/// Solo entra el filtro <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.Agencia"/> y <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.SeleccionadoTodos"/> (no <c>idLugar</c> ni <c>region</c>).
+/// Resumen (<c>Ejecutivo</c>): sin valores concretos en <c>agencia</c>, o con valores concretos y <c>seleccionadoTodos</c> incluye <c>agencia</c>.
+/// Detalle (<c>Agencia</c>): valores concretos en <c>agencia</c> y <c>seleccionadoTodos</c> no incluye <c>agencia</c>.
 /// </summary>
 public static class IncentivosPorAgenciaDetalleVentasHelper
 {
     private const string CLAVE_NIVEL_AGENCIA_SELECCIONADO_TODOS = "agencia";
     private const string VALOR_FILTRO_TODAS_AGENCIA = "Todas";
     private const string CLAVE_LOG_FLUJO_VENTAS = "FlujoVentas";
-    private const string VALOR_FLUJO_EJECUTIVO = "Ejecutivo";
-    private const string VALOR_FLUJO_RESUMEN_AGENCIA = "ResumenAgencia";
+    private const string VALOR_FLUJO_DETALLE_VENDEDOR = "DetallePorVendedor";
+    private const string VALOR_FLUJO_RESUMEN_SUCURSAL = "ResumenPorSucursal";
     private const string CLAVE_LOG_MOTIVO_REGLA = "MotivoRegla";
-    private const string MOTIVO_ID_LUGAR_GUID = "IdLugar_con_GUID_valido";
-    private const string MOTIVO_SELECCIONADO_TODOS_AGENCIA = "SeleccionadoTodos_incluye_agencia";
-    private const string MOTIVO_SIN_AGENCIA_CONCRETA = "Agencia_sin_valores_concretos";
-    private const string MOTIVO_RESUMEN_AGENCIA_CONCRETA = "Agencia_concreta_y_agencia_no_en_SeleccionadoTodos";
+    private const string MOTIVO_RESUMEN_SIN_AGENCIA_CONCRETA = "Sin_agencia_concreta_resumen_Ejecutivo";
+    private const string MOTIVO_RESUMEN_AGENCIA_Y_TODOS_AGENCIA = "Agencia_concreta_y_SeleccionadoTodos_incluye_agencia_resumen_Ejecutivo";
+    private const string MOTIVO_DETALLE_AGENCIA_SIN_TODOS = "Agencia_concreta_SeleccionadoTodos_sin_agencia_detalle_Agencia";
 
     /// <summary>
-    /// Indica si <c>ventas</c> debe ser detalle por ejecutivo: <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IdLugar"/> con GUID;
-    /// o <c>agencia</c> en <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.SeleccionadoTodos"/> (p. ej. «seleccionar todas» en cascada aunque vengan muchos ids en <c>agencia</c>);
-    /// o ausencia de filtro concreto en <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.Agencia"/>.
+    /// Indica si <c>ventas</c> debe ser detalle por vendedor (<c>tipo</c> JSON <c>Agencia</c>):
+    /// hay valores concretos en <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.Agencia"/> y <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.SeleccionadoTodos"/> no incluye el nivel <c>agencia</c>.
     /// </summary>
     /// <param name="solicitud">Solicitud de consulta.</param>
     /// <returns><see langword="true"/> si aplica detalle por ejecutivo.</returns>
     public static bool DebeIncluirListaVentasPorEjecutivo(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
     {
         ArgumentNullException.ThrowIfNull(solicitud);
-        if (TieneIdLugarGuidValido(solicitud.IdLugar))
+        if (!ListaAgenciaTieneValoresConcretos(solicitud.Agencia))
         {
-            return true;
+            return false;
         }
 
-        if (SeleccionadoTodosIncluyeNivelAgencia(solicitud.SeleccionadoTodos))
-        {
-            return true;
-        }
-
-        return !ListaAgenciaTieneValoresConcretos(solicitud.Agencia);
+        return !SeleccionadoTodosIncluyeNivelAgencia(solicitud.SeleccionadoTodos);
     }
 
     /// <summary>
@@ -64,16 +59,18 @@ public static class IncentivosPorAgenciaDetalleVentasHelper
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
     {
         ArgumentNullException.ThrowIfNull(solicitud);
-        var ejecutivo = DebeIncluirListaVentasPorEjecutivo(solicitud);
-        var motivo = ejecutivo ? DescribirMotivoFlujoEjecutivo(solicitud) : MOTIVO_RESUMEN_AGENCIA_CONCRETA;
+        var detallePorVendedor = DebeIncluirListaVentasPorEjecutivo(solicitud);
+        var motivo = DescribirMotivoFlujoVentas(solicitud, detallePorVendedor);
         return new Dictionary<string, string>
         {
-            { CLAVE_LOG_FLUJO_VENTAS, ejecutivo ? VALOR_FLUJO_EJECUTIVO : VALOR_FLUJO_RESUMEN_AGENCIA },
-            { CLAVE_LOG_MOTIVO_REGLA, motivo },
+            { CLAVE_LOG_FLUJO_VENTAS, detallePorVendedor ? VALOR_FLUJO_DETALLE_VENDEDOR : VALOR_FLUJO_RESUMEN_SUCURSAL },
             {
-                "IdLugarGuidValido",
-                TieneIdLugarGuidValido(solicitud.IdLugar).ToString(CultureInfo.InvariantCulture)
+                "TipoJsonVentas",
+                detallePorVendedor
+                    ? IncentivosPorAgenciaVentasMesTipoConstantes.Agencia
+                    : IncentivosPorAgenciaVentasMesTipoConstantes.Ejecutivo
             },
+            { CLAVE_LOG_MOTIVO_REGLA, motivo },
             {
                 "SeleccionadoTodosIncluyeAgencia",
                 SeleccionadoTodosIncluyeNivelAgencia(solicitud.SeleccionadoTodos).ToString(CultureInfo.InvariantCulture)
@@ -93,19 +90,21 @@ public static class IncentivosPorAgenciaDetalleVentasHelper
         };
     }
 
-    private static string DescribirMotivoFlujoEjecutivo(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    private static string DescribirMotivoFlujoVentas(
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        bool detallePorVendedor)
     {
-        if (TieneIdLugarGuidValido(solicitud.IdLugar))
+        if (detallePorVendedor)
         {
-            return MOTIVO_ID_LUGAR_GUID;
+            return MOTIVO_DETALLE_AGENCIA_SIN_TODOS;
         }
 
-        if (SeleccionadoTodosIncluyeNivelAgencia(solicitud.SeleccionadoTodos))
+        if (!ListaAgenciaTieneValoresConcretos(solicitud.Agencia))
         {
-            return MOTIVO_SELECCIONADO_TODOS_AGENCIA;
+            return MOTIVO_RESUMEN_SIN_AGENCIA_CONCRETA;
         }
 
-        return MOTIVO_SIN_AGENCIA_CONCRETA;
+        return MOTIVO_RESUMEN_AGENCIA_Y_TODOS_AGENCIA;
     }
 
     private static bool SeleccionadoTodosIncluyeNivelAgencia(List<string>? seleccionadoTodos)
@@ -152,29 +151,6 @@ public static class IncentivosPorAgenciaDetalleVentasHelper
             }
 
             return true;
-        }
-
-        return false;
-    }
-
-    private static bool TieneIdLugarGuidValido(List<string>? idLugar)
-    {
-        if (idLugar == null || idLugar.Count == 0)
-        {
-            return false;
-        }
-
-        foreach (var id in idLugar)
-        {
-            if (string.IsNullOrWhiteSpace(id))
-            {
-                continue;
-            }
-
-            if (Guid.TryParse(id.AsSpan().Trim(), out var g) && g != Guid.Empty)
-            {
-                return true;
-            }
         }
 
         return false;

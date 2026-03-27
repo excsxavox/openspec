@@ -4,8 +4,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
-/// Detalle por ejecutivo/agencia para la vista «Ventas realizadas» dentro de una fila mensual de incentivos por agencia.
-/// Se expone dentro de <see cref="IncentivoVentasMesLineaDto.DetalleEjecutivo"/> cuando el cliente envía filtro de agencia o <c>idLugar</c>.
+/// Detalle por vendedor para la vista «Ventas realizadas» (en producto, vista agencia/vendedor) dentro de una fila mensual de incentivos por agencia.
+/// Se expone en <see cref="IncentivoVentasMesLineaDto.DetalleEjecutivo"/> cuando <see cref="IncentivoVentasMesLineaDto.Tipo"/> es <c>Agencia</c>.
 /// La resolución de nombre e identificación del vendedor sigue la misma línea que el listado de ventas con cliente
 /// (<see cref="ConsultarVentasConClienteCasoDeUso"/>) vía <c>ObtenerInformacionUsuariosAsync</c>.
 /// </summary>

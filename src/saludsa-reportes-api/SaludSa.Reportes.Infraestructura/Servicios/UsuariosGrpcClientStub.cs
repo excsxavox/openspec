@@ -41,6 +41,12 @@ public class UsuariosGrpcClientStub : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
+    public Task<LugarRespuestaDto?> ObtenerLugarPorIdAffinityCompletoAsync(int idAffinity, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<LugarRespuestaDto?>(null);
+    }
+
+    /// <inheritdoc />
     public Task<ZonaRespuestaDto> ObtenerZonaPorIdAsync(Guid idZona, CancellationToken cancellationToken = default)
     {
         throw new NotSupportedException("Cliente gRPC Usuarios no configurado (gRPC:UsuariosUrl). No se puede obtener zona por ID.");

@@ -125,6 +125,60 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Cuenta <see cref="Venta.IdVendedor"/> distintos (no vacío) con al menos una venta en el mismo universo que
+    /// <see cref="ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync"/>: ventas completadas con <c>IdContratoAffinity</c> y <see cref="Venta.FechaVenta"/> en el mes,
+    /// con fila en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> o <c>TEMP_HIS_CUB_PRIMER_CUOTA_INT</c> donde <c>ID_CLIENTE_PLAN_PRODUCTO</c> coincide con el contrato
+    /// y <c>CMP_FECHA_PAGADA</c> cae en ese mismo mes calendario.
+    /// </summary>
+    /// <param name="idCompania">Tenant de negocio.</param>
+    /// <param name="idsLugar">Lugares del reporte; si está vacío devuelve 0.</param>
+    /// <param name="primerDiaMes">Primer día del mes calendario (de venta y de <c>CMP_FECHA_PAGADA</c> en CUB).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Cantidad de vendedores distintos que aportan al cómputo de puntos cobrados del mes.</returns>
+    Task<int> ContarVendedoresDistintosPorVentasCompletadasConAffinityYCubPrimeraCuotaPorLugaresYMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Igual criterio que <see cref="ContarVendedoresDistintosPorVentasCompletadasConAffinityYCubPrimeraCuotaPorLugaresYMesAsync"/>,
+    /// pero devuelve un conteo por cada <c>IdLugar</c> solicitado (0 si no hubo ventas válidas en ese lugar).
+    /// </summary>
+    Task<Dictionary<Guid, int>> ContarVendedoresDistintosCubPorCadaLugarEnMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Igual universo que <see cref="ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync"/> desglosado por lugar.
+    /// </summary>
+    Task<Dictionary<Guid, int>> ContarVentasAffinityCompletadasPorCadaLugarEnMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Igual universo que <see cref="ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync"/> desglosado por lugar.
+    /// </summary>
+    Task<Dictionary<Guid, int>> ContarVentasCubPagadasEnMesPorCadaLugarAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Igual universo que <see cref="ContarVentasCompletadasConContratoAffinityYDocumentoDigitalizadoPorLugaresYMesAsync"/> desglosado por lugar.
+    /// </summary>
+    Task<Dictionary<Guid, int>> ContarVentasAffinityDigitalizadasPorCadaLugarEnMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Cuenta ventas en el mismo universo que <see cref="ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync"/> que además
     /// tienen al menos un documento activo en <c>[Ventas].[Documentos]</c> con <c>CodigoDigitalizacion</c> no blanco.
     /// </summary>
@@ -135,26 +189,19 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Suma puntos por <c>IdPlan</c> para ventas completadas con contrato Affinity cuya fecha de venta cae en el mes
-    /// de <paramref name="primerDiaMes"/> (mismo criterio temporal que <c>ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync</c>),
-    /// con fila en <c>Ventas.TEMP_HIS_CUB_PRIMER_CUOTA</c> y <c>CMP_FECHA_PAGADA</c> informada (cobro registrado).
-    /// Ventas con <c>IdVentasPadre</c> usan <paramref name="puntosUpgradePorIdPlan"/>; si el plan no está en el mapa, <paramref name="puntosUpgradeRespaldoSinMapa"/> o <paramref name="puntosVentaNuevaRespaldoSinMapa"/> o 1.
+    /// Cuenta ventas completadas con <c>IdContratoAffinity</c> y <see cref="Venta.FechaVenta"/> en el mes de <paramref name="primerDiaMes"/>,
+    /// con registro de primera cuota pagada en ese mes en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> o <c>TEMP_HIS_CUB_PRIMER_CUOTA_INT</c>
+    /// (<c>ID_CLIENTE_PLAN_PRODUCTO</c> = contrato, <c>CMP_FECHA_PAGADA</c> en el mes). Un conteo por venta (validación de pago), no suma ponderada por plan.
     /// </summary>
-    /// <param name="puntosVentaNuevaRespaldoSinMapa">Puntos por venta nueva cuando no hay fila de plan en <paramref name="puntosPorIdPlan"/> (ej. <c>MetaPuntosGerenteNivel1</c>).</param>
-    /// <param name="puntosUpgradeRespaldoSinMapa">Puntos upgrade si no hay fila en <paramref name="puntosUpgradePorIdPlan"/>; si es null, se usa el respaldo de venta nueva.</param>
-    Task<decimal> SumarPuntosPrimeraCuotaPagadaEnMesPorLugaresAsync(
+    Task<int> ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync(
         Guid idCompania,
         IReadOnlyCollection<Guid> idsLugar,
         DateTime primerDiaMes,
-        IReadOnlyDictionary<int, decimal> puntosPorIdPlan,
-        IReadOnlyDictionary<int, decimal> puntosUpgradePorIdPlan,
-        decimal? puntosVentaNuevaRespaldoSinMapa,
-        decimal? puntosUpgradeRespaldoSinMapa,
         CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtiene por lote el estado agregado de primera cuota en CUB (<c>TEMP_HIS_CUB_PRIMER_CUOTA</c> e <c>TEMP_HIS_CUB_PRIMER_CUOTA_INT</c>)
-    /// para cada <c>IdContratoAffinity</c>, con la misma lógica de elegibilidad que <see cref="SumarPuntosPrimeraCuotaPagadaEnMesPorLugaresAsync"/>.
+    /// para cada <c>IdContratoAffinity</c> (existencia y máxima <c>CmpFechaPagada</c> por tabla); no aplica filtro por mes calendario.
     /// </summary>
     /// <param name="idsContratoAffinity">Identificadores de contrato Affinity; vacío devuelve diccionario vacío.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
@@ -171,8 +218,8 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Lista ventas completadas con Affinity que aportan al detalle de puntos del mes: ventas con <c>FechaVenta</c> en el mes
-    /// y ventas anteriores con primera cuota cobrada en el mes (CUB), en los lugares indicados.
+    /// Lista ventas completadas con <c>IdContratoAffinity</c> y <see cref="Venta.FechaVenta"/> en el mes de <paramref name="primerDiaMes"/>,
+    /// con registro de pago en CUB en ese mes (<c>ID_CLIENTE_PLAN_PRODUCTO</c> / <c>CMP_FECHA_PAGADA</c>); mismo criterio que <see cref="ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync"/>.
     /// </summary>
     Task<List<Venta>> ListarVentasParaDetallePuntosPorMesEnLugaresAsync(
         Guid idCompania,
