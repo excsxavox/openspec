@@ -530,6 +530,28 @@ public class ExcelReporteBuilderPruebasUnitarias
         Assert.NotNull(bytes);
     }
 
+    /// <summary>
+    /// La conversión automática de encabezados usa <see cref="FormatoTexto.ConvertirAFormatoEncabezado"/>, que aplica tildes en palabras conocidas.
+    /// </summary>
+    [Fact]
+    public void AddTable_ConPropiedadNumeroPolizaSinExcelColumn_DeberiaEscribirEncabezadoConTildes()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        var datos = new List<DatoNumeroPolizaSinExcelColumnDto> { new() { NumeroPoliza = "POL-001" } };
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(datos);
+        var bytes = builder.Build();
+
+        using var stream = new MemoryStream(bytes);
+        using var workbook = new XLWorkbook(stream);
+        var hoja = workbook.Worksheet(1);
+        // Tras resumen (título fila 2, logo 3, período 4, bloque filtros 5) y filas en blanco, la tabla empieza en fila 7; columna B es inicio de contenido.
+        Assert.Equal("NÚMERO PÓLIZA", hoja.Cell(7, 2).GetString());
+        Assert.Equal("POL-001", hoja.Cell(8, 2).GetString());
+    }
+
     [Fact]
     public void AddTable_ConDatosConFechaYDecimal_DeberiaAplicarFormato()
     {
@@ -960,5 +982,13 @@ public class ExcelReporteBuilderPruebasUnitarias
     private class DatoSinAtributosDto
     {
         public string NombrePropiedad { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// DTO sin ExcelColumn para validar tildes en encabezados automáticos (NÚMERO, PÓLIZA).
+    /// </summary>
+    private class DatoNumeroPolizaSinExcelColumnDto
+    {
+        public string NumeroPoliza { get; set; } = string.Empty;
     }
 }

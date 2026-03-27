@@ -72,6 +72,26 @@ public class FormatoTextoTests
         Assert.Equal("FECHA PRIMER PAGO", resultado);
     }
 
+    [Theory]
+    [InlineData("NumeroPoliza", "NÚMERO PÓLIZA")]
+    [InlineData("FechaAnioMes", "FECHA AÑO MES")]
+    [InlineData("RegionZona", "REGIÓN ZONA")]
+    [InlineData("NumDiasHabiles", "NUM DÍAS HABILES")]
+    [InlineData("TelefonoContacto", "TELÉFONO CONTACTO")]
+    [InlineData("MotivoCancelacion", "MOTIVO CANCELACIÓN")]
+    public void ConvertirAFormatoEncabezado_VariasPropiedades_AplicaTildesEnPalabrasConocidas(string pascalCase, string esperado)
+    {
+        var resultado = FormatoTexto.ConvertirAFormatoEncabezado(pascalCase);
+        Assert.Equal(esperado, resultado);
+    }
+
+    [Fact]
+    public void ConvertirAFormatoEncabezado_RegiónNorte_ConservaTildeEnMayusculas()
+    {
+        var resultado = FormatoTexto.ConvertirAFormatoEncabezado("RegiónNorte");
+        Assert.Equal("REGIÓN NORTE", resultado);
+    }
+
     [Fact]
     public void AgregarCampoDerivadoCamelCase_ObjetoConCampoOrigen_AgregaCampoDestinoEnCamelCase()
     {
