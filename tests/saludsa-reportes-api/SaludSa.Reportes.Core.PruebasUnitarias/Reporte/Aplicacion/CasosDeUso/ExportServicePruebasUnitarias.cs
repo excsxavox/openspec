@@ -966,13 +966,16 @@ public class ExportServicePruebasUnitarias
         Assert.Equal("AGENCIA CENTRO", primerRegistro[agenciaKey]?.ToString());
 
         Assert.NotNull(mapeoRecibidoEnAddTable);
-        // El mapeo usa las claves originales del ExpandoObject (PascalCase) y valores en mayúsculas para headers
+        // El mapeo usa las claves del JSON; los encabezados van en mayúsculas con tildes cuando aplica (REGIÓN, ZONA, AGENCIA).
         var tieneRegion = mapeoRecibidoEnAddTable.Keys.Any(k => string.Equals(k, "region", StringComparison.OrdinalIgnoreCase));
         var tieneZona = mapeoRecibidoEnAddTable.Keys.Any(k => string.Equals(k, "zona", StringComparison.OrdinalIgnoreCase));
         var tieneAgencia = mapeoRecibidoEnAddTable.Keys.Any(k => string.Equals(k, "agencia", StringComparison.OrdinalIgnoreCase));
         Assert.True(tieneRegion, "El mapeo debe incluir region");
         Assert.True(tieneZona, "El mapeo debe incluir zona");
         Assert.True(tieneAgencia, "El mapeo debe incluir agencia");
+        Assert.Equal("REGIÓN", mapeoRecibidoEnAddTable.First(kv => string.Equals(kv.Key, "region", StringComparison.OrdinalIgnoreCase)).Value);
+        Assert.Equal("ZONA", mapeoRecibidoEnAddTable.First(kv => string.Equals(kv.Key, "zona", StringComparison.OrdinalIgnoreCase)).Value);
+        Assert.Equal("AGENCIA", mapeoRecibidoEnAddTable.First(kv => string.Equals(kv.Key, "agencia", StringComparison.OrdinalIgnoreCase)).Value);
     }
 
     /// <summary>

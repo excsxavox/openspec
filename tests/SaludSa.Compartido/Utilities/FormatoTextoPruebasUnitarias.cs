@@ -75,7 +75,7 @@ public class FormatoTextoPruebasUnitarias
     {
         var resultado = FormatoTexto.ConvertirAFormatoEncabezado("NumeroCertificado");
 
-        Assert.Equal("NUMERO CERTIFICADO", resultado);
+        Assert.Equal("NÚMERO CERTIFICADO", resultado);
     }
 
     [Fact]

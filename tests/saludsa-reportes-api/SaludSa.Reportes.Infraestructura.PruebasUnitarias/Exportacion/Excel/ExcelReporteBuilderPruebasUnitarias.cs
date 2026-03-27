@@ -772,11 +772,11 @@ public class ExcelReporteBuilderPruebasUnitarias
         using var workbook = new XLWorkbook(stream);
         var detalle = workbook.Worksheet("Detalle de pagos");
 
-        Assert.Equal("Producto", detalle.Cell(1, 1).GetString());
-        Assert.Equal("Plan", detalle.Cell(1, 2).GetString());
-        Assert.Equal("Identificación Titular", detalle.Cell(1, 3).GetString());
-        Assert.Equal("Nombres Titular", detalle.Cell(1, 4).GetString());
-        Assert.Equal("Prima Total por Cliente", detalle.Cell(1, 5).GetString());
+        Assert.Equal("PRODUCTO", detalle.Cell(1, 1).GetString());
+        Assert.Equal("PLAN", detalle.Cell(1, 2).GetString());
+        Assert.Equal("IDENTIFICACIÓN TITULAR", detalle.Cell(1, 3).GetString());
+        Assert.Equal("NOMBRES TITULAR", detalle.Cell(1, 4).GetString());
+        Assert.Equal("PRIMA TOTAL POR CLIENTE", detalle.Cell(1, 5).GetString());
 
         Assert.Equal("Prod1", detalle.Cell(2, 1).GetString());
         Assert.Equal("PlanA", detalle.Cell(2, 2).GetString());
@@ -800,7 +800,7 @@ public class ExcelReporteBuilderPruebasUnitarias
         using var workbook = new XLWorkbook(stream);
         var detalle = workbook.Worksheet("Detalle de pagos");
 
-        Assert.Equal("Producto", detalle.Cell(1, 1).GetString());
+        Assert.Equal("PRODUCTO", detalle.Cell(1, 1).GetString());
         Assert.True(string.IsNullOrEmpty(detalle.Cell(2, 1).GetString()));
     }
 

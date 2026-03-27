@@ -52,10 +52,17 @@ public class FormatoTextoTests
     }
 
     [Fact]
-    public void ConvertirAFormatoEncabezado_NumeroCertificado_DevuelveNUMEROCERTIFICADO()
+    public void ConvertirAFormatoEncabezado_NumeroCertificado_DevuelveNumerosConTilde()
     {
         var resultado = FormatoTexto.ConvertirAFormatoEncabezado("NumeroCertificado");
-        Assert.Equal("NUMERO CERTIFICADO", resultado);
+        Assert.Equal("NÚMERO CERTIFICADO", resultado);
+    }
+
+    [Fact]
+    public void ConvertirAFormatoEncabezado_IdentificacionTitular_DevuelveIdentificacionConTilde()
+    {
+        var resultado = FormatoTexto.ConvertirAFormatoEncabezado("IdentificacionTitular");
+        Assert.Equal("IDENTIFICACIÓN TITULAR", resultado);
     }
 
     [Fact]

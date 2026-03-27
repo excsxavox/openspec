@@ -11,7 +11,7 @@ namespace SaludSa.Usuarios.Core.PruebasUnitarias.Usuario.Aplicacion.CasosDeUso.H
 /// </summary>
 public class JerarquiaHelperPruebasUnitarias
 {
-    private static JerarquiaZona CrearZona(Guid idZona, Guid? idZonaPadre, string tipoZona = "REGION", string nombreZona = "Zona", string rutaZona = "/R/1", int nivel = 0)
+    private static JerarquiaZona CrearZona(Guid idZona, Guid? idZonaPadre, string tipoZona = "REGIÓN", string nombreZona = "Zona", string rutaZona = "/R/1", int nivel = 0)
     {
         var idCompania = Guid.NewGuid();
         var zona = new JerarquiaZona(idCompania, idZonaPadre, tipoZona, nombreZona, rutaZona, nivel, "sistema");

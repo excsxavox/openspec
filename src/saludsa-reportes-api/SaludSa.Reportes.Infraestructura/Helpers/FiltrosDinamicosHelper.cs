@@ -14,7 +14,7 @@ namespace Reportes.Infraestructura.Helpers;
 /// </summary>
 public static class FiltrosDinamicosHelper
 {
-    private const string ClaveJsonRegion = "region";
+    private const string ClaveJsonRegion = "región";
     private const string ClaveJsonZona = "zona";
 
     /// <summary>
