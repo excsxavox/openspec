@@ -48,26 +48,41 @@ public partial class VentasConsultaAdaptador
                 && (idsVendedoresSet == null || idsVendedoresSet.Contains(v.IdVendedor))
                 && (filtro.IdsLugares == null || filtro.IdsLugares.Count == 0 || filtro.IdsLugares.Contains(v.IdLugar)));
 
+        // Proyección anónima en el Join (EF traduce a SQL); FilaVentaInternacionalJoin solo en memoria tras materializar.
         var joinQuery = queryBase
             .Join(
                 context.TempHisCubPrimerCuota,
                 v => (int)v.IdContratoAffinity!.Value,
                 c => c.IdClientePlanProducto,
-                (v, c) => new FilaVentaInternacionalJoin(
+                (v, c) => new
+                {
                     v.IdVentas,
                     v.IdVendedor,
                     v.IdPlan,
                     v.IdGrupoProducto,
                     v.IdProducto,
                     v.IdLugar,
-                    v.FechaVenta!.Value,
-                    c.CmpFechaPagada,
-                    EsUpgrade: v.IdVentasPadre.HasValue))
+                    v.FechaVenta,
+                    v.IdVentasPadre,
+                    c.CmpFechaPagada
+                })
             .Where(x =>
                 (x.FechaVenta >= fechaInicio && x.FechaVenta < fechaFin) ||
                 (x.FechaVenta < fechaInicio && x.CmpFechaPagada != null && x.CmpFechaPagada >= fechaInicio && x.CmpFechaPagada < fechaFin));
 
-        var filas = await joinQuery.ToListAsync(cancellationToken);
+        var filasMaterializadas = await joinQuery.ToListAsync(cancellationToken);
+        var filas = filasMaterializadas
+            .Select(r => new FilaVentaInternacionalJoin(
+                r.IdVentas,
+                r.IdVendedor,
+                r.IdPlan,
+                r.IdGrupoProducto,
+                r.IdProducto,
+                r.IdLugar,
+                r.FechaVenta!.Value,
+                r.CmpFechaPagada,
+                EsUpgrade: r.IdVentasPadre.HasValue))
+            .ToList();
 
         var hashSetDigitalizadas = await ObtenerIdVentasDigitalizadasSetAsync(
             context,
