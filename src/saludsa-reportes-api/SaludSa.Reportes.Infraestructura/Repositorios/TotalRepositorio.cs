@@ -1061,7 +1061,7 @@ public class TotalRepositorio : ITotalRepositorio
     /// Usa <c>WHERE IN (ids)</c> en lugar de <c>OFFSET/FETCH</c> para evitar full-scan + sort por cada página.
     /// </summary>
     private async Task<List<ReporteTotalItemDto>> ExportarTotalesFechaCobroPorLotesEnParaleloAsync(
-        IReadOnlyList<int> idsOrdenados,
+        List<int> idsOrdenados,
         CancellationToken cancellationToken)
     {
         var numeroPaginas = (idsOrdenados.Count + TamanoPaginaExportacionTotales - 1) / TamanoPaginaExportacionTotales;
@@ -1079,9 +1079,7 @@ public class TotalRepositorio : ITotalRepositorio
             {
                 var inicio = indicePagina * TamanoPaginaExportacionTotales;
                 var cantidad = Math.Min(TamanoPaginaExportacionTotales, idsOrdenados.Count - inicio);
-                var lote = idsOrdenados is List<int> lista
-                    ? lista.GetRange(inicio, cantidad)
-                    : idsOrdenados.Skip(inicio).Take(cantidad).ToList();
+                var lote = idsOrdenados.GetRange(inicio, cantidad);
 
                 await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
                 var queryPorIds = ConstruirQueryPorIdsParaExportarFechaCobro(contextPagina, lote);
@@ -1120,7 +1118,7 @@ public class TotalRepositorio : ITotalRepositorio
         ReporteTotalExportarRequest request,
         DateTime? fechaDesde,
         DateTime fechaHastaExclusiva,
-        IReadOnlyList<int> idsOrdenados,
+        List<int> idsOrdenados,
         CancellationToken cancellationToken)
     {
         var numeroPaginas = (idsOrdenados.Count + TamanoPaginaExportacionTotales - 1) / TamanoPaginaExportacionTotales;
@@ -1138,9 +1136,7 @@ public class TotalRepositorio : ITotalRepositorio
             {
                 var inicio = indicePagina * TamanoPaginaExportacionTotales;
                 var cantidad = Math.Min(TamanoPaginaExportacionTotales, idsOrdenados.Count - inicio);
-                var lote = idsOrdenados is List<int> lista
-                    ? lista.GetRange(inicio, cantidad)
-                    : idsOrdenados.Skip(inicio).Take(cantidad).ToList();
+                var lote = idsOrdenados.GetRange(inicio, cantidad);
 
                 await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
                 var queryPorIds = ConstruirQueryPorIdsParaExportarFechaVenta(

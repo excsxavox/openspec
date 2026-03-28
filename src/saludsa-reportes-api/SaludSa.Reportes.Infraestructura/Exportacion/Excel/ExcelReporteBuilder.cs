@@ -311,7 +311,7 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>
     /// Ajusta anchos de columna usando solo las filas 1..<paramref name="ultimaFilaInclusiva"/> (muestra + cabecera),
-    /// evitando el coste de <see cref="IXLColumns.AdjustToContents()"/> sobre todo el rango usado.
+    /// evitando el coste de <see cref="IXLColumns.AdjustToContents()"/> sobre el rango completo utilizado.
     /// </summary>
     private static void AjustarAnchoColumnasHojaMuestra(IXLWorksheet hoja, int ultimaFilaInclusiva)
     {
