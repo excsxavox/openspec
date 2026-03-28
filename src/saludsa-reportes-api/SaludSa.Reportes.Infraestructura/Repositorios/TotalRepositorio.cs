@@ -18,6 +18,9 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public class TotalRepositorio : ITotalRepositorio
 {
+    private const int TamanoPaginaExportacionTotales = 2000;
+    private const int GradoParalelismoMaximoExportacionTotales = 4;
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -191,44 +194,76 @@ public class TotalRepositorio : ITotalRepositorio
         var propsInicio = ObtenerPropsRequestExportar(request);
         try
         {
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
             var (fechaDesde, fechaHastaExclusiva) = ConvertirFechas(request.FechaDesde, request.FechaHasta);
 
             if (request.TipoFecha == TipoFecha.FechaCobro)
             {
-                var queryFechaCobro = ConstruirQueryFechaCobroConJoins(context);
-                queryFechaCobro = AplicarFiltroFechaCobro(queryFechaCobro, fechaDesde, fechaHastaExclusiva);
-                queryFechaCobro = AplicarTodosLosFiltros(queryFechaCobro, request);
+                List<int> idsCobroOrdenados;
+                await using (var contextIds = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+                {
+                    idsCobroOrdenados = await ObtenerIdsOrdenadosFechaCobroAsync(
+                        contextIds, request, fechaDesde, fechaHastaExclusiva, cancellationToken);
+                }
+                if (idsCobroOrdenados.Count == 0)
+                    return new List<ReporteTotalItemDto>();
 
-                var ordenadaCobro = queryFechaCobro
-                    .OrderByDescending(x => x.hechos.FechaPagada ?? DateTime.MinValue);
-
-                var datosBrutosCobro = await ProyectarYMaterializarDatosAsync(ordenadaCobro, cancellationToken);
-                var datosCobro = DeduplicarPorIdClientePlanProducto(datosBrutosCobro ?? new List<ReporteTotalItemDto>());
-                return datosCobro;
+                var datosBrutosCobro = await ExportarTotalesFechaCobroPorLotesEnParaleloAsync(
+                    idsCobroOrdenados, cancellationToken);
+                return DeduplicarPorIdClientePlanProducto(datosBrutosCobro);
             }
 
-            var queryHechosParaExportar = context.HechosContratos.AsNoTracking();
-            queryHechosParaExportar = AplicarFiltroFechaHechos(queryHechosParaExportar, request.TipoFecha, fechaDesde, fechaHastaExclusiva, context);
-            queryHechosParaExportar = AplicarTodosLosFiltrosHechos(queryHechosParaExportar, request);
-            var idsUnicos = await queryHechosParaExportar
-                .OrderByDescending(h => h.FechaCoberturaDesde ?? DateTime.MinValue)
-                .Select(h => h.IdClientePlanProducto)
-                .Distinct()
-                .ToListAsync(cancellationToken);
+            List<int> todosLosIds;
+            bool hayRegistrosSinId;
+            await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+            {
+                var queryHechosParaExportar = contextExport.HechosContratos.AsNoTracking();
+                queryHechosParaExportar = AplicarFiltroFechaHechos(
+                    queryHechosParaExportar, request.TipoFecha, fechaDesde, fechaHastaExclusiva, contextExport);
+                queryHechosParaExportar = AplicarTodosLosFiltrosHechos(queryHechosParaExportar, request);
 
-            if (idsUnicos.Count == 0)
+                var totalHechos = await ContarRegistrosHechos(queryHechosParaExportar, cancellationToken);
+                if (totalHechos == 0)
+                    return new List<ReporteTotalItemDto>();
+
+                // Sin Distinct: preserva las 7369 ocurrencias reales (incluye duplicados de IdClientePlanProducto)
+                todosLosIds = await queryHechosParaExportar
+                    .Where(h => h.IdClientePlanProducto != null)
+                    .OrderByDescending(h => h.FechaCoberturaDesde ?? DateTime.MinValue)
+                    .Select(h => h.IdClientePlanProducto!.Value)
+                    .ToListAsync(cancellationToken);
+
+                hayRegistrosSinId = await queryHechosParaExportar
+                    .AnyAsync(h => h.IdClientePlanProducto == null, cancellationToken);
+            }
+
+            if (todosLosIds.Count == 0 && !hayRegistrosSinId)
                 return new List<ReporteTotalItemDto>();
 
-            var queryBase = ConstruirQueryBaseConJoins(context);
-            queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
-            queryBase = AplicarTodosLosFiltros(queryBase, request);
-            var queryPorIds = queryBase
-                .Where(x => x.hechos.IdClientePlanProducto != null && idsUnicos.Contains(x.hechos.IdClientePlanProducto.Value))
-                .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
+            // IDs únicos para el batch fetch eficiente
+            var idsUnicos = todosLosIds.Distinct().ToList();
 
-            var datosBrutos = await ProyectarYMaterializarDatosAsync(queryPorIds, cancellationToken);
-            var datos = DeduplicarPorIdClientePlanProducto(datosBrutos ?? new List<ReporteTotalItemDto>());
+            var datosBrutos = idsUnicos.Count > 0
+                ? await ExportarTotalesFechaVentaPorLotesEnParaleloAsync(
+                    request, fechaDesde, fechaHastaExclusiva, idsUnicos, cancellationToken)
+                : new List<ReporteTotalItemDto>();
+
+            // 1 fila por ID único → diccionario para lookup O(1)
+            var datosPorId = DeduplicarPorIdClientePlanProducto(datosBrutos)
+                .Where(d => d.IdClientePlanProducto.HasValue)
+                .ToDictionary(d => d.IdClientePlanProducto!.Value);
+
+            // Expandir al total real: cada entrada en todosLosIds (con duplicados) mapea a su fila
+            var datos = todosLosIds
+                .Where(id => datosPorId.ContainsKey(id))
+                .Select(id => datosPorId[id])
+                .ToList();
+
+            if (hayRegistrosSinId)
+            {
+                var registrosSinId = await ExportarRegistrosSinIdFechaVentaAsync(
+                    request, fechaDesde, fechaHastaExclusiva, cancellationToken);
+                datos.AddRange(registrosSinId);
+            }
 
             return datos;
         }
@@ -932,9 +967,7 @@ public class TotalRepositorio : ITotalRepositorio
         // IMPORTANTE: Proyectar solo el ID PRIMERO para evitar que EF Core intente seleccionar todas las columnas
         // Esto es crítico cuando hay JOINs porque EF Core puede intentar incluir columnas de todas las tablas
         var ids = queryHechos.Select(h => h.IdClientePlanProducto);
-        return await ids
-            .Distinct()
-            .CountAsync(cancellationToken);
+        return await ids.CountAsync(cancellationToken);
     }
 
     /// <summary>
@@ -946,6 +979,196 @@ public class TotalRepositorio : ITotalRepositorio
         if (datos == null || datos.Count == 0)
             return new List<ReporteTotalItemDto>();
         return datos.DistinctBy(d => d.IdClientePlanProducto).ToList();
+    }
+
+    /// <summary>
+    /// Obtiene los IDs distintos de <c>IdClientePlanProducto</c> desde <c>HechosContratosPagos</c>,
+    /// aplicando los filtros de fecha y negocio del request sin ejecutar los JOINs de métricas.
+    /// Se usa como primera fase de la exportación FechaCobro para evitar Skip/Take sobre JOINs pesados.
+    /// </summary>
+    private static async Task<List<int>> ObtenerIdsOrdenadosFechaCobroAsync(
+        ReportesDbContext context,
+        ReporteTotalExportarRequest request,
+        DateTime? fechaDesde,
+        DateTime fechaHastaExclusiva,
+        CancellationToken cancellationToken)
+    {
+        var query = context.HechosContratosPagos.AsNoTracking()
+            .Where(x => x.IdClientePlanProducto != null);
+
+        if (fechaDesde.HasValue)
+            query = query.Where(x => x.FechaPagada != null && x.FechaPagada >= fechaDesde.Value && x.FechaPagada < fechaHastaExclusiva);
+        else
+            query = query.Where(x => x.FechaPagada != null && x.FechaPagada < fechaHastaExclusiva);
+
+        query = AplicarTodosLosFiltrosPagosCobro(query, request);
+
+        return await query
+            .Select(x => x.IdClientePlanProducto!.Value)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Aplica los filtros de negocio directamente sobre <c>HechosContratosPagos</c>,
+    /// espejando la lógica de <see cref="AplicarTodosLosFiltrosComunes"/> para la fase liviana de IDs.
+    /// </summary>
+    private static IQueryable<HechoContratoPago> AplicarTodosLosFiltrosPagosCobro(
+        IQueryable<HechoContratoPago> query,
+        ReporteTotalExportarRequest request)
+    {
+        var idsProductos = ParsearIdsInt(request.Productos);
+        if (idsProductos.Count > 0)
+            query = query.Where(x => x.IdProducto != null && idsProductos.Contains(x.IdProducto.Value));
+
+        var idsPlanes = ParsearIdsInt(request.Planes);
+        if (idsPlanes.Count > 0)
+            query = query.Where(x => x.IdPlan != null && idsPlanes.Contains(x.IdPlan.Value));
+
+        var idsSponsors = ParsearIdsShort(request.Sponsors);
+        if (idsSponsors.Count > 0)
+            query = query.Where(x => x.IdSponsor != null && idsSponsors.Contains(x.IdSponsor.Value));
+
+        var idsGrupos = ParsearIdsShort(request.GrupoProducto);
+        if (idsGrupos.Count > 0)
+            query = query.Where(x => x.IdGrupoProducto != null && idsGrupos.Contains(x.IdGrupoProducto.Value));
+
+        var idsVendedores = ParsearIdsShort(request.Vendedores);
+        if (idsVendedores.Count > 0)
+            query = query.Where(x => x.IdVendedor != null && idsVendedores.Contains(x.IdVendedor.Value));
+
+        query = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, request.FiltrosDinamicos, x => x.IdJson, null, preferirLike: true);
+
+        return query;
+    }
+
+    /// <summary>
+    /// Construye la consulta con JOINs para exportación FechaCobro filtrada por un lote de IDs.
+    /// Cada llamada debe usar su propio <see cref="ReportesDbContext"/> (sin compartir entre hilos).
+    /// </summary>
+    private static IQueryable<JoinResult> ConstruirQueryPorIdsParaExportarFechaCobro(
+        ReportesDbContext context,
+        IReadOnlyList<int> idsLote)
+    {
+        return ConstruirQueryFechaCobroConJoins(context)
+            .Where(x => x.hechos.IdClientePlanProducto != null && idsLote.Contains(x.hechos.IdClientePlanProducto.Value))
+            .OrderByDescending(x => x.hechos.FechaPagada ?? DateTime.MinValue);
+    }
+
+    /// <summary>
+    /// Materializa el export FechaCobro en lotes de IDs con hasta <see cref="GradoParalelismoMaximoExportacionTotales"/>
+    /// consultas concurrentes, cada una con su propio contexto EF.
+    /// Usa <c>WHERE IN (ids)</c> en lugar de <c>OFFSET/FETCH</c> para evitar full-scan + sort por cada página.
+    /// </summary>
+    private async Task<List<ReporteTotalItemDto>> ExportarTotalesFechaCobroPorLotesEnParaleloAsync(
+        IReadOnlyList<int> idsOrdenados,
+        CancellationToken cancellationToken)
+    {
+        var numeroPaginas = (idsOrdenados.Count + TamanoPaginaExportacionTotales - 1) / TamanoPaginaExportacionTotales;
+        var resultadosPorPagina = new List<ReporteTotalItemDto>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionTotales,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * TamanoPaginaExportacionTotales;
+                var cantidad = Math.Min(TamanoPaginaExportacionTotales, idsOrdenados.Count - inicio);
+                var lote = idsOrdenados is List<int> lista
+                    ? lista.GetRange(inicio, cantidad)
+                    : idsOrdenados.Skip(inicio).Take(cantidad).ToList();
+
+                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                var queryPorIds = ConstruirQueryPorIdsParaExportarFechaCobro(contextPagina, lote);
+                var datosPagina = await ProyectarYMaterializarDatosAsync(queryPorIds, ct) ?? new List<ReporteTotalItemDto>();
+                resultadosPorPagina[indicePagina] = datosPagina;
+            });
+
+        return resultadosPorPagina.SelectMany(static p => p).ToList();
+    }
+
+    /// <summary>
+    /// Construye la consulta con joins para exportación FechaVenta, filtrada por un lote de identificadores de hecho.
+    /// Cada llamada debe usar su propio <see cref="ReportesDbContext"/> (sin compartir entre hilos).
+    /// </summary>
+    private static IQueryable<JoinResult> ConstruirQueryPorIdsParaExportarFechaVenta(
+        ReportesDbContext context,
+        ReporteTotalExportarRequest request,
+        DateTime? fechaDesde,
+        DateTime fechaHastaExclusiva,
+        IReadOnlyList<int> idsLote)
+    {
+        var queryBase = ConstruirQueryBaseConJoins(context);
+        queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
+        queryBase = AplicarTodosLosFiltros(queryBase, request);
+        return queryBase
+            .Where(x => x.hechos.IdClientePlanProducto != null && idsLote.Contains(x.hechos.IdClientePlanProducto.Value))
+            .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
+    }
+
+    /// <summary>
+    /// Materializa el export FechaVenta en páginas de <see cref="TamanoPaginaExportacionTotales"/>,
+    /// con hasta <see cref="GradoParalelismoMaximoExportacionTotales"/> consultas concurrentes,
+    /// cada una con su propio contexto EF.
+    /// </summary>
+    private async Task<List<ReporteTotalItemDto>> ExportarTotalesFechaVentaPorLotesEnParaleloAsync(
+        ReporteTotalExportarRequest request,
+        DateTime? fechaDesde,
+        DateTime fechaHastaExclusiva,
+        IReadOnlyList<int> idsOrdenados,
+        CancellationToken cancellationToken)
+    {
+        var numeroPaginas = (idsOrdenados.Count + TamanoPaginaExportacionTotales - 1) / TamanoPaginaExportacionTotales;
+        var resultadosPorPagina = new List<ReporteTotalItemDto>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionTotales,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * TamanoPaginaExportacionTotales;
+                var cantidad = Math.Min(TamanoPaginaExportacionTotales, idsOrdenados.Count - inicio);
+                var lote = idsOrdenados is List<int> lista
+                    ? lista.GetRange(inicio, cantidad)
+                    : idsOrdenados.Skip(inicio).Take(cantidad).ToList();
+
+                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                var queryPorIds = ConstruirQueryPorIdsParaExportarFechaVenta(
+                    contextPagina, request, fechaDesde, fechaHastaExclusiva, lote);
+                var datosPagina = await ProyectarYMaterializarDatosAsync(queryPorIds, ct) ?? new List<ReporteTotalItemDto>();
+                resultadosPorPagina[indicePagina] = datosPagina;
+            });
+
+        return resultadosPorPagina.SelectMany(static p => p).ToList();
+    }
+
+    /// <summary>
+    /// Obtiene los registros de FechaVenta cuyo <c>IdClientePlanProducto</c> es NULL,
+    /// aplicando los mismos filtros de fecha y negocio que el flujo principal.
+    /// Son registros válidos que no pueden participar en el batch por IDs pero deben incluirse en la exportación.
+    /// </summary>
+    private async Task<List<ReporteTotalItemDto>> ExportarRegistrosSinIdFechaVentaAsync(
+        ReporteTotalExportarRequest request,
+        DateTime? fechaDesde,
+        DateTime fechaHastaExclusiva,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var query = ConstruirQueryBaseConJoins(context);
+        query = AplicarFiltroFecha(query, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
+        query = AplicarTodosLosFiltros(query, request);
+        query = query.Where(x => x.hechos.IdClientePlanProducto == null);
+        return await ProyectarYMaterializarDatosAsync(query, cancellationToken) ?? new List<ReporteTotalItemDto>();
     }
 
     /// <summary>
