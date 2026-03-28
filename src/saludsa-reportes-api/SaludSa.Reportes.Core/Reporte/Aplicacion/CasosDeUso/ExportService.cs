@@ -253,7 +253,7 @@ public partial class ExportService : IExportService
         });
 
         // Configuración específica de filtros para ciertos reportes
-        filtrosZonificacion = await ConfigurarFiltrosEspecialesAsync(tipoReporte, request.Filtros, filtrosZonificacion, cancellationToken);
+        filtrosZonificacion = await ConfigurarFiltrosEspecialesAsync(tipoReporte, request.Filtros, filtrosZonificacion);
 
         builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, filtrosZonificacion);
 
@@ -278,7 +278,7 @@ public partial class ExportService : IExportService
         return builder.Build();
     }
 
-    private void ConfigurarEncabezadosBase(IReporteBuilder builder, TipoReporte tipoReporte, string titulo, ContextoConstruccionReporte contexto)
+    private static void ConfigurarEncabezadosBase(IReporteBuilder builder, TipoReporte tipoReporte, string titulo, ContextoConstruccionReporte contexto)
     {
         if (tipoReporte == TipoReporte.DetallePagosGrupales)
         {
@@ -298,11 +298,10 @@ public partial class ExportService : IExportService
         }
     }
 
-    private async Task<IReadOnlyList<(string Etiqueta, string Valor)>> ConfigurarFiltrosEspecialesAsync(
+    private static async Task<IReadOnlyList<(string Etiqueta, string Valor)>> ConfigurarFiltrosEspecialesAsync(
         TipoReporte tipoReporte, 
         JsonElement filtrosJson, 
-        IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion, 
-        CancellationToken cancellationToken)
+        IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion)
     {
         if (tipoReporte != TipoReporte.Requerimientos)
         {
@@ -354,7 +353,7 @@ public partial class ExportService : IExportService
         }
     }
 
-    private void ConfigurarEstructuraFinalReporte(IReporteBuilder builder, TipoReporte tipoReporte)
+    private static void ConfigurarEstructuraFinalReporte(IReporteBuilder builder, TipoReporte tipoReporte)
     {
         if (tipoReporte == TipoReporte.DetallePagosGrupales)
         {
