@@ -54,7 +54,7 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
         CancellationToken cancellationToken = default)
     {
         var filtros = request.Filtros;
-        var solicitud = ConstruirSolicitudGrpc(filtros);
+        var solicitud = VentasIncentivosExportacionSolicitudFabrica.CrearDesdeFiltros(filtros, CodigoIncentivoPredeterminado);
         if (string.IsNullOrWhiteSpace(solicitud.CompaniaId))
             throw new ArgumentException(MensajeCompaniaIdRequerido, nameof(request));
 
@@ -270,69 +270,6 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
         }
 
         return string.Join(", ", partes);
-    }
-
-    private static ConsultarResumenInternacionalExportacionSolicitud ConstruirSolicitudGrpc(JsonElement filtros)
-    {
-        var s = new ConsultarResumenInternacionalExportacionSolicitud();
-        var compania = ObtenerCadena(filtros, "companiaId", "idCompania", "compania_id");
-        s.CompaniaId = compania ?? string.Empty;
-
-        var codigo = ObtenerCadena(filtros, "codigoIncentivo", "codigo_incentivo");
-        s.CodigoIncentivo = string.IsNullOrWhiteSpace(codigo) ? CodigoIncentivoPredeterminado : codigo.Trim();
-
-        var fi = ObtenerCadena(filtros, "fechaInicio", "fecha_inicio_iso");
-        var ff = ObtenerCadena(filtros, "fechaFin", "fecha_fin_iso");
-        s.FechaInicioIso = NormalizarFechaIso(fi);
-        s.FechaFinIso = NormalizarFechaIso(ff);
-
-        s.IdTenant = ObtenerCadena(filtros, "idTenant", "id_tenant") ?? string.Empty;
-
-        var cp = ObtenerCadena(filtros, "codigoPerfil", "codigo_perfil");
-        s.CodigoPerfil = cp ?? string.Empty;
-
-        AgregarListaSiExiste(filtros, "idLugar", "id_lugar", id => s.IdLugar.Add(id));
-        AgregarListaSiExiste(filtros, "vendedores", "vendedores", v => s.Vendedores.Add(v));
-        AgregarListaSiExiste(filtros, "gerentes", "gerentes", g => s.Gerentes.Add(g));
-
-        return s;
-    }
-
-    private static string NormalizarFechaIso(string? valor)
-    {
-        if (string.IsNullOrWhiteSpace(valor))
-            return string.Empty;
-        if (DateTime.TryParse(valor, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dt))
-            return dt.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture);
-        return valor.Trim();
-    }
-
-    private static void AgregarListaSiExiste(
-        JsonElement filtros,
-        string nombreCamel,
-        string nombreSnake,
-        Action<string> agregar)
-    {
-        JsonElement? arr = null;
-        if (TryGetPropertyInsensitive(filtros, nombreCamel, out var a) && a.ValueKind == JsonValueKind.Array)
-            arr = a;
-        else if (TryGetPropertyInsensitive(filtros, nombreSnake, out var b) && b.ValueKind == JsonValueKind.Array)
-            arr = b;
-
-        if (arr is not { ValueKind: JsonValueKind.Array } x)
-            return;
-
-        foreach (var elem in x.EnumerateArray())
-        {
-            if (elem.ValueKind == JsonValueKind.String)
-            {
-                var t = elem.GetString();
-                if (!string.IsNullOrWhiteSpace(t))
-                    agregar(t);
-            }
-            else if (elem.ValueKind == JsonValueKind.Number)
-                agregar(elem.GetRawText());
-        }
     }
 
     private static DateTime? ParsearFechaDesdeFiltros(JsonElement filtros, params string[] nombres)

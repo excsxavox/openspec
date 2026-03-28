@@ -13,7 +13,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 namespace Reportes.Api.PuntosFinales.Reporte.v2;
 
 /// <summary>
-/// Exportación Excel de incentivos (rutas v2). Incluye resumen internacional vía gRPC Ventas y endpoint reservado para combinación de dos fuentes.
+/// Exportación Excel de incentivos (rutas v2). Resumen internacional y detalle internacional (listado + detalle por persona) vía gRPC Ventas.
 /// </summary>
 [Authorize]
 [ApiController]
@@ -23,10 +23,11 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
 {
     private const string AuditoriaResumenInternacional = "ResumenIncentivosInternacionalExportacion";
     private const string TipoArchivoResumenInternacional = "ResumenIncentivosInternacional";
-    private const string MensajeExportarCombinadoNoImplementado =
-        "La exportación combinada (dos APIs) aún no está implementada.";
+    private const string AuditoriaDetalleInternacionalCombinado = "DetalleIncentivosInternacionalExportacionCombinada";
+    private const string TipoArchivoDetalleInternacional = "DetalleIncentivosInternacional";
 
     private readonly IExportarResumenIncentivosInternacionalServicio _exportarResumenInternacional;
+    private readonly IExportarDetalleIncentivosInternacionalServicio _exportarDetalleInternacional;
 
     /// <summary>
     /// Inicializa el controlador v2 de exportación de incentivos.
@@ -38,11 +39,14 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
         IEjecutorConsultaReporteServicio ejecutorConsulta,
         IRegistradorAuditoriaExportacion registradorAuditoria,
         ExportService exportService,
-        IExportarResumenIncentivosInternacionalServicio exportarResumenInternacional)
+        IExportarResumenIncentivosInternacionalServicio exportarResumenInternacional,
+        IExportarDetalleIncentivosInternacionalServicio exportarDetalleInternacional)
         : base(loggerEventGrid, casosDeUso, ejecutorExportacion, ejecutorConsulta, registradorAuditoria, exportService)
     {
         _exportarResumenInternacional = exportarResumenInternacional
             ?? throw new ArgumentNullException(nameof(exportarResumenInternacional));
+        _exportarDetalleInternacional = exportarDetalleInternacional
+            ?? throw new ArgumentNullException(nameof(exportarDetalleInternacional));
     }
 
     /// <summary>
@@ -126,19 +130,100 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
     }
 
     /// <summary>
-    /// Reservado: exportación que combinará dos llamadas (misma forma de request/response que <see cref="ExportarResumenInternacional"/>).
+    /// Exporta a Excel el detalle internacional: filas según <c>DetalleIncentivosInternacional</c> y columnas dinámicas según <c>referenciasCatalogoInternacional</c> del <c>DetalleIncentivosInternacionalPorPersona</c> (misma forma de request que <see cref="ExportarResumenInternacional"/>).
+    /// </summary>
+    [HttpPost("detalle-internacional/exportar")]
+    [Tags("Incentivos - Detalle internacional")]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public Task<IActionResult> ExportarDetalleInternacional(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default) =>
+        ExportarDetalleInternacionalInterno(request, cancellationToken);
+
+    /// <summary>
+    /// Misma exportación que <see cref="ExportarDetalleInternacional"/> (ruta histórica <c>exportar-combinado</c>).
     /// </summary>
     [HttpPost("resumen-internacional/exportar-combinado")]
-    [Tags("Incentivos - Resumen internacional")]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status501NotImplemented)]
+    [Tags("Incentivos - Detalle internacional")]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public Task<IActionResult> ExportarResumenInternacionalCombinado(
         [FromBody] ExportarReporteRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        ExportarDetalleInternacionalInterno(request, cancellationToken);
+
+    private async Task<IActionResult> ExportarDetalleInternacionalInterno(
+        ExportarReporteRequest request,
+        CancellationToken cancellationToken)
     {
-        _ = request;
-        _ = cancellationToken;
-        return Task.FromResult<IActionResult>(StatusCode(
-            StatusCodes.Status501NotImplemented,
-            RespuestaApi.Error(501, MensajeExportarCombinadoNoImplementado, (List<string>?)null)));
+        if (request.TipoExportacion != ExportType.Excel)
+            return BadRequest(RespuestaApi.Error(400, MensajeTipoExportacionNoSoportado, (List<string>?)null));
+        if (!string.IsNullOrWhiteSpace(request.NombreArchivo) &&
+            !request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
+            return BadRequest(RespuestaApi.Error(400, MensajeNombreArchivoDebeTenerExtension, (List<string>?)null));
+
+        var nombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync(
+            TipoArchivoDetalleInternacional,
+            null,
+            null,
+            null,
+            cancellationToken).ConfigureAwait(false);
+        var requestConNombre = request with { NombreArchivo = nombreArchivo };
+
+        try
+        {
+            var (archivoBytes, totalRegistros) = await _exportarDetalleInternacional
+                .ExportarAsync(requestConNombre, cancellationToken)
+                .ConfigureAwait(false);
+            var filtrosAuditoria = ExtraerFiltrosParaAuditoria(request);
+            await RegistradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(
+                    AuditoriaDetalleInternacionalCombinado,
+                    null,
+                    filtrosAuditoria,
+                    nombreArchivo,
+                    archivoBytes.Length,
+                    totalRegistros,
+                    ResultadoExitoso),
+                cancellationToken).ConfigureAwait(false);
+
+            var contenidoBase64 = Convert.ToBase64String(archivoBytes);
+            var data = new ExportarReporteRespuestaDto(nombreArchivo, contenidoBase64);
+            return Ok(RespuestaApi<ExportarReporteRespuestaDto>.Exito(data, "Exportación exitosa"));
+        }
+        catch (ArgumentException ex)
+        {
+            await RegistradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(
+                    AuditoriaDetalleInternacionalCombinado,
+                    null,
+                    null,
+                    nombreArchivo,
+                    null,
+                    null,
+                    ResultadoValidacionFallida,
+                    ex.Message),
+                cancellationToken).ConfigureAwait(false);
+            return BadRequest(RespuestaApi.Error(400, ex.Message, (List<string>?)null));
+        }
+        catch (Exception ex)
+        {
+            await RegistradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(
+                    AuditoriaDetalleInternacionalCombinado,
+                    null,
+                    null,
+                    nombreArchivo,
+                    null,
+                    null,
+                    ResultadoError,
+                    ex.Message),
+                cancellationToken).ConfigureAwait(false);
+            LoggerEventGrid.Error("Error al exportar detalle incentivos internacional (combinado)", ex);
+            return StatusCode(500, RespuestaApi.Error(500, MensajeErrorServidor, (List<string>?)null));
+        }
     }
 }
