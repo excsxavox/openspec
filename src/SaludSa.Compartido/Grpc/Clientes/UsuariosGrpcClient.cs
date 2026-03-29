@@ -319,11 +319,13 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
             string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
             string? nombreCarpetaBlob = string.IsNullOrWhiteSpace(respuesta.NombreCarpetaBlob) ? null : respuesta.NombreCarpetaBlob.Trim();
-            Guid? idTenant = string.IsNullOrWhiteSpace(respuesta.IdTenant)
-                ? null
-                : Guid.TryParse(respuesta.IdTenant, out var tenantParsed) && tenantParsed != Guid.Empty
-                    ? tenantParsed
-                    : null;
+            Guid? idTenant = null;
+            if (!string.IsNullOrWhiteSpace(respuesta.IdTenant) &&
+                Guid.TryParse(respuesta.IdTenant, out var tenantParsed) &&
+                tenantParsed != Guid.Empty)
+            {
+                idTenant = tenantParsed;
+            }
 
             return (idAffinity, respuesta.Encontrado, nombreCompania, logoUrl, nombreCarpetaBlob, idTenant);
         }
@@ -423,11 +425,13 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
 
             string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
             string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
-            Guid? idTenant = string.IsNullOrWhiteSpace(respuesta.IdTenant)
-                ? null
-                : Guid.TryParse(respuesta.IdTenant, out var tenant) && tenant != Guid.Empty
-                    ? tenant
-                    : null;
+            Guid? idTenant = null;
+            if (!string.IsNullOrWhiteSpace(respuesta.IdTenant) &&
+                Guid.TryParse(respuesta.IdTenant, out var tenantParsed) &&
+                tenantParsed != Guid.Empty)
+            {
+                idTenant = tenantParsed;
+            }
 
             _loggerEventGrid.Info($"Valores procesados - IdAffinity: {idAffinity}, Encontrado: {respuesta.Encontrado}, NombreCompania: {nombreCompania ?? ValorNull}, LogoUrl: {logoUrl ?? ValorNull}");
 

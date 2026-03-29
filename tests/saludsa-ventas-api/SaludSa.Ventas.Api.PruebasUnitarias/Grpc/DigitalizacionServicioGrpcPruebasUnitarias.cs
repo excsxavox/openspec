@@ -3,6 +3,7 @@ using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.Grpc;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -59,13 +60,15 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new HashSet<Guid>());
 
+        var mockServiciosExternosConsultaVentas = new Mock<IConsultaVentasConClienteServiciosExternos>();
+        mockServiciosExternosConsultaVentas.Setup(x => x.Catalogos).Returns(mockServicioCatalogos.Object);
+        mockServiciosExternosConsultaVentas.Setup(x => x.Usuarios).Returns(mockServicioUsuarios.Object);
         _consultarVentasConClienteCasoDeUso = new ConsultarVentasConClienteCasoDeUso(
             mockVentaRepositorio.Object,
             mockClienteRepositorio.Object,
             mockIntervinienteRepositorio.Object,
             mockMetodoPagoClienteRepositorio.Object,
-            mockServicioCatalogos.Object,
-            mockServicioUsuarios.Object,
+            mockServiciosExternosConsultaVentas.Object,
             mockParametrizacionIncentivo.Object,
             mockLogger.Object);
         _consultarDocumentosCasoDeUso = new ConsultarDocumentosCasoDeUso(

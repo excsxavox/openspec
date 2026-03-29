@@ -950,8 +950,7 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             cubPorContrato.TryGetValue(venta.IdContratoAffinity.Value, out var cub);
             var dtoPuntos = VentaRealizadaPuntosCalculadora.Calcular(
                 venta,
-                inicioMes,
-                finExcl,
+                new PeriodoVentasRealizadas(inicioMes, finExcl),
                 puntosPorPlan,
                 puntosUpgradePorPlan,
                 metaPuntosNivel1,
@@ -1019,8 +1018,7 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             cubPorContrato.TryGetValue(venta.IdContratoAffinity.Value, out var cub);
             var dtoPuntos = VentaRealizadaPuntosCalculadora.Calcular(
                 venta,
-                inicioMes,
-                finExcl,
+                new PeriodoVentasRealizadas(inicioMes, finExcl),
                 puntosPorPlan,
                 puntosUpgradePorPlan,
                 metaPuntosNivel1,

@@ -1,6 +1,7 @@
 using Moq;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -26,6 +27,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<IParametrizacionIncentivoRepositorio> _mockParametrizacionIncentivoRepositorio;
     private readonly Mock<ILoggerPort> _mockLogger;
+    private readonly IConsultaVentasConClienteServiciosExternos _serviciosExternosPorDefecto;
 
     public ConsultarVentasConClienteCasoDeUsoPruebasUnitarias()
     {
@@ -57,15 +59,18 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new HashSet<Guid>());
         _mockLogger = new Mock<ILoggerPort>();
+        var mockServiciosExternos = new Mock<IConsultaVentasConClienteServiciosExternos>();
+        mockServiciosExternos.Setup(x => x.Catalogos).Returns(_mockServicioCatalogos.Object);
+        mockServiciosExternos.Setup(x => x.Usuarios).Returns(_mockServicioUsuarios.Object);
+        _serviciosExternosPorDefecto = mockServiciosExternos.Object;
     }
 
-    private static ConsultarVentasConClienteCasoDeUso CrearCasoDeUso(
+    private ConsultarVentasConClienteCasoDeUso CrearCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
-        IServicioCatalogos servicioCatalogos,
-        IServicioUsuarios servicioUsuarios,
+        IConsultaVentasConClienteServiciosExternos serviciosExternos,
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
         ILoggerPort logger)
     {
@@ -74,8 +79,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             clienteRepositorio,
             intervinienteRepositorio,
             metodoPagoClienteRepositorio,
-            servicioCatalogos,
-            servicioUsuarios,
+            serviciosExternos,
             parametrizacionIncentivoRepositorio,
             logger);
     }
@@ -89,8 +93,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 _mockMetodoPagoClienteRepositorio.Object,
-                _mockServicioCatalogos.Object,
-                _mockServicioUsuarios.Object,
+                _serviciosExternosPorDefecto,
                 _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
@@ -106,8 +109,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 null!,
                 _mockIntervinienteRepositorio.Object,
                 _mockMetodoPagoClienteRepositorio.Object,
-                _mockServicioCatalogos.Object,
-                _mockServicioUsuarios.Object,
+                _serviciosExternosPorDefecto,
                 _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
@@ -123,8 +125,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 null!,
                 _mockMetodoPagoClienteRepositorio.Object,
-                _mockServicioCatalogos.Object,
-                _mockServicioUsuarios.Object,
+                _serviciosExternosPorDefecto,
                 _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
@@ -140,8 +141,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 null!,
-                _mockServicioCatalogos.Object,
-                _mockServicioUsuarios.Object,
+                _serviciosExternosPorDefecto,
                 _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
@@ -149,7 +149,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public void Constructor_ConServicioCatalogosNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConServiciosExternosNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             CrearCasoDeUso(
@@ -158,28 +158,50 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockIntervinienteRepositorio.Object,
                 _mockMetodoPagoClienteRepositorio.Object,
                 null!,
-                _mockServicioUsuarios.Object,
                 _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
-        Assert.Equal("servicioCatalogos", ex.ParamName);
+        Assert.Equal("serviciosExternos", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConServicioUsuariosNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConCatalogosEnServiciosExternosNull_DeberiaLanzarArgumentNullException()
     {
+        var mockServiciosExternos = new Mock<IConsultaVentasConClienteServiciosExternos>();
+        mockServiciosExternos.Setup(x => x.Catalogos).Returns((IServicioCatalogos)null!);
+        mockServiciosExternos.Setup(x => x.Usuarios).Returns(_mockServicioUsuarios.Object);
+
         var ex = Assert.Throws<ArgumentNullException>(() =>
             CrearCasoDeUso(
                 _mockVentaRepositorio.Object,
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 _mockMetodoPagoClienteRepositorio.Object,
-                _mockServicioCatalogos.Object,
-                null!,
+                mockServiciosExternos.Object,
                 _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
-        Assert.Equal("servicioUsuarios", ex.ParamName);
+        Assert.Equal(nameof(IConsultaVentasConClienteServiciosExternos.Catalogos), ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConUsuariosEnServiciosExternosNull_DeberiaLanzarArgumentNullException()
+    {
+        var mockServiciosExternos = new Mock<IConsultaVentasConClienteServiciosExternos>();
+        mockServiciosExternos.Setup(x => x.Catalogos).Returns(_mockServicioCatalogos.Object);
+        mockServiciosExternos.Setup(x => x.Usuarios).Returns((IServicioUsuarios)null!);
+
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            CrearCasoDeUso(
+                _mockVentaRepositorio.Object,
+                _mockClienteRepositorio.Object,
+                _mockIntervinienteRepositorio.Object,
+                _mockMetodoPagoClienteRepositorio.Object,
+                mockServiciosExternos.Object,
+                _mockParametrizacionIncentivoRepositorio.Object,
+                _mockLogger.Object));
+
+        Assert.Equal(nameof(IConsultaVentasConClienteServiciosExternos.Usuarios), ex.ParamName);
     }
 
     [Fact]
@@ -191,8 +213,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 _mockMetodoPagoClienteRepositorio.Object,
-                _mockServicioCatalogos.Object,
-                _mockServicioUsuarios.Object,
+                _serviciosExternosPorDefecto,
                 null!,
                 _mockLogger.Object));
 
@@ -208,8 +229,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 _mockMetodoPagoClienteRepositorio.Object,
-                _mockServicioCatalogos.Object,
-                _mockServicioUsuarios.Object,
+                _serviciosExternosPorDefecto,
                 _mockParametrizacionIncentivoRepositorio.Object,
                 null!));
 
@@ -238,8 +258,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockMetodoPagoClienteRepositorio.Object,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
+            _serviciosExternosPorDefecto,
             _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
@@ -274,8 +293,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockMetodoPagoClienteRepositorio.Object,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
+            _serviciosExternosPorDefecto,
             _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
@@ -308,8 +326,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockMetodoPagoClienteRepositorio.Object,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
+            _serviciosExternosPorDefecto,
             _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
@@ -338,8 +355,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockMetodoPagoClienteRepositorio.Object,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
+            _serviciosExternosPorDefecto,
             _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
@@ -371,8 +387,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockMetodoPagoClienteRepositorio.Object,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
+            _serviciosExternosPorDefecto,
             _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
@@ -460,8 +475,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockMetodoPagoClienteRepositorio.Object,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
+            _serviciosExternosPorDefecto,
             _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
@@ -514,8 +528,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockMetodoPagoClienteRepositorio.Object,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
+            _serviciosExternosPorDefecto,
             _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
@@ -570,8 +583,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockMetodoPagoClienteRepositorio.Object,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
+            _serviciosExternosPorDefecto,
             _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
@@ -614,8 +626,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockMetodoPagoClienteRepositorio.Object,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
+            _serviciosExternosPorDefecto,
             _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
@@ -653,8 +664,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockMetodoPagoClienteRepositorio.Object,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
+            _serviciosExternosPorDefecto,
             _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 

@@ -83,20 +83,21 @@ public static class FiltrosIncentivosPorAgenciaHelper
         }
     }
 
-    private static bool ListaVacia(IReadOnlyList<string>? lista)
+    private static bool ListaVacia(List<string>? lista)
     {
         return lista == null || lista.Count == 0;
     }
 
     private static bool TryGetElemento(Dictionary<string, JsonElement> ext, string nombre, out JsonElement elemento)
     {
-        foreach (var kv in ext)
+        var coincidencia = ext
+            .Where(kv => string.Equals(kv.Key, nombre, StringComparison.OrdinalIgnoreCase))
+            .FirstOrDefault();
+
+        if (coincidencia.Key != null)
         {
-            if (string.Equals(kv.Key, nombre, StringComparison.OrdinalIgnoreCase))
-            {
-                elemento = kv.Value;
-                return true;
-            }
+            elemento = coincidencia.Value;
+            return true;
         }
 
         elemento = default;
