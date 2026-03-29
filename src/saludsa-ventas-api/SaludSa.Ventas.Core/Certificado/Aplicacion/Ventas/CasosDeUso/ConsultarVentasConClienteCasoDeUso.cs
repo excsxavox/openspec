@@ -622,14 +622,15 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             var datosCliente = contexto.DatosCliente;
             return MapearVentaIndividual(
                 venta,
-                datosCliente.ClientesDict,
-                datosCliente.IntervinientesEmpresaDict,
-                contexto.VendedoresDict,
-                catalogosContext,
-                zonificacionContext,
-                datosCatalogo,
-                contexto.IncluirDetallePuntosSinFiltroAgencia,
-                contexto.ContextoDetallePuntos);
+                new ContextoMapearVentaIndividual(
+                    datosCliente.ClientesDict,
+                    datosCliente.IntervinientesEmpresaDict,
+                    contexto.VendedoresDict,
+                    catalogosContext,
+                    zonificacionContext,
+                    datosCatalogo,
+                    contexto.IncluirDetallePuntosSinFiltroAgencia,
+                    contexto.ContextoDetallePuntos));
         }).ToList();
     }
 
@@ -1093,23 +1094,30 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         DetallePuntosVentasRealizadasContext? ContextoDetallePuntos);
 
     /// <summary>
-    /// Mapea una venta individual agregando información de clientes, vendedores, catálogos, zonas y lugares
+    /// Agrupa diccionarios y contextos para <see cref="MapearVentaIndividual"/> (límite de parámetros por método).
+    /// </summary>
+    private sealed record ContextoMapearVentaIndividual(
+        Dictionary<Guid, EntidadesCliente.Cliente> ClientesDict,
+        Dictionary<Guid, string> IntervinientesEmpresaDict,
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> VendedoresDict,
+        CatalogosContext CatalogosContext,
+        ZonificacionContext ZonificacionContext,
+        DatosCatalogoVenta DatosCatalogo,
+        bool IncluirDetallePuntosSinFiltroAgencia,
+        DetallePuntosVentasRealizadasContext? ContextoDetallePuntos);
+
+    /// <summary>
+    /// Mapea una venta individual agregando información de clientes, vendedores, catálogos, zonas y lugares.
     /// </summary>
     private VentaConClienteDto MapearVentaIndividual(
         EntidadesVenta.Venta venta,
-        Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
-        Dictionary<Guid, string> intervinientesEmpresaDict,
-        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> vendedoresDict,
-        CatalogosContext catalogosContext,
-        ZonificacionContext zonificacionContext,
-        DatosCatalogoVenta datosCatalogo,
-        bool incluirDetallePuntosSinFiltroAgencia,
-        DetallePuntosVentasRealizadasContext? contextoDetallePuntos)
+        ContextoMapearVentaIndividual ctx)
     {
-        var cliente = clientesDict.GetValueOrDefault(venta.IdClienteTipoTitular);
+        var cliente = ctx.ClientesDict.GetValueOrDefault(venta.IdClienteTipoTitular);
         var nombreCliente = ObtenerNombreCliente(cliente);
         var numeroIdentificacionCliente = cliente?.Interviniente?.NumeroIdentificacion;
 
+        var catalogosContext = ctx.CatalogosContext;
         var nombreProducto = MappingHelper.ObtenerNombreProducto(venta.IdProducto, catalogosContext.ProductosDict);
         var nombreGrupoProducto = MappingHelper.ObtenerNombreGrupoProducto(venta.IdGrupoProducto, catalogosContext.GruposProductoDict);
         var nombrePlan = MappingHelper.ObtenerNombrePlan(venta.IdPlan, catalogosContext.PlanesCompletosDict);
@@ -1131,12 +1139,13 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 ("IdsPlanesDisponibles", string.Join(", ", catalogosContext.PlanesCompletosDict.Keys.Take(10).Select(k => k.ToString()))));
         }
         
+        var zonificacionContext = ctx.ZonificacionContext;
         var nombreZona = MappingHelper.ObtenerNombreZona(venta.IdJerarquiaZona, zonificacionContext.NombresZonasDict);
         var nombreLugar = MappingHelper.ObtenerNombreLugar(venta.IdLugar, zonificacionContext.NombresLugaresDict);
         var jerarquiaZonificacion = zonificacionContext.RutasZonasDict.TryGetValue(venta.IdJerarquiaZona, out var ruta) ? ruta : null;
 
         // Obtener información del vendedor desde el diccionario (resuelto vía gRPC de Usuarios)
-        var infoVendedor = vendedoresDict.GetValueOrDefault(venta.IdVendedor);
+        var infoVendedor = ctx.VendedoresDict.GetValueOrDefault(venta.IdVendedor);
         var nombreVendedorFinal = infoVendedor.Item1;
         var numeroIdentificacionVendedor = infoVendedor.Item2;
         var usuarioVendedor = infoVendedor.Item3;
@@ -1186,14 +1195,15 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
         // Razón social de la empresa contratante cuando IdIntervinienteEmpresa está presente (ventas empresariales)
         var razonSocialEmpresaContratante = venta.IdIntervinienteEmpresa.HasValue && venta.IdIntervinienteEmpresa.Value != Guid.Empty
-            && intervinientesEmpresaDict.TryGetValue(venta.IdIntervinienteEmpresa.Value, out var rsEmpresa)
+            && ctx.IntervinientesEmpresaDict.TryGetValue(venta.IdIntervinienteEmpresa.Value, out var rsEmpresa)
             ? rsEmpresa
             : null;
 
+        var datosCatalogo = ctx.DatosCatalogo;
         var detallePuntos = ConstruirDetallePuntosVentaSinFiltroAgencia(
             venta,
-            incluirDetallePuntosSinFiltroAgencia,
-            contextoDetallePuntos);
+            ctx.IncluirDetallePuntosSinFiltroAgencia,
+            ctx.ContextoDetallePuntos);
 
         return new VentaConClienteDto(
             IdVentas: venta.IdVentas,
