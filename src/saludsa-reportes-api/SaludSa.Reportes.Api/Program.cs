@@ -27,6 +27,8 @@ builder.Services.PostConfigure<OpcionesKeyVault>(options =>
         options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
 });
 
+builder.Services.AddHttpContextAccessor();
+
 // Agregar servicios al contenedor
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -64,6 +66,11 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:UsuariosUrl"]))
     builder.Services.AgregarClienteGrpcUsuarios(builder.Configuration);
 else
     builder.Services.AddScoped<IUsuariosGrpcClient, UsuariosGrpcClientStub>();
+
+if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:VentasUrl"]))
+    builder.Services.AgregarClienteGrpcVentasIncentivosReporte(builder.Configuration);
+else
+    builder.Services.AddScoped<IVentasIncentivosReporteGrpcClient, VentasIncentivosReporteGrpcClientStub>();
 
 if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:BlobStorageUrl"]))
     builder.Services.AgregarClienteGrpcBlobStorage(builder.Configuration);

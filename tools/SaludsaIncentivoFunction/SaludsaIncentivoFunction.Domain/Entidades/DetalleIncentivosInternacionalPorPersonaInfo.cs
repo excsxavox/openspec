@@ -12,6 +12,12 @@ public class DetalleIncentivosInternacionalPorPersonaInfo
     /// <summary>Detalle por plan: métricas y puntos por cada plan.</summary>
     public IReadOnlyList<DetallePorPlanItem> DetallePorPlan { get; init; } = Array.Empty<DetallePorPlanItem>();
 
+    /// <summary>
+    /// Referencias de parámetros API: catálogo IdGrupoProducto → nombre e exclusiones (IdProducto → nombre).
+    /// </summary>
+    public IReadOnlyList<ReferenciaCatalogoInternacionalItem> ReferenciasCatalogoInternacional { get; init; } =
+        Array.Empty<ReferenciaCatalogoInternacionalItem>();
+
     /// <summary>Suma de puntos ganados (ventas + upgrades) de todos los planes.</summary>
     public decimal TotalPuntosGanados { get; init; }
 
