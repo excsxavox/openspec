@@ -90,9 +90,8 @@ public static class FiltrosIncentivosPorAgenciaHelper
 
     private static bool TryGetElemento(Dictionary<string, JsonElement> ext, string nombre, out JsonElement elemento)
     {
-        var coincidencia = ext
-            .Where(kv => string.Equals(kv.Key, nombre, StringComparison.OrdinalIgnoreCase))
-            .FirstOrDefault();
+        var coincidencia = ext.FirstOrDefault(kv =>
+            string.Equals(kv.Key, nombre, StringComparison.OrdinalIgnoreCase));
 
         if (coincidencia.Key != null)
         {

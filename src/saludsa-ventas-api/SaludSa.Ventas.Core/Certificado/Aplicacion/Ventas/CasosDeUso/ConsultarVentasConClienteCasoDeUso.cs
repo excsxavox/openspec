@@ -85,8 +85,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
         _serviciosExternos = serviciosExternos ?? throw new ArgumentNullException(nameof(serviciosExternos));
-        ArgumentNullException.ThrowIfNull(serviciosExternos.Catalogos, nameof(IConsultaVentasConClienteServiciosExternos.Catalogos));
-        ArgumentNullException.ThrowIfNull(serviciosExternos.Usuarios, nameof(IConsultaVentasConClienteServiciosExternos.Usuarios));
+        ArgumentNullException.ThrowIfNull(serviciosExternos.Catalogos);
+        ArgumentNullException.ThrowIfNull(serviciosExternos.Usuarios);
         _parametrizacionIncentivoRepositorio = parametrizacionIncentivoRepositorio
             ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
@@ -1289,97 +1289,45 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             return new VentaRealizadaPuntosDto(0, 0, 0, 0, 0);
         }
 
-        if (!venta.Activo
-            || !VentaConsultaHelper.EsEstadoCompletado(venta.IdCatEstado)
-            || !venta.IdContratoAffinity.HasValue
-            || venta.IdContratoAffinity.Value <= 0
-            || !venta.FechaVenta.HasValue)
-        {
-            return new VentaRealizadaPuntosDto(0, 0, 0, 0, 0);
-        }
-
-        if (!contexto.ParametrosPorCompania.TryGetValue(venta.IdCompania, out var paramComp))
-        {
-            paramComp = ParametrosPuntosVentaRealizada.Vacio;
-        }
-
-        var puntosUnitarios = ObtenerPuntosUnitariosPlan(venta, paramComp);
-        var fv = venta.FechaVenta.Value;
-        var ventaEnPeriodo = fv >= contexto.FechaInicio && fv < contexto.FechaFinExclusivo;
-        var ventaAntesPeriodo = fv < contexto.FechaInicio;
-
-        contexto.CubPorContrato.TryGetValue(venta.IdContratoAffinity.Value, out var cub);
-        var enUniversoCub = cub != null && (cub.ExisteFilaPrincipal || cub.ExisteFilaInt);
-        var tienePagoRegistrado = cub != null
-            && (cub.MaxCmpFechaPagadaPrincipal.HasValue || cub.ExisteFilaInt);
-        var fechaPago = ObtenerFechaPagoPrimeraCuotaEfectiva(cub);
-
-        var pagoEnPeriodo = fechaPago.HasValue
-            && fechaPago.Value >= contexto.FechaInicio
-            && fechaPago.Value < contexto.FechaFinExclusivo;
-
-        decimal pv = 0, pnc = 0, pc = 0, pcma = 0;
-
-        if (ventaAntesPeriodo && tienePagoRegistrado && pagoEnPeriodo)
-        {
-            pcma = puntosUnitarios;
-        }
-        else if (ventaEnPeriodo && tienePagoRegistrado && pagoEnPeriodo)
-        {
-            pc = puntosUnitarios;
-        }
-        else if (ventaEnPeriodo && enUniversoCub && tienePagoRegistrado && !pagoEnPeriodo)
-        {
-            pv = puntosUnitarios;
-        }
-        else if (ventaEnPeriodo && !tienePagoRegistrado)
-        {
-            pnc = puntosUnitarios;
-        }
-
-        var hayMetricaPerimetro = pv + pnc + pc + pcma > 0;
-        var digitalizada = contexto.IdsVentasDigitalizadas.Contains(venta.IdVentas);
-        var pnd = hayMetricaPerimetro && !digitalizada ? puntosUnitarios : 0;
-
-        return new VentaRealizadaPuntosDto(pv, pnc, pc, pcma, pnd);
+        var paramComp = ResolverParametrosPuntosDesdeContexto(contexto, venta.IdCompania);
+        var cub = ResolverCubDesdeContexto(contexto, venta);
+        var periodo = new PeriodoVentasRealizadas(contexto.FechaInicio, contexto.FechaFinExclusivo);
+        return VentaRealizadaPuntosCalculadora.Calcular(
+            venta,
+            periodo,
+            paramComp.PuntosVentaNueva,
+            paramComp.PuntosUpgrade,
+            paramComp.MetaPuntosNivel1,
+            cub,
+            contexto.IdsVentasDigitalizadas.Contains(venta.IdVentas));
     }
 
-    private static DateTime? ObtenerFechaPagoPrimeraCuotaEfectiva(PrimeraCuotaPorContratoAffinityLectura? cub)
+    /// <summary>
+    /// Obtiene la parametrización de puntos para la compañía de la venta, o valores vacíos si no hay entrada.
+    /// </summary>
+    private static ParametrosPuntosVentaRealizada ResolverParametrosPuntosDesdeContexto(
+        DetallePuntosVentasRealizadasContext contexto,
+        Guid idCompania)
     {
-        if (cub == null)
+        return contexto.ParametrosPorCompania.TryGetValue(idCompania, out var p)
+            ? p
+            : ParametrosPuntosVentaRealizada.Vacio;
+    }
+
+    /// <summary>
+    /// Resuelve la lectura CUB del contrato Affinity cuando el id de contrato es válido; en caso contrario devuelve null.
+    /// </summary>
+    private static PrimeraCuotaPorContratoAffinityLectura? ResolverCubDesdeContexto(
+        DetallePuntosVentasRealizadasContext contexto,
+        EntidadesVenta.Venta venta)
+    {
+        if (!venta.IdContratoAffinity.HasValue || venta.IdContratoAffinity.Value <= 0)
         {
             return null;
         }
 
-        DateTime? max = null;
-        if (cub.MaxCmpFechaPagadaPrincipal.HasValue)
-        {
-            max = cub.MaxCmpFechaPagadaPrincipal.Value;
-        }
-
-        if (cub.ExisteFilaInt && cub.MaxCmpFechaPagadaInt.HasValue)
-        {
-            max = max.HasValue
-                ? (max.Value >= cub.MaxCmpFechaPagadaInt.Value ? max : cub.MaxCmpFechaPagadaInt)
-                : cub.MaxCmpFechaPagadaInt;
-        }
-
-        return max;
-    }
-
-    private static decimal ObtenerPuntosUnitariosPlan(
-        EntidadesVenta.Venta venta,
-        ParametrosPuntosVentaRealizada param)
-    {
-        var esUpgrade = venta.IdVentasPadre.HasValue && venta.IdVentasPadre.Value != Guid.Empty;
-        var defectoNueva = param.MetaPuntosNivel1 ?? 1m;
-        var defectoUpgrade = param.MetaPuntosNivel1 ?? defectoNueva;
-        if (esUpgrade)
-        {
-            return param.PuntosUpgrade.TryGetValue(venta.IdPlan, out var pu) ? pu : defectoUpgrade;
-        }
-
-        return param.PuntosVentaNueva.TryGetValue(venta.IdPlan, out var pv) ? pv : defectoNueva;
+        contexto.CubPorContrato.TryGetValue(venta.IdContratoAffinity.Value, out var cub);
+        return cub;
     }
 
     private static (DateTime FechaInicio, DateTime FechaFinExclusivo)? ResolverPeriodoFechaVentaExclusivo(
@@ -1406,7 +1354,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         if (request.FechaVentaHasta.HasValue)
         {
             var d = request.FechaVentaHasta.Value.Date;
-            var inicioMes = new DateTime(d.Year, d.Month, 1);
+            var inicioMes = new DateTime(d.Year, d.Month, 1, 0, 0, 0, d.Kind);
             var finExcl = d.AddDays(1);
             if (finExcl <= inicioMes)
             {

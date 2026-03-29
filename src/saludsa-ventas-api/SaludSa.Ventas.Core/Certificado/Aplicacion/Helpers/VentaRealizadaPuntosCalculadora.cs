@@ -157,11 +157,7 @@ public static class VentaRealizadaPuntosCalculadora
         if (cub.ExisteFilaInt && cub.MaxCmpFechaPagadaInt.HasValue)
         {
             var fechaInt = cub.MaxCmpFechaPagadaInt.Value;
-            if (!max.HasValue)
-            {
-                max = fechaInt;
-            }
-            else if (max.Value < fechaInt)
+            if (!max.HasValue || max.Value < fechaInt)
             {
                 max = fechaInt;
             }

@@ -181,7 +181,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
-        Assert.Equal(nameof(IConsultaVentasConClienteServiciosExternos.Catalogos), ex.ParamName);
+        Assert.Equal("serviciosExternos.Catalogos", ex.ParamName);
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 _mockParametrizacionIncentivoRepositorio.Object,
                 _mockLogger.Object));
 
-        Assert.Equal(nameof(IConsultaVentasConClienteServiciosExternos.Usuarios), ex.ParamName);
+        Assert.Equal("serviciosExternos.Usuarios", ex.ParamName);
     }
 
     [Fact]
