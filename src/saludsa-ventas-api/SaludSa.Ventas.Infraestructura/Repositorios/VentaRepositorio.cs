@@ -66,7 +66,7 @@ public class VentaRepositorio : IVentaRepositorio
 
     private static Dictionary<Guid, int> CompletarConteosPorLugares(
         IReadOnlyCollection<Guid> idsLugar,
-        IReadOnlyDictionary<Guid, int> conteosParciales)
+        Dictionary<Guid, int> conteosParciales)
     {
         var ids = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
         return ids.ToDictionary(id => id, id => conteosParciales.TryGetValue(id, out var v) ? v : 0);
@@ -1593,7 +1593,7 @@ public class VentaRepositorio : IVentaRepositorio
                     .Select(g => new
                     {
                         Id = g.Key,
-                        MaxPagada = g.Max(x => (DateTime?)x.CmpFechaPagada)
+                        MaxPagada = g.Max(x => x.CmpFechaPagada)
                     })
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
@@ -1604,7 +1604,7 @@ public class VentaRepositorio : IVentaRepositorio
                     .Select(g => new
                     {
                         Id = g.Key,
-                        MaxPagada = (DateTime?)g.Max(x => x.CmpFechaPagada)
+                        MaxPagada = g.Max(x => x.CmpFechaPagada)
                     })
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);

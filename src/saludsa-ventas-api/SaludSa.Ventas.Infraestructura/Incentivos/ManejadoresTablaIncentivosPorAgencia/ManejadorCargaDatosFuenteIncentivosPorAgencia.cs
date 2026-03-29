@@ -989,8 +989,8 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
 
     private static string? ResolverRutaJerarquiaLugar(
         Guid idLugar,
-        IReadOnlyDictionary<Guid, Guid> lugarIdZona,
-        IReadOnlyDictionary<Guid, (string? Nombre, string? RutaJerarquia)> zonasConRuta)
+        Dictionary<Guid, Guid> lugarIdZona,
+        Dictionary<Guid, (string? Nombre, string? RutaJerarquia)> zonasConRuta)
     {
         if (!lugarIdZona.TryGetValue(idLugar, out var idZona) || idZona == Guid.Empty)
         {
@@ -1020,8 +1020,8 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
         Guid idCompania,
         IReadOnlyList<Guid> idsLugarFiltrados,
         DateTime primerDiaMes,
-        IReadOnlyDictionary<int, decimal> puntosPorPlan,
-        IReadOnlyDictionary<int, decimal> puntosUpgradePorPlan,
+        Dictionary<int, decimal> puntosPorPlan,
+        Dictionary<int, decimal> puntosUpgradePorPlan,
         decimal? metaPuntosNivel1,
         CancellationToken cancellationToken)
     {
@@ -1086,8 +1086,8 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
         Guid idCompania,
         IReadOnlyList<Guid> idsLugarFiltrados,
         DateTime primerDiaMes,
-        IReadOnlyDictionary<int, decimal> puntosPorPlan,
-        IReadOnlyDictionary<int, decimal> puntosUpgradePorPlan,
+        Dictionary<int, decimal> puntosPorPlan,
+        Dictionary<int, decimal> puntosUpgradePorPlan,
         decimal? metaPuntosNivel1,
         IReadOnlyList<ZonificacionVentaEntidad> zonificacionesActivas,
         CancellationToken cancellationToken)
@@ -1156,7 +1156,7 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             .ObtenerInformacionUsuariosAsync(idsVendedores, idCompania, cancellationToken)
             .ConfigureAwait(false);
 
-        var nombresLugares = await _servicioUsuarios
+        Dictionary<Guid, string> nombresLugares = await _servicioUsuarios
             .ObtenerNombresLugaresAsync(
                 acumulador.Keys.Select(k => k.Lugar).Distinct(),
                 idCompania,
@@ -1219,7 +1219,7 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
 
     private static void EscribirDiagnosticoConsolaIncentivosPorAgencia(
         string titulo,
-        IReadOnlyDictionary<string, string> propiedades)
+        Dictionary<string, string> propiedades)
     {
         Console.WriteLine($"{PrefijoLogConsolaIncentivosPorAgencia} {titulo}");
         foreach (var kv in propiedades)
