@@ -599,19 +599,18 @@ public partial class ExportService : IExportService
         var seleccionadoTodos = ExtraerSeleccionadoTodos(filtros);
 
         // Prioridad: si existe filtrosNombres, usarlo para grupo/productos/plan (nombres legibles)
-        string? grupoProductos;
-        string? productos;
-        string? plan;
+        string? grupoProductos = null;
+        string? productos = null;
+        string? plan = null;
         if (filtros.TryGetProperty(ClavesFiltros.FILTROS_NOMBRES, out var fn) && fn.ValueKind == System.Text.Json.JsonValueKind.Object)
         {
             (grupoProductos, productos, plan) = ExtraerGrupoProductosProductosPlanDesdeFiltrosNombres(fn);
         }
-        else
-        {
-            grupoProductos = ExtraerGrupoProductos(filtros);
-            productos = ExtraerProductos(filtros);
-            plan = ExtraerPlan(filtros);
-        }
+
+        // Si no se encontraron en filtrosNombres (o es nulo), intentar extraer de la raíz (IDs que se resolverán luego)
+        grupoProductos ??= ExtraerGrupoProductos(filtros);
+        productos ??= ExtraerProductos(filtros);
+        plan ??= ExtraerPlan(filtros);
 
         // Aplicar seleccionadoTodos: si el filtro está en el contenedor, mostrar "Todos" en lugar del detalle
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS, ClavesFiltros.GRUPOS_PRODUCTO))

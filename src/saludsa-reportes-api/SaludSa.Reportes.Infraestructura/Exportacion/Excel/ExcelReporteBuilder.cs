@@ -1796,26 +1796,17 @@ public class ExcelReporteBuilder : IReporteBuilder
         // UNA SOLA COLUMNA: Solo agregar filtros que vengan en la solicitud (valor no null)
         if (_filtroGrupoProductos != null)
         {
-            AgregarFiltroVertical(filaActual++, columnaFiltros, "Grupo de Producto:", _filtroGrupoProductos);
+            AgregarFiltroVertical(filaActual++, columnaFiltros, "Grupo Producto:", _filtroGrupoProductos);
         }
 
-        if (!esGrupoProductosTodos)
+        if (_filtroProductos != null)
         {
-            bool esProductosTodos = !string.IsNullOrWhiteSpace(_filtroProductos) &&
-                                    _filtroProductos.Equals(ValorFiltroTodos, StringComparison.OrdinalIgnoreCase);
-                                    
-            if (_filtroProductos != null && !esProductosTodos)
-            {
-                AgregarFiltroVertical(filaActual++, columnaFiltros, "Producto:", _filtroProductos);
-            }
+            AgregarFiltroVertical(filaActual++, columnaFiltros, "Producto:", _filtroProductos);
+        }
 
-            bool esPlanTodos = !string.IsNullOrWhiteSpace(_filtroPlan) &&
-                               _filtroPlan.Equals(ValorFiltroTodos, StringComparison.OrdinalIgnoreCase);
-
-            if (_filtroPlan != null && !esPlanTodos)
-            {
-                AgregarFiltroVertical(filaActual++, columnaFiltros, "Plan:", _filtroPlan);
-            }
+        if (_filtroPlan != null)
+        {
+            AgregarFiltroVertical(filaActual++, columnaFiltros, "Plan:", _filtroPlan);
         }
 
         if (_filtrosZonificacion != null && _filtrosZonificacion.Count > 0)
