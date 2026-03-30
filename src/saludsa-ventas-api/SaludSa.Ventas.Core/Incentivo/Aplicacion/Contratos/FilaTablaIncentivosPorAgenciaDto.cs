@@ -28,14 +28,14 @@ public class FilaTablaIncentivosPorAgenciaDto
     public decimal MetaPeriodo { get; set; }
 
     /// <summary>
-    /// Conteo de ventas del mes con contrato Affinity validadas como pagadas en CUB en ese mes (<c>ID_CLIENTE_PLAN_PRODUCTO</c>, <c>CMP_FECHA_PAGADA</c>); ≤ <see cref="VentasPeriodo"/>.
-    /// El detalle por vendedor puede seguir mostrando puntos ponderados por plan en <c>IncentivoVentaRealizadaEjecutivoDto</c>.
+    /// Suma de puntos cobrados en el período (mes) según <c>IncentivoParametros</c> y catálogo de planes por <c>IdPlan</c>,
+    /// misma regla que <c>VentaRealizadaPuntosCalculadora</c> (rubros cobrados en el mes y cobrados en el mes por ventas anteriores); no es el conteo de filas CUB.
     /// </summary>
     public decimal PuntosCobradosPeriodo { get; set; }
 
     /// <summary>
-    /// Conteo de ventas del mes (mismo criterio que <see cref="VentasPeriodo"/>) con al menos un documento activo en <c>[Ventas].[Documentos]</c>
-    /// (<c>IdVentas</c>) cuyo <c>CodigoDigitalizacion</c> no está en blanco. Se expone como <c>decimal</c> por el contrato de la tabla.
+    /// Suma de puntos de plan (parametrización + catálogo) para ventas del mes con documento digitalizado
+    /// que además tienen puntos cobrados en el período según <c>VentaRealizadaPuntosCalculadora</c> (digitalizado y pagado en el mes; si no hay cobro en el período, no suma).
     /// </summary>
     public decimal PuntosDigitalizadosPeriodo { get; set; }
 

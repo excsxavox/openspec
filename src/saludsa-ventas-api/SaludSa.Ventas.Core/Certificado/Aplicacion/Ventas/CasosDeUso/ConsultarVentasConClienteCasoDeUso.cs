@@ -1418,12 +1418,31 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return CrearParametrosPuntosDesdeLista(lista);
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesCatalogo = null;
+        var (idAffinityNegocio, encontradoAffinity, _) = await _serviciosExternos.Usuarios
+            .ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken)
+            .ConfigureAwait(false);
+        if (encontradoAffinity && idAffinityNegocio.HasValue && idAffinityNegocio.Value > 0)
+        {
+            var planesDict = await _serviciosExternos.Catalogos
+                .ObtenerPlanesCompletosAsync(idAffinityNegocio.Value, cancellationToken)
+                .ConfigureAwait(false);
+            if (planesDict.Count > 0)
+            {
+                planesCatalogo = planesDict;
+            }
+        }
+
+        return CrearParametrosPuntosDesdeLista(lista, planesCatalogo);
     }
 
-    private static ParametrosPuntosVentaRealizada CrearParametrosPuntosDesdeLista(IReadOnlyList<ParametroIncentivoDto> parametros)
+    private static ParametrosPuntosVentaRealizada CrearParametrosPuntosDesdeLista(
+        IReadOnlyList<ParametroIncentivoDto> parametros,
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan)
     {
-        var (vn, up) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros);
+        var (vn, up) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(
+            parametros,
+            planesPorIdPlan);
         var hayMeta = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
             parametros,
             IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,

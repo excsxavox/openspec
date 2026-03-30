@@ -1,0 +1,177 @@
+using System.Globalization;
+using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
+
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
+
+/// <summary>
+/// Aplica parámetros <c>ProductoPuntos_*</c> de <c>IncentivoParametros</c> comparando con plan, producto y grupo del catálogo Affinity.
+/// </summary>
+public static class IncentivoParametrosPuntosCatalogoPlanHelper
+{
+    /// <summary>
+    /// Completa los mapas IdPlan → puntos usando filas cuyo <c>Parametro</c> empieza por <see cref="IncentivosPorAgenciaParametrizacionConstantes.PrefijoParametroProductoPuntos"/>
+    /// y no es numérico; se cruza cada plan del catálogo con textos de producto/grupo/plan.
+    /// </summary>
+    /// <param name="parametros">Parámetros del incentivo (misma lista que el armado numérico).</param>
+    /// <param name="planesPorIdPlan">Planes del sponsor (gRPC catálogos).</param>
+    /// <param name="puntosVentaNueva">Mapa venta nueva; se actualiza por IdPlan cuando hay coincidencia.</param>
+    /// <param name="puntosUpgrade">Mapa upgrade; se actualiza si la fila es upgrade.</param>
+    public static void AplicarParametrosProductoNombradosConPlanesCatalogo(
+        IReadOnlyList<ParametroIncentivoDto> parametros,
+        IReadOnlyDictionary<int, PlanCompletoInfo> planesPorIdPlan,
+        Dictionary<int, decimal> puntosVentaNueva,
+        Dictionary<int, decimal> puntosUpgrade)
+    {
+        ArgumentNullException.ThrowIfNull(parametros);
+        ArgumentNullException.ThrowIfNull(planesPorIdPlan);
+        ArgumentNullException.ThrowIfNull(puntosVentaNueva);
+        ArgumentNullException.ThrowIfNull(puntosUpgrade);
+        if (planesPorIdPlan.Count == 0)
+        {
+            return;
+        }
+
+        var filas = parametros
+            .Where(p =>
+                p.Parametro != null
+                && string.Equals(
+                    p.Tipo,
+                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto,
+                    StringComparison.OrdinalIgnoreCase))
+            .Select(p => IntentarCrearFilaProductoNombrado(p))
+            .Where(x => x != null)
+            .Cast<FilaParametroProductoNombrado>()
+            .OrderBy(x => x.RangoEspecificidad)
+            .ThenBy(x => x.SufijoOriginal, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (filas.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var kvp in planesPorIdPlan)
+        {
+            var idPlan = kvp.Key;
+            var plan = kvp.Value;
+            foreach (var fila in filas)
+            {
+                if (!CoincideClaveSufijoConPlan(fila.ClaveNormalizada, plan))
+                {
+                    continue;
+                }
+
+                if (fila.EsUpgrade)
+                {
+                    puntosUpgrade[idPlan] = fila.Puntos;
+                }
+                else
+                {
+                    puntosVentaNueva[idPlan] = fila.Puntos;
+                }
+
+                break;
+            }
+        }
+    }
+
+    private static FilaParametroProductoNombrado? IntentarCrearFilaProductoNombrado(ParametroIncentivoDto p)
+    {
+        var par = p.Parametro!.Trim();
+        if (int.TryParse(par, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+        {
+            return null;
+        }
+
+        var prefijo = IncentivosPorAgenciaParametrizacionConstantes.PrefijoParametroProductoPuntos;
+        if (!par.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var sufijo = par[prefijo.Length..].Trim();
+        if (string.IsNullOrWhiteSpace(sufijo))
+        {
+            return null;
+        }
+
+        var textoValor = p.Valor?.Trim() ?? string.Empty;
+        if (!decimal.TryParse(textoValor, NumberStyles.Number, CultureInfo.InvariantCulture, out var pts)
+            && !decimal.TryParse(textoValor, NumberStyles.Number, CultureInfo.GetCultureInfo("es-ES"), out pts))
+        {
+            return null;
+        }
+
+        var clave = NormalizarClaveSufijo(sufijo);
+        var rango = ObtenerRangoEspecificidad(clave);
+        var esUpgrade = EsFilaPuntosUpgrade(p);
+        return new FilaParametroProductoNombrado(sufijo, clave, pts, esUpgrade, rango);
+    }
+
+    private static bool EsFilaPuntosUpgrade(ParametroIncentivoDto p)
+    {
+        if (string.Equals(
+                p.TipoParametro?.Trim(),
+                IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPuntosPlanUpgrade,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var nombre = p.Parametro ?? string.Empty;
+        return nombre.Contains("Upgrade", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string NormalizarClaveSufijo(string sufijo) =>
+        sufijo.Replace("_", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
+
+    /// <summary>
+    /// Menor valor = más específico; se evalúa antes al ordenar filas.
+    /// </summary>
+    private static int ObtenerRangoEspecificidad(string claveNormalizada) =>
+        claveNormalizada switch
+        {
+            "FAMILIAPROTEGIDAPLUS" or "UPGRADEFPAFPLUS" => 5,
+            "EMPRESAPROTEGIDAPYMES" or "HOGARPROTEGIDO" => 10,
+            "FAMILIAPROTEGIDA" => 15,
+            _ => 50
+        };
+
+    private static bool CoincideClaveSufijoConPlan(string claveNormalizada, PlanCompletoInfo plan)
+    {
+        var texto = ComponerTextoComparable(plan);
+        return claveNormalizada switch
+        {
+            "FAMILIAPROTEGIDAPLUS" => ContieneFamiliaProtegida(texto) && ContienePlus(texto),
+            "FAMILIAPROTEGIDA" => ContieneFamiliaProtegida(texto) && !ContienePlus(texto),
+            "EMPRESAPROTEGIDAPYMES" => Contiene(texto, "empresa") && ContieneAlguno(texto, "pyme", "pymes"),
+            "HOGARPROTEGIDO" => Contiene(texto, "hogar"),
+            "UPGRADEFPAFPLUS" => ContieneFamiliaProtegida(texto) && ContienePlus(texto),
+            _ => false
+        };
+    }
+
+    private static string ComponerTextoComparable(PlanCompletoInfo plan) =>
+        $"{plan.PlanNombre} {plan.ProductoNombre} {plan.GrupoProductoNombre}";
+
+    private static bool ContienePlus(string texto) => Contiene(texto, "plus");
+
+    private static bool ContieneFamiliaProtegida(string texto) =>
+        Contiene(texto, GrupoProductoCatalogoConstantes.TextoParcialNombreGrupoFamiliaProtegida);
+
+    private static bool Contiene(string texto, string fragmento) =>
+        texto.Contains(fragmento, StringComparison.OrdinalIgnoreCase);
+
+    private static bool ContieneAlguno(string texto, params string[] fragmentos) =>
+        fragmentos.Any(f => Contiene(texto, f));
+
+    private sealed record FilaParametroProductoNombrado(
+        string SufijoOriginal,
+        string ClaveNormalizada,
+        decimal Puntos,
+        bool EsUpgrade,
+        int RangoEspecificidad);
+}

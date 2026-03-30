@@ -1,4 +1,5 @@
 using System.Globalization;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 
@@ -10,12 +11,31 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 public static class IncentivoParametrosPlanDesdeListaHelper
 {
     /// <summary>
-    /// Construye mapas IdPlan → puntos desde filas presupuesto cuyo <c>Parametro</c> es numérico (plan).
+    /// Construye mapas IdPlan → puntos desde filas presupuesto: <c>Parametro</c> numérico (IdPlan) y, si hay catálogo,
+    /// filas <c>ProductoPuntos_*</c> resueltas contra <see cref="PlanCompletoInfo"/>.
     /// </summary>
     /// <param name="parametros">Parámetros vigentes del incentivo.</param>
+    /// <param name="planesPorIdPlan">Opcional; planes del sponsor (Affinity) para cruzar nombres de producto.</param>
     /// <returns>Mapas venta nueva y upgrade.</returns>
     public static (Dictionary<int, decimal> PuntosVentaNueva, Dictionary<int, decimal> PuntosUpgrade) ConstruirMapasPuntosPorPlanDesdeParametros(
-        IReadOnlyList<ParametroIncentivoDto> parametros)
+        IReadOnlyList<ParametroIncentivoDto> parametros,
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan = null)
+    {
+        var (ventaNueva, upgrade) = ConstruirMapasPuntosNumericosPorPlanDesdeParametros(parametros);
+        if (planesPorIdPlan != null && planesPorIdPlan.Count > 0)
+        {
+            IncentivoParametrosPuntosCatalogoPlanHelper.AplicarParametrosProductoNombradosConPlanesCatalogo(
+                parametros,
+                planesPorIdPlan,
+                ventaNueva,
+                upgrade);
+        }
+
+        return (ventaNueva, upgrade);
+    }
+
+    private static (Dictionary<int, decimal> PuntosVentaNueva, Dictionary<int, decimal> PuntosUpgrade)
+        ConstruirMapasPuntosNumericosPorPlanDesdeParametros(IReadOnlyList<ParametroIncentivoDto> parametros)
     {
         var ventaNueva = new Dictionary<int, decimal>();
         var upgrade = new Dictionary<int, decimal>();

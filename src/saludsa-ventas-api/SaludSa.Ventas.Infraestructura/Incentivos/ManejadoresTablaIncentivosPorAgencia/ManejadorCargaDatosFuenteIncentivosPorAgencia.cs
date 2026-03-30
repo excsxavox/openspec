@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
@@ -16,11 +18,11 @@ using ZonificacionVentaEntidad = SaludSa.Ventas.Core.ZonificacionVenta.Entidades
 namespace SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
 
 /// <summary>
-/// Carga por mes el número de ejecutivos como <c>IdVendedor</c> distintos en el mismo universo que <c>puntosCobradosPeriodo</c> (conteo de ventas validadas pagadas en CUB)
-/// (venta en el mes con Affinity y pago registrado en CUB en ese mes vía <c>ID_CLIENTE_PLAN_PRODUCTO</c>), sin consultar <c>ZonificacionVenta</c> para ese conteo; la meta del período según <c>IncentivoParametros</c>
+/// Carga por mes el número de ejecutivos alineado a CUB; <c>puntosCobradosPeriodo</c> como suma de puntos cobrados en el mes según planes (parametrización + catálogo) vía <see cref="VentaRealizadaPuntosCalculadora"/> (misma regla que el detalle por ejecutivo), no como conteo de filas CUB.
+/// La meta del período según <c>IncentivoParametros</c>
 /// (modelo Internacional: <c>MetaPuntosGerenteNivel1</c> × ejecutivos del mes; alternativas en monto)
 /// y el cumplimiento respecto a ventas/puntos del período; filtra lugares por región/zona (gRPC Usuarios) y agencia;
-/// puntos cobrados/digitalizados por mes con <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> y parametrización por plan.
+/// puntos no digitalizados, cobrados y digitalizados pagados con <see cref="VentaRealizadaPuntosCalculadora"/> (CUB + planes).
 /// </summary>
 public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenciaTablaManejador
 {
@@ -280,22 +282,20 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
                     cancellationToken)
                 .ConfigureAwait(false);
             parametros.FilasMensuales[i].VentasPeriodo = ventasPeriodo;
-            var ventasCobradasValidadasCub = await _ventaRepositorio
-                .ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync(
+            var acumPuntosDetalleMes = await AcumularMetricasPuntosDetallePorLugarMesAsync(
                     parametros.IdCompania,
                     parametros.IdsLugarFiltrados,
                     primerDia,
+                    parametros.PuntosPorPlan,
+                    parametros.PuntosUpgradePorPlan,
+                    parametros.HayMetaPuntosNivel1 ? parametros.MetaPuntosNivel1 : (decimal?)null,
                     cancellationToken)
                 .ConfigureAwait(false);
-            var ventasDigitalizadas = await _ventaRepositorio
-                .ContarVentasCompletadasConContratoAffinityYDocumentoDigitalizadoPorLugaresYMesAsync(
-                    parametros.IdCompania,
-                    parametros.IdsLugarFiltrados,
-                    primerDia,
-                    cancellationToken)
-                .ConfigureAwait(false);
-            parametros.FilasMensuales[i].PuntosCobradosPeriodo = ventasCobradasValidadasCub;
-            parametros.FilasMensuales[i].PuntosDigitalizadosPeriodo = ventasDigitalizadas;
+            var sumaPuntosCobradosEnPeriodo = acumPuntosDetalleMes.PuntosCobradosEnPeriodoPorLugar.Values.Sum();
+            var sumaPuntosDigitalizadosPagadosEnPeriodo =
+                acumPuntosDetalleMes.PuntosDigitalizadosPagadosEnPeriodoPorLugar.Values.Sum();
+            parametros.FilasMensuales[i].PuntosCobradosPeriodo = sumaPuntosCobradosEnPeriodo;
+            parametros.FilasMensuales[i].PuntosDigitalizadosPeriodo = sumaPuntosDigitalizadosPagadosEnPeriodo;
             var metaPeriodo = ResolverMetaPeriodoSegunParametrizacion(
                 parametros.HayMetaPuntosNivel1,
                 parametros.MetaPuntosNivel1,
@@ -340,7 +340,10 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
                         parametros.HayMetaMensual,
                         parametros.MetaMensualAgencia,
                         parametros.HayMetaPorEjecutivo,
-                        parametros.MetaUnitariaPorEjecutivo));
+                        parametros.MetaUnitariaPorEjecutivo),
+                    acumPuntosDetalleMes.PuntosNoDigitalizadosPorLugar,
+                    acumPuntosDetalleMes.PuntosCobradosEnPeriodoPorLugar,
+                    acumPuntosDetalleMes.PuntosDigitalizadosPagadosEnPeriodoPorLugar);
                 parametros.FilasMensuales[i].Ventas = await ConstruirListaResumenVentasPorAgenciaMesAsync(
                     contextoResumen,
                     cancellationToken).ConfigureAwait(false);
@@ -867,7 +870,10 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
         List<DateTime> MesesDelRangoSolicitud,
         MapasJerarquiaResumenVentasAgencia MapasJerarquia,
         MapasPuntosPlanResumenVentasAgencia MapasPuntos,
-        MetasParametrizacionResumenVentasAgencia Metas);
+        MetasParametrizacionResumenVentasAgencia Metas,
+        Dictionary<Guid, decimal>? PuntosNoDigitalizadosPorLugarPrecalculado = null,
+        Dictionary<Guid, decimal>? PuntosCobradosEnPeriodoPorLugarPrecalculado = null,
+        Dictionary<Guid, decimal>? PuntosDigitalizadosPagadosEnPeriodoPorLugarPrecalculado = null);
 
     private async Task<List<IncentivoVentasMesLineaDto>> ConstruirListaResumenVentasPorAgenciaMesAsync(
         ContextoConstruccionResumenVentasPorAgenciaMes ctx,
@@ -877,14 +883,32 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
         var mapasPt = ctx.MapasPuntos;
         var metas = ctx.Metas;
 
-        var puntosNoDigPorLugar = await AcumularPuntosNoDigitalizadosPorLugarDetalleMesAsync(
-            ctx.IdCompania,
-            ctx.IdsLugarFiltrados,
-            ctx.PrimerDiaMes,
-            mapasPt.PuntosPorPlan,
-            mapasPt.PuntosUpgradePorPlan,
-            metas.HayMetaPuntosNivel1 ? metas.MetaPuntosNivel1 : (decimal?)null,
-            cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, decimal> puntosNoDigPorLugar;
+        Dictionary<Guid, decimal> puntosCobradosEnPeriodoPorLugar;
+        Dictionary<Guid, decimal> puntosDigitalizadosPagadosEnPeriodoPorLugar;
+        if (ctx.PuntosNoDigitalizadosPorLugarPrecalculado != null
+            && ctx.PuntosCobradosEnPeriodoPorLugarPrecalculado != null
+            && ctx.PuntosDigitalizadosPagadosEnPeriodoPorLugarPrecalculado != null)
+        {
+            puntosNoDigPorLugar = ctx.PuntosNoDigitalizadosPorLugarPrecalculado;
+            puntosCobradosEnPeriodoPorLugar = ctx.PuntosCobradosEnPeriodoPorLugarPrecalculado;
+            puntosDigitalizadosPagadosEnPeriodoPorLugar = ctx.PuntosDigitalizadosPagadosEnPeriodoPorLugarPrecalculado;
+        }
+        else
+        {
+            var acum = await AcumularMetricasPuntosDetallePorLugarMesAsync(
+                    ctx.IdCompania,
+                    ctx.IdsLugarFiltrados,
+                    ctx.PrimerDiaMes,
+                    mapasPt.PuntosPorPlan,
+                    mapasPt.PuntosUpgradePorPlan,
+                    metas.HayMetaPuntosNivel1 ? metas.MetaPuntosNivel1 : (decimal?)null,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            puntosNoDigPorLugar = acum.PuntosNoDigitalizadosPorLugar;
+            puntosCobradosEnPeriodoPorLugar = acum.PuntosCobradosEnPeriodoPorLugar;
+            puntosDigitalizadosPagadosEnPeriodoPorLugar = acum.PuntosDigitalizadosPagadosEnPeriodoPorLugar;
+        }
 
         var idsOrdenados = ctx.IdsLugarFiltrados
             .OrderBy(id =>
@@ -907,29 +931,16 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
                 ctx.PrimerDiaMes,
                 cancellationToken)
             .ConfigureAwait(false);
-        var conteosCubMes = await _ventaRepositorio
-            .ContarVentasCubPagadasEnMesPorCadaLugarAsync(
-                ctx.IdCompania,
-                ctx.IdsLugarFiltrados,
-                ctx.PrimerDiaMes,
-                cancellationToken)
-            .ConfigureAwait(false);
-        var conteosDigitalizadasMes = await _ventaRepositorio
-            .ContarVentasAffinityDigitalizadasPorCadaLugarEnMesAsync(
-                ctx.IdCompania,
-                ctx.IdsLugarFiltrados,
-                ctx.PrimerDiaMes,
-                cancellationToken)
-            .ConfigureAwait(false);
 
-        var metricasPorLugar = new Dictionary<Guid, (int Conteo, decimal Ventas, decimal PuntosCobrados, int Digitalizadas)>();
+        var metricasPorLugar =
+            new Dictionary<Guid, (int Conteo, decimal Ventas, decimal PuntosCobrados, decimal PuntosDigitalizadosPagados)>();
         foreach (var idLugar in idsOrdenados)
         {
             conteosVendedoresMes.TryGetValue(idLugar, out var conteo);
             conteosVentasAffinityMes.TryGetValue(idLugar, out var ventas);
-            conteosCubMes.TryGetValue(idLugar, out var puntosCobrados);
-            conteosDigitalizadasMes.TryGetValue(idLugar, out var digitalizadas);
-            metricasPorLugar[idLugar] = (conteo, ventas, puntosCobrados, digitalizadas);
+            puntosCobradosEnPeriodoPorLugar.TryGetValue(idLugar, out var puntosCobradosPlanes);
+            puntosDigitalizadosPagadosEnPeriodoPorLugar.TryGetValue(idLugar, out var puntosDigPagados);
+            metricasPorLugar[idLugar] = (conteo, ventas, puntosCobradosPlanes, puntosDigPagados);
         }
 
         var lineas = new List<IncentivoVentasMesLineaDto>();
@@ -939,7 +950,7 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
                     idLugar,
                     out var metricas))
             {
-                metricas = (0, 0m, 0m, 0);
+                metricas = (0, 0m, 0m, 0m);
             }
 
             var meta = ResolverMetaPeriodoSegunParametrizacion(
@@ -983,7 +994,7 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
                     MetaPeriodo = meta,
                     VentasPeriodo = metricas.Ventas,
                     PuntosCobradosPeriodo = metricas.PuntosCobrados,
-                    PuntosDigitalizadosPeriodo = metricas.Digitalizadas,
+                    PuntosDigitalizadosPeriodo = metricas.PuntosDigitalizadosPagados,
                     PuntosNoDigitalizadosPeriodo = pnd,
                     Cumplimiento = cumplimiento
                 }
@@ -1039,7 +1050,15 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
         return coincidencia.Success ? coincidencia.Groups[1].Value : null;
     }
 
-    private async Task<Dictionary<Guid, decimal>> AcumularPuntosNoDigitalizadosPorLugarDetalleMesAsync(
+    /// <summary>
+    /// Por cada venta del mes en los lugares indicados, acumula puntos no digitalizados, puntos cobrados en el período
+    /// (<see cref="VentaRealizadaPuntosDto.PuntosCobrados"/> + <see cref="VentaRealizadaPuntosDto.PuntosCobradosMesesAnteriores"/>)
+    /// y puntos de plan para ventas con documento digitalizado solo si además tienen cobro en el período (misma regla que el detalle por ejecutivo).
+    /// </summary>
+    private async Task<(
+        Dictionary<Guid, decimal> PuntosNoDigitalizadosPorLugar,
+        Dictionary<Guid, decimal> PuntosCobradosEnPeriodoPorLugar,
+        Dictionary<Guid, decimal> PuntosDigitalizadosPagadosEnPeriodoPorLugar)> AcumularMetricasPuntosDetallePorLugarMesAsync(
         Guid idCompania,
         IReadOnlyList<Guid> idsLugarFiltrados,
         DateTime primerDiaMes,
@@ -1048,7 +1067,9 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
         decimal? metaPuntosNivel1,
         CancellationToken cancellationToken)
     {
-        var acum = idsLugarFiltrados.Distinct().ToDictionary(id => id, _ => 0m);
+        var acumNoDig = idsLugarFiltrados.Distinct().ToDictionary(id => id, _ => 0m);
+        var acumCobrados = idsLugarFiltrados.Distinct().ToDictionary(id => id, _ => 0m);
+        var acumDigitalizadosPagados = idsLugarFiltrados.Distinct().ToDictionary(id => id, _ => 0m);
         var ventas = await _ventaRepositorio
             .ListarVentasParaDetallePuntosPorMesEnLugaresAsync(
                 idCompania,
@@ -1059,7 +1080,7 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
 
         if (ventas.Count == 0)
         {
-            return acum;
+            return (acumNoDig, acumCobrados, acumDigitalizadosPagados);
         }
 
         var inicioMes = primerDiaMes.Date;
@@ -1096,13 +1117,27 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
                 cub,
                 digitalizadas.Contains(venta.IdVentas));
 
-            if (acum.ContainsKey(venta.IdLugar))
+            if (!acumNoDig.ContainsKey(venta.IdLugar))
             {
-                acum[venta.IdLugar] += dtoPuntos.PuntosNoDigitalizados;
+                continue;
+            }
+
+            acumNoDig[venta.IdLugar] += dtoPuntos.PuntosNoDigitalizados;
+            acumCobrados[venta.IdLugar] += dtoPuntos.PuntosCobrados + dtoPuntos.PuntosCobradosMesesAnteriores;
+            var cobradoEnPeriodo =
+                dtoPuntos.PuntosCobrados + dtoPuntos.PuntosCobradosMesesAnteriores;
+            if (digitalizadas.Contains(venta.IdVentas) && cobradoEnPeriodo > 0m)
+            {
+                var puntosPlan = VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
+                    venta,
+                    puntosPorPlan,
+                    puntosUpgradePorPlan,
+                    metaPuntosNivel1);
+                acumDigitalizadosPagados[venta.IdLugar] += puntosPlan;
             }
         }
 
-        return acum;
+        return (acumNoDig, acumCobrados, acumDigitalizadosPagados);
     }
 
     /// <summary>

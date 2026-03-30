@@ -13,6 +13,12 @@ public static class IncentivosPorAgenciaParametrizacionConstantes
     public const string TipoParametroPresupuesto = "presupuesto";
 
     /// <summary>
+    /// Prefijo de <c>Parametro</c> en <c>IncentivoParametros</c> para puntos por producto resueltos vía catálogo de planes (Affinity).
+    /// Ej.: <c>ProductoPuntos_FamiliaProtegida</c>.
+    /// </summary>
+    public const string PrefijoParametroProductoPuntos = "ProductoPuntos_";
+
+    /// <summary>
     /// Nombre del parámetro cuyo valor lista códigos de perfil separados por coma (ej. GERENTE,COMISIONA).
     /// </summary>
     public const string ParametroPerfilesEjecutivosZonificacion = "ZonificacionPerfilesEjecutivos";

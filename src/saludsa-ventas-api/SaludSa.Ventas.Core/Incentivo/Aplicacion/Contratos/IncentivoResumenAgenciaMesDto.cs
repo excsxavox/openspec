@@ -32,10 +32,10 @@ public class IncentivoResumenAgenciaMesDto
     /// <summary>Ventas completadas con contrato Affinity en el mes en este lugar.</summary>
     public decimal VentasPeriodo { get; set; }
 
-    /// <summary>Conteo de ventas del mes con Affinity validadas pagadas en CUB en el mes (misma lógica que la fila mensual, por lugar).</summary>
+    /// <summary>Suma de puntos cobrados en el mes en este lugar según parametrización de planes (misma regla que la fila mensual y el detalle por ejecutivo).</summary>
     public decimal PuntosCobradosPeriodo { get; set; }
 
-    /// <summary>Cantidad de ventas del mes con documento digitalizado en este lugar.</summary>
+    /// <summary>Suma de puntos de plan para ventas digitalizadas y cobradas en el período en este lugar (misma regla que la fila mensual).</summary>
     public decimal PuntosDigitalizadosPeriodo { get; set; }
 
     /// <summary>Suma de puntos «no digitalizados» del detalle de ventas realizadas para ventas que aportan al mes en este lugar.</summary>
