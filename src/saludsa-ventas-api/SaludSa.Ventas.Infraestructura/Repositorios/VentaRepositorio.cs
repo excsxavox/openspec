@@ -1244,11 +1244,7 @@ public class VentaRepositorio : IVentaRepositorio
                 .ConfigureAwait(false);
             return CalcularConteoVendedoresDistintosCubDesdeFilas(filas);
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _loggerEventGrid.Error(
                 "Error al contar vendedores distintos con CUB primera cuota por lugares y mes",
@@ -1276,34 +1272,13 @@ public class VentaRepositorio : IVentaRepositorio
             return new Dictionary<Guid, int>();
         }
 
-        try
-        {
-            var filas = await ConsultarFilasVentasMesConPrimeraCuotaCubAsync(
-                    idCompania,
-                    idsLugar,
-                    primerDiaMes,
-                    cancellationToken)
-                .ConfigureAwait(false);
-            return CalcularConteoVendedoresDistintosCubPorLugarDesdeFilas(filas, idsLugar);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al contar vendedores distintos CUB por cada lugar y mes",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message },
-                    { LogKeyIdCompania, idCompania.ToString() }
-                });
-            throw new ErrorOperacionException(
-                "Error al contar ejecutivos por lugar alineados a CUB del mes",
-                ex);
-        }
+        var filas = await ConsultarFilasVentasMesConPrimeraCuotaCubAsync(
+                idCompania,
+                idsLugar,
+                primerDiaMes,
+                cancellationToken)
+            .ConfigureAwait(false);
+        return CalcularConteoVendedoresDistintosCubPorLugarDesdeFilas(filas, idsLugar);
     }
 
     /// <inheritdoc />
@@ -1318,52 +1293,31 @@ public class VentaRepositorio : IVentaRepositorio
             return 0;
         }
 
-        try
-        {
-            var inicioMes = primerDiaMes.Date;
-            var inicioMesSiguiente = inicioMes.AddMonths(1);
-            var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
-            var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
-            var documentos = _context.Documentos.AsNoTracking();
+        var inicioMes = primerDiaMes.Date;
+        var inicioMesSiguiente = inicioMes.AddMonths(1);
+        var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
+        var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
+        var documentos = _context.Documentos.AsNoTracking();
 
-            return await _context.Ventas
-                .AsNoTracking()
-                .Where(v =>
-                    v.Activo
-                    && v.IdCompania == idCompania
-                    && idsSet.Contains(v.IdLugar)
-                    && v.IdContratoAffinity != null
-                    && v.IdContratoAffinity > 0
-                    && v.FechaVenta.HasValue
-                    && v.FechaVenta >= inicioMes
-                    && v.FechaVenta < inicioMesSiguiente
-                    && estadosCompletado.Contains(v.IdCatEstado))
-                .Where(v => documentos.Any(d =>
-                    d.IdVentas == v.IdVentas
-                    && d.Activo
-                    && d.CodigoDigitalizacion != null
-                    && d.CodigoDigitalizacion.Trim().Length > 0))
-                .CountAsync(cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al contar ventas completadas con documento digitalizado por lugares y mes",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message },
-                    { LogKeyIdCompania, idCompania.ToString() }
-                });
-            throw new ErrorOperacionException(
-                "Error al contar ventas digitalizadas por agencia y mes",
-                ex);
-        }
+        return await _context.Ventas
+            .AsNoTracking()
+            .Where(v =>
+                v.Activo
+                && v.IdCompania == idCompania
+                && idsSet.Contains(v.IdLugar)
+                && v.IdContratoAffinity != null
+                && v.IdContratoAffinity > 0
+                && v.FechaVenta.HasValue
+                && v.FechaVenta >= inicioMes
+                && v.FechaVenta < inicioMesSiguiente
+                && estadosCompletado.Contains(v.IdCatEstado))
+            .Where(v => documentos.Any(d =>
+                d.IdVentas == v.IdVentas
+                && d.Activo
+                && d.CodigoDigitalizacion != null
+                && d.CodigoDigitalizacion.Trim().Length > 0))
+            .CountAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -1378,56 +1332,35 @@ public class VentaRepositorio : IVentaRepositorio
             return new Dictionary<Guid, int>();
         }
 
-        try
-        {
-            var inicioMes = primerDiaMes.Date;
-            var inicioMesSiguiente = inicioMes.AddMonths(1);
-            var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
-            var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
-            var documentos = _context.Documentos.AsNoTracking();
+        var inicioMes = primerDiaMes.Date;
+        var inicioMesSiguiente = inicioMes.AddMonths(1);
+        var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
+        var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
+        var documentos = _context.Documentos.AsNoTracking();
 
-            var parcial = await _context.Ventas
-                .AsNoTracking()
-                .Where(v =>
-                    v.Activo
-                    && v.IdCompania == idCompania
-                    && idsSet.Contains(v.IdLugar)
-                    && v.IdContratoAffinity != null
-                    && v.IdContratoAffinity > 0
-                    && v.FechaVenta.HasValue
-                    && v.FechaVenta >= inicioMes
-                    && v.FechaVenta < inicioMesSiguiente
-                    && estadosCompletado.Contains(v.IdCatEstado))
-                .Where(v => documentos.Any(d =>
-                    d.IdVentas == v.IdVentas
-                    && d.Activo
-                    && d.CodigoDigitalizacion != null
-                    && d.CodigoDigitalizacion.Trim().Length > 0))
-                .GroupBy(v => v.IdLugar)
-                .Select(g => new { IdLugar = g.Key, Cnt = g.Count() })
-                .ToDictionaryAsync(x => x.IdLugar, x => x.Cnt, cancellationToken)
-                .ConfigureAwait(false);
+        var parcial = await _context.Ventas
+            .AsNoTracking()
+            .Where(v =>
+                v.Activo
+                && v.IdCompania == idCompania
+                && idsSet.Contains(v.IdLugar)
+                && v.IdContratoAffinity != null
+                && v.IdContratoAffinity > 0
+                && v.FechaVenta.HasValue
+                && v.FechaVenta >= inicioMes
+                && v.FechaVenta < inicioMesSiguiente
+                && estadosCompletado.Contains(v.IdCatEstado))
+            .Where(v => documentos.Any(d =>
+                d.IdVentas == v.IdVentas
+                && d.Activo
+                && d.CodigoDigitalizacion != null
+                && d.CodigoDigitalizacion.Trim().Length > 0))
+            .GroupBy(v => v.IdLugar)
+            .Select(g => new { IdLugar = g.Key, Cnt = g.Count() })
+            .ToDictionaryAsync(x => x.IdLugar, x => x.Cnt, cancellationToken)
+            .ConfigureAwait(false);
 
-            return CompletarConteosPorLugares(idsLugar, parcial);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al contar ventas digitalizadas por cada lugar y mes",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message },
-                    { LogKeyIdCompania, idCompania.ToString() }
-                });
-            throw new ErrorOperacionException(
-                "Error al contar ventas digitalizadas por agencia y mes (por lugar)",
-                ex);
-        }
+        return CompletarConteosPorLugares(idsLugar, parcial);
     }
 
     /// <summary>
@@ -1504,11 +1437,7 @@ public class VentaRepositorio : IVentaRepositorio
                 .CountAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _loggerEventGrid.Error(
                 "Error al contar ventas con primera cuota pagada en CUB por lugares y mes",
@@ -1546,11 +1475,7 @@ public class VentaRepositorio : IVentaRepositorio
 
             return CompletarConteosPorLugares(idsLugar, parcial);
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _loggerEventGrid.Error(
                 "Error al contar ventas CUB pagadas por cada lugar y mes",
@@ -1646,11 +1571,7 @@ public class VentaRepositorio : IVentaRepositorio
 
             return resultado;
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _loggerEventGrid.Error(
                 "Error al obtener agregados de primera cuota CUB por contratos Affinity",
@@ -1697,11 +1618,7 @@ public class VentaRepositorio : IVentaRepositorio
 
             return resultado;
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _loggerEventGrid.Error(
                 "Error al consultar ventas con código de digitalización",
@@ -1731,11 +1648,7 @@ public class VentaRepositorio : IVentaRepositorio
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _loggerEventGrid.Error(
                 "Error al listar ventas para detalle de puntos por mes y lugares",

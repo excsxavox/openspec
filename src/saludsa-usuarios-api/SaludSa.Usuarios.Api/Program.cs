@@ -89,14 +89,8 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// gRPC (detalle de errores en Development para diagnosticar fallos fuera del try del servicio, p. ej. al resolver DbContext)
-builder.Services.AddGrpc(options =>
-{
-    if (builder.Environment.IsDevelopment())
-    {
-        options.EnableDetailedErrors = true;
-    }
-});
+// gRPC
+builder.Services.AddGrpc();
 builder.Services.AddGrpcReflection();
 builder.Services.AddScoped<DependenciasUsuarioGrpc>(sp => new DependenciasUsuarioGrpc(
     sp.GetRequiredService<IObtenerPorCorreoCasoDeUso>(),
