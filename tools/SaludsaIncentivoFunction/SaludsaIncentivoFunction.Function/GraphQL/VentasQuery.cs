@@ -1,4 +1,5 @@
 using HotChocolate;
+using SaludSa.IncentivoFunction.Application.Diagnostico;
 using SaludSa.IncentivoFunction.Application.Puertos;
 using SaludSa.IncentivoFunction.Domain.Entidades;
 
@@ -148,10 +149,11 @@ public class VentasQuery
     /// <summary>
     /// Detalle de incentivos Internacional por persona ya agrupado: un registro por idVendedor/idGerente
     /// con detallePorPlan, totalPuntosGanados, totalPuntosDigitalizados (y numeroVendedores si es gerente).
+    /// Con perfil GERENTE y un idGerente: <c>detallePorPlan</c> son solo ventas del gerente; <c>detallePorPlanVentasLugaresGerencia</c> agrega por lugares donde fue gerente.
     /// El orquestador solo llama a la regla una vez por registro.
     /// Contrato: como máximo un id en <c>idVendedores</c> o como máximo uno en <c>idGerentes</c> (sin <c>gerentesVendedores</c> en GraphQL).
     /// </summary>
-    [GraphQLDescription("Detalle Internacional por persona: un ítem por persona con detallePorPlan y totales. Como máximo un vendedor o un gerente en los filtros.")]
+    [GraphQLDescription("Detalle Internacional por persona: detallePorPlan y totales; si GERENTE con un idGerente, además detallePorPlanVentasLugaresGerencia (ventas en sus lugares de gerencia). Máx. un vendedor o un gerente.")]
     public async Task<IEnumerable<DetalleIncentivosInternacionalPorPersonaInfo>> GetDetalleIncentivosInternacionalPorPersona(
         [Service] IConsultarDetalleIncentivosInternacionalPorPersonaUseCase useCase,
         [GraphQLDescription("Identificador de la compañía (Guid).")] Guid idCompania,
@@ -171,7 +173,23 @@ public class VentasQuery
             idVendedores, idLugares, parametrosDominio,
             codigoPerfil, idGerentes);
 
-        return await useCase.EjecutarAsync(filtro, cancellationToken);
+        if (DetalleInternacionalTrazas.Habilitada)
+        {
+            Console.WriteLine(
+                $"[NEXSA_TRACE] GraphQL detalleIncentivosInternacionalPorPersona parametros={parametros?.Count ?? 0} " +
+                $"filtro.Parametros={filtro.Parametros.Count}");
+        }
+
+        try
+        {
+            return await useCase.EjecutarAsync(filtro, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            if (DetalleInternacionalTrazas.Habilitada)
+                Console.WriteLine($"[NEXSA_TRACE] GraphQL detallePorPersona.ERROR {ex.GetType().Name}: {ex.Message}\n{ex}");
+            throw;
+        }
     }
 
     /// <summary>

@@ -292,6 +292,43 @@ internal static class ZonificacionVentaPerfilHelper
     }
 
     /// <summary>
+    /// Obtiene los <c>IdLugar</c> distintos donde el usuario tiene rol GERENTE en zonificación, vigente en el período del informe.
+    /// </summary>
+    /// <param name="zonas">Filas de zonificación ya cargadas.</param>
+    /// <param name="idCompania">Compañía del informe.</param>
+    /// <param name="idUsuario">Usuario (gerente) a evaluar.</param>
+    /// <param name="fechaInicioReporte">Inicio del período (inclusive).</param>
+    /// <param name="fechaFinReporte">Fin del período (exclusive).</param>
+    /// <returns>Lista ordenada de identificadores de lugar; vacía si no aplica.</returns>
+    internal static List<Guid> ObtenerIdsLugaresDondeUsuarioEsGerenteEnPeriodo(
+        IReadOnlyList<ZonificacionVentaLectura> zonas,
+        Guid idCompania,
+        Guid idUsuario,
+        DateTime fechaInicioReporte,
+        DateTime fechaFinReporte)
+    {
+        if (idUsuario == Guid.Empty)
+            return new List<Guid>();
+
+        var resultado = new HashSet<Guid>();
+        foreach (var z in zonas)
+        {
+            if (z.IdCompania != idCompania || z.IdUsuario != idUsuario)
+                continue;
+            if (!z.Activo || z.FechaEliminacion.HasValue)
+                continue;
+            if (!CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilGerente))
+                continue;
+            if (!IntervaloReporteSolapaFila(fechaInicioReporte, fechaFinReporte, z))
+                continue;
+            if (z.IdLugar != Guid.Empty)
+                resultado.Add(z.IdLugar);
+        }
+
+        return resultado.OrderBy(static x => x).ToList();
+    }
+
+    /// <summary>
     /// Resuelve el <c>IdPerfil</c> de <c>ZonificacionVenta</c> para el usuario en el período del informe:
     /// primera fila activa, solapada, con <c>IdPerfil</c> no vacío (orden por <c>IdZonificacionVenta</c>).
     /// </summary>
