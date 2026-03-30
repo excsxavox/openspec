@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using SaludSa.Ventas.Core.ZonificacionVenta.Entidades;
@@ -300,6 +301,70 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                     { ClaveLogMensaje, ex.Message }
                 });
             throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ContarUsuariosDistintosConVigenciaEnMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        DateTime ultimoDiaMes,
+        IReadOnlyCollection<string> codigosPerfilIncluidos,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(codigosPerfilIncluidos);
+        if (codigosPerfilIncluidos.Count == 0)
+        {
+            throw new ArgumentException(
+                "Debe indicar al menos un código de perfil para el conteo de ejecutivos por zonificación.",
+                nameof(codigosPerfilIncluidos));
+        }
+
+        if (idsLugar == null || idsLugar.Count == 0)
+        {
+            return 0;
+        }
+
+        try
+        {
+            var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
+            var codigosPerfilNormalizados = codigosPerfilIncluidos
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Select(c => c.Trim().ToUpperInvariant())
+                .Distinct()
+                .ToList();
+            var inicioDia = primerDiaMes.Date;
+            var finDia = ultimoDiaMes.Date;
+            var finExclusivo = finDia.AddDays(1);
+
+            return await _context.ZonificacionesVenta
+                .AsNoTracking()
+                .Where(z => z.Activo && z.IdCompania == idCompania)
+                .Where(z => z.IdUsuario != Guid.Empty)
+                .Where(z => idsSet.Contains(z.IdLugar))
+                .Where(z =>
+                    string.IsNullOrWhiteSpace(z.CodigoPerfil)
+                    || codigosPerfilNormalizados.Contains(z.CodigoPerfil.ToUpper()))
+                .Where(z => (z.FechaInicioCambio ?? z.FechaCreacion) < finExclusivo)
+                .Where(z => !z.FechaFinCambio.HasValue || z.FechaFinCambio.Value.Date >= inicioDia)
+                .Select(z => z.IdUsuario)
+                .Distinct()
+                .CountAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al contar usuarios distintos por zonificación y vigencia en mes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message },
+                    { "IdCompania", idCompania.ToString() }
+                });
+            throw new ErrorOperacionException(
+                "No se pudo contar ejecutivos desde la zonificación de venta para el mes indicado.",
+                ex);
         }
     }
 

@@ -28,8 +28,8 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso : IObtenerLogoUrlPorIdAffinity
     /// </summary>
     /// <param name="idAffinity">IdAffinity de CompaniaNegocio (ID_SPONSOR numérico)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con (Encontrado, NombreCompania, LogoUrl). Los valores serán null/vacío si no se encuentra.</returns>
-    public async Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> EjecutarAsync(
+    /// <returns>Tupla con (Encontrado, NombreCompania, LogoUrl, IdTenant). Los valores serán null/vacío si no se encuentra.</returns>
+    public async Task<(bool Encontrado, string? NombreCompania, string? LogoUrl, Guid? IdTenant)> EjecutarAsync(
         int idAffinity,
         CancellationToken cancellationToken = default)
     {
@@ -37,14 +37,14 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso : IObtenerLogoUrlPorIdAffinity
 
         if (negociosConCompania == null || negociosConCompania.Count == 0)
         {
-            return (false, null, null);
+            return (false, null, null, null);
         }
 
         var sponsorNegocio = BuscarNegocioSponsorActivo(negociosConCompania);
 
         if (sponsorNegocio.Negocio == null || string.IsNullOrEmpty(sponsorNegocio.Negocio.CodigoRol))
         {
-            return (false, null, null);
+            return (false, null, null, null);
         }
 
         return RetornarResultadoExitoso(sponsorNegocio);
@@ -80,9 +80,10 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso : IObtenerLogoUrlPorIdAffinity
                (codigoRol != null && codigoRol.Equals("SPONSOR", StringComparison.OrdinalIgnoreCase));
     }
 
-    private static (bool Encontrado, string? NombreCompania, string? LogoUrl) RetornarResultadoExitoso((CompaniaNegocio Negocio, Compania Compania) sponsorNegocio)
+    private static (bool Encontrado, string? NombreCompania, string? LogoUrl, Guid? IdTenant) RetornarResultadoExitoso(
+        (CompaniaNegocio Negocio, Compania Compania) sponsorNegocio)
     {
-        var (_, compania) = sponsorNegocio;
-        return (true, compania.RazonSocial, compania.LogoUrl);
+        var (negocio, compania) = sponsorNegocio;
+        return (true, compania.RazonSocial, compania.LogoUrl, negocio.IdTenant);
     }
 }

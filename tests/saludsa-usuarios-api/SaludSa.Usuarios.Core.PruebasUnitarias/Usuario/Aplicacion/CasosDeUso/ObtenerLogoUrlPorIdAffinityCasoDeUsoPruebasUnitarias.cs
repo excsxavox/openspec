@@ -40,11 +40,12 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUsoPruebasUnitarias
             .Setup(r => r.ObtenerConFiltrosOpcionalesAsync(null, idAffinity, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<(CompaniaNegocio Negocio, Compania Compania)>());
 
-        var (encontrado, nombreCompania, logoUrl) = await _casoDeUso.EjecutarAsync(idAffinity);
+        var (encontrado, nombreCompania, logoUrl, idTenant) = await _casoDeUso.EjecutarAsync(idAffinity);
 
         Assert.False(encontrado);
         Assert.Null(nombreCompania);
         Assert.Null(logoUrl);
+        Assert.Null(idTenant);
     }
 
     [Fact]
@@ -56,7 +57,7 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUsoPruebasUnitarias
             .Setup(r => r.ObtenerConFiltrosOpcionalesAsync(null, idAffinity, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<(CompaniaNegocio Negocio, Compania Compania)> { (negocio, compania) });
 
-        var (encontrado, _, _) = await _casoDeUso.EjecutarAsync(idAffinity);
+        var (encontrado, _, _, _) = await _casoDeUso.EjecutarAsync(idAffinity);
 
         Assert.False(encontrado);
     }
@@ -71,11 +72,12 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUsoPruebasUnitarias
             .Setup(r => r.ObtenerConFiltrosOpcionalesAsync(null, idAffinity, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<(CompaniaNegocio Negocio, Compania Compania)> { (negocio, compania) });
 
-        var (encontrado, nombreCompania, logoUrl) = await _casoDeUso.EjecutarAsync(idAffinity);
+        var (encontrado, nombreCompania, logoUrl, idTenant) = await _casoDeUso.EjecutarAsync(idAffinity);
 
         Assert.True(encontrado);
         Assert.Equal(compania.RazonSocial, nombreCompania);
         Assert.Equal(compania.LogoUrl, logoUrl);
+        Assert.Equal(negocio.IdTenant, idTenant);
     }
 
     [Fact]

@@ -22,6 +22,7 @@ public class UsuariosGrpcClientStubPruebasUnitarias
         Assert.Null(resultado.NombreCompania);
         Assert.Null(resultado.LogoUrl);
         Assert.Null(resultado.NombreCarpetaBlob);
+        Assert.Null(resultado.IdTenant);
     }
 
     [Fact]
@@ -32,6 +33,7 @@ public class UsuariosGrpcClientStubPruebasUnitarias
         Assert.False(resultado.Encontrado);
         Assert.Null(resultado.NombreCompania);
         Assert.Null(resultado.LogoUrl);
+        Assert.Null(resultado.IdTenant);
     }
 
     [Fact]

@@ -31,7 +31,7 @@ public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
     {
         try
         {
-            var (idAffinity, encontrado, _, _, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
+            var (idAffinity, encontrado, _, _, _, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
                 idTenant,
                 cancellationToken);
 

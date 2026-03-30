@@ -146,9 +146,9 @@ public class ServicioUsuariosPruebasUnitarias
         var idCompania = Guid.NewGuid();
         _mockUsuariosGrpcClient
             .Setup(c => c.ObtenerIdAffinityPorCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((100, true, "Compañía Test", "https://logo.url", (string?)null));
+            .ReturnsAsync((100, true, "Compañía Test", "https://logo.url", (string?)null, (Guid?)null));
 
-        var (idAffinity, encontrado) = await _servicio.ObtenerIdAffinityPorCompaniaAsync(idCompania, CancellationToken.None);
+        var (idAffinity, encontrado, _) = await _servicio.ObtenerIdAffinityPorCompaniaAsync(idCompania, CancellationToken.None);
 
         Assert.True(encontrado);
         Assert.Equal(100, idAffinity);
