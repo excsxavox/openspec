@@ -22,7 +22,7 @@ namespace SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPo
 /// y el cumplimiento respecto a ventas/puntos del período; filtra lugares por región/zona (gRPC Usuarios) y agencia;
 /// puntos cobrados/digitalizados por mes con <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> y parametrización por plan.
 /// </summary>
-public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenciaTablaManejador
+public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenciaTablaManejador
 {
     private const int OrdenEjecucion = 50;
     private const string ValorFiltroTodas = "Todas";
@@ -209,27 +209,29 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
                 : new Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>();
         }
 
+        var idsLugarFiltradosLista = idsLugarFiltrados as List<Guid> ?? idsLugarFiltrados.ToList();
         await RellenarMetricasFilasMensualesIncentivosPorAgenciaAsync(
-            idCompania,
-            idsLugarFiltrados,
-            incluirDetalleVentasPorEjecutivo,
-            zonificacionesParaDetalleVentas,
-            puntosPorPlan,
-            puntosUpgradePorPlan,
-            hayMetaPuntosNivel1,
-            metaPuntosNivel1,
-            hayMetaMensual,
-            metaMensualAgencia,
-            hayMetaPorEjecutivo,
-            metaUnitariaPorEjecutivo,
-            meses,
-            filasMensuales,
-            limite,
-            incluirResumenVentasPorAgencia,
-            mapaEjecutivosPorLugarYMesEnRango,
-            nombresLugaresResumenEjecutivo,
-            lugarIdZonaResumenEjecutivo,
-            zonasConRutaResumenEjecutivo,
+            new ContextoRellenarMetricasFilasMensualesIncentivosPorAgencia(
+                idCompania,
+                idsLugarFiltradosLista,
+                incluirDetalleVentasPorEjecutivo,
+                zonificacionesParaDetalleVentas,
+                puntosPorPlan,
+                puntosUpgradePorPlan,
+                hayMetaPuntosNivel1,
+                metaPuntosNivel1,
+                hayMetaMensual,
+                metaMensualAgencia,
+                hayMetaPorEjecutivo,
+                metaUnitariaPorEjecutivo,
+                meses,
+                filasMensuales,
+                limite,
+                incluirResumenVentasPorAgencia,
+                mapaEjecutivosPorLugarYMesEnRango,
+                nombresLugaresResumenEjecutivo,
+                lugarIdZonaResumenEjecutivo,
+                zonasConRutaResumenEjecutivo),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -237,109 +239,92 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
     /// Por cada mes del rango, consulta repositorios, asigna métricas a la fila y opcionalmente construye el detalle de ventas.
     /// </summary>
     private async Task RellenarMetricasFilasMensualesIncentivosPorAgenciaAsync(
-        Guid idCompania,
-        IReadOnlyList<Guid> idsLugarFiltrados,
-        bool incluirDetalleVentasPorEjecutivo,
-        IReadOnlyList<ZonificacionVentaEntidad>? zonificacionesParaDetalleVentas,
-        Dictionary<int, decimal> puntosPorPlan,
-        Dictionary<int, decimal> puntosUpgradePorPlan,
-        bool hayMetaPuntosNivel1,
-        decimal metaPuntosNivel1,
-        bool hayMetaMensual,
-        decimal metaMensualAgencia,
-        bool hayMetaPorEjecutivo,
-        decimal metaUnitariaPorEjecutivo,
-        IReadOnlyList<DateTime> meses,
-        IList<FilaTablaIncentivosPorAgenciaDto> filasMensuales,
-        int limite,
-        bool incluirResumenVentasPorAgencia,
-        Dictionary<(Guid IdLugar, DateTime PrimerDiaMes), int>? mapaEjecutivosPorLugarYMesEnRango,
-        Dictionary<Guid, string>? nombresLugaresResumenEjecutivo,
-        Dictionary<Guid, Guid>? lugarIdZonaResumenEjecutivo,
-        Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>? zonasConRutaResumenEjecutivo,
+        ContextoRellenarMetricasFilasMensualesIncentivosPorAgencia parametros,
         CancellationToken cancellationToken)
     {
-        for (var i = 0; i < limite; i++)
+        ArgumentNullException.ThrowIfNull(parametros);
+        for (var i = 0; i < parametros.Limite; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var primerDia = meses[i];
+            var primerDia = parametros.Meses[i];
             var conteo = await _ventaRepositorio
                 .ContarVendedoresDistintosPorVentasCompletadasConAffinityYCubPrimeraCuotaPorLugaresYMesAsync(
-                    idCompania,
-                    idsLugarFiltrados,
+                    parametros.IdCompania,
+                    parametros.IdsLugarFiltrados,
                     primerDia,
                     cancellationToken)
                 .ConfigureAwait(false);
-            filasMensuales[i].NumeroEjecutivos = conteo;
+            parametros.FilasMensuales[i].NumeroEjecutivos = conteo;
             var ventasPeriodo = await _ventaRepositorio
                 .ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync(
-                    idCompania,
-                    idsLugarFiltrados,
+                    parametros.IdCompania,
+                    parametros.IdsLugarFiltrados,
                     primerDia,
                     cancellationToken)
                 .ConfigureAwait(false);
-            filasMensuales[i].VentasPeriodo = ventasPeriodo;
+            parametros.FilasMensuales[i].VentasPeriodo = ventasPeriodo;
             var ventasCobradasValidadasCub = await _ventaRepositorio
                 .ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync(
-                    idCompania,
-                    idsLugarFiltrados,
+                    parametros.IdCompania,
+                    parametros.IdsLugarFiltrados,
                     primerDia,
                     cancellationToken)
                 .ConfigureAwait(false);
             var ventasDigitalizadas = await _ventaRepositorio
                 .ContarVentasCompletadasConContratoAffinityYDocumentoDigitalizadoPorLugaresYMesAsync(
-                    idCompania,
-                    idsLugarFiltrados,
+                    parametros.IdCompania,
+                    parametros.IdsLugarFiltrados,
                     primerDia,
                     cancellationToken)
                 .ConfigureAwait(false);
-            filasMensuales[i].PuntosCobradosPeriodo = ventasCobradasValidadasCub;
-            filasMensuales[i].PuntosDigitalizadosPeriodo = ventasDigitalizadas;
+            parametros.FilasMensuales[i].PuntosCobradosPeriodo = ventasCobradasValidadasCub;
+            parametros.FilasMensuales[i].PuntosDigitalizadosPeriodo = ventasDigitalizadas;
             var metaPeriodo = ResolverMetaPeriodoSegunParametrizacion(
-                hayMetaPuntosNivel1,
-                metaPuntosNivel1,
-                hayMetaMensual,
-                metaMensualAgencia,
-                hayMetaPorEjecutivo,
-                metaUnitariaPorEjecutivo,
+                parametros.HayMetaPuntosNivel1,
+                parametros.MetaPuntosNivel1,
+                parametros.HayMetaMensual,
+                parametros.MetaMensualAgencia,
+                parametros.HayMetaPorEjecutivo,
+                parametros.MetaUnitariaPorEjecutivo,
                 conteo);
-            filasMensuales[i].MetaPeriodo = metaPeriodo;
-            filasMensuales[i].Cumplimiento = CumplimientoIncentivosPorAgenciaFormateador.Formatear(
-                filasMensuales[i].VentasPeriodo,
+            parametros.FilasMensuales[i].MetaPeriodo = metaPeriodo;
+            parametros.FilasMensuales[i].Cumplimiento = CumplimientoIncentivosPorAgenciaFormateador.Formatear(
+                parametros.FilasMensuales[i].VentasPeriodo,
                 metaPeriodo);
-            if (incluirDetalleVentasPorEjecutivo && zonificacionesParaDetalleVentas != null)
+            if (parametros.IncluirDetalleVentasPorEjecutivo && parametros.ZonificacionesParaDetalleVentas != null)
             {
-                filasMensuales[i].Ventas = await ConstruirListaVentasRealizadasPorEjecutivoMesAsync(
-                    idCompania,
-                    idsLugarFiltrados,
-                    primerDia,
-                    puntosPorPlan,
-                    puntosUpgradePorPlan,
-                    hayMetaPuntosNivel1 ? metaPuntosNivel1 : (decimal?)null,
-                    zonificacionesParaDetalleVentas,
+                parametros.FilasMensuales[i].Ventas = await ConstruirListaVentasRealizadasPorEjecutivoMesAsync(
+                    new ContextoConstruccionVentasRealizadasPorEjecutivoMes(
+                        parametros.IdCompania,
+                        parametros.IdsLugarFiltrados,
+                        primerDia,
+                        parametros.PuntosPorPlan,
+                        parametros.PuntosUpgradePorPlan,
+                        parametros.HayMetaPuntosNivel1 ? parametros.MetaPuntosNivel1 : (decimal?)null,
+                        parametros.ZonificacionesParaDetalleVentas!),
                     cancellationToken).ConfigureAwait(false);
             }
-            else if (incluirResumenVentasPorAgencia)
+            else if (parametros.IncluirResumenVentasPorAgencia)
             {
                 var contextoResumen = new ContextoConstruccionResumenVentasPorAgenciaMes(
-                    idCompania,
-                    AsegurarListaMaterializada(idsLugarFiltrados),
+                    parametros.IdCompania,
+                    AsegurarListaMaterializada(parametros.IdsLugarFiltrados),
                     primerDia,
-                    AsegurarListaMaterializada(meses),
+                    AsegurarListaMaterializada(parametros.Meses),
                     new MapasJerarquiaResumenVentasAgencia(
-                        mapaEjecutivosPorLugarYMesEnRango!,
-                        nombresLugaresResumenEjecutivo!,
-                        lugarIdZonaResumenEjecutivo!,
-                        zonasConRutaResumenEjecutivo!),
-                    new MapasPuntosPlanResumenVentasAgencia(puntosPorPlan, puntosUpgradePorPlan),
+                        parametros.MapaEjecutivosPorLugarYMesEnRango!,
+                        parametros.NombresLugaresResumenEjecutivo!,
+                        parametros.LugarIdZonaResumenEjecutivo!,
+                        parametros.ZonasConRutaResumenEjecutivo!),
+                    new MapasPuntosPlanResumenVentasAgencia(parametros.PuntosPorPlan, parametros.PuntosUpgradePorPlan),
                     new MetasParametrizacionResumenVentasAgencia(
-                        hayMetaPuntosNivel1,
-                        metaPuntosNivel1,
-                        hayMetaMensual,
-                        metaMensualAgencia,
-                        hayMetaPorEjecutivo,
-                        metaUnitariaPorEjecutivo));
-                filasMensuales[i].Ventas = await ConstruirListaResumenVentasPorAgenciaMesAsync(
+                        parametros.HayMetaPuntosNivel1,
+                        parametros.MetaPuntosNivel1,
+                        parametros.HayMetaMensual,
+                        parametros.MetaMensualAgencia,
+                        parametros.HayMetaPorEjecutivo,
+                        parametros.MetaUnitariaPorEjecutivo));
+                parametros.FilasMensuales[i].Ventas = await ConstruirListaResumenVentasPorAgenciaMesAsync(
                     contextoResumen,
                     cancellationToken).ConfigureAwait(false);
             }
@@ -347,9 +332,9 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             if (i == 0)
             {
                 RegistrarDiagnosticoPrimeraFilaMensualIncentivosPorAgencia(
-                    idCompania,
-                    incluirDetalleVentasPorEjecutivo,
-                    filasMensuales[i]);
+                    parametros.IdCompania,
+                    parametros.IncluirDetalleVentasPorEjecutivo,
+                    parametros.FilasMensuales[i]);
             }
         }
     }
@@ -519,19 +504,15 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
         return salida;
     }
 
-    private async Task<IReadOnlyList<Guid>?> ResolverLugaresDesdeListaAgenciaAsync(
-        Guid idCompania,
-        IReadOnlyList<string>? agencia,
-        HashSet<Guid> permitidos,
+    /// <summary>
+    /// Interpreta cada valor de la lista de agencia (GUID, id Affinity o "Todas") y devuelve los IdLugar raíz correspondientes.
+    /// </summary>
+    private async Task<List<Guid>> ObtenerRaicesLugarDesdeValoresAgenciaAsync(
+        IReadOnlyList<string> agencia,
         CancellationToken cancellationToken)
     {
-        if (ListaAgenciaEsSoloTodas(agencia))
-        {
-            return null;
-        }
-
         var raices = new List<Guid>();
-        foreach (var item in agencia!)
+        foreach (var item in agencia)
         {
             if (EsValorTodas(item))
             {
@@ -554,6 +535,22 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             }
         }
 
+        return raices;
+    }
+
+    private async Task<IReadOnlyList<Guid>?> ResolverLugaresDesdeListaAgenciaAsync(
+        Guid idCompania,
+        IReadOnlyList<string>? agencia,
+        HashSet<Guid> permitidos,
+        CancellationToken cancellationToken)
+    {
+        if (ListaAgenciaEsSoloTodas(agencia))
+        {
+            return null;
+        }
+
+        var raices = await ObtenerRaicesLugarDesdeValoresAgenciaAsync(agencia!, cancellationToken)
+            .ConfigureAwait(false);
         if (raices.Count == 0)
         {
             return null;
@@ -1005,14 +1002,23 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
         return string.IsNullOrWhiteSpace(datos.RutaJerarquia) ? datos.Nombre : datos.RutaJerarquia;
     }
 
-    private static string? ExtraerCodigoPrefijoNumericoDesdeNombre(string? nombre)
+    /// <summary>
+    /// Expresión regular para el prefijo numérico al inicio del nombre de agencia (timeout 100 ms).
+    /// </summary>
+    [GeneratedRegex(@"^\s*(\d+)", RegexOptions.CultureInvariant, 100)]
+    private static partial Regex RegexPrefijoNumericoDesdeNombre();
+
+    /// <summary>
+    /// Obtiene el prefijo numérico inicial del nombre de agencia (p. ej. código en listados de Usuarios).
+    /// </summary>
+    internal static string? ExtraerCodigoPrefijoNumericoDesdeNombre(string? nombre)
     {
         if (string.IsNullOrWhiteSpace(nombre))
         {
             return null;
         }
 
-        var coincidencia = Regex.Match(nombre.Trim(), @"^\s*(\d+)", RegexOptions.CultureInvariant);
+        var coincidencia = RegexPrefijoNumericoDesdeNombre().Match(nombre.Trim());
         return coincidencia.Success ? coincidencia.Groups[1].Value : null;
     }
 
@@ -1082,21 +1088,28 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
         return acum;
     }
 
+    /// <summary>
+    /// Datos de consulta y parametrización para armar el detalle de ventas por ejecutivo en un mes.
+    /// </summary>
+    private sealed record ContextoConstruccionVentasRealizadasPorEjecutivoMes(
+        Guid IdCompania,
+        IReadOnlyList<Guid> IdsLugarFiltrados,
+        DateTime PrimerDiaMes,
+        Dictionary<int, decimal> PuntosPorPlan,
+        Dictionary<int, decimal> PuntosUpgradePorPlan,
+        decimal? MetaPuntosNivel1,
+        IReadOnlyList<ZonificacionVentaEntidad> ZonificacionesActivas);
+
     private async Task<List<IncentivoVentasMesLineaDto>> ConstruirListaVentasRealizadasPorEjecutivoMesAsync(
-        Guid idCompania,
-        IReadOnlyList<Guid> idsLugarFiltrados,
-        DateTime primerDiaMes,
-        Dictionary<int, decimal> puntosPorPlan,
-        Dictionary<int, decimal> puntosUpgradePorPlan,
-        decimal? metaPuntosNivel1,
-        IReadOnlyList<ZonificacionVentaEntidad> zonificacionesActivas,
+        ContextoConstruccionVentasRealizadasPorEjecutivoMes contexto,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(contexto);
         var ventas = await _ventaRepositorio
             .ListarVentasParaDetallePuntosPorMesEnLugaresAsync(
-                idCompania,
-                idsLugarFiltrados,
-                primerDiaMes,
+                contexto.IdCompania,
+                contexto.IdsLugarFiltrados,
+                contexto.PrimerDiaMes,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -1105,7 +1118,7 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             return new List<IncentivoVentasMesLineaDto>();
         }
 
-        var inicioMes = primerDiaMes.Date;
+        var inicioMes = contexto.PrimerDiaMes.Date;
         var finExcl = inicioMes.AddMonths(1);
 
         var idsContrato = ventas
@@ -1135,9 +1148,9 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             var dtoPuntos = VentaRealizadaPuntosCalculadora.Calcular(
                 venta,
                 new PeriodoVentasRealizadas(inicioMes, finExcl),
-                puntosPorPlan,
-                puntosUpgradePorPlan,
-                metaPuntosNivel1,
+                contexto.PuntosPorPlan,
+                contexto.PuntosUpgradePorPlan,
+                contexto.MetaPuntosNivel1,
                 cub,
                 digitalizadas.Contains(venta.IdVentas));
 
@@ -1153,17 +1166,17 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
 
         var idsVendedores = acumulador.Keys.Select(k => k.Vendedor).Where(id => id != Guid.Empty).Distinct().ToList();
         var infoUsuarios = await _servicioUsuarios
-            .ObtenerInformacionUsuariosAsync(idsVendedores, idCompania, cancellationToken)
+            .ObtenerInformacionUsuariosAsync(idsVendedores, contexto.IdCompania, cancellationToken)
             .ConfigureAwait(false);
 
         Dictionary<Guid, string> nombresLugares = await _servicioUsuarios
             .ObtenerNombresLugaresAsync(
                 acumulador.Keys.Select(k => k.Lugar).Distinct(),
-                idCompania,
+                contexto.IdCompania,
                 cancellationToken)
             .ConfigureAwait(false);
 
-        var zonasPorUsuarioLugar = zonificacionesActivas
+        var zonasPorUsuarioLugar = contexto.ZonificacionesActivas
             .Where(z => z.Activo)
             .GroupBy(z => (z.IdUsuario, z.IdLugar))
             .ToDictionary(
@@ -1227,4 +1240,29 @@ public class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivosPorAgenc
             Console.WriteLine($"{PrefijoLogConsolaIncentivosPorAgencia}   {kv.Key}={kv.Value}");
         }
     }
+
+    /// <summary>
+    /// Agrupa los datos necesarios para rellenar métricas y ventas en cada fila mensual de la tabla de incentivos por agencia.
+    /// </summary>
+    private sealed record ContextoRellenarMetricasFilasMensualesIncentivosPorAgencia(
+        Guid IdCompania,
+        List<Guid> IdsLugarFiltrados,
+        bool IncluirDetalleVentasPorEjecutivo,
+        IReadOnlyList<ZonificacionVentaEntidad>? ZonificacionesParaDetalleVentas,
+        Dictionary<int, decimal> PuntosPorPlan,
+        Dictionary<int, decimal> PuntosUpgradePorPlan,
+        bool HayMetaPuntosNivel1,
+        decimal MetaPuntosNivel1,
+        bool HayMetaMensual,
+        decimal MetaMensualAgencia,
+        bool HayMetaPorEjecutivo,
+        decimal MetaUnitariaPorEjecutivo,
+        List<DateTime> Meses,
+        List<FilaTablaIncentivosPorAgenciaDto> FilasMensuales,
+        int Limite,
+        bool IncluirResumenVentasPorAgencia,
+        Dictionary<(Guid IdLugar, DateTime PrimerDiaMes), int>? MapaEjecutivosPorLugarYMesEnRango,
+        Dictionary<Guid, string>? NombresLugaresResumenEjecutivo,
+        Dictionary<Guid, Guid>? LugarIdZonaResumenEjecutivo,
+        Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>? ZonasConRutaResumenEjecutivo);
 }
