@@ -214,12 +214,13 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
             return EscribirLibroExcelDetalleInternacional(
                 cabecera,
                 tabla,
-                fechaInicio,
-                fechaFin,
-                logoSponsor,
-                nombreSponsor,
-                nombreColumnas,
-                textoVendedoresParaCabecera);
+                new ContextoCabeceraLibroExcelDetalleInternacional(
+                    fechaInicio,
+                    fechaFin,
+                    logoSponsor,
+                    nombreSponsor,
+                    nombreColumnas,
+                    textoVendedoresParaCabecera));
         }
         catch (Exception ex) when (ex is not ArgumentException and not ErrorOperacionException)
         {
@@ -245,12 +246,7 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
     private (byte[] ArchivoBytes, int TotalRegistros) EscribirLibroExcelDetalleInternacional(
         ParametrosCabeceraLibroExcelDetalleInternacional cabecera,
         ParametrosTablaLibroExcelDetalleInternacional tabla,
-        DateTime? fechaInicio,
-        DateTime? fechaFin,
-        byte[]? logoSponsor,
-        string? nombreSponsor,
-        int nombreColumnas,
-        string? textoVendedoresParaCabecera)
+        ContextoCabeceraLibroExcelDetalleInternacional contextoCabecera)
     {
         AplicarConfiguracionExcelParaDetalleInternacional();
 
@@ -258,20 +254,20 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
             ? TituloReportePredeterminado
             : cabecera.Request.NombreReporte.Trim();
 
-        _excelBuilder.AddHeader(titulo, fechaInicio, fechaFin);
-        if (logoSponsor is { Length: > 0 })
-            _excelBuilder.AddLogo(logoSponsor);
-        if (!string.IsNullOrWhiteSpace(nombreSponsor))
-            _excelBuilder.AddSponsorNombre(nombreSponsor);
+        _excelBuilder.AddHeader(titulo, contextoCabecera.FechaInicio, contextoCabecera.FechaFin);
+        if (contextoCabecera.LogoSponsor is { Length: > 0 })
+            _excelBuilder.AddLogo(contextoCabecera.LogoSponsor);
+        if (!string.IsNullOrWhiteSpace(contextoCabecera.NombreSponsor))
+            _excelBuilder.AddSponsorNombre(contextoCabecera.NombreSponsor);
 
         var filtrosCabecera = ExportarDetalleIncentivosInternacionalJsonHelper.ConstruirListaFiltrosCabecera(
             cabecera.SolicitudListado,
-            fechaInicio,
-            fechaFin,
-            textoVendedoresParaCabecera);
+            contextoCabecera.FechaInicio,
+            contextoCabecera.FechaFin,
+            contextoCabecera.TextoVendedoresParaCabecera);
         _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, filtrosCabecera);
 
-        var filaCuerpo = _excelBuilder.PrepararCabeceraEstandarSinTabla(nombreColumnas);
+        var filaCuerpo = _excelBuilder.PrepararCabeceraEstandarSinTabla(contextoCabecera.NumeroColumnasAnchoCabecera);
         var hoja = _excelBuilder.ObtenerHojaActivaParaContenidoAdicional();
         var colInicio = _excelBuilder.ObtenerColumnaInicioContenidoExportacion();
 
@@ -282,7 +278,7 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
             tabla.ColumnasGrupo,
             tabla.FilasExcel);
 
-        _excelBuilder.RecalcularAlturaFilasFiltrosCabecera(nombreColumnas);
+        _excelBuilder.RecalcularAlturaFilasFiltrosCabecera(contextoCabecera.NumeroColumnasAnchoCabecera);
         return (_excelBuilder.Build(), tabla.TotalRegistros);
     }
 
@@ -313,4 +309,15 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
             return null;
         return new Metadata { { "Authorization", auth } };
     }
+
+    /// <summary>
+    /// Valores ya resueltos para pintar cabecera, filtros y anchos del Excel de detalle internacional.
+    /// </summary>
+    private sealed record ContextoCabeceraLibroExcelDetalleInternacional(
+        DateTime? FechaInicio,
+        DateTime? FechaFin,
+        byte[]? LogoSponsor,
+        string? NombreSponsor,
+        int NumeroColumnasAnchoCabecera,
+        string? TextoVendedoresParaCabecera);
 }
