@@ -1803,7 +1803,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         {
             bool esProductosTodos = !string.IsNullOrWhiteSpace(_filtroProductos) &&
                                     _filtroProductos.Equals(ValorFiltroTodos, StringComparison.OrdinalIgnoreCase);
-                                    
+
             if (_filtroProductos != null && !esProductosTodos)
             {
                 AgregarFiltroVertical(filaActual++, columnaFiltros, "Producto:", _filtroProductos);
