@@ -23,8 +23,25 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
     private const string CodigoIncentivoListado = "DetalleIncentivosInternacional";
     private const string CodigoIncentivoPorPersona = "DetalleIncentivosInternacionalPorPersona";
     private const string TipoParametroCatalogoGrupoProducto = "INTERNACIONAL_CATALOGO_GRUPO_PRODUCTO";
+    private const string TipoParametroExclusionGrupoProducto3 = "INTERNACIONAL_GRUPO3_EXCLUIR_AGRUPACION_POR_PLAN";
+    private const string TituloSeccionVentasGerente = "VENTAS GERENTE";
+    private const string TituloSeccionVentasAgencia = "VENTAS AGENCIA";
+    private const string NombrePropiedadDetallePorPlan = "detallePorPlan";
+    private const string NombrePropiedadDetallePorPlanVentasLugaresGerencia = "detallePorPlanVentasLugaresGerencia";
+    private const string ClaveJsonMultiplicadorCalculoExtra = "multiplicador";
     private const string MensajeCompaniaIdRequerido = "En filtros debe enviarse 'companiaId' (o 'idCompania').";
     private const string MensajeJsonSinArreglo = "La respuesta de Ventas no contiene un arreglo JSON en 'datos'.";
+    private const string TextoLegibleCumpleEstandarDigitalizacion = "Cumple";
+    private const string TextoLegibleNoCumpleEstandarDigitalizacion = "No cumple";
+    private const string NombreJsonComision = "comision";
+    private const string NombreJsonCommission = "commission";
+
+    private static readonly string[] NombresJsonPropiedadCumpleBooleana =
+    {
+        "cumple",
+        "cumpleEstandarDigitalizados",
+        "cumple_estandar_digitalizados"
+    };
 
     private readonly IVentasIncentivosReporteGrpcClient _ventasGrpc;
     private readonly ExcelReporteBuilder _excelBuilder;
@@ -85,7 +102,7 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
         try
         {
             var detallesPorIndice = MaterializarElementosDetalleDesdeTextoJson(detallesJsonPorIndice, documentosDetalle);
-            var columnasGrupo = ResolverColumnasCatalogo(detallesPorIndice, elementosListado);
+            var columnasGrupo = ResolverYExpandirColumnasCatalogo(detallesPorIndice, usarGerentesParaDetalle);
             var filasExcel = ConstruirFilasExcel(elementosListado, detallesPorIndice, columnasGrupo);
 
             return await GenerarLibroExcelDetalleInternacionalAsync(
@@ -409,37 +426,94 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
     private static string? ObtenerIdPersonaListado(JsonElement filaListado) =>
         ObtenerCadena(filaListado, "idVendedor", "id_vendedor");
 
-    private static List<ColumnaGrupoCatalogoInternacional> ResolverColumnasCatalogo(
+    private static List<ColumnaGrupoCatalogoInternacional> ResolverYExpandirColumnasCatalogo(
         JsonElement?[] detalles,
-        IReadOnlyList<JsonElement> listado)
+        bool usarInformeGerente)
     {
-        foreach (var detalle in detalles)
-        {
-            if (detalle is not { } el)
-                continue;
-            var refs = ExtraerReferenciasCatalogoGrupoProducto(el);
-            if (refs.Count > 0)
-                return refs;
-        }
-
-        var desdePlanes = ConstruirCatalogoDesdeDetallePorPlan(detalles);
-        if (desdePlanes.Count > 0)
-            return desdePlanes;
-
-        return ConstruirCatalogoDesdeListado(listado);
+        var columnasBase = ResolverColumnasCatalogo(detalles);
+        EnriquecerMultiplicadoresPuntosColumnasInternacional(columnasBase, detalles);
+        return ExpandirColumnasCatalogoSiInformeGerente(columnasBase, usarInformeGerente);
     }
 
-    private static List<ColumnaGrupoCatalogoInternacional> ExtraerReferenciasCatalogoGrupoProducto(JsonElement detallePersona)
+    /// <summary>
+    /// Arma las columnas del Excel únicamente desde <c>referenciasCatalogoInternacional</c> del detalle por persona,
+    /// en el orden del arreglo más completo y completando entradas faltantes con otros detalles.
+    /// </summary>
+    private static List<ColumnaGrupoCatalogoInternacional> ResolverColumnasCatalogo(JsonElement?[] detalles) =>
+        FusionarReferenciasCatalogoInternacionalDesdeDetalles(detalles);
+
+    private static List<ColumnaGrupoCatalogoInternacional> FusionarReferenciasCatalogoInternacionalDesdeDetalles(
+        JsonElement?[] detalles)
+    {
+        var indiceCanonico = -1;
+        var maxLen = -1;
+        for (var i = 0; i < detalles.Length; i++)
+        {
+            if (detalles[i] is not { } el)
+                continue;
+            if (!TryGetPropertyInsensitive(el, "referenciasCatalogoInternacional", out var refs) ||
+                refs.ValueKind != JsonValueKind.Array)
+                continue;
+            var n = refs.GetArrayLength();
+            if (n > maxLen)
+            {
+                maxLen = n;
+                indiceCanonico = i;
+            }
+        }
+
+        var resultado = new List<ColumnaGrupoCatalogoInternacional>();
+        var claves = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (indiceCanonico >= 0 && detalles[indiceCanonico] is { } detalleCanonico)
+        {
+            foreach (var col in ExtraerColumnasCatalogoInternacionalDesdeDetalle(detalleCanonico))
+            {
+                if (!claves.Add(ConstruirClaveUnicaColumnaCatalogoInternacional(col)))
+                    continue;
+                resultado.Add(col);
+            }
+        }
+
+        for (var i = 0; i < detalles.Length; i++)
+        {
+            if (i == indiceCanonico || detalles[i] is not { } otro)
+                continue;
+
+            foreach (var col in ExtraerColumnasCatalogoInternacionalDesdeDetalle(otro))
+            {
+                if (!claves.Add(ConstruirClaveUnicaColumnaCatalogoInternacional(col)))
+                    continue;
+                resultado.Add(col);
+            }
+        }
+
+        return resultado;
+    }
+
+    private static string ConstruirClaveUnicaColumnaCatalogoInternacional(ColumnaGrupoCatalogoInternacional columna) =>
+        (columna.EsCoincidenciaPorIdProducto ? "P:" : "G:") + columna.IdCatalogo;
+
+    private static List<ColumnaGrupoCatalogoInternacional> ExtraerColumnasCatalogoInternacionalDesdeDetalle(
+        JsonElement detallePersona)
     {
         if (!TryGetPropertyInsensitive(detallePersona, "referenciasCatalogoInternacional", out var refs) ||
             refs.ValueKind != JsonValueKind.Array)
             return new List<ColumnaGrupoCatalogoInternacional>();
 
+        return ExtraerColumnasCatalogoInternacionalDesdeElementoReferencias(refs);
+    }
+
+    private static List<ColumnaGrupoCatalogoInternacional> ExtraerColumnasCatalogoInternacionalDesdeElementoReferencias(
+        JsonElement referencias)
+    {
         var lista = new List<ColumnaGrupoCatalogoInternacional>();
-        foreach (var r in refs.EnumerateArray())
+        foreach (var r in referencias.EnumerateArray())
         {
             var tipo = ObtenerCadena(r, "tipoParametro", "tipo_parametro");
-            if (!string.Equals(tipo, TipoParametroCatalogoGrupoProducto, StringComparison.OrdinalIgnoreCase))
+            var esGrupoProducto = string.Equals(tipo, TipoParametroCatalogoGrupoProducto, StringComparison.OrdinalIgnoreCase);
+            var esExclusionGrupo3 = string.Equals(tipo, TipoParametroExclusionGrupoProducto3, StringComparison.OrdinalIgnoreCase);
+            if (!esGrupoProducto && !esExclusionGrupo3)
                 continue;
 
             var id = ObtenerCadena(r, "id");
@@ -448,71 +522,179 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
 
             var nombre = ObtenerCadena(r, "nombre");
             var titulo = string.IsNullOrWhiteSpace(nombre) ? id.Trim() : nombre.Trim();
-            lista.Add(new ColumnaGrupoCatalogoInternacional(id.Trim(), titulo));
+            var (multDesdeExtra, multFijado) = ResolverMultiplicadorDesdeCalculoExtraReferenciaCatalogo(r);
+            lista.Add(new ColumnaGrupoCatalogoInternacional(
+                id.Trim(),
+                titulo,
+                null,
+                false,
+                multDesdeExtra,
+                esExclusionGrupo3,
+                multFijado));
         }
 
         return lista;
     }
 
-    private static List<ColumnaGrupoCatalogoInternacional> ConstruirCatalogoDesdeDetallePorPlan(
+    /// <summary>
+    /// Lee <c>calculoExtra</c> de la referencia (JSON en cadena u objeto) y, si incluye <c>multiplicador</c> ≥ 1, fija el multiplicador para la columna.
+    /// </summary>
+    private static (int Multiplicador, bool Fijado) ResolverMultiplicadorDesdeCalculoExtraReferenciaCatalogo(JsonElement referencia)
+    {
+        if (!TryGetPropertyInsensitive(referencia, "calculoExtra", out var raw) &&
+            !TryGetPropertyInsensitive(referencia, "calculo_extra", out raw))
+            return (1, false);
+
+        if (raw.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+            return (1, false);
+
+        try
+        {
+            if (raw.ValueKind == JsonValueKind.String)
+            {
+                var texto = raw.GetString();
+                if (string.IsNullOrWhiteSpace(texto))
+                    return (1, false);
+                using var doc = JsonDocument.Parse(texto);
+                return ExtraerMultiplicadorDesdeObjetoCalculoExtra(doc.RootElement);
+            }
+
+            if (raw.ValueKind == JsonValueKind.Object)
+                return ExtraerMultiplicadorDesdeObjetoCalculoExtra(raw);
+
+            return (1, false);
+        }
+        catch (JsonException)
+        {
+            return (1, false);
+        }
+    }
+
+    private static (int Multiplicador, bool Fijado) ExtraerMultiplicadorDesdeObjetoCalculoExtra(JsonElement objeto)
+    {
+        if (!TryGetPropertyInsensitive(objeto, ClaveJsonMultiplicadorCalculoExtra, out var mEl))
+            return (1, false);
+        if (mEl.ValueKind != JsonValueKind.Number || !mEl.TryGetInt32(out var m) || m < 1)
+            return (1, false);
+        return (m, true);
+    }
+
+    private static void EnriquecerMultiplicadoresPuntosColumnasInternacional(
+        List<ColumnaGrupoCatalogoInternacional> columnas,
         JsonElement?[] detalles)
     {
-        var resultado = new List<ColumnaGrupoCatalogoInternacional>();
-        var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var detalle in detalles)
+        for (var i = 0; i < columnas.Count; i++)
         {
-            if (detalle is not { } root)
-                continue;
-            if (!TryGetPropertyInsensitive(root, "detallePorPlan", out var planes) ||
-                planes.ValueKind != JsonValueKind.Array)
-                continue;
+            var col = columnas[i];
+            var mult = col.MultiplicadorFijadoPorReferenciasCatalogo
+                ? col.MultiplicadorPuntosParaEtiqueta
+                : ResolverMultiplicadorPuntosParaColumna(detalles, col);
+            columnas[i] = new ColumnaGrupoCatalogoInternacional(
+                col.IdCatalogo,
+                col.TituloGrupo,
+                col.TituloSeccionExportacion,
+                col.EsDetalleVentasLugaresGerencia,
+                mult,
+                col.EsCoincidenciaPorIdProducto,
+                col.MultiplicadorFijadoPorReferenciasCatalogo);
+        }
+    }
 
-            foreach (var plan in planes.EnumerateArray())
-            {
-                if (!ObtenerBool(plan, "esAgregacionPorGrupoProducto", "es_agregacion_por_grupo_producto"))
-                    continue;
+    private static List<ColumnaGrupoCatalogoInternacional> ExpandirColumnasCatalogoSiInformeGerente(
+        List<ColumnaGrupoCatalogoInternacional> columnasBase,
+        bool usarInformeGerente)
+    {
+        if (!usarInformeGerente || columnasBase.Count == 0)
+            return columnasBase;
 
-                var idTexto = ObtenerIdGrupoProductoComoTexto(plan);
-                if (string.IsNullOrWhiteSpace(idTexto) || !vistos.Add(idTexto))
-                    continue;
+        var resultado = new List<ColumnaGrupoCatalogoInternacional>(columnasBase.Count * 2);
+        foreach (var c in columnasBase)
+        {
+            resultado.Add(new ColumnaGrupoCatalogoInternacional(
+                c.IdCatalogo,
+                c.TituloGrupo,
+                TituloSeccionVentasGerente,
+                false,
+                c.MultiplicadorPuntosParaEtiqueta,
+                c.EsCoincidenciaPorIdProducto,
+                c.MultiplicadorFijadoPorReferenciasCatalogo));
+        }
 
-                var nombre = ObtenerCadena(plan, "nombreProductoParametrizado", "nombre_producto_parametrizado") ??
-                             idTexto;
-                resultado.Add(new ColumnaGrupoCatalogoInternacional(idTexto, nombre));
-            }
+        foreach (var c in columnasBase)
+        {
+            resultado.Add(new ColumnaGrupoCatalogoInternacional(
+                c.IdCatalogo,
+                c.TituloGrupo,
+                TituloSeccionVentasAgencia,
+                true,
+                c.MultiplicadorPuntosParaEtiqueta,
+                c.EsCoincidenciaPorIdProducto,
+                c.MultiplicadorFijadoPorReferenciasCatalogo));
         }
 
         return resultado;
     }
 
-    private static List<ColumnaGrupoCatalogoInternacional> ConstruirCatalogoDesdeListado(
-        IReadOnlyList<JsonElement> listado)
+    private static int ResolverMultiplicadorPuntosParaColumna(
+        JsonElement?[] detalles,
+        ColumnaGrupoCatalogoInternacional columna)
     {
-        var resultado = new List<ColumnaGrupoCatalogoInternacional>();
-        var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var fila in listado)
+        foreach (var detalle in detalles)
         {
-            if (!TryGetPropertyInsensitive(fila, "detallePorPlan", out var planes) ||
+            if (detalle is not { } root)
+                continue;
+            if (!TryGetPropertyInsensitive(root, NombrePropiedadDetallePorPlan, out var planes) ||
                 planes.ValueKind != JsonValueKind.Array)
                 continue;
 
+            if (columna.EsCoincidenciaPorIdProducto)
+            {
+                foreach (var plan in planes.EnumerateArray())
+                {
+                    if (!CoincidePlanConColumnaCatalogo(plan, columna))
+                        continue;
+                    return InferirMultiplicadorPuntosDesdeFilaPlan(plan);
+                }
+
+                continue;
+            }
+
             foreach (var plan in planes.EnumerateArray())
             {
+                if (!CoincidePlanConColumnaCatalogo(plan, columna))
+                    continue;
                 if (!ObtenerBool(plan, "esAgregacionPorGrupoProducto", "es_agregacion_por_grupo_producto"))
                     continue;
-
-                var idTexto = ObtenerIdGrupoProductoComoTexto(plan);
-                if (string.IsNullOrWhiteSpace(idTexto) || !vistos.Add(idTexto))
-                    continue;
-
-                var nombre = ObtenerCadena(plan, "nombreProductoParametrizado", "nombre_producto_parametrizado") ??
-                             idTexto;
-                resultado.Add(new ColumnaGrupoCatalogoInternacional(idTexto, nombre));
+                return InferirMultiplicadorPuntosDesdeFilaPlan(plan);
             }
         }
 
-        return resultado;
+        return 1;
+    }
+
+    private static int InferirMultiplicadorPuntosDesdeFilaPlan(JsonElement plan)
+    {
+        var puntosVentas = ObtenerInt(plan, "puntosGanadosVentas", "puntos_ganados_ventas");
+        var digVentas = ObtenerInt(plan, "ventasCobradasDigitalizadas", "ventas_cobradas_digitalizadas");
+        if (digVentas > 0 && puntosVentas > 0 && puntosVentas % digVentas == 0)
+            return puntosVentas / digVentas;
+
+        var puntosUpgrades = ObtenerInt(plan, "puntosGanadosUpgrades", "puntos_ganados_upgrades");
+        var digUpgrades = ObtenerInt(plan, "upgradesCobradasDigitalizadas", "upgrades_cobradas_digitalizadas");
+        if (digUpgrades > 0 && puntosUpgrades > 0 && puntosUpgrades % digUpgrades == 0)
+            return puntosUpgrades / digUpgrades;
+
+        var ventasTotales = ObtenerInt(plan, "ventasMesActualCobradas", "ventas_mes_actual_cobradas")
+            + ObtenerInt(plan, "ventasMesesAnterioresCobradas", "ventas_meses_anteriores_cobradas");
+        if (ventasTotales > 0 && puntosVentas > 0 && puntosVentas % ventasTotales == 0)
+            return puntosVentas / ventasTotales;
+
+        var upgradesTotales = ObtenerInt(plan, "upgradesMesActualCobradas", "upgrades_mes_actual_cobradas")
+            + ObtenerInt(plan, "upgradesMesesAnterioresCobradas", "upgrades_meses_anteriores_cobradas");
+        if (upgradesTotales > 0 && puntosUpgrades > 0 && puntosUpgrades % upgradesTotales == 0)
+            return puntosUpgrades / upgradesTotales;
+
+        return 1;
     }
 
     private static List<FilaExportacionDetalleIncentivosInternacional> ConstruirFilasExcel(
@@ -535,10 +717,13 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
 
             var metricas = new List<MetricasGrupoProductoDetalleExportacion>();
             foreach (var col in columnasGrupo)
-                metricas.Add(CalcularMetricasGrupo(detalle, col.IdCatalogo));
+                metricas.Add(CalcularMetricasGrupo(detalle, col));
 
-            var totalGanados = ObtenerTotalPuntosGanadosFila(detalle, itemListado);
-            var totalDig = ObtenerTotalPuntosDigitalizadosFila(detalle, itemListado);
+            var totalDig = DetalleIncentivosInternacionalExcelBuilder.SumarPuntosDigitalizadosPorFilaDesdeGrupos(
+                columnasGrupo,
+                metricas);
+            var textoCumplimiento = ObtenerTextoCumplimientoEstandarDigitalizados(detalle, itemListado);
+            var incentivosMonetarios = ObtenerIncentivosMonetariosDetalle(detalle, itemListado);
 
             filas.Add(new FilaExportacionDetalleIncentivosInternacional(
                 new DatosPersonaFilaDetalleIncentivosInternacional(
@@ -548,61 +733,114 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
                     codigoAgente,
                     ubicacion),
                 metricas,
-                totalGanados,
-                totalDig));
+                totalDig,
+                textoCumplimiento,
+                incentivosMonetarios));
         }
 
         return filas;
     }
 
-    private static int ObtenerTotalPuntosGanadosFila(JsonElement? detalle, JsonElement listado)
+    private static string ObtenerTextoCumplimientoEstandarDigitalizados(JsonElement? detalle, JsonElement listado)
     {
-        if (detalle is { } d &&
-            IntentarObtenerEnteroDesdePropiedad(d, out var vDet, "totalPuntosGanados", "total_puntos_ganados"))
-            return vDet;
+        if (detalle is { } d)
+        {
+            var desdeDetalle = ObtenerCadena(
+                d,
+                "cumplimientoEstandarDigitalizados",
+                "cumplimiento_estandar_digitalizados",
+                "cumplimientoAgenciaDigitalizados",
+                "cumplimiento_agencia_digitalizados",
+                "cumple",
+                "cumpleEstandarDigitalizados",
+                "cumple_estandar_digitalizados");
+            if (!string.IsNullOrWhiteSpace(desdeDetalle))
+                return desdeDetalle.Trim();
+            var legibleBool = IntentarTextoCumpleDesdePropiedadesBooleanas(d);
+            if (!string.IsNullOrEmpty(legibleBool))
+                return legibleBool;
+        }
 
-        if (IntentarObtenerEnteroDesdePropiedad(listado, out var vLista, "totalPuntos", "total_puntos", "totalPuntosGanados", "total_puntos_ganados"))
-            return vLista;
-
-        return 0;
+        var desdeListado = ObtenerCadena(
+            listado,
+            "cumplimientoEstandarDigitalizados",
+            "cumplimiento_estandar_digitalizados",
+            "cumplimientoAgenciaDigitalizados",
+            "cumplimiento_agencia_digitalizados",
+            "cumple",
+            "cumpleEstandarDigitalizados",
+            "cumple_estandar_digitalizados");
+        if (!string.IsNullOrWhiteSpace(desdeListado))
+            return desdeListado.Trim();
+        var legibleListado = IntentarTextoCumpleDesdePropiedadesBooleanas(listado);
+        return legibleListado ?? string.Empty;
     }
 
-    private static int ObtenerTotalPuntosDigitalizadosFila(JsonElement? detalle, JsonElement listado)
+    private static string? IntentarTextoCumpleDesdePropiedadesBooleanas(JsonElement elemento)
     {
-        if (detalle is { } d &&
-            IntentarObtenerEnteroDesdePropiedad(d, out var vDet, "totalPuntosDigitalizados", "total_puntos_digitalizados"))
-            return vDet;
+        foreach (var nombre in NombresJsonPropiedadCumpleBooleana)
+        {
+            if (!TryGetPropertyInsensitive(elemento, nombre, out var p))
+                continue;
+            if (p.ValueKind == JsonValueKind.True)
+                return TextoLegibleCumpleEstandarDigitalizacion;
+            if (p.ValueKind == JsonValueKind.False)
+                return TextoLegibleNoCumpleEstandarDigitalizacion;
+        }
 
-        if (IntentarObtenerEnteroDesdePropiedad(listado, out var vLista, "totalPuntosDigitalizados", "total_puntos_digitalizados"))
-            return vLista;
-
-        return 0;
+        return null;
     }
 
-    private static bool IntentarObtenerEnteroDesdePropiedad(
+    private static decimal ObtenerIncentivosMonetariosDetalle(JsonElement? detalle, JsonElement listado)
+    {
+        if (IntentarObtenerDecimalDesdePropiedad(
+                listado,
+                out var comisionDesdeListado,
+                NombreJsonComision,
+                NombreJsonCommission))
+            return comisionDesdeListado;
+
+        if (detalle is { } d && IntentarObtenerDecimalDesdePropiedad(
+                d,
+                out var vDet,
+                "incentivosMonetarios",
+                "incentivos_monetarios",
+                "incentivosMonetariosDigitalizados",
+                "incentivos_monetarios_digitalizados",
+                NombreJsonComision,
+                NombreJsonCommission))
+            return vDet;
+
+        if (IntentarObtenerDecimalDesdePropiedad(
+                listado,
+                out var vLista,
+                "incentivosMonetarios",
+                "incentivos_monetarios",
+                "incentivosMonetariosDigitalizados",
+                "incentivos_monetarios_digitalizados"))
+            return vLista;
+
+        return 0m;
+    }
+
+    private static bool IntentarObtenerDecimalDesdePropiedad(
         JsonElement elemento,
-        out int valor,
+        out decimal valor,
         params string[] nombresPropiedad)
     {
-        valor = 0;
+        valor = 0m;
         foreach (var n in nombresPropiedad)
         {
             if (!TryGetPropertyInsensitive(elemento, n, out var p))
                 continue;
-            if (p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var i))
-            {
-                valor = i;
-                return true;
-            }
-
             if (p.ValueKind == JsonValueKind.Number && p.TryGetDecimal(out var dec))
             {
-                valor = (int)decimal.Truncate(dec);
+                valor = dec;
                 return true;
             }
 
             if (p.ValueKind == JsonValueKind.String &&
-                int.TryParse(p.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var j))
+                decimal.TryParse(p.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var j))
             {
                 valor = j;
                 return true;
@@ -612,20 +850,33 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
         return false;
     }
 
-    private static MetricasGrupoProductoDetalleExportacion CalcularMetricasGrupo(JsonElement? detallePersona, string idCatalogo)
+    private static MetricasGrupoProductoDetalleExportacion CalcularMetricasGrupo(
+        JsonElement? detallePersona,
+        ColumnaGrupoCatalogoInternacional columna)
     {
         if (detallePersona is not { } root)
-            return new MetricasGrupoProductoDetalleExportacion(0, 0, 0, 0);
+            return new MetricasGrupoProductoDetalleExportacion(0, 0, 0, 0, 0);
 
-        if (!TryGetPropertyInsensitive(root, "detallePorPlan", out var planes) ||
+        var nombreArregloPlanes = columna.EsDetalleVentasLugaresGerencia
+            ? NombrePropiedadDetallePorPlanVentasLugaresGerencia
+            : NombrePropiedadDetallePorPlan;
+
+        if (!TryGetPropertyInsensitive(root, nombreArregloPlanes, out var planes) ||
             planes.ValueKind != JsonValueKind.Array)
-            return new MetricasGrupoProductoDetalleExportacion(0, 0, 0, 0);
+            return new MetricasGrupoProductoDetalleExportacion(0, 0, 0, 0, 0);
 
         JsonElement? elegido = null;
         foreach (var plan in planes.EnumerateArray())
         {
-            if (!CoincideIdGrupoConCatalogo(plan, idCatalogo))
+            if (!CoincidePlanConColumnaCatalogo(plan, columna))
                 continue;
+
+            if (columna.EsCoincidenciaPorIdProducto)
+            {
+                elegido = plan;
+                break;
+            }
+
             if (ObtenerBool(plan, "esAgregacionPorGrupoProducto", "es_agregacion_por_grupo_producto"))
             {
                 elegido = plan;
@@ -636,24 +887,44 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
         }
 
         if (elegido is not { } p)
-            return new MetricasGrupoProductoDetalleExportacion(0, 0, 0, 0);
+            return new MetricasGrupoProductoDetalleExportacion(0, 0, 0, 0, 0);
 
         var ventasAct = ObtenerInt(p, "ventasMesActualCobradas", "ventas_mes_actual_cobradas");
         var ventasAnt = ObtenerInt(p, "ventasMesesAnterioresCobradas", "ventas_meses_anteriores_cobradas");
-        var upAct = ObtenerInt(p, "upgradesMesActualCobradas", "upgrades_mes_actual_cobradas");
-        var upAnt = ObtenerInt(p, "upgradesMesesAnterioresCobradas", "upgrades_meses_anteriores_cobradas");
+        var ventasDig = ObtenerInt(p, "ventasCobradasDigitalizadas", "ventas_cobradas_digitalizadas");
+        var upgradesDig = ObtenerInt(p, "upgradesCobradasDigitalizadas", "upgrades_cobradas_digitalizadas");
 
         return new MetricasGrupoProductoDetalleExportacion(
+            ventasAct,
+            ventasAnt,
             ventasAct + ventasAnt,
-            upAct + upAnt,
-            ObtenerInt(p, "puntosGanadosPlan", "puntos_ganados_plan"),
-            ObtenerInt(p, "totalPuntosDigitalizadosPlan", "total_puntos_digitalizados_plan"));
+            ventasDig + upgradesDig,
+            ObtenerInt(p, "puntosGanadosPlan", "puntos_ganados_plan"));
     }
 
-    private static bool CoincideIdGrupoConCatalogo(JsonElement plan, string idCatalogo)
+    private static bool CoincidePlanConColumnaCatalogo(JsonElement plan, ColumnaGrupoCatalogoInternacional columna)
     {
-        var idTexto = ObtenerIdGrupoProductoComoTexto(plan);
-        return string.Equals(idTexto, idCatalogo, StringComparison.OrdinalIgnoreCase);
+        if (columna.EsCoincidenciaPorIdProducto)
+        {
+            var idProducto = ObtenerIdProductoComoTexto(plan);
+            return string.Equals(idProducto, columna.IdCatalogo, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var idGrupo = ObtenerIdGrupoProductoComoTexto(plan);
+        return string.Equals(idGrupo, columna.IdCatalogo, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? ObtenerIdProductoComoTexto(JsonElement plan)
+    {
+        if (!TryGetPropertyInsensitive(plan, "idProducto", out var p))
+            return null;
+        if (p.ValueKind == JsonValueKind.Null)
+            return null;
+        if (p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var i))
+            return i.ToString(CultureInfo.InvariantCulture);
+        if (p.ValueKind == JsonValueKind.String)
+            return p.GetString()?.Trim();
+        return null;
     }
 
     private static string? ObtenerIdGrupoProductoComoTexto(JsonElement plan)

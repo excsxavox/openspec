@@ -156,7 +156,8 @@ public static class InternacionalMetadatoParametros
                 {
                     Id = p.Parametro!.Trim(),
                     Nombre = PrimeraCadenaNoVacia(p.Descripcion, p.Valor, p.Parametro),
-                    TipoParametro = TipoParametroCatalogoGrupoProducto
+                    TipoParametro = TipoParametroCatalogoGrupoProducto,
+                    CalculoExtra = p.CalculoExtra
                 });
             }
             else if (EsExclusionGrupo3PorPlanProducto(p.TipoParametro)
@@ -166,7 +167,8 @@ public static class InternacionalMetadatoParametros
                 {
                     Id = p.Valor!.Trim(),
                     Nombre = ResolverNombreLegibleExclusionGrupo3(p),
-                    TipoParametro = TipoParametroExclusionGrupo3PorPlanProducto
+                    TipoParametro = TipoParametroExclusionGrupo3PorPlanProducto,
+                    CalculoExtra = p.CalculoExtra
                 });
             }
         }

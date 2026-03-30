@@ -13,4 +13,10 @@ public class ReferenciaCatalogoInternacionalItem
 
     /// <summary><see cref="InternacionalMetadatoParametros.TipoParametroCatalogoGrupoProducto"/> u otro tipo metadato.</summary>
     public string TipoParametro { get; init; } = string.Empty;
+
+    /// <summary>
+    /// JSON opcional copiado desde <c>IncentivoParametros.CalculoExtra</c> (p. ej. <c>{"multiplicador":4,"fuente":"internacional-v2"}</c>).
+    /// Expuesto en GraphQL como <c>calculoExtra</c> para reportes y clientes.
+    /// </summary>
+    public string? CalculoExtra { get; init; }
 }
