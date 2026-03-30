@@ -35,16 +35,18 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
     private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IServicioUsuarios _servicioUsuarios;
+    private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Inicializa el manejador con repositorio de zonificación, servicio de usuarios (jerarquía de lugares) y logger.
+    /// Inicializa el manejador con repositorio de zonificación, servicio de usuarios (jerarquía de lugares), catálogos de planes y logger.
     /// </summary>
     public ManejadorCargaDatosFuenteIncentivosPorAgencia(
         IZonificacionVentaRepositorio zonificacionVentaRepositorio,
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
         IVentaRepositorio ventaRepositorio,
         IServicioUsuarios servicioUsuarios,
+        IServicioCatalogos servicioCatalogos,
         ILoggerPort loggerEventGrid)
     {
         _zonificacionVentaRepositorio = zonificacionVentaRepositorio
@@ -53,6 +55,7 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
             ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -91,11 +94,7 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
                 solicitud,
                 cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _loggerEventGrid.Error(MensajeErrorCargaEjecutivos, ex, new Dictionary<string, string>
             {
@@ -161,7 +160,25 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
                 fechaVigenciaParametros,
                 cancellationToken)
             .ConfigureAwait(false);
-        var (puntosPorPlan, puntosUpgradePorPlan) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametrosIncentivo);
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesCatalogo = null;
+        var (idAffinityNegocio, encontradoAffinity, _) = await _servicioUsuarios
+            .ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken)
+            .ConfigureAwait(false);
+        if (encontradoAffinity && idAffinityNegocio.HasValue && idAffinityNegocio.Value > 0)
+        {
+            var planesDict = await _servicioCatalogos
+                .ObtenerPlanesCompletosAsync(idAffinityNegocio.Value, cancellationToken)
+                .ConfigureAwait(false);
+            if (planesDict.Count > 0)
+            {
+                planesCatalogo = planesDict;
+            }
+        }
+
+        var (puntosPorPlan, puntosUpgradePorPlan) =
+            IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(
+                parametrosIncentivo,
+                planesCatalogo);
 
         var hayMetaPuntosNivel1 = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
             parametrosIncentivo,
