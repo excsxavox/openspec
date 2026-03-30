@@ -39,7 +39,7 @@ public class ObtenerIdAffinityPorCompaniaCasoDeUsoPruebasUnitarias
             .Setup(r => r.ObtenerPorIdConCompaniaAsync(idTenant, It.IsAny<CancellationToken>()))
             .ReturnsAsync((ValueTuple<CompaniaNegocio, Compania>?)null);
 
-        var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania, logoUrl) =
+        var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania, logoUrl, nombreCarpetaBlob) =
             await _casoDeUso.EjecutarAsync(idTenant);
 
         Assert.Null(idAffinity);
@@ -48,6 +48,7 @@ public class ObtenerIdAffinityPorCompaniaCasoDeUsoPruebasUnitarias
         Assert.Null(codigoRol);
         Assert.Null(nombreCompania);
         Assert.Null(logoUrl);
+        Assert.Null(nombreCarpetaBlob);
         _mockCompaniaNegocioRepositorio.Verify(
             r => r.ObtenerPorIdConCompaniaAsync(idTenant, It.IsAny<CancellationToken>()),
             Times.Once);
@@ -62,7 +63,7 @@ public class ObtenerIdAffinityPorCompaniaCasoDeUsoPruebasUnitarias
             .Setup(r => r.ObtenerPorIdConCompaniaAsync(idTenant, It.IsAny<CancellationToken>()))
             .ReturnsAsync((negocio, compania));
 
-        var (idAffinity, encontrado, _, _, _, _) = await _casoDeUso.EjecutarAsync(idTenant);
+        var (idAffinity, encontrado, _, _, _, _, _) = await _casoDeUso.EjecutarAsync(idTenant);
 
         Assert.Null(idAffinity);
         Assert.False(encontrado);
@@ -78,7 +79,7 @@ public class ObtenerIdAffinityPorCompaniaCasoDeUsoPruebasUnitarias
             .Setup(r => r.ObtenerPorIdConCompaniaAsync(idTenant, It.IsAny<CancellationToken>()))
             .ReturnsAsync((negocio, compania));
 
-        var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania, logoUrl) =
+        var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania, logoUrl, nombreCarpetaBlob) =
             await _casoDeUso.EjecutarAsync(idTenant);
 
         Assert.Equal(idAffinityEsperado, idAffinity);
@@ -87,6 +88,22 @@ public class ObtenerIdAffinityPorCompaniaCasoDeUsoPruebasUnitarias
         Assert.Equal(negocio.CodigoRol, codigoRol);
         Assert.Equal(compania.RazonSocial, nombreCompania);
         Assert.Equal(compania.LogoUrl, logoUrl);
+        Assert.Null(nombreCarpetaBlob);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_CuandoNombreCarpetaBlobInformado_DeberiaRetornarlo()
+    {
+        var idTenant = Guid.NewGuid();
+        var (negocio, compania) = CrearNegocioYCompania(activo: true);
+        negocio.EstablecerNombreCarpetaBlob("mi-carpeta", "sistema");
+        _mockCompaniaNegocioRepositorio
+            .Setup(r => r.ObtenerPorIdConCompaniaAsync(idTenant, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((negocio, compania));
+
+        var (_, _, _, _, _, _, nombreCarpetaBlob) = await _casoDeUso.EjecutarAsync(idTenant);
+
+        Assert.Equal("mi-carpeta", nombreCarpetaBlob);
     }
 
     [Fact]

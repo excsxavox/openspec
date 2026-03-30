@@ -16,6 +16,8 @@ public static class InyeccionDependencias
         services.AddScoped<IEliminarBlobCasoDeUso, EliminarBlobCasoDeUso>();
         services.AddScoped<IReemplazarBlobCasoDeUso, ReemplazarBlobCasoDeUso>();
         services.AddScoped<IObtenerBlobCasoDeUso, ObtenerBlobCasoDeUso>();
+        services.AddScoped<ICrearEstructuraCarpetasDigitalizacionCasoDeUso, CrearEstructuraCarpetasDigitalizacionCasoDeUso>();
+        services.AddScoped<IMoverBlobDigitalizacionCasoDeUso, MoverBlobDigitalizacionCasoDeUso>();
 
         return services;
     }

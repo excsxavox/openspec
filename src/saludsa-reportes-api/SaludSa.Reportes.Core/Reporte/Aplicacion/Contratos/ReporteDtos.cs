@@ -71,52 +71,52 @@ public record ReporteVentasConsultaRequest(
 /// <param name="Plan">Plan tal como viene en el detalle de ventas (lake).</param>
 /// <param name="NombrePlanNormalizado">Plan mostrable: si en origen es <c>PRODUCTO SIN PLAN</c>, se reemplaza por el nombre del producto.</param>
 public record ReporteVentasItemDto(
-    [property: ExcelColumn(Name = "Sucursal / Agencia", Order = 1)]
+    [property: ExcelColumn(Name = "SUCURSAL / AGENCIA", Order = 1)]
     string? Sucursal,
 
-    [property: ExcelColumn(Name = "ID Vendedor", Order = 2)]
+    [property: ExcelColumn(Name = "ID VENDEDOR", Order = 2)]
     string? IdentificacionVendedor,
 
-    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 3)]
+    [property: ExcelColumn(Name = "NOMBRE VENDEDOR", Order = 3)]
     string? NombreVendedor,
 
-    [property: ExcelColumn(Name = "ID Cliente", Order = 4)]
+    [property: ExcelColumn(Name = "ID CLIENTE", Order = 4)]
     string? IdentificacionTitular,
 
-    [property: ExcelColumn(Name = "Nombre Cliente", Order = 5)]
+    [property: ExcelColumn(Name = "NOMBRE CLIENTE", Order = 5)]
     string? NombreTitular,
 
-    [property: ExcelColumn(Name = "N° Certificado", Order = 6)]
+    [property: ExcelColumn(Name = "N° CERTIFICADO", Order = 6)]
     string? NumeroCertificado,
 
-    [property: ExcelColumn(Name = "Primer Pago", Order = 7, Hidden = true)]
+    [property: ExcelColumn(Name = "PRIMER PAGO", Order = 7, Hidden = true)]
     DateTime? FechaPrimerPago,
 
-    [property: ExcelColumn(Name = "Primer pago", Order = 8)]
+    [property: ExcelColumn(Name = "PRIMER PAGO", Order = 8)]
     string? PrimerPago,
 
-    [property: ExcelColumn(Name = "Forma Pago", Order = 9)]
+    [property: ExcelColumn(Name = "FORMA DE PAGO", Order = 9)]
     string? FormaPago,
 
-    [property: ExcelColumn(Name = "Cuenta", Order = 10)]
+    [property: ExcelColumn(Name = "CUENTA", Order = 10)]
     string? TipoDeCuenta,
 
-    [property: ExcelColumn(Name = "Fecha Venta", Order = 11)]
+    [property: ExcelColumn(Name = "FECHA VENTA", Order = 11)]
     string? FechaVenta,
 
-    [property: ExcelColumn(Name = "Tipo de Venta", Order = 12)]
+    [property: ExcelColumn(Name = "TIPO DE VENTA", Order = 12)]
     string? TipoVenta,
 
-    [property: ExcelColumn(Name = "Estado", Order = 13)]
+    [property: ExcelColumn(Name = "ESTADO", Order = 13)]
     string? Estado,
 
-    [property: ExcelColumn(Name = "Monto de Pago", Order = 14)]
+    [property: ExcelColumn(Name = "MONTO DE PAGO", Order = 14)]
     decimal? MontoPago,
 
-    [property: ExcelColumn(Name = "Plan", Order = 15)]
+    [property: ExcelColumn(Name = "PLAN", Order = 15)]
     string? Plan,
 
-    [property: ExcelColumn(Name = "Nombre plan normalizado", Order = 16, Hidden = true)]
+    [property: ExcelColumn(Name = "NOMBRE PLAN NORMALIZADO", Order = 16, Hidden = true)]
     string? NombrePlanNormalizado
 );
 
@@ -275,7 +275,7 @@ public class ReporteTotalItemDto
     [ExcelColumn(Hidden = true)]
     public int? IdClientePlanProducto { get; set; }
 
-    // Orden según CSV: TIPO IDENTIFICACIÓN,IDENTIFICACIÓN TITULAR,NOMBRE TITULAR,NUM. CERTIFICADO,NACIONALIDAD TITULAR,FORMA DE PAGO,CAMPOS ZONIFICACIÓN DE SPONSOR,,,IDENTIFICACIÓN VENDEDOR,NOMBRE VENDEDOR,CARGO VENDEDOR,CUOTAS COBRADAS,FECHA COBERTURA DESDE,FECHA REAL PRIMER PAGO,FECHA REAL ÚLTIMO PAGO,FECHA CANCELACIÓN,ESTADO,TIPO DE VENTA,NUM. CITAS,NUM. QUEJAS,FECHA COBERTURA HASTA,MOTIVO CANCELACIÓN,IDENTIFICACIÓN CONTRATANTE,NOMBRE CONTRATANTE,PLAN,FECHA DIGITALIZACIÓN,VALORES DEVUELTOS,ÚLTIMA FECHA DE DEVOLUCIÓN
+    // Orden según CSV: TIPO IDENTIFICACIÓN,IDENTIFICACIÓN TITULAR,NOMBRE TITULAR,NÚM. CERTIFICADO,NACIONALIDAD TITULAR,FORMA DE PAGO,CAMPOS ZONIFICACIÓN DE SPONSOR,,,IDENTIFICACIÓN VENDEDOR,NOMBRE VENDEDOR,CARGO VENDEDOR,CUOTAS COBRADAS,FECHA COBERTURA DESDE,FECHA REAL PRIMER PAGO,FECHA REAL ÚLTIMO PAGO,FECHA CANCELACIÓN,ESTADO,TIPO DE VENTA,NÚM. CITAS,NÚM. QUEJAS,FECHA COBERTURA HASTA,MOTIVO CANCELACIÓN,IDENTIFICACIÓN CONTRATANTE,NOMBRE CONTRATANTE,PLAN,FECHA DIGITALIZACIÓN,VALORES DEVUELTOS,ÚLTIMA FECHA DE DEVOLUCIÓN
 
     // Datos Identificación - Order 0 para que aparezcan antes de columnas dinámicas
     /// <summary>
@@ -293,7 +293,7 @@ public class ReporteTotalItemDto
     [property: ExcelColumn(Hidden = true)]
     public string? Apellidos { get; set; }
 
-    [property: ExcelColumn(Name = "NUM. CERTIFICADO", Order = 0)]
+    [property: ExcelColumn(Name = "NÚM. CERTIFICADO", Order = 0)]
     public string? NumeroCertificado { get; set; }
 
     [property: ExcelColumn(Name = "NACIONALIDAD TITULAR", Order = 0)]
@@ -338,10 +338,10 @@ public class ReporteTotalItemDto
     [property: ExcelColumn(Name = "TIPO DE VENTA", Order = 10)]
     public string? TipoVenta { get; set; }
 
-    [property: ExcelColumn(Name = "NUM. CITAS", Order = 11)]
+    [property: ExcelColumn(Name = "NÚM. CITAS", Order = 11)]
     public long? Citas { get; set; }
 
-    [property: ExcelColumn(Name = "NUM. QUEJAS", Order = 12)]
+    [property: ExcelColumn(Name = "NÚM. QUEJAS", Order = 12)]
     public long? Quejas { get; set; }
 
     [property: ExcelColumn(Name = "FECHA COBERTURA HASTA", Order = 13)]
@@ -443,7 +443,7 @@ public class ReporteCancelacionesItemDto
     [ExcelColumn(Hidden = true)]
     public int? IdPlanProducto { get; set; }
 
-    [property: ExcelColumn(Name = "NUM. CERTIFICADO", Order = 0)]
+    [property: ExcelColumn(Name = "NÚM. CERTIFICADO", Order = 0)]
     public string? NumeroCertificado { get; set; }
 
     [property: ExcelColumn(Name = "IDENTIFICACIÓN TITULAR", Order = 0)]
@@ -465,9 +465,9 @@ public class ReporteCancelacionesItemDto
     public string? NombreVendedor { get; set; }
 
     /// <summary>
-    /// Estado de la cancelación (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos).
+    /// Estado de la cancelación (origen: columna ESTADO en automáticas/retenidas o equivalente en hechos). En Excel y respuestas API va en mayúsculas.
     /// </summary>
-    [property: ExcelColumn(Name = "Estado", Order = 1)]
+    [property: ExcelColumn(Name = "ESTADO", Order = 1)]
     public string? Estado { get; set; }
 
     [property: ExcelColumn(Name = "FECHA REGISTRO", Order = 2)]
@@ -551,28 +551,28 @@ public class ReporteVentasDesempenoItemDto
     [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 
-    [property: ExcelColumn(Name = "Identificación Vendedor", Order = 1)]
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN VENDEDOR", Order = 1)]
     public string? IdentificacionVendedor { get; set; }
 
-    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 2)]
+    [property: ExcelColumn(Name = "NOMBRE VENDEDOR", Order = 2)]
     public string? NombreVendedor { get; set; }
 
-    [property: ExcelColumn(Name = "Perfil", Order = 3)]
+    [property: ExcelColumn(Name = "PERFIL", Order = 3)]
     public string? CargoVendedor { get; set; }
 
-    [property: ExcelColumn(Name = "Vendidos", Order = 4)]
+    [property: ExcelColumn(Name = "VENDIDOS", Order = 4)]
     public int Vendidos { get; set; }
 
-    [property: ExcelColumn(Name = "Cobrados", Order = 5)]
+    [property: ExcelColumn(Name = "COBRADOS", Order = 5)]
     public int Cobrados { get; set; }
 
-    [property: ExcelColumn(Name = "No Cobrados", Order = 6)]
+    [property: ExcelColumn(Name = "NO COBRADOS", Order = 6)]
     public int NoCobrados { get; set; }
 
-    [property: ExcelColumn(Name = "Anulados", Order = 7)]
+    [property: ExcelColumn(Name = "ANULADOS", Order = 7)]
     public int Anulados { get; set; }
 
-    [property: ExcelColumn(Name = "Cobros Per. Ant.", Order = 8)]
+    [property: ExcelColumn(Name = "COBROS PER. ANT.", Order = 8)]
     public int CobrosPeriodosAnteriores { get; set; }
 }
 
@@ -695,40 +695,40 @@ public class ReporteCuotasCobradasItemDto
     [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA_VENTA", Order = 0)]
+    [property: ExcelColumn(Name = "FECHA VENTA", Order = 0)]
     public string? FechaVenta { get; set; }
 
-    [property: ExcelColumn(Name = "IDENTIFICACION_TITULAR", Order = 0)]
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN TITULAR", Order = 0)]
     public string? IdentificacionTitular { get; set; }
 
-    [property: ExcelColumn(Name = "NOMBRE_TITULAR", Order = 0)]
+    [property: ExcelColumn(Name = "NOMBRE TITULAR", Order = 0)]
     public string? NombreTitular { get; set; }
 
-    [property: ExcelColumn(Name = "ID_VENDEDOR", Order = 1)]
+    [property: ExcelColumn(Name = "ID VENDEDOR", Order = 1)]
     public string? IdentificacionVendedor { get; set; }
 
-    [property: ExcelColumn(Name = "NOMBRE_VENDEDOR", Order = 2)]
+    [property: ExcelColumn(Name = "NOMBRE VENDEDOR", Order = 2)]
     public string? NombreVendedor { get; set; }
 
-    [property: ExcelColumn(Name = "CUOTAS_COBRADAS", Order = 3)]
+    [property: ExcelColumn(Name = "CUOTAS COBRADAS", Order = 3)]
     public long? CuotasCobradas { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA_DESDE", Order = 4)]
+    [property: ExcelColumn(Name = "FECHA DESDE", Order = 4)]
     public string? FechaCoberturaDesde { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA_REAL_ULTIMO_PAGO", Order = 5)]
+    [property: ExcelColumn(Name = "FECHA REAL ÚLTIMO PAGO", Order = 5)]
     public string? FechaRealUltimoPago { get; set; }
 
     [property: ExcelColumn(Name = "ESTADO", Order = 6)]
     public string? Estado { get; set; }
 
-    [property: ExcelColumn(Name = "MOTIVO_CANCELACION", Order = 7)]
+    [property: ExcelColumn(Name = "MOTIVO CANCELACIÓN", Order = 7)]
     public string? MotivoCancelacion { get; set; }
 
-    [property: ExcelColumn(Name = "IDENTIFICACION_CONTRATANTE", Order = 8)]
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN CONTRATANTE", Order = 8)]
     public string? IdentificacionContratante { get; set; }
 
-    [property: ExcelColumn(Name = "NOMBRE_CONTRATANTE", Order = 9)]
+    [property: ExcelColumn(Name = "NOMBRE CONTRATANTE", Order = 9)]
     public string? NombreContratante { get; set; }
 
     [property: ExcelColumn(Hidden = true)]
@@ -897,6 +897,63 @@ public record ReporteDetallePagosFiltrosDto(
 );
 
 /// <summary>
+/// Fila del reporte Detalle de Pagos Grupales (agregado por producto/plan + fila TOTAL), equivalente al UNION del script sobre sl_rp_detalle_pagos_por_producto.
+/// </summary>
+public class ReporteDetallePagosGrupalesItemDto
+{
+    /// <summary>Nombre del producto o la constante TOTAL en la fila de totales.</summary>
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 1)]
+    public string? Producto { get; set; }
+
+    /// <summary>Plan o cadena vacía en la fila TOTAL.</summary>
+    [property: ExcelColumn(Name = "PLAN", Order = 2)]
+    public string? PlanProducto { get; set; }
+
+    /// <summary>Cantidad de titulares (COUNT de identificación) o total de filas en la fila TOTAL.</summary>
+    [property: ExcelColumn(Name = "TOTAL TITULARES", Order = 3)]
+    public int TotalTitulares { get; set; }
+
+    /// <summary>Máximo de total tarifa por grupo; nulo en la fila TOTAL.</summary>
+    [property: ExcelColumn(Name = "PRIMA TOTAL POR CLIENTE", Order = 4)]
+    public decimal? PrimaTotal { get; set; }
+
+    /// <summary>Total calculado (titulares × prima máxima) o total global en la fila TOTAL.</summary>
+    [property: ExcelColumn(Name = "TOTAL", Order = 5)]
+    public decimal? Total { get; set; }
+
+    /// <summary>1 = filas agrupadas; 2 = fila TOTAL.</summary>
+    [property: ExcelColumn(Name = "ORDEN", Order = 6, Hidden = true)]
+    public int Orden { get; set; }
+}
+
+/// <summary>
+/// Fila de detalle por titular para la segunda hoja del Excel de Detalle de Pagos Grupales (origen: sl_rp_detalle_pagos_por_producto).
+/// Mismos criterios de filtro que el resumen, orden por identificación.
+/// </summary>
+public class ReporteDetallePagosGrupalesDetalleFilaDto
+{
+    /// <summary>Nombre del producto.</summary>
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 1)]
+    public string? Producto { get; set; }
+
+    /// <summary>Plan del producto.</summary>
+    [property: ExcelColumn(Name = "PLAN", Order = 2)]
+    public string? PlanProducto { get; set; }
+
+    /// <summary>Identificación del titular.</summary>
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN TITULAR", Order = 3)]
+    public string? Identificacion { get; set; }
+
+    /// <summary>Nombre completo del titular.</summary>
+    [property: ExcelColumn(Name = "NOMBRES TITULAR", Order = 4)]
+    public string? NombreCompleto { get; set; }
+
+    /// <summary>Total tarifa.</summary>
+    [property: ExcelColumn(Name = "PRIMA TOTAL POR CLIENTE", Order = 5)]
+    public decimal? TotalTarifa { get; set; }
+}
+
+/// <summary>
 /// Item individual del Reporte de Detalle de Pagos (tabla sl_rp_liquidacion_detalle_pago_producto).
 /// La exportación a Excel incluye solo columnas marcadas con nombre y orden; el resto va con <c>Hidden</c>.
 /// </summary>
@@ -908,56 +965,56 @@ public class ReporteDetallePagosItemDto
     [property: ExcelColumn(Hidden = true)]
     public int? IdClientePlanProducto { get; set; }
 
-    [property: ExcelColumn(Name = "N° Poliza", Order = 1)]
+    [property: ExcelColumn(Name = "N° PÓLIZA", Order = 1)]
     public string? NumeroPoliza { get; set; }
 
-    [property: ExcelColumn(Name = "N° Certificado", Order = 2)]
+    [property: ExcelColumn(Name = "N° CERTIFICADO", Order = 2)]
     public string? NumeroCertificado { get; set; }
 
-    [property: ExcelColumn(Name = "Tipo Identificación", Order = 3)]
+    [property: ExcelColumn(Name = "TIPO IDENTIFICACIÓN", Order = 3)]
     public string? TipoIdentificacion { get; set; }
 
-    [property: ExcelColumn(Name = "Número Identificación", Order = 4)]
+    [property: ExcelColumn(Name = "NÚMERO IDENTIFICACIÓN", Order = 4)]
     public string? NumeroIdentificacion { get; set; }
 
-    [property: ExcelColumn(Name = "Nombre Titular", Order = 5)]
+    [property: ExcelColumn(Name = "NOMBRE TITULAR", Order = 5)]
     public string? NombresTitular { get; set; }
 
-    [property: ExcelColumn(Name = "Tipo de Cuenta", Order = 6)]
+    [property: ExcelColumn(Name = "TIPO DE CUENTA", Order = 6)]
     public string? TipoCuenta { get; set; }
 
-    [property: ExcelColumn(Name = "Fecha Efectiva de Pago", Order = 7)]
+    [property: ExcelColumn(Name = "FECHA EFECTIVA DE PAGO", Order = 7)]
     public string? FechaEfectivaPago { get; set; }
 
-    [property: ExcelColumn(Name = "Prima Total", Order = 8)]
+    [property: ExcelColumn(Name = "PRIMA TOTAL", Order = 8)]
     public decimal? PrimaTotal { get; set; }
 
-    [property: ExcelColumn(Name = "Impuesto Retenido", Order = 9)]
+    [property: ExcelColumn(Name = "IMPUESTO RETENIDO", Order = 9)]
     public decimal? ImpuestoRetenido { get; set; }
 
-    [property: ExcelColumn(Name = "Prima Neta", Order = 10)]
+    [property: ExcelColumn(Name = "PRIMA NETA", Order = 10)]
     public decimal? PrimaNeta { get; set; }
 
-    [property: ExcelColumn(Name = "Cobro Tarjeta", Order = 11)]
+    [property: ExcelColumn(Name = "COBRO TARJETA", Order = 11)]
     public decimal? CobroTarjeta { get; set; }
 
-    [property: ExcelColumn(Name = "Grupo Producto", Order = 12)]
+    [property: ExcelColumn(Name = "GRUPO PRODUCTO", Order = 12)]
     public string? GrupoProducto { get; set; }
 
-    [property: ExcelColumn(Name = "Producto", Order = 13)]
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 13)]
     public string? Producto { get; set; }
 
-    [property: ExcelColumn(Name = "Plan", Order = 14)]
+    [property: ExcelColumn(Name = "PLAN", Order = 14)]
     public string? Plan { get; set; }
 
     /// <summary>Nombre del sponsor en origen; en Excel se exporta como columna "Contratante".</summary>
-    [property: ExcelColumn(Name = "Contratante", Order = 15)]
+    [property: ExcelColumn(Name = "CONTRATANTE", Order = 15)]
     public string? Sponsor { get; set; }
 
-    [property: ExcelColumn(Name = "Fecha cobertura desde", Order = 16)]
+    [property: ExcelColumn(Name = "FECHA COBERTURA DESDE", Order = 16)]
     public string? FechaCobertura { get; set; }
 
-    [property: ExcelColumn(Name = "Fecha Real del primer pago", Order = 17)]
+    [property: ExcelColumn(Name = "FECHA REAL DEL PRIMER PAGO", Order = 17)]
     public string? FechaRealPrimerPago { get; set; }
 
     [property: ExcelColumn(Hidden = true)]
@@ -1011,8 +1068,36 @@ public class ReporteDetallePagosItemDto
 }
 
 /// <summary>
-/// Totales agregados del Reporte de Detalle de Pagos (respuesta del endpoint de totales).
-/// Origen de cálculo: tabla sl_rp_liquidacion_detalle_pago_producto (misma lógica que el SQL de negocio sobre PAG).
+/// Totales numéricos agregados del Reporte de Detalle de Pagos (repositorio, Excel).
+/// Origen: sl_rp_liquidacion_detalle_pago_producto.
+/// </summary>
+public class ReporteDetallePagosTotalesAgregadosDto
+{
+    public int TotalRegistros { get; set; }
+    public int TotalCobrosPeriodoCantidad { get; set; }
+    public decimal TotalCobrosPeriodoValor { get; set; }
+    public int TotalCobrosCuentasCantidad { get; set; }
+    public decimal TotalCobrosCuentasValor { get; set; }
+    public int TotalCobrosTarjetasCantidad { get; set; }
+    public decimal TotalCobrosTarjetasValor { get; set; }
+    /// <summary>
+    /// Cantidad de filas cobrado + tarjeta con retención no nula y distinta de 0.
+    /// </summary>
+    public int TotalImpuestosCantidad { get; set; }
+    /// <summary>
+    /// Equivale a TOT_IMP_VAL: suma de ROUND(CMP_VALOR_RETENCION, 2) por fila (estado cobrado, medio tarjeta).
+    /// </summary>
+    public decimal TotalImpuestosValor { get; set; }
+    /// <summary>
+    /// Equivale a PRIM_TAR_TOT_VAL: TOT_TARJ_VAL − TOT_IMP_VAL.
+    /// </summary>
+    public decimal PrimaTotalTarjetasValor { get; set; }
+    public int TotalDevolucionesCantidad { get; set; }
+    public decimal TotalDevolucionesValor { get; set; }
+}
+
+/// <summary>
+/// Totales del Reporte de Detalle de Pagos para la API JSON (mismos nombres de propiedad; valores como texto con miles y decimales, cultura es-EC).
 /// </summary>
 public class ReporteDetallePagosTotalesDto
 {
@@ -1026,27 +1111,41 @@ public class ReporteDetallePagosTotalesDto
     /// </summary>
     public string FechaHasta { get; set; } = string.Empty;
 
-    public int TotalRegistros { get; set; }
-    public int TotalCobrosPeriodoCantidad { get; set; }
-    public decimal TotalCobrosPeriodoValor { get; set; }
-    public int TotalCobrosCuentasCantidad { get; set; }
-    public decimal TotalCobrosCuentasValor { get; set; }
-    public int TotalCobrosTarjetasCantidad { get; set; }
-    public decimal TotalCobrosTarjetasValor { get; set; }
-    /// <summary>
-    /// Cantidad de filas cobrado + tarjeta con retención no nula y distinta de 0 (métrica de UI; no está en el SELECT agregado SQL de negocio).
-    /// </summary>
-    public int TotalImpuestosCantidad { get; set; }
-    /// <summary>
-    /// Equivale a TOT_IMP_VAL: suma de ROUND(CMP_VALOR_RETENCION, 2) por fila (estado cobrado, medio tarjeta).
-    /// </summary>
-    public decimal TotalImpuestosValor { get; set; }
-    /// <summary>
-    /// Equivale a PRIM_TAR_TOT_VAL: TOT_TARJ_VAL − TOT_IMP_VAL (misma definición que en el SQL de negocio).
-    /// </summary>
-    public decimal PrimaTotalTarjetasValor { get; set; }
-    public int TotalDevolucionesCantidad { get; set; }
-    public decimal TotalDevolucionesValor { get; set; }
+    /// <summary>Total de registros con separador de miles (N0, es-EC).</summary>
+    public string TotalRegistros { get; set; } = string.Empty;
+
+    /// <summary>Cantidad con separador de miles (N0, es-EC).</summary>
+    public string TotalCobrosPeriodoCantidad { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string TotalCobrosPeriodoValor { get; set; } = string.Empty;
+
+    /// <summary>Cantidad con separador de miles (N0, es-EC).</summary>
+    public string TotalCobrosCuentasCantidad { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string TotalCobrosCuentasValor { get; set; } = string.Empty;
+
+    /// <summary>Cantidad con separador de miles (N0, es-EC).</summary>
+    public string TotalCobrosTarjetasCantidad { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string TotalCobrosTarjetasValor { get; set; } = string.Empty;
+
+    /// <summary>Cantidad con separador de miles (N0, es-EC).</summary>
+    public string TotalImpuestosCantidad { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string TotalImpuestosValor { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string PrimaTotalTarjetasValor { get; set; } = string.Empty;
+
+    /// <summary>Cantidad con separador de miles (N0, es-EC).</summary>
+    public string TotalDevolucionesCantidad { get; set; } = string.Empty;
+
+    /// <summary>Valor con miles y dos decimales (N2, es-EC).</summary>
+    public string TotalDevolucionesValor { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -1180,7 +1279,7 @@ public abstract class ReporteAlertasItemDtoBaseZonificacion
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
 
-    [ExcelColumn(Name = "Sucursal", Order = 0)]
+    [ExcelColumn(Name = "SUCURSAL", Order = 0)]
     public string? Sucursal { get; set; }
 
     public string? Estado { get; set; }
@@ -1343,13 +1442,13 @@ public class ReporteAlertasCancelacionesVendedorItemDto
     public string? Sucursal { get; set; }
     public int NumVentas { get; set; }
 
-    [ExcelColumn(Name = "NUM. CANCELACIONES CON 0 A 2 CUOTAS PAGADAS")]
+    [ExcelColumn(Name = "NÚM. CANCELACIONES CON 0 A 2 CUOTAS PAGADAS")]
     public int CancelacionesCuota02 { get; set; }
 
     [ExcelColumn(Name = "% CANCELACIONES CON 0 A 2 CUOTAS PAGADAS")]
     public decimal PorcentajeCancelacionesCuota02 { get; set; }
 
-    [ExcelColumn(Name = "NUM. CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS")]
+    [ExcelColumn(Name = "NÚM. CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS")]
     public int CancelacionesCuota3Mas { get; set; }
 
     [ExcelColumn(Name = "% CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS")]
@@ -1582,7 +1681,7 @@ public record ReporteSiniestrosItemDto(
     string? ProvinciaSiniestro,
     [property: ExcelColumn(Name = "CIUDAD SINIESTRO", Order = 8)]
     string? CiudadSiniestro,
-    [property: ExcelColumn(Name = "NUM. CERTIFICADO", Order = 9)]
+    [property: ExcelColumn(Name = "NÚM. CERTIFICADO", Order = 9)]
     string? NumeroCertificado,
     [property: ExcelColumn(Name = "IDENTIFICACIÓN TITULAR", Order = 10)]
     string? IdentificacionTitular,
@@ -1598,7 +1697,7 @@ public record ReporteSiniestrosItemDto(
     string? Cobertura,
     [property: ExcelColumn(Name = "DIAGNÓSTICO", Order = 16)]
     string? Diagnostico,
-    [property: ExcelColumn(Name = "NUM. LIQUIDACIÓN", Order = 17)]
+    [property: ExcelColumn(Name = "NÚM. LIQUIDACIÓN", Order = 17)]
     string? NumeroLiquidacion,
     [property: ExcelColumn(Name = "FECHA ENTREGA DOCUMENTOS", Order = 18)]
     string? FechaEntregaDocumentos,
@@ -1616,7 +1715,7 @@ public record ReporteSiniestrosItemDto(
     string? EstadoSiniestro,
     [property: ExcelColumn(Name = "FECHA ÚLTIMO PAGO", Order = 25)]
     string? FechaUltimoPago,
-    [property: ExcelColumn(Name = "NUM. DIAS ASEGURADORA", Order = 26)]
+    [property: ExcelColumn(Name = "NÚM. DÍAS ASEGURADORA", Order = 26)]
     int? NumDiasAseguradora,
     [property: ExcelColumn(Name = "IDENTIFICACIÓN CONTRATANTE", Order = 27)]
     string? IdentificacionContratante,
@@ -1626,7 +1725,7 @@ public record ReporteSiniestrosItemDto(
     string? IdEstadoSiniestro,
     [property: ExcelColumn(Name = "FECHA INGRESO RECLAMO", Order = 30, Hidden = true)]
     string? FechaIngresoReclamo,
-    [property: ExcelColumn(Name = "NOMBRE ASEGURADORA", Order = 31)]
+    [property: ExcelColumn(Name = "NOMBRE ASEGURADORA", Order = 31, Hidden = true)]
     string? NombreAseguradora = null
 );
 
@@ -1728,41 +1827,41 @@ public record ReporteDigitalizacionExportarRequest(
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteDigitalizacionItemDto(
-    [property: ExcelColumn(Name = "N° Certificado", Order = 0)]
+    [property: ExcelColumn(Name = "N° CERTIFICADO", Order = 0)]
     string? NumeroCertificado,
-    [property: ExcelColumn(Name = "Identificación Titular", Order = 0)]
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN TITULAR", Order = 0)]
     string? IdentificacionTitular,
-    [property: ExcelColumn(Name = "Nombre Titular", Order = 0)]
+    [property: ExcelColumn(Name = "NOMBRE TITULAR", Order = 0)]
     string? NombreTitular,
-    [property: ExcelColumn(Name = "Fecha Digitalización", Order = 1)]
+    [property: ExcelColumn(Name = "FECHA DIGITALIZACIÓN", Order = 1)]
     string? FechaDigitalizacion,
-    [property: ExcelColumn(Name = "Fecha Venta", Order = 2)]
+    [property: ExcelColumn(Name = "FECHA VENTA", Order = 2)]
     string? FechaVenta,
-    [property: ExcelColumn(Name = "Estado", Order = 3)]
+    [property: ExcelColumn(Name = "ESTADO", Order = 3)]
     string? Estado,
-    [property: ExcelColumn(Name = "Sponsor", Order = 4)]
+    [property: ExcelColumn(Name = "SPONSOR", Order = 4)]
     string? Sponsor,
     [property: ExcelColumn(Hidden = true)]
     string? Sucursal,
-    [property: ExcelColumn(Name = "ID Producto", Order = 6, Hidden = true)]
-    int? IdProducto = null,
-    [property: ExcelColumn(Name = "Producto", Order = 7)]
-    string? Producto = null,
-    [property: ExcelColumn(Name = "ID Grupo Producto", Order = 8, Hidden = true)]
+    [property: ExcelColumn(Name = "ID GRUPO PRODUCTO", Order = 6, Hidden = true)]
     short? IdGrupoProducto = null,
-    [property: ExcelColumn(Name = "Grupo Producto", Order = 9)]
+    [property: ExcelColumn(Name = "GRUPO PRODUCTO", Order = 7)]
     string? GrupoProducto = null,
-    [property: ExcelColumn(Name = "Plan", Order = 10)]
+    [property: ExcelColumn(Name = "ID PRODUCTO", Order = 8, Hidden = true)]
+    int? IdProducto = null,
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 9)]
+    string? Producto = null,
+    [property: ExcelColumn(Name = "PLAN", Order = 10)]
     string? Plan = null,
     [property: ExcelColumn(Hidden = true)]
     Dictionary<string, object>? CamposDinamicos = null,
-    [property: ExcelColumn(Name = "Identificación Vendedor", Order = 14)]
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN VENDEDOR", Order = 14)]
     string? IdentificacionVendedor = null,
-    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 15)]
+    [property: ExcelColumn(Name = "NOMBRE VENDEDOR", Order = 15)]
     string? NombreVendedor = null,
-    [property: ExcelColumn(Name = "Documentos digitalizados", Order = 16)]
+    [property: ExcelColumn(Name = "DOCUMENTOS DIGITALIZADOS", Order = 16)]
     string? DocumentoDigitalizado = null,
-    [property: ExcelColumn(Name = "Número documentos", Order = 17)]
+    [property: ExcelColumn(Name = "NÚMERO DOCUMENTOS", Order = 17)]
     long? NumeroDocumento = null,
     [property: System.Text.Json.Serialization.JsonIgnore]
     [property: ExcelColumn(Hidden = true)]
@@ -1777,7 +1876,7 @@ public record ReporteDigitalizacionItemDto(
 /// Filtros comunes para consulta y exportación del Reporte de Requerimientos.
 /// </summary>
 public record ReporteRequerimientosFiltrosRequest(
-    string FechaHasta,
+    string? FechaHasta = null,
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
@@ -1791,7 +1890,7 @@ public record ReporteRequerimientosFiltrosRequest(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteRequerimientosConsultaRequest(
-    string FechaHasta,
+    string? FechaHasta = null,
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
@@ -1806,31 +1905,31 @@ public record ReporteRequerimientosConsultaRequest(
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteRequerimientosItemDto(
-    [property: ExcelColumn(Name = "Fecha Notificación", Order = 1)]
+    [property: ExcelColumn(Name = "FECHA NOTIFICACIÓN", Order = 1)]
     string? FechaNotificacionRequerimiento,
-    [property: ExcelColumn(Name = "Identificación Titular", Order = 2)]
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN TITULAR", Order = 2)]
     string? IdentificacionTitular,
-    [property: ExcelColumn(Name = "Nombre Titular", Order = 3)]
+    [property: ExcelColumn(Name = "NOMBRE TITULAR", Order = 3)]
     string? NombreTutular,
-    [property: ExcelColumn(Name = "Solicitud", Order = 4)]
+    [property: ExcelColumn(Name = "SOLICITUD", Order = 4)]
     string? Solicitud,
-    [property: ExcelColumn(Name = "Producto", Order = 5)]
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 5)]
     string? Producto,
-    [property: ExcelColumn(Name = "Plan", Order = 6)]
+    [property: ExcelColumn(Name = "PLAN", Order = 6)]
     string? Plan,
-    [property: ExcelColumn(Name = "Nombre Solicitante", Order = 7)]
+    [property: ExcelColumn(Name = "NOMBRE SOLICITANTE", Order = 7)]
     string? NombreSolicitante,
-    [property: ExcelColumn(Name = "Relación con Titular", Order = 8)]
+    [property: ExcelColumn(Name = "RELACIÓN CON TITULAR", Order = 8)]
     string? RelacionTitular,
-    [property: ExcelColumn(Name = "Teléfono", Order = 9)]
+    [property: ExcelColumn(Name = "TELÉFONO", Order = 9)]
     string? TelefonoSolicitante,
-    [property: ExcelColumn(Name = "Gestor Solicitud", Order = 10)]
+    [property: ExcelColumn(Name = "GESTOR SOLICITUD", Order = 10)]
     string? GestorSolicitud,
-    [property: ExcelColumn(Name = "Ejecutivo de Atencion", Order = 11)]
+    [property: ExcelColumn(Name = "EJECUTIVO DE ATENCIÓN", Order = 11)]
     string? EjecutivoAtencion,
-    [property: ExcelColumn(Name = "Observación", Order = 12)]
+    [property: ExcelColumn(Name = "OBSERVACIÓN", Order = 12)]
     string? Observacion,
-    [property: ExcelColumn(Name = "Estado", Order = 13)]
+    [property: ExcelColumn(Name = "ESTADO", Order = 13)]
     string? Estado,
 
     // Campos adicionales no solicitados en la vista principal pero que pueden ser útiles
@@ -1853,7 +1952,7 @@ public record ReporteRequerimientosItemDto(
 /// Request para exportar Reporte de Requerimientos
 /// </summary>
 public record ReporteRequerimientosExportarRequest(
-    string FechaHasta,
+    string? FechaHasta = null,
     string? FechaDesde = null,
     List<string>? Estados = null,
     List<string>? TiposSolicitud = null,
@@ -1883,7 +1982,7 @@ public record ReporteLiquidacionResumenExportarRequest(string FechaAnioMes) : Re
 /// </summary>
 public class ReporteLiquidacionResumenItemDto
 {
-    [property: ExcelColumn(Name = "FECHA_ANIO_MES", Order = 1)]
+    [property: ExcelColumn(Name = "FECHA AÑO MES", Order = 1)]
     public string? FechaAnioMes { get; set; }
 
     [property: ExcelColumn(Name = "SPONSOR", Order = 2)]
@@ -1892,31 +1991,31 @@ public class ReporteLiquidacionResumenItemDto
     [property: ExcelColumn(Name = "PRODUCTO", Order = 3)]
     public string? Producto { get; set; }
 
-    [property: ExcelColumn(Name = "PLANES_VENDIDO", Order = 4)]
+    [property: ExcelColumn(Name = "PLANES VENDIDO", Order = 4)]
     public decimal? PlanesVendido { get; set; }
 
-    [property: ExcelColumn(Name = "COBROS_REALIZADOS", Order = 5)]
+    [property: ExcelColumn(Name = "COBROS REALIZADOS", Order = 5)]
     public decimal? CobrosRealizados { get; set; }
 
-    [property: ExcelColumn(Name = "PRIMEROS_PAGOS", Order = 6)]
+    [property: ExcelColumn(Name = "PRIMEROS PAGOS", Order = 6)]
     public decimal? PrimerosPagos { get; set; }
 
-    [property: ExcelColumn(Name = "PAGOS_RECURRENTES", Order = 7)]
+    [property: ExcelColumn(Name = "PAGOS RECURRENTES", Order = 7)]
     public decimal? PagosRecurrentes { get; set; }
 
-    [property: ExcelColumn(Name = "NO_COBRADOS", Order = 8)]
+    [property: ExcelColumn(Name = "NO COBRADOS", Order = 8)]
     public decimal? NoCobrados { get; set; }
 
-    [property: ExcelColumn(Name = "TOTAL_SD", Order = 9)]
+    [property: ExcelColumn(Name = "TOTAL SD", Order = 9)]
     public decimal? TotalSd { get; set; }
 
     [property: ExcelColumn(Name = "DEVOLUCIONES", Order = 10)]
     public decimal? Devoluciones { get; set; }
 
-    [property: ExcelColumn(Name = "TOTAL_VENTAS", Order = 11)]
+    [property: ExcelColumn(Name = "TOTAL VENTAS", Order = 11)]
     public decimal? TotalVentas { get; set; }
 
-    [property: ExcelColumn(Name = "CMP_VALOR_NOTAS", Order = 12)]
+    [property: ExcelColumn(Name = "CMP VALOR NOTAS", Order = 12)]
     public decimal? CmpValorNotas { get; set; }
 
     [property: ExcelColumn(Hidden = true)]
@@ -1937,7 +2036,7 @@ public record ReporteLiquidacionMensualProductoExportarRequest(string FechaAnioM
 /// </summary>
 public class ReporteLiquidacionMensualProductoItemDto
 {
-    [property: ExcelColumn(Name = "FECHA_ANIO_MES", Order = 1)]
+    [property: ExcelColumn(Name = "FECHA AÑO MES", Order = 1)]
     public string? FechaAnioMes { get; set; }
 
     [property: ExcelColumn(Name = "SPONSOR", Order = 2)]
@@ -1946,13 +2045,13 @@ public class ReporteLiquidacionMensualProductoItemDto
     [property: ExcelColumn(Name = "PRODUCTO", Order = 3)]
     public string? Producto { get; set; }
 
-    [property: ExcelColumn(Name = "MONTO_TOTAL", Order = 4)]
+    [property: ExcelColumn(Name = "MONTO TOTAL", Order = 4)]
     public decimal? MontoTotal { get; set; }
 
-    [property: ExcelColumn(Name = "NUMERO_PAGOS", Order = 5)]
+    [property: ExcelColumn(Name = "NÚMERO PAGOS", Order = 5)]
     public decimal? NumeroPagos { get; set; }
 
-    [property: ExcelColumn(Name = "TARIFA_VIGENTE", Order = 6)]
+    [property: ExcelColumn(Name = "TARIFA VIGENTE", Order = 6)]
     public string? TarifaVigente { get; set; }
 
     [property: ExcelColumn(Hidden = true)]
@@ -1973,16 +2072,16 @@ public record ReporteLiquidacionDistribucionPrimasExportarRequest(string FechaAn
 /// </summary>
 public class ReporteLiquidacionDistribucionPrimasItemDto
 {
-    [property: ExcelColumn(Name = "FECHA_ANIO_MES", Order = 1)]
+    [property: ExcelColumn(Name = "FECHA AÑO MES", Order = 1)]
     public string? FechaAnioMes { get; set; }
 
-    [property: ExcelColumn(Name = "ID_PLAN_PRODUCTO", Order = 2)]
+    [property: ExcelColumn(Name = "ID PLAN PRODUCTO", Order = 2)]
     public int? IdPlanProducto { get; set; }
 
     [property: ExcelColumn(Name = "SPONSOR", Order = 3)]
     public string? Sponsor { get; set; }
 
-    [property: ExcelColumn(Name = "MONTO_TOTAL", Order = 4)]
+    [property: ExcelColumn(Name = "MONTO TOTAL", Order = 4)]
     public decimal? MontoTotal { get; set; }
 
     [property: ExcelColumn(Hidden = true)]
@@ -2028,25 +2127,25 @@ public class LiquidacionTotalesCabeceraItemDto
     [property: ExcelColumn(Name = "PRODUCTO", Order = 2)]
     public string? Producto { get; set; }
 
-    [property: ExcelColumn(Name = "GRUPO_PRODUCTO", Order = 3)]
+    [property: ExcelColumn(Name = "GRUPO PRODUCTO", Order = 3)]
     public string? GrupoProducto { get; set; }
 
     [property: ExcelColumn(Name = "PLAN", Order = 4)]
     public string? Plan { get; set; }
 
-    [property: ExcelColumn(Name = "TOTAL_PAGOS", Order = 5)]
+    [property: ExcelColumn(Name = "TOTAL PAGOS", Order = 5)]
     public decimal? TotalPagos { get; set; }
 
-    [property: ExcelColumn(Name = "TOTAL_DEVOLUCIONES", Order = 6)]
+    [property: ExcelColumn(Name = "TOTAL DEVOLUCIONES", Order = 6)]
     public decimal? TotalDevoluciones { get; set; }
 
-    [property: ExcelColumn(Name = "TOTAL_NUMERO_PAGOS", Order = 7)]
+    [property: ExcelColumn(Name = "TOTAL NÚMERO PAGOS", Order = 7)]
     public long? TotalNumeroPagos { get; set; }
 
-    [property: ExcelColumn(Name = "TOTAL_NUMERO_DEVOLUCIONES", Order = 8)]
+    [property: ExcelColumn(Name = "TOTAL NÚMERO DEVOLUCIONES", Order = 8)]
     public long? TotalNumeroDevoluciones { get; set; }
 
-    [property: ExcelColumn(Name = "VENTA_TOTAL", Order = 9)]
+    [property: ExcelColumn(Name = "VENTA TOTAL", Order = 9)]
     public decimal? VentaTotal { get; set; }
 }
 
@@ -2071,7 +2170,7 @@ public class LiquidacionTotalesPrimaItemDto
     /// <summary>
     /// Nombre del grupo de producto (<c>CMP_NOMBRE_GRUPO_PRODUCTO</c>).
     /// </summary>
-    [property: ExcelColumn(Name = "GRUPO_PRODUCTO", Order = 3)]
+    [property: ExcelColumn(Name = "GRUPO PRODUCTO", Order = 3)]
     public string? GrupoProducto { get; set; }
 
     /// <summary>
@@ -2089,43 +2188,43 @@ public class LiquidacionTotalesPrimaItemDto
     /// <summary>
     /// Suma de <c>PRIMA</c> en el grupo.
     /// </summary>
-    [property: ExcelColumn(Name = "TOTAL_PRIMA", Order = 6)]
+    [property: ExcelColumn(Name = "TOTAL PRIMA", Order = 6)]
     public decimal TotalPrima { get; set; }
 
     /// <summary>
     /// Total tarifa del grupo (<c>TOTAL_TARIFA</c>).
     /// </summary>
-    [property: ExcelColumn(Name = "TOTAL_TARIFA", Order = 7)]
+    [property: ExcelColumn(Name = "TOTAL TARIFA", Order = 7)]
     public decimal? TotalTarifa { get; set; }
 
     /// <summary>
     /// Suma de <c>CMP_MONTO</c> cuando <c>ID_ESTADO_DE_PAGO</c> = 6.
     /// </summary>
-    [property: ExcelColumn(Name = "TOTAL_PAGADO", Order = 8)]
+    [property: ExcelColumn(Name = "TOTAL PAGADO", Order = 8)]
     public decimal TotalPagado { get; set; }
 
     /// <summary>
     /// Identificador de empresa (sponsor).
     /// </summary>
-    [property: ExcelColumn(Name = "ID_EMPRESA", Order = 9)]
+    [property: ExcelColumn(Name = "ID EMPRESA", Order = 9)]
     public short? IdEmpresa { get; set; }
 
     /// <summary>
     /// Identificador de producto.
     /// </summary>
-    [property: ExcelColumn(Name = "ID_PRODUCTO", Order = 10)]
+    [property: ExcelColumn(Name = "ID PRODUCTO", Order = 10)]
     public int? IdProducto { get; set; }
 
     /// <summary>
     /// Identificador de plan producto.
     /// </summary>
-    [property: ExcelColumn(Name = "ID_PLAN_PRODUCTO", Order = 11)]
+    [property: ExcelColumn(Name = "ID PLAN PRODUCTO", Order = 11)]
     public int? IdPlanProducto { get; set; }
 
     /// <summary>
     /// Identificador de grupo de producto.
     /// </summary>
-    [property: ExcelColumn(Name = "ID_GRUPO_PRODUCTO", Order = 12)]
+    [property: ExcelColumn(Name = "ID GRUPO PRODUCTO", Order = 12)]
     public short? IdGrupoProducto { get; set; }
 }
 
@@ -2135,28 +2234,28 @@ public class LiquidacionTotalesPrimaItemDto
 /// </summary>
 public class LiquidacionPagosMensualesPrimerPagoDesgloseItemDto
 {
-    [property: ExcelColumn(Name = "ID_EMPRESA", Order = 1)]
+    [property: ExcelColumn(Name = "ID EMPRESA", Order = 1)]
     public short? IdEmpresa { get; set; }
 
-    [property: ExcelColumn(Name = "ID_PRODUCTO", Order = 2)]
+    [property: ExcelColumn(Name = "ID PRODUCTO", Order = 2)]
     public int? IdProducto { get; set; }
 
-    [property: ExcelColumn(Name = "ID_GRUPO_PRODUCTO", Order = 3)]
+    [property: ExcelColumn(Name = "ID GRUPO PRODUCTO", Order = 3)]
     public short? IdGrupoProducto { get; set; }
 
-    [property: ExcelColumn(Name = "ID_PLAN_PRODUCTO", Order = 4)]
+    [property: ExcelColumn(Name = "ID PLAN PRODUCTO", Order = 4)]
     public int? IdPlanProducto { get; set; }
 
-    [property: ExcelColumn(Name = "ID_PLAN_DETALLE", Order = 5)]
+    [property: ExcelColumn(Name = "ID PLAN DETALLE", Order = 5)]
     public int? IdPlanDetalle { get; set; }
 
     [property: ExcelColumn(Name = "MES", Order = 6)]
     public int? Mes { get; set; }
 
-    [property: ExcelColumn(Name = "ANIO", Order = 7)]
+    [property: ExcelColumn(Name = "AÑO", Order = 7)]
     public int? Anio { get; set; }
 
-    [property: ExcelColumn(Name = "MES_LETRAS", Order = 8)]
+    [property: ExcelColumn(Name = "MES LETRAS", Order = 8)]
     public string? MesLetras { get; set; }
 
     [property: ExcelColumn(Name = "CANTIDAD", Order = 9)]
@@ -2169,28 +2268,28 @@ public class LiquidacionPagosMensualesPrimerPagoDesgloseItemDto
 /// </summary>
 public class LiquidacionPagosMensualesSegundoPagoDesgloseItemDto
 {
-    [property: ExcelColumn(Name = "ID_EMPRESA", Order = 1)]
+    [property: ExcelColumn(Name = "ID EMPRESA", Order = 1)]
     public short? IdEmpresa { get; set; }
 
-    [property: ExcelColumn(Name = "ID_PRODUCTO", Order = 2)]
+    [property: ExcelColumn(Name = "ID PRODUCTO", Order = 2)]
     public int? IdProducto { get; set; }
 
-    [property: ExcelColumn(Name = "ID_GRUPO_PRODUCTO", Order = 3)]
+    [property: ExcelColumn(Name = "ID GRUPO PRODUCTO", Order = 3)]
     public short? IdGrupoProducto { get; set; }
 
-    [property: ExcelColumn(Name = "ID_PLAN_PRODUCTO", Order = 4)]
+    [property: ExcelColumn(Name = "ID PLAN PRODUCTO", Order = 4)]
     public int? IdPlanProducto { get; set; }
 
-    [property: ExcelColumn(Name = "ID_PLAN_DETALLE", Order = 5)]
+    [property: ExcelColumn(Name = "ID PLAN DETALLE", Order = 5)]
     public int? IdPlanDetalle { get; set; }
 
     [property: ExcelColumn(Name = "MES", Order = 6)]
     public int? Mes { get; set; }
 
-    [property: ExcelColumn(Name = "ANIO", Order = 7)]
+    [property: ExcelColumn(Name = "AÑO", Order = 7)]
     public int? Anio { get; set; }
 
-    [property: ExcelColumn(Name = "MES_LETRAS", Order = 8)]
+    [property: ExcelColumn(Name = "MES LETRAS", Order = 8)]
     public string? MesLetras { get; set; }
 
     [property: ExcelColumn(Name = "CANTIDAD", Order = 9)]
@@ -2204,37 +2303,37 @@ public class LiquidacionPagosMensualesSegundoPagoDesgloseItemDto
 /// </summary>
 public class LiquidacionCabeceraSubDetalleDiarioItemDto
 {
-    [property: ExcelColumn(Name = "ID_EMPRESA", Order = 1)]
+    [property: ExcelColumn(Name = "ID EMPRESA", Order = 1)]
     public short? IdEmpresa { get; set; }
 
-    [property: ExcelColumn(Name = "NOMBRE_EMPRESA", Order = 2)]
+    [property: ExcelColumn(Name = "NOMBRE EMPRESA", Order = 2)]
     public string? NombreEmpresa { get; set; }
 
-    [property: ExcelColumn(Name = "ID_PRODUCTO", Order = 3)]
+    [property: ExcelColumn(Name = "ID PRODUCTO", Order = 3)]
     public int? IdProducto { get; set; }
 
-    [property: ExcelColumn(Name = "ID_GRUPO_PRODUCTO", Order = 4)]
+    [property: ExcelColumn(Name = "ID GRUPO PRODUCTO", Order = 4)]
     public short? IdGrupoProducto { get; set; }
 
-    [property: ExcelColumn(Name = "ID_PLAN_PRODUCTO", Order = 5)]
+    [property: ExcelColumn(Name = "ID PLAN PRODUCTO", Order = 5)]
     public int? IdPlanProducto { get; set; }
 
     [property: ExcelColumn(Name = "PRODUCTO", Order = 6)]
     public string? Producto { get; set; }
 
-    [property: ExcelColumn(Name = "PLANES_VENDIDO", Order = 7)]
+    [property: ExcelColumn(Name = "PLANES VENDIDO", Order = 7)]
     public int PlanesVendido { get; set; }
 
     [property: ExcelColumn(Name = "TARIFA", Order = 8)]
     public string? Tarifa { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA_ANIO", Order = 9)]
+    [property: ExcelColumn(Name = "FECHA AÑO", Order = 9)]
     public string? FechaAnio { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA_DESDE", Order = 10)]
+    [property: ExcelColumn(Name = "FECHA DESDE", Order = 10)]
     public DateTime? FechaDesde { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA_HASTA", Order = 11)]
+    [property: ExcelColumn(Name = "FECHA HASTA", Order = 11)]
     public DateTime? FechaHasta { get; set; }
 }
 
@@ -2293,7 +2392,7 @@ public sealed class CobrosNoRealizadosDesgloseConsultaQuery
 /// </summary>
 public class LiquidacionCobrosNoRealizadosDesgloceItemDto
 {
-    [property: ExcelColumn(Name = "ANIO", Order = 0, Hidden = true)]
+    [property: ExcelColumn(Name = "AÑO", Order = 0, Hidden = true)]
     public int? Anio { get; set; }
 
     [property: ExcelColumn(Name = "ID", Order = 1)]
@@ -2307,36 +2406,36 @@ public class LiquidacionCobrosNoRealizadosDesgloceItemDto
 }
 
 /// <summary>
-/// Ítem del reporte de componentes de tarifa y primas (join <c>sl_rp_tarifas_plan_producto</c>, componente tarifa, plan detalle, cliente plan producto, pago cuota).
-/// Los filtros <c>Productos</c> y <c>GrupoProducto</c> del request no tienen columna equivalente en el join documentado y se ignoran en el repositorio.
+/// Ítem del reporte de componentes de tarifa y primas (join <c>sl_rp_tarifas_plan_producto</c>, componente tarifa, plan detalle por tarifa, cliente plan producto, pago cuota).
+/// Los filtros <c>Productos</c> y <c>GrupoProducto</c> del request se aplican como <c>TV.ID_PRODUCTO</c> / <c>TV.ID_GRUPO_PRODUCTO</c> cuando las listas vienen informadas.
 /// </summary>
 public class TarifaPlanProductoComponentesPrimasItemDto
 {
-    [property: ExcelColumn(Name = "NOMBRE_EMPRESA_COMPONENTE", Order = 1)]
+    [property: ExcelColumn(Name = "NOMBRE EMPRESA COMPONENTE", Order = 1)]
     public string? NombreEmpresaComponente { get; set; }
 
-    [property: ExcelColumn(Name = "CMP_COMPONENTE_TARIFA", Order = 2)]
+    [property: ExcelColumn(Name = "CMP COMPONENTE TARIFA", Order = 2)]
     public string? CmpComponenteTarifa { get; set; }
 
-    [property: ExcelColumn(Name = "CMP_PORCENTAJE", Order = 3)]
+    [property: ExcelColumn(Name = "CMP PORCENTAJE", Order = 3)]
     public decimal? CmpPorcentaje { get; set; }
 
-    [property: ExcelColumn(Name = "TOTAL_DEBE", Order = 4)]
+    [property: ExcelColumn(Name = "TOTAL DEBE", Order = 4)]
     public decimal? TotalDebe { get; set; }
 
-    [property: ExcelColumn(Name = "TOTAL_HABER", Order = 5)]
+    [property: ExcelColumn(Name = "TOTAL HABER", Order = 5)]
     public decimal? TotalHaber { get; set; }
 
     [property: ExcelColumn(Name = "TOTAL", Order = 6)]
     public decimal? Total { get; set; }
 
-    [property: ExcelColumn(Name = "CMP_ES_PRINCIPAL", Order = 7)]
+    [property: ExcelColumn(Name = "CMP ES PRINCIPAL", Order = 7)]
     public short? CmpEsPrincipal { get; set; }
 
-    [property: ExcelColumn(Name = "PRIMA_TOTAL", Order = 8)]
+    [property: ExcelColumn(Name = "PRIMA TOTAL", Order = 8)]
     public decimal? PrimaTotal { get; set; }
 
-    [property: ExcelColumn(Name = "PRIMA_NETA", Order = 9)]
+    [property: ExcelColumn(Name = "PRIMA NETA", Order = 9)]
     public decimal? PrimaNeta { get; set; }
 }
 

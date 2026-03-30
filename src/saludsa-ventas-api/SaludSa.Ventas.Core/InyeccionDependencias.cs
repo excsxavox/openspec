@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -75,6 +77,12 @@ public static class InyeccionDependencias
         services.AddScoped<IConsultarClientesListadoCasoDeUso, ConsultarClientesListadoCasoDeUso>();
         services.AddScoped<IConsultarSponsorsPorClienteCasoDeUso, ConsultarSponsorsPorClienteCasoDeUso>();
         services.AddScoped<IObtenerFichaVentaClienteCasoDeUso, ObtenerFichaVentaClienteCasoDeUso>();
+        services.AddScoped(sp => new RepositoriosDetalleVentaFichaCliente(
+            sp.GetRequiredService<IVentaRepositorio>(),
+            sp.GetRequiredService<IInmuebleRepositorio>(),
+            sp.GetRequiredService<IClienteRepositorio>(),
+            sp.GetRequiredService<IIntervinienteRepositorio>(),
+            sp.GetRequiredService<IContactoRepositorio>()));
         services.AddScoped<IObtenerDetalleVentaFichaClienteCasoDeUso, ObtenerDetalleVentaFichaClienteCasoDeUso>();
         services.AddScoped<IConsultarContrapartesFichaCasoDeUso, ConsultarContrapartesFichaCasoDeUso>();
         services.AddScoped<ObtenerVentaCasoDeUso>();
@@ -149,6 +157,10 @@ public static class InyeccionDependencias
         services.AddScoped(sp => new ServiciosEnriquecimientoCertificado(
             sp.GetRequiredService<IEnriquecerCertificadoRequestDesdeVentaServicio>(),
             sp.GetRequiredService<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>()));
+        services.AddScoped(sp => new DependenciasSoporteOrquestacionCertificado(
+            sp.GetRequiredService<IConfiguration>(),
+            sp.GetRequiredService<IAprovisionarEstructuraBlobDigitalizacionCertificadoServicio>(),
+            sp.GetRequiredService<ILoggerPort>()));
         services.AddScoped<IOrquestarGeneracionCertificadoCasoDeUso, OrquestarGeneracionCertificadoCasoDeUso>();
         
         // Servicios de aplicación de Certificados (orquestadores)
@@ -160,6 +172,7 @@ public static class InyeccionDependencias
         services.AddScoped<IConsultarDigitalizacionCasoDeUso, ConsultarDigitalizacionCasoDeUso>();
         services.AddScoped<IObtenerNombreArchivoPorIdVentaCasoDeUso, ObtenerNombreArchivoPorIdVentaCasoDeUso>();
         services.AddScoped<IObtenerIdContratoAffinityPorIdVentaCasoDeUso, ObtenerIdContratoAffinityPorIdVentaCasoDeUso>();
+        services.AddScoped<ICrearEstructuraCarpetasBlobDigitalizacionCasoDeUso, CrearEstructuraCarpetasBlobDigitalizacionCasoDeUso>();
 
         // Casos de uso de Ventas Affinity (registro directo en Affinity)
         services.AddScoped<IRegistrarPersonaAffinityCasoDeUso, RegistrarPersonaAffinityCasoDeUso>();

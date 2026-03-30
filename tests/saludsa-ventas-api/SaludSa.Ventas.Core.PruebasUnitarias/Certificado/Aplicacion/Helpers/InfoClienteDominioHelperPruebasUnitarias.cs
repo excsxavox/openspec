@@ -1,5 +1,6 @@
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using ClienteEntidad = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 
@@ -27,7 +28,8 @@ public class InfoClienteDominioHelperPruebasUnitarias
             calleSecundaria: "y Secundaria",
             numeroCasa: "123",
             sector: "Norte",
-            referencia: "Frente al parque");
+            referencia: "Frente al parque",
+            parroquia: "La Magdalena");
 
         var resultado = InfoClienteDominioHelper.ConstruirDireccionDominio(direccion);
 
@@ -37,6 +39,7 @@ public class InfoClienteDominioHelperPruebasUnitarias
         Assert.Equal("123", resultado.NumeroCasa);
         Assert.Equal("Norte", resultado.Sector);
         Assert.Equal("Frente al parque", resultado.Referencia);
+        Assert.Equal("La Magdalena", resultado.Parroquia);
     }
 
     #endregion
@@ -195,6 +198,147 @@ public class InfoClienteDominioHelperPruebasUnitarias
     }
 
     [Fact]
+    public void ConstruirInfoClienteDominio_ConLaboralSinPalabraClavePeroSegundaFilaDistintaDomicilio_DeberiaUsarFallbackComoLaboral()
+    {
+        var interviniente = CrearInterviniente("022345678", "0987654321");
+        var cliente = CrearCliente(interviniente.IdIntervinientes, null);
+        var contactosInfo = new List<ContactoInfoDominio>
+        {
+            new() { IdContacto = Guid.NewGuid(), Telefono = "0987654321", Telefono2 = null, Telefono3 = null }
+        };
+        var domicilio = CrearClienteDireccion("RESIDENCIA", "Calle Casa", "1", "Sur", null);
+        var laboralCodigoDesconocido = CrearClienteDireccion("TIPO_XYZ_SIN_TRABAJO", "Av. Oficina", "50", "Centro", "Junto al parque");
+        var direcciones = new List<ClienteDireccion> { domicilio, laboralCodigoDesconocido };
+
+        var resultado = InfoClienteDominioHelper.ConstruirInfoClienteDominio(
+            interviniente, cliente, contactosInfo, direcciones);
+
+        Assert.NotNull(resultado.DireccionDomicilio);
+        Assert.NotNull(resultado.DireccionLaboral);
+        Assert.Equal("Calle Casa", resultado.DireccionDomicilio!.CallePrincipal);
+        Assert.Equal("Av. Oficina", resultado.DireccionLaboral!.CallePrincipal);
+        Assert.Equal("Junto al parque", resultado.DireccionLaboral.Referencia);
+    }
+
+    [Fact]
+    public void ConstruirInfoClienteDominio_ConIdCatTipoDireccionComoGuidYCatalogoTipoDireccion_DeberiaMapearDomicilioYLaboral()
+    {
+        var idDetalleDomicilio = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        var idDetalleLaboral = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        var catalogo = new CatalogoCompleto
+        {
+            Codigo = "TIPO_DIRECCION",
+            Variables =
+            [
+                new CatalogoVariable
+                {
+                    IdCatalogoDetalles = idDetalleDomicilio,
+                    CodigoVariable = "DOMICILIO",
+                    Descripcion = "Domicilio",
+                    EstaActiva = true
+                },
+                new CatalogoVariable
+                {
+                    IdCatalogoDetalles = idDetalleLaboral,
+                    CodigoVariable = "LABORAL",
+                    Descripcion = "Laboral",
+                    EstaActiva = true
+                }
+            ]
+        };
+
+        var interviniente = CrearInterviniente("022345678", "0987654321");
+        var cliente = CrearCliente(interviniente.IdIntervinientes, null);
+        var contactosInfo = new List<ContactoInfoDominio>
+        {
+            new() { IdContacto = Guid.NewGuid(), Telefono = "0987654321", Telefono2 = null, Telefono3 = null }
+        };
+        var dirCasa = CrearClienteDireccion(idDetalleDomicilio.ToString(), "Av. Casa", "10", "Sur", "Ref casa");
+        var dirTrabajo = CrearClienteDireccion(idDetalleLaboral.ToString(), "Av. Trabajo", "20", "Norte", null);
+        var direcciones = new List<ClienteDireccion> { dirTrabajo, dirCasa };
+
+        var resultado = InfoClienteDominioHelper.ConstruirInfoClienteDominio(
+            interviniente,
+            cliente,
+            contactosInfo,
+            direcciones,
+            correoElectronico: null,
+            catalogoTipoDireccion: catalogo);
+
+        Assert.NotNull(resultado.DireccionDomicilio);
+        Assert.NotNull(resultado.DireccionLaboral);
+        Assert.Equal("Av. Casa", resultado.DireccionDomicilio!.CallePrincipal);
+        Assert.Equal("Av. Trabajo", resultado.DireccionLaboral!.CallePrincipal);
+        Assert.Equal("Ref casa", resultado.DireccionDomicilio.Referencia);
+    }
+
+    [Fact]
+    public void ConstruirInfoClienteDominio_UnaSolaDireccionTipoGuidSinMatchEnTexto_DeberiaAsumirDomicilio()
+    {
+        var interviniente = CrearInterviniente("022345678", "0987654321");
+        var cliente = CrearCliente(interviniente.IdIntervinientes, null);
+        var contactosInfo = new List<ContactoInfoDominio>
+        {
+            new() { IdContacto = Guid.NewGuid(), Telefono = "0987654321", Telefono2 = null, Telefono3 = null }
+        };
+        var idTipo = "E07E138C-B579-4B46-B0BC-9603EE802653";
+        var dir = CrearClienteDireccion(idTipo, "FEBRESCORDERO 1723", "SN", "Centro", null);
+        var direcciones = new List<ClienteDireccion> { dir };
+
+        var resultado = InfoClienteDominioHelper.ConstruirInfoClienteDominio(
+            interviniente,
+            cliente,
+            contactosInfo,
+            direcciones,
+            correoElectronico: null,
+            catalogoTipoDireccion: null);
+
+        Assert.NotNull(resultado.DireccionDomicilio);
+        Assert.Null(resultado.DireccionLaboral);
+        Assert.Equal("FEBRESCORDERO 1723", resultado.DireccionDomicilio!.CallePrincipal);
+    }
+
+    [Fact]
+    public void ConstruirInfoClienteDominio_CatalogoConCodigoTecnicoYDescripcionDomicilio_DeberiaClasificarPorDescripcion()
+    {
+        var idDetalle = Guid.Parse("E07E138C-B579-4B46-B0BC-9603EE802653");
+        var catalogo = new CatalogoCompleto
+        {
+            Codigo = "TIPO_DIRECCION",
+            Variables =
+            [
+                new CatalogoVariable
+                {
+                    IdCatalogoDetalles = idDetalle,
+                    CodigoVariable = "MIGRACION",
+                    Descripcion = "Domicilio",
+                    EstaActiva = true
+                }
+            ]
+        };
+
+        var interviniente = CrearInterviniente("022345678", "0987654321");
+        var cliente = CrearCliente(interviniente.IdIntervinientes, null);
+        var contactosInfo = new List<ContactoInfoDominio>
+        {
+            new() { IdContacto = Guid.NewGuid(), Telefono = "0987654321", Telefono2 = null, Telefono3 = null }
+        };
+        var dir = CrearClienteDireccion(idDetalle.ToString(), "Calle X", "1", "Sur", null);
+        var direcciones = new List<ClienteDireccion> { dir };
+
+        var resultado = InfoClienteDominioHelper.ConstruirInfoClienteDominio(
+            interviniente,
+            cliente,
+            contactosInfo,
+            direcciones,
+            correoElectronico: null,
+            catalogoTipoDireccion: catalogo);
+
+        Assert.NotNull(resultado.DireccionDomicilio);
+        Assert.Equal("Calle X", resultado.DireccionDomicilio!.CallePrincipal);
+    }
+
+    [Fact]
     public void ConstruirInfoClienteDominio_ConListaContactosVacia_DeberiaUsarFallbackIntervinienteCliente()
     {
         var interviniente = CrearInterviniente("022345678", "0987654321");
@@ -294,7 +438,8 @@ public class InfoClienteDominioHelperPruebasUnitarias
         string? calleSecundaria,
         string numeroCasa,
         string sector,
-        string? referencia)
+        string? referencia,
+        string? parroquia = null)
     {
         var config = new ClienteDireccion.ClienteDireccionConfiguracion
         {
@@ -303,7 +448,8 @@ public class InfoClienteDominioHelperPruebasUnitarias
             CalleSecundaria = calleSecundaria,
             NumeroCasa = numeroCasa,
             Sector = sector,
-            Referencia = referencia
+            Referencia = referencia,
+            Parroquia = parroquia
         };
         return new ClienteDireccion(Guid.NewGuid(), config, "test");
     }

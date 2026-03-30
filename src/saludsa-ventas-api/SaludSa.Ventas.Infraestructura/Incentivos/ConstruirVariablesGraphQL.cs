@@ -96,7 +96,8 @@ public class ConstruirVariablesGraphQL : IConstruirVariablesGraphQL
             ["valor"] = ObtenerCampo(item, "Valor", "valor"),
             ["parametro"] = ObtenerCampo(item, "Parametro", "parametro"),
             ["tipoParametro"] = ObtenerCampo(item, "TipoParametro", "tipoParametro"),
-            ["calculoExtra"] = ObtenerCampo(item, "CalculoExtra", "calculoExtra")
+            ["calculoExtra"] = ObtenerCampo(item, "CalculoExtra", "calculoExtra"),
+            ["descripcion"] = ObtenerCampo(item, "Descripcion", "descripcion")
         };
     }
 

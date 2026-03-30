@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -83,6 +85,9 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     /// <summary>Código del catálogo estado de venta (ESTADO) para resolver COMPLETADO a código y GUID.</summary>
     private const string CodigoCatalogoEstadoVenta = "ESTADO";
 
+    /// <summary>Código del catálogo maestro PERIODICIDADES (misma clave que en ventas / front) para etiqueta de periodicidad de pago.</summary>
+    private const string CodigoCatalogoPeriodicidades = "PERIODICIDADES";
+
     private async Task<Venta?> ResolverVentaAsync(Guid idCliente, Guid? idVenta, CancellationToken cancellationToken)
     {
         if (idVenta.HasValue && idVenta.Value != Guid.Empty)
@@ -119,18 +124,21 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
 
         var (nombreVendedor, idLugar, nombreLugar) = await ObtenerDatosVendedorAsync(venta, cancellationToken);
         var (_, _, _, coverages, assistanceServices) = await ObtenerNombresYEnlacesPlanAsync(venta, cancellationToken);
+        var periodoContratoTexto = await ResolverTextoPeriodoContratoParaFichaAsync(venta, cancellationToken).ConfigureAwait(false);
 
         var ventaDto = new InformacionVentaDto
         {
             IdVenta = venta.IdVentas,
-            Poliza = GenerarIdPoliza(venta.IdVentas),
+            Poliza = string.IsNullOrWhiteSpace(venta.NumeroPoliza)
+                ? string.Empty
+                : venta.NumeroPoliza.Trim(),
             Estado = venta.Activo ? EstadoActivo : EstadoInactivo,
             Certificado = doc?.NumeroCertificado ?? string.Empty,
             FechaCreacion = FormatearFecha(fechaCreacion),
             FechaVenta = FormatearFecha(fechaVenta),
             FechaVence = venceFormateado,
             Vence = venceFormateado,
-            Periodo = string.IsNullOrWhiteSpace(venta.IdCatPeriodo) ? string.Empty : venta.IdCatPeriodo,
+            Periodo = periodoContratoTexto,
             GraciaDias = venta.CoberturaMesGracia.HasValue ? $"{venta.CoberturaMesGracia} días" : string.Empty,
             Tarifa = venta.Monto.ToString("F2", CultureInfo.InvariantCulture),
             Moneda = MonedaDefault,
@@ -157,6 +165,58 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             Vendedor = vendedorDto,
             Documentacion = documentacionDto
         };
+    }
+
+    /// <summary>
+    /// Texto para el campo Período de la ficha: prioriza <see cref="Venta.IdCatPeriodicidadPago"/> resuelto contra catálogo PERIODICIDADES;
+    /// si no hay descripción (catálogo vacío o error), devuelve el valor almacenado; si no hay periodicidad, usa <see cref="Venta.IdCatPeriodo"/> con la misma lógica.
+    /// </summary>
+    private async Task<string> ResolverTextoPeriodoContratoParaFichaAsync(Venta venta, CancellationToken cancellationToken)
+    {
+        var desdePeriodicidad = await ResolverTextoDesdeIdCatalogoPeriodicidadesAsync(
+            venta.IdCatPeriodicidadPago,
+            cancellationToken).ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(desdePeriodicidad))
+        {
+            return desdePeriodicidad;
+        }
+
+        return await ResolverTextoDesdeIdCatalogoPeriodicidadesAsync(
+            venta.IdCatPeriodo,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Resuelve la descripción en catálogo PERIODICIDADES por GUID o código; ante fallo del servicio registra y devuelve el literal de BD si existe.
+    /// </summary>
+    private async Task<string> ResolverTextoDesdeIdCatalogoPeriodicidadesAsync(string? idCatalogoDetalleOCodigo, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(idCatalogoDetalleOCodigo))
+        {
+            return string.Empty;
+        }
+
+        var raw = idCatalogoDetalleOCodigo.Trim();
+        try
+        {
+            var catalogo = await _servicioCatalogos
+                .ObtenerCatalogoCompletoAsync(CodigoCatalogoPeriodicidades, cancellationToken)
+                .ConfigureAwait(false);
+            var descripcion = InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, raw);
+            if (!string.IsNullOrWhiteSpace(descripcion))
+            {
+                return descripcion.Trim();
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al resolver periodicidad de pago desde catálogo PERIODICIDADES; se usa valor almacenado en venta si existe.",
+                ex,
+                new Dictionary<string, string> { { "IdReferencia", raw } });
+        }
+
+        return raw;
     }
 
     /// <summary>
@@ -243,6 +303,78 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         return (nombreVendedor, idLugar, nombreLugar);
     }
 
+    /// <summary>
+    /// Elige el método de pago del cliente indicado si existe en la lista unificada; si no, el primero disponible.
+    /// </summary>
+    private static MetodoPagoCliente? SeleccionarMetodoPagoPreferido(
+        List<MetodoPagoCliente> metodosPago,
+        Guid idClientePreferido)
+    {
+        if (metodosPago.Count == 0)
+        {
+            return null;
+        }
+
+        if (idClientePreferido != Guid.Empty)
+        {
+            var delCliente = metodosPago.Find(m => m.IdClientes == idClientePreferido);
+            if (delCliente != null)
+            {
+                return delCliente;
+            }
+        }
+
+        return metodosPago[0];
+    }
+
+    /// <summary>
+    /// Construye los datos de presentación de método de pago para la ficha (enmascarado, banco, tipo, flags).
+    /// </summary>
+    private async Task<(string NumeroEnmascarado, string NombreBanco, string TipoCuentaTexto, bool EsTarjeta, bool EsNumeroCuenta)>
+        ConstruirPresentacionMetodoPagoParaFichaAsync(
+            Venta venta,
+            MetodoPagoCliente? metodo,
+            CancellationToken cancellationToken)
+    {
+        if (metodo == null)
+        {
+            return (string.Empty, string.Empty, string.Empty, false, false);
+        }
+
+        var extraccion = await _obtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodo, cancellationToken).ConfigureAwait(false);
+        var idTipoPagoLeido = extraccion.idTipoPago;
+        var tipoDesdeServicio = extraccion.tipoCuenta;
+        var numeroCuenta = extraccion.numeroCuenta;
+
+        var (nombreBanco, tipoCuentaDesdeJson) = ExtraerBancoYTipoCuenta(metodo);
+        var idTipoEfectivo = ResolverIdTipoPagoEfectivo(metodo, idTipoPagoLeido);
+        var tipoCuentaTexto = await ResolverTextoTipoPagoParaFichaAsync(
+            metodo,
+            idTipoEfectivo,
+            tipoDesdeServicio,
+            tipoCuentaDesdeJson,
+            cancellationToken).ConfigureAwait(false);
+
+        if (string.IsNullOrWhiteSpace(nombreBanco) && venta.IdCompania != Guid.Empty)
+        {
+            var resultadoCompania = await _servicioCompania
+                .ObtenerNombreCompaniaAsync(venta.IdCompania, cancellationToken)
+                .ConfigureAwait(false);
+            if (resultadoCompania.EsExitoso && !string.IsNullOrWhiteSpace(resultadoCompania.Valor))
+            {
+                nombreBanco = resultadoCompania.Valor;
+            }
+        }
+
+        var ultimos4Payload = ExtraerUltimos4DigitosDesdeMetodoPago(metodo);
+        var numeroEnmascarado = EnmascararNumeroCuenta(numeroCuenta, ultimos4Payload);
+
+        var esTarjeta = idTipoEfectivo == 1;
+        var esNumeroCuenta = idTipoEfectivo == 2;
+
+        return (numeroEnmascarado, nombreBanco ?? string.Empty, tipoCuentaTexto ?? string.Empty, esTarjeta, esNumeroCuenta);
+    }
+
     private async Task<IInformacionContratanteDto?> ConstruirInformacionContratanteAsync(Venta venta, CancellationToken cancellationToken)
     {
         if (venta.IdClienteTipoContratante == Guid.Empty)
@@ -262,47 +394,13 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             return null;
         }
 
-        string? numeroCuenta = null;
-        long idTipoPagoLeido = 0;
         var metodosPago = await _obtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
-        var primerMetodo = metodosPago.FirstOrDefault();
-        string? tipoDesdeServicio = null;
-        if (primerMetodo != null)
-        {
-            var extraccion = await _obtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(primerMetodo, cancellationToken);
-            idTipoPagoLeido = extraccion.idTipoPago;
-            tipoDesdeServicio = extraccion.tipoCuenta;
-            numeroCuenta = extraccion.numeroCuenta;
-        }
-
-        var (nombreBanco, tipoCuentaDesdeJson) = ExtraerBancoYTipoCuenta(primerMetodo);
-        var idTipoEfectivo = ResolverIdTipoPagoEfectivo(primerMetodo, idTipoPagoLeido);
-        var tipoCuentaTexto = await ResolverTextoTipoPagoParaFichaAsync(
-            primerMetodo,
-            idTipoEfectivo,
-            tipoDesdeServicio,
-            tipoCuentaDesdeJson,
-            cancellationToken).ConfigureAwait(false);
-
-        if (string.IsNullOrWhiteSpace(nombreBanco) && venta.IdCompania != Guid.Empty)
-        {
-            var resultadoCompania = await _servicioCompania
-                .ObtenerNombreCompaniaAsync(venta.IdCompania, cancellationToken)
-                .ConfigureAwait(false);
-            if (resultadoCompania.EsExitoso && !string.IsNullOrWhiteSpace(resultadoCompania.Valor))
-            {
-                nombreBanco = resultadoCompania.Valor;
-            }
-        }
-
-        var ultimos4Payload = ExtraerUltimos4DigitosDesdeMetodoPago(primerMetodo);
-        var numeroEnmascarado = EnmascararNumeroCuenta(numeroCuenta, ultimos4Payload);
+        var metodoPreferidoContratante = SeleccionarMetodoPagoPreferido(metodosPago, venta.IdClienteTipoContratante);
+        var (numeroEnmascarado, nombreBanco, tipoCuentaTexto, esTarjeta, esNumeroCuenta) =
+            await ConstruirPresentacionMetodoPagoParaFichaAsync(venta, metodoPreferidoContratante, cancellationToken).ConfigureAwait(false);
 
         // Dirección completa desde tabla Interviniente: IdCatProvincia, IdCatCiudad y Direccion
         var (direccionCompleta, _, _) = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
-
-        var esTarjeta = idTipoEfectivo == 1;
-        var esNumeroCuenta = idTipoEfectivo == 2;
 
         return new InformacionIntervinienteBaseDto
         {
@@ -349,7 +447,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
 
         var (direccionCompleta, _, _) = await ConstruirDireccionCompletaDesdeIntervinienteAsync(interviniente, cancellationToken).ConfigureAwait(false);
 
-        // Si titular y contratante son la misma persona, reutilizar datos de método de pago del contratante
+        // Misma persona: reutilizar ficha del contratante. Distintos: preferir método del titular en la lista unificada (fallback al primero).
         var numeroEnmascarado = string.Empty;
         var nombreBanco = string.Empty;
         var tipoCuentaTexto = string.Empty;
@@ -362,6 +460,17 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             tipoCuentaTexto = contratanteConstruido.TipoCuenta;
             esTarjeta = contratanteConstruido.EsTarjeta;
             esNumeroCuenta = contratanteConstruido.EsNumeroCuenta;
+        }
+        else if (venta.IdClienteTipoTitular != venta.IdClienteTipoContratante)
+        {
+            var metodosPago = await _obtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken).ConfigureAwait(false);
+            var metodoTitular = SeleccionarMetodoPagoPreferido(metodosPago, venta.IdClienteTipoTitular);
+            var presentacion = await ConstruirPresentacionMetodoPagoParaFichaAsync(venta, metodoTitular, cancellationToken).ConfigureAwait(false);
+            numeroEnmascarado = presentacion.NumeroEnmascarado;
+            nombreBanco = presentacion.NombreBanco;
+            tipoCuentaTexto = presentacion.TipoCuentaTexto;
+            esTarjeta = presentacion.EsTarjeta;
+            esNumeroCuenta = presentacion.EsNumeroCuenta;
         }
 
         return new InformacionIntervinienteBaseDto
@@ -465,43 +574,6 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     }
 
     /// <summary>
-    /// Resuelve la descripción del estado civil: primero desde catálogo (estadosCiviles/EstadoCivil);
-    /// si no se encuentra, por IdCatalogoDetalles con ObtenerDetalleCatalogoPorIdAsync.
-    /// </summary>
-    private async Task<string?> ResolverEstadoCivilAsync(string? idCatEstadoCivil, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(idCatEstadoCivil))
-        {
-            return null;
-        }
-
-        var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("estadosCiviles", cancellationToken).ConfigureAwait(false);
-        var descripcion = InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, idCatEstadoCivil);
-        if (!string.IsNullOrWhiteSpace(descripcion))
-        {
-            return descripcion;
-        }
-
-        catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("EstadoCivil", cancellationToken).ConfigureAwait(false);
-        descripcion = InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catalogo, idCatEstadoCivil);
-        if (!string.IsNullOrWhiteSpace(descripcion))
-        {
-            return descripcion;
-        }
-
-        if (Guid.TryParse(idCatEstadoCivil, out var guidEstadoCivil))
-        {
-            var detalle = await _servicioCatalogos.ObtenerDetalleCatalogoPorIdAsync(guidEstadoCivil, cancellationToken).ConfigureAwait(false);
-            if (detalle.HasValue && !string.IsNullOrWhiteSpace(detalle.Value.Valor))
-            {
-                return detalle.Value.Valor;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
     /// Arma la lista de partes de la dirección (provincia, ciudad, texto) omitiendo valores vacíos.
     /// </summary>
     private static List<string> ConstruirPartesDireccion(string? nombreProvincia, string? nombreCiudad, string direccionTexto)
@@ -514,13 +586,6 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         if (!string.IsNullOrWhiteSpace(direccionTexto))
             partes.Add(direccionTexto);
         return partes;
-    }
-
-    private static string GenerarIdPoliza(Guid idVenta)
-    {
-        var año = DateTime.UtcNow.Year;
-        var guidString = idVenta.ToString("N", CultureInfo.InvariantCulture).Substring(0, 6).ToUpperInvariant();
-        return $"POL-{año}-{guidString}";
     }
 
     private static string FormatearFecha(DateTime? fecha)

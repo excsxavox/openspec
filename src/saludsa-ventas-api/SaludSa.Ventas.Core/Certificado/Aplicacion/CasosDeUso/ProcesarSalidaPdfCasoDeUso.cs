@@ -13,6 +13,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
 {
     private const string ExtensionPdf = ".pdf";
+    private const string MensajeIdVentasRequeridoParaBlob =
+        "Se requiere IdVentas (en la solicitud o en el documento existente) para guardar el certificado en Blob.";
     private const string IdCatTipoDocumentoCertificado = "c9e8b847-7730-4937-8287-879dbca74db8";
     private const string IdCatEstadoDocumentoGenerado = "e68729ab-9564-4896-b7b8-f5c5ac38acc7";
 
@@ -123,9 +125,16 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
         Guid? idVentas,
         CancellationToken cancellationToken)
     {
+        var idVentasEfectivo = await ResolverIdVentasParaRutaBlobAsync(numeroCertificado, idVentas, cancellationToken);
+        if (!idVentasEfectivo.HasValue || idVentasEfectivo.Value == Guid.Empty)
+        {
+            throw new InvalidOperationException(MensajeIdVentasRequeridoParaBlob);
+        }
+
         var urlRepositorio = await _servicioBlobStorage.SubirCertificadoPdfAsync(
             pdfBytes,
             numeroCertificado,
+            idVentasEfectivo,
             cancellationToken);
 
         var documentoExistente = await ObtenerDocumentoParaActualizarAsync(
@@ -140,6 +149,30 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
 
         ActualizarDocumentoConUrlRepositorio(documentoExistente, urlRepositorio, pdfBytes);
         await _documentoRepositorio.ActualizarAsync(documentoExistente, cancellationToken);
+    }
+
+    /// <summary>
+    /// Obtiene IdVentas desde el request o, si falta, desde un documento ya persistido con el mismo número de certificado.
+    /// </summary>
+    private async Task<Guid?> ResolverIdVentasParaRutaBlobAsync(
+        string numeroCertificado,
+        Guid? idVentasRequest,
+        CancellationToken cancellationToken)
+    {
+        if (idVentasRequest.HasValue && idVentasRequest.Value != Guid.Empty)
+        {
+            return idVentasRequest;
+        }
+
+        var documento = await _documentoRepositorio.ObtenerPorNumeroCertificadoConTrackingAsync(
+            numeroCertificado,
+            cancellationToken);
+        if (documento == null || documento.IdVentas == Guid.Empty)
+        {
+            return null;
+        }
+
+        return documento.IdVentas;
     }
 
     /// <summary>

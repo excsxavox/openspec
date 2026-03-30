@@ -43,6 +43,38 @@ public class InfoClienteMapeoHelperPruebasUnitarias
         Assert.Equal("0", resultado.NumeroHijos);
         Assert.Equal("juan@test.com", resultado.Correo);
         Assert.Equal(string.Empty, resultado.FechaFallecimiento);
+        Assert.Null(resultado.Parroquia);
+        Assert.Equal(string.Empty, resultado.RazonSocial);
+    }
+
+    [Fact]
+    public void MapearDatosGeneralesDesdeMapas_ConRazonSocial_DeberiaMapearTrim()
+    {
+        var info = new InfoClienteDominio
+        {
+            RazonSocial = "  Empresa Demo S.A.  ",
+        };
+        var catalogos = CrearCatalogosParaInfoVacios();
+
+        var resultado = InfoClienteMapeoHelper.MapearDatosGeneralesDesdeMapas(info, catalogos);
+
+        Assert.Equal("Empresa Demo S.A.", resultado.RazonSocial);
+    }
+
+    [Fact]
+    public void MapearDatosGeneralesDesdeMapas_ConParroquiaEnDomicilioYFechaFallecimiento_DeberiaMapearDesdeDominio()
+    {
+        var info = new InfoClienteDominio
+        {
+            DireccionDomicilio = new DireccionDominio { Parroquia = "  San José  " },
+            FechaFallecimiento = new DateTime(2024, 3, 1)
+        };
+        var catalogos = CrearCatalogosParaInfoVacios();
+
+        var resultado = InfoClienteMapeoHelper.MapearDatosGeneralesDesdeMapas(info, catalogos);
+
+        Assert.Equal("San José", resultado.Parroquia);
+        Assert.Equal("01/03/2024", resultado.FechaFallecimiento);
     }
 
     [Fact]
@@ -149,6 +181,7 @@ public class InfoClienteMapeoHelperPruebasUnitarias
         Assert.Equal(string.Empty, resultado.NumeroCasa);
         Assert.Equal(string.Empty, resultado.Sector);
         Assert.Equal(string.Empty, resultado.Referencia);
+        Assert.Equal(string.Empty, resultado.Parroquia);
     }
 
     [Fact]
@@ -160,7 +193,8 @@ public class InfoClienteMapeoHelperPruebasUnitarias
             CalleSecundaria = "y Secundaria",
             NumeroCasa = "123",
             Sector = "Centro",
-            Referencia = "Frente al parque"
+            Referencia = "Frente al parque",
+            Parroquia = "Atahualpa"
         };
 
         var resultado = InfoClienteMapeoHelper.MapearDireccionADto(direccion);
@@ -170,6 +204,7 @@ public class InfoClienteMapeoHelperPruebasUnitarias
         Assert.Equal("123", resultado.NumeroCasa);
         Assert.Equal("Centro", resultado.Sector);
         Assert.Equal("Frente al parque", resultado.Referencia);
+        Assert.Equal("Atahualpa", resultado.Parroquia);
     }
 
     [Fact]
@@ -187,6 +222,7 @@ public class InfoClienteMapeoHelperPruebasUnitarias
         Assert.Equal("Calle", resultado.CallePrincipal);
         Assert.Equal(string.Empty, resultado.CalleSecundaria);
         Assert.Equal(string.Empty, resultado.Referencia);
+        Assert.Equal(string.Empty, resultado.Parroquia);
     }
 
     #endregion

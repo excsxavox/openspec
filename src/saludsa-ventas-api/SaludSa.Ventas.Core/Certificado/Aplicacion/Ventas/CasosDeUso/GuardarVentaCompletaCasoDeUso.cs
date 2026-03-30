@@ -401,7 +401,7 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var validacionDocumento = ValidarDocumento(documentoRequest);
+        var validacionDocumento = ValidarDocumento(documentoRequest, usuarioAuditoria);
         if (validacionDocumento != null)
         {
             return Resultado<DocumentoDto>.Fallo(validacionDocumento);
@@ -1466,8 +1466,14 @@ public class GuardarVentaCompletaCasoDeUso
         return null;
     }
 
-    private static string? ValidarDocumento(DocumentoCompletoRequest request)
+    private static string? ValidarDocumento(DocumentoCompletoRequest request, string usuarioAuditoria)
     {
+        var esActualizacion = request.IdDocumentos.HasValue && request.IdDocumentos.Value != Guid.Empty;
+        if (esActualizacion)
+        {
+            return null;
+        }
+
         if (string.IsNullOrWhiteSpace(request.NumeroCertificado))
         {
             return "El número de certificado es requerido";
@@ -1483,9 +1489,27 @@ public class GuardarVentaCompletaCasoDeUso
             return "El nombre del archivo es requerido";
         }
 
-        if (request.Tamanio <= 0)
+        if (!request.Tamanio.HasValue || request.Tamanio.Value <= 0)
         {
             return "El tamaño del archivo debe ser mayor a cero";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoDocumento))
+        {
+            return "El tipo de documento es requerido";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.IdCatEstadoDocumento))
+        {
+            return "El estado del documento es requerido";
+        }
+
+        var idGenerado = VentaEntidadBuilderHelper.ResolverIdGeneradoPorUsuarioParaDocumento(
+            request.IdGeneradoPorUsuario,
+            usuarioAuditoria);
+        if (idGenerado == Guid.Empty)
+        {
+            return "El usuario que generó el documento es requerido (envíe idGeneradoPorUsuario o un usuario de auditoría con formato GUID)";
         }
 
         return null;

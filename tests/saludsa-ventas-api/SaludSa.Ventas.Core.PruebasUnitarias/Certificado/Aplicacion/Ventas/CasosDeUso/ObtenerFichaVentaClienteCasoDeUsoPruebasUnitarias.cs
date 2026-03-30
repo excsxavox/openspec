@@ -267,6 +267,7 @@ public class ObtenerFichaVentaClienteCasoDeUsoPruebasUnitarias
             CoberturaHasta = new DateTime(2025, 6, 1, 0, 0, 0, DateTimeKind.Utc),
             CoberturaMesGracia = 15,
             IdCatPeriodo = "ANUAL",
+            NumeroPoliza = " 9067543 ",
         };
 
         var metodo = new MetodoPagoCliente
@@ -318,6 +319,7 @@ public class ObtenerFichaVentaClienteCasoDeUsoPruebasUnitarias
         var (producto, contratante, titular, facturacion) = await sut.EjecutarAsync(idCliente, idVenta, CancellationToken.None);
 
         Assert.NotNull(producto);
+        Assert.Equal("9067543", producto.Venta.Poliza);
         Assert.Equal("CERT-99", producto.Venta.Certificado);
         Assert.Equal("María Vendedora", producto.Vendedor.NombreVendedor);
         Assert.Equal("Agencia Centro", producto.Vendedor.NombreLugar);
@@ -328,6 +330,65 @@ public class ObtenerFichaVentaClienteCasoDeUsoPruebasUnitarias
         Assert.NotNull(titular);
         Assert.NotNull(facturacion);
         Assert.Equal("1712345678", facturacion.Identificacion);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_IdCatPeriodicidadPago_DeberiaResolverPeriodoDesdeCatalogoPeriodicidades()
+    {
+        var idCliente = Guid.NewGuid();
+        var idVenta = Guid.NewGuid();
+        var idComp = Guid.NewGuid();
+        var idDetallePeriodicidad = Guid.Parse("a1b2c3d4-e5f6-4789-a012-3456789abcde");
+        var venta = new Venta
+        {
+            IdVentas = idVenta,
+            IdClienteTipoContratante = Guid.Empty,
+            IdClienteTipoTitular = Guid.Empty,
+            IdIntervinienteTipoFacturacion = Guid.Empty,
+            IdCompania = idComp,
+            IdPlan = 0,
+            Monto = 1,
+            IdCatPeriodicidadPago = idDetallePeriodicidad.ToString("D"),
+        };
+
+        var catalogoPeriodicidades = new CatalogoCompleto
+        {
+            Codigo = "PERIODICIDADES",
+            Variables =
+            [
+                new CatalogoVariable
+                {
+                    IdCatalogoDetalles = idDetallePeriodicidad,
+                    CodigoVariable = "MENSUAL",
+                    Descripcion = "Mensual",
+                    EstaActiva = true,
+                },
+            ],
+        };
+
+        _venta.Setup(x => x.ObtenerPorIdAsync(idVenta, It.IsAny<CancellationToken>())).ReturnsAsync(venta);
+        _catalogos
+            .Setup(x => x.ObtenerValoresEstadoParaFiltroAsync(It.IsAny<string>(), It.IsAny<string[]>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<string>());
+        _venta.Setup(x => x.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Venta> { venta });
+        _documento.Setup(x => x.ObtenerPorIdVentasAsync(idVenta, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Documento>());
+        _catalogos.Setup(x => x.ObtenerPlanesCompletosAsync(9L, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());
+        _catalogos
+            .Setup(x => x.ObtenerCatalogoCompletoAsync("PERIODICIDADES", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogoPeriodicidades);
+        _usuarios.Setup(x => x.ObtenerInformacionUsuariosAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, (string?, string?, string?)>());
+        _metodosPago.Setup(x => x.ObtenerMetodosPagoAsync(It.IsAny<Venta>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<MetodoPagoCliente>());
+
+        var sut = CrearSut();
+        var r = await sut.EjecutarAsync(idCliente, idVenta, CancellationToken.None);
+
+        Assert.NotNull(r.Producto);
+        Assert.Equal("Mensual", r.Producto.Venta.Periodo);
     }
 
     [Fact]

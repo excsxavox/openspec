@@ -60,6 +60,8 @@ public record InformacionProductoDto
 public record InformacionVentaDto
 {
     public Guid IdVenta { get; init; }
+
+    /// <summary>Número de póliza de la venta (<c>Ventas.Ventas.NumeroPoliza</c>); vacío si no está registrado.</summary>
     public string Poliza { get; init; } = string.Empty;
     public string Estado { get; init; } = string.Empty;
     public string Certificado { get; init; } = string.Empty;
@@ -67,6 +69,7 @@ public record InformacionVentaDto
     public string FechaVenta { get; init; } = string.Empty;
     public string FechaVence { get; init; } = string.Empty;
     public string Vence { get; init; } = string.Empty;
+    /// <summary>Periodicidad de pago del contrato (ej. Mensual): texto desde catálogo PERIODICIDADES según <c>Ventas.IdCatPeriodicidadPago</c>; si no hay, respaldo desde <c>IdCatPeriodo</c>.</summary>
     public string Periodo { get; init; } = string.Empty;
     public string GraciaDias { get; init; } = string.Empty;
     public string Tarifa { get; init; } = string.Empty;
@@ -206,6 +209,9 @@ public record DatosGeneralesDto
 {
     public string Nombres { get; init; } = string.Empty;
     public string Apellidos { get; init; } = string.Empty;
+
+    /// <summary>Razón social (persona jurídica); vacío si no aplica.</summary>
+    public string RazonSocial { get; init; } = string.Empty;
     public string IdProvincia { get; init; } = string.Empty;
     public string IdCiudad { get; init; } = string.Empty;
     public string? Parroquia { get; init; }
@@ -249,6 +255,9 @@ public record DireccionDto
     public string NumeroCasa { get; init; } = string.Empty;
     public string Sector { get; init; } = string.Empty;
     public string Referencia { get; init; } = string.Empty;
+
+    /// <summary>Parroquia desde <c>ClienteDireccion.Parroquia</c> para esta fila de dirección.</summary>
+    public string Parroquia { get; init; } = string.Empty;
 }
 
 /// <summary>

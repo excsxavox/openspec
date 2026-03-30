@@ -78,6 +78,9 @@ public class ReportesDbContext : DbContext
     /// <summary>Tabla sl_rp_liquidacion_detalle_pago_producto (totales del reporte detalle de pagos).</summary>
     public DbSet<LiquidacionDetallePagoProducto> LiquidacionDetallePagoProducto { get; set; }
 
+    /// <summary>Tabla sl_rp_detalle_pagos_por_producto (reporte Detalle de Pagos Grupales).</summary>
+    public DbSet<DetallePagosPorProducto> DetallePagosPorProducto { get; set; }
+
     // Resultado del query de Liquidación Resumen (keyless, solo FromSqlRaw)
     public DbSet<LiquidacionResumenRow> LiquidacionResumen { get; set; }
 
@@ -131,6 +134,8 @@ public class ReportesDbContext : DbContext
     private const string TipoDate = "date";
     private const string ColumnaFechaCarga = "FECHA_CARGA";
     private const string ColumnaIdPlan = "ID_PLAN";
+    private const string ColumnaIdEmpresa = "ID_EMPRESA";
+    private const string ColumnaIdPlanDetalle = "ID_PLAN_DETALLE";
     /// <summary>
     /// Nombre de la columna de fecha de digitalización en sl_rp_digitalizacion (FECHA_FIGITALIZACION en el esquema real).
     /// </summary>
@@ -822,16 +827,16 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_asb_plan_detalle", "dbo");
             entity.HasNoKey();
-            entity.Property(e => e.IdPlanDetalle).HasColumnName("ID_PLAN_DETALLE").HasColumnType(TipoInt);
-            entity.Property(e => e.IdPlanProducto).HasColumnName("ID_PLAN_PRODUCTO").HasColumnType(TipoInt);
+            entity.Property(e => e.IdPlanDetalle).HasColumnName(ColumnaIdPlanDetalle).HasColumnType(TipoInt);
+            entity.Property(e => e.IdPlanProducto).HasColumnName(ColumnaIdPlanProducto).HasColumnType(TipoInt);
         });
 
         modelBuilder.Entity<PlanProducto>(entity =>
         {
             entity.ToTable("sl_asb_plan_producto", "dbo");
             entity.HasNoKey();
-            entity.Property(e => e.IdPlanProducto).HasColumnName("ID_PLAN_PRODUCTO").HasColumnType(TipoInt);
-            entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO").HasColumnType(TipoInt);
+            entity.Property(e => e.IdPlanProducto).HasColumnName(ColumnaIdPlanProducto).HasColumnType(TipoInt);
+            entity.Property(e => e.IdProducto).HasColumnName(ColumnaIdProducto).HasColumnType(TipoInt);
             entity.Property(e => e.CmpPlanProducto).HasColumnName("CMP_PLAN_PRODUCTO").HasColumnType(TipoNvarcharMax);
         });
 
@@ -839,8 +844,8 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_asb_producto", "dbo");
             entity.HasNoKey();
-            entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO").HasColumnType(TipoInt);
-            entity.Property(e => e.IdEmpresa).HasColumnName("ID_EMPRESA").HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdProducto).HasColumnName(ColumnaIdProducto).HasColumnType(TipoInt);
+            entity.Property(e => e.IdEmpresa).HasColumnName(ColumnaIdEmpresa).HasColumnType(TipoSmallint);
             entity.Property(e => e.IdGrupoProducto).HasColumnName(ColumnaIdGrupoProducto).HasColumnType(TipoSmallint);
             entity.Property(e => e.CmpProducto).HasColumnName("CMP_PRODUCTO").HasColumnType(TipoNvarcharMax);
         });
@@ -857,7 +862,7 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_asb_empresa", "dbo");
             entity.HasNoKey();
-            entity.Property(e => e.IdEmpresa).HasColumnName("ID_EMPRESA").HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdEmpresa).HasColumnName(ColumnaIdEmpresa).HasColumnType(TipoSmallint);
             entity.Property(e => e.CmpNombreEmpresa).HasColumnName("CMP_NOMBRE_EMPRESA").HasColumnType(TipoNvarcharMax);
         });
 
@@ -883,7 +888,7 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_zonificacion_json", "dbo");
             entity.HasNoKey();
             entity.Property(e => e.IdZonaSucursalHoja).HasColumnName("ID_ZONA_SUCURSAL_HOJA").HasColumnType(TipoSmallint);
-            entity.Property(e => e.IdEmpresa).HasColumnName("ID_EMPRESA").HasColumnType(TipoSmallint);
+            entity.Property(e => e.IdEmpresa).HasColumnName(ColumnaIdEmpresa).HasColumnType(TipoSmallint);
             entity.Property(e => e.ZonificacionJsonCol).HasColumnName("ZONIFICACION_JSON").HasColumnType(TipoNvarcharMax);
             entity.Property(e => e.ZonificacionDescripcionJson).HasColumnName("ZONIFICACION_DESCRIPCION_JSON").HasColumnType(TipoNvarcharMax);
         });
@@ -917,7 +922,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna ID_SPONSOR como smallint
             entity.Property(e => e.IdSponsor)
-                .HasColumnName("ID_SPONSOR")
+                .HasColumnName(ColumnaIdSponsor)
                 .HasColumnType(TipoSmallint);
 
             // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint
@@ -940,7 +945,7 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoDatetime2);
 
             entity.Property(e => e.FechaCarga)
-                .HasColumnName("FECHA_CARGA")
+                .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
 
             // Configuración explícita de campos date
@@ -1090,7 +1095,7 @@ public class ReportesDbContext : DbContext
 
             // ID_SPONSOR = smallint, ID_GESTOR_SOLICITUD = smallint; GESTOR_SOLICITUD = varchar (nombre)
             entity.Property(e => e.IdSponsor)
-                .HasColumnName("ID_SPONSOR")
+                .HasColumnName(ColumnaIdSponsor)
                 .HasColumnType(TipoSmallint);
 
             entity.Property(e => e.IdGestorSolicitud)
@@ -1103,11 +1108,11 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoInt);
 
             entity.Property(e => e.IdPlan)
-                .HasColumnName("ID_PLAN")
+                .HasColumnName(ColumnaIdPlan)
                 .HasColumnType(TipoInt);
 
             entity.Property(e => e.IdProducto)
-                .HasColumnName("ID_PRODUCTO")
+                .HasColumnName(ColumnaIdProducto)
                 .HasColumnType(TipoInt);
 
             // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; IdJson y DescripcionJson están [NotMapped]
@@ -1142,6 +1147,16 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.PrimerPago).HasConversion(ConversorDateTimeNullableDesdeString);
             entity.Property(e => e.IdSponsor).HasConversion(ConversorShortNullableDesdeInt);
             entity.Property(e => e.IdSucursal).HasConversion(ConversorShortNullableDesdeInt);
+        });
+
+        // sl_rp_detalle_pagos_por_producto: fechas pueden venir como varchar desde Fabric
+        modelBuilder.Entity<DetallePagosPorProducto>(entity =>
+        {
+            entity.ToTable("sl_rp_detalle_pagos_por_producto");
+            entity.HasNoKey();
+            entity.Property(e => e.FechaVenta).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.FechaCancelacion).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.IdEmpresa).HasConversion(ConversorShortNullableDesdeInt);
         });
 
         // Configurar la entidad LiquidacionResumenRow (keyless, solo para FromSqlRaw)

@@ -505,5 +505,54 @@ public class ProcesarColumnasDinamicasServicePruebasUnitarias
         // Arrays se mantienen como string
         Assert.NotNull(registro["Items"]);
     }
+
+    /// <summary>
+    /// El JSON de zonificación no debe crear columnas duplicadas de Producto/Grupo/Plan:
+    /// el orden en Excel debe seguir ExcelColumn.Order (Grupo Producto antes que Producto).
+    /// </summary>
+    [Fact]
+    public void ProcesarConColumnasDinamicas_ConReporteDigitalizacionJsonRepiteProducto_DeberiaOrdenarGrupoAntesQueProducto()
+    {
+        var datos = new List<ReporteDigitalizacionItemDto>
+        {
+            new(
+                NumeroCertificado: "C1",
+                IdentificacionTitular: "1",
+                NombreTitular: "N",
+                FechaDigitalizacion: "01/01/2025",
+                FechaVenta: "01/01/2025",
+                Estado: "E",
+                Sponsor: "S",
+                Sucursal: null,
+                IdGrupoProducto: 1,
+                GrupoProducto: "Grupo G",
+                IdProducto: 2,
+                Producto: "Prod P",
+                Plan: "Plan Z",
+                CamposDinamicos: null,
+                IdentificacionVendedor: "V",
+                NombreVendedor: "NV",
+                DocumentoDigitalizado: "D",
+                NumeroDocumento: 1,
+                DescripcionJson: "{\"region\":\"R1\",\"producto\":\"dup\",\"grupoProducto\":\"dup\",\"plan\":\"dup\"}")
+        };
+
+        var resultado = _servicio.ProcesarConColumnasDinamicas(datos);
+        Assert.Single(resultado);
+        var registro = resultado[0] as IDictionary<string, object>;
+        Assert.NotNull(registro);
+        var claves = registro.Keys.ToList();
+        var indiceGrupo = claves.IndexOf("GrupoProducto");
+        var indiceProducto = claves.IndexOf("Producto");
+        var indicePlan = claves.IndexOf("Plan");
+        Assert.True(indiceGrupo >= 0);
+        Assert.True(indiceProducto >= 0);
+        Assert.True(indicePlan >= 0);
+        Assert.True(indiceGrupo < indiceProducto);
+        Assert.True(indiceProducto < indicePlan);
+        Assert.True(registro.ContainsKey("Region"));
+        Assert.Equal("Grupo G", registro["GrupoProducto"]?.ToString());
+        Assert.Equal("Prod P", registro["Producto"]?.ToString());
+    }
 }
 

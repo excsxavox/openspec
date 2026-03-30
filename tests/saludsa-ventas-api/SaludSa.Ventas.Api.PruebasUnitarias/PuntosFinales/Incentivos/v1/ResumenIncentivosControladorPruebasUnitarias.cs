@@ -128,6 +128,32 @@ public class ResumenIncentivosControladorPruebasUnitarias
     }
 
     [Fact]
+    public async Task Consultar_ConSoloIdCompania_DeberiaSincronizarCompaniaIdYLlamarCasoDeUsoConEseGuid()
+    {
+        var idCompania = Guid.NewGuid().ToString();
+        var respuesta = RespuestaConsultaRepositorio<Dictionary<string, object?>>.SinPaginacion(
+            new List<Dictionary<string, object?>>());
+        var mockCasoDeUso = new Mock<IConsultarReporteIncentivosCasoDeUso>();
+        mockCasoDeUso
+            .Setup(x => x.EjecutarAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ContextoReporteIncentivosDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+        var controlador = CrearControlador(mockCasoDeUso.Object);
+        var request = new ConsultarReporteIncentivosRequest
+        {
+            CompaniaId = string.Empty,
+            IdCompania = idCompania,
+            CodigoIncentivo = "ResumenIncentivos"
+        };
+
+        var resultado = await controlador.Consultar(request, CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(resultado);
+        mockCasoDeUso.Verify(
+            x => x.EjecutarAsync(idCompania, "ResumenIncentivos", It.IsAny<ContextoReporteIncentivosDto>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task Consultar_CuandoCasoDeUsoLanzaInvalidOperationException_DeberiaRetornarBadRequest()
     {
         var mockCasoDeUso = new Mock<IConsultarReporteIncentivosCasoDeUso>();

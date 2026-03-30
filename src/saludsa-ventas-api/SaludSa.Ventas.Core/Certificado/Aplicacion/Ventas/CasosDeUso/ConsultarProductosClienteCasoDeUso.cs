@@ -251,18 +251,19 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 detallePorCodigoAffinity);
 
             // Respuesta reducida: solo datos de la ficha (id venta, nombre, rol, poliza, certificado, fechas, tarifa, dependientes). Pagos se consultan por separado vía ficha-cliente/pagos.
-            // Cuando IdContratoAffinity es null se envía "" y IdPoliza "" para que el front muestre "No registrado".
+            // IdPoliza en UI = NumeroPoliza en BD; si no hay valor se envía "" para que el front muestre "No registrado". IdContratoAffinity sigue aparte para pagos/dependientes.
             var productoDto = new ProductoClienteDto
             {
                 Id = producto.IdVenta.ToString(),
                 Nombre = nombrePlan,
-                IdPoliza = producto.IdContratoAffinity.HasValue ? producto.IdContratoAffinity.Value.ToString() : string.Empty,
+                IdPoliza = string.IsNullOrWhiteSpace(producto.NumeroPoliza) ? string.Empty : producto.NumeroPoliza.Trim(),
                 Certificado = producto.NumeroCertificado ?? string.Empty,
                 IdContratoAffinity = producto.IdContratoAffinity.HasValue ? producto.IdContratoAffinity.Value.ToString() : string.Empty,
                 Tarifa = FormatearTarifa(producto.Monto),
                 FechaCoberturaDesde = fechaCoberturaDesde,
                 FechaCoberturaHasta = fechaCoberturaHasta,
                 FechaVenta = FormatearFecha(producto.FechaVenta ?? producto.FechaCreacion),
+                FechaCancelacion = FormatearFecha(producto.FechaCancelacion),
                 Activo = producto.Activo,
                 Estado = estadoTexto,
                 EstadoCatalogo = estadoCatalogo ?? string.Empty,
@@ -458,7 +459,9 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 IdClienteConsulta = idClienteConsulta,
                 NumeroCertificado = documento?.NumeroCertificado,
                 IdContratoAffinity = idContratoAffinity,
+                NumeroPoliza = venta.NumeroPoliza,
                 CoberturaHasta = venta.CoberturaHasta,
+                FechaCancelacion = venta.FechaCancelacion,
                 EstadoAffinity = venta.EstadoAffinity
             });
         }
@@ -542,29 +545,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         var tareas = idsCompaniaDistintos.Select(id => CargarPorCompaniaAsync(id)).ToList();
         var resultados = await Task.WhenAll(tareas);
         return resultados.ToDictionary(kv => kv.Key, kv => kv.Value);
-    }
-
-    /// <summary>
-    /// Carga dependientes para una lista de números de certificado en paralelo (una llamada externa por certificado distinto).
-    /// </summary>
-    private async Task<IReadOnlyDictionary<string, List<DependienteDto>>> CargarDependientesPorCertificadoAsync(
-        List<string> certificados,
-        CancellationToken cancellationToken)
-    {
-        if (certificados == null || certificados.Count == 0)
-        {
-            return new Dictionary<string, List<DependienteDto>>(StringComparer.OrdinalIgnoreCase);
-        }
-
-        var tareas = certificados.Select(c => ObtenerDependientesAsync(c, cancellationToken)).ToList();
-        var listas = await Task.WhenAll(tareas);
-        var mapa = new Dictionary<string, List<DependienteDto>>(StringComparer.OrdinalIgnoreCase);
-        for (var i = 0; i < certificados.Count; i++)
-        {
-            mapa[certificados[i]] = listas[i];
-        }
-
-        return mapa;
     }
 
     /// <summary>
@@ -743,6 +723,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             FechaCoberturaDesde = p.FechaCoberturaDesde,
             FechaCoberturaHasta = p.FechaCoberturaHasta,
             FechaVenta = p.FechaVenta,
+            FechaCancelacion = p.FechaCancelacion,
             Activo = p.Activo,
             Estado = p.Estado,
             EstadoCatalogo = p.EstadoCatalogo,
@@ -974,60 +955,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         }
 
         return fechaHasta.ToString(FormatoFechaDdMmYyyy, CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>
-    /// Obtiene los dependientes desde la API externa y los mapea al DTO
-    /// </summary>
-    /// <summary>
-    /// Obtiene dependientes desde la API externa por número de certificado.
-    /// </summary>
-    private async Task<List<DependienteDto>> ObtenerDependientesAsync(
-        string numeroCertificado,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(numeroCertificado))
-        {
-            _loggerEventGrid.Warning(
-                "No se puede obtener dependientes: número de certificado vacío",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogNumeroCertificado, "null o vacío" }
-                });
-            return new List<DependienteDto>();
-        }
-
-        try
-        {
-            var dependientesExternos = await _servicioDependientes.ObtenerDependientesAsync(
-                numeroCertificado,
-                cancellationToken);
-
-            return dependientesExternos.Select(d => new DependienteDto
-            {
-                Dependent_id = d.Dependent_id,
-                Identification = d.Identification ?? string.Empty,
-                Identification_type = d.Identification_type ?? string.Empty,
-                Names = d.Names ?? string.Empty,
-                Surnames = d.Surnames ?? string.Empty,
-                Birthdate = ParsearFechaNacimiento(d.Birthdate),
-                Relationship = d.Relationship ?? string.Empty,
-                Gender = d.Gender ?? string.Empty,
-                Age = d.Age
-            }).ToList();
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al obtener dependientes desde API externa",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogNumeroCertificado, numeroCertificado ?? "null" },
-                    { ClaveLogMensaje, ex.Message }
-                });
-            return new List<DependienteDto>();
-        }
     }
 
     /// <summary>

@@ -1,17 +1,14 @@
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 /// <summary>
-/// Response para cambiar el plan de una venta
+/// Response para cambiar el plan de una venta.
 /// </summary>
+/// <param name="NuevaVenta">Datos de la nueva venta creada.</param>
+/// <param name="IdVentaCancelada">ID de la venta origen del cambio de plan (nombre histórico; su estado no se modifica en este flujo).</param>
+/// <param name="EstadoAnteriorVentaCancelada">Estado actual de la venta origen al momento del cambio de plan.</param>
+/// <param name="Mensaje">Mensaje descriptivo del resultado.</param>
 public record CambiarPlanResponse(
-    // Datos de la nueva venta creada
     CrearVentaConClienteResponse NuevaVenta,
-    
-    // ID de la venta cancelada
     Guid IdVentaCancelada,
-    
-    // Estado anterior de la venta cancelada
     string EstadoAnteriorVentaCancelada,
-    
-    // Mensaje descriptivo del resultado
     string Mensaje);

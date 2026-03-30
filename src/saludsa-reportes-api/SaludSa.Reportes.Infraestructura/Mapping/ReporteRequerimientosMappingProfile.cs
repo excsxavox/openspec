@@ -16,11 +16,13 @@ public class ReporteRequerimientosMappingProfile : Profile
         CreateMap<DetalleRequerimiento, ReporteRequerimientosItemDto>()
             .ForMember(dest => dest.EjecutivoAtencion, opt => opt.Ignore())
             .ForMember(dest => dest.SponsorId, opt => opt.Ignore())
+            .ForMember(dest => dest.Solicitud, opt => opt.MapFrom(src => src.TipoSolicitud))
+            .ForMember(dest => dest.TipoSolicitud, opt => opt.MapFrom(src => ToStr(src.Solicitud)))
             .ConstructUsing(src => new ReporteRequerimientosItemDto(
                 Formato.DateTimeToString(src.FechaNotificacionRequerimiento),
                 src.IdentificacionTitular,
                 src.NombreTutular,
-                src.Solicitud.HasValue ? src.Solicitud.Value.ToString() : null,
+                src.TipoSolicitud,
                 src.Producto,
                 src.Plan,
                 src.NombreSolicitante,
@@ -31,19 +33,22 @@ public class ReporteRequerimientosMappingProfile : Profile
                 src.Observacion,
                 src.Estado,
                 // Campos opcionales
-                src.TipoSolicitud,
-                src.IdEstado.HasValue ? src.IdEstado.Value.ToString() : null,
-                src.IdTipoEvento.HasValue ? src.IdTipoEvento.Value.ToString() : null,
+                ToStr(src.Solicitud),
+                ToStr(src.IdEstado),
+                ToStr(src.IdTipoEvento),
                 src.IdentificacionSolicitante,
-                src.IdSponsor.HasValue ? src.IdSponsor.Value.ToString() : null,
+                ToStr(src.IdSponsor),
                 src.Sponsor,
-                src.IdGestorSolicitud.HasValue ? src.IdGestorSolicitud.Value.ToString() : null,
+                ToStr(src.IdGestorSolicitud),
                 src.ObservacionFechaUsuario,
                 Formato.DateTimeToString(src.FechaCarga),
-                src.IdCliente.HasValue ? src.IdCliente.Value.ToString() : null,
-                src.IdPlan.HasValue ? src.IdPlan.Value.ToString() : null,
-                src.IdProducto.HasValue ? src.IdProducto.Value.ToString() : null,
-                src.IdSponsor.HasValue ? src.IdSponsor.Value.ToString() : null // SponsorId
+                ToStr(src.IdCliente),
+                ToStr(src.IdPlan),
+                ToStr(src.IdProducto),
+                ToStr(src.IdSponsor) // SponsorId
             ));
     }
+
+    private static string? ToStr(int? value) => value?.ToString();
+    private static string? ToStr(short? value) => value?.ToString();
 }

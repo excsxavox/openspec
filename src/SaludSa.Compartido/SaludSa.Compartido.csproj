@@ -50,6 +50,7 @@
     <Protobuf Include="Grpc\Protos\conexionexterna.proto" GrpcServices="Client" />
     <Protobuf Include="Grpc\Protos\motorreglas.proto" GrpcServices="Client" />
     <Protobuf Include="Grpc\Protos\descargas.proto" GrpcServices="Both" />
+    <Protobuf Include="Grpc\Protos\ventas_incentivos_reporte.proto" GrpcServices="Both" />
     <!-- Usuarios: generar tanto cliente como servidor base para evitar duplicación -->
     <Protobuf Include="Grpc\Protos\usuarios.proto" GrpcServices="Both" />
   </ItemGroup>

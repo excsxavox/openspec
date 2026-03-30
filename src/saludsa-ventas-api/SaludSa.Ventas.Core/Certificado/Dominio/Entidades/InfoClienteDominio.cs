@@ -9,10 +9,21 @@ public sealed class InfoClienteDominio
     public Guid IdInterviniente { get; init; }
     public string? Nombres { get; init; }
     public string? Apellidos { get; init; }
+
+    /// <summary>
+    /// Razón social del interviniente (persona jurídica); desde <c>Intervinientes.RazonSocial</c>.
+    /// </summary>
+    public string? RazonSocial { get; init; }
+
     public string NumeroIdentificacion { get; init; } = string.Empty;
     public string IdCatProvincia { get; init; } = string.Empty;
     public string IdCatCiudad { get; init; } = string.Empty;
     public string CorreoElectronico { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de fallecimiento del interviniente (tabla <c>Clientes.Intervinientes</c>), si aplica.
+    /// </summary>
+    public DateTime? FechaFallecimiento { get; init; }
 
     // Datos del cliente
     public Guid? IdCliente { get; init; }

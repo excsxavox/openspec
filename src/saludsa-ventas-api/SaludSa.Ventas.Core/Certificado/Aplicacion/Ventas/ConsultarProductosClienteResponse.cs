@@ -30,7 +30,7 @@ public record ProductoClienteDto
     public string Nombre { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID de la póliza (ID de la venta formateado o número de póliza si existe)
+    /// Número de póliza de la venta (Ventas.Ventas.NumeroPoliza) para mostrar bajo el nombre del plan en ficha cliente.
     /// </summary>
     public string IdPoliza { get; init; } = string.Empty;
 
@@ -66,6 +66,11 @@ public record ProductoClienteDto
     /// Fecha de venta (formateada como "dd-MM-yyyy")
     /// </summary>
     public string FechaVenta { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de cancelación del contrato (formateada como "dd-MM-yyyy"). Vacía si no hay fecha en BD.
+    /// </summary>
+    public string FechaCancelacion { get; init; } = string.Empty;
 
     /// <summary>
     /// Indica si el producto está activo

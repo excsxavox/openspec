@@ -45,6 +45,11 @@ public class CompaniaNegocio : EntidadAuditable
     /// </summary>
     public int? IdAffinity { get; private set; }
 
+    /// <summary>
+    /// Nombre de la carpeta lógica en Azure Blob Storage asociada a este tenant (nullable).
+    /// </summary>
+    public string? NombreCarpetaBlob { get; private set; }
+
     // Constructor privado para Entity Framework
     private CompaniaNegocio()
     {
@@ -151,6 +156,17 @@ public class CompaniaNegocio : EntidadAuditable
     public void EstablecerIdAffinity(int? idAffinity, string usuarioAuditoria)
     {
         IdAffinity = idAffinity;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Establece o limpia el nombre de carpeta en Blob Storage para este negocio.
+    /// </summary>
+    /// <param name="nombreCarpetaBlob">Segmento de carpeta (sin contenedor ni URL completa); null o vacío deja el campo sin valor.</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza el cambio.</param>
+    public void EstablecerNombreCarpetaBlob(string? nombreCarpetaBlob, string usuarioAuditoria)
+    {
+        NombreCarpetaBlob = string.IsNullOrWhiteSpace(nombreCarpetaBlob) ? null : nombreCarpetaBlob.Trim();
         MarcarModificacion(usuarioAuditoria);
     }
 }

@@ -17,6 +17,7 @@ using SaludSa.Compartido.Grpc.Permisos;
 using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Compartido.Grpc.Descargas;
 using SaludSa.Compartido.Grpc.MotorReglas;
+using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -483,19 +484,6 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Registra el cliente gRPC del Motor de Reglas (mismo host que Conexión Externa).
-    /// </summary>
-    /// <param name="services">Colección de servicios</param>
-    /// <param name="grpcUrl">URL del servicio gRPC (ej: http://localhost:7012)</param>
-    /// <returns>IServiceCollection para encadenamiento</returns>
-    public static IServiceCollection AgregarClienteGrpcMotorReglas(
-        this IServiceCollection services,
-        string grpcUrl)
-    {
-        return services.RegistrarClienteGrpcConUrl<MotorReglasGrpc.MotorReglasGrpcClient>(grpcUrl, "Motor de Reglas");
-    }
-
-    /// <summary>
     /// Registra el cliente gRPC de Conexi?n Externa con configuraci?n desde IConfiguration
     /// </summary>
     /// <param name="services">Colecci?n de servicios</param>
@@ -509,6 +497,19 @@ public static class GrpcExtensions
     {
         var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcConexionExterna(grpcUrl);
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC del Motor de Reglas (mismo host que Conexión Externa).
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC (ej: http://localhost:7012)</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcMotorReglas(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        return services.RegistrarClienteGrpcConUrl<MotorReglasGrpc.MotorReglasGrpcClient>(grpcUrl, "Motor de Reglas");
     }
 
     /// <summary>
@@ -545,6 +546,7 @@ public static class GrpcExtensions
         });
 
         services.AddScoped<IObtenerNombrePerfilPorUsuario, ObtenerNombrePerfilPorUsuarioGrpc>();
+        services.AddScoped<IObtenerNombrePerfilPorId, ObtenerNombrePerfilPorIdGrpc>();
 
         return services;
     }
@@ -644,6 +646,49 @@ public static class GrpcExtensions
         });
 
         return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Ventas para resumen de incentivos (exportación).
+    /// </summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <param name="grpcUrl">URL base gRPC de Ventas (ej. https://127.0.0.1:5008).</param>
+    /// <returns>IServiceCollection para encadenamiento.</returns>
+    public static IServiceCollection AgregarClienteGrpcVentasIncentivosReporte(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new ArgumentNullException(nameof(grpcUrl),
+                "La URL del servicio gRPC de Ventas (incentivos) es requerida");
+        }
+
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+
+        services.AddGrpcClient<global::SaludSa.Compartido.Grpc.VentasIncentivosReporte.VentasIncentivosReporte.VentasIncentivosReporteClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            ConfigurarCanalGrpc(options, grpcUrl);
+        });
+
+        services.AddScoped<IVentasIncentivosReporteGrpcClient, VentasIncentivosReporteGrpcClient>();
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Ventas (incentivos) desde configuración (<c>gRPC:VentasUrl</c> por defecto).
+    /// </summary>
+    public static IServiceCollection AgregarClienteGrpcVentasIncentivosReporte(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:VentasUrl")
+    {
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
+        return services.AgregarClienteGrpcVentasIncentivosReporte(grpcUrl);
     }
 }
 

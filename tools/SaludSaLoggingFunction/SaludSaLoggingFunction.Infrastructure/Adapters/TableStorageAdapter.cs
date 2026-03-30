@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Azure;
 using Azure.Data.Tables;
 using Microsoft.Extensions.Logging;
@@ -20,6 +21,9 @@ public class TableStorageAdapter : ITableStoragePort
     private readonly int _delayMsEntreReintentos;
     private TableServiceClient? _tableServiceClient;
     private readonly SemaphoreSlim _initLock = new(1, 1);
+    /// <summary>Evita llamar CreateIfNotExists en cada upsert (genera tráfico y ruido en diagnósticos aunque la tabla exista).</summary>
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _semaforosAseguramientoPorTabla = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, byte> _tablasYaAseguradas = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Crea una instancia del adaptador. El connection string se obtiene de Key Vault (vía Compartido) de forma lazy en la primera operación.
@@ -103,6 +107,34 @@ public class TableStorageAdapter : ITableStoragePort
         }
     }
 
+    /// <summary>
+    /// Garantiza una sola ejecución de <see cref="TableClient.CreateIfNotExistsAsync"/> por nombre de tabla en el ciclo de vida del adaptador.
+    /// </summary>
+    private async Task AsegurarTablaCreadaUnaVezAsync(string nombreTabla, TableClient clienteTabla, CancellationToken cancellationToken)
+    {
+        if (_tablasYaAseguradas.ContainsKey(nombreTabla))
+        {
+            return;
+        }
+
+        var semaforo = _semaforosAseguramientoPorTabla.GetOrAdd(nombreTabla, _ => new SemaphoreSlim(1, 1));
+        await semaforo.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_tablasYaAseguradas.ContainsKey(nombreTabla))
+            {
+                return;
+            }
+
+            await clienteTabla.CreateIfNotExistsAsync(cancellationToken).ConfigureAwait(false);
+            _tablasYaAseguradas.TryAdd(nombreTabla, 0);
+        }
+        finally
+        {
+            semaforo.Release();
+        }
+    }
+
     /// <inheritdoc />
     public async Task<bool> UpsertEntityAsync(string tableName, ITableEntity entity, CancellationToken cancellationToken = default)
     {
@@ -111,7 +143,7 @@ public class TableStorageAdapter : ITableStoragePort
         try
         {
             var tableClient = client.GetTableClient(tableName);
-            await tableClient.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
+            await AsegurarTablaCreadaUnaVezAsync(tableName, tableClient, cancellationToken).ConfigureAwait(false);
 
             await tableClient.UpsertEntityAsync(entity, TableUpdateMode.Replace, cancellationToken);
 

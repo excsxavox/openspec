@@ -135,17 +135,18 @@ public class VentasDbContextFactory : IDesignTimeDbContextFactory<VentasDbContex
                 "Este método solo está disponible cuando el factory se crea mediante inyección de dependencias.");
         }
 
-        // Priorizar ConnectionStrings:VentasDb si está definida (p. ej. en Development)
-        var cadenaConexion = _configuration["ConnectionStrings:VentasDb"];
+        // Misma prioridad que Program.cs (AddDbContext): Key Vault (VentasConnectionSecret) y respaldo ConnectionStrings:VentasDb.
+        var cadenaConexion = await _servicioKeyVault.ObtenerSecretoAsync(_nombreSecreto);
         if (string.IsNullOrWhiteSpace(cadenaConexion))
         {
-            cadenaConexion = await _servicioKeyVault.ObtenerSecretoAsync(_nombreSecreto);
+            cadenaConexion = _configuration["ConnectionStrings:VentasDb"];
         }
 
         if (string.IsNullOrEmpty(cadenaConexion))
         {
             throw new InvalidOperationException(
-                $"No se encontró el secreto '{_nombreSecreto}' en Key Vault o está vacío");
+                $"No hay cadena de conexión: el secreto '{_nombreSecreto}' en Key Vault está vacío o no existe, " +
+                "y ConnectionStrings:VentasDb tampoco está definida.");
         }
 
         var optionsBuilder = new DbContextOptionsBuilder<VentasDbContext>();

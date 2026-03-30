@@ -110,7 +110,7 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     private sealed class FiltrosRequerimientosConfig
     {
         public string? FechaDesdeStr { get; set; }
-        public string FechaHastaStr { get; set; } = string.Empty;
+        public string? FechaHastaStr { get; set; }
         public List<string>? Estados { get; set; }
         public List<string>? TiposSolicitud { get; set; }
         public List<string>? Sponsors { get; set; }
@@ -133,16 +133,28 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
         }
 
-        var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr) 
-            ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
+        DateTime? fechaHasta = null;
+        if (!string.IsNullOrWhiteSpace(filtros.FechaHastaStr))
+        {
+            fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr) 
+                ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
+        }
+        else if (string.IsNullOrWhiteSpace(filtros.Usuario))
+        {
+            throw new ArgumentException("El campo 'FechaHasta' es obligatorio y no puede estar vacío cuando no se proporciona un titular.");
+        }
 
         var query = context.DetalleRequerimientos.AsNoTracking().AsQueryable();
-        query = AplicarFiltroFechaRequerimientos(query, fechaDesde, fechaHasta);
+        
+        if (fechaHasta.HasValue)
+        {
+            query = AplicarFiltroFechaRequerimientos(query, fechaDesde, fechaHasta.Value);
+        }
         query = AplicarFiltroEstadosRequerimientos(query, filtros.Estados);
         query = AplicarFiltroTiposSolicitudRequerimientos(query, filtros.TiposSolicitud);
         query = AplicarFiltroSponsorsRequerimientos(query, filtros.Sponsors);
         query = AplicarFiltroUsuarioRequerimientos(query, filtros.Usuario, filtros.TipoUsuario);
-        query = AplicarFiltrosDinamicosRequerimientos(query, filtros.FiltrosDinamicos);
+        query = AplicarFiltrosDinamicosRequerimientos(query);
 
         return query;
     }
@@ -289,8 +301,7 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     /// Cuando la tabla incluya ID_JSON, descomentar la lógica de filtrado.
     /// </summary>
     private static IQueryable<DetalleRequerimiento> AplicarFiltrosDinamicosRequerimientos(
-        IQueryable<DetalleRequerimiento> query,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
+        IQueryable<DetalleRequerimiento> query)
     {
         // sl_rp_requerimientos no tiene ID_JSON ni DESCRIPCION_JSON; filtros dinámicos ignorados
         return query;

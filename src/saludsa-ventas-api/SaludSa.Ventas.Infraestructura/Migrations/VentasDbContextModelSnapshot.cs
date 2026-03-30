@@ -1238,10 +1238,20 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("bit");
 
+                    b.Property<string>("CodigoPerfil")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaFinCambio")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaInicioCambio")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("FechaModificacion")
@@ -1251,6 +1261,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("IdLugar")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("IdPerfil")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("IdUsuario")
