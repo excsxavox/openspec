@@ -197,17 +197,6 @@ internal static class ZonificacionVentaPerfilHelper
     }
 
     /// <summary>
-    /// Indica si la fila de zonificación describe solo rol GERENTE (sin COMISIONA ni VENDEDOR en el mismo código).
-    /// En informes vistos como COMISIONA/VENDEDOR no deben usarse para ampliar la lista de usuarios ni mezclar gerentes.
-    /// </summary>
-    /// <param name="z">Fila de lectura de zonificación.</param>
-    /// <returns><c>true</c> si el código contiene GERENTE y no contiene COMISIONA ni VENDEDOR.</returns>
-    internal static bool FilaZonificacionEsExclusivamenteGerente(ZonificacionVentaLectura z) =>
-        CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilGerente)
-        && !CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilComisiona)
-        && !CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilVendedor);
-
-    /// <summary>
     /// Indica si la fila debe usarse al inferir vendedores desde zonificación (informe solo con lugares):
     /// alineado al filtro SQL de <c>CodigoPerfil</c> cuando el perfil del informe es de incentivos.
     /// </summary>
