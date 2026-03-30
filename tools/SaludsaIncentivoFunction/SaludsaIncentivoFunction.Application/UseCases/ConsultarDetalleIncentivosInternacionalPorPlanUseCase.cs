@@ -24,6 +24,7 @@ public class ConsultarDetalleIncentivosInternacionalPorPlanUseCase : IConsultarD
         FiltroVentasResumen filtro,
         CancellationToken cancellationToken = default)
     {
-        return await _port.ConsultarDetalleInternacionalPorPlanAsync(filtro, cancellationToken);
+        return await _port.ConsultarDetalleInternacionalPorPlanAsync(filtro, cancellationToken)
+            .ConfigureAwait(false);
     }
 }

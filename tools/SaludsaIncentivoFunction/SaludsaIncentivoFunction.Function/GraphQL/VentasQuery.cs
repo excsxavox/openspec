@@ -170,6 +170,7 @@ public class VentasQuery
             idCompania, fechaInicio, fechaFin,
             idVendedores, idLugares, parametrosDominio,
             codigoPerfil, idGerentes);
+
         return await useCase.EjecutarAsync(filtro, cancellationToken);
     }
 

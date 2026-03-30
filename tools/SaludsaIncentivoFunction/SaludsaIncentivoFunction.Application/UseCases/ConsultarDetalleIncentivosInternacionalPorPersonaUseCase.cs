@@ -48,10 +48,9 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
             .ConfigureAwait(false);
 
         var listaPorPlan = filasPorPlan.ToList();
+
         if (listaPorPlan.Count == 0)
-        {
             return Array.Empty<DetalleIncentivosInternacionalPorPersonaInfo>();
-        }
 
         IReadOnlyDictionary<Guid, int>? conteoComisionadosPorGerente = null;
         if (string.Equals(filtro.CodigoPerfil, CodigoPerfilGerente, StringComparison.OrdinalIgnoreCase))
@@ -69,17 +68,20 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
             {
                 var idVendedor = grupo.Key;
                 var detallePorPlan = grupo
-                    .Select(f => new DetallePorPlanItem
+                    .Select(f =>
+                    {
+                        var nombre = InternacionalMetadatoParametros.ResolverNombreProductoParametrizado(
+                            f.IdPlan,
+                            f.IdGrupoProducto,
+                            f.IdProducto ?? 0,
+                            filtro.Parametros);
+                        return new DetallePorPlanItem
                     {
                         IdPlan = f.IdPlan,
                         IdGrupoProducto = f.IdGrupoProducto,
                         IdProducto = f.IdProducto,
                         EsAgregacionPorGrupoProducto = f.EsAgregacionPorGrupoProducto,
-                        NombreProductoParametrizado = InternacionalMetadatoParametros.ResolverNombreProductoParametrizado(
-                            f.IdPlan,
-                            f.IdGrupoProducto,
-                            f.IdProducto ?? 0,
-                            filtro.Parametros),
+                        NombreProductoParametrizado = nombre,
                         VentasMesActualCobradas = f.VentasMesActualCobradas,
                         VentasMesesAnterioresCobradas = f.VentasMesesAnterioresCobradas,
                         VentasCobradasDigitalizadas = f.VentasCobradasDigitalizadas,
@@ -89,7 +91,9 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
                         PuntosGanadosVentas = f.PuntosGanadosVentas,
                         PuntosGanadosUpgrades = f.PuntosGanadosUpgrades,
                         PuntosGanadosPlan = f.PuntosGanadosPlan,
-                        TotalPuntosDigitalizadosPlan = f.TotalPuntosDigitalizadosPlan
+                        TotalPuntosDigitalizadosPlan = f.TotalPuntosDigitalizadosPlan,
+                        HasUpgrade = f.HasUpgrade
+                    };
                     })
                     .ToList();
 
@@ -118,9 +122,6 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
         return agrupado;
     }
 
-    /// <summary>
-    /// Exige como máximo un vendedor y como máximo un gerente en el filtro (contrato del incentivo por persona).
-    /// </summary>
     private static void ValidarFiltroUnSoloActorInternacionalPorPersona(FiltroVentasResumen filtro)
     {
         var nV = filtro.IdsVendedores?.Count ?? 0;
