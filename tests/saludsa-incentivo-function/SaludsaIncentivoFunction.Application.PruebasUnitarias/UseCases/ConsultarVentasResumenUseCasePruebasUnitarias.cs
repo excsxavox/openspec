@@ -10,12 +10,12 @@ namespace SaludSa.IncentivoFunction.Application.PruebasUnitarias.UseCases;
 /// </summary>
 public class ConsultarVentasResumenUseCasePruebasUnitarias
 {
-    private readonly Mock<IVentasConsultaPort> _mockPort;
+    private readonly Mock<IVentasResumenConsultaPort> _mockPort;
     private readonly ConsultarVentasResumenUseCase _casoDeUso;
 
     public ConsultarVentasResumenUseCasePruebasUnitarias()
     {
-        _mockPort = new Mock<IVentasConsultaPort>();
+        _mockPort = new Mock<IVentasResumenConsultaPort>();
         _casoDeUso = new ConsultarVentasResumenUseCase(_mockPort.Object);
     }
 

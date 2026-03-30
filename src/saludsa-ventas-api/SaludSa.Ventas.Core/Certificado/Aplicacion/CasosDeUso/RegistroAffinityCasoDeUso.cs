@@ -504,8 +504,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             parametros.IntervinienteTitular, parametros.IntervinienteFacturacion, parametros.IdClienteTipoTitular, telefonoTrabajo, cancellationToken);
         var (_, numeroCuentaFinal, tipoCuentaIdAffinity) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoAsync(
             parametros.MetodoPagoActivo,
-            cancellationToken,
-            parametros.UsarCuentaPorDefectoSiSinMetodoPagoNomina).ConfigureAwait(false);
+            parametros.UsarCuentaPorDefectoSiSinMetodoPagoNomina,
+            cancellationToken).ConfigureAwait(false);
         
         return (
             generoIdAffinity,

@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -20,7 +21,6 @@ public class FichaClienteCallCenterControlador : ControllerBase
 {
     private const string ClaveLogAccion = "Accion";
     private const string ClaveLogMensaje = "Mensaje";
-    private const string ClaveLogIdCliente = "IdCliente";
     private const string AccionFichaClienteCallCenter = "ObtenerFichaClienteCallCenter";
 
     private readonly ILoggerPort _loggerEventGrid;

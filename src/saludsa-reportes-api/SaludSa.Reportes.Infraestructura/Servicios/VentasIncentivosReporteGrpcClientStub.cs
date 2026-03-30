@@ -1,0 +1,20 @@
+using Grpc.Core;
+using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
+
+namespace Reportes.Infraestructura.Servicios;
+
+/// <summary>
+/// Stub cuando no está configurada <c>gRPC:VentasUrl</c>. Permite arrancar la API; la exportación fallará con mensaje claro.
+/// </summary>
+public sealed class VentasIncentivosReporteGrpcClientStub : IVentasIncentivosReporteGrpcClient
+{
+    private const string Mensaje = "Cliente gRPC de Ventas no configurado. Defina gRPC:VentasUrl en appsettings (URL base del API de Ventas, HTTP/2).";
+
+    /// <inheritdoc />
+    public Task<ConsultarResumenInternacionalExportacionRespuesta> ConsultarResumenInternacionalParaExportacionAsync(
+        ConsultarResumenInternacionalExportacionSolicitud solicitud,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException(Mensaje);
+}

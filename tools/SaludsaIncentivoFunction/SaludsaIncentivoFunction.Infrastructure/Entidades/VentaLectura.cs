@@ -20,4 +20,9 @@ internal class VentaLectura
     /// ID del contrato en Affinity. Usado para join con TEMP_HIS_CUB_PRIMER_CUOTA (ID_CLIENTE_PLAN_PRODUCTO) y determinar ventas cobradas.
     /// </summary>
     public long? IdContratoAffinity { get; set; }
+
+    /// <summary>
+    /// Si no es nulo, la fila es un upgrade respecto a la venta padre (incentivos Internacional).
+    /// </summary>
+    public Guid? IdVentasPadre { get; set; }
 }

@@ -18,6 +18,8 @@ internal class VentasConsultaDbContext : Microsoft.EntityFrameworkCore.DbContext
 
     public DbSet<DocumentoLectura> Documentos { get; set; } = null!;
 
+    public DbSet<ZonificacionVentaLectura> ZonificacionVenta { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<VentaLectura>(e =>
@@ -44,6 +46,14 @@ internal class VentasConsultaDbContext : Microsoft.EntityFrameworkCore.DbContext
             e.ToTable("Documentos", "Ventas");
             e.Property(d => d.IdVentas).HasColumnName("IdVentas");
             e.Property(d => d.CodigoDigitalizacion).HasColumnName("CodigoDigitalizacion");
+        });
+
+        modelBuilder.Entity<ZonificacionVentaLectura>(e =>
+        {
+            e.ToTable("ZonificacionVenta", "Ventas");
+            e.HasKey(z => z.IdZonificacionVenta);
+            e.Property(z => z.IdZonificacionVenta).ValueGeneratedNever();
+            e.Property(z => z.CodigoPerfil).HasMaxLength(100);
         });
     }
 }

@@ -1,8 +1,8 @@
 namespace SaludSa.IncentivoFunction.Domain.Entidades;
 
 /// <summary>
-/// Resultado del detalle de incentivos Internacional: por vendedor (COMISIONA) o por gerente de agencia (GERENTE).
-/// Cuando codigoPerfil = GERENTE: una fila por gerente con IdVendedor = IdGerente y TotalPuntos/TotalPuntosDigitalizados = promedio asesores de la agencia + puntos del gerente (internacional.md 113-117).
+/// Resultado del detalle de incentivos Internacional: por usuario de zonificación (COMISIONA o VENDEDOR, con filas en cero si no hubo ventas) o por gerente de agencia (GERENTE).
+/// Cuando codigoPerfil incluye GERENTE: una fila por gerente con IdVendedor = IdGerente; puntos = promedio (COMISIONA+VENDEDOR mismo IdLugar que el gerente en el período) + puntos propios del gerente; <see cref="NumeroVendedores"/> = cantidad de asesores en ese denominador.
 /// </summary>
 public class DetalleIncentivosInternacionalInfo
 {
@@ -21,6 +21,20 @@ public class DetalleIncentivosInternacionalInfo
     /// <summary>Total de puntos por ventas cobradas y digitalizadas (al menos un documento con CodigoDigitalizacion no null ni vacío). Para cumplimiento/regla.</summary>
     public int TotalPuntosDigitalizados { get; init; }
 
-    /// <summary>Identificadores de lugares concatenados (para enriquecimiento en orquestador).</summary>
+    /// <summary>
+    /// Identificadores de lugar separados por coma (mismo orden que el agregado de ventas).
+    /// </summary>
     public string? IdLugaresConcatenados { get; init; }
+
+    /// <summary>
+    /// Lugares con fechas de vigencia en <c>ZonificacionVenta</c> alineadas al orden de <see cref="IdLugaresConcatenados"/>; vacío si no hay lugares o no aplica.
+    /// </summary>
+    public IReadOnlyList<LugarVigenciaZonificacionInternacional> LugaresConVigenciaZonificacion { get; init; } =
+        Array.Empty<LugarVigenciaZonificacionInternacional>();
+
+    /// <summary>Cantidad de asesores (COMISIONA o VENDEDOR, mismo lugar que el gerente) usada como denominador del promedio; solo cuando el informe es por gerente.</summary>
+    public int? NumeroVendedores { get; init; }
+
+    /// <summary>Identificador de perfil en <c>ZonificacionVenta</c> para el usuario de la fila en el período del informe, si existe fila solapada con <c>IdPerfil</c>.</summary>
+    public Guid? IdPerfil { get; init; }
 }
