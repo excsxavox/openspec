@@ -71,16 +71,8 @@ internal static class DetalleIncentivosInternacionalExcelBuilder
         return EscribirFilasDatos(hoja, filaActual, columnaInicio, columnasGrupo, filas);
     }
 
-    private static bool TieneEncabezadoTripleSeccion(IReadOnlyList<ColumnaGrupoCatalogoInternacional> columnasGrupo)
-    {
-        foreach (var c in columnasGrupo)
-        {
-            if (!string.IsNullOrWhiteSpace(c.TituloSeccionExportacion))
-                return true;
-        }
-
-        return false;
-    }
+    private static bool TieneEncabezadoTripleSeccion(IReadOnlyList<ColumnaGrupoCatalogoInternacional> columnasGrupo) =>
+        columnasGrupo.Any(c => !string.IsNullOrWhiteSpace(c.TituloSeccionExportacion));
 
     private static int ContarFilasEncabezado(bool encabezadoTriple) => encabezadoTriple ? 3 : 2;
 
