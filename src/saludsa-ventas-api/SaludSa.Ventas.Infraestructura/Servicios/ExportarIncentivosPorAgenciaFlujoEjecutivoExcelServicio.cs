@@ -79,7 +79,7 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio
         return Task.FromResult<Stream>(stream);
     }
 
-    private static IReadOnlyList<(DateTime PrimerDia, string Etiqueta)> ObtenerColumnasMesesOrdenadas(
+    private static List<(DateTime PrimerDia, string Etiqueta)> ObtenerColumnasMesesOrdenadas(
         IReadOnlyList<FilaTablaIncentivosPorAgenciaDto> filas)
     {
         var porDia = new SortedDictionary<DateTime, string>();
@@ -106,7 +106,13 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio
             }
         }
 
-        return porDia.Select(kv => (kv.Key, kv.Value)).ToList();
+        var resultado = new List<(DateTime PrimerDia, string Etiqueta)>(porDia.Count);
+        foreach (var kv in porDia)
+        {
+            resultado.Add((kv.Key, kv.Value));
+        }
+
+        return resultado;
     }
 
     private static string[] EncabezadosResumenMensual() =>
@@ -120,7 +126,7 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio
         EncabezadoCumplimiento
     ];
 
-    private static string[] EncabezadosVentasPorAgencia(IReadOnlyList<(DateTime PrimerDia, string Etiqueta)> columnasMeses)
+    private static string[] EncabezadosVentasPorAgencia(List<(DateTime PrimerDia, string Etiqueta)> columnasMeses)
     {
         var lista = new List<string>
         {
@@ -196,7 +202,7 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio
         IReadOnlyDictionary<string, string>? filtros,
         string[] encabezados,
         IReadOnlyList<FilaTablaIncentivosPorAgenciaDto> filas,
-        IReadOnlyList<(DateTime PrimerDia, string Etiqueta)> columnasMeses)
+        List<(DateTime PrimerDia, string Etiqueta)> columnasMeses)
     {
         var ultimaColumna = ExcelEstilosReportesHelper.ColumnaInicioContenido + encabezados.Length - 1;
         var fila = EscribirTitulo(worksheet, TituloHojaDetalle, ultimaColumna);
@@ -308,7 +314,7 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio
         int fila,
         string mesTablaResumen,
         IncentivoResumenAgenciaMesDto resumen,
-        IReadOnlyList<(DateTime PrimerDia, string Etiqueta)> columnasMeses)
+        List<(DateTime PrimerDia, string Etiqueta)> columnasMeses)
     {
         var c0 = ExcelEstilosReportesHelper.ColumnaInicioContenido;
         var col = c0;
