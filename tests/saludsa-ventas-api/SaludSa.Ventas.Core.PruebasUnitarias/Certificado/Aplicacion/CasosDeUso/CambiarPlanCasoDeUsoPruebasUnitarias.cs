@@ -59,7 +59,7 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
         var mockUsuarios = new Mock<IServicioUsuarios>();
         mockUsuarios
             .Setup(s => s.ObtenerIdAffinityPorCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((null, false));
+            .ReturnsAsync((null, false, (Guid?)null));
         var mockEnriquecer = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
         mockEnriquecer
             .Setup(s => s.RegistrarPersonaAffinityYPersistirEnVentaAsync(

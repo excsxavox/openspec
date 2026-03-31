@@ -83,6 +83,25 @@ public interface IZonificacionVentaRepositorio
         Guid idLugar,
         Guid idCompania,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cuenta <see cref="Entidades.ZonificacionVenta.IdUsuario"/> distintos con zonificación activa cuyo intervalo de vigencia intersecta el mes indicado.
+    /// Se incluyen filas con <see cref="Entidades.ZonificacionVenta.CodigoPerfil"/> vacío (p. ej. migración) y las que coinciden con <paramref name="codigosPerfilIncluidos"/> sin distinguir mayúsculas.
+    /// </summary>
+    /// <param name="idCompania">Compañía (tenant de negocio).</param>
+    /// <param name="idsLugar">Lugares permitidos; debe contener al menos un id para obtener un resultado distinto de cero cuando aplique.</param>
+    /// <param name="primerDiaMes">Primer día del mes (fecha, sin exigir kind).</param>
+    /// <param name="ultimoDiaMes">Último día del mes (fecha, sin exigir kind).</param>
+    /// <param name="codigosPerfilIncluidos">Códigos de perfil admitidos (ej. desde <c>IncentivoParametros</c>); no vacío.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Cantidad de <see cref="Entidades.ZonificacionVenta.IdUsuario"/> distintos.</returns>
+    Task<int> ContarUsuariosDistintosConVigenciaEnMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        DateTime ultimoDiaMes,
+        IReadOnlyCollection<string> codigosPerfilIncluidos,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

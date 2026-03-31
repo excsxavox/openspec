@@ -117,7 +117,7 @@ public class AprovisionarEstructuraBlobDigitalizacionCertificadoServicioPruebasU
         mockVenta.Setup(v => v.ObtenerPorIdAsync(idVentas, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Venta { IdVentas = idVentas, IdCompania = idCompania });
         mockUsuarios.Setup(u => u.ObtenerIdAffinityPorCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((null, false, null, null, null));
+            .ReturnsAsync((null, false, null, null, null, null));
 
         await servicio.EjecutarSiCorrespondeAsync(idVentas, CancellationToken.None);
 
@@ -142,7 +142,7 @@ public class AprovisionarEstructuraBlobDigitalizacionCertificadoServicioPruebasU
         mockVenta.Setup(v => v.ObtenerPorIdAsync(idVentas, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Venta { IdVentas = idVentas, IdCompania = idCompania });
         mockUsuarios.Setup(u => u.ObtenerIdAffinityPorCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((1, true, "ACME", null, "carpeta-existente"));
+            .ReturnsAsync((1, true, "ACME", null, "carpeta-existente", null));
 
         await servicio.EjecutarSiCorrespondeAsync(idVentas, CancellationToken.None);
 
@@ -165,7 +165,7 @@ public class AprovisionarEstructuraBlobDigitalizacionCertificadoServicioPruebasU
         mockVenta.Setup(v => v.ObtenerPorIdAsync(idVentas, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Venta { IdVentas = idVentas, IdCompania = idCompania });
         mockUsuarios.Setup(u => u.ObtenerIdAffinityPorCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((1, true, "Corp", null, null));
+            .ReturnsAsync((1, true, "Corp", null, null, null));
         mockBlob.Setup(b => b.CrearEstructuraCarpetasDigitalizacionAsync(
                 It.IsAny<string>(), null, null, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new RpcException(new Status(StatusCode.DeadlineExceeded, "timeout")));
@@ -190,7 +190,7 @@ public class AprovisionarEstructuraBlobDigitalizacionCertificadoServicioPruebasU
         mockVenta.Setup(v => v.ObtenerPorIdAsync(idVentas, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Venta { IdVentas = idVentas, IdCompania = idCompania });
         mockUsuarios.Setup(u => u.ObtenerIdAffinityPorCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((1, true, "Mi Empresa SA", null, null));
+            .ReturnsAsync((1, true, "Mi Empresa SA", null, null, null));
         var nombreEsperadoRaiz = EstructuraBlobDigitalizacionConstantes.PREFIJO_NOMBRE_CARPETA_RAIZ_DIGITALIZACION + "Mi Empresa SA";
         var resultadoGrpc = new CrearEstructuraCarpetasDigitalizacionResultadoGrpc(
             true,
@@ -231,7 +231,7 @@ public class AprovisionarEstructuraBlobDigitalizacionCertificadoServicioPruebasU
         mockVenta.Setup(v => v.ObtenerPorIdAsync(idVentas, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Venta { IdVentas = idVentas, IdCompania = idCompania });
         mockUsuarios.Setup(u => u.ObtenerIdAffinityPorCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((1, true, "ACME", null, null));
+            .ReturnsAsync((1, true, "ACME", null, null, null));
         var nombreCalculado = EstructuraBlobDigitalizacionConstantes.PREFIJO_NOMBRE_CARPETA_RAIZ_DIGITALIZACION + "ACME";
         mockBlob.Setup(b => b.CrearEstructuraCarpetasDigitalizacionAsync(
                 It.IsAny<string>(), null, null, It.IsAny<CancellationToken>()))
@@ -260,7 +260,7 @@ public class AprovisionarEstructuraBlobDigitalizacionCertificadoServicioPruebasU
         mockVenta.Setup(v => v.ObtenerPorIdAsync(idVentas, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Venta { IdVentas = idVentas, IdCompania = idCompania });
         mockUsuarios.Setup(u => u.ObtenerIdAffinityPorCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((1, true, "X", null, null));
+            .ReturnsAsync((1, true, "X", null, null, null));
         mockBlob.Setup(b => b.CrearEstructuraCarpetasDigitalizacionAsync(
                 It.IsAny<string>(), null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CrearEstructuraCarpetasDigitalizacionResultadoGrpc(
@@ -290,7 +290,7 @@ public class AprovisionarEstructuraBlobDigitalizacionCertificadoServicioPruebasU
         mockVenta.Setup(v => v.ObtenerPorIdAsync(idVentas, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Venta { IdVentas = idVentas, IdCompania = idCompania });
         mockUsuarios.Setup(u => u.ObtenerIdAffinityPorCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((1, true, "Y", null, null));
+            .ReturnsAsync((1, true, "Y", null, null, null));
         mockBlob.Setup(b => b.CrearEstructuraCarpetasDigitalizacionAsync(
                 It.IsAny<string>(), null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CrearEstructuraCarpetasDigitalizacionResultadoGrpc(true, "ok", "Y2", [], []));
@@ -355,7 +355,7 @@ public class AprovisionarEstructuraBlobDigitalizacionCertificadoServicioPruebasU
         mockVenta.Setup(v => v.ObtenerPorIdAsync(idVentas, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Venta { IdVentas = idVentas, IdCompania = idCompania });
         mockUsuarios.Setup(u => u.ObtenerIdAffinityPorCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((1, true, nombreLargo, null, null));
+            .ReturnsAsync((1, true, nombreLargo, null, null, null));
         string? capturado = null;
         mockBlob.Setup(b => b.CrearEstructuraCarpetasDigitalizacionAsync(
                 It.IsAny<string>(), null, null, It.IsAny<CancellationToken>()))
@@ -381,7 +381,7 @@ public class AprovisionarEstructuraBlobDigitalizacionCertificadoServicioPruebasU
         mockVenta.Setup(v => v.ObtenerPorIdAsync(idVentas, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Venta { IdVentas = idVentas, IdCompania = idCompania });
         mockUsuarios.Setup(u => u.ObtenerIdAffinityPorCompaniaAsync(idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((1, true, null, null, null));
+            .ReturnsAsync((1, true, null, null, null, null));
         var esperado = EstructuraBlobDigitalizacionConstantes.PREFIJO_NOMBRE_CARPETA_RAIZ_DIGITALIZACION
                        + $"Sponsor_{idCompania:N}";
         mockBlob.Setup(b => b.CrearEstructuraCarpetasDigitalizacionAsync(

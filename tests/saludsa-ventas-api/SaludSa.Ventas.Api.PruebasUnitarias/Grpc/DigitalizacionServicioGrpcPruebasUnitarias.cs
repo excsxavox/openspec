@@ -3,10 +3,13 @@ using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.Grpc;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using Xunit;
 
@@ -38,14 +41,35 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
         var mockObtenerNombreArchivo = new Mock<IObtenerNombreArchivoDigitalizacionServicio>();
         var mockLoggerEliminar = new Mock<Microsoft.Extensions.Logging.ILogger<EliminarDocumentoCasoDeUso>>();
         var mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
+        var mockParametrizacionIncentivo = new Mock<IParametrizacionIncentivoRepositorio>();
+        mockParametrizacionIncentivo
+            .Setup(r => r.ObtenerParametrosPorCodigoIncentivoAsync(
+                It.IsAny<string>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<DateOnly>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ParametroIncentivoDto>());
+        mockVentaRepositorio
+            .Setup(r => r.ObtenerPrimeraCuotaPorContratosAffinityAsync(
+                It.IsAny<IReadOnlyCollection<long>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<long, PrimeraCuotaPorContratoAffinityLectura>());
+        mockVentaRepositorio
+            .Setup(r => r.ObtenerIdsVentasConCodigoDigitalizacionAsync(
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HashSet<Guid>());
 
+        var mockServiciosExternosConsultaVentas = new Mock<IConsultaVentasConClienteServiciosExternos>();
+        mockServiciosExternosConsultaVentas.Setup(x => x.Catalogos).Returns(mockServicioCatalogos.Object);
+        mockServiciosExternosConsultaVentas.Setup(x => x.Usuarios).Returns(mockServicioUsuarios.Object);
         _consultarVentasConClienteCasoDeUso = new ConsultarVentasConClienteCasoDeUso(
             mockVentaRepositorio.Object,
             mockClienteRepositorio.Object,
             mockIntervinienteRepositorio.Object,
             mockMetodoPagoClienteRepositorio.Object,
-            mockServicioCatalogos.Object,
-            mockServicioUsuarios.Object,
+            mockServiciosExternosConsultaVentas.Object,
+            mockParametrizacionIncentivo.Object,
             mockLogger.Object);
         _consultarDocumentosCasoDeUso = new ConsultarDocumentosCasoDeUso(
             mockDocRepositorio.Object,
