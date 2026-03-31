@@ -15,4 +15,9 @@ internal class DocumentoLectura
     /// Código de digitalización; no null ni vacío indica venta digitalizada.
     /// </summary>
     public string? CodigoDigitalizacion { get; set; }
+
+    /// <summary>
+    /// Fecha de generación del documento; se usa con <c>CMP_FECHA_PAGADA</c> para validar digitalización a tiempo.
+    /// </summary>
+    public DateTime? FechaGeneracion { get; set; }
 }

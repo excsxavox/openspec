@@ -197,17 +197,6 @@ internal static class ZonificacionVentaPerfilHelper
     }
 
     /// <summary>
-    /// Indica si la fila de zonificación describe solo rol GERENTE (sin COMISIONA ni VENDEDOR en el mismo código).
-    /// En informes vistos como COMISIONA/VENDEDOR no deben usarse para ampliar la lista de usuarios ni mezclar gerentes.
-    /// </summary>
-    /// <param name="z">Fila de lectura de zonificación.</param>
-    /// <returns><c>true</c> si el código contiene GERENTE y no contiene COMISIONA ni VENDEDOR.</returns>
-    internal static bool FilaZonificacionEsExclusivamenteGerente(ZonificacionVentaLectura z) =>
-        CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilGerente)
-        && !CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilComisiona)
-        && !CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilVendedor);
-
-    /// <summary>
     /// Indica si la fila debe usarse al inferir vendedores desde zonificación (informe solo con lugares):
     /// alineado al filtro SQL de <c>CodigoPerfil</c> cuando el perfil del informe es de incentivos.
     /// </summary>
@@ -289,6 +278,43 @@ internal static class ZonificacionVentaPerfilHelper
         }
 
         return resultado;
+    }
+
+    /// <summary>
+    /// Obtiene los <c>IdLugar</c> distintos donde el usuario tiene rol GERENTE en zonificación, vigente en el período del informe.
+    /// </summary>
+    /// <param name="zonas">Filas de zonificación ya cargadas.</param>
+    /// <param name="idCompania">Compañía del informe.</param>
+    /// <param name="idUsuario">Usuario (gerente) a evaluar.</param>
+    /// <param name="fechaInicioReporte">Inicio del período (inclusive).</param>
+    /// <param name="fechaFinReporte">Fin del período (exclusive).</param>
+    /// <returns>Lista ordenada de identificadores de lugar; vacía si no aplica.</returns>
+    internal static List<Guid> ObtenerIdsLugaresDondeUsuarioEsGerenteEnPeriodo(
+        IReadOnlyList<ZonificacionVentaLectura> zonas,
+        Guid idCompania,
+        Guid idUsuario,
+        DateTime fechaInicioReporte,
+        DateTime fechaFinReporte)
+    {
+        if (idUsuario == Guid.Empty)
+            return new List<Guid>();
+
+        var resultado = new HashSet<Guid>();
+        foreach (var z in zonas)
+        {
+            if (z.IdCompania != idCompania || z.IdUsuario != idUsuario)
+                continue;
+            if (!z.Activo || z.FechaEliminacion.HasValue)
+                continue;
+            if (!CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilGerente))
+                continue;
+            if (!IntervaloReporteSolapaFila(fechaInicioReporte, fechaFinReporte, z))
+                continue;
+            if (z.IdLugar != Guid.Empty)
+                resultado.Add(z.IdLugar);
+        }
+
+        return resultado.OrderBy(static x => x).ToList();
     }
 
     /// <summary>

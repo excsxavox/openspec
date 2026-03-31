@@ -62,27 +62,19 @@ internal static class VentasConsultaAdaptadorZonificacion
     }
 
     /// <summary>
-    /// Tras <see cref="CargarZonificacionActivaAsync"/>: si el informe pide COMISIONA y/o VENDEDOR y no es informe GERENTE,
-    /// quita filas cuyo <c>CodigoPerfil</c> es exclusivamente GERENTE, para no incluir gerentes al resolver usuarios desde zonas.
+    /// Tras <see cref="CargarZonificacionActivaAsync"/>: antes se quitaban filas cuyo <c>CodigoPerfil</c> era solo GERENTE
+    /// en informes COMISIONA/VENDEDOR. Regla de negocio Nexsa: <b>el gerente siempre comisiona</b>, por lo que ya no se recorta.
     /// </summary>
     /// <param name="filtro">Filtro con <c>CodigoPerfil</c> del informe.</param>
     /// <param name="zonas">Filas cargadas de zonificación.</param>
-    /// <returns>Misma lista si no aplica el recorte; en caso contrario copia sin filas solo-gerente.</returns>
+    /// <returns>Misma instancia <paramref name="zonas"/> (sin copia ni filtrado).</returns>
     internal static List<ZonificacionVentaLectura> AjustarZonificacionTrasCargaSiInformeComisionaVendedor(
         FiltroVentasResumen filtro,
         List<ZonificacionVentaLectura> zonas)
     {
-        if (EsPerfilGerenteInforme(filtro.CodigoPerfil))
-            return zonas;
-
-        var informeComisionaOVendedor =
-            ZonificacionVentaPerfilHelper.CodigoContienePerfil(filtro.CodigoPerfil, ZonificacionVentaPerfilHelper.CodigoPerfilComisiona)
-            || ZonificacionVentaPerfilHelper.CodigoContienePerfil(filtro.CodigoPerfil, ZonificacionVentaPerfilHelper.CodigoPerfilVendedor);
-
-        if (!informeComisionaOVendedor)
-            return zonas;
-
-        return zonas.Where(static z => !ZonificacionVentaPerfilHelper.FilaZonificacionEsExclusivamenteGerente(z)).ToList();
+        ArgumentNullException.ThrowIfNull(filtro);
+        ArgumentNullException.ThrowIfNull(zonas);
+        return zonas;
     }
 
     /// <summary>

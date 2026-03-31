@@ -46,6 +46,7 @@ internal class VentasConsultaDbContext : Microsoft.EntityFrameworkCore.DbContext
             e.ToTable("Documentos", "Ventas");
             e.Property(d => d.IdVentas).HasColumnName("IdVentas");
             e.Property(d => d.CodigoDigitalizacion).HasColumnName("CodigoDigitalizacion");
+            e.Property(d => d.FechaGeneracion).HasColumnName("FechaGeneracion").HasColumnType("datetime2");
         });
 
         modelBuilder.Entity<ZonificacionVentaLectura>(e =>

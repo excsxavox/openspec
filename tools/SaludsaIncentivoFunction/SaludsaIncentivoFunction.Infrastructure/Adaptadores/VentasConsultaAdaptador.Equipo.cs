@@ -36,4 +36,29 @@ public partial class VentasConsultaAdaptador
                 g => ZonificacionVentaPerfilHelper.ContarComisionadosEnEquipoDeGerente(
                     zonas, filtro.IdCompania, g.Key, filtro.FechaInicio, filtro.FechaFin));
     }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> ObtenerIdsLugaresDondeUsuarioEsGerenteEnPeriodoAsync(
+        FiltroVentasResumen filtro,
+        Guid idUsuario,
+        CancellationToken cancellationToken = default)
+    {
+        var cadenaConexion = await _servicioKeyVault.ObtenerSecretoAsync(_nombreSecreto);
+        var dbOptions = new DbContextOptionsBuilder<VentasConsultaDbContext>()
+            .UseSqlServer(cadenaConexion)
+            .Options;
+
+        await using var context = new VentasConsultaDbContext(dbOptions);
+        var zonas = await VentasConsultaAdaptadorZonificacion.CargarZonificacionActivaAsync(
+            context,
+            VentasConsultaAdaptadorZonificacion.CrearParametrosCargaZonificacionDesdeFiltro(filtro),
+            cancellationToken);
+
+        return ZonificacionVentaPerfilHelper.ObtenerIdsLugaresDondeUsuarioEsGerenteEnPeriodo(
+            zonas,
+            filtro.IdCompania,
+            idUsuario,
+            filtro.FechaInicio,
+            filtro.FechaFin);
+    }
 }

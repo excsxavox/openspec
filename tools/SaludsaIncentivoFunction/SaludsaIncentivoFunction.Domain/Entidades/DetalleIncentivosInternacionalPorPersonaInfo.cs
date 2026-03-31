@@ -13,6 +13,13 @@ public class DetalleIncentivosInternacionalPorPersonaInfo
     public IReadOnlyList<DetallePorPlanItem> DetallePorPlan { get; init; } = Array.Empty<DetallePorPlanItem>();
 
     /// <summary>
+    /// Solo perfil GERENTE con un <c>idGerente</c> en el filtro: ventas de todos los asesores en los lugares donde el usuario fue gerente,
+    /// misma forma que <see cref="DetallePorPlan"/> (pipeline Internacional por plan vía COMISIONA + lugares de gerencia). Vacío si no aplica.
+    /// </summary>
+    public IReadOnlyList<DetallePorPlanItem> DetallePorPlanVentasLugaresGerencia { get; init; } =
+        Array.Empty<DetallePorPlanItem>();
+
+    /// <summary>
     /// Referencias de parámetros API: catálogo IdGrupoProducto → nombre e exclusiones (IdProducto → nombre).
     /// </summary>
     public IReadOnlyList<ReferenciaCatalogoInternacionalItem> ReferenciasCatalogoInternacional { get; init; } =
