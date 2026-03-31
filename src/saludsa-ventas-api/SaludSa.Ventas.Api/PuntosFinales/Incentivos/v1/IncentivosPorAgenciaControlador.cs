@@ -5,7 +5,9 @@ using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Servicios;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
@@ -18,20 +20,28 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [Produces("application/json")]
 public class IncentivosPorAgenciaControlador : VentasControladorBase
 {
+    private const string MensajeExportacionRequiereFlujoEjecutivo =
+        "La exportación Excel del flujo ejecutivo requiere la misma solicitud que la vista resumen por agencia/sucursal: use resumen por sucursal (sin modo detalle por vendedor).";
+
     private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
+    private readonly IExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio _exportarFlujoEjecutivoExcelServicio;
 
     /// <summary>
     /// Inicializa el controlador con el caso de uso de incentivos por agencia.
     /// </summary>
     /// <param name="loggerEventGrid">Logger de eventos.</param>
     /// <param name="consultarIncentivosPorAgenciaCasoDeUso">Caso de uso de consulta.</param>
+    /// <param name="exportarFlujoEjecutivoExcelServicio">Servicio de exportación Excel (flujo ejecutivo).</param>
     public IncentivosPorAgenciaControlador(
         ILoggerPort loggerEventGrid,
-        IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso)
+        IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso,
+        IExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio exportarFlujoEjecutivoExcelServicio)
         : base(loggerEventGrid)
     {
         _consultarIncentivosPorAgenciaCasoDeUso = consultarIncentivosPorAgenciaCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarIncentivosPorAgenciaCasoDeUso));
+        _exportarFlujoEjecutivoExcelServicio = exportarFlujoEjecutivoExcelServicio
+            ?? throw new ArgumentNullException(nameof(exportarFlujoEjecutivoExcelServicio));
     }
 
     /// <summary>
@@ -94,6 +104,79 @@ public class IncentivosPorAgenciaControlador : VentasControladorBase
             }
 
             return ManejarErrorGeneral(ex, "consultar incentivos por agencia");
+        }
+    }
+
+    /// <summary>
+    /// Exporta a Excel el resumen mensual y la tabla de ventas por agencia del flujo ejecutivo (mismos filtros que <c>POST consultar</c>, sin paginación).
+    /// </summary>
+    /// <param name="request">Misma carga útil que la consulta; se ignoran <c>pagina</c> y <c>tamanoPagina</c>.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Archivo <c>.xlsx</c> con dos hojas.</returns>
+    [HttpPost("exportar/flujo-ejecutivo/excel")]
+    [Consumes("application/json")]
+    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarFlujoEjecutivoExcel(
+        [FromBody] ConsultarIncentivosPorAgenciaRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        request ??= new ConsultarIncentivosPorAgenciaRequest();
+
+        if (string.IsNullOrEmpty(request.IdCompania))
+        {
+            request.IdCompania = request.CompaniaId;
+        }
+
+        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
+        {
+            request.CompaniaId = request.IdCompania;
+        }
+
+        FiltrosIncentivosPorAgenciaHelper.AplicarFiltrosDinamicos(request);
+
+        if (!IncentivosPorAgenciaDetalleVentasHelper.DebeIncluirResumenVentasPorAgencia(request))
+        {
+            return BadRequest(MensajeExportacionRequiereFlujoEjecutivo);
+        }
+
+        request.Pagina = null;
+        request.TamanoPagina = null;
+
+        try
+        {
+            var resultado = await _consultarIncentivosPorAgenciaCasoDeUso
+                .EjecutarAsync(request, cancellationToken)
+                .ConfigureAwait(false);
+
+            var filtros = IncentivosPorAgenciaFiltrosExportacionHelper.Construir(request);
+            var excel = await _exportarFlujoEjecutivoExcelServicio
+                .GenerarExcelFlujoEjecutivoAsync(resultado.Datos, filtros, cancellationToken)
+                .ConfigureAwait(false);
+
+            var nombreArchivo =
+                $"IncentivosPorAgencia_FlujoEjecutivo_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx";
+
+            return File(excel, ContentTypeExcel, nombreArchivo);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return ManejarErrorAutorizacion(ex, "exportar incentivos por agencia (flujo ejecutivo) a Excel");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            if (ex is UnauthorizedAccessException uex)
+            {
+                return ManejarErrorAutorizacion(uex, "exportar incentivos por agencia (flujo ejecutivo) a Excel");
+            }
+
+            return ManejarErrorGeneral(ex, "exportar incentivos por agencia (flujo ejecutivo) a Excel");
         }
     }
 }

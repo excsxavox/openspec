@@ -29,7 +29,6 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
     private const int OrdenEjecucion = 50;
     private const string ValorFiltroTodas = "Todas";
     private const string ClaveLogIdCompania = "IdCompania";
-    private const string PrefijoLogConsolaIncentivosPorAgencia = "[IncentivosPorAgencia]";
     private const string MensajeErrorCargaEjecutivos =
         "Error al calcular el número de ejecutivos por ventas del mes para incentivos por agencia.";
 
@@ -140,9 +139,6 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
             idsLugarFiltrados.Count.ToString(CultureInfo.InvariantCulture);
         _loggerEventGrid.Info(
             "Incentivos por agencia: diagnóstico flujo colección ventas (DetallePorVendedor vs ResumenPorSucursal).",
-            propiedadesDiagnosticoFlujoVentas);
-        EscribirDiagnosticoConsolaIncentivosPorAgencia(
-            "Diagnóstico flujo colección ventas (DetallePorVendedor vs ResumenPorSucursal)",
             propiedadesDiagnosticoFlujoVentas);
         List<ZonificacionVentaEntidad>? zonificacionesParaDetalleVentas = null;
         if (incluirDetalleVentasPorEjecutivo)
@@ -390,9 +386,6 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
         };
         _loggerEventGrid.Info(
             "Incentivos por agencia: primera fila mensual tras construir ventas.",
-            propiedadesPrimerMesVentas);
-        EscribirDiagnosticoConsolaIncentivosPorAgencia(
-            "Primera fila mensual tras construir ventas",
             propiedadesPrimerMesVentas);
     }
 
@@ -1280,17 +1273,6 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
         }
 
         return resultado;
-    }
-
-    private static void EscribirDiagnosticoConsolaIncentivosPorAgencia(
-        string titulo,
-        Dictionary<string, string> propiedades)
-    {
-        Console.WriteLine($"{PrefijoLogConsolaIncentivosPorAgencia} {titulo}");
-        foreach (var kv in propiedades)
-        {
-            Console.WriteLine($"{PrefijoLogConsolaIncentivosPorAgencia}   {kv.Key}={kv.Value}");
-        }
     }
 
     /// <summary>

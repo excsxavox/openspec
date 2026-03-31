@@ -28,6 +28,7 @@ using SaludSa.Ventas.Infraestructura.Incentivos;
 using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Servicios;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using Microsoft.EntityFrameworkCore;
@@ -499,6 +500,7 @@ public static class InyeccionDependencias
 
         // Servicio para exportar ventas a Excel
         services.AddScoped<IExportarVentasExcelServicio, ExportarVentasExcelServicio>();
+        services.AddScoped<IExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio, ExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio>();
 
         // Casos de uso orquestados (requieren DbContext directamente)
         // Casos de uso de Ventas (Certificado)
