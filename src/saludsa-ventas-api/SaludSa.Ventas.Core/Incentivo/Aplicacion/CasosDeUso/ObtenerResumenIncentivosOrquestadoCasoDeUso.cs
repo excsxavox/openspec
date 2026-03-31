@@ -139,7 +139,8 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
                 Valor = p.Valor ?? string.Empty,
                 Parametro = p.Parametro ?? string.Empty,
                 TipoParametro = p.TipoParametro,
-                CalculoExtra = p.CalculoExtra
+                CalculoExtra = p.CalculoExtra,
+                Descripcion = p.Descripcion ?? string.Empty
             })
             .ToList();
     }

@@ -52,6 +52,59 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
+    public async Task<LugarRespuestaDto?> ObtenerLugarPorIdAffinityCompletoAsync(
+        int idAffinity,
+        CancellationToken cancellationToken = default)
+    {
+        if (idAffinity <= 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            var solicitud = new ObtenerLugarPorIdAffinitySolicitud { IdAffinity = idAffinity };
+            var respuesta = await _cliente.ObtenerLugarPorIdAffinityAsync(solicitud, cancellationToken: cancellationToken);
+            if (string.IsNullOrWhiteSpace(respuesta.IdLugar)
+                || !Guid.TryParse(respuesta.IdLugar, out var idLugar)
+                || idLugar == Guid.Empty
+                || string.IsNullOrWhiteSpace(respuesta.IdCompania)
+                || !Guid.TryParse(respuesta.IdCompania, out var idCompania)
+                || string.IsNullOrWhiteSpace(respuesta.IdZona)
+                || !Guid.TryParse(respuesta.IdZona, out var idZona))
+            {
+                return null;
+            }
+
+            Guid? idPadre = null;
+            if (!string.IsNullOrWhiteSpace(respuesta.IdLugarPadre)
+                && Guid.TryParse(respuesta.IdLugarPadre, out var idLp)
+                && idLp != Guid.Empty)
+            {
+                idPadre = idLp;
+            }
+
+            return new LugarRespuestaDto(
+                IdLugar: idLugar,
+                IdCompania: idCompania,
+                IdZona: idZona,
+                IdLugarPadre: idPadre,
+                CodigoLugar: respuesta.CodigoLugar,
+                NombreLugar: respuesta.NombreLugar,
+                Activo: respuesta.Activo,
+                IdAffinity: respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            _loggerEventGrid.Error(
+                "Lugar no encontrado por IdAffinity (gRPC NotFound); se retorna null.",
+                ex,
+                new Dictionary<string, string> { { ClaveLogIdAffinity, idAffinity.ToString() } });
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<ZonaRespuestaDto> ObtenerZonaPorIdAsync(
         Guid idZona,
         CancellationToken cancellationToken = default)
@@ -246,7 +299,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             .ToList();
     }
 
-    public async Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob)> ObtenerIdAffinityPorCompaniaAsync(
+    public async Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob, Guid? IdTenant)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
@@ -266,8 +319,15 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
             string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
             string? nombreCarpetaBlob = string.IsNullOrWhiteSpace(respuesta.NombreCarpetaBlob) ? null : respuesta.NombreCarpetaBlob.Trim();
+            Guid? idTenant = null;
+            if (!string.IsNullOrWhiteSpace(respuesta.IdTenant) &&
+                Guid.TryParse(respuesta.IdTenant, out var tenantParsed) &&
+                tenantParsed != Guid.Empty)
+            {
+                idTenant = tenantParsed;
+            }
 
-            return (idAffinity, respuesta.Encontrado, nombreCompania, logoUrl, nombreCarpetaBlob);
+            return (idAffinity, respuesta.Encontrado, nombreCompania, logoUrl, nombreCarpetaBlob, idTenant);
         }
         catch (RpcException ex)
         {
@@ -344,7 +404,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
-    public async Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerLogoUrlPorIdAffinityAsync(
+    public async Task<(bool Encontrado, string? NombreCompania, string? LogoUrl, Guid? IdTenant)> ObtenerLogoUrlPorIdAffinityAsync(
         int idAffinity,
         CancellationToken cancellationToken = default)
     {
@@ -365,10 +425,17 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
 
             string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
             string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
+            Guid? idTenant = null;
+            if (!string.IsNullOrWhiteSpace(respuesta.IdTenant) &&
+                Guid.TryParse(respuesta.IdTenant, out var tenantParsed) &&
+                tenantParsed != Guid.Empty)
+            {
+                idTenant = tenantParsed;
+            }
 
             _loggerEventGrid.Info($"Valores procesados - IdAffinity: {idAffinity}, Encontrado: {respuesta.Encontrado}, NombreCompania: {nombreCompania ?? ValorNull}, LogoUrl: {logoUrl ?? ValorNull}");
 
-            return (respuesta.Encontrado, nombreCompania, logoUrl);
+            return (respuesta.Encontrado, nombreCompania, logoUrl, idTenant);
         }
         catch (RpcException ex)
         {

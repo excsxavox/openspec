@@ -10,11 +10,11 @@ namespace Reportes.Infraestructura.Servicios;
 public class UsuariosGrpcClientStub : IUsuariosGrpcClient
 {
     /// <inheritdoc />
-    public Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob)> ObtenerIdAffinityPorCompaniaAsync(
+    public Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob, Guid? IdTenant)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        return Task.FromResult<(int?, bool, string?, string?, string?)>((null, false, null, null, null));
+        return Task.FromResult<(int?, bool, string?, string?, string?, Guid?)>((null, false, null, null, null, null));
     }
 
     /// <inheritdoc />
@@ -27,17 +27,23 @@ public class UsuariosGrpcClientStub : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
-    public Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerLogoUrlPorIdAffinityAsync(
+    public Task<(bool Encontrado, string? NombreCompania, string? LogoUrl, Guid? IdTenant)> ObtenerLogoUrlPorIdAffinityAsync(
         int idAffinity,
         CancellationToken cancellationToken = default)
     {
-        return Task.FromResult<(bool, string?, string?)>((false, null, null));
+        return Task.FromResult<(bool, string?, string?, Guid?)>((false, null, null, null));
     }
 
     /// <inheritdoc />
     public Task<LugarRespuestaDto> ObtenerLugarPorIdAsync(Guid idLugar, CancellationToken cancellationToken = default)
     {
         throw new NotSupportedException("Cliente gRPC Usuarios no configurado (gRPC:UsuariosUrl). No se puede obtener lugar por ID.");
+    }
+
+    /// <inheritdoc />
+    public Task<LugarRespuestaDto?> ObtenerLugarPorIdAffinityCompletoAsync(int idAffinity, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<LugarRespuestaDto?>(null);
     }
 
     /// <inheritdoc />

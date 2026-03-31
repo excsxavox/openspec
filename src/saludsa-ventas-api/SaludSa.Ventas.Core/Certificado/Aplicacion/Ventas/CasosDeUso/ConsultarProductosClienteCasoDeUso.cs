@@ -523,7 +523,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         {
             try
             {
-                var (idAffinity, encontrado) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                var (idAffinity, encontrado, _) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
                     idCompania, cancellationToken);
                 var sponsorId = encontrado && idAffinity.HasValue ? (long)idAffinity.Value : SPONSOR_ID_DEFAULT;
                 var planesDict = await _servicioCatalogos.ObtenerPlanesCompletosAsync(sponsorId, cancellationToken);
