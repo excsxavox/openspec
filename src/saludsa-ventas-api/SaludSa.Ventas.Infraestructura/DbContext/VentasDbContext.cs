@@ -100,5 +100,6 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         public DbSet<IncentivoApiRegla> IncentivoApiReglas { get; set; }
         public DbSet<ApiReglaEntrada> ApiReglaEntradas { get; set; }
         public DbSet<IncentivoParametros> IncentivoParametros { get; set; }
+        public DbSet<Presupuesto> Presupuestos { get; set; }
     }
 }
