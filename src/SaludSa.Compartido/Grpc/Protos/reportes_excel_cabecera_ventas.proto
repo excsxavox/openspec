@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Compartido.Grpc.ReportesExcelCabeceraVentas";
+
+package saludsa.reportes.excel_cabecera_ventas.v1;
+
+// Genera un libro Excel con la cabecera corporativa de Reportes (logos, período, filtros) sin tabla de datos.
+// Ventas completa las hojas con el cuerpo del reporte (tablas y estilos locales).
+service ReportesExcelCabeceraVentasGrpc {
+  rpc GenerarLibroConCabeceras (GenerarLibroCabecerasSolicitud) returns (GenerarLibroCabecerasRespuesta);
+}
+
+message DefinicionHojaCabecera {
+  string nombre_hoja = 1;
+  string titulo_reporte = 2;
+  int32 numero_columnas_ancho_cuerpo = 3;
+}
+
+message FiltroCabeceraVertical {
+  string etiqueta = 1;
+  string valor = 2;
+}
+
+message GenerarLibroCabecerasSolicitud {
+  repeated DefinicionHojaCabecera hojas = 1;
+  optional string fecha_desde_iso = 2;
+  optional string fecha_hasta_iso = 3;
+  // Identificador del sponsor para resolver nombre y logo en Reportes (mismo criterio que otros exports).
+  optional string sponsor_id = 4;
+  repeated FiltroCabeceraVertical filtros_vertical = 5;
+  // Si es true, usa el mismo layout que el detalle internacional (columna de inicio C, logos inset).
+  bool layout_tipo_detalle_internacional = 6;
+}
+
+message PosicionContenidoHoja {
+  string nombre_hoja = 1;
+  int32 fila_inicio_contenido_1based = 2;
+  int32 columna_inicio_contenido_1based = 3;
+}
+
+message GenerarLibroCabecerasRespuesta {
+  bytes libro_excel = 1;
+  repeated PosicionContenidoHoja posiciones_contenido = 2;
+}

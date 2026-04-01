@@ -152,8 +152,15 @@ public class IncentivosPorAgenciaControlador : VentasControladorBase
                 .ConfigureAwait(false);
 
             var filtros = IncentivosPorAgenciaFiltrosExportacionHelper.Construir(request);
+            var sponsorIdCabecera = !string.IsNullOrWhiteSpace(request.IdTenant)
+                ? request.IdTenant
+                : request.CompaniaId;
+            var cabeceraReportes = new ExportacionFlujoEjecutivoCabeceraReportesContextoDto(
+                request.FechaInicio,
+                request.FechaFin,
+                sponsorIdCabecera);
             var excel = await _exportarFlujoEjecutivoExcelServicio
-                .GenerarExcelFlujoEjecutivoAsync(resultado.Datos, filtros, cancellationToken)
+                .GenerarExcelFlujoEjecutivoAsync(resultado.Datos, filtros, cabeceraReportes, cancellationToken)
                 .ConfigureAwait(false);
 
             var nombreArchivo =

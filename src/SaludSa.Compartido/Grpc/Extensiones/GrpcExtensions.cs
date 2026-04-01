@@ -649,6 +649,40 @@ public static class GrpcExtensions
     }
 
     /// <summary>
+    /// Registra el cliente gRPC que genera plantillas Excel con cabecera corporativa de Reportes (consumo desde Ventas).
+    /// </summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <param name="configuration">Configuración.</param>
+    /// <param name="configKey">Clave de la URL base gRPC (por defecto <c>gRPC:ReportesUrl</c>).</param>
+    /// <returns><see cref="IServiceCollection"/> para encadenamiento.</returns>
+    public static IServiceCollection AgregarClienteGrpcReportesExcelCabeceraVentas(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:ReportesUrl")
+    {
+        var grpcUrl = configuration[configKey];
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            return services;
+        }
+
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+
+        services.AddGrpcClient<global::SaludSa.Compartido.Grpc.ReportesExcelCabeceraVentas.ReportesExcelCabeceraVentasGrpc.ReportesExcelCabeceraVentasGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            options.MaxReceiveMessageSize = 16 * 1024 * 1024;
+            ConfigurarCanalGrpc(options, grpcUrl, TimeSpan.FromMinutes(3));
+        });
+
+        services.AddScoped<IReportesExcelCabeceraVentasGrpcClient, ReportesExcelCabeceraVentasGrpcClient>();
+        return services;
+    }
+
+    /// <summary>
     /// Registra el cliente gRPC de Ventas para resumen de incentivos (exportación).
     /// </summary>
     /// <param name="services">Colección de servicios.</param>

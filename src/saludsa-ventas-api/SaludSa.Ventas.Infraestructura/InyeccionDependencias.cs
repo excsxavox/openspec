@@ -69,11 +69,14 @@ public static class InyeccionDependencias
         if (!string.IsNullOrWhiteSpace(reportesGrpcUrl))
         {
             services.AgregarClienteGrpcDescargas(configuration);
+            services.AgregarClienteGrpcReportesExcelCabeceraVentas(configuration);
             services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasAdaptador>();
+            services.AddScoped<IPlantillaCabeceraExcelReportesPuerto, PlantillaCabeceraExcelReportesAdaptador>();
         }
         else
         {
             services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasStub>();
+            services.AddScoped<IPlantillaCabeceraExcelReportesPuerto, PlantillaCabeceraExcelReportesStub>();
         }
     }
 

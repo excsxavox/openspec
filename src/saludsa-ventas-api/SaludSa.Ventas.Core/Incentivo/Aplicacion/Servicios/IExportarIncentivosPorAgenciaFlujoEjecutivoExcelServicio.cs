@@ -13,10 +13,12 @@ public interface IExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio
     /// </summary>
     /// <param name="filas">Filas de la consulta de incentivos por agencia sin paginar.</param>
     /// <param name="filtrosAplicados">Texto legible de filtros para la cabecera del reporte (opcional).</param>
+    /// <param name="cabeceraReportes">Si no es null y el puerto a Reportes está configurado, se usa cabecera corporativa remota.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Flujo del libro generado; el llamador debe disponer el cierre si aplica.</returns>
     Task<Stream> GenerarExcelFlujoEjecutivoAsync(
         IReadOnlyList<FilaTablaIncentivosPorAgenciaDto> filas,
         IReadOnlyDictionary<string, string>? filtrosAplicados = null,
+        ExportacionFlujoEjecutivoCabeceraReportesContextoDto? cabeceraReportes = null,
         CancellationToken cancellationToken = default);
 }

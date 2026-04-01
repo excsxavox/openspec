@@ -88,6 +88,7 @@ public static class InyeccionDependencias
         services.AddScoped<IExportStrategy, ExportExcelStrategy>();
         services.AddScoped<ExcelReporteBuilder>();
         services.AddScoped<IReporteBuilder>(sp => sp.GetRequiredService<ExcelReporteBuilder>());
+        services.AddScoped<GenerarLibroCabecerasExcelParaVentasServicio>();
 
         services.AddScoped<IExportarFacturacionDetalleLiquidacionServicio, ExportarFacturacionDetalleLiquidacionServicio>();
         services.AddScoped<IExportarResumenIncentivosInternacionalServicio, ExportarResumenIncentivosInternacionalServicio>();
