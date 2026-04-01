@@ -27,6 +27,7 @@ packages/
 ## Salida alternativa de build/test (Cursor / evitar DLL bloqueadas)
 .cursor-test-out/
 .cursor-build-out/
+.cursor-build-verify/
 
 ## Archivos de pruebas
 TestResults/

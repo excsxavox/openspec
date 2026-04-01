@@ -11,7 +11,7 @@ namespace Reportes.Infraestructura.Servicios;
 /// <summary>
 /// Genera en Reportes el Excel de incentivos por agencia (flujo ejecutivo) con información enviada por Ventas.
 /// </summary>
-public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServicio
+public sealed partial class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServicio
 {
     private const string NombreHojaResumenMensual = "Resumen mensual";
     private const string NombreHojaVentasPorAgencia = "Ventas por agencia";
@@ -35,6 +35,11 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServici
     private const string EncabezadoCumplimientoAgencia = "CUMPLIMIENTO";
     private const string TipoEjecutivo = "Ejecutivo";
     private const string FormatoDecimal = "#,##0.00";
+
+    private static readonly JsonSerializerOptions OpcionesJsonDeserializacion = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     private readonly ExcelReporteBuilder _excelBuilder;
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
@@ -65,10 +70,11 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServici
             var columnasMeses = ObtenerColumnasMesesOrdenadas(filas);
             var encabezadosDetalle = EncabezadosVentasPorAgencia(columnasMeses);
             var (nombreSponsor, logoSponsor) = await ObtenerNombreYLogoSponsorSiAplicaAsync(sponsorId, cancellationToken).ConfigureAwait(false);
+            var encabezadoHoja = new ContextoEncabezadoHojaExportacion(fechaDesde, fechaHasta, nombreSponsor, logoSponsor);
 
             ConfigurarLayout();
-            EscribirHojaResumen(filas, filtros, fechaDesde, fechaHasta, nombreSponsor, logoSponsor);
-            EscribirHojaDetalle(filas, filtros, columnasMeses, encabezadosDetalle, fechaDesde, fechaHasta, nombreSponsor, logoSponsor);
+            EscribirHojaResumen(filas, filtros, encabezadoHoja);
+            EscribirHojaDetalle(filas, filtros, columnasMeses, encabezadosDetalle, encabezadoHoja);
             return _excelBuilder.Build();
         }
         catch (ErrorOperacionException)
@@ -93,20 +99,18 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServici
             return [];
         }
 
-        var opciones = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        return JsonSerializer.Deserialize<List<FilaTablaIncentivosPorAgenciaLiteDto>>(datosJson, opciones) ?? [];
+        return JsonSerializer.Deserialize<List<FilaTablaIncentivosPorAgenciaLiteDto>>(datosJson, OpcionesJsonDeserializacion) ?? [];
     }
 
-    private static IReadOnlyDictionary<string, string> DeserializarFiltros(string filtrosJson)
+    private static Dictionary<string, string> DeserializarFiltros(string filtrosJson)
     {
         if (string.IsNullOrWhiteSpace(filtrosJson))
         {
-            return new Dictionary<string, string>();
+            return [];
         }
 
-        var opciones = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        return JsonSerializer.Deserialize<Dictionary<string, string>>(filtrosJson, opciones)
-               ?? new Dictionary<string, string>();
+        return JsonSerializer.Deserialize<Dictionary<string, string>>(filtrosJson, OpcionesJsonDeserializacion)
+               ?? [];
     }
 
     private async Task<(string? NombreSponsor, byte[]? LogoBytes)> ObtenerNombreYLogoSponsorSiAplicaAsync(
@@ -124,21 +128,18 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServici
     private void EscribirHojaResumen(
         IReadOnlyList<FilaTablaIncentivosPorAgenciaLiteDto> filas,
         IReadOnlyDictionary<string, string> filtros,
-        DateTime? fechaDesde,
-        DateTime? fechaHasta,
-        string? nombreSponsor,
-        byte[]? logoSponsor)
+        ContextoEncabezadoHojaExportacion encabezado)
     {
         _excelBuilder.RenombrarHojaActiva(NombreHojaResumenMensual);
-        _excelBuilder.AddHeader(TituloHojaResumen, fechaDesde, fechaHasta);
-        if (logoSponsor is { Length: > 0 })
+        _excelBuilder.AddHeader(TituloHojaResumen, encabezado.FechaDesde, encabezado.FechaHasta);
+        if (encabezado.LogoSponsor is { Length: > 0 })
         {
-            _excelBuilder.AddLogo(logoSponsor);
+            _excelBuilder.AddLogo(encabezado.LogoSponsor);
         }
 
-        if (!string.IsNullOrWhiteSpace(nombreSponsor))
+        if (!string.IsNullOrWhiteSpace(encabezado.NombreSponsor))
         {
-            _excelBuilder.AddSponsorNombre(nombreSponsor);
+            _excelBuilder.AddSponsorNombre(encabezado.NombreSponsor);
         }
 
         _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, ConstruirFiltrosVerticales(filtros));
@@ -165,21 +166,18 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServici
         IReadOnlyDictionary<string, string> filtros,
         List<(DateTime PrimerDia, string Etiqueta)> columnasMeses,
         string[] encabezadosDetalle,
-        DateTime? fechaDesde,
-        DateTime? fechaHasta,
-        string? nombreSponsor,
-        byte[]? logoSponsor)
+        ContextoEncabezadoHojaExportacion encabezado)
     {
         _excelBuilder.AgregarNuevaHoja(NombreHojaVentasPorAgencia);
-        _excelBuilder.AddHeader(TituloHojaDetalle, fechaDesde, fechaHasta);
-        if (logoSponsor is { Length: > 0 })
+        _excelBuilder.AddHeader(TituloHojaDetalle, encabezado.FechaDesde, encabezado.FechaHasta);
+        if (encabezado.LogoSponsor is { Length: > 0 })
         {
-            _excelBuilder.AddLogo(logoSponsor);
+            _excelBuilder.AddLogo(encabezado.LogoSponsor);
         }
 
-        if (!string.IsNullOrWhiteSpace(nombreSponsor))
+        if (!string.IsNullOrWhiteSpace(encabezado.NombreSponsor))
         {
-            _excelBuilder.AddSponsorNombre(nombreSponsor);
+            _excelBuilder.AddSponsorNombre(encabezado.NombreSponsor);
         }
 
         _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, ConstruirFiltrosVerticales(filtros));
@@ -215,7 +213,7 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServici
         }
     }
 
-    private static IReadOnlyList<(string Etiqueta, string Valor)> ConstruirFiltrosVerticales(IReadOnlyDictionary<string, string> filtros)
+    private static List<(string Etiqueta, string Valor)> ConstruirFiltrosVerticales(IReadOnlyDictionary<string, string> filtros)
     {
         if (filtros.Count == 0)
         {
@@ -382,41 +380,12 @@ public sealed class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServici
         _excelBuilder.ConfigurarColumnaInicioContenidoExportacion(2);
     }
 
-    private sealed class FilaTablaIncentivosPorAgenciaLiteDto
-    {
-        public string? Mes { get; set; }
-        public int NumeroEjecutivos { get; set; }
-        public decimal MetaPeriodo { get; set; }
-        public decimal VentasPeriodo { get; set; }
-        public decimal PuntosCobradosPeriodo { get; set; }
-        public decimal PuntosDigitalizadosPeriodo { get; set; }
-        public string? Cumplimiento { get; set; }
-        public bool EsFilaTotales { get; set; }
-        public List<VentaIncentivosMesLiteDto>? Ventas { get; set; }
-    }
-
-    private sealed class VentaIncentivosMesLiteDto
-    {
-        public string? Tipo { get; set; }
-        public IncentivoResumenAgenciaMesLiteDto? ResumenAgencia { get; set; }
-    }
-
-    private sealed class IncentivoResumenAgenciaMesLiteDto
-    {
-        public string? CodigoAgencia { get; set; }
-        public string? NombreAgencia { get; set; }
-        public List<IncentivoResumenEjecutivosPorMesLiteDto>? NumeroEjecutivosPorMes { get; set; }
-        public decimal MetaPeriodo { get; set; }
-        public decimal VentasPeriodo { get; set; }
-        public decimal PuntosCobradosPeriodo { get; set; }
-        public decimal PuntosNoDigitalizadosPeriodo { get; set; }
-        public string? Cumplimiento { get; set; }
-    }
-
-    private sealed class IncentivoResumenEjecutivosPorMesLiteDto
-    {
-        public DateTime PrimerDiaMes { get; set; }
-        public string? EtiquetaMes { get; set; }
-        public int NumeroEjecutivos { get; set; }
-    }
+    /// <summary>
+    /// Fechas del reporte y datos opcionales de sponsor para las cabeceras de cada hoja Excel.
+    /// </summary>
+    private sealed record ContextoEncabezadoHojaExportacion(
+        DateTime? FechaDesde,
+        DateTime? FechaHasta,
+        string? NombreSponsor,
+        byte[]? LogoSponsor);
 }
