@@ -159,7 +159,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGrpcService<Reportes.Api.Grpc.DescargasServicioGrpc>();
-app.MapGrpcService<Reportes.Api.Grpc.ReportesExcelCabeceraVentasServicioGrpc>();
 app.MapControllers();
 
 // Endpoint de bienvenida

@@ -3,7 +3,9 @@ using System.Text.Json;
 using Grpc.Core;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Api.Grpc;
@@ -15,13 +17,22 @@ namespace SaludSa.Ventas.Api.Grpc;
 public sealed class VentasIncentivosReporteServicioGrpc
     : global::SaludSa.Compartido.Grpc.VentasIncentivosReporte.VentasIncentivosReporte.VentasIncentivosReporteBase
 {
+    private const string MensajeExportacionRequiereFlujoEjecutivo =
+        "La exportación Excel del flujo ejecutivo requiere la misma solicitud que la vista resumen por agencia/sucursal: use resumen por sucursal (sin modo detalle por vendedor).";
+
     private static readonly JsonSerializerOptions OpcionesJson = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = false
     };
 
+    private static readonly JsonSerializerOptions OpcionesJsonConsultaPorAgencia = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly IConsultarReporteIncentivosCasoDeUso _consultarReporteIncentivosCasoDeUso;
+    private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -29,10 +40,13 @@ public sealed class VentasIncentivosReporteServicioGrpc
     /// </summary>
     public VentasIncentivosReporteServicioGrpc(
         IConsultarReporteIncentivosCasoDeUso consultarReporteIncentivosCasoDeUso,
+        IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
         _consultarReporteIncentivosCasoDeUso = consultarReporteIncentivosCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarReporteIncentivosCasoDeUso));
+        _consultarIncentivosPorAgenciaCasoDeUso = consultarIncentivosPorAgenciaCasoDeUso
+            ?? throw new ArgumentNullException(nameof(consultarIncentivosPorAgenciaCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -86,6 +100,100 @@ public sealed class VentasIncentivosReporteServicioGrpc
         {
             _loggerEventGrid.Error("gRPC resumen incentivos exportación", ex);
             throw new RpcException(new Status(StatusCode.Internal, "Error al consultar resumen de incentivos."));
+        }
+    }
+
+    /// <inheritdoc />
+    public override async Task<ObtenerDatosExportacionIncentivosPorAgenciaRespuesta> ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivo(
+        ObtenerDatosExportacionIncentivosPorAgenciaSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.SolicitudConsultaJson))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json es requerido."));
+            }
+
+            ConsultarIncentivosPorAgenciaRequest solicitud;
+            try
+            {
+                solicitud = JsonSerializer.Deserialize<ConsultarIncentivosPorAgenciaRequest>(
+                    request.SolicitudConsultaJson,
+                    OpcionesJsonConsultaPorAgencia) ?? new ConsultarIncentivosPorAgenciaRequest();
+            }
+            catch (JsonException ex)
+            {
+                _loggerEventGrid.Error("gRPC incentivos por agencia (flujo ejecutivo): JSON de solicitud inválido", ex);
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json no es JSON válido."));
+            }
+
+            if (string.IsNullOrEmpty(solicitud.IdCompania))
+            {
+                solicitud.IdCompania = solicitud.CompaniaId;
+            }
+
+            if (string.IsNullOrEmpty(solicitud.CompaniaId) && !string.IsNullOrEmpty(solicitud.IdCompania))
+            {
+                solicitud.CompaniaId = solicitud.IdCompania;
+            }
+
+            FiltrosIncentivosPorAgenciaHelper.AplicarFiltrosDinamicos(solicitud);
+
+            if (!IncentivosPorAgenciaDetalleVentasHelper.DebeIncluirResumenVentasPorAgencia(solicitud))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, MensajeExportacionRequiereFlujoEjecutivo));
+            }
+
+            solicitud.Pagina = null;
+            solicitud.TamanoPagina = null;
+
+            var resultado = await _consultarIncentivosPorAgenciaCasoDeUso
+                .EjecutarAsync(solicitud, context.CancellationToken)
+                .ConfigureAwait(false);
+
+            var filtros = IncentivosPorAgenciaFiltrosExportacionHelper.Construir(solicitud);
+            var sponsorIdCabecera = !string.IsNullOrWhiteSpace(solicitud.IdTenant)
+                ? solicitud.IdTenant
+                : solicitud.CompaniaId;
+
+            var respuesta = new ObtenerDatosExportacionIncentivosPorAgenciaRespuesta
+            {
+                DatosJson = JsonSerializer.Serialize(resultado.Datos),
+                FiltrosJson = JsonSerializer.Serialize(filtros),
+                SponsorId = sponsorIdCabecera ?? string.Empty
+            };
+
+            if (solicitud.FechaInicio.HasValue)
+            {
+                respuesta.FechaDesdeIso = solicitud.FechaInicio.Value.ToString("O", CultureInfo.InvariantCulture);
+            }
+
+            if (solicitud.FechaFin.HasValue)
+            {
+                respuesta.FechaHastaIso = solicitud.FechaFin.Value.ToString("O", CultureInfo.InvariantCulture);
+            }
+
+            return respuesta;
+        }
+        catch (RpcException)
+        {
+            throw;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _loggerEventGrid.Error("gRPC incentivos por agencia (flujo ejecutivo): no autorizado", ex);
+            throw new RpcException(new Status(StatusCode.PermissionDenied, ex.Message));
+        }
+        catch (InvalidOperationException ex)
+        {
+            _loggerEventGrid.Error("gRPC incentivos por agencia (flujo ejecutivo): validación", ex);
+            throw new RpcException(new Status(StatusCode.InvalidArgument, ex.Message));
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("gRPC incentivos por agencia (flujo ejecutivo)", ex);
+            throw new RpcException(new Status(StatusCode.Internal, "Error al obtener datos de exportación incentivos por agencia."));
         }
     }
 

@@ -28,7 +28,6 @@ using SaludSa.Ventas.Infraestructura.Incentivos;
 using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
-using SaludSa.Ventas.Core.Incentivo.Aplicacion.Servicios;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using Microsoft.EntityFrameworkCore;
@@ -61,7 +60,7 @@ public static class InyeccionDependencias
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de descargas de Reportes y el servicio de nombres de archivo (adaptador o stub según gRPC:ReportesUrl).
+    /// Registra clientes gRPC de Reportes (descargas) y servicios asociados.
     /// </summary>
     private static void RegistrarClienteGrpcReportes(IServiceCollection services, IConfiguration configuration)
     {
@@ -69,14 +68,11 @@ public static class InyeccionDependencias
         if (!string.IsNullOrWhiteSpace(reportesGrpcUrl))
         {
             services.AgregarClienteGrpcDescargas(configuration);
-            services.AgregarClienteGrpcReportesExcelCabeceraVentas(configuration);
             services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasAdaptador>();
-            services.AddScoped<IPlantillaCabeceraExcelReportesPuerto, PlantillaCabeceraExcelReportesAdaptador>();
         }
         else
         {
             services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasStub>();
-            services.AddScoped<IPlantillaCabeceraExcelReportesPuerto, PlantillaCabeceraExcelReportesStub>();
         }
     }
 
@@ -503,8 +499,6 @@ public static class InyeccionDependencias
 
         // Servicio para exportar ventas a Excel
         services.AddScoped<IExportarVentasExcelServicio, ExportarVentasExcelServicio>();
-        services.AddScoped<IExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio, ExportarIncentivosPorAgenciaFlujoEjecutivoExcelServicio>();
-
         // Casos de uso orquestados (requieren DbContext directamente)
         // Casos de uso de Ventas (Certificado)
         services.AddScoped<Core.Certificado.Aplicacion.Ventas.CasosDeUso.GuardarVentaCompletaCasoDeUso>();

@@ -24,6 +24,10 @@ out/
 packages/
 .nuget/
 
+## Salida alternativa de build/test (Cursor / evitar DLL bloqueadas)
+.cursor-test-out/
+.cursor-build-out/
+
 ## Archivos de pruebas
 TestResults/
 CoverageReport/
