@@ -648,7 +648,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         Venta venta,
         CancellationToken cancellationToken)
     {
-        var (idSponsor, encontradoSponsor) = await _dependencias.ServicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+        var (idSponsor, encontradoSponsor, _) = await _dependencias.ServicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
             venta.IdCompania,
             cancellationToken);
 

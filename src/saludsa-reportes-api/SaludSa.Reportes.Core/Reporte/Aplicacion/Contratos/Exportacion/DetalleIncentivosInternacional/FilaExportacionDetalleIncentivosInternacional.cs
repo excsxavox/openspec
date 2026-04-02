@@ -9,8 +9,9 @@ public sealed class FilaExportacionDetalleIncentivosInternacional
     public FilaExportacionDetalleIncentivosInternacional(
         DatosPersonaFilaDetalleIncentivosInternacional datosPersona,
         List<MetricasGrupoProductoDetalleExportacion> metricasPorGrupoOrdenadas,
-        int totalPuntosGanados,
-        int totalPuntosDigitalizados)
+        int totalPuntosGanadosDigitalizados,
+        string textoCumplimientoEstandarDigitalizados,
+        decimal incentivosMonetarios)
     {
         Identificacion = datosPersona.Identificacion;
         Nombre = datosPersona.Nombre;
@@ -18,8 +19,9 @@ public sealed class FilaExportacionDetalleIncentivosInternacional
         CodigoAgente = datosPersona.CodigoAgente;
         Ubicacion = datosPersona.Ubicacion;
         MetricasPorGrupoOrdenadas = metricasPorGrupoOrdenadas;
-        TotalPuntosGanados = totalPuntosGanados;
-        TotalPuntosDigitalizados = totalPuntosDigitalizados;
+        TotalPuntosGanadosDigitalizados = totalPuntosGanadosDigitalizados;
+        TextoCumplimientoEstandarDigitalizados = textoCumplimientoEstandarDigitalizados;
+        IncentivosMonetarios = incentivosMonetarios;
     }
 
     /// <summary>Identificación de la persona.</summary>
@@ -40,9 +42,12 @@ public sealed class FilaExportacionDetalleIncentivosInternacional
     /// <summary>Métricas en el mismo orden que <see cref="ColumnaGrupoCatalogoInternacional"/>.</summary>
     public List<MetricasGrupoProductoDetalleExportacion> MetricasPorGrupoOrdenadas { get; }
 
-    /// <summary>Total de puntos ganados de la persona.</summary>
-    public int TotalPuntosGanados { get; }
+    /// <summary>Suma de puntos por bloque de producto: ventas cobradas y digitalizadas × multiplicador de cada columna.</summary>
+    public int TotalPuntosGanadosDigitalizados { get; }
 
-    /// <summary>Total de puntos digitalizados de la persona.</summary>
-    public int TotalPuntosDigitalizados { get; }
+    /// <summary>Texto de cumplimiento (p. ej. propiedad <c>cumple</c> o equivalentes en el JSON del detalle o listado).</summary>
+    public string TextoCumplimientoEstandarDigitalizados { get; }
+
+    /// <summary>Comisión o incentivo monetario (p. ej. <c>comision</c> o <c>incentivosMonetarios</c> en el JSON).</summary>
+    public decimal IncentivosMonetarios { get; }
 }

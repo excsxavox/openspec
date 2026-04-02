@@ -12,8 +12,7 @@ service UsuariosGrpc {
   // Obtiene un usuario por su ID
   rpc ObtenerPorId (ObtenerPorIdSolicitud) returns (UsuarioRespuestaGrpc);
   
-  // Obtiene el IdAffinity de CompaniaNegocio por IdTenant
-  // NOTA: El id_compania en la solicitud es en realidad IdTenant de CompaniaNegocio (viene del token JWT)
+  // Obtiene IdAffinity y datos de CompaniaNegocio: id_compania puede ser IdTenant o IdCompania (tabla Companias / FK)
   rpc ObtenerIdAffinityPorCompania (ObtenerIdAffinityPorCompaniaSolicitud) returns (ObtenerIdAffinityPorCompaniaRespuesta);
   // Persiste NombreCarpetaBlob en CompaniaNegocios por IdTenant (solo si aún está vacío; idempotente)
   rpc ActualizarNombreCarpetaBlobPorIdTenant (ActualizarNombreCarpetaBlobPorIdTenantSolicitud) returns (ActualizarNombreCarpetaBlobPorIdTenantRespuesta);
@@ -62,9 +61,9 @@ message UsuarioRespuestaGrpc {
   string documento = 11; // Número de identificación del usuario
 }
 
-// Solicitud para obtener IdAffinity por IdTenant
+// Solicitud para obtener IdAffinity (IdTenant de CompaniaNegocio o IdCompania de tabla Companias)
 message ObtenerIdAffinityPorCompaniaSolicitud {
-  string id_compania = 1; // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
+  string id_compania = 1;
 }
 
 // Respuesta con IdAffinity de CompaniaNegocio
@@ -76,6 +75,7 @@ message ObtenerIdAffinityPorCompaniaRespuesta {
   string nombre_compania = 5; // Nombre de la compañía (RazonSocial) (vacío si no se encuentra)
   string logo_url = 6; // URL del blob para obtener la imagen del logo (tabla Companias.LogoUrl) (vacío si no se encuentra)
   string nombre_carpeta_blob = 7; // Nombre de carpeta en Blob (CompaniaNegocios.NombreCarpetaBlob); vacío si no aplica
+  string id_tenant = 8; // CompaniaNegocios.IdTenant (Ventas.ZonificacionVenta.IdCompania); vacío si no aplica
 }
 
 // Solicitud para actualizar NombreCarpetaBlob (IdTenant = claim id_compania / IdCompaniaNegocio de la venta)
@@ -99,6 +99,8 @@ message ObtenerLogoUrlPorIdAffinityRespuesta {
   bool encontrado = 1; // Indica si se encontró un CompaniaNegocio activo con IdAffinity y rol SPONSOR
   string nombre_compania = 2; // Nombre de la compañía (RazonSocial) (vacío si no se encuentra)
   string logo_url = 3; // URL del blob para obtener la imagen del logo (tabla Companias.LogoUrl) (vacío si no se encuentra)
+  // IdTenant de CompaniaNegocio del sponsor (mismo valor que se usa como IdCompania en Ventas / token)
+  string id_tenant = 4;
 }
 
 // Solicitud para obtener lugar por ID

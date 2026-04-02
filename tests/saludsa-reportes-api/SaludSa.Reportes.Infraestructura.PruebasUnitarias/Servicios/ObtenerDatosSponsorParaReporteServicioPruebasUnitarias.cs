@@ -106,7 +106,7 @@ public class ObtenerDatosSponsorParaReporteServicioPruebasUnitarias
         var guid = Guid.NewGuid();
         _mockUsuariosGrpcClient
             .Setup(c => c.ObtenerIdAffinityPorCompaniaAsync(guid, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((0, false, null, null, null));
+            .ReturnsAsync((0, false, null, null, null, null));
 
         var resultado = await _servicio.ObtenerNombreYLogoAsync(guid.ToString(), CancellationToken.None);
 

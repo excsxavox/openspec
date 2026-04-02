@@ -49,4 +49,7 @@ public class DetallePorPlanItem
 
     /// <summary>Puntos por ventas cobradas y digitalizadas en este plan.</summary>
     public int TotalPuntosDigitalizadosPlan { get; init; }
+
+    /// <summary>Indica si el plan/producto admite upgrades según parametrización.</summary>
+    public bool HasUpgrade { get; init; }
 }

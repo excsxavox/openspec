@@ -1178,6 +1178,62 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.ToTable("IncentivoParametros", "Incentivos");
                 });
 
+            modelBuilder.Entity("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.Presupuesto", b =>
+                {
+                    b.Property<Guid>("IdPresupuesto")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("IdCompania")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IdLugar")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("Mes")
+                        .HasColumnType("date");
+
+                    b.Property<int>("NumeroEmpresas")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NumeroGerente")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NumeroVendedores")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("IdPresupuesto");
+
+                    b.ToTable("Presupuesto", "Incentivos");
+                });
+
             modelBuilder.Entity("SaludSa.Ventas.Core.Incentivo.Dominio.Entidades.Regla", b =>
                 {
                     b.Property<Guid>("IdRegla")

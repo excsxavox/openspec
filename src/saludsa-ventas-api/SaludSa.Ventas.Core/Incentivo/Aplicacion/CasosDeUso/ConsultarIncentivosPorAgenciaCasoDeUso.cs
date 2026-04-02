@@ -1,0 +1,206 @@
+using System.Linq;
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
+
+/// <summary>
+/// Caso de uso que consulta incentivos por agencia ejecutando una cadena de manejadores sobre un contexto compartido
+/// hasta obtener las filas de la tabla (mensuales y totales).
+/// </summary>
+public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAgenciaCasoDeUso
+{
+    private const string MensajeSponsorRequerido =
+        "Debe indicar el sponsor: idTenant (GUID o IdAffinity numérico), idAffinity o idCompania/companiaId (GUID).";
+    private const string MensajePeriodoRequerido = "El periodo es requerido.";
+    private const string MensajeFiltroGeograficoRequerido =
+        "Debe indicar al menos un filtro geográfico: idLugar (GUID válido), región, zona o agencia.";
+    private const string MensajeFechasRequeridas = "Las fechas de inicio y fin del rango son requeridas.";
+    private const string MensajeFechaInicioMayorQueFin = "La fecha de inicio no puede ser posterior a la fecha de fin.";
+
+    private readonly IEnumerable<IIncentivosPorAgenciaTablaManejador> _manejadoresTabla;
+
+    /// <summary>
+    /// Inicializa el caso de uso con los manejadores de la cadena (ordenados por <see cref="IIncentivosPorAgenciaTablaManejador.Orden"/>).
+    /// </summary>
+    /// <param name="manejadoresTabla">Manejadores registrados en infraestructura.</param>
+    public ConsultarIncentivosPorAgenciaCasoDeUso(
+        IEnumerable<IIncentivosPorAgenciaTablaManejador> manejadoresTabla)
+    {
+        _manejadoresTabla = manejadoresTabla ?? throw new ArgumentNullException(nameof(manejadoresTabla));
+    }
+
+    /// <inheritdoc />
+    public async Task<RespuestaConsultaRepositorio<FilaTablaIncentivosPorAgenciaDto>> EjecutarAsync(
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(solicitud);
+
+        AjustarRangoFechasSiPeriodoMensual(solicitud);
+        ValidarFiltrosObligatorios(solicitud);
+
+        var contexto = new ConsultaIncentivosPorAgenciaContextoConstruccion(solicitud);
+
+        foreach (var manejador in _manejadoresTabla.OrderBy(m => m.Orden))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await manejador.ManejarAsync(contexto, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (solicitud.Pagina.HasValue && solicitud.TamanoPagina.HasValue)
+        {
+            return AplicarPaginacion(contexto.Filas, solicitud.Pagina.Value, solicitud.TamanoPagina.Value);
+        }
+
+        return RespuestaConsultaRepositorio<FilaTablaIncentivosPorAgenciaDto>.SinPaginacion(contexto.Filas);
+    }
+
+    private static RespuestaConsultaRepositorio<FilaTablaIncentivosPorAgenciaDto> AplicarPaginacion(
+        List<FilaTablaIncentivosPorAgenciaDto> filasCompletas,
+        int pagina,
+        int tamanoPagina)
+    {
+        var total = filasCompletas.Count;
+        var indiceBaseCero = pagina - 1;
+        if (indiceBaseCero < 0)
+        {
+            indiceBaseCero = 0;
+        }
+
+        var slice = filasCompletas
+            .Skip(indiceBaseCero * tamanoPagina)
+            .Take(tamanoPagina)
+            .ToList();
+
+        return RespuestaConsultaRepositorio<FilaTablaIncentivosPorAgenciaDto>.ConPaginacion(
+            slice,
+            total,
+            pagina,
+            tamanoPagina);
+    }
+
+    private static void ValidarFiltrosObligatorios(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        if (!TieneIdentificadorSponsorValido(solicitud))
+        {
+            throw new InvalidOperationException(MensajeSponsorRequerido);
+        }
+
+        if (string.IsNullOrWhiteSpace(solicitud.Periodo) && string.IsNullOrWhiteSpace(solicitud.TipoPeriodo))
+        {
+            throw new InvalidOperationException(MensajePeriodoRequerido);
+        }
+
+        if (!TieneAlMenosUnFiltroGeografico(solicitud))
+        {
+            throw new InvalidOperationException(MensajeFiltroGeograficoRequerido);
+        }
+
+        if (!solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
+        {
+            throw new InvalidOperationException(MensajeFechasRequeridas);
+        }
+
+        if (solicitud.FechaInicio.Value.Date > solicitud.FechaFin.Value.Date)
+        {
+            throw new InvalidOperationException(MensajeFechaInicioMayorQueFin);
+        }
+    }
+
+    private static bool TieneIdentificadorSponsorValido(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        if (EsGuidNoVacio(solicitud.IdCompania) || EsGuidNoVacio(solicitud.CompaniaId))
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(solicitud.IdAffinity) && int.TryParse(solicitud.IdAffinity.Trim(), out var a) && a > 0)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(solicitud.IdTenant))
+        {
+            return false;
+        }
+
+        var idTenantTrim = solicitud.IdTenant.Trim();
+        if (Guid.TryParse(idTenantTrim, out var g) && g != Guid.Empty)
+        {
+            return true;
+        }
+
+        return int.TryParse(idTenantTrim, out var affinity) && affinity > 0;
+    }
+
+    private static bool EsGuidNoVacio(string? valor)
+    {
+        return !string.IsNullOrWhiteSpace(valor)
+            && Guid.TryParse(valor.Trim(), out var g)
+            && g != Guid.Empty;
+    }
+
+    private static bool TieneAlMenosUnIdLugarValido(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        if (solicitud.IdLugar == null || solicitud.IdLugar.Count == 0)
+        {
+            return false;
+        }
+
+        return solicitud.IdLugar.Any(id =>
+            !string.IsNullOrWhiteSpace(id)
+            && Guid.TryParse(id.AsSpan().Trim(), out var g)
+            && g != Guid.Empty);
+    }
+
+    private static bool TieneAlMenosUnFiltroGeografico(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        return TieneAlMenosUnIdLugarValido(solicitud)
+            || ListaTieneValorReal(solicitud.Region)
+            || ListaTieneValorReal(solicitud.Zona)
+            || ListaTieneValorReal(solicitud.Agencia);
+    }
+
+    private static bool ListaTieneValorReal(IReadOnlyList<string>? lista)
+    {
+        return lista != null && lista.Any(s => !string.IsNullOrWhiteSpace(s));
+    }
+
+    /// <summary>
+    /// En vista mensual, la UI suele mostrar un solo mes pero a veces envía <c>fechaInicio</c> en el mes anterior
+    /// (p. ej. desfase UTC o rango mal armado), generando dos filas. Se fija el rango al mes calendario de <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.FechaFin"/>.
+    /// </summary>
+    private static void AjustarRangoFechasSiPeriodoMensual(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        if (!EsPeriodoMensualPantalla(solicitud)
+            || !solicitud.FechaInicio.HasValue
+            || !solicitud.FechaFin.HasValue)
+        {
+            return;
+        }
+
+        var referencia = solicitud.FechaFin.Value;
+        var anio = referencia.Year;
+        var mes = referencia.Month;
+        var kind = referencia.Kind;
+        var primerDia = new DateTime(anio, mes, 1, 0, 0, 0, kind);
+        var diasMes = DateTime.DaysInMonth(anio, mes);
+        var ultimoDia = new DateTime(anio, mes, diasMes, 0, 0, 0, kind);
+        solicitud.FechaInicio = primerDia;
+        solicitud.FechaFin = ultimoDia;
+    }
+
+    private static bool EsPeriodoMensualPantalla(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        return TextoEsPeriodoMensual(solicitud.TipoPeriodo) || TextoEsPeriodoMensual(solicitud.Periodo);
+    }
+
+    private static bool TextoEsPeriodoMensual(string? texto)
+    {
+        return !string.IsNullOrWhiteSpace(texto)
+               && texto.Trim().Equals("mensual", StringComparison.OrdinalIgnoreCase);
+    }
+}

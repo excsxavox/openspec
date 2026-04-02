@@ -79,7 +79,7 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
     {
         try
         {
-            var (_, encontrado, nombreCompania, logoUrl, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
+            var (_, encontrado, nombreCompania, logoUrl, _, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
 
             if (!encontrado)
             {
@@ -123,7 +123,7 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
 
         try
         {
-            var (encontrado, nombreDesdeGrpc, logoUrl) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(idAffinity, cancellationToken);
+            var (encontrado, nombreDesdeGrpc, logoUrl, _) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(idAffinity, cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(nombreDesdeGrpc))
             {

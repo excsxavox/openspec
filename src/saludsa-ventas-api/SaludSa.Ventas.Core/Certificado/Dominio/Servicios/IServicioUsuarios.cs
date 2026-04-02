@@ -24,6 +24,16 @@ public interface IServicioUsuarios
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene el nombre de una zona jerárquica por IdAffinity (mismo valor que envía el front en árbol de zonificación).
+    /// </summary>
+    Task<string?> ObtenerNombreZonaPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el IdLugar (GUID) por IdAffinity del lugar en Usuarios.
+    /// </summary>
+    Task<Guid?> ObtenerIdLugarPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene los nombres de múltiples zonas por sus IDs (optimizado)
     /// </summary>
     Task<Dictionary<Guid, string>> ObtenerNombresZonasAsync(
@@ -49,10 +59,30 @@ public interface IServicioUsuarios
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene el IdAffinity (idSponsor) de CompaniaNegocio por IdCompania mediante gRPC
+    /// Obtiene el identificador de zona jerárquica asociado a cada lugar (vía gRPC Usuarios). Los lugares que fallen se omiten del diccionario.
     /// </summary>
-    Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+    /// <param name="idsLugares">Identificadores de lugar.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Mapa lugar → id de zona.</returns>
+    Task<Dictionary<Guid, Guid>> ObtenerIdZonaPorIdsLugarAsync(
+        IEnumerable<Guid> idsLugares,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el IdAffinity de CompaniaNegocio y, si aplica, el IdTenant del negocio (mismo GUID que en Ventas.ZonificacionVenta).
+    /// </summary>
+    Task<(int? IdAffinity, bool Encontrado, Guid? IdTenant)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Resuelve el IdTenant de CompaniaNegocio (mismo GUID que IdCompania en Ventas) a partir del IdAffinity numérico del sponsor, vía gRPC Usuarios (CompaniaNegocio / Companias).
+    /// </summary>
+    /// <param name="idAffinity">IdAffinity del sponsor en CompaniaNegocio.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Si se encontró negocio sponsor activo, el IdTenant; si no, valores indicando no encontrado.</returns>
+    Task<(bool Encontrado, Guid? IdTenant)> ObtenerIdTenantPorIdAffinityAsync(
+        int idAffinity,
         CancellationToken cancellationToken = default);
 
     /// <summary>
