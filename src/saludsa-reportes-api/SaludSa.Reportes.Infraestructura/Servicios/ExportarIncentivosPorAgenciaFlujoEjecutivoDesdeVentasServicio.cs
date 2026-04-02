@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using ClosedXML.Excel;
 using Reportes.Aplicacion.Puertos;
@@ -78,8 +79,13 @@ public sealed partial class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVenta
             EscribirHojaDetalle(filas, filtros, columnasMeses, encabezadosDetalle, encabezadoHoja);
             return _excelBuilder.Build();
         }
-        catch (Exception ex) when (ex is not ErrorOperacionException)
+        catch (Exception ex)
         {
+            if (ex is ErrorOperacionException errorOperacion)
+            {
+                ExceptionDispatchInfo.Capture(errorOperacion).Throw();
+            }
+
             _loggerEventGrid.Error(MensajeErrorExportarIncentivosPorAgencia, ex);
             throw new ErrorOperacionException(MensajeErrorExportarIncentivosPorAgencia, ex);
         }
