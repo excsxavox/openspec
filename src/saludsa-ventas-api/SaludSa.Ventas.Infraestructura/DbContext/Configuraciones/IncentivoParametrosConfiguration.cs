@@ -9,6 +9,9 @@ namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 /// </summary>
 public class IncentivoParametrosConfiguration : IEntityTypeConfiguration<IncentivoParametros>
 {
+    private const int LongitudMaximaRelacionId = 200;
+
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<IncentivoParametros> builder)
     {
         builder.ToTable("IncentivoParametros", "Incentivos");
@@ -17,9 +20,6 @@ public class IncentivoParametrosConfiguration : IEntityTypeConfiguration<Incenti
 
         builder.Property(i => i.IdIncentivoParametros)
                .ValueGeneratedNever();
-
-        builder.Property(i => i.IdIncentivo)
-               .IsRequired();
 
         builder.Property(i => i.Descripcion)
                .HasMaxLength(500)
@@ -54,12 +54,26 @@ public class IncentivoParametrosConfiguration : IEntityTypeConfiguration<Incenti
                .IsRequired(false);
 
         builder.Property(i => i.RelacionId)
+               .HasMaxLength(LongitudMaximaRelacionId)
                .IsRequired(false);
 
-        builder.HasOne<Incentivo>()
-               .WithMany()
-               .HasForeignKey(i => i.IdIncentivo)
-               .OnDelete(DeleteBehavior.Restrict);
+        builder.Property(i => i.ValorMinimo)
+               .HasMaxLength(500)
+               .IsRequired(false);
+
+        builder.Property(i => i.ValorMaximo)
+               .HasMaxLength(500)
+               .IsRequired(false);
+
+        builder.Property(i => i.CodigoPerfil)
+               .HasMaxLength(500)
+               .IsRequired(false);
+
+        builder.Property(i => i.IdPerfil)
+               .IsRequired(false);
+
+        builder.Property(i => i.IdCompania)
+               .IsRequired(false);
 
         builder.ConfigureAuditoria();
     }
