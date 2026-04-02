@@ -1365,7 +1365,7 @@ public class VentaRepositorio : IVentaRepositorio
 
     /// <summary>
     /// Ventas del mes con <c>IdContratoAffinity</c> y evidencia de primera cuota pagada en CUB en ese mismo mes
-    /// (<c>ID_CLIENTE_PLAN_PRODUCTO</c>, <c>CMP_FECHA_PAGADA</c>).
+    /// en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> (<c>ID_CLIENTE_PLAN_PRODUCTO</c>, <c>CMP_FECHA_PAGADA</c>).
     /// </summary>
     private IQueryable<Venta> CrearConsultaVentasMesConAffinityYPrimeraCuotaPagadaEnCub(
         Guid idCompania,
@@ -1392,10 +1392,6 @@ public class VentaRepositorio : IVentaRepositorio
                 _context.TempHisCubPrimerCuotas.Any(c =>
                     c.IdClientePlanProducto == v.IdContratoAffinity
                     && c.CmpFechaPagada != null
-                    && c.CmpFechaPagada >= inicioMes
-                    && c.CmpFechaPagada < finExclusivoMes)
-                || _context.TempHisCubPrimerCuotaInts.Any(c =>
-                    c.IdClientePlanProducto == v.IdContratoAffinity
                     && c.CmpFechaPagada >= inicioMes
                     && c.CmpFechaPagada < finExclusivoMes));
     }
@@ -1505,25 +1501,12 @@ public class VentaRepositorio : IVentaRepositorio
         {
             var idsList = idsContratoAffinity.Distinct().ToList();
             var dictPrincipalGlobal = new Dictionary<long, DateTime?>();
-            var dictIntGlobal = new Dictionary<long, DateTime?>();
             var idsConPrincipalGlobal = new HashSet<long>();
-            var idsConIntGlobal = new HashSet<long>();
 
             foreach (var chunk in idsList.Chunk(TamanoLoteContainsSqlServer))
             {
                 var lote = chunk.ToArray();
                 var desdePrincipal = await _context.TempHisCubPrimerCuotas.AsNoTracking()
-                    .Where(c => lote.Contains(c.IdClientePlanProducto))
-                    .GroupBy(c => c.IdClientePlanProducto)
-                    .Select(g => new
-                    {
-                        Id = g.Key,
-                        MaxPagada = g.Max(x => x.CmpFechaPagada)
-                    })
-                    .ToListAsync(cancellationToken)
-                    .ConfigureAwait(false);
-
-                var desdeInt = await _context.TempHisCubPrimerCuotaInts.AsNoTracking()
                     .Where(c => lote.Contains(c.IdClientePlanProducto))
                     .GroupBy(c => c.IdClientePlanProducto)
                     .Select(g => new
@@ -1540,33 +1523,23 @@ public class VentaRepositorio : IVentaRepositorio
                     idsConPrincipalGlobal.Add(id);
                     dictPrincipalGlobal[id] = row.MaxPagada;
                 }
-
-                foreach (var row in desdeInt)
-                {
-                    var id = (long)row.Id;
-                    idsConIntGlobal.Add(id);
-                    dictIntGlobal[id] = row.MaxPagada;
-                }
             }
 
             var resultado = new Dictionary<long, PrimeraCuotaPorContratoAffinityLectura>();
             foreach (var id in idsList)
             {
-                var existePrincipal = idsConPrincipalGlobal.Contains(id);
-                var existeInt = idsConIntGlobal.Contains(id);
-                if (!existePrincipal && !existeInt)
+                if (!idsConPrincipalGlobal.Contains(id))
                 {
                     continue;
                 }
 
                 dictPrincipalGlobal.TryGetValue(id, out var maxPrincipal);
-                dictIntGlobal.TryGetValue(id, out var maxInt);
                 resultado[id] = new PrimeraCuotaPorContratoAffinityLectura(
                     id,
-                    existePrincipal,
+                    true,
                     maxPrincipal,
-                    existeInt,
-                    maxInt);
+                    false,
+                    null);
             }
 
             return resultado;

@@ -139,7 +139,7 @@ public static class VentaRealizadaPuntosCalculadora
     }
 
     /// <summary>
-    /// Obtiene la fecha efectiva de primera cuota (máximo entre tablas principal e INT).
+    /// Obtiene la fecha efectiva de primera cuota desde <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> (la tabla INT ya no existe).
     /// </summary>
     public static DateTime? ObtenerFechaPagoPrimeraCuotaEfectiva(PrimeraCuotaPorContratoAffinityLectura? cub)
     {

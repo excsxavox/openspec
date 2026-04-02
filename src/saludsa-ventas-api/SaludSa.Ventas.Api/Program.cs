@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Infraestructura.Autorizacion;
+using SaludSa.Compartido.Infraestructura.Persistencia;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Compartido.Utilities.JsonConverters;
 using SaludSa.Ventas.Infraestructura;
@@ -222,6 +224,8 @@ ConfigurarCors(builder);
 builder.Services.AddHttpClient();
 
 var app = builder.Build();
+
+await app.AplicarMigracionesEsquemaSiCorrespondeAsync<VentasDbContext>();
 
 // Opciones de JSON reutilizadas para la respuesta de error 500 (evitar crear instancia en cada serialización)
 var jsonOptionsErrorResponse = new JsonSerializerOptions
