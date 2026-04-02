@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
@@ -13,9 +14,21 @@ namespace Reportes.Infraestructura.Repositorios;
 /// <summary>
 /// Repositorio del reporte de componentes de tarifa y primas. SQL alineado al query de negocio (CTE agregado_detallado, prima_total, prima_neta, impuestos; join plan_detalle por tarifa).
 /// Fechas vía parámetros; listas del request en <c>__FILTROS_DINAMICOS__</c>.
+/// La exportación usa lotes en paralelo: <c>prima_total</c>/<c>prima_neta</c> siguen calculándose sobre <c>agregado_detallado</c> completo; solo el SELECT final toma <c>agregado_filtrado</c>.
 /// </summary>
 public class TarifaPlanProductoComponentesPrimasRepositorio : ITarifaPlanProductoComponentesPrimasRepositorio
 {
+    /// <summary>
+    /// Clave de la agrupación final (coincide con columnas que definen cada fila de exportación).
+    /// </summary>
+    private readonly record struct TarifaComponentesPrimasClaveLote(
+        string? NombreEmpresaComponente,
+        string? CmpComponenteTarifa,
+        short? CmpEsPrincipal,
+        int? IdComponenteTarifaPadre);
+    private const int TamanoPaginaExportacionTarifaComponentesPrimas = 400;
+    private const int GradoParalelismoMaximoExportacionTarifaComponentesPrimas = 4;
+
     private const string MarcadorFiltrosDinamicos = "__FILTROS_DINAMICOS__";
 
     /// <summary>
@@ -23,7 +36,12 @@ public class TarifaPlanProductoComponentesPrimasRepositorio : ITarifaPlanProduct
     /// </summary>
     private const string MarcadorPrefijoBaseDatosLakehouse = "__PREFIJO_BASE_DATOS_LAKEHOUSE__";
 
-    private const string SqlConsulta = @"
+    /// <summary>
+    /// Filtro sobre <c>agregado_detallado</c> en exportación por lotes; en consulta normal se reemplaza por <c>1=1</c>.
+    /// </summary>
+    private const string MarcadorFiltroLoteAgregado = "__FILTRO_LOTE_AGREGADO__";
+
+    private const string SqlCteAgregadoDetallado = @"
 WITH agregado_detallado AS (
     SELECT
           EMP.CMP_NOMBRE_EMPRESA AS NOMBRE_EMPRESA_COMPONENTE
@@ -61,6 +79,16 @@ WITH agregado_detallado AS (
       , TV.[ID_PRODUCTO]
       , TV.[ID_GRUPO_PRODUCTO]
 ),
+";
+
+    private const string SqlCteAgregadoFiltrado = @"
+agregado_filtrado AS (
+    SELECT * FROM agregado_detallado ad
+    WHERE __FILTRO_LOTE_AGREGADO__
+),
+";
+
+    private const string SqlPrimaImpuestosYSelectFinal = @"
 prima_total AS (
    SELECT SUM(DEBE - HABER) AS PRIMA_TOTAL FROM agregado_detallado
 ),
@@ -88,7 +116,7 @@ SELECT
     ad.CMP_ES_PRINCIPAL,
     pt.PRIMA_TOTAL,
     pn.PRIMA_NETA
-FROM agregado_detallado ad
+FROM agregado_filtrado ad
 CROSS JOIN prima_total pt
 CROSS JOIN prima_neta pn
 GROUP BY
@@ -99,6 +127,19 @@ GROUP BY
     pn.PRIMA_NETA,
     ad.ID_COMPONENTE_TARIFA_PADRE
 ORDER BY ad.CMP_ES_PRINCIPAL DESC";
+
+    private static readonly string SqlConsulta =
+        SqlCteAgregadoDetallado + SqlCteAgregadoFiltrado + SqlPrimaImpuestosYSelectFinal;
+
+    private static readonly string SqlConsultaSoloClavesExportacion = SqlCteAgregadoDetallado + @"
+SELECT DISTINCT
+    ad.NOMBRE_EMPRESA_COMPONENTE,
+    ad.CMP_COMPONENTE_TARIFA,
+    ad.CMP_ES_PRINCIPAL,
+    ad.ID_COMPONENTE_TARIFA_PADRE
+FROM agregado_detallado ad
+ORDER BY ad.NOMBRE_EMPRESA_COMPONENTE, ad.CMP_COMPONENTE_TARIFA, ad.CMP_ES_PRINCIPAL DESC, ad.ID_COMPONENTE_TARIFA_PADRE
+";
 
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
@@ -153,7 +194,7 @@ ORDER BY ad.CMP_ES_PRINCIPAL DESC";
                 request.Planes,
                 request.Sponsors,
                 request.GrupoProducto);
-            return await ObtenerListaAsync(consultaRequest, cancellationToken);
+            return await ObtenerListaParaExportarPorLotesAsync(consultaRequest, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -167,7 +208,7 @@ ORDER BY ad.CMP_ES_PRINCIPAL DESC";
         CancellationToken cancellationToken)
     {
         var (fechaInicio, fechaFinExclusivo) = ObtenerRangoFechaPagada(request);
-        var sql = ConstruirTextoSqlConsulta(request);
+        var sql = ConstruirTextoSqlConsulta(request, "1=1");
 
         await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var filas = await context.Set<TarifaPlanProductoComponentesPrimasRow>()
@@ -178,12 +219,147 @@ ORDER BY ad.CMP_ES_PRINCIPAL DESC";
         return filas.Select(MapearFila).ToList();
     }
 
-    private string ConstruirTextoSqlConsulta(LiquidacionTotalesCabeceraConsultaRequest request)
+    /// <summary>
+    /// Exportación: claves livianas y materialización por lotes con paralelismo acotado (mismo criterio que otros reportes).
+    /// </summary>
+    private async Task<List<TarifaPlanProductoComponentesPrimasItemDto>> ObtenerListaParaExportarPorLotesAsync(
+        LiquidacionTotalesCabeceraConsultaRequest request,
+        CancellationToken cancellationToken)
+    {
+        var (fechaInicio, fechaFinExclusivo) = ObtenerRangoFechaPagada(request);
+        var sqlClaves = ConstruirTextoSqlSoloClaves(request);
+
+        List<TarifaComponentesPrimasClaveLote> claves;
+        await using (var ctxtClaves = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            var filasClave = await ctxtClaves.Set<TarifaPlanProductoComponentesPrimasClaveRow>()
+                .FromSqlRaw(sqlClaves, fechaInicio, fechaFinExclusivo)
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+            claves = filasClave
+                .Select(static r => new TarifaComponentesPrimasClaveLote(
+                    r.NombreEmpresaComponente,
+                    r.CmpComponenteTarifa,
+                    r.CmpEsPrincipal,
+                    r.IdComponenteTarifaPadre))
+                .ToList();
+        }
+
+        if (claves.Count == 0)
+            return new List<TarifaPlanProductoComponentesPrimasItemDto>();
+
+        var tamanoLote = TamanoPaginaExportacionTarifaComponentesPrimas;
+        var numeroPaginas = (claves.Count + tamanoLote - 1) / tamanoLote;
+        var resultadosPorPagina = new List<TarifaPlanProductoComponentesPrimasRow>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionTarifaComponentesPrimas,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * tamanoLote;
+                var cantidad = Math.Min(tamanoLote, claves.Count - inicio);
+                var loteClaves = claves.GetRange(inicio, cantidad);
+                var filtroLote = ConstruirFiltroLoteAgregadoSql(loteClaves, indiceInicialParametros: 2);
+                var sql = ConstruirTextoSqlConsulta(request, filtroLote);
+                var parametros = ConstruirParametrosConsultaConLote(fechaInicio, fechaFinExclusivo, loteClaves);
+
+                await using var ctxtPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                resultadosPorPagina[indicePagina] = await ctxtPagina.Set<TarifaPlanProductoComponentesPrimasRow>()
+                    .FromSqlRaw(sql, parametros)
+                    .AsNoTracking()
+                    .ToListAsync(ct);
+            });
+
+        var filasCombinadas = resultadosPorPagina.SelectMany(static p => p).ToList();
+        OrdenarFilasComponentesPrimasComoSql(filasCombinadas);
+
+        return filasCombinadas.Select(MapearFila).ToList();
+    }
+
+    private string ConstruirTextoSqlConsulta(LiquidacionTotalesCabeceraConsultaRequest request, string filtroLoteAgregado)
+    {
+        return AplicarMarcadoresComunesSql(SqlConsulta, request)
+            .Replace(MarcadorFiltroLoteAgregado, filtroLoteAgregado, StringComparison.Ordinal);
+    }
+
+    private string ConstruirTextoSqlSoloClaves(LiquidacionTotalesCabeceraConsultaRequest request) =>
+        AplicarMarcadoresComunesSql(SqlConsultaSoloClavesExportacion, request);
+
+    private string AplicarMarcadoresComunesSql(string plantillaSql, LiquidacionTotalesCabeceraConsultaRequest request)
     {
         var prefijo = ObtenerPrefijoCalificadoLakehouse(_opcionesConexionFabric.DatabaseLakehouseNexsa);
-        return SqlConsulta
+        return plantillaSql
             .Replace(MarcadorPrefijoBaseDatosLakehouse, prefijo, StringComparison.Ordinal)
             .Replace(MarcadorFiltrosDinamicos, ConstruirFiltrosDinamicos(request), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Construye el filtro sobre <c>agregado_filtrado</c> con placeholders indexados para EF <c>FromSqlRaw</c>.
+    /// Cada clave aporta 4 parámetros (límite SQL Server ~2100; tamaño de lote acotado en constante de clase).
+    /// </summary>
+    private static string ConstruirFiltroLoteAgregadoSql(
+        IReadOnlyList<TarifaComponentesPrimasClaveLote> claves,
+        int indiceInicialParametros)
+    {
+        var sb = new StringBuilder();
+        sb.Append('(');
+        for (var i = 0; i < claves.Count; i++)
+        {
+            if (i > 0)
+                sb.Append(" OR ");
+            var b = indiceInicialParametros + i * 4;
+            sb.Append('(')
+                .Append("((ad.NOMBRE_EMPRESA_COMPONENTE = {").Append(b).Append("}) OR (ad.NOMBRE_EMPRESA_COMPONENTE IS NULL AND {").Append(b).Append("} IS NULL))")
+                .Append(" AND ((ad.CMP_COMPONENTE_TARIFA = {").Append(b + 1).Append("}) OR (ad.CMP_COMPONENTE_TARIFA IS NULL AND {").Append(b + 1).Append("} IS NULL))")
+                .Append(" AND ((ad.CMP_ES_PRINCIPAL = {").Append(b + 2).Append("}) OR (ad.CMP_ES_PRINCIPAL IS NULL AND {").Append(b + 2).Append("} IS NULL))")
+                .Append(" AND ((ad.ID_COMPONENTE_TARIFA_PADRE = {").Append(b + 3).Append("}) OR (ad.ID_COMPONENTE_TARIFA_PADRE IS NULL AND {").Append(b + 3).Append("} IS NULL))")
+                .Append(')');
+        }
+
+        sb.Append(')');
+        return sb.ToString();
+    }
+
+    private static object[] ConstruirParametrosConsultaConLote(
+        DateTime fechaInicio,
+        DateTime fechaFinExclusivo,
+        IReadOnlyList<TarifaComponentesPrimasClaveLote> loteClaves)
+    {
+        var lista = new List<object> { fechaInicio, fechaFinExclusivo };
+        foreach (var c in loteClaves)
+        {
+            lista.Add((object?)c.NombreEmpresaComponente ?? DBNull.Value);
+            lista.Add((object?)c.CmpComponenteTarifa ?? DBNull.Value);
+            lista.Add((object?)c.CmpEsPrincipal ?? DBNull.Value);
+            lista.Add((object?)c.IdComponenteTarifaPadre ?? DBNull.Value);
+        }
+
+        return lista.ToArray();
+    }
+
+    /// <summary>
+    /// Orden estable tras combinar lotes (alineado al <c>ORDER BY</c> del SQL principal y columnas del grupo).
+    /// </summary>
+    private static void OrdenarFilasComponentesPrimasComoSql(List<TarifaPlanProductoComponentesPrimasRow> filas)
+    {
+        filas.Sort(static (a, b) =>
+        {
+            var n = Nullable.Compare(b.CmpEsPrincipal, a.CmpEsPrincipal);
+            if (n != 0) return n;
+            n = string.CompareOrdinal(a.NombreEmpresaComponente ?? "", b.NombreEmpresaComponente ?? "");
+            if (n != 0) return n;
+            n = string.CompareOrdinal(a.CmpComponenteTarifa ?? "", b.CmpComponenteTarifa ?? "");
+            if (n != 0) return n;
+            n = Nullable.Compare(a.CmpPorcentaje, b.CmpPorcentaje);
+            if (n != 0) return n;
+            return Nullable.Compare(a.Total, b.Total);
+        });
     }
 
     /// <summary>

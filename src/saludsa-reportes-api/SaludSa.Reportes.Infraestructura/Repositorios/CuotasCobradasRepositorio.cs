@@ -21,6 +21,16 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     private const string ClaveLogMensaje = "Mensaje";
     private const string ValorIdPorDefecto = "0";
 
+    /// <summary>
+    /// Tamaño de lote para exportación en paralelo (mismo orden de magnitud que digitalización / detalle con clave surrogate).
+    /// </summary>
+    private const int TamanoPaginaExportacionCuotasCobradas = 2000;
+
+    /// <summary>
+    /// Grado máximo de paralelismo al materializar lotes de exportación.
+    /// </summary>
+    private const int GradoParalelismoMaximoExportacionCuotasCobradas = 4;
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -206,8 +216,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     {
         try
         {
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
             var consultaRequest = new ReporteCuotasCobradasConsultaRequest(
                 FechaHasta: Formato.DateTimeToString(fechaHasta) ?? string.Empty,
                 FechaDesde: fechaDesde.HasValue ? (Formato.DateTimeToString(fechaDesde.Value) ?? null) : null,
@@ -221,16 +229,23 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
 
-            var query = ConstruirQueryCuotasCobradas(context, consultaRequest, fechaDesde, fechaHasta);
+            List<CuotaCobrada> resultados;
+            await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+            {
+                var query = ConstruirQueryCuotasCobradas(contextExport, consultaRequest, fechaDesde, fechaHasta);
+                var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+                if (totalRegistros == 0)
+                    return new List<ReporteCuotasCobradasItemDto>();
 
-            // Sin límite para exportación
-            var resultados = await query
-                .OrderByDescending(x => x.FechaCoberturaDesde)
-                .ToListAsync(cancellationToken);
+                resultados = await ExportarCuotasCobradasPorLotesOffsetEnParaleloAsync(
+                    consultaRequest,
+                    fechaDesde,
+                    fechaHasta,
+                    totalRegistros,
+                    cancellationToken);
+            }
 
-            var datos = resultados.Select(r => MapearACuotasCobradasItemDto(r)).ToList();
-
-            return datos;
+            return resultados.Select(r => MapearACuotasCobradasItemDto(r)).ToList();
         }
         catch (Exception ex)
         {
@@ -243,6 +258,51 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 });
             throw;
         }
+    }
+
+    /// <summary>
+    /// Materializa la exportación por ventanas <c>OFFSET</c>/<c>FETCH</c> disjuntas con paralelismo acotado y un contexto por lote.
+    /// La entidad no expone identificador surrogate; el reparto por offset respeta el mismo <c>ORDER BY</c> que la exportación monolítica.
+    /// </summary>
+    /// <param name="consultaRequest">Criterios de consulta (equivalente al request de exportación).</param>
+    /// <param name="fechaDesde">Inicio del rango de vigencia (opcional).</param>
+    /// <param name="fechaHasta">Fin del rango de vigencia.</param>
+    /// <param name="totalRegistros">Total ya calculado con los mismos filtros.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Filas en el mismo orden global que una única consulta ordenada por cobertura descendente.</returns>
+    private async Task<List<CuotaCobrada>> ExportarCuotasCobradasPorLotesOffsetEnParaleloAsync(
+        ReporteCuotasCobradasConsultaRequest consultaRequest,
+        DateTime? fechaDesde,
+        DateTime fechaHasta,
+        int totalRegistros,
+        CancellationToken cancellationToken)
+    {
+        var numeroPaginas = (totalRegistros + TamanoPaginaExportacionCuotasCobradas - 1) / TamanoPaginaExportacionCuotasCobradas;
+        var resultadosPorPagina = new List<CuotaCobrada>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionCuotasCobradas,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * TamanoPaginaExportacionCuotasCobradas;
+                var cantidad = Math.Min(TamanoPaginaExportacionCuotasCobradas, totalRegistros - inicio);
+
+                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                var queryPorVentana = ConstruirQueryCuotasCobradas(contextPagina, consultaRequest, fechaDesde, fechaHasta)
+                    .OrderByDescending(x => x.FechaCoberturaDesde)
+                    .Skip(inicio)
+                    .Take(cantidad);
+
+                resultadosPorPagina[indicePagina] = await queryPorVentana.ToListAsync(ct);
+            });
+
+        return resultadosPorPagina.SelectMany(static pagina => pagina).ToList();
     }
 
     // Métodos privados auxiliares

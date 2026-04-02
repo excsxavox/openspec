@@ -18,6 +18,18 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+
+    /// <summary>
+    /// Tamaño de lote para exportación en paralelo.
+    /// </summary>
+    private const int TamanoPaginaExportacionMovimientoAgencias = 2000;
+
+    /// <summary>
+    /// Grado máximo de paralelismo al materializar lotes de exportación.
+    /// </summary>
+    private const int GradoParalelismoMaximoExportacionMovimientoAgencias = 4;
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
@@ -93,7 +105,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -105,8 +117,6 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
     {
         try
         {
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
             var (fechaDesde, fechaHasta) = ObtenerFechas(request.FechaDesde, request.FechaHasta);
 
             var configFiltros = new FiltrosMovimientoAgenciasConfig
@@ -120,20 +130,25 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
                 SeleccionadoTodos = request.SeleccionadoTodos
             };
 
-            var query = AplicarFiltrosMovimientoAgencias(context, configFiltros);
+            List<MovimientoAgencia> resultados;
+            await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+            {
+                var query = AplicarFiltrosMovimientoAgencias(contextExport, configFiltros);
+                var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+                if (totalRegistros == 0)
+                    return new List<ReporteMovimientoAgenciasItemDto>();
 
-            var resultados = await query
-                .OrderByDescending(ma => ma.FechaEntrada)
-                .ThenBy(ma => ma.NombreVendedor)
-                .ToListAsync(cancellationToken);
+                resultados = await ExportarMovimientoAgenciasPorLotesParaleloAsync(
+                    configFiltros,
+                    totalRegistros,
+                    cancellationToken);
+            }
 
-            var datos = _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados, opt =>
+            return _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados, opt =>
             {
                 opt.Items["FechaDesde"] = fechaDesde;
                 opt.Items["FechaHasta"] = fechaHasta;
             });
-
-            return datos;
         }
         catch (Exception ex)
         {
@@ -142,10 +157,52 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
+    }
+
+    /// <summary>
+    /// Materializa la exportación en ventanas <c>OFFSET</c>/<c>FETCH</c> disjuntas con paralelismo acotado y un contexto por lote.
+    /// La proyección con <c>DimAgencias</c> no garantiza una clave surrogate única en el modelo; el orden replica la consulta paginada.
+    /// </summary>
+    /// <param name="configFiltros">Mismos filtros que el conteo previo.</param>
+    /// <param name="totalRegistros">Total ya calculado.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Entidades en orden por fecha de entrada descendente y nombre de vendedor.</returns>
+    private async Task<List<MovimientoAgencia>> ExportarMovimientoAgenciasPorLotesParaleloAsync(
+        FiltrosMovimientoAgenciasConfig configFiltros,
+        int totalRegistros,
+        CancellationToken cancellationToken)
+    {
+        var numeroPaginas = (totalRegistros + TamanoPaginaExportacionMovimientoAgencias - 1) / TamanoPaginaExportacionMovimientoAgencias;
+        var resultadosPorPagina = new List<MovimientoAgencia>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionMovimientoAgencias,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * TamanoPaginaExportacionMovimientoAgencias;
+                var cantidad = Math.Min(TamanoPaginaExportacionMovimientoAgencias, totalRegistros - inicio);
+
+                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                var queryPorVentana = AplicarFiltrosMovimientoAgencias(contextPagina, configFiltros)
+                    .OrderByDescending(ma => ma.FechaEntrada)
+                    .ThenBy(ma => ma.NombreVendedor)
+                    .Skip(inicio)
+                    .Take(cantidad);
+
+                resultadosPorPagina[indicePagina] = await queryPorVentana.ToListAsync(ct);
+            });
+
+        return resultadosPorPagina.SelectMany(static pagina => pagina).ToList();
     }
 
     private static (DateTime? FechaDesde, DateTime FechaHasta) ObtenerFechas(string? fechaDesdeStr, string fechaHastaStr)

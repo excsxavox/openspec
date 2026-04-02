@@ -21,6 +21,8 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 {
+    private const int GradoParalelismoMaximoExportacionVentasDesempeno = 4;
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -108,9 +110,6 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     {
         try
         {
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-            context.Database.SetCommandTimeout(TimeSpan.FromSeconds(ExportacionCommandTimeoutSegundos));
-
             var consultaRequest = new ReporteVentasDesempenoConsultaRequest(
                 FechaHasta: request.FechaHasta,
                 FechaDesde: request.FechaDesde,
@@ -133,12 +132,49 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 ParsearIdsInt(consultaRequest.Vendedores), ParsearIdsInt(consultaRequest.Productos),
                 VentasDesempenoSqlBuilder.ObtenerPatronesIdJson(consultaRequest));
 
-            var (sql, parametros) = VentasDesempenoSqlBuilder.ConstruirConsultaExportacion(filtros);
+            var (sqlClaves, parametrosClaves) = VentasDesempenoSqlBuilder.ConstruirConsultaClavesExportacion(filtros);
 
-            var filas = await EjecutarReaderVentasDesempenoAsync(
-                context, sql, parametros, ExportacionCommandTimeoutSegundos, cancellationToken);
+            List<VentasDesempenoClaveExportacion> claves;
+            await using (var contextClaves = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+            {
+                contextClaves.Database.SetCommandTimeout(TimeSpan.FromSeconds(ExportacionCommandTimeoutSegundos));
+                claves = await EjecutarReaderClavesExportacionAsync(
+                    contextClaves, sqlClaves, parametrosClaves, ExportacionCommandTimeoutSegundos, cancellationToken);
+            }
 
-            return filas.Select(MapearFilaSqlADto).ToList();
+            if (claves.Count == 0)
+                return new List<ReporteVentasDesempenoItemDto>();
+
+            var tamanoLote = VentasDesempenoSqlBuilder.TamanoPaginaExportacionVentasDesempeno;
+            var numeroPaginas = (claves.Count + tamanoLote - 1) / tamanoLote;
+            var resultadosPorPagina = new List<VentasDesempenoFilaSql>[numeroPaginas];
+            var opcionesParalelas = new ParallelOptions
+            {
+                MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionVentasDesempeno,
+                CancellationToken = cancellationToken
+            };
+
+            await Parallel.ForEachAsync(
+                Enumerable.Range(0, numeroPaginas),
+                opcionesParalelas,
+                async (indicePagina, ct) =>
+                {
+                    var inicio = indicePagina * tamanoLote;
+                    var cantidad = Math.Min(tamanoLote, claves.Count - inicio);
+                    var lote = claves.GetRange(inicio, cantidad);
+
+                    var (sql, parametros) = VentasDesempenoSqlBuilder.ConstruirConsultaExportacionPorLoteClaves(filtros, lote);
+
+                    await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                    contextPagina.Database.SetCommandTimeout(TimeSpan.FromSeconds(ExportacionCommandTimeoutSegundos));
+                    resultadosPorPagina[indicePagina] = await EjecutarReaderVentasDesempenoAsync(
+                        contextPagina, sql, parametros, ExportacionCommandTimeoutSegundos, ct);
+                });
+
+            var filasCombinadas = resultadosPorPagina.SelectMany(static p => p).ToList();
+            OrdenarFilasVentasDesempenoComoSql(filasCombinadas);
+
+            return filasCombinadas.Select(MapearFilaSqlADto).ToList();
         }
         catch (Exception ex)
         {
@@ -221,6 +257,73 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
         var result = await cmd.ExecuteScalarAsync(cancellationToken);
         return result == null || result == DBNull.Value ? 0 : Convert.ToInt32(result);
+    }
+
+    /// <summary>
+    /// Orden en memoria equivalente al <c>ORDER BY</c> del SQL de exportación (tras combinar lotes en paralelo).
+    /// </summary>
+    private static void OrdenarFilasVentasDesempenoComoSql(List<VentasDesempenoFilaSql> filas)
+    {
+        filas.Sort(static (a, b) =>
+        {
+            var n = string.CompareOrdinal(a.Sucursal ?? "", b.Sucursal ?? "");
+            if (n != 0) return n;
+            n = string.CompareOrdinal(a.IdentificacionVendedor ?? "", b.IdentificacionVendedor ?? "");
+            if (n != 0) return n;
+            n = string.CompareOrdinal(a.NombreVendedor ?? "", b.NombreVendedor ?? "");
+            if (n != 0) return n;
+            n = Nullable.Compare(a.IdVendedor, b.IdVendedor);
+            if (n != 0) return n;
+            n = Nullable.Compare(a.IdSucursal, b.IdSucursal);
+            if (n != 0) return n;
+            return string.CompareOrdinal(a.IdJson ?? "", b.IdJson ?? "");
+        });
+    }
+
+    /// <summary>
+    /// Ejecuta la consulta de solo claves de agrupación (primera fase de exportación por lotes).
+    /// </summary>
+    private static async Task<List<VentasDesempenoClaveExportacion>> EjecutarReaderClavesExportacionAsync(
+        ReportesDbContext context,
+        string sql,
+        object[] parametros,
+        int? commandTimeoutSegundos,
+        CancellationToken cancellationToken)
+    {
+        var conn = context.Database.GetDbConnection();
+        if (conn.State != ConnectionState.Open)
+            await conn.OpenAsync(cancellationToken);
+
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = sql;
+        if (commandTimeoutSegundos.HasValue)
+            cmd.CommandTimeout = commandTimeoutSegundos.Value;
+        AgregarParametros(cmd, parametros);
+
+        var lista = new List<VentasDesempenoClaveExportacion>();
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        var ordSucursal = reader.GetOrdinal("SUCURSAL");
+        var ordIdentificacionVendedor = reader.GetOrdinal("IDENTIFICACION_VENDEDOR");
+        var ordNombreVendedor = reader.GetOrdinal("NOMBRE_VENDEDOR");
+        var ordCargoVendedor = reader.GetOrdinal("CARGO_VENDEDOR");
+        var ordIdVendedor = reader.GetOrdinal("ID_VENDEDOR");
+        var ordIdSucursal = reader.GetOrdinal("ID_SUCURSAL");
+        var ordIdJson = reader.GetOrdinal("ID_JSON");
+        var ordDescripcionJson = reader.GetOrdinal("DESCRIPCION_JSON");
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            lista.Add(new VentasDesempenoClaveExportacion(
+                Sucursal: await reader.IsDBNullAsync(ordSucursal, cancellationToken) ? null : reader.GetString(ordSucursal),
+                IdentificacionVendedor: await reader.IsDBNullAsync(ordIdentificacionVendedor, cancellationToken) ? null : reader.GetString(ordIdentificacionVendedor),
+                NombreVendedor: await reader.IsDBNullAsync(ordNombreVendedor, cancellationToken) ? null : reader.GetString(ordNombreVendedor),
+                CargoVendedor: await reader.IsDBNullAsync(ordCargoVendedor, cancellationToken) ? null : reader.GetString(ordCargoVendedor),
+                IdVendedor: LeerInt32Nullable(reader, ordIdVendedor),
+                IdSucursal: LeerInt32Nullable(reader, ordIdSucursal),
+                IdJson: await reader.IsDBNullAsync(ordIdJson, cancellationToken) ? null : reader.GetString(ordIdJson),
+                DescripcionJson: await reader.IsDBNullAsync(ordDescripcionJson, cancellationToken) ? null : reader.GetString(ordDescripcionJson)));
+        }
+
+        return lista;
     }
 
     /// <summary>

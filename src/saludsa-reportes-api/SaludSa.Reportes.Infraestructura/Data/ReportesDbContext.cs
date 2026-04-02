@@ -114,6 +114,9 @@ public class ReportesDbContext : DbContext
     // Resultado del reporte componentes de tarifa y primas (solo FromSqlRaw)
     public DbSet<TarifaPlanProductoComponentesPrimasRow> TarifaPlanProductoComponentesPrimasResultado { get; set; }
 
+    // Claves de agrupación del mismo reporte (exportación por lotes; solo FromSqlRaw)
+    public DbSet<TarifaPlanProductoComponentesPrimasClaveRow> TarifaPlanProductoComponentesPrimasClavesExportacion { get; set; }
+
     // Resultado agregado cobros no realizados desglose (solo FromSqlRaw)
     public DbSet<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow> LiquidacionCobrosNoRealizadosDesgloseAgregado { get; set; }
 
@@ -1232,6 +1235,11 @@ public class ReportesDbContext : DbContext
 
         // Resultado SQL del reporte tarifa plan producto / componentes primas (keyless)
         modelBuilder.Entity<TarifaPlanProductoComponentesPrimasRow>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<TarifaPlanProductoComponentesPrimasClaveRow>(entity =>
         {
             entity.HasNoKey();
         });

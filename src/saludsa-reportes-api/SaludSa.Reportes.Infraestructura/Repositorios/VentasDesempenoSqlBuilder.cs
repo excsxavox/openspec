@@ -17,6 +17,19 @@ internal readonly record struct VentasDesempenoFiltrosConsulta(
     IReadOnlyList<string> PatronesIdJson);
 
 /// <summary>
+/// Clave de agrupación del reporte VEP (coincide con el GROUP BY del SELECT final), para filtrar exportación por lotes.
+/// </summary>
+internal readonly record struct VentasDesempenoClaveExportacion(
+    string? Sucursal,
+    string? IdentificacionVendedor,
+    string? NombreVendedor,
+    string? CargoVendedor,
+    int? IdVendedor,
+    int? IdSucursal,
+    string? IdJson,
+    string? DescripcionJson);
+
+/// <summary>
 /// Construye el SQL parametrizado del reporte de ventas y desempeño VEP
 /// (sl_rp_vep_ventas_base, sl_rp_vep_primer_pago, sl_rp_vep_anuladas).
 /// Reutiliza fechas: desde = inicio del día, hasta = fin del día / inicio del siguiente (vía FechaHelper).
@@ -24,6 +37,17 @@ internal readonly record struct VentasDesempenoFiltrosConsulta(
 internal static class VentasDesempenoSqlBuilder
 {
     private const string AndClause = " AND ";
+
+    private enum ModoSelectFinalVentasDesempeno
+    {
+        AgregadoExportacion,
+        SoloClavesAgrupadas
+    }
+
+    /// <summary>
+    /// Tamaño de lote para exportación en paralelo: cada clave usa 8 parámetros (límite ~2100 en SQL Server).
+    /// </summary>
+    public const int TamanoPaginaExportacionVentasDesempeno = 200;
 
     /// <summary>
     /// Construye el SQL y la lista de parámetros para la consulta paginada.
@@ -40,7 +64,7 @@ internal static class VentasDesempenoSqlBuilder
         var idx = 0;
 
         var (withClause, selectFromDatos, idxNext) = ConstruirCtesYSelectBase(
-            filtros, parametros, idx);
+            filtros, parametros, idx, ModoSelectFinalVentasDesempeno.AgregadoExportacion, null);
 
         parametros.Add(offset);
         parametros.Add(fetch);
@@ -61,7 +85,7 @@ OFFSET @p" + idxNext + " ROWS FETCH NEXT @p" + (idxNext + 1) + " ROWS ONLY";
         var idx = 0;
 
         var (withClause, selectFromDatos, _) = ConstruirCtesYSelectBase(
-            filtros, parametros, idx);
+            filtros, parametros, idx, ModoSelectFinalVentasDesempeno.AgregadoExportacion, null);
 
         return (";" + withClause + " SELECT COUNT(1) FROM (" + selectFromDatos + ") AS T", parametros.ToArray());
     }
@@ -76,7 +100,47 @@ OFFSET @p" + idxNext + " ROWS FETCH NEXT @p" + (idxNext + 1) + " ROWS ONLY";
         var idx = 0;
 
         var (withClause, selectFromDatos, _) = ConstruirCtesYSelectBase(
-            filtros, parametros, idx);
+            filtros, parametros, idx, ModoSelectFinalVentasDesempeno.AgregadoExportacion, null);
+
+        var sql = ";" + withClause + selectFromDatos + @"
+ORDER BY SUCURSAL, IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, ID_VENDEDOR, ID_SUCURSAL, ID_JSON";
+        return (sql, parametros.ToArray());
+    }
+
+    /// <summary>
+    /// Consulta liviana: solo las columnas del GROUP BY (misma granularidad que la exportación), para armar lotes <c>WHERE</c> sin <c>OFFSET</c>.
+    /// </summary>
+    public static (string Sql, object[] Parametros) ConstruirConsultaClavesExportacion(VentasDesempenoFiltrosConsulta filtros)
+    {
+        var parametros = new List<object>();
+        var idx = 0;
+
+        var (withClause, selectFromDatos, _) = ConstruirCtesYSelectBase(
+            filtros, parametros, idx, ModoSelectFinalVentasDesempeno.SoloClavesAgrupadas, null);
+
+        var sql = ";" + withClause + selectFromDatos + @"
+ORDER BY SUCURSAL, IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, ID_VENDEDOR, ID_SUCURSAL, ID_JSON";
+        return (sql, parametros.ToArray());
+    }
+
+    /// <summary>
+    /// Exportación completa restringida a un lote de claves de agrupación (consultas en paralelo con distintas conexiones).
+    /// </summary>
+    public static (string Sql, object[] Parametros) ConstruirConsultaExportacionPorLoteClaves(
+        VentasDesempenoFiltrosConsulta filtros,
+        IReadOnlyList<VentasDesempenoClaveExportacion> clavesLote)
+    {
+        if (clavesLote == null || clavesLote.Count == 0)
+            throw new ArgumentException("El lote de claves no puede ser nulo ni vacío.", nameof(clavesLote));
+
+        if (clavesLote.Count > TamanoPaginaExportacionVentasDesempeno)
+            throw new ArgumentOutOfRangeException(nameof(clavesLote), clavesLote.Count, "El lote supera el tamaño máximo permitido para parámetros SQL.");
+
+        var parametros = new List<object>();
+        var idx = 0;
+
+        var (withClause, selectFromDatos, _) = ConstruirCtesYSelectBase(
+            filtros, parametros, idx, ModoSelectFinalVentasDesempeno.AgregadoExportacion, clavesLote);
 
         var sql = ";" + withClause + selectFromDatos + @"
 ORDER BY SUCURSAL, IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, ID_VENDEDOR, ID_SUCURSAL, ID_JSON";
@@ -86,7 +150,9 @@ ORDER BY SUCURSAL, IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, ID_VENDEDOR, ID_SUC
     private static (string WithClause, string SelectFromDatos, int IndiceSiguiente) ConstruirCtesYSelectBase(
         VentasDesempenoFiltrosConsulta filtros,
         List<object> parametros,
-        int indiceInicial)
+        int indiceInicial,
+        ModoSelectFinalVentasDesempeno modoSelect,
+        IReadOnlyList<VentasDesempenoClaveExportacion>? clavesFiltro)
     {
         parametros.Add(filtros.FechaDesde.HasValue ? (object)filtros.FechaDesde.Value : DBNull.Value);
         parametros.Add(filtros.FechaHastaExclusiva);
@@ -182,7 +248,24 @@ datos AS (
         var withClause = sbWith.ToString();
 
         var sbSelect = new StringBuilder();
-        sbSelect.Append(@"
+        if (modoSelect == ModoSelectFinalVentasDesempeno.SoloClavesAgrupadas)
+        {
+            sbSelect.Append(@"
+SELECT 
+SUCURSAL,
+IDENTIFICACION_VENDEDOR,
+NOMBRE_VENDEDOR,
+CARGO_VENDEDOR,
+ID_VENDEDOR,
+ID_SUCURSAL,
+ID_JSON,
+DESCRIPCION_JSON
+FROM datos
+WHERE 1=1");
+        }
+        else
+        {
+            sbSelect.Append(@"
 SELECT 
 SUCURSAL,
 IDENTIFICACION_VENDEDOR,
@@ -199,6 +282,8 @@ ID_JSON,
 DESCRIPCION_JSON
 FROM datos
 WHERE 1=1");
+        }
+
         if (!string.IsNullOrEmpty(filtroSponsor))
             sbSelect.Append(AndClause).Append(filtroSponsor);
         if (!string.IsNullOrEmpty(filtroPlan))
@@ -210,12 +295,75 @@ WHERE 1=1");
         if (!string.IsNullOrEmpty(filtroIdJson))
             sbSelect.Append(AndClause).Append('(').Append(filtroIdJson).Append(')');
 
+        if (clavesFiltro != null && clavesFiltro.Count > 0)
+            AgregarFiltroWhereClaves(sbSelect, parametros, ref idx, clavesFiltro);
+
         sbSelect.Append(@"
 GROUP BY
 SUCURSAL, IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, CARGO_VENDEDOR, ID_VENDEDOR, ID_SUCURSAL, ID_JSON, DESCRIPCION_JSON
 HAVING SUM(TOTAL_VENDIDAS) > 0 OR SUM(COBROS_MISMO_MES) > 0 OR SUM(COBROS_MES_ANT) > 0");
 
         return (withClause, sbSelect.ToString(), idx);
+    }
+
+    private static void AgregarFiltroWhereClaves(
+        StringBuilder sbSelect,
+        List<object> parametros,
+        ref int idx,
+        IReadOnlyList<VentasDesempenoClaveExportacion> claves)
+    {
+        sbSelect.Append(AndClause).Append('(');
+        for (var i = 0; i < claves.Count; i++)
+        {
+            if (i > 0)
+                sbSelect.Append(" OR ");
+            var c = claves[i];
+            sbSelect.Append('(');
+            AgregarCondicionIgualNullableTexto(sbSelect, parametros, ref idx, "SUCURSAL", c.Sucursal);
+            sbSelect.Append(AndClause);
+            AgregarCondicionIgualNullableTexto(sbSelect, parametros, ref idx, "IDENTIFICACION_VENDEDOR", c.IdentificacionVendedor);
+            sbSelect.Append(AndClause);
+            AgregarCondicionIgualNullableTexto(sbSelect, parametros, ref idx, "NOMBRE_VENDEDOR", c.NombreVendedor);
+            sbSelect.Append(AndClause);
+            AgregarCondicionIgualNullableTexto(sbSelect, parametros, ref idx, "CARGO_VENDEDOR", c.CargoVendedor);
+            sbSelect.Append(AndClause);
+            AgregarCondicionIgualNullableEntero(sbSelect, parametros, ref idx, "ID_VENDEDOR", c.IdVendedor);
+            sbSelect.Append(AndClause);
+            AgregarCondicionIgualNullableEntero(sbSelect, parametros, ref idx, "ID_SUCURSAL", c.IdSucursal);
+            sbSelect.Append(AndClause);
+            AgregarCondicionIgualNullableTexto(sbSelect, parametros, ref idx, "ID_JSON", c.IdJson);
+            sbSelect.Append(AndClause);
+            AgregarCondicionIgualNullableTexto(sbSelect, parametros, ref idx, "DESCRIPCION_JSON", c.DescripcionJson);
+            sbSelect.Append(')');
+        }
+
+        sbSelect.Append(')');
+    }
+
+    private static void AgregarCondicionIgualNullableTexto(
+        StringBuilder sb,
+        List<object> parametros,
+        ref int idx,
+        string columna,
+        string? valor)
+    {
+        sb.Append("((").Append(columna).Append(" = @p").Append(idx).Append(") OR (")
+            .Append(columna).Append(" IS NULL AND @p").Append(idx).Append(" IS NULL))");
+        parametros.Add(valor == null ? DBNull.Value : valor);
+        idx++;
+    }
+
+    private static void AgregarCondicionIgualNullableEntero(
+        StringBuilder sb,
+        List<object> parametros,
+        ref int idx,
+        string columna,
+        int? valor)
+    {
+        sb.Append("((").Append(columna).Append(" = @p").Append(idx).Append(") OR (")
+            .Append(columna).Append(" IS NULL AND @p").Append(idx).Append(" IS NULL))");
+        parametros.Add(valor.HasValue ? valor.Value : DBNull.Value);
+        idx++;
     }
 
     private static string ConstruirFiltroIn(string nombreColumna, IReadOnlyList<int> ids, List<object> parametros, ref int idx)

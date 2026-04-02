@@ -818,6 +818,37 @@ public class AlertasRepositorioPruebasUnitarias
     }
 
     /// <summary>
+    /// Inserta devoluciones en InMemory y devuelve opciones compartidas.
+    /// La exportación paralela por lotes dispone cada contexto; la fábrica debe devolver instancias nuevas.
+    /// </summary>
+    private static DbContextOptions<ReportesDbContext> CrearOpcionesSembrarDevoluciones(IEnumerable<AlertaDevolucion> datos)
+    {
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        using var ctx = new ReportesDbContextParaPruebas(options);
+        ctx.AlertasDevoluciones.AddRange(datos);
+        ctx.SaveChanges();
+        return options;
+    }
+
+    /// <summary>
+    /// Fábrica concreta (sin Moq) para exportación en paralelo: evita condiciones de carrera del mock ante <c>Parallel.ForEachAsync</c>.
+    /// </summary>
+    private sealed class FabricaDbContextDevolucionesPrueba : IFabricDbContextFactory<ReportesDbContext>
+    {
+        private readonly DbContextOptions<ReportesDbContext> _options;
+
+        public FabricaDbContextDevolucionesPrueba(DbContextOptions<ReportesDbContext> options) =>
+            _options = options;
+
+        public ReportesDbContext CreateDbContext() => new ReportesDbContextParaPruebas(_options);
+
+        public Task<ReportesDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(_options));
+    }
+
+    /// <summary>
     /// Inserta datos de prueba para el reporte de cancelaciones por vendedor.
     /// Incluye ClientePlanProducto, PlanDetalle, PlanProducto, Producto, GrupoProducto,
     /// Empresa, Usuario, ZonaSucursal, ZonificacionJson y AlertaCancelacionAsesor.
@@ -1214,17 +1245,10 @@ public class AlertasRepositorioPruebasUnitarias
     public async Task ConsultarDevolucionesParaExportarAsync_ConDatosValidos_DeberiaRetornarTodosLosResultadosAgrupados()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var datos = CrearDatosPruebaDevoluciones();
-        dbContext.AlertasDevoluciones.AddRange(datos);
-        await dbContext.SaveChangesAsync();
-
-        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
-
-        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var options = CrearOpcionesSembrarDevoluciones(datos);
+        var fabrica = new FabricaDbContextDevolucionesPrueba(options);
+        var repositorio = new AlertasRepositorio(fabrica, _mockLogger.Object);
         var request = new ReporteAlertasDevolucionesExportarRequest(
             TipoReporte: TipoReporteAlertas.Devoluciones,
             FechaHasta: "13/02/2024",
@@ -1245,17 +1269,10 @@ public class AlertasRepositorioPruebasUnitarias
     public async Task ConsultarDevolucionesParaExportarAsync_ConFiltrosCombinados_DeberiaAplicarTodosLosFiltros()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var datos = CrearDatosPruebaDevoluciones();
-        dbContext.AlertasDevoluciones.AddRange(datos);
-        await dbContext.SaveChangesAsync();
-
-        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
-
-        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var options = CrearOpcionesSembrarDevoluciones(datos);
+        var fabrica = new FabricaDbContextDevolucionesPrueba(options);
+        var repositorio = new AlertasRepositorio(fabrica, _mockLogger.Object);
         var request = new ReporteAlertasDevolucionesExportarRequest(
             TipoReporte: TipoReporteAlertas.Devoluciones,
             FechaHasta: "13/02/2024",

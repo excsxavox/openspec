@@ -173,7 +173,7 @@ public class CuotasCobradasRepositorioPruebasUnitarias
 
         var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReportesDbContext(options));
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
 
         var repo = new CuotasCobradasRepositorio(mockFactory.Object, _mockLogger.Object);
 
@@ -215,7 +215,7 @@ public class CuotasCobradasRepositorioPruebasUnitarias
 
         var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReportesDbContext(options));
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
 
         var repo = new CuotasCobradasRepositorio(mockFactory.Object, _mockLogger.Object);
 
@@ -264,7 +264,7 @@ public class CuotasCobradasRepositorioPruebasUnitarias
 
         var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReportesDbContext(options));
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
 
         var repo = new CuotasCobradasRepositorio(mockFactory.Object, _mockLogger.Object);
 
@@ -278,5 +278,95 @@ public class CuotasCobradasRepositorioPruebasUnitarias
 
         // Assert
         Assert.Equal(1, result.TotalRegistros);
+    }
+
+    [Fact]
+    public async Task ConsultarCuotasCobradasParaExportarAsync_ConDatos_DeberiaRetornarMismoConteoQueConsultaPaginada()
+    {
+        var dbName = $"ReportesTestDb_Cuotas_Export_{Guid.NewGuid()}";
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(databaseName: dbName)
+            .Options;
+
+        await using (var context = new ReportesDbContext(options))
+        {
+            context.CuotasCobradas.Add(new CuotaCobrada
+            {
+                IdSponsor = 8,
+                IdGrupoProducto = 1,
+                IdProducto = 101,
+                IdPlanProducto = 2001,
+                FechaVigencia = new DateTime(2024, 2, 1),
+                FechaCoberturaDesde = new DateTime(2024, 2, 1)
+            });
+            context.CuotasCobradas.Add(new CuotaCobrada
+            {
+                IdSponsor = 8,
+                IdGrupoProducto = 1,
+                IdProducto = 102,
+                IdPlanProducto = 2002,
+                FechaVigencia = new DateTime(2024, 2, 10),
+                FechaCoberturaDesde = new DateTime(2024, 2, 10)
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
+
+        var repo = new CuotasCobradasRepositorio(mockFactory.Object, _mockLogger.Object);
+        var fechaDesde = new DateTime(2024, 1, 1);
+        var fechaHasta = new DateTime(2024, 2, 28);
+        var requestConsulta = new ReporteCuotasCobradasConsultaRequest(
+            FechaHasta: "28/02/2024",
+            FechaDesde: "01/01/2024",
+            Sponsors: new List<string> { "8" });
+        var consulta = await repo.ConsultarCuotasCobradasAsync(requestConsulta, fechaDesde, fechaHasta, 1, 10);
+        var export = await repo.ConsultarCuotasCobradasParaExportarAsync(
+            new ReporteCuotasCobradasExportarRequest(
+                FechaHasta: "28/02/2024",
+                FechaDesde: "01/01/2024",
+                Sponsors: new List<string> { "8" }),
+            fechaDesde,
+            fechaHasta);
+
+        Assert.Equal(consulta.TotalRegistros, export.Count);
+        Assert.Equal(2, export.Count);
+    }
+
+    [Fact]
+    public async Task ConsultarCuotasCobradasParaExportarAsync_SinCoincidencias_DeberiaRetornarListaVacia()
+    {
+        var dbName = $"ReportesTestDb_Cuotas_ExportVacio_{Guid.NewGuid()}";
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(databaseName: dbName)
+            .Options;
+
+        await using (var context = new ReportesDbContext(options))
+        {
+            context.CuotasCobradas.Add(new CuotaCobrada
+            {
+                IdSponsor = 99,
+                FechaVigencia = new DateTime(2024, 2, 1),
+                FechaCoberturaDesde = new DateTime(2024, 2, 1)
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
+
+        var repo = new CuotasCobradasRepositorio(mockFactory.Object, _mockLogger.Object);
+        var export = await repo.ConsultarCuotasCobradasParaExportarAsync(
+            new ReporteCuotasCobradasExportarRequest(
+                FechaHasta: "28/02/2024",
+                FechaDesde: "01/01/2024",
+                Sponsors: new List<string> { "8" }),
+            new DateTime(2024, 1, 1),
+            new DateTime(2024, 2, 28));
+
+        Assert.Empty(export);
     }
 }
