@@ -9,6 +9,7 @@ using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -327,7 +328,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 Vendedores: vendedores
             );
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
             _loggerEventGrid.Error(
                 "Error al obtener filtros de Alertas",
@@ -336,7 +337,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener filtros de Alertas", ex);
         }
     }
 
@@ -393,7 +394,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             return (datos, totalRegistros);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
             _loggerEventGrid.Error(
                 "Error al consultar Re-ventas",
@@ -402,7 +403,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar Re-ventas", ex);
         }
     }
 
@@ -449,7 +450,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             return ProcesarReventasConZonificacion(datosConJson);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
             _loggerEventGrid.Error(
                 "Error al consultar Re-ventas para exportar",
@@ -458,7 +459,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar Re-ventas para exportar", ex);
         }
     }
 
@@ -655,7 +656,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             return (datos, totalRegistros);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
             _loggerEventGrid.Error(
                 "Error al consultar Cancelaciones Cuota 0-1",
@@ -664,7 +665,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar Cancelaciones Cuota 0-1", ex);
         }
     }
 
@@ -711,7 +712,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             return ProcesarCancelacionesCuota01ConZonificacion(datosConJson);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
             _loggerEventGrid.Error(
                 "Error al consultar Cancelaciones Cuota 0-1 para exportar",
@@ -720,7 +721,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar Cancelaciones Cuota 0-1 para exportar", ex);
         }
     }
 
@@ -895,7 +896,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             return (datos, totalRegistros);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
             _loggerEventGrid.Error(
                 "Error al consultar Cancelaciones por Vendedor",
@@ -904,7 +905,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar Cancelaciones por Vendedor", ex);
         }
     }
 
@@ -954,7 +955,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                     cancellationToken);
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
             _loggerEventGrid.Error(
                 "Error al consultar Cancelaciones por Vendedor para exportar",
@@ -963,7 +964,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar Cancelaciones por Vendedor para exportar", ex);
         }
     }
 
@@ -1460,7 +1461,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             return (datos, totalRegistros);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
             _loggerEventGrid.Error(
                 "Error al consultar Devoluciones",
@@ -1469,7 +1470,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar Devoluciones", ex);
         }
     }
 
@@ -1504,7 +1505,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 fechaHasta,
                 cancellationToken);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
             _loggerEventGrid.Error(
                 "Error al consultar Devoluciones para exportar",
@@ -1513,7 +1514,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar Devoluciones para exportar", ex);
         }
     }
 

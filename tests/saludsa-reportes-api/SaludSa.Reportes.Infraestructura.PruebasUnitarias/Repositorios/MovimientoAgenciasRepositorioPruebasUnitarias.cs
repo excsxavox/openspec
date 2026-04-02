@@ -4,6 +4,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -60,7 +61,7 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarMovimientoAgenciasAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarInvalidOperationException()
+    public async Task ConsultarMovimientoAgenciasAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarErrorOperacionException()
     {
         var request = new ReporteMovimientoAgenciasConsultaRequest(
             FechaHasta: "13/02/2024",
@@ -72,11 +73,10 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarMovimientoAgenciasAsync(request, 1, 25, CancellationToken.None));
 
-        // El repositorio hace throw; directamente, así que la excepción original se propaga
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -87,7 +87,7 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarMovimientoAgenciasParaExportarAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarInvalidOperationException()
+    public async Task ConsultarMovimientoAgenciasParaExportarAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarErrorOperacionException()
     {
         var request = new ReporteMovimientoAgenciasExportarRequest(
             FechaHasta: "13/02/2024",
@@ -99,11 +99,10 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarMovimientoAgenciasParaExportarAsync(request, CancellationToken.None));
 
-        // El repositorio hace throw; directamente, así que la excepción original se propaga
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
     }
 
     [Fact]

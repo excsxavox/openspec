@@ -5,6 +5,7 @@ using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -136,16 +137,17 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 Zonificaciones: zonificaciones
             );
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
+            const string mensaje = "Error al obtener filtros";
             _loggerEventGrid.Error(
-                "Error al obtener filtros",
+                mensaje,
                 ex,
                 new Dictionary<string, string>
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException(mensaje, ex);
         }
     }
 
@@ -187,16 +189,17 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             return (datos, totalRegistros);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
+            const string mensaje = "Error al consultar cuotas cobradas";
             _loggerEventGrid.Error(
-                "Error al consultar cuotas cobradas",
+                mensaje,
                 ex,
                 new Dictionary<string, string>
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException(mensaje, ex);
         }
     }
 
@@ -247,16 +250,17 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             return resultados.Select(r => MapearACuotasCobradasItemDto(r)).ToList();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
+            const string mensaje = "Error al exportar cuotas cobradas";
             _loggerEventGrid.Error(
-                "Error al exportar cuotas cobradas",
+                mensaje,
                 ex,
                 new Dictionary<string, string>
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException(mensaje, ex);
         }
     }
 

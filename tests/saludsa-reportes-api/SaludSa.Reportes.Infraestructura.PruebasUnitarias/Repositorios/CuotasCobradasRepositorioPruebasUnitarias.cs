@@ -4,6 +4,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Text.Json;
@@ -55,10 +56,10 @@ public class CuotasCobradasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ObtenerFiltrosAsync(CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -82,10 +83,10 @@ public class CuotasCobradasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarCuotasCobradasAsync(request, null, fechaHasta, 1, 25, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -109,10 +110,10 @@ public class CuotasCobradasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarCuotasCobradasParaExportarAsync(request, null, fechaHasta, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(

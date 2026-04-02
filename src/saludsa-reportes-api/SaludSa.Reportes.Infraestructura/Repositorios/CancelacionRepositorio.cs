@@ -7,6 +7,7 @@ using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -81,16 +82,17 @@ public class CancelacionRepositorio : ICancelacionRepositorio
 
             return (datos, totalRegistros);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
+            const string mensaje = "Error al consultar cancelaciones";
             _loggerEventGrid.Error(
-                "Error al consultar cancelaciones",
+                mensaje,
                 ex,
                 new Dictionary<string, string>
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException(mensaje, ex);
         }
     }
 
@@ -124,16 +126,17 @@ public class CancelacionRepositorio : ICancelacionRepositorio
 
             return datos;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
+            const string mensaje = "Error al consultar cancelaciones para exportar";
             _loggerEventGrid.Error(
-                "Error al consultar cancelaciones para exportar",
+                mensaje,
                 ex,
                 new Dictionary<string, string>
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException(mensaje, ex);
         }
     }
 
