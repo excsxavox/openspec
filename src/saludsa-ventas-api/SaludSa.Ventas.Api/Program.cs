@@ -160,8 +160,12 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new NullableDateTimeJsonConverter());
     });
 
-// gRPC
-builder.Services.AddGrpc();
+// gRPC (mensajes grandes: dataset completo para exportación desde Reportes)
+builder.Services.AddGrpc(options =>
+{
+    options.MaxReceiveMessageSize = 16 * 1024 * 1024;
+    options.MaxSendMessageSize = 16 * 1024 * 1024;
+});
 builder.Services.AddGrpcReflection();
 
 builder.Services.AddEndpointsApiExplorer();

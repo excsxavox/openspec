@@ -19,4 +19,15 @@ public interface IVentasIncentivosReporteGrpcClient
         ConsultarResumenInternacionalExportacionSolicitud solicitud,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene en Ventas los datos para exportar el Excel de incentivos por agencia (flujo ejecutivo).
+    /// </summary>
+    /// <param name="solicitudConsultaJson">Cuerpo JSON igual que <c>POST .../incentivos-por-agencia/consultar</c> en Ventas.</param>
+    /// <param name="encabezadosOpcionales">Metadatos (p. ej. Authorization).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    Task<ObtenerDatosExportacionIncentivosPorAgenciaRespuesta> ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivoAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default);
 }

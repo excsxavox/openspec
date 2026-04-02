@@ -672,7 +672,8 @@ public static class GrpcExtensions
         })
         .ConfigureChannel(options =>
         {
-            ConfigurarCanalGrpc(options, grpcUrl);
+            options.MaxReceiveMessageSize = 16 * 1024 * 1024;
+            ConfigurarCanalGrpc(options, grpcUrl, TimeSpan.FromMinutes(3));
         });
 
         services.AddScoped<IVentasIncentivosReporteGrpcClient, VentasIncentivosReporteGrpcClient>();
