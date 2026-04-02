@@ -35,6 +35,7 @@ public sealed partial class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVenta
     private const string EncabezadoCumplimientoAgencia = "CUMPLIMIENTO";
     private const string TipoEjecutivo = "Ejecutivo";
     private const string FormatoDecimal = "#,##0.00";
+    private const string MensajeErrorExportarIncentivosPorAgencia = "Error al exportar incentivos por agencia en Reportes.";
 
     private static readonly JsonSerializerOptions OpcionesJsonDeserializacion = new()
     {
@@ -77,14 +78,10 @@ public sealed partial class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVenta
             EscribirHojaDetalle(filas, filtros, columnasMeses, encabezadosDetalle, encabezadoHoja);
             return _excelBuilder.Build();
         }
-        catch (ErrorOperacionException)
+        catch (Exception ex) when (ex is not ErrorOperacionException)
         {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al exportar incentivos por agencia en Reportes", ex);
-            throw new ErrorOperacionException("Error al exportar incentivos por agencia en Reportes.", ex);
+            _loggerEventGrid.Error(MensajeErrorExportarIncentivosPorAgencia, ex);
+            throw new ErrorOperacionException(MensajeErrorExportarIncentivosPorAgencia, ex);
         }
         finally
         {

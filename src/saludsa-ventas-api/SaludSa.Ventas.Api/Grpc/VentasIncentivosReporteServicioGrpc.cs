@@ -86,20 +86,25 @@ public sealed class VentasIncentivosReporteServicioGrpc
             var datosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJson);
             return new ConsultarResumenInternacionalExportacionRespuesta { DatosJson = datosJson };
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            _loggerEventGrid.Error("gRPC resumen incentivos exportación: no autorizado", ex);
-            throw new RpcException(new Status(StatusCode.PermissionDenied, ex.Message));
-        }
-        catch (InvalidOperationException ex)
-        {
-            _loggerEventGrid.Error("gRPC resumen incentivos exportación: validación", ex);
-            throw new RpcException(new Status(StatusCode.InvalidArgument, ex.Message));
-        }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("gRPC resumen incentivos exportación", ex);
-            throw new RpcException(new Status(StatusCode.Internal, "Error al consultar resumen de incentivos."));
+            if (ex is RpcException rpc)
+                throw new RpcException(rpc.Status);
+
+            var mensajeLog = ex switch
+            {
+                UnauthorizedAccessException => "gRPC resumen incentivos exportación: no autorizado",
+                InvalidOperationException => "gRPC resumen incentivos exportación: validación",
+                _ => "gRPC resumen incentivos exportación"
+            };
+            _loggerEventGrid.Error(mensajeLog, ex);
+
+            throw new RpcException(ex switch
+            {
+                UnauthorizedAccessException u => new Status(StatusCode.PermissionDenied, u.Message),
+                InvalidOperationException i => new Status(StatusCode.InvalidArgument, i.Message),
+                _ => new Status(StatusCode.Internal, "Error al consultar resumen de incentivos.")
+            });
         }
     }
 
@@ -176,24 +181,25 @@ public sealed class VentasIncentivosReporteServicioGrpc
 
             return respuesta;
         }
-        catch (RpcException)
-        {
-            throw;
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            _loggerEventGrid.Error("gRPC incentivos por agencia (flujo ejecutivo): no autorizado", ex);
-            throw new RpcException(new Status(StatusCode.PermissionDenied, ex.Message));
-        }
-        catch (InvalidOperationException ex)
-        {
-            _loggerEventGrid.Error("gRPC incentivos por agencia (flujo ejecutivo): validación", ex);
-            throw new RpcException(new Status(StatusCode.InvalidArgument, ex.Message));
-        }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("gRPC incentivos por agencia (flujo ejecutivo)", ex);
-            throw new RpcException(new Status(StatusCode.Internal, "Error al obtener datos de exportación incentivos por agencia."));
+            if (ex is RpcException rpc)
+                throw new RpcException(rpc.Status);
+
+            var mensajeLog = ex switch
+            {
+                UnauthorizedAccessException => "gRPC incentivos por agencia (flujo ejecutivo): no autorizado",
+                InvalidOperationException => "gRPC incentivos por agencia (flujo ejecutivo): validación",
+                _ => "gRPC incentivos por agencia (flujo ejecutivo)"
+            };
+            _loggerEventGrid.Error(mensajeLog, ex);
+
+            throw new RpcException(ex switch
+            {
+                UnauthorizedAccessException u => new Status(StatusCode.PermissionDenied, u.Message),
+                InvalidOperationException i => new Status(StatusCode.InvalidArgument, i.Message),
+                _ => new Status(StatusCode.Internal, "Error al obtener datos de exportación incentivos por agencia.")
+            });
         }
     }
 
