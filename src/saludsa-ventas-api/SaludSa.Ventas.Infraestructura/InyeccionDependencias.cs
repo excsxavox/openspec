@@ -79,6 +79,33 @@ public static class InyeccionDependencias
     }
 
     /// <summary>
+    /// Registra el cliente HTTP de la API Affinity según <c>Affinity:BaseUrl</c>.
+    /// </summary>
+    private static void RegistrarHttpClientAffinityApi(IServiceCollection services, IConfiguration configuration)
+    {
+        var affinityBaseUrl = configuration["Affinity:BaseUrl"];
+        if (!string.IsNullOrEmpty(affinityBaseUrl))
+        {
+            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
+            {
+                client.BaseAddress = NormalizarBaseUri(affinityBaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+        else
+        {
+            // En desarrollo, si Affinity no está configurado, registrar sin BaseAddress.
+            // La aplicación inicia; los endpoints que usen Affinity fallarán en tiempo de ejecución.
+            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+    }
+
+    /// <summary>
     /// Registra servicios de la capa de Infraestructura
     /// </summary>
     public static IServiceCollection AgregarInfraestructuraVentas(
@@ -123,27 +150,7 @@ public static class InyeccionDependencias
 
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
-        var affinityBaseUrl = configuration["Affinity:BaseUrl"];
-        
-        if (!string.IsNullOrEmpty(affinityBaseUrl))
-        {
-            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
-            {
-                client.BaseAddress = NormalizarBaseUri(affinityBaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
-        else
-        {
-            // En desarrollo, si Affinity no está configurado, registrar sin BaseAddress
-            // Esto permitirá que la aplicación inicie, pero los endpoints que usen Affinity fallarán
-            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
-            {
-                client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
+        RegistrarHttpClientAffinityApi(services, configuration);
 
         // Cliente HTTP para consumir el microservicio de Catalogos (HTTP REST)
         // Usa la configuración: CatalogosApi:BaseUrl

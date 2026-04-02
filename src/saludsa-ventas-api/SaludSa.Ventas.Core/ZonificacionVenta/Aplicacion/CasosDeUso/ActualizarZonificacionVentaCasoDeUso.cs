@@ -68,14 +68,17 @@ public class ActualizarZonificacionVentaCasoDeUso
                     .ConfigureAwait(false);
                 var fechaCambioEsquema = DateTime.UtcNow;
 
-                var nueva = await _repositorio.CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync(
+                var parametrosCambioEsquema = new CambioEsquemaZonificacionVentaParametros(
+                    idLugarObjetivo,
+                    idUsuarioObjetivo,
+                    fechaCambioEsquema,
+                    contextoPerfil.IdPerfil,
+                    contextoPerfil.CodigoPerfil,
+                    usuarioModificacion);
+                var nueva = await _repositorio
+                    .CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync(
                         zonificacion,
-                        idLugarObjetivo,
-                        idUsuarioObjetivo,
-                        fechaCambioEsquema,
-                        contextoPerfil.IdPerfil,
-                        contextoPerfil.CodigoPerfil,
-                        usuarioModificacion,
+                        parametrosCambioEsquema,
                         cancellationToken)
                     .ConfigureAwait(false);
 

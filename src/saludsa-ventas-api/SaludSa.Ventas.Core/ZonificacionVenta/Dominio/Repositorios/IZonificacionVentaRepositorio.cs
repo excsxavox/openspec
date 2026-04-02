@@ -57,12 +57,7 @@ public interface IZonificacionVentaRepositorio
     /// </summary>
     Task<Entidades.ZonificacionVenta> CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync(
         Entidades.ZonificacionVenta zonaActualConTracking,
-        Guid nuevoIdLugar,
-        Guid nuevoIdUsuario,
-        DateTime fechaCambioEsquemaUtc,
-        Guid? idPerfil,
-        string? codigoPerfil,
-        string usuarioModificacion,
+        CambioEsquemaZonificacionVentaParametros cambioEsquema,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -117,6 +112,23 @@ public interface IZonificacionVentaRepositorio
         IReadOnlyCollection<string> codigosPerfilIncluidos,
         CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Datos del nuevo esquema y auditoría para <see cref="IZonificacionVentaRepositorio.CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync"/>.
+/// </summary>
+/// <param name="NuevoIdLugar">Identificador del lugar asignado en la nueva vigencia.</param>
+/// <param name="NuevoIdUsuario">Identificador del usuario asignado en la nueva vigencia.</param>
+/// <param name="FechaCambioEsquemaUtc">Instante UTC en que se cierra la vigencia anterior y abre la nueva.</param>
+/// <param name="IdPerfil">Identificador de perfil del contexto del actor, si aplica.</param>
+/// <param name="CodigoPerfil">Código de perfil del contexto del actor, si aplica.</param>
+/// <param name="UsuarioModificacion">Usuario que registra el cambio (auditoría).</param>
+public record CambioEsquemaZonificacionVentaParametros(
+    Guid NuevoIdLugar,
+    Guid NuevoIdUsuario,
+    DateTime FechaCambioEsquemaUtc,
+    Guid? IdPerfil,
+    string? CodigoPerfil,
+    string UsuarioModificacion);
 
 /// <summary>
 /// Filtros para consultar zonificaciones de venta

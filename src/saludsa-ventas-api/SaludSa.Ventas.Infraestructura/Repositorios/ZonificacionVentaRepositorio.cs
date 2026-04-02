@@ -190,36 +190,31 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
     /// <inheritdoc />
     public async Task<ZonificacionVenta> CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync(
         ZonificacionVenta zonaActualConTracking,
-        Guid nuevoIdLugar,
-        Guid nuevoIdUsuario,
-        DateTime fechaCambioEsquemaUtc,
-        Guid? idPerfil,
-        string? codigoPerfil,
-        string usuarioModificacion,
+        CambioEsquemaZonificacionVentaParametros cambioEsquema,
         CancellationToken cancellationToken = default)
     {
         try
         {
             var marcaTiempo = DateTime.UtcNow;
-            var fechaCambio = fechaCambioEsquemaUtc;
+            var fechaCambio = cambioEsquema.FechaCambioEsquemaUtc;
             zonaActualConTracking.FechaFinCambio = fechaCambio;
             zonaActualConTracking.Activo = false;
             zonaActualConTracking.FechaModificacion = marcaTiempo;
-            zonaActualConTracking.UsuarioModificacion = usuarioModificacion;
+            zonaActualConTracking.UsuarioModificacion = cambioEsquema.UsuarioModificacion;
 
             var nueva = new ZonificacionVenta
             {
                 IdZonificacionVenta = Guid.NewGuid(),
-                IdLugar = nuevoIdLugar,
-                IdUsuario = nuevoIdUsuario,
+                IdLugar = cambioEsquema.NuevoIdLugar,
+                IdUsuario = cambioEsquema.NuevoIdUsuario,
                 Activo = true,
                 FechaCreacion = marcaTiempo,
                 FechaModificacion = marcaTiempo,
-                UsuarioCreacion = usuarioModificacion,
-                UsuarioModificacion = usuarioModificacion,
+                UsuarioCreacion = cambioEsquema.UsuarioModificacion,
+                UsuarioModificacion = cambioEsquema.UsuarioModificacion,
                 IdCompania = zonaActualConTracking.IdCompania,
-                IdPerfil = idPerfil,
-                CodigoPerfil = codigoPerfil,
+                IdPerfil = cambioEsquema.IdPerfil,
+                CodigoPerfil = cambioEsquema.CodigoPerfil,
                 FechaInicioCambio = fechaCambio,
                 FechaFinCambio = null
             };

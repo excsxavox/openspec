@@ -73,12 +73,12 @@ public class ActualizarZonificacionVentaCasoDeUsoPruebasUnitarias
         _mockRepositorio
             .Setup(r => r.CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync(
                 zonificacion,
-                nuevoIdLugar,
-                zonificacion.IdUsuario,
-                It.IsAny<DateTime>(),
-                null,
-                null,
-                "test",
+                It.Is<CambioEsquemaZonificacionVentaParametros>(p =>
+                    p.NuevoIdLugar == nuevoIdLugar
+                    && p.NuevoIdUsuario == zonificacion.IdUsuario
+                    && p.IdPerfil == null
+                    && p.CodigoPerfil == null
+                    && p.UsuarioModificacion == "test"),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(
                 new ZonificacionVentaEntidad
@@ -99,12 +99,10 @@ public class ActualizarZonificacionVentaCasoDeUsoPruebasUnitarias
         _mockRepositorio.Verify(
             r => r.CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync(
                 zonificacion,
-                nuevoIdLugar,
-                zonificacion.IdUsuario,
-                It.IsAny<DateTime>(),
-                null,
-                null,
-                "test",
+                It.Is<CambioEsquemaZonificacionVentaParametros>(p =>
+                    p.NuevoIdLugar == nuevoIdLugar
+                    && p.NuevoIdUsuario == zonificacion.IdUsuario
+                    && p.UsuarioModificacion == "test"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
         _mockRepositorio.Verify(
@@ -150,12 +148,10 @@ public class ActualizarZonificacionVentaCasoDeUsoPruebasUnitarias
         _mockRepositorio
             .Setup(r => r.CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync(
                 zonificacion,
-                idLugarOriginal,
-                nuevoIdUsuario,
-                It.IsAny<DateTime>(),
-                null,
-                null,
-                "test",
+                It.Is<CambioEsquemaZonificacionVentaParametros>(p =>
+                    p.NuevoIdLugar == idLugarOriginal
+                    && p.NuevoIdUsuario == nuevoIdUsuario
+                    && p.UsuarioModificacion == "test"),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(
                 new ZonificacionVentaEntidad
@@ -202,12 +198,7 @@ public class ActualizarZonificacionVentaCasoDeUsoPruebasUnitarias
         _mockRepositorio.Verify(
             r => r.CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync(
                 It.IsAny<ZonificacionVentaEntidad>(),
-                It.IsAny<Guid>(),
-                It.IsAny<Guid>(),
-                It.IsAny<DateTime>(),
-                It.IsAny<Guid?>(),
-                It.IsAny<string?>(),
-                It.IsAny<string>(),
+                It.IsAny<CambioEsquemaZonificacionVentaParametros>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
     }
