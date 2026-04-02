@@ -127,7 +127,7 @@ public interface IVentaRepositorio
     /// <summary>
     /// Cuenta <see cref="Venta.IdVendedor"/> distintos (no vacío) con al menos una venta en el mismo universo que
     /// <see cref="ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync"/>: ventas completadas con <c>IdContratoAffinity</c> y <see cref="Venta.FechaVenta"/> en el mes,
-    /// con fila en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> o <c>TEMP_HIS_CUB_PRIMER_CUOTA_INT</c> donde <c>ID_CLIENTE_PLAN_PRODUCTO</c> coincide con el contrato
+    /// con fila en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> donde <c>ID_CLIENTE_PLAN_PRODUCTO</c> coincide con el contrato
     /// y <c>CMP_FECHA_PAGADA</c> cae en ese mismo mes calendario.
     /// </summary>
     /// <param name="idCompania">Tenant de negocio.</param>
@@ -190,7 +190,7 @@ public interface IVentaRepositorio
 
     /// <summary>
     /// Cuenta ventas completadas con <c>IdContratoAffinity</c> y <see cref="Venta.FechaVenta"/> en el mes de <paramref name="primerDiaMes"/>,
-    /// con registro de primera cuota pagada en ese mes en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> o <c>TEMP_HIS_CUB_PRIMER_CUOTA_INT</c>
+    /// con registro de primera cuota pagada en ese mes en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c>
     /// (<c>ID_CLIENTE_PLAN_PRODUCTO</c> = contrato, <c>CMP_FECHA_PAGADA</c> en el mes). Un conteo por venta (validación de pago), no suma ponderada por plan.
     /// </summary>
     Task<int> ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync(
@@ -200,8 +200,8 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene por lote el estado agregado de primera cuota en CUB (<c>TEMP_HIS_CUB_PRIMER_CUOTA</c> e <c>TEMP_HIS_CUB_PRIMER_CUOTA_INT</c>)
-    /// para cada <c>IdContratoAffinity</c> (existencia y máxima <c>CmpFechaPagada</c> por tabla); no aplica filtro por mes calendario.
+    /// Obtiene por lote el estado agregado de primera cuota en CUB (<c>TEMP_HIS_CUB_PRIMER_CUOTA</c>)
+    /// para cada <c>IdContratoAffinity</c> (existencia y máxima <c>CmpFechaPagada</c>); no aplica filtro por mes calendario.
     /// </summary>
     /// <param name="idsContratoAffinity">Identificadores de contrato Affinity; vacío devuelve diccionario vacío.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
@@ -296,8 +296,8 @@ public record VentaConDocumentoPrincipal(Venta Venta, Documento? DocumentoPrinci
 /// <param name="IdContratoAffinity">Mismo valor que <see cref="Venta.IdContratoAffinity"/>.</param>
 /// <param name="ExisteFilaPrincipal">Existe al menos una fila en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c>.</param>
 /// <param name="MaxCmpFechaPagadaPrincipal">Máximo <c>CmpFechaPagada</c> en la tabla principal (puede ser null si todas nulas).</param>
-/// <param name="ExisteFilaInt">Existe al menos una fila en <c>TEMP_HIS_CUB_PRIMER_CUOTA_INT</c>.</param>
-/// <param name="MaxCmpFechaPagadaInt">Máximo <c>CmpFechaPagada</c> en la tabla INT.</param>
+/// <param name="ExisteFilaInt">Siempre <c>false</c>: la tabla <c>TEMP_HIS_CUB_PRIMER_CUOTA_INT</c> fue eliminada.</param>
+/// <param name="MaxCmpFechaPagadaInt">Siempre <c>null</c> (reservado por compatibilidad del contrato).</param>
 public record PrimeraCuotaPorContratoAffinityLectura(
     long IdContratoAffinity,
     bool ExisteFilaPrincipal,
