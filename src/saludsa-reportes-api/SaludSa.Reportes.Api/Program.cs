@@ -59,7 +59,11 @@ builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Repo
 builder.Services.AgregarClienteGrpcPerfil(builder.Configuration);
 
 // gRPC: servicio de descargas para Ventas y otros consumidores
-builder.Services.AddGrpc();
+builder.Services.AddGrpc(options =>
+{
+    options.MaxReceiveMessageSize = 16 * 1024 * 1024;
+    options.MaxSendMessageSize = 16 * 1024 * 1024;
+});
 
 // Clientes gRPC para exportación (Usuarios: sponsor/datos; BlobStorage: subir Excel)
 if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:UsuariosUrl"]))

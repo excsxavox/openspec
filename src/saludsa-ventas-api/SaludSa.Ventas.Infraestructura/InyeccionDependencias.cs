@@ -60,7 +60,7 @@ public static class InyeccionDependencias
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de descargas de Reportes y el servicio de nombres de archivo (adaptador o stub según gRPC:ReportesUrl).
+    /// Registra clientes gRPC de Reportes (descargas) y servicios asociados.
     /// </summary>
     private static void RegistrarClienteGrpcReportes(IServiceCollection services, IConfiguration configuration)
     {
@@ -499,7 +499,6 @@ public static class InyeccionDependencias
 
         // Servicio para exportar ventas a Excel
         services.AddScoped<IExportarVentasExcelServicio, ExportarVentasExcelServicio>();
-
         // Casos de uso orquestados (requieren DbContext directamente)
         // Casos de uso de Ventas (Certificado)
         services.AddScoped<Core.Certificado.Aplicacion.Ventas.CasosDeUso.GuardarVentaCompletaCasoDeUso>();
