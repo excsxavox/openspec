@@ -9,7 +9,7 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 public interface IConsultarIncentivosPorAgenciaCasoDeUso
 {
     /// <summary>
-    /// Ejecuta la consulta de incentivos por agencia mediante la cadena de manejadores de tabla configurada en infraestructura.
+    /// Ejecuta la consulta de incentivos por agencia mediante la cadena de flujo por cliente (IdAffinity) y la cadena de tabla que corresponda.
     /// </summary>
     /// <param name="solicitud">Filtros sponsor (idTenant), periodo, región, zona, agencia, rango de fechas; compañía y paginación opcionales.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>

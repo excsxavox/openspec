@@ -15,6 +15,7 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
 
     /// <summary>
     /// IdAffinity numérico del sponsor (CompaniaNegocio). El API lo resuelve a IdTenant/IdCompania mediante gRPC Usuarios (Companias / CompaniaNegocio).
+    /// Enruta el flujo de cálculo: valor <c>9</c> usa la tabla internacional histórica; otro valor positivo activa el flujo para otros clientes (p. ej. Hunter).
     /// </summary>
     public string? IdAffinity { get; set; }
 

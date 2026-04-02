@@ -7,11 +7,14 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso que consulta incentivos por agencia ejecutando una cadena de manejadores sobre un contexto compartido
-/// hasta obtener las filas de la tabla (mensuales y totales).
+/// Caso de uso que consulta incentivos por agencia: cadena de responsabilidad por cliente (IdAffinity) y, si aplica el flujo internacional,
+/// la cadena interna de construcción de tabla (filas mensuales, carga, totales).
 /// </summary>
 public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAgenciaCasoDeUso
 {
+    private const string MensajeNingunFlujoClienteAplica =
+        "Ningún manejador de flujo por cliente pudo procesar la solicitud de incentivos por agencia.";
+
     private const string MensajeSponsorRequerido =
         "Debe indicar el sponsor: idTenant (GUID o IdAffinity numérico), idAffinity o idCompania/companiaId (GUID).";
     private const string MensajePeriodoRequerido = "El periodo es requerido.";
@@ -20,16 +23,16 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private const string MensajeFechasRequeridas = "Las fechas de inicio y fin del rango son requeridas.";
     private const string MensajeFechaInicioMayorQueFin = "La fecha de inicio no puede ser posterior a la fecha de fin.";
 
-    private readonly IEnumerable<IIncentivosPorAgenciaTablaManejador> _manejadoresTabla;
+    private readonly IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> _manejadoresFlujoCliente;
 
     /// <summary>
-    /// Inicializa el caso de uso con los manejadores de la cadena (ordenados por <see cref="IIncentivosPorAgenciaTablaManejador.Orden"/>).
+    /// Inicializa el caso de uso con los manejadores de flujo por cliente (ordenados por <see cref="IIncentivosPorAgenciaFlujoClienteManejador.Orden"/>).
     /// </summary>
-    /// <param name="manejadoresTabla">Manejadores registrados en infraestructura.</param>
+    /// <param name="manejadoresFlujoCliente">Cadena por IdAffinity registrada en infraestructura.</param>
     public ConsultarIncentivosPorAgenciaCasoDeUso(
-        IEnumerable<IIncentivosPorAgenciaTablaManejador> manejadoresTabla)
+        IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> manejadoresFlujoCliente)
     {
-        _manejadoresTabla = manejadoresTabla ?? throw new ArgumentNullException(nameof(manejadoresTabla));
+        _manejadoresFlujoCliente = manejadoresFlujoCliente ?? throw new ArgumentNullException(nameof(manejadoresFlujoCliente));
     }
 
     /// <inheritdoc />
@@ -44,10 +47,20 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
 
         var contexto = new ConsultaIncentivosPorAgenciaContextoConstruccion(solicitud);
 
-        foreach (var manejador in _manejadoresTabla.OrderBy(m => m.Orden))
+        var procesado = false;
+        foreach (var manejador in _manejadoresFlujoCliente.OrderBy(m => m.Orden))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            await manejador.ManejarAsync(contexto, cancellationToken).ConfigureAwait(false);
+            if (await manejador.IntentarManejarAsync(contexto, cancellationToken).ConfigureAwait(false))
+            {
+                procesado = true;
+                break;
+            }
+        }
+
+        if (!procesado)
+        {
+            throw new InvalidOperationException(MensajeNingunFlujoClienteAplica);
         }
 
         if (solicitud.Pagina.HasValue && solicitud.TamanoPagina.HasValue)

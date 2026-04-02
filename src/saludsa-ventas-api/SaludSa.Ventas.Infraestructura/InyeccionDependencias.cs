@@ -25,6 +25,7 @@ using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Infraestructura.Adaptadores;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Infraestructura.Incentivos;
+using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresFlujoIncentivosPorAgencia;
 using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
@@ -482,10 +483,20 @@ public static class InyeccionDependencias
         services.AddScoped<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
 
-        // Incentivos por agencia: cadena de responsabilidad para construir la tabla (orden por IIncentivosPorAgenciaTablaManejador.Orden)
-        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorGenerarFilasMensualesIncentivosPorAgencia>();
-        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorCargaDatosFuenteIncentivosPorAgencia>();
-        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorAgregarFilaTotalesIncentivosPorAgencia>();
+        // Incentivos por agencia: concretos de tabla (también resueltos por IEnumerable<IIncentivosPorAgenciaTablaManejador>)
+        services.AddScoped<ManejadorGenerarFilasMensualesIncentivosPorAgencia>();
+        services.AddScoped<ManejadorCargaDatosFuenteIncentivosPorAgencia>();
+        services.AddScoped<ManejadorAgregarFilaTotalesIncentivosPorAgencia>();
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador>(sp =>
+            sp.GetRequiredService<ManejadorGenerarFilasMensualesIncentivosPorAgencia>());
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador>(sp =>
+            sp.GetRequiredService<ManejadorCargaDatosFuenteIncentivosPorAgencia>());
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador>(sp =>
+            sp.GetRequiredService<ManejadorAgregarFilaTotalesIncentivosPorAgencia>());
+
+        // Cadena por cliente (IdAffinity): 9 = flujo tabla internacional; resto = extensible (p. ej. Hunter)
+        services.AddScoped<IIncentivosPorAgenciaFlujoClienteManejador, ManejadorIncentivosPorAgenciaFlujoTablaInternacional>();
+        services.AddScoped<IIncentivosPorAgenciaFlujoClienteManejador, ManejadorIncentivosPorAgenciaFlujoOtrosClientes>();
 
         // Registrar servicios de Digitalización
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();

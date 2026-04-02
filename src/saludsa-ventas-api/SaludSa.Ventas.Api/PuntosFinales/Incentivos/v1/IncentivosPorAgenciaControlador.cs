@@ -37,6 +37,7 @@ public class IncentivosPorAgenciaControlador : VentasControladorBase
     /// <summary>
     /// Consulta incentivos por agencia. Cuerpo: sponsor (<c>idTenant</c>, <c>idCompania</c>, etc.), fechas, <c>periodo</c> o <c>tipoPeriodo</c>,
     /// y al menos un filtro geográfico: <c>idLugar</c> (GUID(s) en <c>ZonificacionVenta.IdLugar</c>) y/o región, zona y/o agencia; el modo de <c>ventas</c> (<c>Ejecutivo</c> resumen / <c>Agencia</c> detalle) depende solo de <c>agencia</c> y <c>seleccionadoTodos</c> (ver <c>IncentivosPorAgenciaDetalleVentasHelper</c>); filtros dinámicos pueden traer <c>idLugar</c>/<c>id_lugar</c>/<c>lugar</c>.
+    /// El flujo de cálculo se enruta por <c>idAffinity</c> (o <c>idTenant</c> numérico): <c>9</c> = tabla internacional histórica; otro valor = cadena para otros clientes (extensible).
     /// Si se envía uno de pagina/tamanoPagina en el cuerpo, deben enviarse ambos.
     /// </summary>
     /// <param name="request">Filtros obligatorios de búsqueda y opcionales de compañía y paginación.</param>
