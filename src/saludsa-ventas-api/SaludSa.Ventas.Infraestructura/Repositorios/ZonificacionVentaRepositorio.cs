@@ -187,6 +187,60 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         }
     }
 
+    /// <inheritdoc />
+    public async Task<ZonificacionVenta> CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync(
+        ZonificacionVenta zonaActualConTracking,
+        Guid nuevoIdLugar,
+        Guid nuevoIdUsuario,
+        DateTime fechaCambioEsquemaUtc,
+        Guid? idPerfil,
+        string? codigoPerfil,
+        string usuarioModificacion,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var marcaTiempo = DateTime.UtcNow;
+            var fechaCambio = fechaCambioEsquemaUtc;
+            zonaActualConTracking.FechaFinCambio = fechaCambio;
+            zonaActualConTracking.Activo = false;
+            zonaActualConTracking.FechaModificacion = marcaTiempo;
+            zonaActualConTracking.UsuarioModificacion = usuarioModificacion;
+
+            var nueva = new ZonificacionVenta
+            {
+                IdZonificacionVenta = Guid.NewGuid(),
+                IdLugar = nuevoIdLugar,
+                IdUsuario = nuevoIdUsuario,
+                Activo = true,
+                FechaCreacion = marcaTiempo,
+                FechaModificacion = marcaTiempo,
+                UsuarioCreacion = usuarioModificacion,
+                UsuarioModificacion = usuarioModificacion,
+                IdCompania = zonaActualConTracking.IdCompania,
+                IdPerfil = idPerfil,
+                CodigoPerfil = codigoPerfil,
+                FechaInicioCambio = fechaCambio,
+                FechaFinCambio = null
+            };
+
+            await _context.ZonificacionesVenta.AddAsync(nueva, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            return nueva;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al cerrar vigencia y registrar nueva zonificación por cambio de esquema",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
     public async Task<bool> EliminarAsync(
         Guid idZonificacionVenta,
         string usuarioEliminacion,

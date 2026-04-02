@@ -10,7 +10,11 @@ public record ZonificacionVentaDto(
     bool Activo,
     DateTime? FechaCreacion,
     DateTime? FechaModificacion,
-    Guid IdCompania);
+    Guid IdCompania,
+    Guid? IdPerfil = null,
+    string? CodigoPerfil = null,
+    DateTime? FechaInicioCambio = null,
+    DateTime? FechaFinCambio = null);
 
 /// <summary>
 /// Request para crear una zonificación de venta
@@ -29,7 +33,11 @@ public record CrearZonificacionVentaResponse(
     bool Activo,
     DateTime? FechaCreacion,
     Guid IdCompania,
-    string Mensaje);
+    string Mensaje,
+    Guid? IdPerfil = null,
+    string? CodigoPerfil = null,
+    DateTime? FechaInicioCambio = null,
+    DateTime? FechaFinCambio = null);
 
 /// <summary>
 /// Request para actualizar una zonificación de venta
@@ -48,7 +56,12 @@ public record ActualizarZonificacionVentaResponse(
     Guid IdUsuario,
     bool Activo,
     DateTime FechaModificacion,
-    string Mensaje);
+    string Mensaje,
+    Guid? IdPerfil = null,
+    string? CodigoPerfil = null,
+    DateTime? FechaInicioCambio = null,
+    DateTime? FechaFinCambio = null,
+    bool ReemplazoPorCambioEsquema = false);
 
 /// <summary>
 /// Request para consultar zonificaciones de venta

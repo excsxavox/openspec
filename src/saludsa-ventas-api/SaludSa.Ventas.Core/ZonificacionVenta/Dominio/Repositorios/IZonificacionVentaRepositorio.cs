@@ -52,6 +52,20 @@ public interface IZonificacionVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Cierra la vigencia de la fila en seguimiento (<see cref="Entidades.ZonificacionVenta.FechaFinCambio"/>, inactiva)
+    /// e inserta una nueva fila activa con el esquema indicado e intervalo abierto.
+    /// </summary>
+    Task<Entidades.ZonificacionVenta> CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync(
+        Entidades.ZonificacionVenta zonaActualConTracking,
+        Guid nuevoIdLugar,
+        Guid nuevoIdUsuario,
+        DateTime fechaCambioEsquemaUtc,
+        Guid? idPerfil,
+        string? codigoPerfil,
+        string usuarioModificacion,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Elimina lógicamente una zonificación (marca como inactiva)
     /// </summary>
     Task<bool> EliminarAsync(

@@ -47,7 +47,11 @@ public class ObtenerZonificacionVentaCasoDeUso
                 Activo: zonificacion.Activo,
                 FechaCreacion: zonificacion.FechaCreacion,
                 FechaModificacion: zonificacion.FechaModificacion,
-                IdCompania: zonificacion.IdCompania);
+                IdCompania: zonificacion.IdCompania,
+                IdPerfil: zonificacion.IdPerfil,
+                CodigoPerfil: zonificacion.CodigoPerfil,
+                FechaInicioCambio: zonificacion.FechaInicioCambio,
+                FechaFinCambio: zonificacion.FechaFinCambio);
 
             return Resultado<ZonificacionVentaDto>.Exito(dto);
         }

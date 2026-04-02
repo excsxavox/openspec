@@ -230,10 +230,12 @@ public class ZonificacionVentaControlador : ControllerBase
             var idCompania = User.ObtenerIdCompania()
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001");
             var usuarioCreacion = User.Identity?.Name ?? "sistema";
+            var idUsuarioActor = User.ObtenerIdUsuarioOpcional();
 
             var resultado = await _crearCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
+                idUsuarioActor,
                 usuarioCreacion,
                 cancellationToken);
 
@@ -277,10 +279,12 @@ public class ZonificacionVentaControlador : ControllerBase
         try
         {
             var usuarioModificacion = User.Identity?.Name ?? "sistema";
+            var idUsuarioActor = User.ObtenerIdUsuarioOpcional();
 
             var resultado = await _actualizarCasoDeUso.EjecutarAsync(
                 id,
                 request,
+                idUsuarioActor,
                 usuarioModificacion,
                 cancellationToken);
 
