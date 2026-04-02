@@ -36,10 +36,13 @@ public static class WebApplicationMigracionesExtensions
         if (opciones?.AplicarMigracionesAlInicio != true)
             return;
 
-        aplicacion.Logger.LogInformation(
-            "Aplicando migraciones pendientes de Entity Framework al inicio ({Seccion}:{Clave}=true).",
-            nombreSeccion,
-            BaseDatosMigracionesAlInicioOpciones.ClaveAplicarMigracionesAlInicio);
+        if (aplicacion.Logger.IsEnabled(LogLevel.Information))
+        {
+            aplicacion.Logger.LogInformation(
+                "Aplicando migraciones pendientes de Entity Framework al inicio ({Seccion}:{Clave}=true).",
+                nombreSeccion,
+                BaseDatosMigracionesAlInicioOpciones.ClaveAplicarMigracionesAlInicio);
+        }
 
         await using var alcance = aplicacion.Services.CreateAsyncScope();
         var contexto = alcance.ServiceProvider.GetRequiredService<TContext>();
