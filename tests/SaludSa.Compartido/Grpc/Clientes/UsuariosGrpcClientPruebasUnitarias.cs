@@ -102,7 +102,7 @@ public class UsuariosGrpcClientPruebasUnitarias
             IdZona = idZona.ToString(),
             IdCompania = idCompania.ToString(),
             IdZonaPadre = "",
-            TipoZona = "Region",
+            TipoZona = "Región",
             NombreZona = "Norte",
             RutaZona = "/norte",
             Nivel = 1,
@@ -277,13 +277,15 @@ public class UsuariosGrpcClientPruebasUnitarias
     public async Task ObtenerIdAffinityPorCompaniaAsync_ConRespuestaValida_DeberiaRetornarTupla()
     {
         var idCompania = Guid.NewGuid();
+        var idTenantEsperado = Guid.Parse("a1b2c3d4-e5f6-4789-a012-3456789abcde");
         var respuesta = new ObtenerIdAffinityPorCompaniaRespuesta
         {
             IdAffinity = 42,
             Encontrado = true,
             NombreCompania = "Test SA",
             LogoUrl = "https://logo.png",
-            NombreCarpetaBlob = "carpeta-blob"
+            NombreCarpetaBlob = "carpeta-blob",
+            IdTenant = idTenantEsperado.ToString()
         };
 
         _mockCliente
@@ -299,7 +301,7 @@ public class UsuariosGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        var (idAffinity, encontrado, nombreCompania, logoUrl, nombreCarpetaBlob) =
+        var (idAffinity, encontrado, nombreCompania, logoUrl, nombreCarpetaBlob, idTenant) =
             await _cliente.ObtenerIdAffinityPorCompaniaAsync(idCompania);
 
         Assert.Equal(42, idAffinity);
@@ -307,6 +309,7 @@ public class UsuariosGrpcClientPruebasUnitarias
         Assert.Equal("Test SA", nombreCompania);
         Assert.Equal("https://logo.png", logoUrl);
         Assert.Equal("carpeta-blob", nombreCarpetaBlob);
+        Assert.Equal(idTenantEsperado, idTenant);
     }
 
     #endregion
@@ -317,11 +320,13 @@ public class UsuariosGrpcClientPruebasUnitarias
     public async Task ObtenerLogoUrlPorIdAffinityAsync_ConRespuestaValida_DeberiaRetornarTupla()
     {
         const int idAffinity = 10;
+        var idTenantEsperado = Guid.Parse("a1b2c3d4-e5f6-4789-a012-3456789abcde");
         var respuesta = new ObtenerLogoUrlPorIdAffinityRespuesta
         {
             Encontrado = true,
             NombreCompania = "Compañía",
-            LogoUrl = "https://logo.url"
+            LogoUrl = "https://logo.url",
+            IdTenant = idTenantEsperado.ToString()
         };
 
         _mockCliente
@@ -337,12 +342,13 @@ public class UsuariosGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        var (encontrado, nombreCompania, logoUrl) =
+        var (encontrado, nombreCompania, logoUrl, idTenant) =
             await _cliente.ObtenerLogoUrlPorIdAffinityAsync(idAffinity);
 
         Assert.True(encontrado);
         Assert.Equal("Compañía", nombreCompania);
         Assert.Equal("https://logo.url", logoUrl);
+        Assert.Equal(idTenantEsperado, idTenant);
     }
 
     #endregion

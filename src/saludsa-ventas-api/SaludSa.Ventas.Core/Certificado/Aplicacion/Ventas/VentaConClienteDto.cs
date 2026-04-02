@@ -39,6 +39,19 @@ public record LugarVentaDto(
     string? JerarquiaZonificacion);
 
 /// <summary>
+/// Métricas de puntos/incentivos por ítem de venta (vista Ventas realizadas).
+/// Flujo 1 (sin agencia en el filtro de consulta): ámbito sin restricción por <c>IdLugar</c> en el request;
+/// los valores se calcularán con la misma línea de negocio que incentivos (planes, primera cuota, digitalización).
+/// Flujo 2 (con agencia): pendiente; incluirá desglose por agencia/asignación.
+/// </summary>
+public record VentaRealizadaPuntosDto(
+    decimal PuntosVendidos,
+    decimal PuntosNoCobrados,
+    decimal PuntosCobrados,
+    decimal PuntosCobradosMesesAnteriores,
+    decimal PuntosNoDigitalizados);
+
+/// <summary>
 /// DTO de venta con información de cliente para listados
 /// Solo incluye los campos necesarios para la tabla de ventas
 /// Ahora incluye objetos completos para cliente, vendedor y lugar
@@ -79,4 +92,5 @@ public record VentaConClienteDto(
     string Escaneado = "",              // Códigos CodigoDigitalizacion de la tabla Documentos de la venta, separados por coma (vacío si no hay)
     string? RazonSocialEmpresaContratante = null,  // Razón social de la empresa cuando el contratante es empresa (IdIntervinienteEmpresa)
     string? NumeroPoliza = null,
-    DateTime? FechaCancelacion = null);
+    DateTime? FechaCancelacion = null,
+    VentaRealizadaPuntosDto? DetallePuntos = null);

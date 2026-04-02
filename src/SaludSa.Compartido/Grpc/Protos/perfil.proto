@@ -6,11 +6,19 @@ package perfil;
 
 // Cliente gRPC de Perfil (solo métodos consumidos por otros microservicios, ej. Reportes)
 service PerfilGrpc {
+  // Obtiene un perfil por su ID (ej. idPerfil devuelto por la Function de incentivos)
+  rpc ObtenerPorId (ObtenerPerfilPorIdSolicitud) returns (PerfilRespuestaGrpc);
+
   // Obtiene el perfil activo de un usuario
   rpc ObtenerPerfilActivoPorUsuario (ObtenerPerfilActivoPorUsuarioSolicitud) returns (PerfilRespuestaGrpc);
   
   // Obtiene los IDs de ComponentesUI asignados al perfil activo de un usuario (para validación de permisos)
   rpc ObtenerComponentesUIUsuario (ObtenerComponentesUIUsuarioSolicitud) returns (ObtenerComponentesUIUsuarioRespuesta);
+}
+
+// Solicitud para obtener perfil por ID
+message ObtenerPerfilPorIdSolicitud {
+  string id_perfil = 1;
 }
 
 // Solicitud para obtener perfil activo por usuario

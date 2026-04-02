@@ -1,4 +1,5 @@
 using HotChocolate;
+using SaludSa.IncentivoFunction.Application.Diagnostico;
 using SaludSa.IncentivoFunction.Application.Puertos;
 using SaludSa.IncentivoFunction.Domain.Entidades;
 
@@ -25,18 +26,15 @@ public class VentasQuery
         [GraphQLDescription("Lista de parámetros de incentivo para filtrar (opcional).")] List<ParametroIncentivoInput>? parametros,
         [GraphQLDescription("Código de perfil del usuario (COMISIONA, GERENTE). Enviado por el API principal.")] string? codigoPerfil = null,
         [GraphQLDescription("Lista de IDs de gerentes. Enviada por el API cuando el request incluye Gerentes.")] List<Guid>? idGerentes = null,
-        [GraphQLDescription("Por cada gerente, lista de vendedores bajo ese gerente. Construido por el API cuando Gerentes no es null ni vacío.")] List<GerenteVendedoresInput>? gerentesVendedores = null,
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
-
-        var gerentesVendedoresDominio = MapGerentesVendedores(gerentesVendedores);
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
 
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
             idVendedores, idLugares, parametrosDominio,
-            codigoPerfil, idGerentes, gerentesVendedoresDominio);
+            codigoPerfil, idGerentes);
 
         return await useCase.EjecutarAsync(filtro, cancellationToken);
     }
@@ -56,25 +54,22 @@ public class VentasQuery
         [GraphQLDescription("Lista de parámetros: IdPlanTitularSolo, IdPlanTitularFamilia (Valor = id plan).")] List<ParametroIncentivoInput>? parametros,
         [GraphQLDescription("Código de perfil del usuario (COMISIONA, GERENTE). Enviado por el API principal.")] string? codigoPerfil = null,
         [GraphQLDescription("Lista de IDs de gerentes. Enviada por el API cuando el request incluye Gerentes.")] List<Guid>? idGerentes = null,
-        [GraphQLDescription("Por cada gerente, lista de vendedores bajo ese gerente. Construido por el API cuando Gerentes no es null ni vacío.")] List<GerenteVendedoresInput>? gerentesVendedores = null,
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
-
-        var gerentesVendedoresDominio = MapGerentesVendedores(gerentesVendedores);
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
 
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
             idVendedores, idLugares, parametrosDominio,
-            codigoPerfil, idGerentes, gerentesVendedoresDominio);
+            codigoPerfil, idGerentes);
 
         return await useCase.EjecutarAsync(filtro, cancellationToken);
     }
 
     /// <summary>
-    /// Detalle de incentivos Internacional: por vendedor (COMISIONA) o por gerente de agencia (GERENTE). Total de puntos en el período (sin agrupación por mes).
-    /// Si GERENTE: una fila por gerente con promedio puntos asesores de la agencia + puntos del gerente (internacional.md 113-117). Parametros: Parametro = plan_id, Valor = puntos.
+    /// Detalle de incentivos Internacional: por vendedor (COMISIONA/VENDEDOR) o por gerente de agencia (GERENTE en codigoPerfil). Total de puntos en el período (sin agrupación por mes).
+    /// Si GERENTE: solo filas de gerente (no la lista de asesores); promedio puntos asesores mismo lugar + puntos del gerente; <c>numeroVendedores</c> = cantidad de asesores en el denominador.
     /// </summary>
     [GraphQLDescription("Detalle de incentivos Internacional: por vendedor o por gerente (según codigoPerfil); total de puntos en el período.")]
     public async Task<IEnumerable<DetalleIncentivosInternacionalInfo>> GetDetalleIncentivosInternacional(
@@ -84,22 +79,45 @@ public class VentasQuery
         [GraphQLDescription("Fin del período (exclusive).")] DateTime fechaFin,
         [GraphQLDescription("Filtrar por lista de vendedores (opcional).")] List<Guid>? idVendedores,
         [GraphQLDescription("Filtrar por lista de lugares (opcional).")] List<Guid>? idLugares,
-        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos. Se hace match por IdPlan y se suma Valor.")] List<ParametroIncentivoInput>? parametros,
+        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos por venta; upgrades: mismo plan con TipoParametro = UPGRADE e IdVentasPadre en venta.")] List<ParametroIncentivoInput>? parametros,
         [GraphQLDescription("Código de perfil del usuario (COMISIONA, GERENTE). Enviado por el API principal.")] string? codigoPerfil = null,
         [GraphQLDescription("Lista de IDs de gerentes. Enviada por el API cuando el request incluye Gerentes.")] List<Guid>? idGerentes = null,
-        [GraphQLDescription("Por cada gerente, lista de vendedores bajo ese gerente. Construido por el API cuando Gerentes no es null ni vacío.")] List<GerenteVendedoresInput>? gerentesVendedores = null,
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
-
-        var gerentesVendedoresDominio = MapGerentesVendedores(gerentesVendedores);
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
 
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
             idVendedores, idLugares, parametrosDominio,
-            codigoPerfil, idGerentes, gerentesVendedoresDominio);
+            codigoPerfil, idGerentes);
 
+        return await useCase.EjecutarAsync(filtro, cancellationToken);
+    }
+
+    /// <summary>
+    /// Detalle Internacional agrupado por mes calendario: misma lógica de puntos que el detalle agregado (cuota, digitalización, upgrade),
+    /// con imputación al mes de <c>FechaVenta</c> o de <c>CmpFechaPagada</c> según el tramo. Para informes con columnas por mes.
+    /// </summary>
+    [GraphQLDescription("Detalle Internacional por mes: puntos con lógica nueva (cuota/digitalización/upgrade), una fila por año-mes-vendedor o gerente.")]
+    public async Task<IEnumerable<DetalleIncentivosInternacionalPorMesInfo>> GetDetalleIncentivosInternacionalPorMes(
+        [Service] IConsultarDetalleIncentivosInternacionalPorMesUseCase useCase,
+        [GraphQLDescription("Identificador de la compañía (Guid).")] Guid idCompania,
+        [GraphQLDescription("Inicio del período (inclusive).")] DateTime fechaInicio,
+        [GraphQLDescription("Fin del período (exclusive).")] DateTime fechaFin,
+        [GraphQLDescription("Filtrar por lista de vendedores (opcional).")] List<Guid>? idVendedores,
+        [GraphQLDescription("Filtrar por lista de lugares (opcional).")] List<Guid>? idLugares,
+        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos; upgrades: TipoParametro = UPGRADE.")] List<ParametroIncentivoInput>? parametros,
+        [GraphQLDescription("Código de perfil (COMISIONA, GERENTE).")] string? codigoPerfil = null,
+        [GraphQLDescription("Lista de IDs de gerentes.")] List<Guid>? idGerentes = null,
+        CancellationToken cancellationToken = default)
+    {
+        var parametrosDominio = parametros?
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
+        var filtro = new FiltroVentasResumen(
+            idCompania, fechaInicio, fechaFin,
+            idVendedores, idLugares, parametrosDominio,
+            codigoPerfil, idGerentes);
         return await useCase.EjecutarAsync(filtro, cancellationToken);
     }
 
@@ -114,28 +132,28 @@ public class VentasQuery
         [GraphQLDescription("Fin del período (exclusive).")] DateTime fechaFin,
         [GraphQLDescription("Filtrar por lista de vendedores (opcional).")] List<Guid>? idVendedores,
         [GraphQLDescription("Filtrar por lista de lugares (opcional).")] List<Guid>? idLugares,
-        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos.")] List<ParametroIncentivoInput>? parametros,
+        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos por venta; para upgrades usar el mismo plan con TipoParametro = UPGRADE y Valor = puntos por upgrade (IdVentasPadre no nulo).")] List<ParametroIncentivoInput>? parametros,
         [GraphQLDescription("Código de perfil (COMISIONA, GERENTE).")] string? codigoPerfil = null,
         [GraphQLDescription("Lista de IDs de gerentes.")] List<Guid>? idGerentes = null,
-        [GraphQLDescription("Por cada gerente, lista de vendedores bajo ese gerente.")] List<GerenteVendedoresInput>? gerentesVendedores = null,
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
-        var gerentesVendedoresDominio = MapGerentesVendedores(gerentesVendedores);
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
             idVendedores, idLugares, parametrosDominio,
-            codigoPerfil, idGerentes, gerentesVendedoresDominio);
+            codigoPerfil, idGerentes);
         return await useCase.EjecutarAsync(filtro, cancellationToken);
     }
 
     /// <summary>
     /// Detalle de incentivos Internacional por persona ya agrupado: un registro por idVendedor/idGerente
     /// con detallePorPlan, totalPuntosGanados, totalPuntosDigitalizados (y numeroVendedores si es gerente).
+    /// Con perfil GERENTE y un idGerente: <c>detallePorPlan</c> son solo ventas del gerente; <c>detallePorPlanVentasLugaresGerencia</c> agrega por lugares donde fue gerente.
     /// El orquestador solo llama a la regla una vez por registro.
+    /// Contrato: como máximo un id en <c>idVendedores</c> o como máximo uno en <c>idGerentes</c> (sin <c>gerentesVendedores</c> en GraphQL).
     /// </summary>
-    [GraphQLDescription("Detalle Internacional por persona agrupado: un ítem por persona con detallePorPlan y totales.")]
+    [GraphQLDescription("Detalle Internacional por persona: detallePorPlan y totales; si GERENTE con un idGerente, además detallePorPlanVentasLugaresGerencia (ventas en sus lugares de gerencia). Máx. un vendedor o un gerente.")]
     public async Task<IEnumerable<DetalleIncentivosInternacionalPorPersonaInfo>> GetDetalleIncentivosInternacionalPorPersona(
         [Service] IConsultarDetalleIncentivosInternacionalPorPersonaUseCase useCase,
         [GraphQLDescription("Identificador de la compañía (Guid).")] Guid idCompania,
@@ -143,25 +161,40 @@ public class VentasQuery
         [GraphQLDescription("Fin del período (exclusive).")] DateTime fechaFin,
         [GraphQLDescription("Filtrar por lista de vendedores (opcional).")] List<Guid>? idVendedores,
         [GraphQLDescription("Filtrar por lista de lugares (opcional).")] List<Guid>? idLugares,
-        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos.")] List<ParametroIncentivoInput>? parametros,
+        [GraphQLDescription("Lista desde BD: Parametro = plan_id (IdPlan), Valor = puntos por venta; upgrades: mismo plan con TipoParametro = UPGRADE (ventas con IdVentasPadre).")] List<ParametroIncentivoInput>? parametros,
         [GraphQLDescription("Código de perfil (COMISIONA, GERENTE).")] string? codigoPerfil = null,
         [GraphQLDescription("Lista de IDs de gerentes.")] List<Guid>? idGerentes = null,
-        [GraphQLDescription("Por cada gerente, lista de vendedores bajo ese gerente.")] List<GerenteVendedoresInput>? gerentesVendedores = null,
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
-        var gerentesVendedoresDominio = MapGerentesVendedores(gerentesVendedores);
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
             idVendedores, idLugares, parametrosDominio,
-            codigoPerfil, idGerentes, gerentesVendedoresDominio);
-        return await useCase.EjecutarAsync(filtro, cancellationToken);
+            codigoPerfil, idGerentes);
+
+        if (DetalleInternacionalTrazas.Habilitada)
+        {
+            Console.WriteLine(
+                $"[NEXSA_TRACE] GraphQL detalleIncentivosInternacionalPorPersona parametros={parametros?.Count ?? 0} " +
+                $"filtro.Parametros={filtro.Parametros.Count}");
+        }
+
+        try
+        {
+            return await useCase.EjecutarAsync(filtro, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            if (DetalleInternacionalTrazas.Habilitada)
+                Console.WriteLine($"[NEXSA_TRACE] GraphQL detallePorPersona.ERROR {ex.GetType().Name}: {ex.Message}\n{ex}");
+            throw;
+        }
     }
 
     /// <summary>
     /// Detalle de incentivos Hunter: por vendedor (con/sin presupuesto) o por gerente (número de vendedores).
-    /// Misma lógica de ventas que ResumenHunter; codigoPerfil y gerentesVendedores determinan la forma de agregación.
+    /// Misma lógica de ventas que ResumenHunter; codigoPerfil e idGerentes determinan la forma de agregación (equipo vía ZonificacionVenta).
     /// </summary>
     [GraphQLDescription("Detalle de incentivos Hunter: por vendedor (con/sin presupuesto) o por gerente (número de vendedores).")]
     public async Task<IEnumerable<DetalleIncentivosHunterInfo>> GetDetalleIncentivosHunter(
@@ -174,32 +207,16 @@ public class VentasQuery
         [GraphQLDescription("Lista de parámetros: IdPlanTitularSolo, IdPlanTitularFamilia (Valor = id plan).")] List<ParametroIncentivoInput>? parametros,
         [GraphQLDescription("Código de perfil (COMISIONA, GERENTE). Si GERENTE, se retorna por gerente con numeroVendedores.")] string? codigoPerfil = null,
         [GraphQLDescription("Lista de IDs de gerentes. Enviada por el API cuando el request incluye Gerentes.")] List<Guid>? idGerentes = null,
-        [GraphQLDescription("Por cada gerente, lista de vendedores bajo ese gerente. Construido por el API cuando Gerentes no es null ni vacío.")] List<GerenteVendedoresInput>? gerentesVendedores = null,
         CancellationToken cancellationToken = default)
     {
         var parametrosDominio = parametros?
-            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra));
-
-        var gerentesVendedoresDominio = MapGerentesVendedores(gerentesVendedores);
+            .Select(p => new ParametroIncentivoFiltro(p.Valor, p.Parametro, p.TipoParametro, p.CalculoExtra, p.Descripcion));
 
         var filtro = new FiltroVentasResumen(
             idCompania, fechaInicio, fechaFin,
             idVendedores, idLugares, parametrosDominio,
-            codigoPerfil, idGerentes, gerentesVendedoresDominio);
+            codigoPerfil, idGerentes);
 
         return await useCase.EjecutarAsync(filtro, cancellationToken);
-    }
-
-    /// <summary>
-    /// Mapea la lista de input GraphQL a entidades de dominio para el filtro.
-    /// </summary>
-    private static IEnumerable<GerenteVendedoresFiltro>? MapGerentesVendedores(List<GerenteVendedoresInput>? gerentesVendedores)
-    {
-        if (gerentesVendedores == null || gerentesVendedores.Count == 0)
-            return null;
-
-        return gerentesVendedores
-            .Where(g => g.IdGerente != Guid.Empty)
-            .Select(g => new GerenteVendedoresFiltro(g.IdGerente, g.Vendedores));
     }
 }

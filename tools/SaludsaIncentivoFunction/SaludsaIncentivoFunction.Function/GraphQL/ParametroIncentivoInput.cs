@@ -19,4 +19,7 @@ public class ParametroIncentivoInput
 
     [GraphQLDescription("Información de cálculo extra — IncentivoParametros.CalculoExtra (JSON opcional).")]
     public string? CalculoExtra { get; set; }
+
+    [GraphQLDescription("Descripción en BDD — IncentivoParametros.Descripcion (ej. nombre comercial en exclusiones Internacional).")]
+    public string? Descripcion { get; set; }
 }

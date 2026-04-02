@@ -9,12 +9,12 @@ namespace SaludSa.IncentivoFunction.Application.UseCases;
 /// </summary>
 public class ConsultarVentasResumenUseCase : IConsultarVentasResumenUseCase
 {
-    private readonly IVentasConsultaPort _port;
+    private readonly IVentasResumenConsultaPort _port;
 
     /// <summary>
     /// Inicializa el caso de uso.
     /// </summary>
-    public ConsultarVentasResumenUseCase(IVentasConsultaPort port)
+    public ConsultarVentasResumenUseCase(IVentasResumenConsultaPort port)
     {
         _port = port ?? throw new ArgumentNullException(nameof(port));
     }

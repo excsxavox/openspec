@@ -1,0 +1,95 @@
+using System.Text.Json.Serialization;
+
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+
+/// <summary>
+/// Solicitud para consultar incentivos por agencia: periodo (<see cref="Periodo"/> o <see cref="TipoPeriodo"/>), fechas, sponsor y
+/// al menos un filtro geográfico: <see cref="IdLugar"/> (GUIDs) y/o <see cref="Region"/>, <see cref="Zona"/> y/o <see cref="Agencia"/> (combinables).
+/// </summary>
+public class ConsultarIncentivosPorAgenciaSolicitudDto
+{
+    /// <summary>
+    /// Contexto de sponsor en la UI: puede ser el <c>IdTenant</c> (GUID de CompaniaNegocio) o, si el front solo envía el código numérico, usar <see cref="IdAffinity"/>.
+    /// </summary>
+    public string IdTenant { get; set; } = string.Empty;
+
+    /// <summary>
+    /// IdAffinity numérico del sponsor (CompaniaNegocio). El API lo resuelve a IdTenant/IdCompania mediante gRPC Usuarios (Companias / CompaniaNegocio).
+    /// </summary>
+    public string? IdAffinity { get; set; }
+
+    /// <summary>
+    /// Periodo del reporte (p. ej. Trimestral), según catálogo de la aplicación.
+    /// </summary>
+    public string Periodo { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Tipo de periodo enviado por algunas pantallas (p. ej. <c>MENSUAL</c>). Si viene informado, satisface la validación de periodo junto con <see cref="Periodo"/> (JSON: <c>tipoPeriodo</c>).
+    /// </summary>
+    public string? TipoPeriodo { get; set; }
+
+    /// <summary>
+    /// Identificadores de lugar (GUID de agencia/sucursal) alineados con <c>Ventas.ZonificacionVenta.IdLugar</c>.
+    /// Si la lista contiene al menos un GUID válido, el filtro usa solo esos lugares (sin región/zona/agencia). JSON: <c>idLugar</c> como cadena única o arreglo.
+    /// </summary>
+    [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
+    public List<string>? IdLugar { get; set; }
+
+    /// <summary>
+    /// Región(es): nombres o IdAffinity numérico como string (p. ej. <c>["145"]</c>). JSON: cadena o arreglo.
+    /// </summary>
+    [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
+    public List<string>? Region { get; set; }
+
+    /// <summary>
+    /// Zona(s): nombres o IdAffinity numérico como string. JSON: cadena o arreglo.
+    /// </summary>
+    [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
+    public List<string>? Zona { get; set; }
+
+    /// <summary>
+    /// Agencia(s): IdLugar GUID, IdAffinity de lugar o <c>Todas</c>. JSON: cadena o arreglo.
+    /// Modo <c>ventas</c>: sin valores concretos aquí → resumen por sucursal (<c>tipo</c> <c>Ejecutivo</c>).
+    /// Con valores concretos y <c>agencia</c> en <see cref="SeleccionadoTodos"/> → resumen (<c>Ejecutivo</c>).
+    /// Con valores concretos y sin <c>agencia</c> en <see cref="SeleccionadoTodos"/> → detalle por vendedor (<c>tipo</c> <c>Agencia</c>).
+    /// </summary>
+    [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
+    public List<string>? Agencia { get; set; }
+
+    /// <summary>
+    /// Niveles en los que la UI aplicó «seleccionar todos» (p. ej. <c>["agencia"]</c>).
+    /// Si incluye <c>agencia</c> junto con valores concretos en <see cref="Agencia"/>, <c>ventas</c> usa resumen por sucursal (<c>Ejecutivo</c>). JSON: <c>seleccionadoTodos</c>.
+    /// </summary>
+    [JsonConverter(typeof(CadenaOListaCadenasJsonConverter))]
+    public List<string>? SeleccionadoTodos { get; set; }
+
+    /// <summary>
+    /// Fecha inicial del rango (inclusive), equivalente al inicio del campo Fecha en la UI.
+    /// </summary>
+    public DateTime? FechaInicio { get; set; }
+
+    /// <summary>
+    /// Fecha final del rango (inclusive), equivalente al fin del campo Fecha en la UI.
+    /// </summary>
+    public DateTime? FechaFin { get; set; }
+
+    /// <summary>
+    /// Identificador de la compañía (GUID como string). Opcional; puede alinearse con <see cref="CompaniaId"/>.
+    /// </summary>
+    public string? IdCompania { get; set; }
+
+    /// <summary>
+    /// Identificador de la compañía (compatibilidad con otros clientes).
+    /// </summary>
+    public string CompaniaId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Página solicitada (base 1). Debe enviarse junto con <see cref="TamanoPagina"/>.
+    /// </summary>
+    public int? Pagina { get; set; }
+
+    /// <summary>
+    /// Tamaño de página. Debe enviarse junto con <see cref="Pagina"/>.
+    /// </summary>
+    public int? TamanoPagina { get; set; }
+}

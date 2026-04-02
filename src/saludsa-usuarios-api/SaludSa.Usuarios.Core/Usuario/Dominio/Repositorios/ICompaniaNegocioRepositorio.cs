@@ -18,6 +18,14 @@ public interface ICompaniaNegocioRepositorio
     Task<(CompaniaNegocio Negocio, Compania Compania)?> ObtenerPorIdConCompaniaAsync(Guid idTenant, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene el primer negocio activo cuyo <see cref="CompaniaNegocio.IdCompania"/> coincide con el Id de la tabla <c>Companias</c>
+    /// (cuando el cliente envía ese GUID en lugar de <see cref="CompaniaNegocio.IdTenant"/>).
+    /// </summary>
+    Task<(CompaniaNegocio Negocio, Compania Compania)?> ObtenerPrimeroActivoPorIdCompaniaTablaCompaniasAsync(
+        Guid idCompaniaTablaCompanias,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene todas las relaciones de negocio de un tenant
     /// NOTA: El parámetro idCompania es realmente un IdTenant
     /// </summary>

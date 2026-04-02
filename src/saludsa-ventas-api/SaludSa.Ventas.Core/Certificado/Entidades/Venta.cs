@@ -10,6 +10,10 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     public class Venta : EntidadAuditable
     {
         public Guid IdVentas { get; set; }
+
+        /// <summary>
+        /// Venta origen cuando esta fila es un upgrade/renovación; si tiene valor, en incentivos Internacional cuenta como upgrade (puntos distintos al de venta nueva).
+        /// </summary>
         public Guid? IdVentasPadre { get; set; }
         public Guid IdCompania { get; set; }
         public Guid IdClienteTipoContratante { get; set; } // Cliente Contratante

@@ -208,7 +208,7 @@ public class AutorizacionPermisosMiddleware
 
             if (context.Response.HasStarted)
             {
-                throw;
+                return;
             }
 
             context.Response.Clear();

@@ -44,8 +44,11 @@ public static class InyeccionDependencias
                 if (string.IsNullOrEmpty(nombreSecreto))
                 {
                     throw new InvalidOperationException(
-                        "No se encontró la configuración de KeyVault:UsuariosConnectionSecret en appsettings.json " +
-                        "ni ConnectionStrings:UsuariosDatabase con una cadena de conexión válida.");
+                        "No hay cadena de conexión a la base de Usuarios. " +
+                        "En local (Development): defina ConnectionStrings:UsuariosDatabase en appsettings.Development.json " +
+                        "o ejecute dotnet user-secrets set \"ConnectionStrings:UsuariosDatabase\" \"<cadena>\" " +
+                        "desde el proyecto SaludSa.Usuarios.Api. " +
+                        "En entornos con Key Vault: configure KeyVault:UsuariosConnectionSecret en configuración.");
                 }
 
                 // Obtener cadena de conexión desde Key Vault
@@ -134,9 +137,18 @@ public static class InyeccionDependencias
         // Servicios de Blob Storage
         services.AddScoped<IBlobStorageService, BlobStorageService>();
 
-        // Servicios de carga masiva
-        services.AddScoped<BulkLoadServiceBusService>();
-        services.AddScoped<IBulkLoadServiceBusService>(sp => sp.GetRequiredService<BulkLoadServiceBusService>());
+        // Servicios de carga masiva (Service Bus opcional en local)
+        var serviceBusConnectionString = configuration["ServiceBus:ConnectionString"];
+        if (string.IsNullOrWhiteSpace(serviceBusConnectionString))
+        {
+            services.AddScoped<IBulkLoadServiceBusService, BulkLoadServiceBusServiceNoOp>();
+        }
+        else
+        {
+            services.AddScoped<BulkLoadServiceBusService>();
+            services.AddScoped<IBulkLoadServiceBusService>(sp => sp.GetRequiredService<BulkLoadServiceBusService>());
+        }
+
         services.AddScoped<ExcelBulkLoadService>();
         services.AddScoped<BulkLoadMapperService>();
         
@@ -162,11 +174,14 @@ public static class InyeccionDependencias
         // SignalR Notification Service
         services.AddScoped<IRealtimeNotificationService, BulkLoadSignalRNotificationService>();
 
-        // Worker para procesar jobs de carga masiva
-        services.AddHostedService<BulkLoadWorker>();
+        if (!string.IsNullOrWhiteSpace(serviceBusConnectionString))
+        {
+            // Worker para procesar jobs de carga masiva
+            services.AddHostedService<BulkLoadWorker>();
 
-        // Worker para recuperar jobs atascados en cola
-        services.AddHostedService<Workers.BulkLoadJobRecoveryWorker>();
+            // Worker para recuperar jobs atascados en cola
+            services.AddHostedService<Workers.BulkLoadJobRecoveryWorker>();
+        }
 
         return services;
     }

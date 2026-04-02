@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Dynamic;
+using System.Linq.Expressions;
 using System.Reflection;
 using Reportes.Infraestructura.Helpers;
 using SixLabors.ImageSharp;
@@ -85,6 +87,21 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <summary>Tope de caracteres por línea al estimar (columnas muy anchas por el cuerpo del reporte).</summary>
     private const int CaracteresPorLineaMaximoEstimacionFiltroCabecera = 58;
     private static readonly string[] SeparadoresParrafosTextoFiltro = ["\r\n", "\n", "\r"];
+
+    /// <summary>Máximo de filas de datos consideradas al calcular anchos de columna (evita escanear decenas de miles de filas).</summary>
+    private const int MaxFilasMuestraAjusteAncho = 2000;
+
+    /// <summary>Cache de getters compilados por tipo y nombre de propiedad (evita GetValue por reflexión en cada celda).</summary>
+    private static readonly ConcurrentDictionary<(Type Tipo, string NombrePropiedad), Delegate> CacheGettersPropiedad = new();
+
+    /// <summary>Clasificación de formato aplicable por columna tras escritura masiva.</summary>
+    private enum ClasificacionFormatoColumna
+    {
+        SoloFecha,
+        SoloDecimal,
+        Texto,
+        Mixto
+    }
     private DateTime? _fechaDesde;
     private DateTime? _fechaHasta;
     private string? _nombreSponsor;
@@ -102,6 +119,10 @@ public class ExcelReporteBuilder : IReporteBuilder
     private bool _diferirLogoDerechoGrupales;
     /// <summary>Columna 1-based del ancla del logo Nexsa en cabecera; por defecto <see cref="ColumnaLogoIzquierdo"/> (C).</summary>
     private int _columnaAnclaLogoIzquierdoCabecera = ColumnaLogoIzquierdo;
+    /// <summary>Si es true, el Nexsa se ancla en la columna siguiente al inicio del recuadro (<see cref="_columnaInicioContenido"/> + 1) y el logo derecho en la penúltima columna del bloque.</summary>
+    private bool _insetLogosUnaColumnaRecuadro;
+    /// <summary>Si es true, se estima y fija la altura de las filas de filtros de cabecera (merge + wrap). Solo debe activarse en export detalle liquidación; el resto de reportes conservan alturas por defecto de Excel.</summary>
+    private bool _estimarAlturaFilasFiltrosCabecera;
     private Reportes.Aplicacion.DTOs.ReporteDetallePagosTotalesAgregadosDto? _totalesDetallePagos;
     private readonly ILoggerPort? _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
@@ -197,6 +218,16 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
+    /// Ancla los logos con margen interior respecto al borde del encabezado: Nexsa en la primera columna del
+    /// recuadro + 1 y logo del sponsor en la penúltima columna del ancho fusionado. Restaurar a <c>false</c> en <c>finally</c> si el builder es compartido.
+    /// </summary>
+    /// <param name="inset">Si es true, aplica el inset; no aplica a modo Detalle Pagos Grupales.</param>
+    internal void ConfigurarLogosInsetUnaColumnaRecuadro(bool inset)
+    {
+        _insetLogosUnaColumnaRecuadro = inset;
+    }
+
+    /// <summary>
     /// Establece la primera columna del bloque de exportación (título, filtros, tabla). Restaurar a 2 tras el reporte si el builder es scoped compartido.
     /// </summary>
     /// <param name="columna1Based">Índice 1-based de columna (p. ej. 3 = C).</param>
@@ -208,6 +239,16 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>Primera columna del contenido del reporte en la hoja activa.</summary>
     internal int ObtenerColumnaInicioContenidoExportacion() => _columnaInicioContenido;
+
+    /// <summary>
+    /// Activa o desactiva el cálculo de altura de las filas de filtros en cabecera tras merge y texto ajustado.
+    /// Debe quedar en <c>false</c> salvo durante el export de detalle liquidación; restaurar en <c>finally</c> si el builder es compartido.
+    /// </summary>
+    /// <param name="habilitar">Si es true, <see cref="AjustarAlturaFilasFiltrosCabecera"/> y <see cref="RecalcularAlturaFilasFiltrosCabecera"/> aplican la estimación; si es false, no se modifica el alto de esas filas.</param>
+    internal void ConfigurarEstimacionAlturaFilasFiltrosCabecera(bool habilitar)
+    {
+        _estimarAlturaFilasFiltrosCabecera = habilitar;
+    }
 
     /// <summary>
     /// Redimensiona el logo con ancho fijo (5 cm = 190 px) y altura automática para mantener la proporción.
@@ -264,8 +305,368 @@ public class ExcelReporteBuilder : IReporteBuilder
         var ultimaCol = _columnaInicioContenido + columnas - 1;
         for (var col = _columnaInicioContenido; col <= ultimaCol; col++)
         {
-            _worksheet.Column(col).AdjustToContents();
+            _worksheet.Column(col).AdjustToContents(_filaEncabezadosTabla, _filaEncabezadosTabla);
         }
+    }
+
+    /// <summary>
+    /// Ajusta anchos de columna usando solo las filas 1..<paramref name="ultimaFilaInclusiva"/> (muestra + cabecera),
+    /// evitando el coste de <see cref="IXLColumns.AdjustToContents()"/> sobre el rango completo utilizado.
+    /// </summary>
+    private static void AjustarAnchoColumnasHojaMuestra(IXLWorksheet hoja, int ultimaFilaInclusiva)
+    {
+        if (ultimaFilaInclusiva < 1)
+        {
+            return;
+        }
+
+        var ultimaCol = hoja.LastColumnUsed()?.ColumnNumber() ?? 1;
+        for (var col = 1; col <= ultimaCol; col++)
+        {
+            hoja.Column(col).AdjustToContents(1, ultimaFilaInclusiva);
+        }
+    }
+
+    /// <summary>
+    /// Última fila a considerar en el ajuste de anchos en la hoja principal (encabezado de tabla + muestra de datos).
+    /// </summary>
+    private int CalcularUltimaFilaMuestraParaAjusteAnchoPrincipal(int cantidadFilasDatos)
+    {
+        return _filaEncabezadosTabla + Math.Min(Math.Max(0, cantidadFilasDatos), MaxFilasMuestraAjusteAncho);
+    }
+
+    private static ClasificacionFormatoColumna ClasificarFormatoColumnaPorPropiedad(PropertyInfo propiedad)
+    {
+        var t = Nullable.GetUnderlyingType(propiedad.PropertyType) ?? propiedad.PropertyType;
+        if (t == typeof(DateTime))
+        {
+            return ClasificacionFormatoColumna.SoloFecha;
+        }
+
+        if (t == typeof(decimal))
+        {
+            return ClasificacionFormatoColumna.SoloDecimal;
+        }
+
+        if (t == typeof(string))
+        {
+            return ClasificacionFormatoColumna.Mixto;
+        }
+
+        return ClasificacionFormatoColumna.Texto;
+    }
+
+    private static Func<T, object?>[] CrearGettersCompilados<T>(List<PropertyInfo> propiedades)
+    {
+        var arr = new Func<T, object?>[propiedades.Count];
+        for (var i = 0; i < propiedades.Count; i++)
+        {
+            arr[i] = ObtenerGetterCompiladoEnCache<T>(propiedades[i]);
+        }
+
+        return arr;
+    }
+
+    private static Func<T, object?> ObtenerGetterCompiladoEnCache<T>(PropertyInfo propiedad)
+    {
+        var clave = (typeof(T), propiedad.Name);
+        if (CacheGettersPropiedad.TryGetValue(clave, out var delegado))
+        {
+            return (Func<T, object?>)delegado;
+        }
+
+        var compilado = CompilarGetterPropiedad<T>(propiedad);
+        CacheGettersPropiedad[clave] = compilado;
+        return compilado;
+    }
+
+    private static Func<T, object?> CompilarGetterPropiedad<T>(PropertyInfo propiedad)
+    {
+        var parametro = Expression.Parameter(typeof(T), "instancia");
+        var cuerpo = Expression.Property(parametro, propiedad);
+        var convertido = Expression.Convert(cuerpo, typeof(object));
+        return Expression.Lambda<Func<T, object?>>(convertido, parametro).Compile();
+    }
+
+    /// <summary>
+    /// Convierte el valor de negocio al objeto almacenado en Excel (misma semántica que <see cref="AplicarFormatoCelda"/> sin tocar estilos).
+    /// </summary>
+    private static object? NormalizarValorParaExcel(ClasificacionFormatoColumna clasificacion, object? valor)
+    {
+        if (valor is DBNull)
+        {
+            valor = null;
+        }
+
+        switch (clasificacion)
+        {
+            case ClasificacionFormatoColumna.SoloFecha:
+                if (valor == null)
+                {
+                    return string.Empty;
+                }
+
+                if (valor is DateTime fecha)
+                {
+                    return fecha;
+                }
+
+                return string.Empty;
+            case ClasificacionFormatoColumna.SoloDecimal:
+                if (valor == null)
+                {
+                    return string.Empty;
+                }
+
+                if (valor is decimal dec)
+                {
+                    return dec;
+                }
+
+                var comoNullableDecimal = valor as decimal?;
+                if (comoNullableDecimal.HasValue)
+                {
+                    return comoNullableDecimal.Value;
+                }
+
+                return string.Empty;
+            case ClasificacionFormatoColumna.Mixto:
+                return NormalizarValorMixtoString(valor);
+            default:
+                return valor?.ToString() ?? string.Empty;
+        }
+    }
+
+    private static object? NormalizarValorMixtoString(object? valor)
+    {
+        if (valor == null || valor is DBNull)
+        {
+            return string.Empty;
+        }
+
+        if (valor is DateTime fechaDirecta)
+        {
+            return fechaDirecta;
+        }
+
+        var nulaFecha = valor as DateTime?;
+        if (nulaFecha.HasValue)
+        {
+            return nulaFecha.Value;
+        }
+
+        if (valor is string texto && !string.IsNullOrWhiteSpace(texto))
+        {
+            var parseada = IntentarParsearFechaString(texto);
+            if (parseada.HasValue)
+            {
+                return parseada.Value;
+            }
+        }
+
+        return valor.ToString() ?? string.Empty;
+    }
+
+    private void AplicarEstiloEncabezadoColumnaTablaRango(IXLRange rangoFilaEncabezados)
+    {
+        // Celda por celda: asignar estilo al rango completo en ClosedXML puede fusionar celdas y dejar vacías B1:E1.
+        foreach (var celda in rangoFilaEncabezados.Cells())
+        {
+            AplicarEstiloEncabezadoColumnaCelda(celda);
+        }
+    }
+
+    private void AplicarEstiloEncabezadoColumnaCelda(IXLCell celda)
+    {
+        celda.Style.Font.FontName = FuenteCalibri;
+        celda.Style.Font.FontSize = 11;
+        celda.Style.Font.Bold = true;
+        celda.Style.Font.FontColor = _colorBlanco;
+        celda.Style.Fill.BackgroundColor = _colorAzulOscuro;
+        celda.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        celda.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        celda.Style.Border.TopBorder = XLBorderStyleValues.Thin;
+        celda.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+        celda.Style.Border.LeftBorder = XLBorderStyleValues.Thin;
+        celda.Style.Border.RightBorder = XLBorderStyleValues.Thin;
+        celda.Style.Border.TopBorderColor = XLColor.Black;
+        celda.Style.Border.BottomBorderColor = XLColor.Black;
+        celda.Style.Border.LeftBorderColor = XLColor.Black;
+        celda.Style.Border.RightBorderColor = XLColor.Black;
+    }
+
+    private void AplicarEstiloCuerpoTablaYRangosFormato(
+        int filaInicioDatos,
+        int filaFinDatos,
+        int columnas,
+        IReadOnlyList<ClasificacionFormatoColumna> clasificaciones)
+    {
+        AplicarEstiloCuerpoTablaYRangosFormatoEnHoja(
+            _worksheet,
+            filaInicioDatos,
+            filaFinDatos,
+            columnas,
+            _columnaInicioContenido,
+            clasificaciones);
+    }
+
+    private static void AplicarEstiloCuerpoTablaYRangosFormatoEnHoja(
+        IXLWorksheet hoja,
+        int filaInicioDatos,
+        int filaFinDatos,
+        int columnas,
+        int colInicioContenido,
+        IReadOnlyList<ClasificacionFormatoColumna> clasificaciones)
+    {
+        if (columnas <= 0 || filaInicioDatos > filaFinDatos)
+        {
+            return;
+        }
+
+        var colFin = colInicioContenido + columnas - 1;
+        var rangoDatos = hoja.Range(filaInicioDatos, colInicioContenido, filaFinDatos, colFin);
+        rangoDatos.Style.Font.FontName = FuenteCalibri;
+        rangoDatos.Style.Font.FontSize = 10;
+        rangoDatos.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+        rangoDatos.Style.Border.InsideBorderColor = XLColor.Black;
+        rangoDatos.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        rangoDatos.Style.Border.OutsideBorderColor = XLColor.Black;
+
+        for (var c = 0; c < columnas; c++)
+        {
+            var columnaExcel = colInicioContenido + c;
+            var clase = clasificaciones[c];
+            if (clase == ClasificacionFormatoColumna.SoloFecha)
+            {
+                hoja.Range(filaInicioDatos, columnaExcel, filaFinDatos, columnaExcel).Style.DateFormat.Format = FormatoFecha;
+            }
+            else if (clase == ClasificacionFormatoColumna.SoloDecimal)
+            {
+                hoja.Range(filaInicioDatos, columnaExcel, filaFinDatos, columnaExcel).Style.NumberFormat.Format = FormatoDecimal;
+            }
+            else if (clase == ClasificacionFormatoColumna.Mixto)
+            {
+                AplicarFormatoFechaEnCeldasConTipoFecha(hoja, filaInicioDatos, filaFinDatos, columnaExcel);
+            }
+        }
+    }
+
+    private static void AplicarFormatoFechaEnCeldasConTipoFecha(IXLWorksheet hoja, int filaInicioDatos, int filaFinDatos, int columnaExcel)
+    {
+        for (var fila = filaInicioDatos; fila <= filaFinDatos; fila++)
+        {
+            var celda = hoja.Cell(fila, columnaExcel);
+            if (celda.DataType == XLDataType.DateTime)
+            {
+                celda.Style.DateFormat.Format = FormatoFecha;
+            }
+        }
+    }
+
+    /// <summary>Escribe <paramref name="valor"/> directamente en <paramref name="celda"/> con el tipo correcto.</summary>
+    private static void EscribirValorEnCelda(IXLCell celda, object? valor)
+    {
+        if (valor is string s) celda.Value = s;
+        else if (valor is decimal d) celda.Value = d;
+        else if (valor is DateTime dt) celda.Value = dt;
+        else celda.Value = valor?.ToString() ?? string.Empty;
+    }
+
+    private static object? NormalizarValorDinamicoParaExcel(object? valor)
+    {
+        if (valor == null || valor is DBNull)
+        {
+            return string.Empty;
+        }
+
+        if (valor is DateTime fecha)
+        {
+            return fecha;
+        }
+
+        if (valor is decimal dec)
+        {
+            return dec;
+        }
+
+        var decNulo = valor as decimal?;
+        if (decNulo.HasValue)
+        {
+            return decNulo.Value;
+        }
+
+        if (valor is string texto)
+        {
+            return NormalizarValorMixtoString(texto);
+        }
+
+        return valor.ToString() ?? string.Empty;
+    }
+
+    private static void ActualizarBanderasTipoColumnaDinamica(
+        object? valorNormalizado,
+        bool[] vistoValorNoVacio,
+        bool[] puedeSerSoloFecha,
+        bool[] puedeSerSoloDecimal,
+        int indiceColumna)
+    {
+        if (valorNormalizado is string texto && texto.Length == 0)
+        {
+            return;
+        }
+
+        vistoValorNoVacio[indiceColumna] = true;
+
+        if (valorNormalizado is DateTime)
+        {
+            puedeSerSoloDecimal[indiceColumna] = false;
+            return;
+        }
+
+        if (valorNormalizado is decimal)
+        {
+            puedeSerSoloFecha[indiceColumna] = false;
+            return;
+        }
+
+        puedeSerSoloFecha[indiceColumna] = false;
+        puedeSerSoloDecimal[indiceColumna] = false;
+    }
+
+    private static ClasificacionFormatoColumna[] ClasificarColumnasDinamicasPostLotes(
+        bool[] vistoValorNoVacio,
+        bool[] puedeSerSoloFecha,
+        bool[] puedeSerSoloDecimal,
+        int columnas)
+    {
+        var resultado = new ClasificacionFormatoColumna[columnas];
+        for (var c = 0; c < columnas; c++)
+        {
+            if (!vistoValorNoVacio[c])
+            {
+                resultado[c] = ClasificacionFormatoColumna.Texto;
+                continue;
+            }
+
+            if (puedeSerSoloFecha[c] && !puedeSerSoloDecimal[c])
+            {
+                resultado[c] = ClasificacionFormatoColumna.SoloFecha;
+            }
+            else if (puedeSerSoloDecimal[c] && !puedeSerSoloFecha[c])
+            {
+                resultado[c] = ClasificacionFormatoColumna.SoloDecimal;
+            }
+            else if (!puedeSerSoloFecha[c] && !puedeSerSoloDecimal[c])
+            {
+                resultado[c] = ClasificacionFormatoColumna.Mixto;
+            }
+            else
+            {
+                resultado[c] = ClasificacionFormatoColumna.Texto;
+            }
+        }
+
+        return resultado;
     }
 
     /// <summary>
@@ -343,7 +744,8 @@ public class ExcelReporteBuilder : IReporteBuilder
             AplicarAutofiltros();
         }
         
-        _worksheet.Columns().AdjustToContents();
+        var ultimaFilaMuestraAjuste = CalcularUltimaFilaMuestraParaAjusteAnchoPrincipal(data.Count);
+        AjustarAnchoColumnasHojaMuestra(_worksheet, ultimaFilaMuestraAjuste);
 
         // Columna C (valores de filtros): ancho mínimo para que se vea lo que quepa; el resto al hacer clic en la celda
         var columnaValoresFiltros = _columnaInicioContenido + 1;
@@ -478,6 +880,9 @@ public class ExcelReporteBuilder : IReporteBuilder
             using var logoStream = new MemoryStream(pngBytes);
 
             var columnaLogoIzq = _encabezadoDetallePagosGrupales ? _columnaInicioContenido : _columnaAnclaLogoIzquierdoCabecera;
+            if (!_encabezadoDetallePagosGrupales && _insetLogosUnaColumnaRecuadro)
+                columnaLogoIzq = _columnaInicioContenido + 1;
+
             var picture = _worksheet.AddPicture(logoStream)
                 .MoveTo(_worksheet.Cell(fila, columnaLogoIzq))
                 .WithSize(anchoLogo, altoLogo);
@@ -792,7 +1197,17 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// </summary>
     private void AplicarMergeFilaSponsorModoEstandar(int ultimaColumna, int filaLogo)
     {
-        var columnaLogoDerecho = Math.Max(_columnaInicioContenido, ultimaColumna - 1);
+        int columnaLogoDerecho;
+        if (_insetLogosUnaColumnaRecuadro)
+        {
+            var penultima = ultimaColumna - 1;
+            columnaLogoDerecho = penultima >= _columnaInicioContenido ? penultima : ultimaColumna;
+        }
+        else
+        {
+            columnaLogoDerecho = Math.Max(_columnaInicioContenido, ultimaColumna - 1);
+        }
+
         AgregarLogoDerechoEnCelda(filaLogo, columnaLogoDerecho, alinearDerechaEnCelda: false);
 
         if (string.IsNullOrWhiteSpace(_nombreSponsor))
@@ -859,6 +1274,11 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <param name="ultimaColumna">Última columna del bloque de cabecera (mismo ancho que el cuerpo del reporte).</param>
     private void AjustarAlturaFilasFiltrosCabecera(int ultimaColumna)
     {
+        if (!_estimarAlturaFilasFiltrosCabecera)
+        {
+            return;
+        }
+
         if (_filaCabeceraFin < FilaCabeceraInicio + 3)
         {
             return;
@@ -960,18 +1380,56 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Agrega las filas de datos con formato aplicado según el tipo.
+    /// Agrega las filas de datos con formato aplicado según el tipo (volcado por lotes y estilos por rango).
     /// </summary>
     /// <typeparam name="T">Tipo de los datos</typeparam>
     /// <param name="data">Lista de datos</param>
     /// <param name="propiedades">Propiedades a usar (ya ordenadas y filtradas)</param>
     private void AgregarFilasDatos<T>(List<T> data, List<PropertyInfo> propiedades)
     {
-        foreach (var item in data)
+        EscribirTablaDatosPorLotesEnHoja(_worksheet, _columnaInicioContenido, ref _filaActual, data, propiedades);
+    }
+
+    /// <summary>
+    /// Escribe el cuerpo de la tabla fila a fila usando asignación directa por celda (ClosedXML 0.104 no soporta InsertData para filas horizontales).
+    /// </summary>
+    private static void EscribirTablaDatosPorLotesEnHoja<T>(
+        IXLWorksheet hoja,
+        int colInicioContenido,
+        ref int filaInicioDatos,
+        List<T> data,
+        List<PropertyInfo> propiedades)
+    {
+        var columnas = propiedades.Count;
+        if (columnas == 0 || data.Count == 0)
         {
-            var valores = propiedades.Select(p => p.GetValue(item));
-            AgregarFilaDatosComun(valores);
+            return;
         }
+
+        var clasificaciones = propiedades.Select(ClasificarFormatoColumnaPorPropiedad).ToArray();
+        var getters = CrearGettersCompilados<T>(propiedades);
+        var filaActual = filaInicioDatos;
+        for (var indice = 0; indice < data.Count; indice++)
+        {
+            var item = data[indice];
+            for (var c = 0; c < columnas; c++)
+            {
+                var valor = NormalizarValorParaExcel(clasificaciones[c], getters[c](item)) ?? string.Empty;
+                EscribirValorEnCelda(hoja.Cell(filaActual, colInicioContenido + c), valor);
+            }
+
+            filaActual++;
+        }
+
+        var filaFinDatos = filaActual - 1;
+        AplicarEstiloCuerpoTablaYRangosFormatoEnHoja(
+            hoja,
+            filaInicioDatos,
+            filaFinDatos,
+            columnas,
+            colInicioContenido,
+            clasificaciones);
+        filaInicioDatos = filaActual;
     }
 
     /// <summary>
@@ -1138,7 +1596,8 @@ public class ExcelReporteBuilder : IReporteBuilder
             AplicarAutofiltros();
         }
         
-        _worksheet.Columns().AdjustToContents();
+        var ultimaFilaMuestraAjuste = CalcularUltimaFilaMuestraParaAjusteAnchoPrincipal(data.Count);
+        AjustarAnchoColumnasHojaMuestra(_worksheet, ultimaFilaMuestraAjuste);
 
         // Columna C (valores de filtros): ancho mínimo para que se vea lo que quepa; el resto al hacer clic
         var columnaValoresFiltros = _columnaInicioContenido + 1;
@@ -1164,84 +1623,86 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Método común para agregar encabezados de tabla.
+    /// Método común para agregar encabezados de tabla (una fila como matriz y estilo por rango).
     /// </summary>
     /// <param name="nombresColumnas">Nombres de las columnas a agregar</param>
     private void AgregarEncabezadosComun(IEnumerable<string> nombresColumnas)
     {
-        var columnaActual = _columnaInicioContenido;
-
-        foreach (var nombreColumna in nombresColumnas)
+        var nombres = nombresColumnas is IList<string> lista ? lista : nombresColumnas.ToList();
+        if (nombres.Count == 0)
         {
-            var headerCell = _worksheet.Cell(_filaActual, columnaActual);
-            headerCell.Value = nombreColumna;
-            AplicarEstiloEncabezadoColumnaTabla(headerCell);
-            columnaActual++;
+            return;
         }
+
+        for (var i = 0; i < nombres.Count; i++)
+        {
+            _worksheet.Cell(_filaActual, _columnaInicioContenido + i).Value = nombres[i];
+        }
+
+        var rangoEncabezadosTabla = _worksheet.Range(
+            _filaActual, _columnaInicioContenido,
+            _filaActual, _columnaInicioContenido + nombres.Count - 1);
+        AplicarEstiloEncabezadoColumnaTablaRango(rangoEncabezadosTabla);
     }
 
     /// <summary>
-    /// Estilo de encabezado de columnas de tabla (azul, texto blanco, bordes) en la hoja principal.
-    /// </summary>
-    /// <param name="headerCell">Celda de encabezado a formatear</param>
-    private void AplicarEstiloEncabezadoColumnaTabla(IXLCell headerCell)
-    {
-        headerCell.Style.Font.FontName = FuenteCalibri;
-        headerCell.Style.Font.FontSize = 11;
-        headerCell.Style.Font.Bold = true;
-        headerCell.Style.Font.FontColor = _colorBlanco;
-        headerCell.Style.Fill.BackgroundColor = _colorAzulOscuro;
-        headerCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        headerCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        headerCell.Style.Border.TopBorder = XLBorderStyleValues.Thin;
-        headerCell.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
-        headerCell.Style.Border.LeftBorder = XLBorderStyleValues.Thin;
-        headerCell.Style.Border.RightBorder = XLBorderStyleValues.Thin;
-        headerCell.Style.Border.TopBorderColor = XLColor.Black;
-        headerCell.Style.Border.BottomBorderColor = XLColor.Black;
-        headerCell.Style.Border.LeftBorderColor = XLColor.Black;
-        headerCell.Style.Border.RightBorderColor = XLColor.Black;
-    }
-
-    /// <summary>
-    /// Agrega las filas de datos dinámicos con formato aplicado según el tipo.
+    /// Agrega las filas de datos dinámicos con formato aplicado según el tipo (lotes + clasificación por columnas).
     /// </summary>
     /// <param name="data">Lista de datos dinámicos</param>
     /// <param name="todasLasClaves">Lista de todas las claves a procesar</param>
     private void AgregarFilasDatosDinamicos(List<System.Dynamic.ExpandoObject> data, List<string> todasLasClaves)
     {
-        foreach (var item in data)
+        var columnas = todasLasClaves.Count;
+        if (columnas == 0 || data.Count == 0)
+        {
+            return;
+        }
+
+        var vistoValorNoVacio = new bool[columnas];
+        var puedeSerSoloFecha = new bool[columnas];
+        var puedeSerSoloDecimal = new bool[columnas];
+        for (var c = 0; c < columnas; c++)
+        {
+            puedeSerSoloFecha[c] = true;
+            puedeSerSoloDecimal[c] = true;
+        }
+
+        var filaInicioDatos = _filaActual;
+        for (var indice = 0; indice < data.Count; indice++)
         {
 #pragma warning disable CS8619 // Nullability of reference types in value doesn't match target type
-            var diccionario = (IDictionary<string, object>)item;
+            var diccionario = (IDictionary<string, object>)data[indice];
 #pragma warning restore CS8619
-            
-            var valores = todasLasClaves.Select(clave => 
-                diccionario.TryGetValue(clave, out var valorObjeto) ? valorObjeto : null);
-            AgregarFilaDatosComun(valores);
-        }
-    }
+            var filaValores = new object[columnas];
+            for (var c = 0; c < columnas; c++)
+            {
+                var clave = todasLasClaves[c];
+                diccionario.TryGetValue(clave, out var crudo);
+                var normalizado = NormalizarValorDinamicoParaExcel(crudo);
+                filaValores[c] = normalizado ?? string.Empty;
+                ActualizarBanderasTipoColumnaDinamica(
+                    normalizado,
+                    vistoValorNoVacio,
+                    puedeSerSoloFecha,
+                    puedeSerSoloDecimal,
+                    c);
+            }
 
-    /// <summary>
-    /// Método común para agregar una fila de datos con formato aplicado.
-    /// </summary>
-    /// <param name="valores">Valores a agregar en la fila</param>
-    private void AgregarFilaDatosComun(IEnumerable<object?> valores)
-    {
-        var columnaActual = _columnaInicioContenido;
-        
-        foreach (var valor in valores)
-        {
-            var dataCell = _worksheet.Cell(_filaActual, columnaActual);
-            dataCell.Style.Font.FontName = FuenteCalibri;
-            dataCell.Style.Font.FontSize = 10;
-            AplicarFormatoCelda(dataCell, valor);
-            dataCell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-            dataCell.Style.Border.OutsideBorderColor = XLColor.Black;
-            columnaActual++;
+            for (var c = 0; c < columnas; c++)
+            {
+                EscribirValorEnCelda(_worksheet.Cell(_filaActual, _columnaInicioContenido + c), filaValores[c]);
+            }
+
+            _filaActual++;
         }
-        
-        _filaActual++;
+
+        var filaFinDatos = _filaActual - 1;
+        var clasificaciones = ClasificarColumnasDinamicasPostLotes(
+            vistoValorNoVacio,
+            puedeSerSoloFecha,
+            puedeSerSoloDecimal,
+            columnas);
+        AplicarEstiloCuerpoTablaYRangosFormato(filaInicioDatos, filaFinDatos, columnas, clasificaciones);
     }
 
     /// <summary>
@@ -1342,7 +1803,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         {
             bool esProductosTodos = !string.IsNullOrWhiteSpace(_filtroProductos) &&
                                     _filtroProductos.Equals(ValorFiltroTodos, StringComparison.OrdinalIgnoreCase);
-                                    
+
             if (_filtroProductos != null && !esProductosTodos)
             {
                 AgregarFiltroVertical(filaActual++, columnaFiltros, "Producto:", _filtroProductos);
@@ -1664,6 +2125,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         _filaCabeceraFin = 0;
         _filaTablaEncabezados = 0;
         _totalesDetallePagos = null;
+        _insetLogosUnaColumnaRecuadro = false;
     }
 
     /// <summary>
@@ -1698,41 +2160,30 @@ public class ExcelReporteBuilder : IReporteBuilder
         var lista = data ?? new List<ReporteDetallePagosGrupalesDetalleFilaDto>();
         var propiedades = typeof(ReporteDetallePagosGrupalesDetalleFilaDto).GetProperties(BindingFlags.Public | BindingFlags.Instance);
         var ordenadas = OrdenarYFiltrarPropiedades(propiedades);
-        var fila = 1;
-        var colHeader = 1;
-        foreach (var p in ordenadas)
+        const int filaEncabezados = 1;
+        if (ordenadas.Count > 0)
         {
-            var headerCell = _hojaDetalleGrupales.Cell(fila, colHeader);
-            headerCell.Value = ObtenerNombreColumna(p, columnMappings);
-            AplicarEstiloEncabezadoColumnaTabla(headerCell);
-            colHeader++;
-        }
-
-        var filaEncabezados = fila;
-        fila++;
-        foreach (var item in lista)
-        {
-            var col = 0;
-            foreach (var p in ordenadas)
+            for (var i = 0; i < ordenadas.Count; i++)
             {
-                col++;
-                var dataCell = _hojaDetalleGrupales.Cell(fila, col);
-                dataCell.Style.Font.FontName = FuenteCalibri;
-                dataCell.Style.Font.FontSize = 10;
-                AplicarFormatoCelda(dataCell, p.GetValue(item));
-                dataCell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-                dataCell.Style.Border.OutsideBorderColor = XLColor.Black;
+                _hojaDetalleGrupales.Cell(filaEncabezados, 1 + i).Value = ObtenerNombreColumna(ordenadas[i], columnMappings);
             }
 
-            fila++;
+            var rangoEncabezados = _hojaDetalleGrupales.Range(
+                filaEncabezados, 1,
+                filaEncabezados, ordenadas.Count);
+            AplicarEstiloEncabezadoColumnaTablaRango(rangoEncabezados);
         }
+
+        var filaDatosInicio = filaEncabezados + 1;
+        EscribirTablaDatosPorLotesEnHoja(_hojaDetalleGrupales, 1, ref filaDatosInicio, lista, ordenadas);
 
         if (lista.Count > 0 && ordenadas.Count > 0)
         {
-            _hojaDetalleGrupales.Range(filaEncabezados, 1, fila - 1, ordenadas.Count).SetAutoFilter();
+            _hojaDetalleGrupales.Range(filaEncabezados, 1, filaDatosInicio - 1, ordenadas.Count).SetAutoFilter();
         }
 
-        _hojaDetalleGrupales.Columns().AdjustToContents();
+        var ultimaFilaMuestraAjuste = filaEncabezados + Math.Min(lista.Count, MaxFilasMuestraAjusteAncho);
+        AjustarAnchoColumnasHojaMuestra(_hojaDetalleGrupales, ultimaFilaMuestraAjuste);
     }
 
     /// <summary>

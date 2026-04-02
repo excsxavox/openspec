@@ -1,7 +1,7 @@
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
-/// Item de la lista "parametros" enviada a la API o al motor de reglas (Valor, Parametro, TipoParametro, CalculoExtra).
+/// Item de la lista "parametros" enviada a la API o al motor de reglas (Valor, Parametro, TipoParametro, CalculoExtra, Descripcion).
 /// </summary>
 public class ParametroItemDto
 {
@@ -16,4 +16,7 @@ public class ParametroItemDto
 
     /// <summary>JSON opcional para cálculo extra</summary>
     public string? CalculoExtra { get; set; }
+
+    /// <summary>Descripción en BDD; la Function usa este texto en <c>referenciasCatalogoInternacional</c> para exclusiones (INTERNACIONAL_GRUPO3_EXCLUIR_AGRUPACION_POR_PLAN).</summary>
+    public string Descripcion { get; set; } = string.Empty;
 }

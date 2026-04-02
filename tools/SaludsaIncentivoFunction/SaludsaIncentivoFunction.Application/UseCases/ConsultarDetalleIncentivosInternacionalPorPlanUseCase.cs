@@ -1,3 +1,4 @@
+using SaludSa.IncentivoFunction.Application.Diagnostico;
 using SaludSa.IncentivoFunction.Application.Puertos;
 using SaludSa.IncentivoFunction.Domain.Entidades;
 using SaludSa.IncentivoFunction.Domain.Puertos;
@@ -9,12 +10,12 @@ namespace SaludSa.IncentivoFunction.Application.UseCases;
 /// </summary>
 public class ConsultarDetalleIncentivosInternacionalPorPlanUseCase : IConsultarDetalleIncentivosInternacionalPorPlanUseCase
 {
-    private readonly IVentasConsultaPort _port;
+    private readonly IVentasInternacionalConsultaPort _port;
 
     /// <summary>
     /// Inicializa el caso de uso.
     /// </summary>
-    public ConsultarDetalleIncentivosInternacionalPorPlanUseCase(IVentasConsultaPort port)
+    public ConsultarDetalleIncentivosInternacionalPorPlanUseCase(IVentasInternacionalConsultaPort port)
     {
         _port = port ?? throw new ArgumentNullException(nameof(port));
     }
@@ -24,6 +25,31 @@ public class ConsultarDetalleIncentivosInternacionalPorPlanUseCase : IConsultarD
         FiltroVentasResumen filtro,
         CancellationToken cancellationToken = default)
     {
-        return await _port.ConsultarDetalleInternacionalPorPlanAsync(filtro, cancellationToken);
+        if (DetalleInternacionalTrazas.Habilitada)
+        {
+            Console.WriteLine(
+                $"[NEXSA_TRACE] PorPlan.IN compania={filtro.IdCompania} perfil={filtro.CodigoPerfil ?? "null"} " +
+                $"v={filtro.IdsVendedores?.Count ?? 0} g={filtro.IdsGerentes?.Count ?? 0} " +
+                $"lugares={filtro.IdsLugares?.Count ?? 0} parametros={filtro.Parametros.Count}");
+        }
+
+        try
+        {
+            var r = await _port.ConsultarDetalleInternacionalPorPlanAsync(filtro, cancellationToken)
+                .ConfigureAwait(false);
+            if (DetalleInternacionalTrazas.Habilitada)
+            {
+                var n = r is ICollection<DetalleIncentivosInternacionalPorPlanInfo> c ? c.Count : r.Count();
+                Console.WriteLine($"[NEXSA_TRACE] PorPlan.OUT filas={n}");
+            }
+
+            return r;
+        }
+        catch (Exception ex)
+        {
+            if (DetalleInternacionalTrazas.Habilitada)
+                Console.WriteLine($"[NEXSA_TRACE] PorPlan.ERROR {ex.GetType().Name}: {ex.Message}\n{ex}");
+            throw;
+        }
     }
 }

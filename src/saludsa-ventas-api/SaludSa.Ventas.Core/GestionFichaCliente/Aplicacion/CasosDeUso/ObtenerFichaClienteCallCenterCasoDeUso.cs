@@ -86,7 +86,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUso : IObtenerFichaClienteCallCe
 
             if (request.IdSponsor.HasValue)
             {
-                var (idAffinitySponsor, encontrado) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                var (idAffinitySponsor, encontrado, _) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
                     request.IdSponsor.Value,
                     cancellationToken);
 

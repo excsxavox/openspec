@@ -48,7 +48,7 @@ public class ObtencionDatosEmpresaServicioPruebasUnitarias
         var mockLogger = new Mock<ILoggerPort>();
         mockGrpc
             .Setup(g => g.ObtenerIdAffinityPorCompaniaAsync(idTenant, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((idAffinityEsperado, true, "Compania", "http://logo", (string?)null));
+            .ReturnsAsync((idAffinityEsperado, true, "Compania", "http://logo", (string?)null, (Guid?)null));
 
         var sut = new ObtencionDatosEmpresaServicio(mockGrpc.Object, mockLogger.Object);
 
@@ -72,7 +72,7 @@ public class ObtencionDatosEmpresaServicioPruebasUnitarias
         var mockLogger = new Mock<ILoggerPort>();
         mockGrpc
             .Setup(g => g.ObtenerIdAffinityPorCompaniaAsync(idTenant, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((null, false, (string?)null, (string?)null, (string?)null));
+            .ReturnsAsync((null, false, (string?)null, (string?)null, (string?)null, (Guid?)null));
 
         var sut = new ObtencionDatosEmpresaServicio(mockGrpc.Object, mockLogger.Object);
 
@@ -91,7 +91,7 @@ public class ObtencionDatosEmpresaServicioPruebasUnitarias
         var mockLogger = new Mock<ILoggerPort>();
         mockGrpc
             .Setup(g => g.ObtenerIdAffinityPorCompaniaAsync(idTenant, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((null, true, "Compania", (string?)null, (string?)null));
+            .ReturnsAsync((null, true, "Compania", (string?)null, (string?)null, (Guid?)null));
 
         var sut = new ObtencionDatosEmpresaServicio(mockGrpc.Object, mockLogger.Object);
 

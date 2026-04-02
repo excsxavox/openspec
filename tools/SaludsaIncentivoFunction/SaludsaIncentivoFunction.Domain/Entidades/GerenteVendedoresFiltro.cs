@@ -2,7 +2,7 @@ namespace SaludSa.IncentivoFunction.Domain.Entidades;
 
 /// <summary>
 /// Representa un gerente y la lista de vendedores que comisionan bajo ese gerente (mismo lugar + COMISIONA).
-/// Usado en el filtro de ventas cuando el API envía gerentesVendedores en el contexto.
+/// Usado solo en la capa de infraestructura para armar agregación por gerente a partir de <c>ZonificacionVenta</c>.
 /// </summary>
 public class GerenteVendedoresFiltro
 {

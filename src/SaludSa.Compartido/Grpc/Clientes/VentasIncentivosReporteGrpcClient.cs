@@ -1,0 +1,52 @@
+using Grpc.Core;
+using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
+using SaludSa.Compartido.Logging.Abstractions;
+using ClienteVentasIncentivosReporte = global::SaludSa.Compartido.Grpc.VentasIncentivosReporte.VentasIncentivosReporte.VentasIncentivosReporteClient;
+
+namespace SaludSa.Compartido.Grpc.Clientes;
+
+/// <summary>
+/// Implementación del cliente gRPC de resumen de incentivos para exportación.
+/// </summary>
+public sealed class VentasIncentivosReporteGrpcClient : IVentasIncentivosReporteGrpcClient
+{
+    /// <summary>Plazo máximo por RPC; evita esperas indefinidas si la URL de Ventas no responde.</summary>
+    private static readonly TimeSpan PlazoMaximoConsultaVentasIncentivos = TimeSpan.FromMinutes(3);
+
+    private readonly ClienteVentasIncentivosReporte _cliente;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    /// <summary>
+    /// Inicializa el cliente.
+    /// </summary>
+    public VentasIncentivosReporteGrpcClient(
+        ClienteVentasIncentivosReporte cliente,
+        ILoggerPort loggerEventGrid)
+    {
+        _cliente = cliente ?? throw new ArgumentNullException(nameof(cliente));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    /// <inheritdoc />
+    public async Task<ConsultarResumenInternacionalExportacionRespuesta> ConsultarResumenInternacionalParaExportacionAsync(
+        ConsultarResumenInternacionalExportacionSolicitud solicitud,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var deadline = DateTime.UtcNow.Add(PlazoMaximoConsultaVentasIncentivos);
+            return await _cliente.ConsultarResumenInternacionalParaExportacionAsync(
+                solicitud,
+                encabezadosOpcionales,
+                deadline: deadline,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error("Error gRPC al consultar resumen de incentivos para exportación", ex);
+            throw new ErrorOperacionException("Error al consultar resumen de incentivos en Ventas (gRPC).", ex);
+        }
+    }
+}
