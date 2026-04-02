@@ -41,6 +41,11 @@ public class TarifaPlanProductoComponentesPrimasRepositorio : ITarifaPlanProduct
     /// </summary>
     private const string MarcadorFiltroLoteAgregado = "__FILTRO_LOTE_AGREGADO__";
 
+    /// <summary>
+    /// Cierre del fragmento <c>(col = {n}) OR (col IS NULL AND {n} IS NULL)</c> en <see cref="ConstruirFiltroLoteAgregadoSql"/>.
+    /// </summary>
+    private const string SqlSufijoCierreIgualOParametroNulo = "} IS NULL))";
+
     private const string SqlCteAgregadoDetallado = @"
 WITH agregado_detallado AS (
     SELECT
@@ -315,10 +320,10 @@ ORDER BY ad.NOMBRE_EMPRESA_COMPONENTE, ad.CMP_COMPONENTE_TARIFA, ad.CMP_ES_PRINC
                 sb.Append(" OR ");
             var b = indiceInicialParametros + i * 4;
             sb.Append('(')
-                .Append("((ad.NOMBRE_EMPRESA_COMPONENTE = {").Append(b).Append("}) OR (ad.NOMBRE_EMPRESA_COMPONENTE IS NULL AND {").Append(b).Append("} IS NULL))")
-                .Append(" AND ((ad.CMP_COMPONENTE_TARIFA = {").Append(b + 1).Append("}) OR (ad.CMP_COMPONENTE_TARIFA IS NULL AND {").Append(b + 1).Append("} IS NULL))")
-                .Append(" AND ((ad.CMP_ES_PRINCIPAL = {").Append(b + 2).Append("}) OR (ad.CMP_ES_PRINCIPAL IS NULL AND {").Append(b + 2).Append("} IS NULL))")
-                .Append(" AND ((ad.ID_COMPONENTE_TARIFA_PADRE = {").Append(b + 3).Append("}) OR (ad.ID_COMPONENTE_TARIFA_PADRE IS NULL AND {").Append(b + 3).Append("} IS NULL))")
+                .Append("((ad.NOMBRE_EMPRESA_COMPONENTE = {").Append(b).Append("}) OR (ad.NOMBRE_EMPRESA_COMPONENTE IS NULL AND {").Append(b).Append(SqlSufijoCierreIgualOParametroNulo)
+                .Append(" AND ((ad.CMP_COMPONENTE_TARIFA = {").Append(b + 1).Append("}) OR (ad.CMP_COMPONENTE_TARIFA IS NULL AND {").Append(b + 1).Append(SqlSufijoCierreIgualOParametroNulo)
+                .Append(" AND ((ad.CMP_ES_PRINCIPAL = {").Append(b + 2).Append("}) OR (ad.CMP_ES_PRINCIPAL IS NULL AND {").Append(b + 2).Append(SqlSufijoCierreIgualOParametroNulo)
+                .Append(" AND ((ad.ID_COMPONENTE_TARIFA_PADRE = {").Append(b + 3).Append("}) OR (ad.ID_COMPONENTE_TARIFA_PADRE IS NULL AND {").Append(b + 3).Append(SqlSufijoCierreIgualOParametroNulo)
                 .Append(')');
         }
 
