@@ -227,12 +227,10 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         {
             _loggerEventGrid.Error(
                 "Error al cerrar vigencia y registrar nueva zonificación por cambio de esquema",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message }
-                });
-            throw;
+                ex);
+            throw new ErrorOperacionException(
+                "Error al cerrar vigencia y registrar nueva zonificación por cambio de esquema",
+                ex);
         }
     }
 
