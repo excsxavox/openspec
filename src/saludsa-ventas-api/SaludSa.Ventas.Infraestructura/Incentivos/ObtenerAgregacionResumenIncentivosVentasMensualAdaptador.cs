@@ -304,12 +304,6 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
             "Resumen incentivos ventas mensual: conteo de ventas distintas (IdVentas) agrupadas por IdPlan de la fila de venta. " +
             "Si titularSolo/familia salen 0 pero hay totalVentas, los IdPlan en BD no coinciden con los parametrizados.",
             propiedades);
-
-        Console.WriteLine(
-            "[ResumenIncentivosVentas] Planes Hunter parametrizados: " +
-            $"IdPlanTitularSolo={idPlanTitularSolo}, IdPlanTitularFamilia={idPlanTitularFamilia}. " +
-            $"Ventas distintas por IdPlan (formato idPlan:cantidad): {propiedades["VentasDistintasPorIdPlan"]}. " +
-            $"Registros de venta en rango: {datos.Count}.");
     }
 
     private void RegistrarDiagnosticoAgregacionFila(

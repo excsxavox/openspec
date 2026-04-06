@@ -62,8 +62,6 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
         if (!Guid.TryParse(solicitud.IdCompania, out var idCompania) || idCompania == Guid.Empty)
             throw new ValidacionDominioException("El identificador de compañía debe ser un GUID válido.");
 
-        Console.WriteLine($"[ResumenIncentivosVentas] IdCompania (solicitud → repositorio/agregación): {idCompania:D}");
-
         var fechaFinExclusiva = solicitud.FechaFin.Date.AddDays(1);
         IReadOnlyList<Guid>? lugaresExpandidos = null;
         if (solicitud.Lugar is { Count: > 0 })
@@ -111,7 +109,6 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
                 { ClaveLogIdPlanTitularFamilia, idPlanTitularFamilia.ToString() }
             });
         _loggerPort.Info("[ResumenIncentivosVentas] Detalle diagnóstico parametros incentivo (planes Hunter / REGLA):\n" + informeParametros);
-        Console.WriteLine("[ResumenIncentivosVentas] Detalle parametros:\n" + informeParametros);
 
         var contextoAgregacion = new ConsultarResumenIncentivosVentasMensualContextoAgregacionDto
         {
