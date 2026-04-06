@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Api.Extensiones;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -18,22 +19,22 @@ public class VentasMetricasControlador : ControllerBase
     private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
     
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ConsultarMetricasVentasCasoDeUso _consultarMetricasCasoDeUso;
+    private readonly ConsultarMetricasVentasDashboardCasoDeUso _consultarMetricasDashboardCasoDeUso;
 
     public VentasMetricasControlador(
         ILoggerPort loggerEventGrid,
-        ConsultarMetricasVentasCasoDeUso consultarMetricasCasoDeUso)
+        ConsultarMetricasVentasDashboardCasoDeUso consultarMetricasDashboardCasoDeUso)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _consultarMetricasCasoDeUso = consultarMetricasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarMetricasCasoDeUso));
+        _consultarMetricasDashboardCasoDeUso = consultarMetricasDashboardCasoDeUso ?? throw new ArgumentNullException(nameof(consultarMetricasDashboardCasoDeUso));
     }
 
     /// <summary>
-    /// Obtiene las métricas de ventas del vendedor actual
-    /// (ventas del día, semana, mes y meta mensual)
+    /// Obtiene las métricas de ventas del usuario autenticado.
+    /// Incluye conteos reales del día/semana/mes y, según perfil (claims GERENTE/VENDEDOR), el bloque extendido (mock hasta implementación de negocio).
     /// </summary>
     [HttpGet("metricas")]
-    [ProducesResponseType(typeof(RespuestaApi<MetricasVentasDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<MetricasVentasDashboardDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerMetricas(CancellationToken cancellationToken = default)
@@ -57,8 +58,11 @@ public class VentasMetricasControlador : ControllerBase
                 idUsuarioGuid = GuidDefaultDesarrollo;
             }
 
-            var metricas = await _consultarMetricasCasoDeUso.EjecutarAsync(
+            var codigosComponente = User.ObtenerCodigosComponenteParaMetricasVentas();
+
+            var metricas = await _consultarMetricasDashboardCasoDeUso.EjecutarAsync(
                 idUsuarioGuid,
+                codigosComponente,
                 cancellationToken);
 
             return this.Ok(metricas, "Métricas obtenidas exitosamente");
