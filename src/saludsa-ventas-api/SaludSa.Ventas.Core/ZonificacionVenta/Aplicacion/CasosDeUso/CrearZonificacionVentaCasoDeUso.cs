@@ -1,6 +1,7 @@
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
@@ -11,31 +12,41 @@ namespace SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 public class CrearZonificacionVentaCasoDeUso
 {
     private readonly IZonificacionVentaRepositorio _repositorio;
+    private readonly IProveedorContextoPerfilZonificacionVentaPort _proveedorContextoPerfil;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Crea el caso de uso con repositorio, proveedor de contexto de perfil y logger.
+    /// </summary>
     public CrearZonificacionVentaCasoDeUso(
         IZonificacionVentaRepositorio repositorio,
+        IProveedorContextoPerfilZonificacionVentaPort proveedorContextoPerfil,
         ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
+        _proveedorContextoPerfil = proveedorContextoPerfil
+            ?? throw new ArgumentNullException(nameof(proveedorContextoPerfil));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
     /// Crea una nueva zonificación de venta
     /// </summary>
+    /// <param name="idUsuarioActor">Usuario autenticado que registra la operación (permisos y perfil en <c>ZonificacionVenta</c>).</param>
     public async Task<Resultado<CrearZonificacionVentaResponse>> EjecutarAsync(
         CrearZonificacionVentaRequest request,
         Guid idCompania,
+        Guid? idUsuarioActor,
         string usuarioCreacion,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            // Nota: Se permite crear múltiples zonificaciones para el mismo usuario y lugar
-            // La lógica de negocio siempre usa la más reciente (por FechaCreacion)
-
             var ahora = DateTime.UtcNow;
+            var contextoPerfil = await _proveedorContextoPerfil.ObtenerParaUsuarioAsync(
+                idUsuarioActor ?? Guid.Empty,
+                cancellationToken).ConfigureAwait(false);
+
             var zonificacion = new Entidades.ZonificacionVenta
             {
                 IdZonificacionVenta = Guid.NewGuid(),
@@ -46,10 +57,14 @@ public class CrearZonificacionVentaCasoDeUso
                 FechaModificacion = ahora,
                 UsuarioCreacion = usuarioCreacion,
                 UsuarioModificacion = usuarioCreacion,
-                IdCompania = idCompania
+                IdCompania = idCompania,
+                IdPerfil = contextoPerfil.IdPerfil,
+                CodigoPerfil = contextoPerfil.CodigoPerfil,
+                FechaInicioCambio = ahora,
+                FechaFinCambio = null
             };
 
-            var resultado = await _repositorio.CrearAsync(zonificacion, cancellationToken);
+            var resultado = await _repositorio.CrearAsync(zonificacion, cancellationToken).ConfigureAwait(false);
 
             var response = new CrearZonificacionVentaResponse(
                 IdZonificacionVenta: resultado.IdZonificacionVenta,
@@ -58,7 +73,11 @@ public class CrearZonificacionVentaCasoDeUso
                 Activo: resultado.Activo,
                 FechaCreacion: resultado.FechaCreacion,
                 IdCompania: resultado.IdCompania,
-                Mensaje: "Zonificación de venta creada exitosamente");
+                Mensaje: "Zonificación de venta creada exitosamente",
+                IdPerfil: resultado.IdPerfil,
+                CodigoPerfil: resultado.CodigoPerfil,
+                FechaInicioCambio: resultado.FechaInicioCambio,
+                FechaFinCambio: resultado.FechaFinCambio);
 
             return Resultado<CrearZonificacionVentaResponse>.Exito(response);
         }
@@ -67,7 +86,7 @@ public class CrearZonificacionVentaCasoDeUso
             var innerMessage = ex.InnerException?.Message ?? "Sin detalle";
             var innerInnerMessage = ex.InnerException?.InnerException?.Message ?? "";
             var errorCompleto = $"{ex.Message} | Inner: {innerMessage} | InnerInner: {innerInnerMessage}";
-            
+
             _loggerEventGrid.Error(
                 "Error al crear zonificación de venta",
                 ex,

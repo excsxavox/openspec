@@ -2,6 +2,7 @@ using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using ZonificacionVentaEntidad = SaludSa.Ventas.Core.ZonificacionVenta.Entidades.ZonificacionVenta;
 
@@ -13,6 +14,7 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.ZonificacionVenta.Aplicacion.Caso
 public class CrearZonificacionVentaCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IZonificacionVentaRepositorio> _mockRepositorio;
+    private readonly Mock<IProveedorContextoPerfilZonificacionVentaPort> _mockProveedorPerfil;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly CrearZonificacionVentaCasoDeUso _casoDeUso;
 
@@ -22,9 +24,14 @@ public class CrearZonificacionVentaCasoDeUsoPruebasUnitarias
     public CrearZonificacionVentaCasoDeUsoPruebasUnitarias()
     {
         _mockRepositorio = new Mock<IZonificacionVentaRepositorio>();
+        _mockProveedorPerfil = new Mock<IProveedorContextoPerfilZonificacionVentaPort>();
         _mockLogger = new Mock<ILoggerPort>();
+        _mockProveedorPerfil
+            .Setup(p => p.ObtenerParaUsuarioAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ContextoPerfilZonificacionVenta(null, null));
         _casoDeUso = new CrearZonificacionVentaCasoDeUso(
             _mockRepositorio.Object,
+            _mockProveedorPerfil.Object,
             _mockLogger.Object);
     }
 
@@ -32,8 +39,16 @@ public class CrearZonificacionVentaCasoDeUsoPruebasUnitarias
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new CrearZonificacionVentaCasoDeUso(_mockRepositorio.Object, null!));
+            new CrearZonificacionVentaCasoDeUso(_mockRepositorio.Object, _mockProveedorPerfil.Object, null!));
         Assert.Equal("loggerEventGrid", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConProveedorNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new CrearZonificacionVentaCasoDeUso(_mockRepositorio.Object, null!, _mockLogger.Object));
+        Assert.Equal("proveedorContextoPerfil", ex.ParamName);
     }
 
     [Fact]
@@ -43,6 +58,7 @@ public class CrearZonificacionVentaCasoDeUsoPruebasUnitarias
             IdLugar: Guid.NewGuid(),
             IdUsuario: Guid.NewGuid());
         var idCompania = Guid.NewGuid();
+        var idActor = Guid.NewGuid();
 
         _mockRepositorio
             .Setup(r => r.CrearAsync(
@@ -50,7 +66,7 @@ public class CrearZonificacionVentaCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((ZonificacionVentaEntidad z, CancellationToken _) => z);
 
-        var resultado = await _casoDeUso.EjecutarAsync(request, idCompania, "test", CancellationToken.None);
+        var resultado = await _casoDeUso.EjecutarAsync(request, idCompania, idActor, "test", CancellationToken.None);
 
         Assert.True(resultado.EsExitoso);
         Assert.NotNull(resultado.Valor);
@@ -73,7 +89,7 @@ public class CrearZonificacionVentaCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((ZonificacionVentaEntidad z, CancellationToken _) => z);
 
-        await _casoDeUso.EjecutarAsync(request, Guid.NewGuid(), "test", CancellationToken.None);
+        await _casoDeUso.EjecutarAsync(request, Guid.NewGuid(), Guid.NewGuid(), "test", CancellationToken.None);
 
         _mockRepositorio.Verify(
             r => r.CrearAsync(It.IsAny<ZonificacionVentaEntidad>(), It.IsAny<CancellationToken>()),
@@ -93,7 +109,7 @@ public class CrearZonificacionVentaCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error de prueba"));
 
-        var resultado = await _casoDeUso.EjecutarAsync(request, Guid.NewGuid(), "test", CancellationToken.None);
+        var resultado = await _casoDeUso.EjecutarAsync(request, Guid.NewGuid(), Guid.NewGuid(), "test", CancellationToken.None);
 
         Assert.True(resultado.EsFallido);
         _mockLogger.Verify(
@@ -120,7 +136,7 @@ public class CrearZonificacionVentaCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(ex);
 
-        var resultado = await _casoDeUso.EjecutarAsync(request, Guid.NewGuid(), "test", CancellationToken.None);
+        var resultado = await _casoDeUso.EjecutarAsync(request, Guid.NewGuid(), Guid.NewGuid(), "test", CancellationToken.None);
 
         Assert.True(resultado.EsFallido);
         _mockLogger.Verify(
