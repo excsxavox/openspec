@@ -49,4 +49,30 @@ public sealed class VentasIncentivosReporteGrpcClient : IVentasIncentivosReporte
             throw new ErrorOperacionException("Error al consultar resumen de incentivos en Ventas (gRPC).", ex);
         }
     }
+
+    /// <inheritdoc />
+    public async Task<ObtenerDatosExportacionIncentivosPorAgenciaRespuesta> ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivoAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var deadline = DateTime.UtcNow.Add(PlazoMaximoConsultaVentasIncentivos);
+            var solicitud = new ObtenerDatosExportacionIncentivosPorAgenciaSolicitud
+            {
+                SolicitudConsultaJson = solicitudConsultaJson ?? string.Empty
+            };
+            return await _cliente.ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivoAsync(
+                solicitud,
+                encabezadosOpcionales,
+                deadline: deadline,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error("Error gRPC al obtener datos de exportación incentivos por agencia (flujo ejecutivo)", ex);
+            throw new ErrorOperacionException("Error al obtener datos de incentivos por agencia en Ventas (gRPC).", ex);
+        }
+    }
 }

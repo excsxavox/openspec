@@ -1382,20 +1382,23 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         var fechaVigencia = DateOnly.FromDateTime(fechaInicio);
         var idsCompanias = ventas.Select(v => v.IdCompania).Distinct().ToList();
 
-        var tCub = _ventaRepositorio.ObtenerPrimeraCuotaPorContratosAffinityAsync(idsContrato, cancellationToken);
-        var tDig = _ventaRepositorio.ObtenerIdsVentasConCodigoDigitalizacionAsync(idsVentasLista, cancellationToken);
-
-        var tareasParams = idsCompanias.Select(idComp =>
-            ObtenerParametrosPuntosPorCompaniaAsync(idComp, fechaVigencia, cancellationToken));
-        var parametrosArr = await Task.WhenAll(tareasParams).ConfigureAwait(false);
+        // Un mismo VentasDbContext (scoped) no admite consultas concurrentes. No usar Task.WhenAll ni
+        // iniciar tareas de repositorio sin await antes de otras operaciones EF en este request.
         var parametrosPorCompania = new Dictionary<Guid, ParametrosPuntosVentaRealizada>();
-        for (var i = 0; i < idsCompanias.Count; i++)
+        foreach (var idComp in idsCompanias)
         {
-            parametrosPorCompania[idsCompanias[i]] = parametrosArr[i];
+            parametrosPorCompania[idComp] = await ObtenerParametrosPuntosPorCompaniaAsync(
+                idComp,
+                fechaVigencia,
+                cancellationToken).ConfigureAwait(false);
         }
 
-        var cub = await tCub.ConfigureAwait(false);
-        var dig = await tDig.ConfigureAwait(false);
+        var cub = await _ventaRepositorio
+            .ObtenerPrimeraCuotaPorContratosAffinityAsync(idsContrato, cancellationToken)
+            .ConfigureAwait(false);
+        var dig = await _ventaRepositorio
+            .ObtenerIdsVentasConCodigoDigitalizacionAsync(idsVentasLista, cancellationToken)
+            .ConfigureAwait(false);
 
         return new DetallePuntosVentasRealizadasContext(
             fechaInicio,

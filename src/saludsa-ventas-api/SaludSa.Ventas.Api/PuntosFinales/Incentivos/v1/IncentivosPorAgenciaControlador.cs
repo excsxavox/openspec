@@ -5,12 +5,14 @@ using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
 /// Controlador para consultar incentivos por agencia. Expone la ruta base y delega en el caso de uso.
+/// La exportación Excel del flujo ejecutivo está en <c>SaludSa.Reportes.Api</c> (<c>api/reportes/v1/incentivos-por-agencia/exportar/flujo-ejecutivo/excel</c>).
 /// </summary>
 [ApiController]
 [ValidarPaginacion]
