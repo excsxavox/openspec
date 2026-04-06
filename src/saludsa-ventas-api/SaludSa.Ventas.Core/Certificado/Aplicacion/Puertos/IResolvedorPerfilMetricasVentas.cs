@@ -8,7 +8,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 public interface IResolvedorPerfilMetricasVentas
 {
     /// <summary>
-    /// Resuelve el perfil. Si aparece GERENTE y VENDEDOR, prevalece gerente (misma regla que la UI).
+    /// Resuelve el perfil. Prioridad: GERENTE, luego VENDEDOR, luego COMISIONA (misma métrica extendida que vendedor).
     /// </summary>
     /// <param name="codigosComponente">Códigos en mayúsculas o mixtos; se normalizan.</param>
     /// <returns>Perfil resuelto.</returns>

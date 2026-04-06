@@ -71,6 +71,24 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
+    public async Task EjecutarAsync_PerfilComisiona_DeberiaRetornarBloqueAsesorYPerfilComisiona()
+    {
+        var id = Guid.NewGuid();
+        _mockResolvedor
+            .Setup(r => r.Resolver(It.IsAny<IReadOnlyList<string>>()))
+            .Returns(MetricasVentasPerfilResuelto.Comisiona);
+
+        ConfigurarRepositorioConteos(0, 0, 0);
+
+        var dto = await _sut.EjecutarAsync(id, new[] { CodigosComponenteVentasMetricasConstantes.Comisiona });
+
+        Assert.Equal(CodigosComponenteVentasMetricasConstantes.Comisiona, dto.Perfil);
+        Assert.NotNull(dto.Asesor);
+        Assert.Null(dto.Gerente);
+        Assert.Equal(5, dto.Asesor!.VentasMensuales);
+    }
+
+    [Fact]
     public async Task EjecutarAsync_PerfilDesconocido_DeberiaRetornarSinBloquesExtendidos()
     {
         var id = Guid.NewGuid();

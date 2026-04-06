@@ -31,7 +31,7 @@ public class VentasMetricasControlador : ControllerBase
 
     /// <summary>
     /// Obtiene las métricas de ventas del usuario autenticado.
-    /// Incluye conteos reales del día/semana/mes y, según perfil (claims GERENTE/VENDEDOR), el bloque extendido (mock hasta implementación de negocio).
+    /// Incluye conteos reales del día/semana/mes y, según perfil (claims o header <c>X-Nexsa-Codigos-Componente-Menu</c> con códigos GERENTE, VENDEDOR o COMISIONA), el bloque extendido (mock hasta implementación de negocio).
     /// </summary>
     [HttpGet("metricas")]
     [ProducesResponseType(typeof(RespuestaApi<MetricasVentasDashboardDto>), StatusCodes.Status200OK)]
@@ -58,7 +58,7 @@ public class VentasMetricasControlador : ControllerBase
                 idUsuarioGuid = GuidDefaultDesarrollo;
             }
 
-            var codigosComponente = User.ObtenerCodigosComponenteParaMetricasVentas();
+            var codigosComponente = User.ObtenerCodigosComponenteMenuParaMetricasVentas(Request.Headers);
 
             var metricas = await _consultarMetricasDashboardCasoDeUso.EjecutarAsync(
                 idUsuarioGuid,

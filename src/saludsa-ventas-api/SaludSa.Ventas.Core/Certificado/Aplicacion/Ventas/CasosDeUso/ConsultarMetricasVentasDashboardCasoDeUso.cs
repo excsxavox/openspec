@@ -60,6 +60,14 @@ public class ConsultarMetricasVentasDashboardCasoDeUso
                     MetaMensual: baseMetricas.MetaMensual,
                     Asesor: MetricasVentasDashboardMockHelper.CrearMockAsesor(),
                     Gerente: null),
+                MetricasVentasPerfilResuelto.Comisiona => new MetricasVentasDashboardDto(
+                    Perfil: CodigosComponenteVentasMetricasConstantes.Comisiona,
+                    VentasDelDia: baseMetricas.VentasDelDia,
+                    VentasDeLaSemana: baseMetricas.VentasDeLaSemana,
+                    VentasDelMes: baseMetricas.VentasDelMes,
+                    MetaMensual: baseMetricas.MetaMensual,
+                    Asesor: MetricasVentasDashboardMockHelper.CrearMockAsesor(),
+                    Gerente: null),
                 _ => new MetricasVentasDashboardDto(
                     Perfil: null,
                     VentasDelDia: baseMetricas.VentasDelDia,

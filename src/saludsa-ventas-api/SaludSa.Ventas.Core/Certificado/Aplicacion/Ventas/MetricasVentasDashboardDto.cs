@@ -4,7 +4,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// Métricas extendidas del dashboard de ventas según perfil (gerente o vendedor).
 /// Las propiedades <see cref="Asesor"/> y <see cref="Gerente"/> se completan según <see cref="Perfil"/>.
 /// </summary>
-/// <param name="Perfil">Código de perfil para la UI: GERENTE, VENDEDOR o null si es <see cref="MetricasVentasPerfilResuelto.Desconocido"/>.</param>
+/// <param name="Perfil">Código de perfil para la UI: GERENTE, VENDEDOR, COMISIONA o null si es <see cref="MetricasVentasPerfilResuelto.Desconocido"/>.</param>
 /// <param name="VentasDelDia">Conteo real de ventas completadas del día del vendedor autenticado.</param>
 /// <param name="VentasDeLaSemana">Conteo real de la semana.</param>
 /// <param name="VentasDelMes">Conteo real del mes.</param>
