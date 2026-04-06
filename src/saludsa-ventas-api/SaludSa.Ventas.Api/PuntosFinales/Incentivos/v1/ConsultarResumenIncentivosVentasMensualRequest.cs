@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
@@ -13,11 +15,13 @@ public class ConsultarResumenIncentivosVentasMensualRequest
     /// <summary>
     /// Obtiene o establece el primer día del mes (parte fecha).
     /// </summary>
+    [JsonRequired]
     public DateTime FechaInicio { get; set; }
 
     /// <summary>
     /// Obtiene o establece el último día del mes inclusive (parte fecha).
     /// </summary>
+    [JsonRequired]
     public DateTime FechaFin { get; set; }
 
     /// <summary>

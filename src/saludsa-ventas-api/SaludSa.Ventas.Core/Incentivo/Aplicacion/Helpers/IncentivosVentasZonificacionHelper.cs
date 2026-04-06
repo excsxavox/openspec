@@ -26,11 +26,10 @@ public static class IncentivosVentasZonificacionHelper
         if (string.IsNullOrWhiteSpace(codigoPerfil) || string.IsNullOrWhiteSpace(perfilBuscado))
             return false;
 
-        foreach (var parte in codigoPerfil.Split(SeparadoresCodigoPerfil, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (parte.Equals(perfilBuscado, StringComparison.OrdinalIgnoreCase))
-                return true;
-        }
+        if (codigoPerfil.Split(SeparadoresCodigoPerfil, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(parte => parte.Equals(perfilBuscado, StringComparison.OrdinalIgnoreCase))
+                .Any())
+            return true;
 
         return codigoPerfil.Trim().Equals(perfilBuscado, StringComparison.OrdinalIgnoreCase);
     }
@@ -277,42 +276,16 @@ public static class IncentivosVentasZonificacionHelper
         DateTime fechaInicioReporte,
         DateTime fechaFinReporteExclusivo)
     {
-        var lugaresGerente = new HashSet<Guid>();
-        foreach (var z in zonas)
-        {
-            if (z.IdCompania != idCompania || z.IdUsuario != idGerente || !z.Activo || z.FechaEliminacion.HasValue)
-                continue;
-            if (!CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilGerente))
-                continue;
-            if (!IntervaloReporteSolapaFila(fechaInicioReporte, fechaFinReporteExclusivo, z))
-                continue;
-            lugaresGerente.Add(z.IdLugar);
-        }
-
-        var comisionados = new HashSet<Guid>();
+        var lugaresGerente = AcumularLugaresDondeUsuarioEsGerenteEnPeriodo(
+            zonas, idCompania, idGerente, fechaInicioReporte, fechaFinReporteExclusivo);
         if (lugaresGerente.Count == 0)
-            return comisionados;
+            return new HashSet<Guid>();
 
-        foreach (var z in zonas)
-        {
-            if (z.IdCompania != idCompania || z.IdUsuario == idGerente || !z.Activo || z.FechaEliminacion.HasValue)
-                continue;
-            if (!lugaresGerente.Contains(z.IdLugar))
-                continue;
-            if (!CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilComisiona))
-                continue;
-            if (!IntervaloReporteSolapaFila(fechaInicioReporte, fechaFinReporteExclusivo, z))
-                continue;
-            comisionados.Add(z.IdUsuario);
-        }
-
-        return comisionados;
+        return AcumularComisionadosEnLugaresDeGerenteEnPeriodo(
+            zonas, idCompania, idGerente, lugaresGerente, fechaInicioReporte, fechaFinReporteExclusivo);
     }
 
-    /// <summary>
-    /// COMISIONA o VENDEDOR en lugares de gerencia del gerente.
-    /// </summary>
-    public static HashSet<Guid> ObtenerEquipoGerenteIncentivosVentas(
+    private static HashSet<Guid> AcumularLugaresDondeUsuarioEsGerenteEnPeriodo(
         IReadOnlyList<Zv.ZonificacionVenta> zonas,
         Guid idCompania,
         Guid idGerente,
@@ -331,10 +304,43 @@ public static class IncentivosVentasZonificacionHelper
             lugaresGerente.Add(z.IdLugar);
         }
 
-        var equipo = new HashSet<Guid>();
-        if (lugaresGerente.Count == 0)
-            return equipo;
+        return lugaresGerente;
+    }
 
+    private static HashSet<Guid> AcumularComisionadosEnLugaresDeGerenteEnPeriodo(
+        IReadOnlyList<Zv.ZonificacionVenta> zonas,
+        Guid idCompania,
+        Guid idGerente,
+        HashSet<Guid> lugaresGerente,
+        DateTime fechaInicioReporte,
+        DateTime fechaFinReporteExclusivo)
+    {
+        var comisionados = new HashSet<Guid>();
+        foreach (var z in zonas)
+        {
+            if (z.IdCompania != idCompania || z.IdUsuario == idGerente || !z.Activo || z.FechaEliminacion.HasValue)
+                continue;
+            if (!lugaresGerente.Contains(z.IdLugar))
+                continue;
+            if (!CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilComisiona))
+                continue;
+            if (!IntervaloReporteSolapaFila(fechaInicioReporte, fechaFinReporteExclusivo, z))
+                continue;
+            comisionados.Add(z.IdUsuario);
+        }
+
+        return comisionados;
+    }
+
+    private static HashSet<Guid> AcumularEquipoComisionaOVendedorEnLugaresEnPeriodo(
+        IReadOnlyList<Zv.ZonificacionVenta> zonas,
+        Guid idCompania,
+        Guid idGerente,
+        HashSet<Guid> lugaresGerente,
+        DateTime fechaInicioReporte,
+        DateTime fechaFinReporteExclusivo)
+    {
+        var equipo = new HashSet<Guid>();
         foreach (var z in zonas)
         {
             if (z.IdCompania != idCompania || z.IdUsuario == idGerente || !z.Activo || z.FechaEliminacion.HasValue)
@@ -350,6 +356,25 @@ public static class IncentivosVentasZonificacionHelper
         }
 
         return equipo;
+    }
+
+    /// <summary>
+    /// COMISIONA o VENDEDOR en lugares de gerencia del gerente.
+    /// </summary>
+    public static HashSet<Guid> ObtenerEquipoGerenteIncentivosVentas(
+        IReadOnlyList<Zv.ZonificacionVenta> zonas,
+        Guid idCompania,
+        Guid idGerente,
+        DateTime fechaInicioReporte,
+        DateTime fechaFinReporteExclusivo)
+    {
+        var lugaresGerente = AcumularLugaresDondeUsuarioEsGerenteEnPeriodo(
+            zonas, idCompania, idGerente, fechaInicioReporte, fechaFinReporteExclusivo);
+        if (lugaresGerente.Count == 0)
+            return new HashSet<Guid>();
+
+        return AcumularEquipoComisionaOVendedorEnLugaresEnPeriodo(
+            zonas, idCompania, idGerente, lugaresGerente, fechaInicioReporte, fechaFinReporteExclusivo);
     }
 
     /// <summary>

@@ -6,6 +6,87 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 public static class ResumenIncentivosVentasMensualGeografiaHelper
 {
     private const char SeparadorRuta = '>';
+    private static readonly char[] SeparadoresSegmentosRuta = { '/', SeparadorRuta };
+
+    /// <summary>
+    /// Indica si la cadena parece una ruta técnica con GUIDs (p. ej. <c>/id1/id2</c>) frente a nombres con <c>&gt;</c>.
+    /// </summary>
+    public static bool RutaPareceContenerIdentificadoresZona(string? rutaJerarquia)
+    {
+        if (string.IsNullOrWhiteSpace(rutaJerarquia))
+            return false;
+
+        foreach (var segmento in rutaJerarquia.Split(SeparadoresSegmentosRuta, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (segmento.Length > 0 && Guid.TryParse(segmento, out _))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Extrae los GUID presentes como segmentos de ruta (separadores <c>/</c> o <c>&gt;</c>).
+    /// </summary>
+    public static List<Guid> ExtraerIdentificadoresZonaDesdeRuta(string? rutaJerarquia)
+    {
+        var resultado = new List<Guid>();
+        if (string.IsNullOrWhiteSpace(rutaJerarquia))
+            return resultado;
+
+        foreach (var segmento in rutaJerarquia.Split(SeparadoresSegmentosRuta, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (Guid.TryParse(segmento, out var id))
+                resultado.Add(id);
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Sustituye segmentos GUID por nombres de zona; el resto de segmentos se conserva. Une con <c> &gt; </c>.
+    /// </summary>
+    public static string NormalizarRutaZonaMostrandoNombres(
+        string? rutaJerarquia,
+        IReadOnlyDictionary<Guid, string> nombresZonaPorId)
+    {
+        if (string.IsNullOrWhiteSpace(rutaJerarquia))
+            return string.Empty;
+
+        if (!RutaPareceContenerIdentificadoresZona(rutaJerarquia))
+            return rutaJerarquia.Trim();
+
+        var partes = new List<string>();
+        foreach (var segmento in rutaJerarquia.Split(SeparadoresSegmentosRuta, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (segmento.Length == 0)
+                continue;
+
+            if (Guid.TryParse(segmento, out var idZona))
+            {
+                if (nombresZonaPorId.TryGetValue(idZona, out var nombre) && !string.IsNullOrWhiteSpace(nombre))
+                    partes.Add(nombre.Trim());
+                else
+                    partes.Add(segmento);
+            }
+            else
+                partes.Add(segmento);
+        }
+
+        return partes.Count == 0 ? string.Empty : string.Join($" {SeparadorRuta} ", partes);
+    }
+
+    /// <summary>
+    /// Resuelve ciudad y departamento; si la ruta trae GUIDs, usa <paramref name="nombresZonaPorId"/> para mostrar nombres.
+    /// </summary>
+    public static (string Ciudad, string Departamento) ResolverCiudadDepartamentoDesdeRutaConNombresZona(
+        string? rutaJerarquia,
+        string? nombreLugarFallback,
+        IReadOnlyDictionary<Guid, string> nombresZonaPorId)
+    {
+        var rutaLegible = NormalizarRutaZonaMostrandoNombres(rutaJerarquia, nombresZonaPorId);
+        return ResolverCiudadDepartamentoDesdeRuta(rutaLegible, nombreLugarFallback);
+    }
 
     /// <summary>
     /// Penúltimo segmento = ciudad, último = departamento; sin ruta usa <paramref name="nombreDepartamentoFallback"/>.

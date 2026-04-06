@@ -9,12 +9,17 @@ public interface IParametrizacionIncentivoRepositorio
 {
     /// <summary>
     /// Obtiene la parametrización del incentivo por código y opcionalmente por compañía.
+    /// El vínculo <c>IncentivoApiRegla</c> y la <c>Regla</c> asociada se eligen según la vigencia de la regla:
+    /// primero la regla cuyo rango <c>[FechaInicioVigencia, FechaFinVigencia]</c> contiene <paramref name="fechaVigencia"/>
+    /// (límites inclusivos; fin nulo = abierta); si ninguna aplica, la última regla con fin nulo ordenada por inicio descendente.
+    /// Los parámetros de incentivo con tipo <c>PLANES_HUNTER</c> se incluyen si están activos y vinculados (sin filtrar por <c>VigenciaDesde</c>/<c>VigenciaHasta</c>).
+    /// El resto de parámetros se filtran por vigencia en <c>IncentivoParametros</c> respecto a <paramref name="fechaVigencia"/>.
     /// </summary>
     /// <param name="codigo">Código del incentivo</param>
     /// <param name="idCompania">Identificador de compañía (null para ignorar filtro)</param>
-    /// <param name="fechaVigencia">Fecha para filtrar parámetros vigentes</param>
+    /// <param name="fechaVigencia">Fecha de referencia para elegir <c>Regla</c> y para vigencia de parámetros distintos de <c>PLANES_HUNTER</c></param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Parametrización o null si no existe</returns>
+    /// <returns>Parametrización o null si no existe incentivo, vínculo API-regla o regla aplicable</returns>
     Task<ParametrizacionIncentivoDto?> ObtenerPorCodigoAsync(
         string codigo,
         Guid? idCompania,
@@ -26,7 +31,7 @@ public interface IParametrizacionIncentivoRepositorio
     /// </summary>
     /// <param name="codigo">Código del incentivo.</param>
     /// <param name="idCompania">Identificador de compañía (null para ignorar filtro).</param>
-    /// <param name="fechaVigencia">Fecha para filtrar parámetros vigentes.</param>
+    /// <param name="fechaVigencia">Fecha para vigencia de parámetros (excepto tipo <c>PLANES_HUNTER</c>, siempre incluidos si activos).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Lista vacía si el incentivo no existe; en caso contrario los parámetros vigentes.</returns>
     Task<List<ParametroIncentivoDto>> ObtenerParametrosPorCodigoIncentivoAsync(

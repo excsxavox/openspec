@@ -72,6 +72,7 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
 
             var idSolo = contexto.IdPlanTitularSolo;
             var idFam = contexto.IdPlanTitularFamilia;
+            RegistrarDiagnosticoPlanesVentas(datos, idSolo, idFam);
 
             if (IncentivosVentasResumenFiltrosHelper.EsPerfilGerenteInforme(contexto.CodigoPerfil))
             {
@@ -137,7 +138,7 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
         return await query.ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private static List<ResumenIncentivosVentasMensualFilaAgregadaDto> ConstruirFilasPorVendedor(
+    private List<ResumenIncentivosVentasMensualFilaAgregadaDto> ConstruirFilasPorVendedor(
         List<VentaMesProyeccion> datos,
         ConsultarResumenIncentivosVentasMensualContextoAgregacionDto contexto,
         IReadOnlyList<Zv.ZonificacionVenta> zonas,
@@ -164,6 +165,22 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
             var ventasTitularFamilia = g.Where(x => x.IdPlan == idPlanTitularFamilia).Sum(x => x.Cantidad);
             var totalVentas = g.Sum(x => x.Cantidad);
             var lugares = datos.Where(d => d.IdVendedor == g.Key).Select(d => d.IdLugar).Where(x => x != Guid.Empty).Distinct().OrderBy(x => x).ToList();
+            var idPerfilNexsa = IncentivosVentasZonificacionHelper.ResolverIdPerfilDesdeZonificacionParaUsuario(
+                zonas, contexto.IdCompania, g.Key, contexto.FechaInicioReporte, contexto.FechaFinReporteExclusiva);
+
+            var desglosePlanes = string.Join(
+                ", ",
+                g.OrderBy(x => x.IdPlan).Select(x => $"{x.IdPlan}:{x.Cantidad}"));
+            RegistrarDiagnosticoAgregacionFila(
+                esGerente: false,
+                idUsuario: g.Key,
+                idPlanTitularSolo,
+                idPlanTitularFamilia,
+                ventasTitularSolo,
+                ventasTitularFamilia,
+                totalVentas,
+                desglosePlanes,
+                idPerfilNexsa);
 
             resultado.Add(new ResumenIncentivosVentasMensualFilaAgregadaDto
             {
@@ -174,8 +191,7 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
                 NumeroVendedores = 0,
                 ConPresupuesto = IncentivosVentasZonificacionHelper.ResolverConPresupuestoVendedorIncentivosVentas(
                     zonas, contexto.IdCompania, g.Key, contexto.FechaInicioReporte, contexto.FechaFinReporteExclusiva),
-                IdPerfilNexsa = IncentivosVentasZonificacionHelper.ResolverIdPerfilDesdeZonificacionParaUsuario(
-                    zonas, contexto.IdCompania, g.Key, contexto.FechaInicioReporte, contexto.FechaFinReporteExclusiva),
+                IdPerfilNexsa = idPerfilNexsa,
                 IdsLugaresEnVentas = lugares
             });
         }
@@ -183,7 +199,7 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
         return resultado;
     }
 
-    private static List<ResumenIncentivosVentasMensualFilaAgregadaDto> ConstruirFilasPorGerente(
+    private List<ResumenIncentivosVentasMensualFilaAgregadaDto> ConstruirFilasPorGerente(
         List<VentaMesProyeccion> datos,
         ConsultarResumenIncentivosVentasMensualContextoAgregacionDto contexto,
         IReadOnlyList<Zv.ZonificacionVenta> zonas,
@@ -229,6 +245,22 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
             var equipo = IncentivosVentasResumenFiltrosHelper.ConstruirFiltroGerenteIncentivosVentasDesdeZonificacion(
                 zonas, filtro, idGerente);
 
+            var desgloseGerente = string.Join(
+                ", ",
+                porVendedorPlan.OrderBy(x => x.IdPlan).Select(x => $"{x.IdPlan}:{x.Cantidad}"));
+            var idPerfilGerente = IncentivosVentasZonificacionHelper.ResolverIdPerfilDesdeZonificacionParaUsuario(
+                zonas, contexto.IdCompania, idGerente, contexto.FechaInicioReporte, contexto.FechaFinReporteExclusiva);
+            RegistrarDiagnosticoAgregacionFila(
+                esGerente: true,
+                idUsuario: idGerente,
+                idPlanTitularSolo,
+                idPlanTitularFamilia,
+                ventasTitularSolo,
+                ventasTitularFamilia,
+                totalVentas,
+                desgloseGerente,
+                idPerfilNexsa: idPerfilGerente);
+
             resultado.Add(new ResumenIncentivosVentasMensualFilaAgregadaDto
             {
                 IdUsuario = idGerente,
@@ -237,8 +269,7 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
                 TotalVentas = totalVentas,
                 NumeroVendedores = equipo.VendedoresEquipo.Count,
                 ConPresupuesto = null,
-                IdPerfilNexsa = IncentivosVentasZonificacionHelper.ResolverIdPerfilDesdeZonificacionParaUsuario(
-                    zonas, contexto.IdCompania, idGerente, contexto.FechaInicioReporte, contexto.FechaFinReporteExclusiva),
+                IdPerfilNexsa = idPerfilGerente,
                 IdsLugaresEnVentas = lugares
             });
         }
@@ -247,4 +278,65 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
     }
 
     private readonly record struct VentaMesProyeccion(Guid IdVentas, Guid IdVendedor, int IdPlan, DateTime FechaVenta, Guid IdLugar);
+
+    private void RegistrarDiagnosticoPlanesVentas(
+        List<VentaMesProyeccion> datos,
+        int idPlanTitularSolo,
+        int idPlanTitularFamilia)
+    {
+        var conteoPorPlan = datos
+            .GroupBy(d => d.IdPlan)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.IdVentas).Distinct().Count());
+
+        var resumenPlanes = string.Join(
+            ", ",
+            conteoPorPlan.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}:{kv.Value}"));
+
+        var propiedades = new Dictionary<string, string>
+        {
+            { "IdPlanTitularSoloParametrizado", idPlanTitularSolo.ToString() },
+            { "IdPlanTitularFamiliaParametrizado", idPlanTitularFamilia.ToString() },
+            { "VentasDistintasPorIdPlan", string.IsNullOrEmpty(resumenPlanes) ? "(ninguna)" : resumenPlanes },
+            { "FilasVentaCargadas", datos.Count.ToString() }
+        };
+
+        _logger.Info(
+            "Resumen incentivos ventas mensual: conteo de ventas distintas (IdVentas) agrupadas por IdPlan de la fila de venta. " +
+            "Si titularSolo/familia salen 0 pero hay totalVentas, los IdPlan en BD no coinciden con los parametrizados.",
+            propiedades);
+
+        Console.WriteLine(
+            "[ResumenIncentivosVentas] Planes Hunter parametrizados: " +
+            $"IdPlanTitularSolo={idPlanTitularSolo}, IdPlanTitularFamilia={idPlanTitularFamilia}. " +
+            $"Ventas distintas por IdPlan (formato idPlan:cantidad): {propiedades["VentasDistintasPorIdPlan"]}. " +
+            $"Registros de venta en rango: {datos.Count}.");
+    }
+
+    private void RegistrarDiagnosticoAgregacionFila(
+        bool esGerente,
+        Guid idUsuario,
+        int idPlanTitularSolo,
+        int idPlanTitularFamilia,
+        int ventasTitularSolo,
+        int ventasTitularFamilia,
+        int totalVentas,
+        string desgloseIdPlanCantidad,
+        Guid? idPerfilNexsa)
+    {
+        var rol = esGerente ? "gerente" : "vendedor";
+        _logger.Info(
+            $"Resumen incentivos ventas: agregación por {rol} (comparación IdPlan de cada venta con ids esperados de parametrización).",
+            new Dictionary<string, string>
+            {
+                { "RolFila", rol },
+                { "IdUsuario", idUsuario.ToString() },
+                { "IdPlanTitularSoloEsperado", idPlanTitularSolo.ToString() },
+                { "IdPlanTitularFamiliaEsperado", idPlanTitularFamilia.ToString() },
+                { "VentasTitularSolo", ventasTitularSolo.ToString() },
+                { "VentasTitularFamilia", ventasTitularFamilia.ToString() },
+                { "TotalVentas", totalVentas.ToString() },
+                { "DesglosePorIdPlan_cantidadVentasDistintas", desgloseIdPlanCantidad },
+                { "IdPerfilNexsaZonificacion", idPerfilNexsa?.ToString() ?? "(null)" }
+            });
+    }
 }
