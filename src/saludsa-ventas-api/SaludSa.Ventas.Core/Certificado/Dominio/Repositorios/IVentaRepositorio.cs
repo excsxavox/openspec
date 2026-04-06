@@ -228,6 +228,24 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lista ventas completadas con <c>IdContratoAffinity</c> cuya <see cref="Venta.FechaVenta"/> cae en el rango indicado,
+    /// unidas a <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> por <c>ID_CLIENTE_PLAN_PRODUCTO</c> = <see cref="Venta.IdContratoAffinity"/>.
+    /// El filtro temporal aplica solo a la fecha de venta; no restringe <c>CMP_FECHA_PAGADA</c>.
+    /// </summary>
+    /// <param name="idCompania">Tenant de negocio.</param>
+    /// <param name="idsLugar">Si tiene elementos, restringe <c>IdLugar</c>; si es null o vacío no filtra por lugar.</param>
+    /// <param name="fechaVentaDesde">Inicio inclusivo del rango (parte fecha).</param>
+    /// <param name="fechaVentaHastaInclusive">Fin inclusivo del rango (parte fecha).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Filas con datos de venta y de primera cuota CUB.</returns>
+    Task<List<VentaConPrimeraCuotaCubPorRangoLectura>> ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid>? idsLugar,
+        DateTime fechaVentaDesde,
+        DateTime fechaVentaHastaInclusive,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Consulta ventas con filtros y carga en la misma consulta el documento principal (activo, más reciente por FechaCreacion).
     /// Un solo round-trip a BD; útil para listados de productos del cliente.
     /// </summary>
@@ -304,6 +322,35 @@ public record PrimeraCuotaPorContratoAffinityLectura(
     DateTime? MaxCmpFechaPagadaPrincipal,
     bool ExisteFilaInt,
     DateTime? MaxCmpFechaPagadaInt);
+
+/// <summary>
+/// Venta completada enlazada a una fila de <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> por contrato Affinity.
+/// </summary>
+/// <param name="IdVentas">Identificador de la venta.</param>
+/// <param name="IdCompania">Compañía de la venta.</param>
+/// <param name="IdLugar">Lugar (agencia) de la venta.</param>
+/// <param name="IdContratoAffinity">Contrato en Affinity; coincide con <c>ID_CLIENTE_PLAN_PRODUCTO</c> en CUB.</param>
+/// <param name="FechaVenta">Fecha de venta usada en el filtro de rango.</param>
+/// <param name="IdPlan">Plan de la venta.</param>
+/// <param name="IdVendedor">Vendedor de la venta.</param>
+/// <param name="IdCatEstado">Estado catálogo de la venta (completado, alineado al filtro de la consulta).</param>
+/// <param name="IdVentasPadre">Venta origen si aplica upgrade; null si es venta nueva.</param>
+/// <param name="IdClientePlanProducto">Clave en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> (mismo valor que <see cref="IdContratoAffinity"/> en entero).</param>
+/// <param name="CmpFechaPagada">Fecha pagada registrada en CUB.</param>
+/// <param name="IdEstadoDePago">Estado de pago en CUB si existe.</param>
+public record VentaConPrimeraCuotaCubPorRangoLectura(
+    Guid IdVentas,
+    Guid IdCompania,
+    Guid IdLugar,
+    long IdContratoAffinity,
+    DateTime? FechaVenta,
+    int IdPlan,
+    Guid IdVendedor,
+    string IdCatEstado,
+    Guid? IdVentasPadre,
+    int IdClientePlanProducto,
+    DateTime? CmpFechaPagada,
+    int? IdEstadoDePago);
 
 /// <summary>
 /// Filtros para consultar ventas

@@ -18,7 +18,9 @@ using ZonificacionVentaEntidad = SaludSa.Ventas.Core.ZonificacionVenta.Entidades
 namespace SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
 
 /// <summary>
-/// Carga por mes el número de ejecutivos alineado a CUB; <c>puntosCobradosPeriodo</c> como suma de puntos cobrados en el mes según planes (parametrización + catálogo) vía <see cref="VentaRealizadaPuntosCalculadora"/> (misma regla que el detalle por ejecutivo), no como conteo de filas CUB.
+/// Carga por mes el número de ejecutivos alineado a CUB; las ventas del detalle y métricas de puntos se obtienen con
+/// <see cref="IVentaRepositorio.ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync"/> (join <c>Ventas</c> / <c>TEMP_HIS_CUB_PRIMER_CUOTA</c>, filtro por <c>FechaVenta</c> del mes).
+/// <c>puntosCobradosPeriodo</c> como suma de puntos cobrados en el mes según planes (parametrización + catálogo) vía <see cref="VentaRealizadaPuntosCalculadora"/> (misma regla que el detalle por ejecutivo), no como conteo de filas CUB.
 /// La meta del período según <c>IncentivoParametros</c>
 /// (modelo Internacional: <c>MetaPuntosGerenteNivel1</c> × ejecutivos del mes; alternativas en monto)
 /// y el cumplimiento respecto a ventas/puntos del período; filtra lugares por región/zona (gRPC Usuarios) y agencia;
@@ -1070,44 +1072,32 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
         var acumNoDig = idsLugarFiltrados.Distinct().ToDictionary(id => id, _ => 0m);
         var acumCobrados = idsLugarFiltrados.Distinct().ToDictionary(id => id, _ => 0m);
         var acumDigitalizadosPagados = idsLugarFiltrados.Distinct().ToDictionary(id => id, _ => 0m);
-        var ventas = await _ventaRepositorio
-            .ListarVentasParaDetallePuntosPorMesEnLugaresAsync(
+        var fechaHastaInclusiveMes = VentaPrimeraCuotaCubRangoFechasHelper.ObtenerUltimoDiaMesCalendarioInclusive(primerDiaMes);
+        var filasVentaCub = await _ventaRepositorio
+            .ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
                 idCompania,
                 idsLugarFiltrados,
-                primerDiaMes,
+                primerDiaMes.Date,
+                fechaHastaInclusiveMes,
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (ventas.Count == 0)
+        if (filasVentaCub.Count == 0)
         {
             return (acumNoDig, acumCobrados, acumDigitalizadosPagados);
         }
 
         var inicioMes = primerDiaMes.Date;
         var finExcl = inicioMes.AddMonths(1);
-        var idsContrato = ventas
-            .Where(v => v.IdContratoAffinity.HasValue && v.IdContratoAffinity.Value > 0)
-            .Select(v => v.IdContratoAffinity!.Value)
-            .Distinct()
-            .ToList();
-
-        var cubPorContrato = await _ventaRepositorio
-            .ObtenerPrimeraCuotaPorContratosAffinityAsync(idsContrato, cancellationToken)
-            .ConfigureAwait(false);
-
-        var idsVentasLista = ventas.Select(v => v.IdVentas).ToList();
+        var idsVentasLista = filasVentaCub.Select(f => f.IdVentas).ToList();
         var digitalizadas = await _ventaRepositorio
             .ObtenerIdsVentasConCodigoDigitalizacionAsync(idsVentasLista, cancellationToken)
             .ConfigureAwait(false);
 
-        foreach (var venta in ventas)
+        foreach (var fila in filasVentaCub)
         {
-            if (!venta.IdContratoAffinity.HasValue || venta.IdContratoAffinity.Value <= 0)
-            {
-                continue;
-            }
-
-            cubPorContrato.TryGetValue(venta.IdContratoAffinity.Value, out var cub);
+            var venta = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearVentaParaCalculoPuntos(fila);
+            var cub = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearLecturaCubDesdeFilaJoin(fila);
             var dtoPuntos = VentaRealizadaPuntosCalculadora.Calcular(
                 venta,
                 new PeriodoVentasRealizadas(inicioMes, finExcl),
@@ -1115,25 +1105,25 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
                 puntosUpgradePorPlan,
                 metaPuntosNivel1,
                 cub,
-                digitalizadas.Contains(venta.IdVentas));
+                digitalizadas.Contains(fila.IdVentas));
 
-            if (!acumNoDig.ContainsKey(venta.IdLugar))
+            if (!acumNoDig.ContainsKey(fila.IdLugar))
             {
                 continue;
             }
 
-            acumNoDig[venta.IdLugar] += dtoPuntos.PuntosNoDigitalizados;
-            acumCobrados[venta.IdLugar] += dtoPuntos.PuntosCobrados + dtoPuntos.PuntosCobradosMesesAnteriores;
+            acumNoDig[fila.IdLugar] += dtoPuntos.PuntosNoDigitalizados;
+            acumCobrados[fila.IdLugar] += dtoPuntos.PuntosCobrados + dtoPuntos.PuntosCobradosMesesAnteriores;
             var cobradoEnPeriodo =
                 dtoPuntos.PuntosCobrados + dtoPuntos.PuntosCobradosMesesAnteriores;
-            if (digitalizadas.Contains(venta.IdVentas) && cobradoEnPeriodo > 0m)
+            if (digitalizadas.Contains(fila.IdVentas) && cobradoEnPeriodo > 0m)
             {
                 var puntosPlan = VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
                     venta,
                     puntosPorPlan,
                     puntosUpgradePorPlan,
                     metaPuntosNivel1);
-                acumDigitalizadosPagados[venta.IdLugar] += puntosPlan;
+                acumDigitalizadosPagados[fila.IdLugar] += puntosPlan;
             }
         }
 
@@ -1157,15 +1147,17 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(contexto);
-        var ventas = await _ventaRepositorio
-            .ListarVentasParaDetallePuntosPorMesEnLugaresAsync(
+        var fechaHastaInclusiveMes = VentaPrimeraCuotaCubRangoFechasHelper.ObtenerUltimoDiaMesCalendarioInclusive(contexto.PrimerDiaMes);
+        var filasVentaCub = await _ventaRepositorio
+            .ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
                 contexto.IdCompania,
                 contexto.IdsLugarFiltrados,
-                contexto.PrimerDiaMes,
+                contexto.PrimerDiaMes.Date,
+                fechaHastaInclusiveMes,
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (ventas.Count == 0)
+        if (filasVentaCub.Count == 0)
         {
             return new List<IncentivoVentasMesLineaDto>();
         }
@@ -1173,30 +1165,16 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
         var inicioMes = contexto.PrimerDiaMes.Date;
         var finExcl = inicioMes.AddMonths(1);
 
-        var idsContrato = ventas
-            .Where(v => v.IdContratoAffinity.HasValue && v.IdContratoAffinity.Value > 0)
-            .Select(v => v.IdContratoAffinity!.Value)
-            .Distinct()
-            .ToList();
-
-        var cubPorContrato = await _ventaRepositorio
-            .ObtenerPrimeraCuotaPorContratosAffinityAsync(idsContrato, cancellationToken)
-            .ConfigureAwait(false);
-
-        var idsVentasLista = ventas.Select(v => v.IdVentas).ToList();
+        var idsVentasLista = filasVentaCub.Select(f => f.IdVentas).ToList();
         var digitalizadas = await _ventaRepositorio
             .ObtenerIdsVentasConCodigoDigitalizacionAsync(idsVentasLista, cancellationToken)
             .ConfigureAwait(false);
 
         var acumulador = new Dictionary<(Guid Vendedor, Guid Lugar), (decimal Pv, decimal Pnc, decimal Pc, decimal Pcma, decimal Pnd)>();
-        foreach (var venta in ventas)
+        foreach (var fila in filasVentaCub)
         {
-            if (!venta.IdContratoAffinity.HasValue || venta.IdContratoAffinity.Value <= 0)
-            {
-                continue;
-            }
-
-            cubPorContrato.TryGetValue(venta.IdContratoAffinity.Value, out var cub);
+            var venta = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearVentaParaCalculoPuntos(fila);
+            var cub = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearLecturaCubDesdeFilaJoin(fila);
             var dtoPuntos = VentaRealizadaPuntosCalculadora.Calcular(
                 venta,
                 new PeriodoVentasRealizadas(inicioMes, finExcl),
@@ -1204,9 +1182,9 @@ public partial class ManejadorCargaDatosFuenteIncentivosPorAgencia : IIncentivos
                 contexto.PuntosUpgradePorPlan,
                 contexto.MetaPuntosNivel1,
                 cub,
-                digitalizadas.Contains(venta.IdVentas));
+                digitalizadas.Contains(fila.IdVentas));
 
-            var clave = (venta.IdVendedor, venta.IdLugar);
+            var clave = (fila.IdVendedor, fila.IdLugar);
             acumulador.TryGetValue(clave, out var t);
             acumulador[clave] = (
                 t.Pv + dtoPuntos.PuntosVendidos,
