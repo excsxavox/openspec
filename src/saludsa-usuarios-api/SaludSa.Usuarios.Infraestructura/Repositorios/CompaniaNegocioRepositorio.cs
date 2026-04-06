@@ -38,6 +38,22 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
         return resultado == null ? null : (resultado.Negocio, resultado.Compania);
     }
 
+    /// <inheritdoc />
+    public async Task<(CompaniaNegocio Negocio, Compania Compania)?> ObtenerPrimeroActivoPorIdCompaniaTablaCompaniasAsync(
+        Guid idCompaniaTablaCompanias,
+        CancellationToken cancellationToken = default)
+    {
+        var resultado = await (from negocio in _contexto.CompaniaNegocios
+                              join compania in _contexto.Companias
+                                  on negocio.IdCompania equals compania.IdCompania
+                              where negocio.IdCompania == idCompaniaTablaCompanias && negocio.Activo
+                              orderby negocio.IdTenant
+                              select new { Negocio = negocio, Compania = compania })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return resultado == null ? null : (resultado.Negocio, resultado.Compania);
+    }
+
     public async Task<List<CompaniaNegocio>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default)
     {
         // NOTA: El parámetro idCompania es realmente un IdTenant

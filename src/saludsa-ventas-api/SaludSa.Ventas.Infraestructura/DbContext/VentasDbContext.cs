@@ -78,7 +78,6 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         public DbSet<Inmueble> Inmuebles { get; set; }
         public DbSet<ZonificacionVenta> ZonificacionesVenta { get; set; }
         public DbSet<TempHisCubPrimerCuota> TempHisCubPrimerCuotas { get; set; }
-        public DbSet<TempHisCubPrimerCuotaInt> TempHisCubPrimerCuotaInts { get; set; }
 
         // Entidades del esquema Clientes
         public DbSet<Cliente> Clientes { get; set; }
@@ -100,5 +99,7 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         public DbSet<IncentivoApiRegla> IncentivoApiReglas { get; set; }
         public DbSet<ApiReglaEntrada> ApiReglaEntradas { get; set; }
         public DbSet<IncentivoParametros> IncentivoParametros { get; set; }
+        public DbSet<IncentivoParametroIncentivo> IncentivoParametroIncentivos { get; set; }
+        public DbSet<Presupuesto> Presupuestos { get; set; }
     }
 }

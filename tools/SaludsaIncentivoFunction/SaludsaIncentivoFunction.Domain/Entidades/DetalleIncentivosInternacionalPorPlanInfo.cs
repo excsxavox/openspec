@@ -54,4 +54,9 @@ public class DetalleIncentivosInternacionalPorPlanInfo
 
     /// <summary>Puntos por ventas cobradas y digitalizadas en este plan. Se suma en orquestador para TotalPuntosNexsa.</summary>
     public int TotalPuntosDigitalizadosPlan { get; init; }
+
+    /// <summary>
+    /// Indica si el plan/producto agregado admite upgrades (parametrización; p. ej. Familia Protegida Plus).
+    /// </summary>
+    public bool HasUpgrade { get; init; }
 }

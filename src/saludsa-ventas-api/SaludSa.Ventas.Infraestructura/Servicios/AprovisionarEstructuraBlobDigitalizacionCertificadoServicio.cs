@@ -53,7 +53,7 @@ public class AprovisionarEstructuraBlobDigitalizacionCertificadoServicio : IApro
             }
 
             var idCompania = venta.IdCompania;
-            var (_, encontrado, nombreCompania, _, nombreCarpetaBlob) =
+            var (_, encontrado, nombreCompania, _, nombreCarpetaBlob, _) =
                 await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
 
             if (!encontrado)

@@ -1,7 +1,8 @@
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Ventas.Core.Certificado.Entidades;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 
 namespace SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 
@@ -94,6 +95,139 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Cuenta ventas en estado completado con <c>IdContratoAffinity</c> informado, de la compañía y lugares indicados,
+    /// cuya <see cref="Venta.FechaVenta"/> cae en el mes de <paramref name="primerDiaMes"/> (inclusive).
+    /// </summary>
+    /// <param name="idCompania">Tenant de negocio.</param>
+    /// <param name="idsLugar">Lugares (agencia / filtro de zonificación); si está vacío devuelve 0.</param>
+    /// <param name="primerDiaMes">Primer día del mes calendario (se usa solo año-mes).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Cantidad de ventas que cumplen criterios.</returns>
+    Task<int> ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cuenta <see cref="Venta.IdVendedor"/> distintos (no vacío) con al menos una venta en el mismo universo que
+    /// <see cref="ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync"/>; no consulta <c>ZonificacionVenta</c>.
+    /// </summary>
+    /// <param name="idCompania">Tenant de negocio.</param>
+    /// <param name="idsLugar">Lugares del reporte; si está vacío devuelve 0.</param>
+    /// <param name="primerDiaMes">Primer día del mes calendario de <see cref="Venta.FechaVenta"/>.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Cantidad de vendedores distintos que cumplen criterios.</returns>
+    Task<int> ContarVendedoresDistintosPorVentasCompletadasConAffinityPorLugaresYMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cuenta <see cref="Venta.IdVendedor"/> distintos (no vacío) con al menos una venta en el mismo universo que
+    /// <see cref="ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync"/>: ventas completadas con <c>IdContratoAffinity</c> y <see cref="Venta.FechaVenta"/> en el mes,
+    /// con fila en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> donde <c>ID_CLIENTE_PLAN_PRODUCTO</c> coincide con el contrato
+    /// y <c>CMP_FECHA_PAGADA</c> cae en ese mismo mes calendario.
+    /// </summary>
+    /// <param name="idCompania">Tenant de negocio.</param>
+    /// <param name="idsLugar">Lugares del reporte; si está vacío devuelve 0.</param>
+    /// <param name="primerDiaMes">Primer día del mes calendario (de venta y de <c>CMP_FECHA_PAGADA</c> en CUB).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Cantidad de vendedores distintos que aportan al cómputo de puntos cobrados del mes.</returns>
+    Task<int> ContarVendedoresDistintosPorVentasCompletadasConAffinityYCubPrimeraCuotaPorLugaresYMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Igual criterio que <see cref="ContarVendedoresDistintosPorVentasCompletadasConAffinityYCubPrimeraCuotaPorLugaresYMesAsync"/>,
+    /// pero devuelve un conteo por cada <c>IdLugar</c> solicitado (0 si no hubo ventas válidas en ese lugar).
+    /// </summary>
+    Task<Dictionary<Guid, int>> ContarVendedoresDistintosCubPorCadaLugarEnMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Igual universo que <see cref="ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync"/> desglosado por lugar.
+    /// </summary>
+    Task<Dictionary<Guid, int>> ContarVentasAffinityCompletadasPorCadaLugarEnMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Igual universo que <see cref="ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync"/> desglosado por lugar.
+    /// </summary>
+    Task<Dictionary<Guid, int>> ContarVentasCubPagadasEnMesPorCadaLugarAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Igual universo que <see cref="ContarVentasCompletadasConContratoAffinityYDocumentoDigitalizadoPorLugaresYMesAsync"/> desglosado por lugar.
+    /// </summary>
+    Task<Dictionary<Guid, int>> ContarVentasAffinityDigitalizadasPorCadaLugarEnMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cuenta ventas en el mismo universo que <see cref="ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync"/> que además
+    /// tienen al menos un documento activo en <c>[Ventas].[Documentos]</c> con <c>CodigoDigitalizacion</c> no blanco.
+    /// </summary>
+    Task<int> ContarVentasCompletadasConContratoAffinityYDocumentoDigitalizadoPorLugaresYMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cuenta ventas completadas con <c>IdContratoAffinity</c> y <see cref="Venta.FechaVenta"/> en el mes de <paramref name="primerDiaMes"/>,
+    /// con registro de primera cuota pagada en ese mes en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c>
+    /// (<c>ID_CLIENTE_PLAN_PRODUCTO</c> = contrato, <c>CMP_FECHA_PAGADA</c> en el mes). Un conteo por venta (validación de pago), no suma ponderada por plan.
+    /// </summary>
+    Task<int> ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene por lote el estado agregado de primera cuota en CUB (<c>TEMP_HIS_CUB_PRIMER_CUOTA</c>)
+    /// para cada <c>IdContratoAffinity</c> (existencia y máxima <c>CmpFechaPagada</c>); no aplica filtro por mes calendario.
+    /// </summary>
+    /// <param name="idsContratoAffinity">Identificadores de contrato Affinity; vacío devuelve diccionario vacío.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Diccionario por id de contrato; contratos sin filas no aparecen.</returns>
+    Task<Dictionary<long, PrimeraCuotaPorContratoAffinityLectura>> ObtenerPrimeraCuotaPorContratosAffinityAsync(
+        IReadOnlyCollection<long> idsContratoAffinity,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Devuelve los <c>IdVentas</c> que tienen al menos un documento con <c>CodigoDigitalizacion</c> no vacío.
+    /// </summary>
+    Task<HashSet<Guid>> ObtenerIdsVentasConCodigoDigitalizacionAsync(
+        IReadOnlyCollection<Guid> idsVentas,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lista ventas completadas con <c>IdContratoAffinity</c> y <see cref="Venta.FechaVenta"/> en el mes de <paramref name="primerDiaMes"/>,
+    /// con registro de pago en CUB en ese mes (<c>ID_CLIENTE_PLAN_PRODUCTO</c> / <c>CMP_FECHA_PAGADA</c>); mismo criterio que <see cref="ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync"/>.
+    /// </summary>
+    Task<List<Venta>> ListarVentasParaDetallePuntosPorMesEnLugaresAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid> idsLugar,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Consulta ventas con filtros y carga en la misma consulta el documento principal (activo, más reciente por FechaCreacion).
     /// Un solo round-trip a BD; útil para listados de productos del cliente.
     /// </summary>
@@ -155,6 +289,21 @@ public record VentaRolMinimo(Guid IdCliente, Guid IdCompania, bool EsTitular, bo
 /// Resultado de venta con su documento principal (el más reciente activo).
 /// </summary>
 public record VentaConDocumentoPrincipal(Venta Venta, Documento? DocumentoPrincipal);
+
+/// <summary>
+/// Agregación de filas CUB de primera cuota por contrato Affinity (<c>IdClientePlanProducto</c>).
+/// </summary>
+/// <param name="IdContratoAffinity">Mismo valor que <see cref="Venta.IdContratoAffinity"/>.</param>
+/// <param name="ExisteFilaPrincipal">Existe al menos una fila en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c>.</param>
+/// <param name="MaxCmpFechaPagadaPrincipal">Máximo <c>CmpFechaPagada</c> en la tabla principal (puede ser null si todas nulas).</param>
+/// <param name="ExisteFilaInt">Siempre <c>false</c>: la tabla <c>TEMP_HIS_CUB_PRIMER_CUOTA_INT</c> fue eliminada.</param>
+/// <param name="MaxCmpFechaPagadaInt">Siempre <c>null</c> (reservado por compatibilidad del contrato).</param>
+public record PrimeraCuotaPorContratoAffinityLectura(
+    long IdContratoAffinity,
+    bool ExisteFilaPrincipal,
+    DateTime? MaxCmpFechaPagadaPrincipal,
+    bool ExisteFilaInt,
+    DateTime? MaxCmpFechaPagadaInt);
 
 /// <summary>
 /// Filtros para consultar ventas

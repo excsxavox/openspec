@@ -25,6 +25,8 @@ using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Infraestructura.Adaptadores;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Infraestructura.Incentivos;
+using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -58,7 +60,7 @@ public static class InyeccionDependencias
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de descargas de Reportes y el servicio de nombres de archivo (adaptador o stub según gRPC:ReportesUrl).
+    /// Registra clientes gRPC de Reportes (descargas) y servicios asociados.
     /// </summary>
     private static void RegistrarClienteGrpcReportes(IServiceCollection services, IConfiguration configuration)
     {
@@ -226,6 +228,7 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Usuarios.UsuariosGrpc.UsuariosGrpcClient>(),
                 sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
+        services.AddScoped<IConsultaVentasConClienteServiciosExternos, ConsultaVentasConClienteServiciosExternos>();
         services.AddScoped<IServicioCompania>(sp =>
             new ServicioCompania(
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
@@ -479,6 +482,11 @@ public static class InyeccionDependencias
         services.AddScoped<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
 
+        // Incentivos por agencia: cadena de responsabilidad para construir la tabla (orden por IIncentivosPorAgenciaTablaManejador.Orden)
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorGenerarFilasMensualesIncentivosPorAgencia>();
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorCargaDatosFuenteIncentivosPorAgencia>();
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorAgregarFilaTotalesIncentivosPorAgencia>();
+
         // Registrar servicios de Digitalización
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionArchivo, ServicioValidacionArchivo>();
@@ -491,7 +499,6 @@ public static class InyeccionDependencias
 
         // Servicio para exportar ventas a Excel
         services.AddScoped<IExportarVentasExcelServicio, ExportarVentasExcelServicio>();
-
         // Casos de uso orquestados (requieren DbContext directamente)
         // Casos de uso de Ventas (Certificado)
         services.AddScoped<Core.Certificado.Aplicacion.Ventas.CasosDeUso.GuardarVentaCompletaCasoDeUso>();

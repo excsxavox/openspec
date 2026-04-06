@@ -6,6 +6,10 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 using EntidadesVenta = SaludSa.Ventas.Core.Certificado.Entidades;
 using EntidadesCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
@@ -63,8 +67,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
-    private readonly IServicioCatalogos _servicioCatalogos;
-    private readonly IServicioUsuarios _servicioUsuarios;
+    private readonly IConsultaVentasConClienteServiciosExternos _serviciosExternos;
+    private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
     private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarVentasConClienteCasoDeUso(
@@ -72,16 +76,19 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
-        IServicioCatalogos servicioCatalogos,
-        IServicioUsuarios servicioUsuarios,
+        IConsultaVentasConClienteServiciosExternos serviciosExternos,
+        IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
         ILoggerPort loggerEventGrid)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
-        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
-        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
+        _serviciosExternos = serviciosExternos ?? throw new ArgumentNullException(nameof(serviciosExternos));
+        ArgumentNullException.ThrowIfNull(serviciosExternos.Catalogos);
+        ArgumentNullException.ThrowIfNull(serviciosExternos.Usuarios);
+        _parametrizacionIncentivoRepositorio = parametrizacionIncentivoRepositorio
+            ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -179,6 +186,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
             var ventasConCliente = await MapearVentasConClienteAsync(
                 ventas,
+                request,
                 idCompania,
                 ignorarEnriquecimientoZonificacion,
                 cancellationToken);
@@ -379,6 +387,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     /// </summary>
     private async Task<List<VentaConClienteDto>> MapearVentasConClienteAsync(
         List<EntidadesVenta.Venta> ventas,
+        ConsultarVentasRequest requestConsulta,
         Guid? idCompaniaUsuario,
         bool ignorarEnriquecimientoZonificacion,
         CancellationToken cancellationToken)
@@ -415,14 +424,32 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             tipoCuentaPorVenta, tipoVentaPorIdCatalogo, estadoPorIdCatalogo, estadoPorCodigo, estadoPorIdValorPadre, estadoPorCodigoAffinity, estadoPorIdDetalleDirecto);
 
         var datosCliente = new DatosClienteMapeo(clientesDict, intervinientesEmpresaDict);
+        var incluirDetallePuntosSinFiltroAgencia = ConsultaSinFiltroAgencia(requestConsulta);
+        DetallePuntosVentasRealizadasContext? contextoDetallePuntos = null;
+        if (incluirDetallePuntosSinFiltroAgencia)
+        {
+            var periodo = ResolverPeriodoFechaVentaExclusivo(requestConsulta);
+            if (periodo.HasValue)
+            {
+                contextoDetallePuntos = await ConstruirContextoDetallePuntosSinFiltroAgenciaAsync(
+                    ventas,
+                    periodo.Value.FechaInicio,
+                    periodo.Value.FechaFinExclusivo,
+                    cancellationToken).ConfigureAwait(false);
+            }
+        }
+
         return MapearVentasIndividuales(
             ventas,
-            companiaSponsorDict,
-            catalogosPorSponsor,
-            zonificacionPorSponsor,
-            datosCliente,
-            vendedoresDict,
-            resolucion);
+            new ContextoMapeoVentasIndividuales(
+                companiaSponsorDict,
+                catalogosPorSponsor,
+                zonificacionPorSponsor,
+                datosCliente,
+                vendedoresDict,
+                resolucion,
+                incluirDetallePuntosSinFiltroAgencia,
+                contextoDetallePuntos));
     }
 
     /// <summary>
@@ -437,7 +464,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         {
             try
             {
-                var (idAffinity, encontrado) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                var (idAffinity, encontrado, _) = await _serviciosExternos.Usuarios.ObtenerIdAffinityPorCompaniaAsync(
                     idCompaniaVenta, cancellationToken);
 
                 var sponsorId = encontrado && idAffinity.HasValue ? idAffinity.Value : sponsorIdDefault;
@@ -495,7 +522,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             ("IdCompaniaParaUsuarios", idCompaniaParaUsuarios?.ToString() ?? "null"),
             ("IdsVendedores", string.Join(", ", idsVendedores.Take(5).Select(id => id.ToString()))));
 
-        var vendedoresDict = await _servicioUsuarios.ObtenerInformacionUsuariosAsync(
+        var vendedoresDict = await _serviciosExternos.Usuarios.ObtenerInformacionUsuariosAsync(
             idsVendedores, idCompaniaParaUsuarios, cancellationToken);
 
         LoggingHelper.LogInfo(_loggerEventGrid, "Información de vendedores obtenida",
@@ -566,24 +593,23 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 _ => (new Dictionary<Guid, string>(), new Dictionary<Guid, string>(), new Dictionary<Guid, string>()));
     }
 
+    /// <summary>
+    /// Proyecta cada venta a DTO usando catálogos, zonificación y resoluciones precargadas.
+    /// </summary>
     private List<VentaConClienteDto> MapearVentasIndividuales(
         List<EntidadesVenta.Venta> ventas,
-        Dictionary<Guid, long> companiaSponsorDict,
-        Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)> catalogosPorSponsor,
-        Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> RutasZonasDict, Dictionary<Guid, string> NombresLugaresDict)> zonificacionPorSponsor,
-        DatosClienteMapeo datosCliente,
-        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> vendedoresDict,
-        DiccionariosResolucion resolucion)
+        ContextoMapeoVentasIndividuales contexto)
     {
         return ventas.Select(venta =>
         {
-            var sponsorIdVenta = companiaSponsorDict[venta.IdCompania];
-            var (productosDict, gruposProductoDict, planesCompletosDict) = catalogosPorSponsor[sponsorIdVenta];
-            var (nombresZonasDict, rutasZonasDict, nombresLugaresDict) = zonificacionPorSponsor[sponsorIdVenta];
+            var sponsorIdVenta = contexto.CompaniaSponsorDict[venta.IdCompania];
+            var (productosDict, gruposProductoDict, planesCompletosDict) = contexto.CatalogosPorSponsor[sponsorIdVenta];
+            var (nombresZonasDict, rutasZonasDict, nombresLugaresDict) = contexto.ZonificacionPorSponsor[sponsorIdVenta];
 
             var catalogosContext = new CatalogosContext(productosDict, gruposProductoDict, planesCompletosDict);
             var zonificacionContext = new ZonificacionContext(nombresZonasDict, rutasZonasDict, nombresLugaresDict);
 
+            var resolucion = contexto.Resolucion;
             var (idCatTipoMetodoPago, tipoDeCuenta) = resolucion.TipoCuentaPorVenta.TryGetValue(venta.IdVentas, out var tc) ? tc : (null, null);
             var (idCatTipoVenta, tipoDeVenta) = ResolverTipoVenta(venta.IdCatTipoVenta, resolucion.TipoVentaPorIdCatalogo);
             // Estado solo desde EstadoAffinity (detalle directo + catálogo). Sin fallback a IdCatEstado.
@@ -593,8 +619,18 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             var datosCatalogo = new DatosCatalogoVenta(
                 idCatTipoMetodoPago, tipoDeCuenta, idCatTipoVenta, tipoDeVenta, estado);
 
+            var datosCliente = contexto.DatosCliente;
             return MapearVentaIndividual(
-                venta, datosCliente.ClientesDict, datosCliente.IntervinientesEmpresaDict, vendedoresDict, catalogosContext, zonificacionContext, datosCatalogo);
+                venta,
+                new ContextoMapearVentaIndividual(
+                    datosCliente.ClientesDict,
+                    datosCliente.IntervinientesEmpresaDict,
+                    contexto.VendedoresDict,
+                    catalogosContext,
+                    zonificacionContext,
+                    datosCatalogo,
+                    contexto.IncluirDetallePuntosSinFiltroAgencia,
+                    contexto.ContextoDetallePuntos));
         }).ToList();
     }
 
@@ -649,7 +685,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     private async Task<IReadOnlyDictionary<Guid, string>> ObtenerDiccionarioTipoVentaAsync(
         CancellationToken cancellationToken)
     {
-        var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync(
+        var catalogo = await _serviciosExternos.Catalogos.ObtenerCatalogoCompletoAsync(
             CodigoCatalogoTipoVenta,
             cancellationToken);
 
@@ -691,7 +727,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     private async Task<(IReadOnlyDictionary<Guid, string> PorIdCatalogo, IReadOnlyDictionary<string, string> PorCodigo, IReadOnlyDictionary<Guid, string> PorIdValorPadre, IReadOnlyDictionary<Guid, string> PorCodigoAffinity)> ObtenerDiccionariosEstadoVentaAsync(
         CancellationToken cancellationToken)
     {
-        var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync(
+        var catalogo = await _serviciosExternos.Catalogos.ObtenerCatalogoCompletoAsync(
             CodigoCatalogoEstadoVenta,
             cancellationToken);
 
@@ -771,7 +807,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
         var tareas = guidsUnicos.Select(async guid =>
         {
-            var detalle = await _servicioCatalogos.ObtenerDetalleCatalogoPorIdAsync(guid, cancellationToken);
+            var detalle = await _serviciosExternos.Catalogos.ObtenerDetalleCatalogoPorIdAsync(guid, cancellationToken);
             if (detalle == null)
             {
                 return (guid, (string?)null);
@@ -780,7 +816,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             string valorMostrar;
             if (detalle.Value.IdCatalogoDetallePadre is { } idPadre)
             {
-                var padre = await _servicioCatalogos.ObtenerDetalleCatalogoPorIdAsync(idPadre, cancellationToken);
+                var padre = await _serviciosExternos.Catalogos.ObtenerDetalleCatalogoPorIdAsync(idPadre, cancellationToken);
                 valorMostrar = padre?.Valor ?? detalle.Value.Valor;
             }
             else
@@ -906,7 +942,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         CancellationToken cancellationToken)
     {
         // Consultar planes mediante gRPC de catálogos usando el sponsorId obtenido del gRPC de usuarios
-        var planesCompletosDict = await _servicioCatalogos.ObtenerPlanesCompletosAsync(
+        var planesCompletosDict = await _serviciosExternos.Catalogos.ObtenerPlanesCompletosAsync(
             sponsorId,
             cancellationToken);
 
@@ -944,7 +980,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             .Distinct()
             .ToList();
 
-        var (nombresZonasDictCatalogo, nombresLugaresDictCatalogo) = await _servicioCatalogos.ObtenerNombresZonificacionAsync(
+        var (nombresZonasDictCatalogo, nombresLugaresDictCatalogo) = await _serviciosExternos.Catalogos.ObtenerNombresZonificacionAsync(
             idsZonas,
             idsLugares,
             sponsorId,
@@ -962,7 +998,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             LoggingHelper.LogWarning(_loggerEventGrid, "Catálogos no devolvió zonas, usando servicio de usuarios como fallback",
                 ("SponsorId", sponsorId.ToString()),
                 ("TotalZonas", idsZonas.Count.ToString()));
-            var zonasConRuta = await _servicioUsuarios.ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken)
+            var zonasConRuta = await _serviciosExternos.Usuarios.ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken)
                 ?? new Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>();
             nombresZonasDict = zonasConRuta.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Nombre ?? string.Empty);
             foreach (var kvp in zonasConRuta.Where(k => !string.IsNullOrWhiteSpace(k.Value.RutaJerarquia)))
@@ -974,7 +1010,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         // Siempre obtener la ruta de jerarquía desde Usuarios (el catálogo no la expone) para que zonificacion llegue en la respuesta
         if (idsZonas.Count > 0)
         {
-            var zonasConRuta = await _servicioUsuarios.ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken)
+            var zonasConRuta = await _serviciosExternos.Usuarios.ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken)
                 ?? new Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>();
             foreach (var kvp in zonasConRuta.Where(k => !string.IsNullOrWhiteSpace(k.Value.RutaJerarquia)))
             {
@@ -992,7 +1028,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             LoggingHelper.LogWarning(_loggerEventGrid, "Catálogos no devolvió lugares, usando servicio de usuarios como fallback",
                 ("SponsorId", sponsorId.ToString()),
                 ("TotalLugares", idsLugares.Count.ToString()));
-            nombresLugaresDict = await _servicioUsuarios.ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken)
+            nombresLugaresDict = await _serviciosExternos.Usuarios.ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken)
                 ?? new Dictionary<Guid, string>();
         }
 
@@ -1045,21 +1081,43 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         IReadOnlyDictionary<Guid, string> EstadoPorIdDetalleDirecto);
 
     /// <summary>
-    /// Mapea una venta individual agregando información de clientes, vendedores, catálogos, zonas y lugares
+    /// Agrupa diccionarios y banderas para <see cref="MapearVentasIndividuales"/> (límite de parámetros por método).
+    /// </summary>
+    private sealed record ContextoMapeoVentasIndividuales(
+        Dictionary<Guid, long> CompaniaSponsorDict,
+        Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)> CatalogosPorSponsor,
+        Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> RutasZonasDict, Dictionary<Guid, string> NombresLugaresDict)> ZonificacionPorSponsor,
+        DatosClienteMapeo DatosCliente,
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> VendedoresDict,
+        DiccionariosResolucion Resolucion,
+        bool IncluirDetallePuntosSinFiltroAgencia,
+        DetallePuntosVentasRealizadasContext? ContextoDetallePuntos);
+
+    /// <summary>
+    /// Agrupa diccionarios y contextos para <see cref="MapearVentaIndividual"/> (límite de parámetros por método).
+    /// </summary>
+    private sealed record ContextoMapearVentaIndividual(
+        Dictionary<Guid, EntidadesCliente.Cliente> ClientesDict,
+        Dictionary<Guid, string> IntervinientesEmpresaDict,
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> VendedoresDict,
+        CatalogosContext CatalogosContext,
+        ZonificacionContext ZonificacionContext,
+        DatosCatalogoVenta DatosCatalogo,
+        bool IncluirDetallePuntosSinFiltroAgencia,
+        DetallePuntosVentasRealizadasContext? ContextoDetallePuntos);
+
+    /// <summary>
+    /// Mapea una venta individual agregando información de clientes, vendedores, catálogos, zonas y lugares.
     /// </summary>
     private VentaConClienteDto MapearVentaIndividual(
         EntidadesVenta.Venta venta,
-        Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
-        Dictionary<Guid, string> intervinientesEmpresaDict,
-        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> vendedoresDict,
-        CatalogosContext catalogosContext,
-        ZonificacionContext zonificacionContext,
-        DatosCatalogoVenta datosCatalogo)
+        ContextoMapearVentaIndividual ctx)
     {
-        var cliente = clientesDict.GetValueOrDefault(venta.IdClienteTipoTitular);
+        var cliente = ctx.ClientesDict.GetValueOrDefault(venta.IdClienteTipoTitular);
         var nombreCliente = ObtenerNombreCliente(cliente);
         var numeroIdentificacionCliente = cliente?.Interviniente?.NumeroIdentificacion;
 
+        var catalogosContext = ctx.CatalogosContext;
         var nombreProducto = MappingHelper.ObtenerNombreProducto(venta.IdProducto, catalogosContext.ProductosDict);
         var nombreGrupoProducto = MappingHelper.ObtenerNombreGrupoProducto(venta.IdGrupoProducto, catalogosContext.GruposProductoDict);
         var nombrePlan = MappingHelper.ObtenerNombrePlan(venta.IdPlan, catalogosContext.PlanesCompletosDict);
@@ -1081,12 +1139,13 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 ("IdsPlanesDisponibles", string.Join(", ", catalogosContext.PlanesCompletosDict.Keys.Take(10).Select(k => k.ToString()))));
         }
         
+        var zonificacionContext = ctx.ZonificacionContext;
         var nombreZona = MappingHelper.ObtenerNombreZona(venta.IdJerarquiaZona, zonificacionContext.NombresZonasDict);
         var nombreLugar = MappingHelper.ObtenerNombreLugar(venta.IdLugar, zonificacionContext.NombresLugaresDict);
         var jerarquiaZonificacion = zonificacionContext.RutasZonasDict.TryGetValue(venta.IdJerarquiaZona, out var ruta) ? ruta : null;
 
         // Obtener información del vendedor desde el diccionario (resuelto vía gRPC de Usuarios)
-        var infoVendedor = vendedoresDict.GetValueOrDefault(venta.IdVendedor);
+        var infoVendedor = ctx.VendedoresDict.GetValueOrDefault(venta.IdVendedor);
         var nombreVendedorFinal = infoVendedor.Item1;
         var numeroIdentificacionVendedor = infoVendedor.Item2;
         var usuarioVendedor = infoVendedor.Item3;
@@ -1136,10 +1195,16 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
         // Razón social de la empresa contratante cuando IdIntervinienteEmpresa está presente (ventas empresariales)
         var razonSocialEmpresaContratante = venta.IdIntervinienteEmpresa.HasValue && venta.IdIntervinienteEmpresa.Value != Guid.Empty
-            && intervinientesEmpresaDict.TryGetValue(venta.IdIntervinienteEmpresa.Value, out var rsEmpresa)
+            && ctx.IntervinientesEmpresaDict.TryGetValue(venta.IdIntervinienteEmpresa.Value, out var rsEmpresa)
             ? rsEmpresa
             : null;
-        
+
+        var datosCatalogo = ctx.DatosCatalogo;
+        var detallePuntos = ConstruirDetallePuntosVentaSinFiltroAgencia(
+            venta,
+            ctx.IncluirDetallePuntosSinFiltroAgencia,
+            ctx.ContextoDetallePuntos);
+
         return new VentaConClienteDto(
             IdVentas: venta.IdVentas,
             IdProducto: venta.IdProducto,
@@ -1176,9 +1241,251 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             Escaneado: string.Empty,
             RazonSocialEmpresaContratante: razonSocialEmpresaContratante,
             NumeroPoliza: venta.NumeroPoliza,
-            FechaCancelacion: venta.FechaCancelacion);
+            FechaCancelacion: venta.FechaCancelacion,
+            DetallePuntos: detallePuntos);
     }
 
+    /// <summary>
+    /// Indica si la consulta no restringe por agencia (<c>IdLugar</c> / <c>IdsLugares</c> en el request).
+    /// </summary>
+    private static bool ConsultaSinFiltroAgencia(ConsultarVentasRequest request)
+    {
+        if (request.IdLugar.HasValue && request.IdLugar.Value != Guid.Empty)
+        {
+            return false;
+        }
+
+        if (request.IdsLugares != null)
+        {
+            foreach (var idLugar in request.IdsLugares)
+            {
+                if (idLugar != Guid.Empty)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Flujo 1: detalle de puntos por venta cuando no hay filtro de agencia.
+    /// Alineado a CUB primera cuota, parametrización <c>IncentivosPorAgencia</c> y documentos digitalizados.
+    /// </summary>
+    private static VentaRealizadaPuntosDto? ConstruirDetallePuntosVentaSinFiltroAgencia(
+        EntidadesVenta.Venta venta,
+        bool incluir,
+        DetallePuntosVentasRealizadasContext? contexto)
+    {
+        ArgumentNullException.ThrowIfNull(venta);
+        if (!incluir)
+        {
+            return null;
+        }
+
+        if (contexto == null)
+        {
+            return new VentaRealizadaPuntosDto(0, 0, 0, 0, 0);
+        }
+
+        var paramComp = ResolverParametrosPuntosDesdeContexto(contexto, venta.IdCompania);
+        var cub = ResolverCubDesdeContexto(contexto, venta);
+        var periodo = new PeriodoVentasRealizadas(contexto.FechaInicio, contexto.FechaFinExclusivo);
+        return VentaRealizadaPuntosCalculadora.Calcular(
+            venta,
+            periodo,
+            paramComp.PuntosVentaNueva,
+            paramComp.PuntosUpgrade,
+            paramComp.MetaPuntosNivel1,
+            cub,
+            contexto.IdsVentasDigitalizadas.Contains(venta.IdVentas));
+    }
+
+    /// <summary>
+    /// Obtiene la parametrización de puntos para la compañía de la venta, o valores vacíos si no hay entrada.
+    /// </summary>
+    private static ParametrosPuntosVentaRealizada ResolverParametrosPuntosDesdeContexto(
+        DetallePuntosVentasRealizadasContext contexto,
+        Guid idCompania)
+    {
+        return contexto.ParametrosPorCompania.TryGetValue(idCompania, out var p)
+            ? p
+            : ParametrosPuntosVentaRealizada.Vacio;
+    }
+
+    /// <summary>
+    /// Resuelve la lectura CUB del contrato Affinity cuando el id de contrato es válido; en caso contrario devuelve null.
+    /// </summary>
+    private static PrimeraCuotaPorContratoAffinityLectura? ResolverCubDesdeContexto(
+        DetallePuntosVentasRealizadasContext contexto,
+        EntidadesVenta.Venta venta)
+    {
+        if (!venta.IdContratoAffinity.HasValue || venta.IdContratoAffinity.Value <= 0)
+        {
+            return null;
+        }
+
+        contexto.CubPorContrato.TryGetValue(venta.IdContratoAffinity.Value, out var cub);
+        return cub;
+    }
+
+    private static (DateTime FechaInicio, DateTime FechaFinExclusivo)? ResolverPeriodoFechaVentaExclusivo(
+        ConsultarVentasRequest request)
+    {
+        if (request.FechaVentaDesde.HasValue && request.FechaVentaHasta.HasValue)
+        {
+            var inicio = request.FechaVentaDesde.Value.Date;
+            var finExcl = request.FechaVentaHasta.Value.Date.AddDays(1);
+            if (finExcl <= inicio)
+            {
+                return null;
+            }
+
+            return (inicio, finExcl);
+        }
+
+        if (request.FechaVentaDesde.HasValue)
+        {
+            var inicio = request.FechaVentaDesde.Value.Date;
+            return (inicio, inicio.AddMonths(1));
+        }
+
+        if (request.FechaVentaHasta.HasValue)
+        {
+            var d = request.FechaVentaHasta.Value.Date;
+            var inicioMes = new DateTime(d.Year, d.Month, 1, 0, 0, 0, d.Kind);
+            var finExcl = d.AddDays(1);
+            if (finExcl <= inicioMes)
+            {
+                return null;
+            }
+
+            return (inicioMes, finExcl);
+        }
+
+        return null;
+    }
+
+    private async Task<DetallePuntosVentasRealizadasContext> ConstruirContextoDetallePuntosSinFiltroAgenciaAsync(
+        List<EntidadesVenta.Venta> ventas,
+        DateTime fechaInicio,
+        DateTime fechaFinExclusivo,
+        CancellationToken cancellationToken)
+    {
+        var idsContrato = ventas
+            .Where(v => v.IdContratoAffinity.HasValue && v.IdContratoAffinity.Value > 0)
+            .Select(v => v.IdContratoAffinity!.Value)
+            .Distinct()
+            .ToList();
+        var idsVentasLista = ventas.Select(v => v.IdVentas).ToList();
+        var fechaVigencia = DateOnly.FromDateTime(fechaInicio);
+        var idsCompanias = ventas.Select(v => v.IdCompania).Distinct().ToList();
+
+        // Un mismo VentasDbContext (scoped) no admite consultas concurrentes. No usar Task.WhenAll ni
+        // iniciar tareas de repositorio sin await antes de otras operaciones EF en este request.
+        var parametrosPorCompania = new Dictionary<Guid, ParametrosPuntosVentaRealizada>();
+        foreach (var idComp in idsCompanias)
+        {
+            parametrosPorCompania[idComp] = await ObtenerParametrosPuntosPorCompaniaAsync(
+                idComp,
+                fechaVigencia,
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        var cub = await _ventaRepositorio
+            .ObtenerPrimeraCuotaPorContratosAffinityAsync(idsContrato, cancellationToken)
+            .ConfigureAwait(false);
+        var dig = await _ventaRepositorio
+            .ObtenerIdsVentasConCodigoDigitalizacionAsync(idsVentasLista, cancellationToken)
+            .ConfigureAwait(false);
+
+        return new DetallePuntosVentasRealizadasContext(
+            fechaInicio,
+            fechaFinExclusivo,
+            parametrosPorCompania,
+            cub,
+            dig);
+    }
+
+    private async Task<ParametrosPuntosVentaRealizada> ObtenerParametrosPuntosPorCompaniaAsync(
+        Guid idCompania,
+        DateOnly fechaVigencia,
+        CancellationToken cancellationToken)
+    {
+        var lista = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPorCodigoIncentivoAsync(
+                IncentivosPorAgenciaParametrizacionConstantes.CodigoIncentivo,
+                idCompania,
+                fechaVigencia,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesCatalogo = null;
+        var (idAffinityNegocio, encontradoAffinity, _) = await _serviciosExternos.Usuarios
+            .ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken)
+            .ConfigureAwait(false);
+        if (encontradoAffinity && idAffinityNegocio.HasValue && idAffinityNegocio.Value > 0)
+        {
+            var planesDict = await _serviciosExternos.Catalogos
+                .ObtenerPlanesCompletosAsync(idAffinityNegocio.Value, cancellationToken)
+                .ConfigureAwait(false);
+            if (planesDict.Count > 0)
+            {
+                planesCatalogo = planesDict;
+            }
+        }
+
+        return CrearParametrosPuntosDesdeLista(lista, planesCatalogo);
+    }
+
+    private static ParametrosPuntosVentaRealizada CrearParametrosPuntosDesdeLista(
+        IReadOnlyList<ParametroIncentivoDto> parametros,
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan)
+    {
+        var (vn, up) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(
+            parametros,
+            planesPorIdPlan);
+        var hayMeta = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
+            parametros,
+            IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
+            out var meta);
+        return new ParametrosPuntosVentaRealizada(vn, up, hayMeta ? meta : null);
+    }
+
+    /// <summary>
+    /// Contexto precargado para <see cref="ConstruirDetallePuntosVentaSinFiltroAgencia"/> (un lote de ventas, sin N+1).
+    /// </summary>
+    private sealed record DetallePuntosVentasRealizadasContext(
+        DateTime FechaInicio,
+        DateTime FechaFinExclusivo,
+        Dictionary<Guid, ParametrosPuntosVentaRealizada> ParametrosPorCompania,
+        IReadOnlyDictionary<long, PrimeraCuotaPorContratoAffinityLectura> CubPorContrato,
+        HashSet<Guid> IdsVentasDigitalizadas);
+
+    private sealed class ParametrosPuntosVentaRealizada
+    {
+        public static readonly ParametrosPuntosVentaRealizada Vacio = new(
+            new Dictionary<int, decimal>(),
+            new Dictionary<int, decimal>(),
+            null);
+
+        public ParametrosPuntosVentaRealizada(
+            Dictionary<int, decimal> puntosVentaNueva,
+            Dictionary<int, decimal> puntosUpgrade,
+            decimal? metaPuntosNivel1)
+        {
+            PuntosVentaNueva = puntosVentaNueva;
+            PuntosUpgrade = puntosUpgrade;
+            MetaPuntosNivel1 = metaPuntosNivel1;
+        }
+
+        public Dictionary<int, decimal> PuntosVentaNueva { get; }
+
+        public Dictionary<int, decimal> PuntosUpgrade { get; }
+
+        public decimal? MetaPuntosNivel1 { get; }
+    }
 
     /// <summary>
     /// Obtiene el nombre del cliente desde el interviniente.

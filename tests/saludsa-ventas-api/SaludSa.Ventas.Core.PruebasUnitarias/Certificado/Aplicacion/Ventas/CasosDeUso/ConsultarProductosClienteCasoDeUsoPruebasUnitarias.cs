@@ -423,7 +423,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             .ReturnsAsync((CatalogoCompleto?)null);
         _mockServicioUsuarios
             .Setup(s => s.ObtenerIdAffinityPorCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((null, false));
+            .ReturnsAsync((null, false, (Guid?)null));
         _mockServicioCatalogos
             .Setup(s => s.ObtenerPlanesCompletosAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());
@@ -509,7 +509,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             .ReturnsAsync((CatalogoCompleto?)null);
         _mockServicioUsuarios
             .Setup(s => s.ObtenerIdAffinityPorCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((null, false));
+            .ReturnsAsync((null, false, (Guid?)null));
         _mockServicioCatalogos
             .Setup(s => s.ObtenerPlanesCompletosAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());

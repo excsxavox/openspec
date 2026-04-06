@@ -5,8 +5,10 @@ option csharp_namespace = "SaludSa.Compartido.Grpc.VentasIncentivosReporte";
 package saludsa.ventas.incentivos.reporte.v1;
 
 // Consulta el resumen de incentivos para exportación (sin paginación; dataset completo).
+// Obtiene datos del flujo ejecutivo incentivos por agencia para que Reportes genere el Excel (misma carga que POST consultar en Ventas).
 service VentasIncentivosReporte {
   rpc ConsultarResumenInternacionalParaExportacion (ConsultarResumenInternacionalExportacionSolicitud) returns (ConsultarResumenInternacionalExportacionRespuesta);
+  rpc ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivo (ObtenerDatosExportacionIncentivosPorAgenciaSolicitud) returns (ObtenerDatosExportacionIncentivosPorAgenciaRespuesta);
 }
 
 message ConsultarResumenInternacionalExportacionSolicitud {
@@ -25,4 +27,17 @@ message ConsultarResumenInternacionalExportacionSolicitud {
 message ConsultarResumenInternacionalExportacionRespuesta {
   // Array JSON de objetos (misma forma que la API HTTP resumen-incentivos/consultar).
   string datos_json = 1;
+}
+
+// Cuerpo JSON equivalente a POST api/ventas/v1/incentivos-por-agencia/consultar (incl. filtros dinámicos).
+message ObtenerDatosExportacionIncentivosPorAgenciaSolicitud {
+  string solicitud_consulta_json = 1;
+}
+
+message ObtenerDatosExportacionIncentivosPorAgenciaRespuesta {
+  string datos_json = 1;
+  string filtros_json = 2;
+  string fecha_desde_iso = 3;
+  string fecha_hasta_iso = 4;
+  string sponsor_id = 5;
 }

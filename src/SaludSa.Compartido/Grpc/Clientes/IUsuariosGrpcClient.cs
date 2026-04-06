@@ -12,8 +12,8 @@ public interface IUsuariosGrpcClient
     /// </summary>
     /// <param name="idCompania">IdCompania/IdTenant (viene del token o de la venta)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con (IdAffinity, Encontrado, NombreCompania, LogoUrl, NombreCarpetaBlob). IdAffinity será null si no se encuentra. NombreCompania y LogoUrl provienen de la tabla Companias. NombreCarpetaBlob es CompaniaNegocios.NombreCarpetaBlob (vacío en gRPC si no aplica).</returns>
-    Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob)> ObtenerIdAffinityPorCompaniaAsync(
+    /// <returns>Tupla con (IdAffinity, Encontrado, NombreCompania, LogoUrl, NombreCarpetaBlob, IdTenant). IdTenant es CompaniaNegocios.IdTenant para alinear con Ventas.ZonificacionVenta.</returns>
+    Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl, string? NombreCarpetaBlob, Guid? IdTenant)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default);
 
@@ -35,8 +35,8 @@ public interface IUsuariosGrpcClient
     /// </summary>
     /// <param name="idAffinity">IdAffinity de CompaniaNegocio (ID_SPONSOR numérico)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con (Encontrado, NombreCompania, LogoUrl). NombreCompania y LogoUrl provienen de la tabla Companias. LogoUrl es la URL del blob para obtener la imagen del logo.</returns>
-    Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerLogoUrlPorIdAffinityAsync(
+    /// <returns>Tupla con (Encontrado, NombreCompania, LogoUrl, IdTenant). NombreCompania y LogoUrl provienen de la tabla Companias; IdTenant es el tenant del sponsor en CompaniaNegocio.</returns>
+    Task<(bool Encontrado, string? NombreCompania, string? LogoUrl, Guid? IdTenant)> ObtenerLogoUrlPorIdAffinityAsync(
         int idAffinity,
         CancellationToken cancellationToken = default);
     
@@ -44,6 +44,11 @@ public interface IUsuariosGrpcClient
     /// Obtiene un lugar por su ID
     /// </summary>
     Task<LugarRespuestaDto> ObtenerLugarPorIdAsync(Guid idLugar, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el detalle de un lugar por su IdAffinity (tabla Lugares). Retorna null si no existe (NotFound).
+    /// </summary>
+    Task<LugarRespuestaDto?> ObtenerLugarPorIdAffinityCompletoAsync(int idAffinity, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtiene un usuario (vendedor/asesor) por su IdAffinity para mostrar nombre en reportes.

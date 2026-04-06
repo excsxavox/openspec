@@ -100,24 +100,30 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            var parametros = await _contexto.IncentivoParametros
-                .AsNoTracking()
-                .Where(p => p.IdIncentivo == incentivo.IdIncentivo
-                    && p.Activo
-                    && p.FechaEliminacion == null
-                    && p.VigenciaDesde <= fechaVigencia
-                    && (p.VigenciaHasta == null || p.VigenciaHasta >= fechaVigencia))
-                .Select(p => new ParametroIncentivoDto
-                {
-                    Id = p.IdIncentivoParametros,
-                    Descripcion = p.Descripcion ?? string.Empty,
-                    Tipo = p.Tipo,
-                    Valor = p.Valor ?? string.Empty,
-                    Parametro = p.Parametro,
-                    TipoParametro = p.TipoParametro,
-                    CalculoExtra = p.CalculoExtra,
-                    RelacionId = p.RelacionId
-                })
+            var parametros = await (
+                    from vinculo in _contexto.IncentivoParametroIncentivos.AsNoTracking()
+                    join p in _contexto.IncentivoParametros.AsNoTracking() on vinculo.IdIncentivoParametros equals p.IdIncentivoParametros
+                    where vinculo.IdIncentivo == incentivo.IdIncentivo
+                          && p.Activo
+                          && p.FechaEliminacion == null
+                          && p.VigenciaDesde <= fechaVigencia
+                          && (p.VigenciaHasta == null || p.VigenciaHasta >= fechaVigencia)
+                    select new ParametroIncentivoDto
+                    {
+                        Id = p.IdIncentivoParametros,
+                        Descripcion = p.Descripcion ?? string.Empty,
+                        Tipo = p.Tipo,
+                        Valor = p.Valor ?? string.Empty,
+                        Parametro = p.Parametro,
+                        TipoParametro = p.TipoParametro,
+                        CalculoExtra = p.CalculoExtra,
+                        RelacionId = p.RelacionId,
+                        ValorMinimo = p.ValorMinimo,
+                        ValorMaximo = p.ValorMaximo,
+                        CodigoPerfil = p.CodigoPerfil,
+                        IdPerfil = p.IdPerfil,
+                        IdCompania = p.IdCompania
+                    })
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
@@ -140,6 +146,73 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
         {
             _loggerPort.Error("Error al obtener parametrización de incentivo por código", ex);
             throw new ErrorOperacionException("Error al obtener parametrización de incentivo por código", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<List<ParametroIncentivoDto>> ObtenerParametrosPorCodigoIncentivoAsync(
+        string codigo,
+        Guid? idCompania,
+        DateOnly fechaVigencia,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(codigo))
+        {
+            return new List<ParametroIncentivoDto>();
+        }
+
+        try
+        {
+            var query = _contexto.Incentivos
+                .AsNoTracking()
+                .Where(i => i.Codigo == codigo && i.Activo && i.FechaEliminacion == null);
+
+            if (idCompania.HasValue)
+            {
+                query = query.Where(i => i.IdCompania == idCompania.Value);
+            }
+
+            var incentivo = await query
+                .Select(i => new { i.IdIncentivo })
+                .FirstOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            if (incentivo == null)
+            {
+                return new List<ParametroIncentivoDto>();
+            }
+
+            return await (
+                    from vinculo in _contexto.IncentivoParametroIncentivos.AsNoTracking()
+                    join p in _contexto.IncentivoParametros.AsNoTracking() on vinculo.IdIncentivoParametros equals p.IdIncentivoParametros
+                    where vinculo.IdIncentivo == incentivo.IdIncentivo
+                          && p.Activo
+                          && p.FechaEliminacion == null
+                          && p.VigenciaDesde <= fechaVigencia
+                          && (p.VigenciaHasta == null || p.VigenciaHasta >= fechaVigencia)
+                    select new ParametroIncentivoDto
+                    {
+                        Id = p.IdIncentivoParametros,
+                        Descripcion = p.Descripcion ?? string.Empty,
+                        Tipo = p.Tipo,
+                        Valor = p.Valor ?? string.Empty,
+                        Parametro = p.Parametro,
+                        TipoParametro = p.TipoParametro,
+                        CalculoExtra = p.CalculoExtra,
+                        RelacionId = p.RelacionId,
+                        ValorMinimo = p.ValorMinimo,
+                        ValorMaximo = p.ValorMaximo,
+                        CodigoPerfil = p.CodigoPerfil,
+                        IdPerfil = p.IdPerfil,
+                        IdCompania = p.IdCompania
+                    })
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _loggerPort.Error("Error al obtener parámetros de incentivo por código", ex);
+            throw new ErrorOperacionException("Error al obtener parámetros de incentivo por código", ex);
         }
     }
 }

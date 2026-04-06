@@ -13,4 +13,17 @@ public interface IVentasEquipoZonificacionConsultaPort
     Task<IReadOnlyDictionary<Guid, int>> ContarComisionadosEquipoPorGerenteAsync(
         FiltroVentasResumen filtro,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lista los lugares donde el usuario tuvo rol GERENTE en <c>ZonificacionVenta</c> solapando el período del filtro
+    /// (misma carga de zonificación que el resto del informe).
+    /// </summary>
+    /// <param name="filtro">Filtro del informe (compañía, fechas, lugares o usuarios según contrato).</param>
+    /// <param name="idUsuario">Identificador del gerente.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lugares ordenados; vacío si el usuario no es gerente en ningún lugar del alcance cargado.</returns>
+    Task<IReadOnlyList<Guid>> ObtenerIdsLugaresDondeUsuarioEsGerenteEnPeriodoAsync(
+        FiltroVentasResumen filtro,
+        Guid idUsuario,
+        CancellationToken cancellationToken = default);
 }

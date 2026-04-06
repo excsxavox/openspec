@@ -914,7 +914,7 @@ public class CrearVentaConClienteCasoDeUso
             request.Venta, clientesInfo.Contratante, clientesInfo.Titular,
             clientesInfo.Facturacion, clientesInfo.IdIntervinienteEmpresa, idCompania);
 
-        var (idAffinity, encontradoAffinity) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+        var (idAffinity, encontradoAffinity, _) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
             idCompania, cancellationToken).ConfigureAwait(false);
         var idSponsorPlanes = encontradoAffinity && idAffinity.HasValue
             ? (long)idAffinity.Value

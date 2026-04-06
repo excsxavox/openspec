@@ -66,15 +66,36 @@ public class TotalRepositorioPruebasUnitarias
     }
 
     /// <summary>
-    /// Crea un DbContext en memoria para pruebas.
+    /// Crea un DbContext en memoria para pruebas (nombre de BD único por llamada).
     /// Usa un DbContext personalizado que configura una clave temporal para HechoContrato.
     /// </summary>
     private static ReportesDbContext CrearContextoInMemory()
     {
+        return CrearContextoInMemory(Guid.NewGuid().ToString());
+    }
+
+    /// <summary>
+    /// Crea un DbContext en memoria compartiendo el mismo almacén que otros contextos con el mismo <paramref name="nombreBaseDatos"/>.
+    /// </summary>
+    private static ReportesDbContext CrearContextoInMemory(string nombreBaseDatos)
+    {
         var options = new DbContextOptionsBuilder<ReportesDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .UseInMemoryDatabase(databaseName: nombreBaseDatos)
             .Options;
         return new ReportesDbContextParaPruebas(options);
+    }
+
+    /// <summary>
+    /// Configura la fábrica para que cada <c>CreateDbContextAsync</c> devuelva una instancia nueva sobre el mismo InMemory store
+    /// (necesario cuando el repositorio dispone contextos y vuelve a solicitar otros, p. ej. exportación por lotes).
+    /// </summary>
+    private static void ConfigurarFactoryCompartidoInMemory(
+        Mock<IFabricDbContextFactory<ReportesDbContext>> factory,
+        string nombreBaseDatos)
+    {
+        factory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => CrearContextoInMemory(nombreBaseDatos));
     }
 
     [Fact]
@@ -718,7 +739,8 @@ public class TotalRepositorioPruebasUnitarias
     public async Task ConsultarTotalesAsync_ConFechaVenta_DeberiaExcluirRegistrosConCmpFechaVentaNull()
     {
         // Arrange
-        var dbContext = CrearContextoInMemory();
+        var nombreBd = Guid.NewGuid().ToString();
+        var dbContext = CrearContextoInMemory(nombreBd);
         var datos = CrearDatosPruebaTotales();
         dbContext.HechosContratos.AddRange(datos);
         
@@ -731,11 +753,10 @@ public class TotalRepositorioPruebasUnitarias
         dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
         
         await dbContext.SaveChangesAsync();
+        await dbContext.DisposeAsync();
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+        ConfigurarFactoryCompartidoInMemory(dbContextFactory, nombreBd);
 
         var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
         var request = new ReporteTotalConsultaRequest(
@@ -770,7 +791,8 @@ public class TotalRepositorioPruebasUnitarias
     public async Task ConsultarTotalesAsync_ConFechaVentaSinFechaDesde_DeberiaExcluirRegistrosConCmpFechaVentaNull()
     {
         // Arrange
-        var dbContext = CrearContextoInMemory();
+        var nombreBd = Guid.NewGuid().ToString();
+        var dbContext = CrearContextoInMemory(nombreBd);
         var datos = CrearDatosPruebaTotales();
         dbContext.HechosContratos.AddRange(datos);
         
@@ -783,11 +805,10 @@ public class TotalRepositorioPruebasUnitarias
         dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
         
         await dbContext.SaveChangesAsync();
+        await dbContext.DisposeAsync();
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+        ConfigurarFactoryCompartidoInMemory(dbContextFactory, nombreBd);
 
         var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
         var request = new ReporteTotalConsultaRequest(
@@ -818,7 +839,8 @@ public class TotalRepositorioPruebasUnitarias
     public async Task ConsultarTotalesParaExportarAsync_ConFechaVenta_DeberiaExcluirRegistrosConCmpFechaVentaNull()
     {
         // Arrange
-        var dbContext = CrearContextoInMemory();
+        var nombreBd = Guid.NewGuid().ToString();
+        var dbContext = CrearContextoInMemory(nombreBd);
         var datos = CrearDatosPruebaTotales();
         dbContext.HechosContratos.AddRange(datos);
         
@@ -831,11 +853,10 @@ public class TotalRepositorioPruebasUnitarias
         dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
         
         await dbContext.SaveChangesAsync();
+        await dbContext.DisposeAsync();
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+        ConfigurarFactoryCompartidoInMemory(dbContextFactory, nombreBd);
 
         var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
         var request = new ReporteTotalExportarRequest(
@@ -869,7 +890,8 @@ public class TotalRepositorioPruebasUnitarias
     public async Task ConsultarTotalesParaExportarAsync_ConFechaVentaSinFechaDesde_DeberiaExcluirRegistrosConCmpFechaVentaNull()
     {
         // Arrange
-        var dbContext = CrearContextoInMemory();
+        var nombreBd = Guid.NewGuid().ToString();
+        var dbContext = CrearContextoInMemory(nombreBd);
         var datos = CrearDatosPruebaTotales();
         dbContext.HechosContratos.AddRange(datos);
         
@@ -882,11 +904,10 @@ public class TotalRepositorioPruebasUnitarias
         dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
         
         await dbContext.SaveChangesAsync();
+        await dbContext.DisposeAsync();
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+        ConfigurarFactoryCompartidoInMemory(dbContextFactory, nombreBd);
 
         var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
         var request = new ReporteTotalExportarRequest(
@@ -917,7 +938,8 @@ public class TotalRepositorioPruebasUnitarias
     public async Task ConsultarTotalesAsync_ConFechaVentaYFiltros_DeberiaExcluirRegistrosConCmpFechaVentaNull()
     {
         // Arrange
-        var dbContext = CrearContextoInMemory();
+        var nombreBd = Guid.NewGuid().ToString();
+        var dbContext = CrearContextoInMemory(nombreBd);
         var datos = CrearDatosPruebaTotales();
         dbContext.HechosContratos.AddRange(datos);
         
@@ -930,11 +952,10 @@ public class TotalRepositorioPruebasUnitarias
         dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
         
         await dbContext.SaveChangesAsync();
+        await dbContext.DisposeAsync();
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+        ConfigurarFactoryCompartidoInMemory(dbContextFactory, nombreBd);
 
         var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
         var request = new ReporteTotalConsultaRequest(
@@ -969,7 +990,8 @@ public class TotalRepositorioPruebasUnitarias
     public async Task ConsultarTotalesAsync_ConFechaVenta_NoDeberiaIncluirRegistrosConFechaFueraDelRango()
     {
         // Arrange
-        var dbContext = CrearContextoInMemory();
+        var nombreBd = Guid.NewGuid().ToString();
+        var dbContext = CrearContextoInMemory(nombreBd);
         var datos = CrearDatosPruebaTotales();
         dbContext.HechosContratos.AddRange(datos);
         
@@ -982,11 +1004,10 @@ public class TotalRepositorioPruebasUnitarias
         dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
         
         await dbContext.SaveChangesAsync();
+        await dbContext.DisposeAsync();
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+        ConfigurarFactoryCompartidoInMemory(dbContextFactory, nombreBd);
 
         var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
         var request = new ReporteTotalConsultaRequest(
@@ -1009,7 +1030,8 @@ public class TotalRepositorioPruebasUnitarias
     public async Task ConsultarTotalesAsync_ConFechaVentaYDimCliente_DeberiaMapearNacionalidadDesdeDimCliente()
     {
         // Arrange: El registro CERT001 tiene IdCliente=5001; DimCliente con IdCliente=5001 tiene Nacionalidad="ECUADOR"
-        var dbContext = CrearContextoInMemory();
+        var nombreBd = Guid.NewGuid().ToString();
+        var dbContext = CrearContextoInMemory(nombreBd);
         var datos = CrearDatosPruebaTotales();
         dbContext.HechosContratos.AddRange(datos);
 
@@ -1032,11 +1054,10 @@ public class TotalRepositorioPruebasUnitarias
         dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
 
         await dbContext.SaveChangesAsync();
+        await dbContext.DisposeAsync();
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+        ConfigurarFactoryCompartidoInMemory(dbContextFactory, nombreBd);
 
         var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
         var request = new ReporteTotalConsultaRequest(
@@ -1059,7 +1080,8 @@ public class TotalRepositorioPruebasUnitarias
     public async Task ConsultarTotalesParaExportarAsync_ConFechaVentaYDimCliente_DeberiaMapearNacionalidadDesdeDimCliente()
     {
         // Arrange: El registro CERT001 tiene IdCliente=5001; DimCliente con IdCliente=5001 tiene Nacionalidad="ECUADOR"
-        var dbContext = CrearContextoInMemory();
+        var nombreBd = Guid.NewGuid().ToString();
+        var dbContext = CrearContextoInMemory(nombreBd);
         var datos = CrearDatosPruebaTotales();
         dbContext.HechosContratos.AddRange(datos);
 
@@ -1082,11 +1104,10 @@ public class TotalRepositorioPruebasUnitarias
         dbContext.MetricasDevolucion.AddRange(metricasDevolucion);
 
         await dbContext.SaveChangesAsync();
+        await dbContext.DisposeAsync();
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+        ConfigurarFactoryCompartidoInMemory(dbContextFactory, nombreBd);
 
         var repositorio = new TotalRepositorio(dbContextFactory.Object, _mockLoggerEventGrid.Object);
         var request = new ReporteTotalExportarRequest(
