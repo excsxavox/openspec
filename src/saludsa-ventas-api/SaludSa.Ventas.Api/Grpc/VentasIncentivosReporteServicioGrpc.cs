@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
 using Grpc.Core;
-using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
@@ -195,7 +194,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
     /// Arma la respuesta gRPC con datos, filtros serializados y fechas en ISO cuando existen.
     /// </summary>
     private static ObtenerDatosExportacionIncentivosPorAgenciaRespuesta ConstruirRespuestaExportacionIncentivosPorAgencia(
-        RespuestaConsultaRepositorio<FilaTablaIncentivosPorAgenciaDto> resultado,
+        ConsultarIncentivosPorAgenciaConsultaSalidaDto salida,
         ConsultarIncentivosPorAgenciaRequest solicitud)
     {
         var filtros = IncentivosPorAgenciaFiltrosExportacionHelper.Construir(solicitud);
@@ -205,7 +204,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
 
         var respuesta = new ObtenerDatosExportacionIncentivosPorAgenciaRespuesta
         {
-            DatosJson = JsonSerializer.Serialize(resultado.Datos),
+            DatosJson = JsonSerializer.Serialize(salida, OpcionesJson),
             FiltrosJson = JsonSerializer.Serialize(filtros),
             SponsorId = sponsorIdCabecera ?? string.Empty
         };

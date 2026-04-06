@@ -1,3 +1,6 @@
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
@@ -25,4 +28,20 @@ public class ConsultaIncentivosPorAgenciaContextoConstruccion
     /// Filas de la tabla en construcción (mensuales y eventual fila de totales).
     /// </summary>
     public List<FilaTablaIncentivosPorAgenciaDto> Filas { get; }
+
+    /// <summary>
+    /// Servicio de ventas por periodo (CUB); lo asigna el caso de uso antes de la cadena para una sola consulta al repositorio en carga.
+    /// </summary>
+    public IVentasPeriodoServicio? VentasPeriodoServicio { get; set; }
+
+    /// <summary>
+    /// Ventas + CUB agrupadas por mes tras la carga fuente; null si aún no se ejecutó ese paso (p. ej. flujo que no carga datos).
+    /// Tras el filtro por zona del periodo puede quedar un subconjunto respecto a la consulta inicial por lugares.
+    /// </summary>
+    public List<VentasPrimeraCuotaCubPorMesLectura>? VentasPrimeraCuotaCubPorMesAgrupadas { get; set; }
+
+    /// <summary>
+    /// Conteo de filas CUB por zona (servicio Usuarios) sobre el periodo tras <see cref="VentasPrimeraCuotaCubPorMesAgrupadas"/> y filtro de zona; vacío si no hubo carga CUB.
+    /// </summary>
+    public List<VentasPrimeraCuotaCubPorZonaConteoLectura> DistribucionPrimeraCuotaCubPorZona { get; set; } = new();
 }

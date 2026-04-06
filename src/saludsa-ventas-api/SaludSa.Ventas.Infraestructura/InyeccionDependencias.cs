@@ -425,6 +425,7 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioVentasPendientes, ServicioVentasPendientes>();        
                 // Registrar repositorios
         services.AddScoped<IVentaRepositorio, VentaRepositorio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IVentasPeriodoServicio, Servicios.VentasPeriodoServicio>();
         services.AddScoped<IVentasRealizadasRepositorio, VentasRealizadasRepositorio>();
         services.AddScoped<IVentasPendientesRepositorio, VentasPendientesRepositorio>();
         services.AddScoped<IMetodoPagoRepositorio, MetodoPagoRepositorio>();

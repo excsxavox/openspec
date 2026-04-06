@@ -1,14 +1,16 @@
 using System.Linq;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso que consulta incentivos por agencia: cadena de responsabilidad por cliente (IdAffinity) y, si aplica el flujo internacional,
-/// la cadena interna de construcción de tabla (filas mensuales, carga, totales).
+/// la cadena interna de construcción de tabla (filas mensuales, carga, totales). Expone además ventas + CUB agrupadas por mes vía <see cref="IVentasPeriodoServicio"/>.
 /// </summary>
 public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAgenciaCasoDeUso
 {
@@ -24,19 +26,24 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private const string MensajeFechaInicioMayorQueFin = "La fecha de inicio no puede ser posterior a la fecha de fin.";
 
     private readonly IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> _manejadoresFlujoCliente;
+    private readonly IVentasPeriodoServicio _ventasPeriodoServicio;
 
     /// <summary>
-    /// Inicializa el caso de uso con los manejadores de flujo por cliente (ordenados por <see cref="IIncentivosPorAgenciaFlujoClienteManejador.Orden"/>).
+    /// Inicializa el caso de uso con los manejadores de flujo por cliente (ordenados por <see cref="IIncentivosPorAgenciaFlujoClienteManejador.Orden"/>)
+    /// y el servicio de ventas por periodo (inyectado en el contexto para la carga única de CUB en infraestructura).
     /// </summary>
     /// <param name="manejadoresFlujoCliente">Cadena por IdAffinity registrada en infraestructura.</param>
+    /// <param name="ventasPeriodoServicio">Consulta ventas + primera cuota CUB agrupadas por mes.</param>
     public ConsultarIncentivosPorAgenciaCasoDeUso(
-        IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> manejadoresFlujoCliente)
+        IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> manejadoresFlujoCliente,
+        IVentasPeriodoServicio ventasPeriodoServicio)
     {
         _manejadoresFlujoCliente = manejadoresFlujoCliente ?? throw new ArgumentNullException(nameof(manejadoresFlujoCliente));
+        _ventasPeriodoServicio = ventasPeriodoServicio ?? throw new ArgumentNullException(nameof(ventasPeriodoServicio));
     }
 
     /// <inheritdoc />
-    public async Task<RespuestaConsultaRepositorio<FilaTablaIncentivosPorAgenciaDto>> EjecutarAsync(
+    public async Task<ConsultarIncentivosPorAgenciaConsultaSalidaDto> EjecutarAsync(
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
         CancellationToken cancellationToken = default)
     {
@@ -45,7 +52,10 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         AjustarRangoFechasSiPeriodoMensual(solicitud);
         ValidarFiltrosObligatorios(solicitud);
 
-        var contexto = new ConsultaIncentivosPorAgenciaContextoConstruccion(solicitud);
+        var contexto = new ConsultaIncentivosPorAgenciaContextoConstruccion(solicitud)
+        {
+            VentasPeriodoServicio = _ventasPeriodoServicio
+        };
 
         var procesado = false;
         foreach (var manejador in _manejadoresFlujoCliente.OrderBy(m => m.Orden))
@@ -63,36 +73,58 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             throw new InvalidOperationException(MensajeNingunFlujoClienteAplica);
         }
 
-        if (solicitud.Pagina.HasValue && solicitud.TamanoPagina.HasValue)
-        {
-            return AplicarPaginacion(contexto.Filas, solicitud.Pagina.Value, solicitud.TamanoPagina.Value);
-        }
+        var ventasCubDto = VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper.MapearLista(contexto.VentasPrimeraCuotaCubPorMesAgrupadas);
+        var distribucionZonaDto = VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper.MapearDistribucionPorZona(
+            contexto.DistribucionPrimeraCuotaCubPorZona);
 
-        return RespuestaConsultaRepositorio<FilaTablaIncentivosPorAgenciaDto>.SinPaginacion(contexto.Filas);
+        return ConstruirSalidaConsulta(
+            contexto.Filas,
+            ventasCubDto,
+            distribucionZonaDto,
+            solicitud.Pagina,
+            solicitud.TamanoPagina);
     }
 
-    private static RespuestaConsultaRepositorio<FilaTablaIncentivosPorAgenciaDto> AplicarPaginacion(
+    private static ConsultarIncentivosPorAgenciaConsultaSalidaDto ConstruirSalidaConsulta(
         List<FilaTablaIncentivosPorAgenciaDto> filasCompletas,
-        int pagina,
-        int tamanoPagina)
+        List<VentasPrimeraCuotaCubMesRespuestaDto> ventasPrimeraCuotaCubPorPeriodo,
+        List<VentasPrimeraCuotaCubDistribucionPorZonaRespuestaDto> distribucionPrimeraCuotaCubPorZona,
+        int? pagina,
+        int? tamanoPagina)
     {
+        if (!pagina.HasValue || !tamanoPagina.HasValue)
+        {
+            return new ConsultarIncentivosPorAgenciaConsultaSalidaDto
+            {
+                Filas = new List<FilaTablaIncentivosPorAgenciaDto>(filasCompletas),
+                VentasPrimeraCuotaCubPorPeriodo = ventasPrimeraCuotaCubPorPeriodo,
+                DistribucionPrimeraCuotaCubPorZona = distribucionPrimeraCuotaCubPorZona,
+                Paginado = null
+            };
+        }
+
         var total = filasCompletas.Count;
-        var indiceBaseCero = pagina - 1;
+        var tamano = tamanoPagina.Value > 0 ? tamanoPagina.Value : 1;
+        var indiceBaseCero = pagina.Value - 1;
         if (indiceBaseCero < 0)
         {
             indiceBaseCero = 0;
         }
 
         var slice = filasCompletas
-            .Skip(indiceBaseCero * tamanoPagina)
-            .Take(tamanoPagina)
+            .Skip(indiceBaseCero * tamano)
+            .Take(tamano)
             .ToList();
 
-        return RespuestaConsultaRepositorio<FilaTablaIncentivosPorAgenciaDto>.ConPaginacion(
-            slice,
-            total,
-            pagina,
-            tamanoPagina);
+        var totalPaginas = total <= 0 ? 0 : (int)Math.Ceiling(total / (double)tamano);
+
+        return new ConsultarIncentivosPorAgenciaConsultaSalidaDto
+        {
+            Filas = slice,
+            VentasPrimeraCuotaCubPorPeriodo = ventasPrimeraCuotaCubPorPeriodo,
+            DistribucionPrimeraCuotaCubPorZona = distribucionPrimeraCuotaCubPorZona,
+            Paginado = new InformacionPaginacion(total, pagina.Value, tamano, totalPaginas)
+        };
     }
 
     private static void ValidarFiltrosObligatorios(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)

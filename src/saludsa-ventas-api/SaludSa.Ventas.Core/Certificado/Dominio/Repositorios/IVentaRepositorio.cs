@@ -353,6 +353,17 @@ public record VentaConPrimeraCuotaCubPorRangoLectura(
     int? IdEstadoDePago);
 
 /// <summary>
+/// Resultado agregado por mes calendario de <see cref="VentaConPrimeraCuotaCubPorRangoLectura.FechaVenta"/> tras la consulta ventas + CUB.
+/// </summary>
+/// <param name="PrimerDiaMesCalendario">Primer día del mes (año-mes) de agrupación.</param>
+/// <param name="Filas">Filas de ese mes (misma consulta <c>ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync</c>).</param>
+/// <param name="Cantidad">Número de filas en <paramref name="Filas"/>; redundante pero explícito para reportes y APIs.</param>
+public record VentasPrimeraCuotaCubPorMesLectura(
+    DateTime PrimerDiaMesCalendario,
+    List<VentaConPrimeraCuotaCubPorRangoLectura> Filas,
+    int Cantidad);
+
+/// <summary>
 /// Filtros para consultar ventas
 /// </summary>
 public record ConsultarVentasFiltros(

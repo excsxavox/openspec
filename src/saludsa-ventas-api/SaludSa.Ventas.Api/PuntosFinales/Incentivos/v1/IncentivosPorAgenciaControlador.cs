@@ -44,10 +44,9 @@ public class IncentivosPorAgenciaControlador : VentasControladorBase
     /// </summary>
     /// <param name="request">Filtros obligatorios de búsqueda y opcionales de compañía y paginación.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>Listado o página vacía hasta implementar la lógica.</returns>
+    /// <returns><c>data</c> con <see cref="ConsultarIncentivosPorAgenciaConsultaSalidaDto.Filas"/>, <see cref="ConsultarIncentivosPorAgenciaConsultaSalidaDto.VentasPrimeraCuotaCubPorPeriodo"/> y, si aplica, <see cref="ConsultarIncentivosPorAgenciaConsultaSalidaDto.Paginado"/>.</returns>
     [HttpPost("consultar")]
-    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<FilaTablaIncentivosPorAgenciaDto>>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi<List<FilaTablaIncentivosPorAgenciaDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ConsultarIncentivosPorAgenciaConsultaSalidaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Consultar(
@@ -75,11 +74,14 @@ public class IncentivosPorAgenciaControlador : VentasControladorBase
 
         try
         {
-            var resultado = await _consultarIncentivosPorAgenciaCasoDeUso
+            var salida = await _consultarIncentivosPorAgenciaCasoDeUso
                 .EjecutarAsync(request, cancellationToken)
                 .ConfigureAwait(false);
 
-            return this.RespuestaDesdeRepositorio(resultado, "Incentivos por agencia consultados exitosamente");
+            return this.Respuesta(
+                RespuestaApi<ConsultarIncentivosPorAgenciaConsultaSalidaDto>.Exito(
+                    salida,
+                    "Incentivos por agencia consultados exitosamente"));
         }
         catch (UnauthorizedAccessException ex)
         {
