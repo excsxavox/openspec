@@ -155,6 +155,9 @@ message PerfilActivoInfo {
 // Solicitud para obtener ComponentesUI del usuario
 message ObtenerComponentesUIUsuarioSolicitud {
   string id_usuario = 1;  // ID del usuario
+  // Si es true, solo se incluyen filas con PerfilComponenteUI.EsVisible = true (además de Activo).
+  // Por defecto false: mismo comportamiento histórico (p. ej. validación de permisos en Menu).
+  bool solo_asignados_visibles_en_perfil = 2;
 }
 
 // Respuesta con IDs de ComponentesUI asignados al perfil del usuario

@@ -2,6 +2,7 @@ using System.Net.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Grpc.Perfil;
 using SaludSa.Menu.Api.Grpc;
 using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
@@ -13,6 +14,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
+using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.GestionFichaCliente.Dominio.Repositorios;
@@ -77,6 +79,33 @@ public static class InyeccionDependencias
     }
 
     /// <summary>
+    /// Registra el cliente HTTP de la API Affinity según <c>Affinity:BaseUrl</c>.
+    /// </summary>
+    private static void RegistrarHttpClientAffinityApi(IServiceCollection services, IConfiguration configuration)
+    {
+        var affinityBaseUrl = configuration["Affinity:BaseUrl"];
+        if (!string.IsNullOrEmpty(affinityBaseUrl))
+        {
+            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
+            {
+                client.BaseAddress = NormalizarBaseUri(affinityBaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+        else
+        {
+            // En desarrollo, si Affinity no está configurado, registrar sin BaseAddress.
+            // La aplicación inicia; los endpoints que usen Affinity fallarán en tiempo de ejecución.
+            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+    }
+
+    /// <summary>
     /// Registra servicios de la capa de Infraestructura
     /// </summary>
     public static IServiceCollection AgregarInfraestructuraVentas(
@@ -121,27 +150,7 @@ public static class InyeccionDependencias
 
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
-        var affinityBaseUrl = configuration["Affinity:BaseUrl"];
-        
-        if (!string.IsNullOrEmpty(affinityBaseUrl))
-        {
-            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
-            {
-                client.BaseAddress = NormalizarBaseUri(affinityBaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
-        else
-        {
-            // En desarrollo, si Affinity no está configurado, registrar sin BaseAddress
-            // Esto permitirá que la aplicación inicie, pero los endpoints que usen Affinity fallarán
-            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
-            {
-                client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
+        RegistrarHttpClientAffinityApi(services, configuration);
 
         // Cliente HTTP para consumir el microservicio de Catalogos (HTTP REST)
         // Usa la configuración: CatalogosApi:BaseUrl
@@ -244,12 +253,16 @@ public static class InyeccionDependencias
         services.Configure<ConfiguracionNuevaVentaBlobOpciones>(
             configuration.GetSection(ConfiguracionNuevaVentaBlobOpciones.SectionName));
         var origenConfig = configuration["ConfiguracionNuevaVenta:Origen"] ?? "Local";
-        if (string.Equals(origenConfig, "Blob", StringComparison.OrdinalIgnoreCase))
+        var menuGrpcUrl = configuration["gRPC:MenuUrl"];
+        var menuUrlConfigurada = !string.IsNullOrWhiteSpace(menuGrpcUrl);
+        if (string.Equals(origenConfig, "Blob", StringComparison.OrdinalIgnoreCase) && !menuUrlConfigurada)
         {
-            // Cuando Origen=Blob se usa la base de datos (ParametrizacionVentana vía Menu gRPC) para obtener la URL del JSON
-            var menuGrpcUrl = configuration["gRPC:MenuUrl"]
-                ?? throw new InvalidOperationException("Cuando ConfiguracionNuevaVenta:Origen=Blob se requiere gRPC:MenuUrl.");
-            var menuUri = new Uri(menuGrpcUrl);
+            throw new InvalidOperationException("Cuando ConfiguracionNuevaVenta:Origen=Blob se requiere gRPC:MenuUrl.");
+        }
+
+        if (menuUrlConfigurada)
+        {
+            var menuUri = new Uri(menuGrpcUrl!);
             services.AddGrpcClient<MenuGrpc.MenuGrpcClient>(options =>
             {
                 options.Address = menuUri;
@@ -263,6 +276,10 @@ public static class InyeccionDependencias
                     KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
                 };
             });
+        }
+
+        if (string.Equals(origenConfig, "Blob", StringComparison.OrdinalIgnoreCase))
+        {
             services.AddHttpClient();
             services.AddScoped<ILectorContenidoConfiguracion, LectorContenidoConfiguracionDesdeBase>();
         }
@@ -270,6 +287,12 @@ public static class InyeccionDependencias
         {
             services.AddScoped<ILectorContenidoConfiguracion, LectorContenidoConfiguracionLocal>();
         }
+
+        services.AddScoped<IProveedorContextoPerfilZonificacionVentaPort>(sp =>
+            new ProveedorContextoPerfilZonificacionVentaAdaptador(
+                sp.GetRequiredService<PerfilGrpc.PerfilGrpcClient>(),
+                sp.GetService<MenuGrpc.MenuGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
 
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
