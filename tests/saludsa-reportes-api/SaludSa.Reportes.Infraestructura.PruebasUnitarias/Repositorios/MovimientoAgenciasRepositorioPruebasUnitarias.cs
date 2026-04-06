@@ -4,6 +4,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -60,7 +61,7 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarMovimientoAgenciasAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarInvalidOperationException()
+    public async Task ConsultarMovimientoAgenciasAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarErrorOperacionException()
     {
         var request = new ReporteMovimientoAgenciasConsultaRequest(
             FechaHasta: "13/02/2024",
@@ -72,11 +73,10 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarMovimientoAgenciasAsync(request, 1, 25, CancellationToken.None));
 
-        // El repositorio hace throw; directamente, así que la excepción original se propaga
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -87,7 +87,7 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarMovimientoAgenciasParaExportarAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarInvalidOperationException()
+    public async Task ConsultarMovimientoAgenciasParaExportarAsync_ConExcepcionDelDbContext_DeberiaRegistrarErrorYLanzarErrorOperacionException()
     {
         var request = new ReporteMovimientoAgenciasExportarRequest(
             FechaHasta: "13/02/2024",
@@ -99,11 +99,10 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarMovimientoAgenciasParaExportarAsync(request, CancellationToken.None));
 
-        // El repositorio hace throw; directamente, así que la excepción original se propaga
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
     }
 
     [Fact]
@@ -159,7 +158,7 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
 
         var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReportesDbContext(options));
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
 
         // Use a real mapper to also test interaction
         var mapperConfig = new MapperConfiguration(cfg =>
@@ -228,7 +227,7 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
 
         var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReportesDbContext(options));
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
 
         var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<ReporteMovimientoAgenciasMappingProfile>());
         var realMapper = mapperConfig.CreateMapper();
@@ -292,7 +291,7 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
 
         var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReportesDbContext(options));
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
 
         var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<ReporteMovimientoAgenciasMappingProfile>());
         var realMapper = mapperConfig.CreateMapper();
@@ -337,7 +336,7 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
 
         var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReportesDbContext(options));
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
 
         var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<ReporteMovimientoAgenciasMappingProfile>());
         var realMapper = mapperConfig.CreateMapper();
@@ -386,7 +385,7 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
 
         var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReportesDbContext(options));
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
 
         var repo = new MovimientoAgenciasRepositorio(mockFactory.Object, _mockLogger.Object, _mockMapper.Object);
 
@@ -434,7 +433,7 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
 
         var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReportesDbContext(options));
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
 
         var repo = new MovimientoAgenciasRepositorio(mockFactory.Object, _mockLogger.Object, _mockMapper.Object);
 
@@ -448,5 +447,104 @@ public class MovimientoAgenciasRepositorioPruebasUnitarias
 
         // Assert
         Assert.Equal(1, result.TotalRegistros);
+    }
+
+    [Fact]
+    public async Task ConsultarMovimientoAgenciasParaExportarAsync_ConDatos_DeberiaRetornarMismoConteoQueConsultaPaginada()
+    {
+        var dbName = $"ReportesTestDb_Movimientos_Export_{Guid.NewGuid()}";
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(databaseName: dbName)
+            .Options;
+
+        await using (var context = new ReportesDbContext(options))
+        {
+            context.MovimientosAgencias.Add(new MovimientoAgencia
+            {
+                IdAgencia = 72,
+                NombreAgencia = "AG. ORELLANA - GUAYAQUIL",
+                IdSponsor = 8,
+                FechaEntrada = new DateTime(2018, 5, 7),
+                FechaSalida = new DateTime(2019, 11, 9),
+                NombreVendedor = "JUAN PEREZ",
+                Perfil = "ANFITRIONES"
+            });
+            context.MovimientosAgencias.Add(new MovimientoAgencia
+            {
+                IdAgencia = 25,
+                NombreAgencia = "SUCURSAL QUITO",
+                IdSponsor = 8,
+                FechaEntrada = new DateTime(2018, 6, 1),
+                FechaSalida = new DateTime(2019, 10, 1),
+                NombreVendedor = "MARIA ALVAREZ",
+                Perfil = "ANFITRIONES"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
+
+        var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<ReporteMovimientoAgenciasMappingProfile>());
+        var realMapper = mapperConfig.CreateMapper();
+        var repositorioLocal = new MovimientoAgenciasRepositorio(mockFactory.Object, _mockLogger.Object, realMapper);
+
+        var request = new ReporteMovimientoAgenciasConsultaRequest(
+            FechaHasta: "31/12/2019",
+            Sponsors: new List<string> { "8" },
+            FechaDesde: "01/01/2018",
+            Perfiles: new List<string> { "ANFITRIONES" });
+
+        var paginado = await repositorioLocal.ConsultarMovimientoAgenciasAsync(request, 1, 10, CancellationToken.None);
+        var exportRequest = new ReporteMovimientoAgenciasExportarRequest(
+            FechaHasta: "31/12/2019",
+            Sponsors: new List<string> { "8" },
+            FechaDesde: "01/01/2018",
+            Perfiles: new List<string> { "ANFITRIONES" });
+        var export = await repositorioLocal.ConsultarMovimientoAgenciasParaExportarAsync(exportRequest, CancellationToken.None);
+
+        Assert.Equal(paginado.TotalRegistros, export.Count);
+        Assert.Equal(2, export.Count);
+        Assert.Contains(export, x => x.NombreVendedor == "JUAN PEREZ");
+        Assert.Contains(export, x => x.NombreVendedor == "MARIA ALVAREZ");
+    }
+
+    [Fact]
+    public async Task ConsultarMovimientoAgenciasParaExportarAsync_SinCoincidencias_DeberiaRetornarListaVacia()
+    {
+        var dbName = $"ReportesTestDb_Movimientos_ExportVacio_{Guid.NewGuid()}";
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(databaseName: dbName)
+            .Options;
+
+        await using (var context = new ReportesDbContext(options))
+        {
+            context.MovimientosAgencias.Add(new MovimientoAgencia
+            {
+                IdAgencia = 1,
+                IdSponsor = 99,
+                FechaEntrada = new DateTime(2022, 1, 1),
+                NombreVendedor = "SIN FILTRO"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
+        mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult(new ReportesDbContext(options)));
+
+        var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<ReporteMovimientoAgenciasMappingProfile>());
+        var realMapper = mapperConfig.CreateMapper();
+        var repo = new MovimientoAgenciasRepositorio(mockFactory.Object, _mockLogger.Object, realMapper);
+
+        var export = await repo.ConsultarMovimientoAgenciasParaExportarAsync(
+            new ReporteMovimientoAgenciasExportarRequest(
+                FechaHasta: "31/12/2025",
+                Sponsors: new List<string> { "8" },
+                FechaDesde: "01/01/2020"),
+            CancellationToken.None);
+
+        Assert.Empty(export);
     }
 }

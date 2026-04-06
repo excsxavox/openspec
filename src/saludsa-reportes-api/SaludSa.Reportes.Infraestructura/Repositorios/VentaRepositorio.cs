@@ -19,6 +19,9 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public class VentaRepositorio : IVentaRepositorio
 {
+    private const int TamanoPaginaExportacionVentas = 2000;
+    private const int GradoParalelismoMaximoExportacionVentas = 4;
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
@@ -105,8 +108,6 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
             var filtros = new FiltrosVentasConfig
             {
                 FechaDesdeStr = request.FechaDesde,
@@ -118,15 +119,37 @@ public class VentaRepositorio : IVentaRepositorio
                 Vendedores = request.Vendedores,
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
-            var query = AplicarFiltrosVentas(context, filtros);
 
-            var resultados = await query
-                .OrderByDescending(dv => dv.FechaVenta)
-                .ToListAsync(cancellationToken);
+            List<DetalleVenta> listaDetalle;
+            await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+            {
+                var query = AplicarFiltrosVentas(contextExport, filtros);
+                var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+                if (totalRegistros == 0)
+                    return new List<ReporteVentasItemDto>();
 
-            var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
+                var hayRegistrosSinId = await query.AnyAsync(d => d.IdClientePlanProducto == null, cancellationToken);
 
-            return datos;
+                var idsUnicos = (await query
+                    .Where(d => d.IdClientePlanProducto != null)
+                    .OrderByDescending(d => d.FechaVenta)
+                    .Select(d => d.IdClientePlanProducto!.Value)
+                    .ToListAsync(cancellationToken)).Distinct().ToList();
+
+                var datosPorLotes = idsUnicos.Count > 0
+                    ? await ExportarVentasPorLotesEnParaleloAsync(filtros, idsUnicos, cancellationToken)
+                    : new List<DetalleVenta>();
+
+                var sinId = hayRegistrosSinId
+                    ? await ConsultarVentasSinIdClientePlanProductoParaExportarAsync(filtros, cancellationToken)
+                    : new List<DetalleVenta>();
+
+                listaDetalle = datosPorLotes.Concat(sinId)
+                    .OrderByDescending(d => d.FechaVenta)
+                    .ToList();
+            }
+
+            return _mapper.Map<List<ReporteVentasItemDto>>(listaDetalle);
         }
         catch (Exception ex)
         {
@@ -331,6 +354,59 @@ public class VentaRepositorio : IVentaRepositorio
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, dv => dv.IdJson, null);
+    }
+
+    /// <summary>
+    /// Consulta filas de ventas sin <c>IdClientePlanProducto</c> para exportación, con el mismo orden por fecha de venta.
+    /// </summary>
+    private async Task<List<DetalleVenta>> ConsultarVentasSinIdClientePlanProductoParaExportarAsync(
+        FiltrosVentasConfig filtros,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var query = AplicarFiltrosVentas(context, filtros);
+        return await query
+            .Where(d => d.IdClientePlanProducto == null)
+            .OrderByDescending(d => d.FechaVenta)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Materializa la exportación de ventas en páginas de <see cref="TamanoPaginaExportacionVentas"/>,
+    /// con hasta <see cref="GradoParalelismoMaximoExportacionVentas"/> consultas concurrentes,
+    /// cada una con su propio contexto EF (mismo criterio que exportación de Totales).
+    /// </summary>
+    private async Task<List<DetalleVenta>> ExportarVentasPorLotesEnParaleloAsync(
+        FiltrosVentasConfig filtros,
+        List<int> idsOrdenadosUnicos,
+        CancellationToken cancellationToken)
+    {
+        var numeroPaginas = (idsOrdenadosUnicos.Count + TamanoPaginaExportacionVentas - 1) / TamanoPaginaExportacionVentas;
+        var resultadosPorPagina = new List<DetalleVenta>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionVentas,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * TamanoPaginaExportacionVentas;
+                var cantidad = Math.Min(TamanoPaginaExportacionVentas, idsOrdenadosUnicos.Count - inicio);
+                var lote = idsOrdenadosUnicos.GetRange(inicio, cantidad);
+
+                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                var queryBase = AplicarFiltrosVentas(contextPagina, filtros);
+                var queryPorIds = queryBase
+                    .Where(d => d.IdClientePlanProducto != null && lote.Contains(d.IdClientePlanProducto.Value))
+                    .OrderByDescending(d => d.FechaVenta);
+                resultadosPorPagina[indicePagina] = await queryPorIds.ToListAsync(ct);
+            });
+
+        return resultadosPorPagina.SelectMany(static p => p).ToList();
     }
 
 }

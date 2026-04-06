@@ -51,15 +51,19 @@ public class RequerimientosRepositorioPruebasUnitarias
     }
 
     /// <summary>
-    /// Crea un DbContext con base de datos en memoria para pruebas.
-    /// Usa un DbContext personalizado que configura una clave temporal para DetalleRequerimiento.
+    /// Inserta <see cref="DetalleRequerimiento"/> en una base InMemory y devuelve las opciones compartidas.
+    /// La factoría debe devolver un <strong>nuevo</strong> contexto por llamada (exportación en lotes en paralelo).
     /// </summary>
-    private static ReportesDbContext CrearDbContextEnMemoria(string? nombreDb = null)
+    private static DbContextOptions<ReportesDbContext> CrearOpcionesYSembrarRequerimientos(
+        IEnumerable<DetalleRequerimiento> datos)
     {
         var options = new DbContextOptionsBuilder<ReportesDbContext>()
-            .UseInMemoryDatabase(nombreDb ?? Guid.NewGuid().ToString())
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
-        return new ReportesDbContextParaPruebas(options);
+        using var ctx = new ReportesDbContextParaPruebas(options);
+        ctx.DetalleRequerimientos.AddRange(datos);
+        ctx.SaveChanges();
+        return options;
     }
 
     /// <summary>
@@ -505,16 +509,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConDatosValidos_DeberiaRetornarResultadosCorrectos()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -536,16 +538,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConFiltroPorEstado_DeberiaFiltrarCorrectamente()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -567,16 +567,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConEstadosTODOS_NoDeberiaFiltrarPorEstado()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -598,16 +596,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConEstadosRESUELTO_DeberiaFiltrarCorrectamente()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -629,16 +625,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConEstadosMultiples_DeberiaFiltrarCorrectamente()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -662,16 +656,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConEstadosNull_NoDeberiaFiltrarPorEstado()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -692,16 +684,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConFiltroPorSponsor_DeberiaFiltrarCorrectamente()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -723,16 +713,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConFiltroPorUsuarioNombre_DeberiaFiltrarCorrectamente()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -755,16 +743,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConFiltroPorUsuarioIdentificacion_DeberiaFiltrarCorrectamente()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -787,16 +773,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConFiltroUsuarioDeteccionAutomaticaNumerico_DeberiaDetectarComoIdentificacion()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -819,16 +803,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConPaginacion_DeberiaRetornarSoloLaPaginaSolicitada()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -849,16 +831,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConPaginacionSegundaPagina_DeberiaRetornarSoloLaPaginaSolicitada()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -879,16 +859,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConFiltrosCombinados_DeberiaAplicarTodosLosFiltros()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -914,16 +892,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosParaExportarAsync_ConDatosValidos_DeberiaRetornarTodosLosResultados()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosExportarRequest(
@@ -943,16 +919,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosParaExportarAsync_ConFiltroPorEstado_DeberiaFiltrarCorrectamente()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosExportarRequest(
@@ -974,16 +948,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosParaExportarAsync_ConEstadosTODOS_NoDeberiaFiltrarPorEstado()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosExportarRequest(
@@ -1005,16 +977,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosParaExportarAsync_ConFiltroPorUsuario_DeberiaFiltrarCorrectamente()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosExportarRequest(
@@ -1037,16 +1007,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosParaExportarAsync_ConFiltrosCombinados_DeberiaAplicarTodosLosFiltros()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosExportarRequest(
@@ -1075,16 +1043,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConFechaDesdeNull_DeberiaRetornarTodosLosRegistrosHastaFechaHasta()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -1104,16 +1070,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_SinDeduplicar_DeberiaRetornarTodosLosRegistros()
     {
         // Arrange - Ya no se deduplican registros; se retornan tal cual vienen de la BD
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(
@@ -1134,16 +1098,14 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosParaExportarAsync_SinDeduplicar_DeberiaRetornarTodosLosRegistros()
     {
         // Arrange - Ya no se deduplican registros; se retornan tal cual vienen de la BD
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosExportarRequest(
@@ -1163,18 +1125,15 @@ public class RequerimientosRepositorioPruebasUnitarias
     public async Task ConsultarRequerimientosAsync_ConTitularSinFechas_DeberiaFuncionarCorrectamente()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var mapper = CrearMapper();
         var datos = CrearDatosPrueba();
-        // Registro específico para buscar por identificación titular
         datos[0].IdentificacionTitular = "ID_TITULAR_TEST";
-        dbContext.DetalleRequerimientos.AddRange(datos);
-        await dbContext.SaveChangesAsync();
+        var options = CrearOpcionesYSembrarRequerimientos(datos);
 
         var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         dbContextFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(options)));
 
         var repositorio = new RequerimientosRepositorio(dbContextFactory.Object, mapper);
         var request = new ReporteRequerimientosConsultaRequest(

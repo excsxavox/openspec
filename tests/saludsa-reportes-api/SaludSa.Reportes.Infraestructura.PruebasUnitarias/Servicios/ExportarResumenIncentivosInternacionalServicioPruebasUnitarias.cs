@@ -1,0 +1,127 @@
+using Grpc.Core;
+using Microsoft.Extensions.Configuration;
+using Moq;
+using Reportes.Aplicacion.Contratos;
+using Reportes.Aplicacion.Puertos;
+using Reportes.Infraestructura.Exportacion.Excel;
+using Reportes.Infraestructura.Servicios;
+using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Text.Json;
+
+namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
+
+/// <summary>
+/// Pruebas unitarias para <see cref="ExportarResumenIncentivosInternacionalServicio"/>.
+/// </summary>
+public class ExportarResumenIncentivosInternacionalServicioPruebasUnitarias
+{
+    private static ExportarResumenIncentivosInternacionalServicio CrearServicio(
+        IVentasIncentivosReporteGrpcClient? grpc = null,
+        ExcelReporteBuilder? excel = null,
+        IObtenerDatosSponsorParaReporteServicio? sponsor = null,
+        ILoggerPort? logger = null)
+    {
+        var mockBlob = new Mock<IBlobStorageGrpcClient>();
+        var mockConfig = new Mock<IConfiguration>();
+        mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns((string?)null);
+        var builder = excel ?? new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
+        var mockGrpc = grpc ?? new Mock<IVentasIncentivosReporteGrpcClient>().Object;
+        var mockSponsor = sponsor ?? new Mock<IObtenerDatosSponsorParaReporteServicio>().Object;
+        var mockLogger = logger ?? new Mock<ILoggerPort>().Object;
+        return new ExportarResumenIncentivosInternacionalServicio(
+            mockGrpc,
+            builder,
+            mockSponsor,
+            mockLogger);
+    }
+
+    private static ExportarReporteRequest CrearRequestConCompania(JsonElement? filtrosPersonalizados = null)
+    {
+        var filtros = filtrosPersonalizados ?? JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+        {
+            ["companiaId"] = "1",
+            ["fechaInicio"] = "2024-01-01",
+            ["fechaFin"] = "2024-01-31"
+        });
+        return new ExportarReporteRequest(ExportType.Excel, "Resumen", "rpt.xlsx", filtros);
+    }
+
+    [Fact]
+    public void Constructor_ConGrpcNull_DeberiaLanzarArgumentNullException()
+    {
+        var mockBlob = new Mock<IBlobStorageGrpcClient>();
+        var mockConfig = new Mock<IConfiguration>();
+        mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns((string?)null);
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
+        var mockSponsor = new Mock<IObtenerDatosSponsorParaReporteServicio>().Object;
+        var mockLogger = new Mock<ILoggerPort>().Object;
+
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ExportarResumenIncentivosInternacionalServicio(null!, builder, mockSponsor, mockLogger));
+
+        Assert.Equal("ventasGrpc", ex.ParamName);
+    }
+
+    [Fact]
+    public async Task ExportarAsync_ConCompaniaFaltante_DeberiaLanzarArgumentException()
+    {
+        var servicio = CrearServicio(new VentasIncentivosReporteGrpcClientStub());
+        var filtros = JsonSerializer.SerializeToElement(new Dictionary<string, object?>());
+        var request = new ExportarReporteRequest(ExportType.Excel, "", "", filtros);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            servicio.ExportarAsync(request, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ExportarAsync_ConGrpcQueFallaAlEsperarTarea_DeberiaLanzarErrorOperacionException()
+    {
+        var mockGrpc = new Mock<IVentasIncentivosReporteGrpcClient>();
+        mockGrpc
+            .Setup(g => g.ConsultarResumenInternacionalParaExportacionAsync(
+                It.IsAny<ConsultarResumenInternacionalExportacionSolicitud>(),
+                It.IsAny<Metadata?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromException<ConsultarResumenInternacionalExportacionRespuesta>(
+                new NotSupportedException("Cliente gRPC de Ventas no configurado.")));
+
+        var mockLogger = new Mock<ILoggerPort>();
+        var servicio = CrearServicio(mockGrpc.Object, logger: mockLogger.Object);
+        var request = CrearRequestConCompania();
+
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            servicio.ExportarAsync(request, CancellationToken.None));
+
+        Assert.IsType<NotSupportedException>(ex.InnerException);
+        mockLogger.Verify(
+            l => l.Error("Exportación resumen incentivos internacional: cliente gRPC no configurado", It.IsAny<NotSupportedException>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ExportarAsync_ConRespuestaVacia_DeberiaRetornarBytes()
+    {
+        var mockGrpc = new Mock<IVentasIncentivosReporteGrpcClient>();
+        mockGrpc
+            .Setup(g => g.ConsultarResumenInternacionalParaExportacionAsync(
+                It.IsAny<ConsultarResumenInternacionalExportacionSolicitud>(),
+                It.IsAny<Metadata?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConsultarResumenInternacionalExportacionRespuesta { DatosJson = """{"datos":[]}""" });
+
+        var mockBlob = new Mock<IBlobStorageGrpcClient>();
+        var mockConfig = new Mock<IConfiguration>();
+        mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns((string?)null);
+        var excel = new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
+        var servicio = CrearServicio(mockGrpc.Object, excel);
+        var request = CrearRequestConCompania();
+
+        var (bytes, total) = await servicio.ExportarAsync(request, CancellationToken.None);
+
+        Assert.True(bytes.Length > 0);
+        Assert.Equal(0, total);
+    }
+}

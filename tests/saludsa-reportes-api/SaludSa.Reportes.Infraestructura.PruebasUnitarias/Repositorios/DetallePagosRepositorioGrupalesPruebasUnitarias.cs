@@ -52,12 +52,29 @@ public class DetallePagosRepositorioGrupalesPruebasUnitarias
             _mockLoggerPort.Object);
     }
 
-    private static ReportesDbContext CrearContextoInMemory()
+    /// <summary>
+    /// Crea opciones InMemory con datos insertados; cada llamada a la fábrica debe instanciar un nuevo contexto con estas opciones
+    /// (la exportación por lotes usa <c>Parallel.ForEachAsync</c> y dispone cada contexto al terminar).
+    /// </summary>
+    private static DbContextOptions<ReportesDbContext> CrearOpcionesSembradas(Action<ReportesDbContext> sembrar)
     {
         var options = new DbContextOptionsBuilder<ReportesDbContext>()
             .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
             .Options;
-        return new ReportesDbContextDetallePagosGrupalesPruebas(options);
+        using (var ctx = new ReportesDbContextDetallePagosGrupalesPruebas(options))
+        {
+            sembrar(ctx);
+            ctx.SaveChanges();
+        }
+
+        return options;
+    }
+
+    private void ConfigurarFabricaNuevoContextoPorLlamada(DbContextOptions<ReportesDbContext> options)
+    {
+        _mockDbContextFactory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult<ReportesDbContext>(new ReportesDbContextDetallePagosGrupalesPruebas(options)));
     }
 
     /// <summary>
@@ -111,11 +128,8 @@ public class DetallePagosRepositorioGrupalesPruebasUnitarias
     [Fact]
     public async Task ConsultarDetallePagosGrupalesAsync_ConDatos_DeberiaAgruparYAgregarFilaTotal()
     {
-        var context = CrearContextoInMemory();
-        SembrarFilasValidas(context);
-        _mockDbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(context);
+        var options = CrearOpcionesSembradas(SembrarFilasValidas);
+        ConfigurarFabricaNuevoContextoPorLlamada(options);
 
         var request = new ReporteDetallePagosConsultaRequest(FechaHasta: "09/02/2026", FechaDesde: "01/02/2026");
         var fechaDesde = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Unspecified);
@@ -140,11 +154,8 @@ public class DetallePagosRepositorioGrupalesPruebasUnitarias
     [Fact]
     public async Task ConsultarDetallePagosGrupalesAsync_ConPaginacion_DeberiaAplicarSkipTake()
     {
-        var context = CrearContextoInMemory();
-        SembrarFilasValidas(context);
-        _mockDbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(context);
+        var options = CrearOpcionesSembradas(SembrarFilasValidas);
+        ConfigurarFabricaNuevoContextoPorLlamada(options);
 
         var request = new ReporteDetallePagosConsultaRequest(FechaHasta: "09/02/2026", FechaDesde: "01/02/2026");
         var fechaDesde = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Unspecified);
@@ -163,11 +174,8 @@ public class DetallePagosRepositorioGrupalesPruebasUnitarias
     [Fact]
     public async Task ConsultarDetallePagosGrupalesAsync_ConFiltroProductoPorId_DeberiaFiltrar()
     {
-        var context = CrearContextoInMemory();
-        SembrarFilasValidas(context);
-        _mockDbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(context);
+        var options = CrearOpcionesSembradas(SembrarFilasValidas);
+        ConfigurarFabricaNuevoContextoPorLlamada(options);
 
         var request = new ReporteDetallePagosConsultaRequest(
             FechaHasta: "09/02/2026",
@@ -190,11 +198,8 @@ public class DetallePagosRepositorioGrupalesPruebasUnitarias
     [Fact]
     public async Task ConsultarDetallePagosGrupalesFilasDetalleAsync_ConDatos_DeberiaOrdenarPorIdentificacionYMapearColumnas()
     {
-        var context = CrearContextoInMemory();
-        SembrarFilasValidas(context);
-        _mockDbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(context);
+        var options = CrearOpcionesSembradas(SembrarFilasValidas);
+        ConfigurarFabricaNuevoContextoPorLlamada(options);
 
         var request = new ReporteDetallePagosConsultaRequest(FechaHasta: "09/02/2026", FechaDesde: "01/02/2026");
         var fechaDesde = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Unspecified);
