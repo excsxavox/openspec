@@ -1,0 +1,250 @@
+using Microsoft.EntityFrameworkCore;
+using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Infraestructura.DbContext;
+using Zv = SaludSa.Ventas.Core.ZonificacionVenta.Entidades;
+
+namespace SaludSa.Ventas.Infraestructura.Incentivos;
+
+/// <summary>
+/// Agrega ventas y zonificación para el resumen mensual por ventas (EF).
+/// </summary>
+public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtenerAgregacionResumenIncentivosVentasMensualPort
+{
+    private const string ClaveLogMensaje = "Mensaje";
+
+    private readonly VentasDbContext _context;
+    private readonly ILoggerPort _logger;
+
+    /// <summary>
+    /// Constructor.
+    /// </summary>
+    public ObtenerAgregacionResumenIncentivosVentasMensualAdaptador(
+        VentasDbContext context,
+        ILoggerPort logger)
+    {
+        _context = context ?? throw new ArgumentNullException(nameof(context));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    /// <inheritdoc />
+    public async Task<List<ResumenIncentivosVentasMensualFilaAgregadaDto>> ObtenerFilasAgregadasAsync(
+        ConsultarResumenIncentivosVentasMensualContextoAgregacionDto contexto,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+
+        try
+        {
+            var filtro = new ResumenIncentivosVentasFiltroConsultaDto(
+                contexto.IdCompania,
+                contexto.FechaInicioReporte,
+                contexto.FechaFinReporteExclusiva,
+                contexto.CodigoPerfil,
+                contexto.IdsLugaresExpandidos,
+                contexto.IdsVendedores,
+                contexto.IdsGerentes);
+
+            var zonas = await CargarZonificacionActivaAsync(filtro, cancellationToken).ConfigureAwait(false);
+            var idsVendedoresSet = IncentivosVentasResumenFiltrosHelper.AmpliarIdsParaConsultaIncentivosVentas(
+                IncentivosVentasResumenFiltrosHelper.ResolverIdsVendedoresConsulta(filtro, zonas),
+                filtro,
+                zonas);
+
+            var lugaresSet = contexto.IdsLugaresExpandidos is { Count: > 0 }
+                ? contexto.IdsLugaresExpandidos.Where(x => x != Guid.Empty).ToHashSet()
+                : null;
+
+            var datos = await _context.Ventas.AsNoTracking()
+                .Where(v => v.IdCompania == contexto.IdCompania
+                    && v.Activo
+                    && v.FechaVenta.HasValue
+                    && v.FechaVenta.Value >= contexto.FechaInicioReporte
+                    && v.FechaVenta.Value < contexto.FechaFinReporteExclusiva
+                    && (idsVendedoresSet == null || idsVendedoresSet.Contains(v.IdVendedor))
+                    && (lugaresSet == null || lugaresSet.Count == 0 || lugaresSet.Contains(v.IdLugar)))
+                .Select(v => new VentaMesProyeccion(v.IdVentas, v.IdVendedor, v.IdPlan, v.FechaVenta!.Value, v.IdLugar))
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            var idSolo = contexto.IdPlanTitularSolo;
+            var idFam = contexto.IdPlanTitularFamilia;
+
+            if (IncentivosVentasResumenFiltrosHelper.EsPerfilGerenteInforme(contexto.CodigoPerfil))
+            {
+                var idsGerentes = IncentivosVentasResumenFiltrosHelper.ResolverIdsGerentesParaResumenIncentivosVentas(filtro, zonas);
+                if (idsGerentes.Count > 0)
+                    return ConstruirFilasPorGerente(datos, contexto, zonas, idsGerentes, idSolo, idFam);
+            }
+
+            return ConstruirFilasPorVendedor(datos, contexto, zonas, idSolo, idFam);
+        }
+        catch (Exception ex) when (ex is not DominioException)
+        {
+            _logger.Error(
+                "Error al agregar resumen mensual de incentivos por ventas",
+                ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            throw new ErrorOperacionException("No se pudo obtener la agregación del resumen por ventas.", ex);
+        }
+    }
+
+    private async Task<List<Zv.ZonificacionVenta>> CargarZonificacionActivaAsync(
+        ResumenIncentivosVentasFiltroConsultaDto filtro,
+        CancellationToken cancellationToken)
+    {
+        var tieneLugares = filtro.IdsLugares is { Count: > 0 };
+        var idsLugaresParam = tieneLugares ? filtro.IdsLugares : null;
+        var idsUsuariosParam = tieneLugares
+            ? null
+            : IncentivosVentasResumenFiltrosHelper.ObtenerIdsUsuariosGerentesYVendedoresParaCargaZonificacion(filtro);
+
+        var query = _context.ZonificacionesVenta.AsNoTracking()
+            .Where(z => z.IdCompania == filtro.IdCompania)
+            .Where(z =>
+                (z.FechaInicioCambio == null || z.FechaInicioCambio < filtro.FechaFinReporteExclusiva)
+                && (z.FechaFinCambio == null || z.FechaFinCambio > filtro.FechaInicioReporte));
+
+        if (idsLugaresParam is { Count: > 0 })
+        {
+            var idsLugar = idsLugaresParam.Where(x => x != Guid.Empty).Distinct().ToList();
+            if (idsLugar.Count > 0)
+                query = query.Where(z => idsLugar.Contains(z.IdLugar));
+        }
+
+        if (idsUsuariosParam is { Count: > 0 })
+        {
+            var idsUsuario = idsUsuariosParam.Where(x => x != Guid.Empty).Distinct().ToList();
+            if (idsUsuario.Count > 0)
+                query = query.Where(z => idsUsuario.Contains(z.IdUsuario));
+        }
+
+        if (IncentivosVentasZonificacionHelper.DebeFiltrarPorCodigoPerfilEnConsultaZonificacion(filtro.CodigoPerfil))
+        {
+            var codGerente = IncentivosVentasZonificacionHelper.CodigoPerfilGerente;
+            var codComisiona = IncentivosVentasZonificacionHelper.CodigoPerfilComisiona;
+            var codVendedor = IncentivosVentasZonificacionHelper.CodigoPerfilVendedor;
+            query = query.Where(z =>
+                z.CodigoPerfil != null
+                && (z.CodigoPerfil.Contains(codGerente)
+                    || z.CodigoPerfil.Contains(codComisiona)
+                    || z.CodigoPerfil.Contains(codVendedor)));
+        }
+
+        return await query.ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static List<ResumenIncentivosVentasMensualFilaAgregadaDto> ConstruirFilasPorVendedor(
+        List<VentaMesProyeccion> datos,
+        ConsultarResumenIncentivosVentasMensualContextoAgregacionDto contexto,
+        IReadOnlyList<Zv.ZonificacionVenta> zonas,
+        int idPlanTitularSolo,
+        int idPlanTitularFamilia)
+    {
+        var porVendedorPlan = datos
+            .GroupBy(x => new { x.IdVendedor, x.IdPlan })
+            .Select(g => new
+            {
+                g.Key.IdVendedor,
+                g.Key.IdPlan,
+                Cantidad = g.Select(x => x.IdVentas).Distinct().Count()
+            })
+            .ToList();
+
+        var resultado = new List<ResumenIncentivosVentasMensualFilaAgregadaDto>();
+        foreach (var g in porVendedorPlan.GroupBy(x => x.IdVendedor).OrderBy(x => x.Key))
+        {
+            if (g.Key == Guid.Empty)
+                continue;
+
+            var ventasTitularSolo = g.Where(x => x.IdPlan == idPlanTitularSolo).Sum(x => x.Cantidad);
+            var ventasTitularFamilia = g.Where(x => x.IdPlan == idPlanTitularFamilia).Sum(x => x.Cantidad);
+            var totalVentas = g.Sum(x => x.Cantidad);
+            var lugares = datos.Where(d => d.IdVendedor == g.Key).Select(d => d.IdLugar).Where(x => x != Guid.Empty).Distinct().OrderBy(x => x).ToList();
+
+            resultado.Add(new ResumenIncentivosVentasMensualFilaAgregadaDto
+            {
+                IdUsuario = g.Key,
+                VentasTitularSolo = ventasTitularSolo,
+                VentasTitularFamilia = ventasTitularFamilia,
+                TotalVentas = totalVentas,
+                NumeroVendedores = 0,
+                ConPresupuesto = IncentivosVentasZonificacionHelper.ResolverConPresupuestoVendedorIncentivosVentas(
+                    zonas, contexto.IdCompania, g.Key, contexto.FechaInicioReporte, contexto.FechaFinReporteExclusiva),
+                IdPerfilNexsa = IncentivosVentasZonificacionHelper.ResolverIdPerfilDesdeZonificacionParaUsuario(
+                    zonas, contexto.IdCompania, g.Key, contexto.FechaInicioReporte, contexto.FechaFinReporteExclusiva),
+                IdsLugaresEnVentas = lugares
+            });
+        }
+
+        return resultado;
+    }
+
+    private static List<ResumenIncentivosVentasMensualFilaAgregadaDto> ConstruirFilasPorGerente(
+        List<VentaMesProyeccion> datos,
+        ConsultarResumenIncentivosVentasMensualContextoAgregacionDto contexto,
+        IReadOnlyList<Zv.ZonificacionVenta> zonas,
+        IReadOnlyList<Guid> idsGerentesInforme,
+        int idPlanTitularSolo,
+        int idPlanTitularFamilia)
+    {
+        var filtro = new ResumenIncentivosVentasFiltroConsultaDto(
+            contexto.IdCompania,
+            contexto.FechaInicioReporte,
+            contexto.FechaFinReporteExclusiva,
+            contexto.CodigoPerfil,
+            contexto.IdsLugaresExpandidos,
+            contexto.IdsVendedores,
+            contexto.IdsGerentes);
+
+        var resultado = new List<ResumenIncentivosVentasMensualFilaAgregadaDto>();
+        foreach (var idGerente in idsGerentesInforme)
+        {
+            if (idGerente == Guid.Empty)
+                continue;
+
+            var datosG = datos.Where(r =>
+                IncentivosVentasZonificacionHelper.VentaCuentaComoEquipoDeGerenteIncentivosVentas(
+                    zonas, contexto.IdCompania, idGerente, r.IdVendedor, r.IdLugar, r.FechaVenta)
+                || IncentivosVentasZonificacionHelper.VentaCuentaComoPropioGerenteEnRolGerente(
+                    zonas, contexto.IdCompania, idGerente, r.IdVendedor, r.IdLugar, r.FechaVenta)).ToList();
+
+            var porVendedorPlan = datosG
+                .GroupBy(x => new { x.IdVendedor, x.IdPlan })
+                .Select(g => new
+                {
+                    g.Key.IdVendedor,
+                    g.Key.IdPlan,
+                    Cantidad = g.Select(x => x.IdVentas).Distinct().Count()
+                })
+                .ToList();
+
+            var ventasTitularSolo = porVendedorPlan.Where(x => x.IdPlan == idPlanTitularSolo).Sum(x => x.Cantidad);
+            var ventasTitularFamilia = porVendedorPlan.Where(x => x.IdPlan == idPlanTitularFamilia).Sum(x => x.Cantidad);
+            var totalVentas = porVendedorPlan.Sum(x => x.Cantidad);
+            var lugares = datosG.Select(d => d.IdLugar).Where(x => x != Guid.Empty).Distinct().OrderBy(x => x).ToList();
+            var equipo = IncentivosVentasResumenFiltrosHelper.ConstruirFiltroGerenteIncentivosVentasDesdeZonificacion(
+                zonas, filtro, idGerente);
+
+            resultado.Add(new ResumenIncentivosVentasMensualFilaAgregadaDto
+            {
+                IdUsuario = idGerente,
+                VentasTitularSolo = ventasTitularSolo,
+                VentasTitularFamilia = ventasTitularFamilia,
+                TotalVentas = totalVentas,
+                NumeroVendedores = equipo.VendedoresEquipo.Count,
+                ConPresupuesto = null,
+                IdPerfilNexsa = IncentivosVentasZonificacionHelper.ResolverIdPerfilDesdeZonificacionParaUsuario(
+                    zonas, contexto.IdCompania, idGerente, contexto.FechaInicioReporte, contexto.FechaFinReporteExclusiva),
+                IdsLugaresEnVentas = lugares
+            });
+        }
+
+        return resultado.OrderBy(r => r.IdUsuario).ToList();
+    }
+
+    private readonly record struct VentaMesProyeccion(Guid IdVentas, Guid IdVendedor, int IdPlan, DateTime FechaVenta, Guid IdLugar);
+}
