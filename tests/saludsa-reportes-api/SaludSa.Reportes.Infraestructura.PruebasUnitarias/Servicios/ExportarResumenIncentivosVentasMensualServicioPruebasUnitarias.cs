@@ -20,6 +20,7 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
 {
     private static ExportarResumenIncentivosVentasMensualServicio CrearServicio(
         IVentasIncentivosReporteGrpcClient? grpc = null,
+        IUsuariosGrpcClient? usuariosGrpc = null,
         ExcelReporteBuilder? excel = null,
         IObtenerDatosSponsorParaReporteServicio? sponsor = null,
         ILoggerPort? logger = null)
@@ -29,10 +30,12 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
         mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns((string?)null);
         var builder = excel ?? new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
         var mockGrpc = grpc ?? new Mock<IVentasIncentivosReporteGrpcClient>().Object;
+        var mockUsuarios = usuariosGrpc ?? new Mock<IUsuariosGrpcClient>().Object;
         var mockSponsor = sponsor ?? new Mock<IObtenerDatosSponsorParaReporteServicio>().Object;
         var mockLogger = logger ?? new Mock<ILoggerPort>().Object;
         return new ExportarResumenIncentivosVentasMensualServicio(
             mockGrpc,
+            mockUsuarios,
             builder,
             mockSponsor,
             mockLogger);
@@ -51,7 +54,7 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
     }
 
     [Fact]
-    public void Constructor_ConGrpcNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConVentasGrpcOUsuariosGrpcNull_DeberiaLanzarArgumentNullException()
     {
         var mockBlob = new Mock<IBlobStorageGrpcClient>();
         var mockConfig = new Mock<IConfiguration>();
@@ -59,11 +62,16 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
         var builder = new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
         var mockSponsor = new Mock<IObtenerDatosSponsorParaReporteServicio>().Object;
         var mockLogger = new Mock<ILoggerPort>().Object;
+        var mockUsuarios = new Mock<IUsuariosGrpcClient>().Object;
+        var mockGrpc = new Mock<IVentasIncentivosReporteGrpcClient>().Object;
 
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ExportarResumenIncentivosVentasMensualServicio(null!, builder, mockSponsor, mockLogger));
+        var exVentas = Assert.Throws<ArgumentNullException>(() =>
+            new ExportarResumenIncentivosVentasMensualServicio(null!, mockUsuarios, builder, mockSponsor, mockLogger));
+        Assert.Equal("ventasGrpc", exVentas.ParamName);
 
-        Assert.Equal("ventasGrpc", ex.ParamName);
+        var exUsuarios = Assert.Throws<ArgumentNullException>(() =>
+            new ExportarResumenIncentivosVentasMensualServicio(mockGrpc, null!, builder, mockSponsor, mockLogger));
+        Assert.Equal("usuariosGrpc", exUsuarios.ParamName);
     }
 
     [Fact]
@@ -115,7 +123,7 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
         var mockConfig = new Mock<IConfiguration>();
         mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns((string?)null);
         var excel = new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
-        var servicio = CrearServicio(mockGrpc.Object, excel);
+        var servicio = CrearServicio(grpc: mockGrpc.Object, excel: excel);
         var request = CrearRequestVentasMensual();
 
         var (bytes, total) = await servicio.ExportarAsync(request, CancellationToken.None);
@@ -150,7 +158,7 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
         var mockConfig = new Mock<IConfiguration>();
         mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns((string?)null);
         var excel = new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
-        var servicio = CrearServicio(mockGrpc.Object, excel);
+        var servicio = CrearServicio(grpc: mockGrpc.Object, excel: excel);
         var request = CrearRequestVentasMensual();
 
         var (bytes, total) = await servicio.ExportarAsync(request, CancellationToken.None);
@@ -184,7 +192,7 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
         var mockConfig = new Mock<IConfiguration>();
         mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns((string?)null);
         var excel = new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
-        var servicio = CrearServicio(mockGrpc.Object, excel);
+        var servicio = CrearServicio(grpc: mockGrpc.Object, excel: excel);
         var filtros = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
         {
             ["idCompania"] = "11111111-1111-1111-1111-111111111111",

@@ -1,12 +1,13 @@
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using Grpc.Core;
 using Microsoft.AspNetCore.Http;
+using SaludSa.Compartido.Grpc.Clientes;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Exportacion.Excel;
 using SaludSa.Compartido.Dominio.Excepciones;
-using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 using SaludSa.Compartido.Logging.Abstractions;
 namespace Reportes.Infraestructura.Servicios;
@@ -24,6 +25,21 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
     private const string TextoSinPresupuesto = "SIN PRESUPUESTO";
     private const string CodigoPerfilGerenteResumenVentasMensual = "GERENTE";
     private const int LongitudMaximaLogJson = 8000;
+    private const string EtiquetaCabeceraFiltroCodigoPerfil = "Código perfil";
+    private const string EtiquetaCabeceraFiltroIdCompania = "Id compañía";
+    private const string EtiquetaCabeceraFiltroVendedores = "Vendedores";
+    private const string EtiquetaCabeceraFiltroGerentes = "Gerentes";
+    private const string EtiquetaCabeceraFiltroLugar = "Lugar";
+
+    private static readonly string[] OrdenCabeceraFiltrosResumenVentasMensual =
+    [
+        "Fecha inicio",
+        "Fecha fin",
+        EtiquetaCabeceraFiltroVendedores,
+        EtiquetaCabeceraFiltroGerentes,
+        EtiquetaCabeceraFiltroLugar,
+        "Código incentivo parámetros"
+    ];
 
     private static readonly JsonSerializerOptions OpcionesJsonFilas = new()
     {
@@ -31,6 +47,7 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
     };
 
     private readonly IVentasIncentivosReporteGrpcClient _ventasGrpc;
+    private readonly IUsuariosGrpcClient _usuariosGrpc;
     private readonly ExcelReporteBuilder _excelBuilder;
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
     private readonly IHttpContextAccessor? _httpContextAccessor;
@@ -41,12 +58,14 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
     /// </summary>
     public ExportarResumenIncentivosVentasMensualServicio(
         IVentasIncentivosReporteGrpcClient ventasGrpc,
+        IUsuariosGrpcClient usuariosGrpc,
         ExcelReporteBuilder excelReporteBuilder,
         IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsorParaReporte,
         ILoggerPort logger,
         IHttpContextAccessor? httpContextAccessor = null)
     {
         _ventasGrpc = ventasGrpc ?? throw new ArgumentNullException(nameof(ventasGrpc));
+        _usuariosGrpc = usuariosGrpc ?? throw new ArgumentNullException(nameof(usuariosGrpc));
         _excelBuilder = excelReporteBuilder ?? throw new ArgumentNullException(nameof(excelReporteBuilder));
         _obtenerDatosSponsor = obtenerDatosSponsorParaReporte
             ?? throw new ArgumentNullException(nameof(obtenerDatosSponsorParaReporte));
@@ -110,7 +129,8 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
         var filasExcel = DeserializarYmapearFilas(datosJson);
         var totalFilas = filasExcel.Count;
 
-        var filtrosCabecera = ConstruirListaFiltrosCabecera(respuesta.FiltrosJson);
+        var filtrosCabecera = await ConstruirListaFiltrosCabeceraAsync(respuesta.FiltrosJson, cancellationToken)
+            .ConfigureAwait(false);
 
         try
         {
@@ -272,7 +292,9 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
         return false;
     }
 
-    private static List<(string Etiqueta, string Valor)> ConstruirListaFiltrosCabecera(string? filtrosJson)
+    private async Task<List<(string Etiqueta, string Valor)>> ConstruirListaFiltrosCabeceraAsync(
+        string? filtrosJson,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(filtrosJson))
             return [];
@@ -290,15 +312,167 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
         if (dict == null || dict.Count == 0)
             return [];
 
-        var lista = new List<(string Etiqueta, string Valor)>(dict.Count);
+        EliminarFiltroCodigoPerfil(dict);
+        EliminarFiltroIdCompania(dict);
+
+        var procesadas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var lista = new List<(string Etiqueta, string Valor)>();
+
+        foreach (var etiquetaOrden in OrdenCabeceraFiltrosResumenVentasMensual)
+        {
+            var par = EncontrarParPorEtiqueta(dict, etiquetaOrden);
+            if (par == null)
+                continue;
+
+            procesadas.Add(par.Value.Key);
+            var etiqueta = string.IsNullOrWhiteSpace(par.Value.Key) ? par.Value.Key : par.Value.Key.Trim();
+            var valor = await NormalizarValorFiltroCabeceraAsync(etiquetaOrden, par.Value.Value, cancellationToken)
+                .ConfigureAwait(false);
+            lista.Add((etiqueta, valor));
+        }
+
         foreach (var kv in dict.OrderBy(f => f.Key, StringComparer.OrdinalIgnoreCase))
         {
+            if (procesadas.Contains(kv.Key))
+                continue;
+
             var etiqueta = string.IsNullOrWhiteSpace(kv.Key) ? kv.Key : kv.Key.Trim();
-            var valor = string.IsNullOrWhiteSpace(kv.Value) ? "Todos" : kv.Value;
+            var valor = await NormalizarValorFiltroCabeceraAsync(kv.Key, kv.Value, cancellationToken)
+                .ConfigureAwait(false);
             lista.Add((etiqueta, valor));
         }
 
         return lista;
+    }
+
+    private static void EliminarFiltroCodigoPerfil(Dictionary<string, string> dict)
+    {
+        string? claveAEliminar = null;
+        foreach (var k in dict.Keys)
+        {
+            if (string.Equals(k.Trim(), EtiquetaCabeceraFiltroCodigoPerfil, StringComparison.OrdinalIgnoreCase))
+            {
+                claveAEliminar = k;
+                break;
+            }
+        }
+
+        if (claveAEliminar != null)
+            dict.Remove(claveAEliminar);
+    }
+
+    private static void EliminarFiltroIdCompania(Dictionary<string, string> dict)
+    {
+        string? claveAEliminar = null;
+        foreach (var k in dict.Keys)
+        {
+            if (string.Equals(k.Trim(), EtiquetaCabeceraFiltroIdCompania, StringComparison.OrdinalIgnoreCase))
+            {
+                claveAEliminar = k;
+                break;
+            }
+        }
+
+        if (claveAEliminar != null)
+            dict.Remove(claveAEliminar);
+    }
+
+    private static KeyValuePair<string, string>? EncontrarParPorEtiqueta(Dictionary<string, string> dict, string etiquetaCanonico)
+    {
+        foreach (var kv in dict)
+        {
+            if (string.Equals(kv.Key.Trim(), etiquetaCanonico, StringComparison.OrdinalIgnoreCase))
+                return kv;
+        }
+
+        return null;
+    }
+
+    private async Task<string> NormalizarValorFiltroCabeceraAsync(
+        string etiquetaClave,
+        string? valorBruto,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(valorBruto))
+            return "Todos";
+
+        var v = valorBruto.Trim();
+
+        if (EtiquetaCoincide(etiquetaClave, EtiquetaCabeceraFiltroVendedores) ||
+            EtiquetaCoincide(etiquetaClave, EtiquetaCabeceraFiltroGerentes))
+            return await ResolverCadenaGuidsANombresUsuarioAsync(v, cancellationToken).ConfigureAwait(false);
+
+        if (EtiquetaCoincide(etiquetaClave, EtiquetaCabeceraFiltroLugar))
+            return await ResolverCadenaGuidsANombresLugarAsync(v, cancellationToken).ConfigureAwait(false);
+
+        return v;
+    }
+
+    private static bool EtiquetaCoincide(string etiquetaRecibida, string etiquetaReferencia) =>
+        string.Equals(etiquetaRecibida.Trim(), etiquetaReferencia, StringComparison.OrdinalIgnoreCase);
+
+    private async Task<string> ResolverCadenaGuidsANombresUsuarioAsync(string valores, CancellationToken cancellationToken)
+    {
+        var partes = valores.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (partes.Length == 0)
+            return "Todos";
+
+        var tareas = partes.Select(p => ResolverUnSegmentoUsuarioAsync(p, cancellationToken));
+        var resueltos = await Task.WhenAll(tareas).ConfigureAwait(false);
+        return string.Join(", ", resueltos);
+    }
+
+    private async Task<string> ResolverUnSegmentoUsuarioAsync(string segmento, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(segmento, out var id) || id == Guid.Empty)
+            return segmento;
+
+        try
+        {
+            var nombre = await _usuariosGrpc.ObtenerNombreUsuarioPorIdAsync(id, cancellationToken).ConfigureAwait(false);
+            return string.IsNullOrWhiteSpace(nombre) ? id.ToString() : nombre;
+        }
+        catch (RpcException ex)
+        {
+            _logger.Error("Exportación resumen incentivos ventas mensual: error gRPC al resolver nombre de usuario por ID", ex);
+            return id.ToString();
+        }
+        catch (NotSupportedException)
+        {
+            return id.ToString();
+        }
+    }
+
+    private async Task<string> ResolverCadenaGuidsANombresLugarAsync(string valores, CancellationToken cancellationToken)
+    {
+        var partes = valores.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (partes.Length == 0)
+            return "Todos";
+
+        var tareas = partes.Select(p => ResolverUnSegmentoLugarAsync(p, cancellationToken));
+        var resueltos = await Task.WhenAll(tareas).ConfigureAwait(false);
+        return string.Join(", ", resueltos);
+    }
+
+    private async Task<string> ResolverUnSegmentoLugarAsync(string segmento, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(segmento, out var id) || id == Guid.Empty)
+            return segmento;
+
+        try
+        {
+            var dto = await _usuariosGrpc.ObtenerLugarPorIdAsync(id, cancellationToken).ConfigureAwait(false);
+            return string.IsNullOrWhiteSpace(dto.NombreLugar) ? id.ToString() : dto.NombreLugar;
+        }
+        catch (RpcException ex)
+        {
+            _logger.Error("Exportación resumen incentivos ventas mensual: error gRPC al resolver nombre de lugar por ID", ex);
+            return id.ToString();
+        }
+        catch (NotSupportedException)
+        {
+            return id.ToString();
+        }
     }
 
     private void RegistrarDiagnosticoEnvio(string solicitudJson, Metadata? metadata)

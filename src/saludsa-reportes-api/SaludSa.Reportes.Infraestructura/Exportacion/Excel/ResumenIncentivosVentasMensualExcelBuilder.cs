@@ -108,7 +108,7 @@ internal static class ResumenIncentivosVentasMensualExcelBuilder
         {
             var c = colInicio + col;
             ws.Range(f1, c, f2, c).Style.Border.OutsideBorder = bordeFino;
-            ws.Range(f1, c, f2, c).Style.Border.OutsideBorderColor = XLColor.White;
+            ws.Range(f1, c, f2, c).Style.Border.OutsideBorderColor = XLColor.Black;
         }
     }
 
@@ -201,7 +201,7 @@ internal static class ResumenIncentivosVentasMensualExcelBuilder
         {
             var celda = worksheet.Cell(fila, colInicio + i);
             celda.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-            celda.Style.Border.OutsideBorderColor = XLColor.FromHtml("#4F81BD");
+            celda.Style.Border.OutsideBorderColor = XLColor.Black;
         }
     }
 }
