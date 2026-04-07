@@ -83,8 +83,7 @@ public class ObtenerResumenIncentivosOrquestadoCasoDeUso : IObtenerResumenIncent
                 {
                     ParametrosRegla = parametrosRegla,
                     Parametros = parametrosParaRegla,
-                    XStageCode = parametrizacion.XStageCode,
-                    XPlan = parametrizacion.XPlan
+                    XStageCode = parametrizacion.XStageCode
                 };
                 var respuestaRegla = await _calcularReglaCliente
                     .CalcularAsync(solicitudRegla, cancellationToken)

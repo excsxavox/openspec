@@ -1254,6 +1254,12 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime?>("FechaEliminacion")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateOnly?>("FechaFinVigencia")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("FechaInicioVigencia")
+                        .HasColumnType("date");
+
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2");
 
