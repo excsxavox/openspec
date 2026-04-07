@@ -48,4 +48,22 @@ public class ResolvedorPerfilMetricasVentasPruebasUnitarias
         var r = _sut.Resolver(new[] { "COMISIONA, gerente , otro" });
         Assert.Equal(MetricasVentasPerfilResuelto.Gerente, r);
     }
+
+    [Fact]
+    public void Resolver_ConComisiona_DeberiaRetornarComisiona()
+    {
+        var r = _sut.Resolver(new[] { CodigosComponenteVentasMetricasConstantes.Comisiona });
+        Assert.Equal(MetricasVentasPerfilResuelto.Comisiona, r);
+    }
+
+    [Fact]
+    public void Resolver_ConComisionaYVendedor_DeberiaPriorizarVendedor()
+    {
+        var r = _sut.Resolver(new[]
+        {
+            CodigosComponenteVentasMetricasConstantes.Comisiona,
+            CodigosComponenteVentasMetricasConstantes.Vendedor,
+        });
+        Assert.Equal(MetricasVentasPerfilResuelto.Vendedor, r);
+    }
 }

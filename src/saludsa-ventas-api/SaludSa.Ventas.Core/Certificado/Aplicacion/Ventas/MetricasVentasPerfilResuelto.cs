@@ -12,5 +12,8 @@ public enum MetricasVentasPerfilResuelto
     Vendedor = 1,
 
     /// <summary>Métricas de gerente de agencia (incluye agencia y propias).</summary>
-    Gerente = 2
+    Gerente = 2,
+
+    /// <summary>Métricas de comisiona (mismo bloque que vendedor/asesor).</summary>
+    Comisiona = 3
 }

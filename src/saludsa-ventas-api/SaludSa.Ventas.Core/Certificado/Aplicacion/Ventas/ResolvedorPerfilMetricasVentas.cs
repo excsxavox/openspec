@@ -40,6 +40,11 @@ public sealed class ResolvedorPerfilMetricasVentas : IResolvedorPerfilMetricasVe
             return MetricasVentasPerfilResuelto.Vendedor;
         }
 
+        if (conjunto.Contains(CodigosComponenteVentasMetricasConstantes.Comisiona))
+        {
+            return MetricasVentasPerfilResuelto.Comisiona;
+        }
+
         return MetricasVentasPerfilResuelto.Desconocido;
     }
 }
