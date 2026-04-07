@@ -25,6 +25,38 @@ public static class ResumenIncentivosVentasMotorReglaHelper
     }
 
     /// <summary>
+    /// Indica si <paramref name="codigoXPlan"/> activa comisión jefatura vía motor (contiene <see cref="ResumenIncentivosVentasMensualConstantes.TipoParametroComisionJefaturaMotor"/>).
+    /// </summary>
+    public static bool IndicaComisionJefaturaMotorPorCodigoXPlan(string? codigoXPlan)
+    {
+        if (string.IsNullOrWhiteSpace(codigoXPlan))
+            return false;
+
+        return codigoXPlan.Contains(
+            ResumenIncentivosVentasMensualConstantes.TipoParametroComisionJefaturaMotor,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Filtra ítems <see cref="ResumenIncentivosVentasMensualConstantes.TipoParametroComisionJefaturaMotor"/> por perfil del gerente
+    /// y ordena por <c>valorMinimo</c> ascendente.
+    /// </summary>
+    public static List<ParametroMotorListaItemDto> FiltrarYOrdenarItemsMotorComisionJefatura(
+        IReadOnlyList<ParametroMotorListaItemDto> fuente,
+        Guid? idPerfilGerente)
+    {
+        if (fuente.Count == 0)
+            return new List<ParametroMotorListaItemDto>();
+
+        var filtrados = fuente
+            .Where(p => ItemMotorParametroAplicaAPerfil(p.IdPerfil, idPerfilGerente))
+            .ToList();
+
+        OrdenarPorValorMinimoAscendente(filtrados);
+        return filtrados;
+    }
+
+    /// <summary>
     /// Convierte filas de incentivo (p. ej. <c>TipoParametro</c> comisión ejecutivo) en items para el arreglo <c>parametros</c> del motor.
     /// </summary>
     public static List<ParametroMotorListaItemDto> MapearFilasAListaMotor(IReadOnlyList<ParametroIncentivoDto> filas)
@@ -64,20 +96,24 @@ public static class ResumenIncentivosVentasMotorReglaHelper
         var idPlanTexto = idPlan.ToString(CultureInfo.InvariantCulture);
         var filtrados = fuente
             .Where(p => string.Equals(p.RelacionId?.Trim(), idPlanTexto, StringComparison.OrdinalIgnoreCase))
-            .Where(p => ItemMotorComisionEjecutivoAplicaAPerfilVendedor(p.IdPerfil, idPerfilVendedor))
+            .Where(p => ItemMotorParametroAplicaAPerfil(p.IdPerfil, idPerfilVendedor))
             .ToList();
 
+        OrdenarPorValorMinimoAscendente(filtrados);
+        return filtrados;
+    }
+
+    private static void OrdenarPorValorMinimoAscendente(List<ParametroMotorListaItemDto> filtrados)
+    {
         filtrados.Sort(static (a, b) =>
         {
             var da = LeerValorMinimoParaOrdenAscendente(a);
             var db = LeerValorMinimoParaOrdenAscendente(b);
             return da.CompareTo(db);
         });
-
-        return filtrados;
     }
 
-    private static bool ItemMotorComisionEjecutivoAplicaAPerfilVendedor(Guid? idPerfilParametro, Guid? idPerfilVendedor)
+    private static bool ItemMotorParametroAplicaAPerfil(Guid? idPerfilParametro, Guid? idPerfilVendedor)
     {
         if (!idPerfilParametro.HasValue || idPerfilParametro.Value == Guid.Empty)
             return true;
