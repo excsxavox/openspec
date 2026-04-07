@@ -9,6 +9,8 @@ package saludsa.ventas.incentivos.reporte.v1;
 service VentasIncentivosReporte {
   rpc ConsultarResumenInternacionalParaExportacion (ConsultarResumenInternacionalExportacionSolicitud) returns (ConsultarResumenInternacionalExportacionRespuesta);
   rpc ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivo (ObtenerDatosExportacionIncentivosPorAgenciaSolicitud) returns (ObtenerDatosExportacionIncentivosPorAgenciaRespuesta);
+  // Cuerpo JSON equivalente a POST api/ventas/v1/resumen-incentivos-ventas/consultar (sin paginación para exportación).
+  rpc ConsultarResumenIncentivosVentasMensualParaExportacion (ConsultarResumenIncentivosVentasMensualExportacionSolicitud) returns (ConsultarResumenIncentivosVentasMensualExportacionRespuesta);
 }
 
 message ConsultarResumenInternacionalExportacionSolicitud {
@@ -35,6 +37,18 @@ message ObtenerDatosExportacionIncentivosPorAgenciaSolicitud {
 }
 
 message ObtenerDatosExportacionIncentivosPorAgenciaRespuesta {
+  string datos_json = 1;
+  string filtros_json = 2;
+  string fecha_desde_iso = 3;
+  string fecha_hasta_iso = 4;
+  string sponsor_id = 5;
+}
+
+message ConsultarResumenIncentivosVentasMensualExportacionSolicitud {
+  string solicitud_consulta_json = 1;
+}
+
+message ConsultarResumenIncentivosVentasMensualExportacionRespuesta {
   string datos_json = 1;
   string filtros_json = 2;
   string fecha_desde_iso = 3;
