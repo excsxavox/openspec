@@ -358,8 +358,7 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
     private static void EliminarFiltroCodigoPerfil(Dictionary<string, string> dict)
     {
         var claveAEliminar = dict.Keys
-            .Where(k => string.Equals(k.Trim(), EtiquetaCabeceraFiltroCodigoPerfil, StringComparison.OrdinalIgnoreCase))
-            .FirstOrDefault();
+            .FirstOrDefault(k => string.Equals(k.Trim(), EtiquetaCabeceraFiltroCodigoPerfil, StringComparison.OrdinalIgnoreCase));
 
         if (claveAEliminar != null)
             dict.Remove(claveAEliminar);
@@ -368,8 +367,7 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
     private static void EliminarFiltroIdCompania(Dictionary<string, string> dict)
     {
         var claveAEliminar = dict.Keys
-            .Where(k => string.Equals(k.Trim(), EtiquetaCabeceraFiltroIdCompania, StringComparison.OrdinalIgnoreCase))
-            .FirstOrDefault();
+            .FirstOrDefault(k => string.Equals(k.Trim(), EtiquetaCabeceraFiltroIdCompania, StringComparison.OrdinalIgnoreCase));
 
         if (claveAEliminar != null)
             dict.Remove(claveAEliminar);
