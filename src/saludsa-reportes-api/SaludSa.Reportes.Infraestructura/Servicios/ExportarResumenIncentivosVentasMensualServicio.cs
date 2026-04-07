@@ -102,9 +102,19 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
 
             RegistrarDiagnosticoRespuesta(respuesta);
 
-            var sponsorParaLogo = !string.IsNullOrWhiteSpace(sponsorIdCabecera)
-                ? sponsorIdCabecera
-                : (string.IsNullOrWhiteSpace(respuesta.SponsorId) ? null : respuesta.SponsorId);
+            string? sponsorParaLogo;
+            if (!string.IsNullOrWhiteSpace(sponsorIdCabecera))
+            {
+                sponsorParaLogo = sponsorIdCabecera;
+            }
+            else if (!string.IsNullOrWhiteSpace(respuesta.SponsorId))
+            {
+                sponsorParaLogo = respuesta.SponsorId;
+            }
+            else
+            {
+                sponsorParaLogo = null;
+            }
 
             if (!string.IsNullOrWhiteSpace(sponsorParaLogo))
             {
@@ -347,15 +357,9 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
 
     private static void EliminarFiltroCodigoPerfil(Dictionary<string, string> dict)
     {
-        string? claveAEliminar = null;
-        foreach (var k in dict.Keys)
-        {
-            if (string.Equals(k.Trim(), EtiquetaCabeceraFiltroCodigoPerfil, StringComparison.OrdinalIgnoreCase))
-            {
-                claveAEliminar = k;
-                break;
-            }
-        }
+        var claveAEliminar = dict.Keys
+            .Where(k => string.Equals(k.Trim(), EtiquetaCabeceraFiltroCodigoPerfil, StringComparison.OrdinalIgnoreCase))
+            .FirstOrDefault();
 
         if (claveAEliminar != null)
             dict.Remove(claveAEliminar);
@@ -363,15 +367,9 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
 
     private static void EliminarFiltroIdCompania(Dictionary<string, string> dict)
     {
-        string? claveAEliminar = null;
-        foreach (var k in dict.Keys)
-        {
-            if (string.Equals(k.Trim(), EtiquetaCabeceraFiltroIdCompania, StringComparison.OrdinalIgnoreCase))
-            {
-                claveAEliminar = k;
-                break;
-            }
-        }
+        var claveAEliminar = dict.Keys
+            .Where(k => string.Equals(k.Trim(), EtiquetaCabeceraFiltroIdCompania, StringComparison.OrdinalIgnoreCase))
+            .FirstOrDefault();
 
         if (claveAEliminar != null)
             dict.Remove(claveAEliminar);
@@ -511,7 +509,7 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
             : texto[..LongitudMaximaLogJson] + "…[truncado]";
     }
 
-    private List<FilaResumenIncentivosVentasMensualExcel> DeserializarYmapearFilas(string datosJson)
+    private static List<FilaResumenIncentivosVentasMensualExcel> DeserializarYmapearFilas(string datosJson)
     {
         using var doc = JsonDocument.Parse(datosJson);
         var root = doc.RootElement;
