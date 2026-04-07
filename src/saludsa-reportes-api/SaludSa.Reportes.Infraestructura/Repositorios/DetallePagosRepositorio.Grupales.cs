@@ -131,11 +131,12 @@ public partial class DetallePagosRepositorio
         int totalRegistros,
         CancellationToken cancellationToken)
     {
-        var numeroPaginas = (totalRegistros + TamanoPaginaExportacionDetallePagos - 1) / TamanoPaginaExportacionDetallePagos;
+        var tamanoPagina = _tamanoPaginaExportacionDetallePagos;
+        var numeroPaginas = (totalRegistros + tamanoPagina - 1) / tamanoPagina;
         var resultadosPorPagina = new List<ReporteDetallePagosGrupalesDetalleFilaDto>[numeroPaginas];
         var opcionesParalelas = new ParallelOptions
         {
-            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionDetallePagos,
+            MaxDegreeOfParallelism = _gradoParalelismoMaximoExportacionDetallePagos,
             CancellationToken = cancellationToken
         };
 
@@ -144,8 +145,8 @@ public partial class DetallePagosRepositorio
             opcionesParalelas,
             async (indicePagina, ct) =>
             {
-                var inicio = indicePagina * TamanoPaginaExportacionDetallePagos;
-                var cantidad = Math.Min(TamanoPaginaExportacionDetallePagos, totalRegistros - inicio);
+                var inicio = indicePagina * tamanoPagina;
+                var cantidad = Math.Min(tamanoPagina, totalRegistros - inicio);
 
                 await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
                 var queryPorVentana = ConstruirQueryDetallePagosGrupales(contextPagina, fechaDesde, criterios)

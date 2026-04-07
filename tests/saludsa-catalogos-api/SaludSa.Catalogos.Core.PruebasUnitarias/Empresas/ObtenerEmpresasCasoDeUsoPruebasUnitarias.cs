@@ -62,4 +62,23 @@ public class ObtenerEmpresasCasoDeUsoPruebasUnitarias
         Assert.NotNull(requestCapturado);
         Assert.False(requestCapturado.SoloActivos);
     }
+
+    [Fact]
+    public async Task EjecutarAsync_ConSoloActivosNull_DeberiaDefaultTrueEnRequestDinamico()
+    {
+        var request = new ObtenerEmpresasRequest(ClassificationId: 2, SoloActivos: null);
+        var mockCatalogo = new Mock<IObtenerCatalogoDinamicoCasoDeUso>();
+        ObtenerCatalogoDinamicoRequest? capturado = null;
+        mockCatalogo
+            .Setup(c => c.EjecutarAsync(It.IsAny<ObtenerCatalogoDinamicoRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<ObtenerCatalogoDinamicoRequest, CancellationToken>((r, _) => capturado = r)
+            .ReturnsAsync(new ObtenerCatalogoDinamicoResultado(Exitoso: true, Datos: new List<object>()));
+
+        var casoDeUso = new ObtenerEmpresasCasoDeUso(mockCatalogo.Object);
+        await casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(capturado);
+        Assert.True(capturado.SoloActivos);
+        Assert.Equal(2, capturado.ClassificationId);
+    }
 }

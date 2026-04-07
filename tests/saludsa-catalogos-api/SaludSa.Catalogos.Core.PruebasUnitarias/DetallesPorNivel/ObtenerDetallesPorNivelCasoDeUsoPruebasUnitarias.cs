@@ -54,8 +54,45 @@ public class ObtenerDetallesPorNivelCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConExcepcion_DeberiaRetornarFallo()
+    public async Task EjecutarAsync_ConPadre_DeberiaConsultarHijosYFiltrarPorIdCatalogos()
     {
+        var idCatalogos = Guid.NewGuid();
+        var idOtroCatalogo = Guid.NewGuid();
+        var idPadre = Guid.NewGuid();
+        var datosHijo = new CatalogoDetalle.DatosCatalogoDetalle(idCatalogos, "H1", "Hijo", 0, idPadre, "user");
+        var datosOtroCat = new CatalogoDetalle.DatosCatalogoDetalle(idOtroCatalogo, "X", "Otro", 0, idPadre, "user");
+        var hijo = new CatalogoDetalle(datosHijo);
+        var otro = new CatalogoDetalle(datosOtroCat);
+        var dto = new CatalogoDetalleDto
+        {
+            IdCatalogoDetalles = hijo.IdCatalogoDetalles,
+            IdCatalogos = idCatalogos,
+            Codigo = "H1",
+            Valor = "Hijo",
+            Orden = 0
+        };
+
+        var mockRepo = new Mock<ICatalogoDetalleRepositorio>();
+        var mockMapper = new Mock<IMapper>();
+        var mockLogger = new Mock<ILoggerPort>();
+        mockRepo.Setup(r => r.ObtenerPorPadreAsync(idPadre, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { hijo, otro });
+        mockMapper.Setup(m => m.Map<List<CatalogoDetalleDto>>(It.Is<IEnumerable<CatalogoDetalle>>(e => e.Count() == 1)))
+            .Returns(new List<CatalogoDetalleDto> { dto });
+
+        var casoDeUso = new ObtenerDetallesPorNivelCasoDeUso(mockRepo.Object, mockMapper.Object, mockLogger.Object);
+        var resultado = await casoDeUso.EjecutarAsync(idCatalogos, idPadre);
+
+        Assert.True(resultado.EsExitoso);
+        Assert.Single(resultado.Valor!);
+        mockRepo.Verify(r => r.ObtenerPorPadreAsync(idPadre, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConExcepcion_DeberiaRetornarFalloYRegistrarError()
+    {
+        var idCatalogos = Guid.NewGuid();
+        var idPadre = Guid.NewGuid();
         var mockRepo = new Mock<ICatalogoDetalleRepositorio>();
         var mockMapper = new Mock<IMapper>();
         var mockLogger = new Mock<ILoggerPort>();
@@ -63,9 +100,16 @@ public class ObtenerDetallesPorNivelCasoDeUsoPruebasUnitarias
             .ThrowsAsync(new InvalidOperationException("Error repo"));
 
         var casoDeUso = new ObtenerDetallesPorNivelCasoDeUso(mockRepo.Object, mockMapper.Object, mockLogger.Object);
-        var resultado = await casoDeUso.EjecutarAsync(Guid.NewGuid(), Guid.NewGuid());
+        var resultado = await casoDeUso.EjecutarAsync(idCatalogos, idPadre);
 
         Assert.True(resultado.EsFallido);
-        Assert.Contains("Error", resultado.Error ?? "");
+        Assert.Contains("Error repo", resultado.Error ?? "", StringComparison.Ordinal);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("detalles del catalogo", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d =>
+                    d["IdCatalogos"] == idCatalogos.ToString() && d["IdPadre"] == idPadre.ToString())),
+            Times.Once);
     }
 }

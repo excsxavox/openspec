@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Moq;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Data;
@@ -43,13 +44,16 @@ public class DetallePagosRepositorioGrupalesPruebasUnitarias
     private readonly Mock<ILoggerPort> _mockLoggerPort;
     private readonly DetallePagosRepositorio _repositorio;
 
+    private static IConfiguration CrearConfiguracionPredeterminada() => new ConfigurationBuilder().Build();
+
     public DetallePagosRepositorioGrupalesPruebasUnitarias()
     {
         _mockDbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         _mockLoggerPort = new Mock<ILoggerPort>();
         _repositorio = new DetallePagosRepositorio(
             _mockDbContextFactory.Object,
-            _mockLoggerPort.Object);
+            _mockLoggerPort.Object,
+            CrearConfiguracionPredeterminada());
     }
 
     /// <summary>
