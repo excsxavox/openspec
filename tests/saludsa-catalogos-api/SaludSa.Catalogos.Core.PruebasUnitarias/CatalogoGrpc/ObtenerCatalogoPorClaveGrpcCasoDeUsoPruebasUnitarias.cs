@@ -5,6 +5,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Core.PruebasUnitarias.CatalogoGrpc;
 
@@ -118,6 +119,90 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("Error de red", resultado.Error);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("catalogo gRPC", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["TipoCatalogo"] == "empresas")),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConAffinityLanza_DeberiaRegistrarErrorYRetornarNoEncontrado()
+    {
+        var mockCache = new Mock<IServicioCache>();
+        var mockAffinity = new Mock<IServicioAffinityCliente>();
+        var mockClave = new Mock<IConstruccionClaveCacheServicio>();
+        var options = Options.Create(OpcionesConEmpresas());
+        var mockLogger = new Mock<ILoggerPort>();
+
+        mockCache.Setup(c => c.ObtenerRawAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string?)null);
+        mockClave.Setup(k => k.Construir("empresas", It.IsAny<Dictionary<string, string>>()))
+            .Returns("affinity:grpc:empresas:1");
+        mockAffinity.Setup(a => a.ObtenerCatalogoAsync("empresas", It.IsAny<Dictionary<string, string>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("timeout Affinity"));
+
+        var casoDeUso = new ObtenerCatalogoPorClaveGrpcCasoDeUso(
+            mockCache.Object, mockAffinity.Object, mockClave.Object, options, mockLogger.Object);
+        var request = new ObtenerCatalogoPorClaveGrpcRequest("empresas", 1);
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.False(resultado.Exitoso);
+        Assert.NotNull(resultado.Error);
+        Assert.Contains("caché ni en Affinity", resultado.Error, StringComparison.Ordinal);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("catálogo desde Affinity", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d =>
+                    d["TipoCatalogo"] == "empresas"
+                    && d["Clave"] == "affinity:grpc:empresas:1"
+                    && d["Parametros"].Contains("id=1", StringComparison.Ordinal))),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConAffinityLanzaParaPlanes_DeberiaRegistrarErrorConSponsorId()
+    {
+        var mockCache = new Mock<IServicioCache>();
+        var mockAffinity = new Mock<IServicioAffinityCliente>();
+        var mockClave = new Mock<IConstruccionClaveCacheServicio>();
+        var options = Options.Create(OpcionesConEmpresas());
+        var mockLogger = new Mock<ILoggerPort>();
+
+        mockCache.Setup(c => c.ObtenerRawAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string?)null);
+        mockClave.Setup(k => k.Construir("planes", It.Is<Dictionary<string, string>>(d => d["sponsor_id"] == "9")))
+            .Returns("affinity:grpc:planes:9");
+        mockAffinity.Setup(a => a.ObtenerCatalogoAsync(
+                "planes",
+                It.Is<Dictionary<string, string>>(d => d["sponsor_id"] == "9"),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Affinity planes"));
+
+        var casoDeUso = new ObtenerCatalogoPorClaveGrpcCasoDeUso(
+            mockCache.Object, mockAffinity.Object, mockClave.Object, options, mockLogger.Object);
+        var request = new ObtenerCatalogoPorClaveGrpcRequest("planes", 9);
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains("caché ni en Affinity", resultado.Error, StringComparison.Ordinal);
+        mockAffinity.Verify(
+            a => a.ObtenerCatalogoAsync(
+                "planes",
+                It.Is<Dictionary<string, string>>(d => d["sponsor_id"] == "9"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("catálogo desde Affinity", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d =>
+                    d["TipoCatalogo"] == "planes"
+                    && d["Clave"] == "affinity:grpc:planes:9"
+                    && d["Parametros"].Contains("sponsor_id=9", StringComparison.Ordinal))),
+            Times.Once);
     }
 
     [Fact]

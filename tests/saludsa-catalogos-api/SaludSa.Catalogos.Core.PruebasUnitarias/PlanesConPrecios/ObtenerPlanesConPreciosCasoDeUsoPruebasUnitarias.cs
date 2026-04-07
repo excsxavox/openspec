@@ -3,6 +3,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Core.PruebasUnitarias.PlanesConPrecios;
 
@@ -116,6 +117,11 @@ public class ObtenerPlanesConPreciosCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("Error al validar sponsor", resultado.MensajeError);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("validar sponsor", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>()),
+            Times.Once);
     }
 
     /// <summary>
@@ -268,6 +274,29 @@ public class ObtenerPlanesConPreciosCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado.Data);
         Assert.NotEmpty(resultado.Data.PlanesAgrupados);
         _mockAffinity.Verify(a => a.ObtenerCatalogoAsync("planes", It.IsAny<Dictionary<string, string>>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConAffinityLanzaAlObtenerPlanes_DeberiaRegistrarErrorEnLog()
+    {
+        _mockCache.Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(EmpresasJsonActivo);
+        _mockCache.Setup(c => c.ObtenerRawAsync(It.Is<string>(s => s.Contains("planes") && s.Contains("sponsor_id=9")), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string?)null);
+        _mockAffinity.Setup(a => a.ObtenerCatalogoAsync("planes", It.IsAny<Dictionary<string, string>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Affinity caído"));
+
+        var request = new ObtenerPlanesConPreciosRequest(IdSponsor: 9, IdGruposProducto: new List<long> { 3 });
+
+        var resultado = await _casoDeUso.EjecutarAsync(request);
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains("No se encontraron planes", resultado.MensajeError, StringComparison.Ordinal);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("planes desde Affinity", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>()),
+            Times.Once);
     }
 
     /// <summary>

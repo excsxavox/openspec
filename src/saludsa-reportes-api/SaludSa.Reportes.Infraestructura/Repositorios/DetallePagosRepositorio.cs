@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.Common;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
@@ -22,21 +23,54 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public partial class DetallePagosRepositorio : IDetallePagosRepositorio
 {
-    private const int TamanoPaginaExportacionDetallePagos = 2000;
-    private const int GradoParalelismoMaximoExportacionDetallePagos = 4;
+    /// <summary>Grado de paralelismo por defecto para lotes de exportación (Detalle Pagos y Detalle Pagos Grupales).</summary>
+    private const int GradoParalelismoPredeterminadoExportacionDetallePagos = 8;
+
+    /// <summary>Tamaño de lote por defecto (filas por consulta paralela en exportación).</summary>
+    private const int TamanoPaginaPredeterminadoExportacionDetallePagos = 2000;
+
+    private const int GradoParalelismoMinimoExportacion = 1;
+    private const int GradoParalelismoMaximoExportacionPermitido = 32;
+    private const int TamanoPaginaExportacionMinimo = 500;
+    private const int TamanoPaginaExportacionMaximo = 10000;
 
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Inicializa el repositorio con la factoría de contexto y el logger para eventos.
+    /// Máximo de lotes concurrentes en exportación y segunda hoja grupales (<see cref="Parallel.ForEachAsync"/>).
+    /// No afecta <see cref="ConsultarDetallePagosAsync"/> (una sola consulta Count + página).
+    /// </summary>
+    private readonly int _gradoParalelismoMaximoExportacionDetallePagos;
+
+    /// <summary>Cantidad de <c>ID_PAGO_CUOTA</c> (o ventana de filas grupales) por lote.</summary>
+    private readonly int _tamanoPaginaExportacionDetallePagos;
+
+    /// <summary>
+    /// Inicializa el repositorio con la factoría de contexto, el logger y opciones de exportación desde configuración.
+    /// Claves opcionales: <c>Reportes:DetallePagos:GradoParalelismoMaximoExportacion</c> (1–32, predeterminado 8),
+    /// <c>Reportes:DetallePagos:TamanoPaginaExportacion</c> (500–10000, predeterminado 2000).
     /// </summary>
     public DetallePagosRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        IConfiguration configuracion)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _ = configuracion ?? throw new ArgumentNullException(nameof(configuracion));
+
+        _gradoParalelismoMaximoExportacionDetallePagos = Math.Clamp(
+            configuracion.GetValue<int?>("Reportes:DetallePagos:GradoParalelismoMaximoExportacion")
+                ?? GradoParalelismoPredeterminadoExportacionDetallePagos,
+            GradoParalelismoMinimoExportacion,
+            GradoParalelismoMaximoExportacionPermitido);
+
+        _tamanoPaginaExportacionDetallePagos = Math.Clamp(
+            configuracion.GetValue<int?>("Reportes:DetallePagos:TamanoPaginaExportacion")
+                ?? TamanoPaginaPredeterminadoExportacionDetallePagos,
+            TamanoPaginaExportacionMinimo,
+            TamanoPaginaExportacionMaximo);
     }
 
     /// <inheritdoc />
@@ -414,11 +448,12 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
         List<int> idsPagoCuotaOrdenadosUnicos,
         CancellationToken cancellationToken)
     {
-        var numeroPaginas = (idsPagoCuotaOrdenadosUnicos.Count + TamanoPaginaExportacionDetallePagos - 1) / TamanoPaginaExportacionDetallePagos;
+        var tamanoPagina = _tamanoPaginaExportacionDetallePagos;
+        var numeroPaginas = (idsPagoCuotaOrdenadosUnicos.Count + tamanoPagina - 1) / tamanoPagina;
         var resultadosPorPagina = new List<LiquidacionDetallePagoProducto>[numeroPaginas];
         var opcionesParalelas = new ParallelOptions
         {
-            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionDetallePagos,
+            MaxDegreeOfParallelism = _gradoParalelismoMaximoExportacionDetallePagos,
             CancellationToken = cancellationToken
         };
 
@@ -427,8 +462,8 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
             opcionesParalelas,
             async (indicePagina, ct) =>
             {
-                var inicio = indicePagina * TamanoPaginaExportacionDetallePagos;
-                var cantidad = Math.Min(TamanoPaginaExportacionDetallePagos, idsPagoCuotaOrdenadosUnicos.Count - inicio);
+                var inicio = indicePagina * tamanoPagina;
+                var cantidad = Math.Min(tamanoPagina, idsPagoCuotaOrdenadosUnicos.Count - inicio);
                 var lote = idsPagoCuotaOrdenadosUnicos.GetRange(inicio, cantidad);
 
                 await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);

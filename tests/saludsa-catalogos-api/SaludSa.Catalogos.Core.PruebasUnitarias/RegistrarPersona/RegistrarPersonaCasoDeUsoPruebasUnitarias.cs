@@ -5,6 +5,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.DTOs;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Core.PruebasUnitarias.RegistrarPersona;
 
@@ -65,6 +66,12 @@ public class RegistrarPersonaCasoDeUsoPruebasUnitarias
         Assert.Equal(100L, resultado.Data.ContractId);
         Assert.Equal("CERT-001", resultado.Data.NumeroCertificado);
         Assert.Null(resultado.Data.ContractStatusId);
+        mockLogger.Verify(
+            l => l.Info(
+                It.Is<string>(m => m.Contains("Persona registrada exitosamente", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Dictionary<string, string>>(d =>
+                    d["ContractId"] == "100" && d["Certificado"] == "CERT-001")),
+            Times.Once);
     }
 
     [Fact]
@@ -105,6 +112,11 @@ public class RegistrarPersonaCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("Error", resultado.MensajeError ?? "");
+        mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(m => m.Contains("registrar persona", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Dictionary<string, string>>(d => d.ContainsKey("Error") && d.ContainsKey("Respuesta"))),
+            Times.Once);
     }
 
     [Fact]
@@ -121,6 +133,12 @@ public class RegistrarPersonaCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("Error interno", resultado.MensajeError ?? "");
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("registrar persona", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["Identificacion"] == request.Identificacion)),
+            Times.Once);
     }
 
     [Fact]
@@ -139,6 +157,12 @@ public class RegistrarPersonaCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("mapear datos", resultado.MensajeError ?? "");
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("AutoMapper", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<AutoMapper.AutoMapperMappingException>(),
+                It.Is<Dictionary<string, string>>(d => d["Identificacion"] == request.Identificacion)),
+            Times.Once);
     }
 
     [Fact]
