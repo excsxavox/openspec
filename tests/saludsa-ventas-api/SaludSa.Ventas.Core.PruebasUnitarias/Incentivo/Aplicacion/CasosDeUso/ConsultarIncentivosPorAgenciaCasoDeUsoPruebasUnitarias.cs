@@ -15,8 +15,6 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     private const string MensajeSponsorRequerido =
         "Debe indicar el sponsor: idTenant (GUID o IdAffinity numérico), idAffinity o idCompania/companiaId (GUID).";
     private const string MensajePeriodoRequerido = "El periodo es requerido.";
-    private const string MensajeFiltroGeograficoRequerido =
-        "Debe indicar al menos un filtro geográfico: idLugar (GUID válido), región, zona o agencia.";
     private const string MensajeFechasRequeridas = "Las fechas de inicio y fin del rango son requeridas.";
     private const string MensajeFechaInicioMayorQueFin = "La fecha de inicio no puede ser posterior a la fecha de fin.";
     private const string MensajeNingunFlujoClienteAplica =
@@ -199,7 +197,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_SinFiltroGeografico_DeberiaLanzarInvalidOperationException()
+    public async Task EjecutarAsync_SinFiltroGeografico_DeberiaContinuarValidacionYLanzarSinFlujo()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(), CrearVentasPeriodoServicioFalso(), CrearPrecargaServicioFalso());
         var solicitud = CrearSolicitudBaseValida();
@@ -210,7 +208,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.EjecutarAsync(solicitud));
 
-        Assert.Equal(MensajeFiltroGeograficoRequerido, ex.Message);
+        Assert.Equal(MensajeNingunFlujoClienteAplica, ex.Message);
     }
 
     [Fact]

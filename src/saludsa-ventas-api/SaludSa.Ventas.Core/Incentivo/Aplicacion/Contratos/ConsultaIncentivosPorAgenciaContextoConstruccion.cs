@@ -30,6 +30,12 @@ public class ConsultaIncentivosPorAgenciaContextoConstruccion
     public List<FilaTablaIncentivosPorAgenciaDto> Filas { get; }
 
     /// <summary>
+    /// <c>true</c> cuando aplica el flujo Hunter (<c>IdAffinity</c> distinto de 9): conteo mensual por <c>Ventas</c> + <c>ZonificacionVenta</c> por vendedor; sin CUB ni digitalización.
+    /// Lo marca el manejador de flujo otros clientes (Hunter) al procesar la solicitud.
+    /// </summary>
+    public bool EsFlujoHunterIncentivosPorAgencia { get; set; }
+
+    /// <summary>
     /// Servicio de ventas por periodo (CUB); lo asigna el caso de uso antes de la cadena para una sola consulta al repositorio en carga.
     /// </summary>
     public IVentasPeriodoServicio? VentasPeriodoServicio { get; set; }

@@ -10,8 +10,7 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso que consulta incentivos por agencia: dos flujos por cliente (internacional u otros), cadena interna de tabla (filas mensuales y totales)
-/// y precarga unificada de ventas + primera cuota CUB vía <see cref="IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio"/> (agrupación por mes con
-/// <see cref="Certificado.Aplicacion.Helpers.VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper"/>).
+/// y precarga vía <see cref="IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio"/>: internacional (CUB + digitalización) o Hunter (conteo por mes con zonificación por vendedor).
 /// </summary>
 public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAgenciaCasoDeUso
 {
@@ -21,8 +20,6 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private const string MensajeSponsorRequerido =
         "Debe indicar el sponsor: idTenant (GUID o IdAffinity numérico), idAffinity o idCompania/companiaId (GUID).";
     private const string MensajePeriodoRequerido = "El periodo es requerido.";
-    private const string MensajeFiltroGeograficoRequerido =
-        "Debe indicar al menos un filtro geográfico: idLugar (GUID válido), región, zona o agencia.";
     private const string MensajeFechasRequeridas = "Las fechas de inicio y fin del rango son requeridas.";
     private const string MensajeFechaInicioMayorQueFin = "La fecha de inicio no puede ser posterior a la fecha de fin.";
 
@@ -87,10 +84,13 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             contexto.Filas,
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas);
 
-        IncentivosPorAgenciaTablaVentasDigitalizadasSincronizacionHelper.SincronizarVentasDigitalizadasPeriodoDesdePrecarga(
-            contexto.Filas,
-            contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
-            contexto.IdsVentasPrecargaCubConCodigoDigitalizacion);
+        if (!contexto.EsFlujoHunterIncentivosPorAgencia)
+        {
+            IncentivosPorAgenciaTablaVentasDigitalizadasSincronizacionHelper.SincronizarVentasDigitalizadasPeriodoDesdePrecarga(
+                contexto.Filas,
+                contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
+                contexto.IdsVentasPrecargaCubConCodigoDigitalizacion);
+        }
 
         var ventasCubDto = VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper.MapearLista(contexto.VentasPrimeraCuotaCubPorMesAgrupadas);
         var distribucionZonaDto = VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper.MapearDistribucionPorZona(
@@ -158,11 +158,6 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             throw new InvalidOperationException(MensajePeriodoRequerido);
         }
 
-        if (!TieneAlMenosUnFiltroGeografico(solicitud))
-        {
-            throw new InvalidOperationException(MensajeFiltroGeograficoRequerido);
-        }
-
         if (!solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
         {
             throw new InvalidOperationException(MensajeFechasRequeridas);
@@ -205,32 +200,6 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         return !string.IsNullOrWhiteSpace(valor)
             && Guid.TryParse(valor.Trim(), out var g)
             && g != Guid.Empty;
-    }
-
-    private static bool TieneAlMenosUnIdLugarValido(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
-    {
-        if (solicitud.IdLugar == null || solicitud.IdLugar.Count == 0)
-        {
-            return false;
-        }
-
-        return solicitud.IdLugar.Any(id =>
-            !string.IsNullOrWhiteSpace(id)
-            && Guid.TryParse(id.AsSpan().Trim(), out var g)
-            && g != Guid.Empty);
-    }
-
-    private static bool TieneAlMenosUnFiltroGeografico(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
-    {
-        return TieneAlMenosUnIdLugarValido(solicitud)
-            || ListaTieneValorReal(solicitud.Region)
-            || ListaTieneValorReal(solicitud.Zona)
-            || ListaTieneValorReal(solicitud.Agencia);
-    }
-
-    private static bool ListaTieneValorReal(IReadOnlyList<string>? lista)
-    {
-        return lista != null && lista.Any(s => !string.IsNullOrWhiteSpace(s));
     }
 
     /// <summary>

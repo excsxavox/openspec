@@ -10,7 +10,7 @@ using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 namespace SaludSa.Ventas.Infraestructura.Incentivos;
 
 /// <summary>
-/// Implementación de precarga ventas + CUB por periodo para incentivos por agencia (ambos flujos de cliente).
+/// Implementación de precarga para incentivos por agencia: flujo internacional (CUB + digitalización opcional) o Hunter (conteo por mes con <c>Ventas</c> y <c>ZonificacionVenta</c> por vendedor, sin CUB ni digitalización).
 /// </summary>
 public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
     : IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
@@ -89,6 +89,18 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
         }
 
         var idsLista = idsLugarFiltrados as List<Guid> ?? idsLugarFiltrados.ToList();
+        if (contexto.EsFlujoHunterIncentivosPorAgencia)
+        {
+            await PrecargarHunterVentasPorMesEnContextoAsync(
+                    contexto,
+                    idCompania,
+                    solicitud,
+                    idsLista,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
         await PrecargarVentasPrimeraCuotaCubPorPeriodoEnContextoAsync(
                 contexto,
                 idCompania,
@@ -106,6 +118,32 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
 
         await RellenarIdsVentasPrecargaCubConCodigoDigitalizacionAsync(contexto, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    private async Task PrecargarHunterVentasPorMesEnContextoAsync(
+        ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
+        Guid idCompania,
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        List<Guid> idsLugarFiltradosLista,
+        CancellationToken cancellationToken)
+    {
+        var mesesConDatos = await _ventaRepositorio
+            .AgruparConteoVentasCompletadasPorMesConZonificacionPorVendedorAsync(
+                idCompania,
+                idsLugarFiltradosLista,
+                solicitud.FechaInicio!.Value.Date,
+                solicitud.FechaFin!.Value.Date,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        contexto.VentasPrimeraCuotaCubPorMesAgrupadas =
+            VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper.CompletarRangoMesesVacios(
+                mesesConDatos,
+                solicitud.FechaInicio.Value.Date,
+                solicitud.FechaFin!.Value.Date);
+
+        contexto.DistribucionPrimeraCuotaCubPorZona = new List<VentasPrimeraCuotaCubPorZonaConteoLectura>();
+        contexto.IdsVentasPrecargaCubConCodigoDigitalizacion = new HashSet<Guid>();
     }
 
     private async Task RellenarIdsVentasPrecargaCubConCodigoDigitalizacionAsync(

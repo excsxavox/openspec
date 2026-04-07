@@ -4,7 +4,8 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Solicitud para consultar incentivos por agencia: periodo (<see cref="Periodo"/> o <see cref="TipoPeriodo"/>), fechas, sponsor y
-/// al menos un filtro geográfico: <see cref="IdLugar"/> (GUIDs) y/o <see cref="Region"/>, <see cref="Zona"/> y/o <see cref="Agencia"/> (combinables).
+/// filtros geográficos opcionales: <see cref="IdLugar"/> (GUIDs) y/o <see cref="Region"/>, <see cref="Zona"/> y/o <see cref="Agencia"/> (combinables).
+/// Si todos vienen vacíos, el alcance geográfico es el conjunto de lugares con zonificación activa de la compañía.
 /// </summary>
 public class ConsultarIncentivosPorAgenciaSolicitudDto
 {

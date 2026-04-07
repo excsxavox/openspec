@@ -3,9 +3,9 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 
 /// <summary>
-/// Precarga en el contexto las ventas con primera cuota CUB agrupadas por mes, la distribución por zona y los <c>IdVentas</c> con documento
-/// activo y <c>CodigoDigitalizacion</c> en <c>Ventas.Documentos</c>, reutilizando la resolución de compañía alineada con
-/// <see cref="SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers.IncentivosPorAgenciaIdCompaniaConsultaResolutor"/> y el helper de agrupación por mes.
+/// Precarga en el contexto según el flujo: internacional (CUB, distribución por zona, digitalización) o Hunter (conteo mensual
+/// <c>Ventas</c> + <c>ZonificacionVenta</c> por <c>IdVendedor</c>/<c>IdUsuario</c>, sin CUB ni digitalización), reutilizando la resolución de compañía
+/// alineada con <see cref="SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers.IncentivosPorAgenciaIdCompaniaConsultaResolutor"/>.
 /// </summary>
 public interface IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
 {

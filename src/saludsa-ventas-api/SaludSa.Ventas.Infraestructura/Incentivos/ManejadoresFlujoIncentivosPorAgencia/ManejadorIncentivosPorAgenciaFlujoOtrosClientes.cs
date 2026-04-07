@@ -7,8 +7,9 @@ using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAge
 namespace SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresFlujoIncentivosPorAgencia;
 
 /// <summary>
-/// Flujo para clientes distintos de IdAffinity 9 (p. ej. Hunter). Hoy solo arma la grilla mensual y totales en cero; la lógica de negocio completa
-/// debe alinearse con <see cref="IncentivosPorAgenciaHunterAlcanceFuncional"/> (zonificación, carga masiva, motores, reportes, catálogos, ventas, validaciones).
+/// Flujo para clientes distintos de IdAffinity 9 (Hunter): arma la grilla mensual y totales; el conteo de ventas por periodo lo resuelve la precarga
+/// con <c>Ventas.IdVendedor</c> = <c>ZonificacionVenta.IdUsuario</c> (sin CUB ni digitalización). Otros ítems de
+/// <see cref="IncentivosPorAgenciaHunterAlcanceFuncional"/> (motores de comisión, históricos Hunter, etc.) son extensión futura.
 /// </summary>
 /// <seealso cref="IncentivosPorAgenciaHunterAlcanceFuncional"/>
 public sealed class ManejadorIncentivosPorAgenciaFlujoOtrosClientes : IIncentivosPorAgenciaFlujoClienteManejador
@@ -45,7 +46,7 @@ public sealed class ManejadorIncentivosPorAgenciaFlujoOtrosClientes : IIncentivo
             return false;
         }
 
-        // Placeholder: sustituir por cadena interna Hunter (carga desde tablas históricas, motores ejecutivo/jefatura, etc.) según IncentivosPorAgenciaHunterAlcanceFuncional.
+        contexto.EsFlujoHunterIncentivosPorAgencia = true;
         await _generadorFilasMensuales.ManejarAsync(contexto, cancellationToken).ConfigureAwait(false);
         await _agregarFilaTotales.ManejarAsync(contexto, cancellationToken).ConfigureAwait(false);
         return true;
