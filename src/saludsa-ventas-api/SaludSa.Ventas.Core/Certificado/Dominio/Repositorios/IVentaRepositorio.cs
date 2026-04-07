@@ -211,7 +211,8 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Devuelve los <c>IdVentas</c> que tienen al menos un documento con <c>CodigoDigitalizacion</c> no vacío.
+    /// Devuelve los <c>IdVentas</c> que tienen al menos un documento <b>activo</b> en <c>Ventas.Documentos</c>
+    /// con <c>CodigoDigitalizacion</c> no nulo, no vacío y no solo espacios (tras <c>TRIM</c> en base de datos).
     /// </summary>
     Task<HashSet<Guid>> ObtenerIdsVentasConCodigoDigitalizacionAsync(
         IReadOnlyCollection<Guid> idsVentas,
@@ -228,8 +229,11 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Lista ventas completadas con <c>IdContratoAffinity</c> cuya <see cref="Venta.FechaVenta"/> cae en el rango indicado,
-    /// unidas a <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> por <c>ID_CLIENTE_PLAN_PRODUCTO</c> = <see cref="Venta.IdContratoAffinity"/>.
+    /// Lista ventas completadas cuya <see cref="Venta.FechaVenta"/> cae en el rango indicado,
+    /// con <see cref="Venta.IdContratoAffinity"/> informado y estrictamente positivo (excluye nulo, cero y negativos),
+    /// unidas a <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> por <c>ID_CLIENTE_PLAN_PRODUCTO</c> = <see cref="Venta.IdContratoAffinity"/>
+    /// (solo filas CUB con identificador de contrato positivo).
+    /// Tras un único acceso a BD, agrupa el resultado por mes calendario de <see cref="Venta.FechaVenta"/>.
     /// El filtro temporal aplica solo a la fecha de venta; no restringe <c>CMP_FECHA_PAGADA</c>.
     /// </summary>
     /// <param name="idCompania">Tenant de negocio.</param>
@@ -237,8 +241,8 @@ public interface IVentaRepositorio
     /// <param name="fechaVentaDesde">Inicio inclusivo del rango (parte fecha).</param>
     /// <param name="fechaVentaHastaInclusive">Fin inclusivo del rango (parte fecha).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>Filas con datos de venta y de primera cuota CUB.</returns>
-    Task<List<VentaConPrimeraCuotaCubPorRangoLectura>> ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
+    /// <returns>Meses con al menos una fila (orden cronológico); no incluye meses sin ventas (usar completado de rango en capa aplicación si aplica).</returns>
+    Task<List<VentasPrimeraCuotaCubPorMesLectura>> ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
         Guid idCompania,
         IReadOnlyCollection<Guid>? idsLugar,
         DateTime fechaVentaDesde,
@@ -356,7 +360,7 @@ public record VentaConPrimeraCuotaCubPorRangoLectura(
 /// Resultado agregado por mes calendario de <see cref="VentaConPrimeraCuotaCubPorRangoLectura.FechaVenta"/> tras la consulta ventas + CUB.
 /// </summary>
 /// <param name="PrimerDiaMesCalendario">Primer día del mes (año-mes) de agrupación.</param>
-/// <param name="Filas">Filas de ese mes (misma consulta <c>ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync</c>).</param>
+/// <param name="Filas">Filas de ese mes (origen: join ventas + CUB y agrupación por mes en <c>ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync</c>).</param>
 /// <param name="Cantidad">Número de filas en <paramref name="Filas"/>; redundante pero explícito para reportes y APIs.</param>
 public record VentasPrimeraCuotaCubPorMesLectura(
     DateTime PrimerDiaMesCalendario,

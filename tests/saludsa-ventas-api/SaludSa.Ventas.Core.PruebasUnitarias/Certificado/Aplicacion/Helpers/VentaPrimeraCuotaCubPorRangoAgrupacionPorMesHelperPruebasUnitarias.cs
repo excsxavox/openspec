@@ -82,6 +82,33 @@ public class VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelperPruebasUnitarias
     }
 
     [Fact]
+    public void CompletarRangoMesesVacios_DesdeGruposPreexistentes_DeberiaCoincidirConCompletandoRango()
+    {
+        var filas = new List<VentaConPrimeraCuotaCubPorRangoLectura>
+        {
+            Fila(Guid.NewGuid(), new DateTime(2026, 1, 5))
+        };
+
+        var esperado = VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper.AgruparPorMesCalendarioFechaVentaCompletandoRango(
+            filas,
+            new DateTime(2026, 1, 1),
+            new DateTime(2026, 3, 31));
+
+        var preAgrupado = VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper.AgruparPorMesCalendarioFechaVenta(filas);
+        var actual = VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper.CompletarRangoMesesVacios(
+            preAgrupado,
+            new DateTime(2026, 1, 1),
+            new DateTime(2026, 3, 31));
+
+        Assert.Equal(esperado.Count, actual.Count);
+        for (var i = 0; i < esperado.Count; i++)
+        {
+            Assert.Equal(esperado[i].PrimerDiaMesCalendario, actual[i].PrimerDiaMesCalendario);
+            Assert.Equal(esperado[i].Cantidad, actual[i].Cantidad);
+        }
+    }
+
+    [Fact]
     public void ObtenerFilasParaPrimerDiaMesCalendario_NullAgrupadas_DeberiaLanzarArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() =>

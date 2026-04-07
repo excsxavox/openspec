@@ -9,8 +9,9 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso que consulta incentivos por agencia: cadena de responsabilidad por cliente (IdAffinity) y, si aplica el flujo internacional,
-/// la cadena interna de construcción de tabla (filas mensuales, carga, totales). Expone además ventas + CUB agrupadas por mes vía <see cref="IVentasPeriodoServicio"/>.
+/// Caso de uso que consulta incentivos por agencia: dos flujos por cliente (internacional u otros), cadena interna de tabla (filas mensuales y totales)
+/// y precarga unificada de ventas + primera cuota CUB vía <see cref="IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio"/> (agrupación por mes con
+/// <see cref="Certificado.Aplicacion.Helpers.VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper"/>).
 /// </summary>
 public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAgenciaCasoDeUso
 {
@@ -27,19 +28,24 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
 
     private readonly IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> _manejadoresFlujoCliente;
     private readonly IVentasPeriodoServicio _ventasPeriodoServicio;
+    private readonly IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio _precargaVentasPrimeraCuotaCub;
 
     /// <summary>
-    /// Inicializa el caso de uso con los manejadores de flujo por cliente (ordenados por <see cref="IIncentivosPorAgenciaFlujoClienteManejador.Orden"/>)
-    /// y el servicio de ventas por periodo (inyectado en el contexto para la carga única de CUB en infraestructura).
+    /// Inicializa el caso de uso con los manejadores de flujo por cliente, el servicio de ventas por periodo (contexto para CUB)
+    /// y la precarga compartida de ventas + CUB tras el flujo elegido.
     /// </summary>
     /// <param name="manejadoresFlujoCliente">Cadena por IdAffinity registrada en infraestructura.</param>
     /// <param name="ventasPeriodoServicio">Consulta ventas + primera cuota CUB agrupadas por mes.</param>
+    /// <param name="precargaVentasPrimeraCuotaCub">Resolución de compañía, lugares y relleno del contexto CUB.</param>
     public ConsultarIncentivosPorAgenciaCasoDeUso(
         IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> manejadoresFlujoCliente,
-        IVentasPeriodoServicio ventasPeriodoServicio)
+        IVentasPeriodoServicio ventasPeriodoServicio,
+        IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio precargaVentasPrimeraCuotaCub)
     {
         _manejadoresFlujoCliente = manejadoresFlujoCliente ?? throw new ArgumentNullException(nameof(manejadoresFlujoCliente));
         _ventasPeriodoServicio = ventasPeriodoServicio ?? throw new ArgumentNullException(nameof(ventasPeriodoServicio));
+        _precargaVentasPrimeraCuotaCub = precargaVentasPrimeraCuotaCub
+            ?? throw new ArgumentNullException(nameof(precargaVentasPrimeraCuotaCub));
     }
 
     /// <inheritdoc />
@@ -72,6 +78,19 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         {
             throw new InvalidOperationException(MensajeNingunFlujoClienteAplica);
         }
+
+        await _precargaVentasPrimeraCuotaCub
+            .PrecargarAsync(contexto, cancellationToken)
+            .ConfigureAwait(false);
+
+        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(
+            contexto.Filas,
+            contexto.VentasPrimeraCuotaCubPorMesAgrupadas);
+
+        IncentivosPorAgenciaTablaVentasDigitalizadasSincronizacionHelper.SincronizarVentasDigitalizadasPeriodoDesdePrecarga(
+            contexto.Filas,
+            contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
+            contexto.IdsVentasPrecargaCubConCodigoDigitalizacion);
 
         var ventasCubDto = VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper.MapearLista(contexto.VentasPrimeraCuotaCubPorMesAgrupadas);
         var distribucionZonaDto = VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper.MapearDistribucionPorZona(

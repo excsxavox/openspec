@@ -1,0 +1,63 @@
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
+
+namespace SaludSa.Ventas.Core.PruebasUnitarias.Incentivo.Aplicacion.Helpers;
+
+/// <summary>
+/// Pruebas para <see cref="IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper"/>.
+/// </summary>
+public class IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelperPruebasUnitarias
+{
+    [Fact]
+    public void SincronizarVentasPeriodoDesdeCubPrecarga_DeberiaRellenarVentasYTotales()
+    {
+        var junio = new DateTime(2025, 6, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        var filas = new List<FilaTablaIncentivosPorAgenciaDto>
+        {
+            new()
+            {
+                Mes = "JUN - 2025",
+                ReferenciaPrimerDiaMesCalendario = junio,
+                VentasPeriodo = 0,
+                MetaPeriodo = 10,
+                EsFilaTotales = false
+            },
+            new()
+            {
+                Mes = "TOTALES",
+                VentasPeriodo = 0,
+                MetaPeriodo = 0,
+                EsFilaTotales = true
+            }
+        };
+
+        var cub = new List<VentasPrimeraCuotaCubPorMesLectura>
+        {
+            new(junio, new List<VentaConPrimeraCuotaCubPorRangoLectura>(), 8)
+        };
+
+        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(filas, cub);
+
+        var mensual = filas.Single(f => !f.EsFilaTotales);
+        Assert.Equal(8m, mensual.VentasPeriodo);
+        Assert.Contains("80", mensual.Cumplimiento, StringComparison.Ordinal);
+
+        var totales = filas.Single(f => f.EsFilaTotales);
+        Assert.Equal(8m, totales.VentasPeriodo);
+    }
+
+    [Fact]
+    public void SincronizarVentasPeriodoDesdeCubPrecarga_SinCub_NoDeberiaLanzar()
+    {
+        var filas = new List<FilaTablaIncentivosPorAgenciaDto>
+        {
+            new() { Mes = "ENE - 2025", VentasPeriodo = 0, EsFilaTotales = false }
+        };
+
+        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(filas, null);
+        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(filas, Array.Empty<VentasPrimeraCuotaCubPorMesLectura>());
+
+        Assert.Equal(0m, filas[0].VentasPeriodo);
+    }
+}

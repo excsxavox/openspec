@@ -44,4 +44,10 @@ public class ConsultaIncentivosPorAgenciaContextoConstruccion
     /// Conteo de filas CUB por zona (servicio Usuarios) sobre el periodo tras <see cref="VentasPrimeraCuotaCubPorMesAgrupadas"/> y filtro de zona; vacío si no hubo carga CUB.
     /// </summary>
     public List<VentasPrimeraCuotaCubPorZonaConteoLectura> DistribucionPrimeraCuotaCubPorZona { get; set; } = new();
+
+    /// <summary>
+    /// <c>IdVentas</c> del universo <see cref="VentasPrimeraCuotaCubPorMesAgrupadas"/> con al menos un documento activo en <c>Ventas.Documentos</c>
+    /// y <c>CodigoDigitalizacion</c> informado (no nulo ni blanco). Vacío si no hubo precarga CUB o ninguna coincide.
+    /// </summary>
+    public HashSet<Guid> IdsVentasPrecargaCubConCodigoDigitalizacion { get; set; } = new();
 }

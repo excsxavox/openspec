@@ -75,12 +75,13 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
     public DateTime? FechaFin { get; set; }
 
     /// <summary>
-    /// Identificador de la compañía (GUID como string). Opcional; puede alinearse con <see cref="CompaniaId"/>.
+    /// GUID de compañía tal como lo persiste <c>Ventas</c> (<c>Ventas.IdCompania</c>). Si viene informado y es un GUID válido,
+    /// el API lo usa directamente en consultas de ventas sin resolver por Usuarios. Opcional; puede alinearse con <see cref="CompaniaId"/>.
     /// </summary>
     public string? IdCompania { get; set; }
 
     /// <summary>
-    /// Identificador de la compañía (compatibilidad con otros clientes).
+    /// Mismo significado que <see cref="IdCompania"/> (compatibilidad con otros clientes): GUID persistido en <c>Ventas.IdCompania</c>, sin gRPC.
     /// </summary>
     public string CompaniaId { get; set; } = string.Empty;
 

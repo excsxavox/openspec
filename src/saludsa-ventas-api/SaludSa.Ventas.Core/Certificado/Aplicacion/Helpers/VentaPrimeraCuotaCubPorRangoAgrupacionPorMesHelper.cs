@@ -3,8 +3,8 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
-/// Agrupa en memoria las filas devueltas por <see cref="IVentaRepositorio.ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync"/>
-/// según el mes calendario de <see cref="VentaConPrimeraCuotaCubPorRangoLectura.FechaVenta"/>.
+/// Agrupa por mes calendario de <see cref="VentaConPrimeraCuotaCubPorRangoLectura.FechaVenta"/> y completa meses sin datos en un rango.
+/// El repositorio aplica la agrupación tras el join ventas + CUB; aquí se reutiliza para completar el rango solicitado por la API.
 /// </summary>
 public static class VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper
 {
@@ -47,8 +47,27 @@ public static class VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper
         DateTime fechaRangoInicio,
         DateTime fechaRangoFinInclusive)
     {
-        var porMes = AgruparPorMesCalendarioFechaVenta(filas ?? Array.Empty<VentaConPrimeraCuotaCubPorRangoLectura>())
-            .ToDictionary(m => m.PrimerDiaMesCalendario);
+        return CompletarRangoMesesVacios(
+            AgruparPorMesCalendarioFechaVenta(filas ?? Array.Empty<VentaConPrimeraCuotaCubPorRangoLectura>()),
+            fechaRangoInicio,
+            fechaRangoFinInclusive);
+    }
+
+    /// <summary>
+    /// Inserta meses faltantes entre <paramref name="fechaRangoInicio"/> y <paramref name="fechaRangoFinInclusive"/>
+    /// con listas vacías y cantidad 0, conservando los grupos ya armados (p. ej. salida ya agrupada del repositorio).
+    /// </summary>
+    /// <param name="mesesConDatos">Meses que tienen al menos una fila o ya vienen como grupos del repositorio; <c>null</c> se trata como vacío.</param>
+    /// <param name="fechaRangoInicio">Cualquier día del primer mes incluido en el rango a completar.</param>
+    /// <param name="fechaRangoFinInclusive">Cualquier día del último mes incluido.</param>
+    /// <returns>Un elemento por mes calendario en el rango, orden cronológico.</returns>
+    public static List<VentasPrimeraCuotaCubPorMesLectura> CompletarRangoMesesVacios(
+        IReadOnlyList<VentasPrimeraCuotaCubPorMesLectura>? mesesConDatos,
+        DateTime fechaRangoInicio,
+        DateTime fechaRangoFinInclusive)
+    {
+        var origen = mesesConDatos ?? Array.Empty<VentasPrimeraCuotaCubPorMesLectura>();
+        var porMes = origen.ToDictionary(m => PrimerDiaMes(m.PrimerDiaMesCalendario));
 
         var inicioMes = PrimerDiaMes(fechaRangoInicio);
         var finMes = PrimerDiaMes(fechaRangoFinInclusive);

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
@@ -9,6 +11,12 @@ public class FilaTablaIncentivosPorAgenciaDto
     /// Etiqueta del mes (p. ej. <c>ENE - 2025</c>) o texto de totales.
     /// </summary>
     public string Mes { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Primer día del mes calendario de la fila (solo filas mensuales); no se serializa en JSON. Permite cruzar con la precarga CUB por mes.
+    /// </summary>
+    [JsonIgnore]
+    public DateTime? ReferenciaPrimerDiaMesCalendario { get; set; }
 
     /// <summary>
     /// Cantidad de <c>IdVendedor</c> distintos con al menos una venta en el mismo universo que <see cref="PuntosCobradosPeriodo"/>
@@ -38,6 +46,11 @@ public class FilaTablaIncentivosPorAgenciaDto
     /// que además tienen puntos cobrados en el período según <c>VentaRealizadaPuntosCalculadora</c> (digitalizado y pagado en el mes; si no hay cobro en el período, no suma).
     /// </summary>
     public decimal PuntosDigitalizadosPeriodo { get; set; }
+
+    /// <summary>
+    /// Cantidad de ventas del mes en el mismo universo que <see cref="VentasPeriodo"/> (precarga CUB) que tienen documento activo con <c>CodigoDigitalizacion</c> no blanco en <c>Ventas.Documentos</c>.
+    /// </summary>
+    public decimal VentasDigitalizadasPeriodo { get; set; }
 
     /// <summary>
     /// Cumplimiento formateado para la UI (p. ej. <c>87.78%</c>).

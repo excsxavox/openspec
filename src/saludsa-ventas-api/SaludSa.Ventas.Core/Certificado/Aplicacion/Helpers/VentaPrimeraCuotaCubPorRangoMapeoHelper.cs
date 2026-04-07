@@ -12,7 +12,7 @@ public static class VentaPrimeraCuotaCubPorRangoMapeoHelper
     /// <summary>
     /// Arma una <see cref="Venta"/> mínima con los campos que consume el calculador de puntos realizados.
     /// </summary>
-    /// <param name="fila">Fila devuelta por <c>ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync</c>.</param>
+    /// <param name="fila">Fila de <see cref="VentasPrimeraCuotaCubPorMesLectura.Filas"/> (join ventas + CUB agrupado por mes en el repositorio).</param>
     /// <returns>Instancia solo para cálculo; no representa una carga completa desde persistencia.</returns>
     public static Venta CrearVentaParaCalculoPuntos(VentaConPrimeraCuotaCubPorRangoLectura fila)
     {

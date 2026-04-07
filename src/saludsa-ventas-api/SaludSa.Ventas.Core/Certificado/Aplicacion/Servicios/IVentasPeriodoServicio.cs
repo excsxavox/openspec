@@ -9,7 +9,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 public interface IVentasPeriodoServicio
 {
     /// <summary>
-    /// Ejecuta la consulta ventas + CUB y devuelve las filas agrupadas por mes de <see cref="VentaConPrimeraCuotaCubPorRangoLectura.FechaVenta"/>.
+    /// Ejecuta la consulta ventas + CUB (agrupación por mes de <see cref="VentaConPrimeraCuotaCubPorRangoLectura.FechaVenta"/> en el repositorio) y opcionalmente completa meses sin datos en el rango.
     /// </summary>
     /// <param name="idCompania">Tenant de negocio.</param>
     /// <param name="idsLugar">Si tiene elementos, filtra por lugar; null o vacío no filtra por lugar.</param>

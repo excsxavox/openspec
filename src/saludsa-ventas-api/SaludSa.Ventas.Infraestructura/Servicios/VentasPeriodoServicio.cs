@@ -29,7 +29,7 @@ public class VentasPeriodoServicio : IVentasPeriodoServicio
         bool completarMesesVaciosEnRango = true,
         CancellationToken cancellationToken = default)
     {
-        var filas = await _ventaRepositorio
+        var porMes = await _ventaRepositorio
             .ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
                 idCompania,
                 idsLugar,
@@ -40,12 +40,12 @@ public class VentasPeriodoServicio : IVentasPeriodoServicio
 
         if (completarMesesVaciosEnRango)
         {
-            return VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper.AgruparPorMesCalendarioFechaVentaCompletandoRango(
-                filas,
+            return VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper.CompletarRangoMesesVacios(
+                porMes,
                 fechaVentaDesde,
                 fechaVentaHastaInclusive);
         }
 
-        return VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper.AgruparPorMesCalendarioFechaVenta(filas);
+        return porMes;
     }
 }
