@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Infraestructura.Repositorios;
@@ -64,11 +65,12 @@ public class DescargaReporteRepositorio : IDescargaReporteRepositorio
                 await transaccion.CommitAsync(cancellationToken);
                 return siguienteSecuencial;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 await transaccion.RollbackAsync(cancellationToken);
-                _loggerEventGrid.Error("Error al asignar siguiente secuencial", ex);
-                throw;
+                const string mensaje = "Error al asignar siguiente secuencial";
+                _loggerEventGrid.Error(mensaje, ex);
+                throw new ErrorOperacionException(mensaje, ex);
             }
         });
     }

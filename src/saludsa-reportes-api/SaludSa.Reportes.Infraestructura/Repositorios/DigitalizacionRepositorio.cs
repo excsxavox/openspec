@@ -19,6 +19,9 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public class DigitalizacionRepositorio : IDigitalizacionRepositorio
 {
+    private const int TamanoPaginaExportacionDigitalizacion = 2000;
+    private const int GradoParalelismoMaximoExportacionDigitalizacion = 4;
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly IMapper _mapper;
 
@@ -68,18 +71,38 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         ReporteDigitalizacionExportarRequest request,
         CancellationToken cancellationToken = default)
     {
-        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
         var filtros = CrearFiltrosConfig(request);
-        var query = AplicarFiltrosDigitalizacion(context, filtros);
 
-        var resultados = await query
-            .OrderByDescending(dd => dd.FechaVenta)
-            .ToListAsync(cancellationToken);
+        List<DetalleDigitalizacion> listaDetalle;
+        await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            var query = AplicarFiltrosDigitalizacion(contextExport, filtros);
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+            if (totalRegistros == 0)
+                return new List<ReporteDigitalizacionItemDto>();
 
-        var datos = _mapper.Map<List<ReporteDigitalizacionItemDto>>(resultados);
+            var hayRegistrosSinId = await query.AnyAsync(dd => dd.IdClientePlanProducto == null, cancellationToken);
 
-        return datos;
+            var idsUnicos = (await query
+                .Where(dd => dd.IdClientePlanProducto != null)
+                .OrderByDescending(dd => dd.FechaVenta)
+                .Select(dd => dd.IdClientePlanProducto!.Value)
+                .ToListAsync(cancellationToken)).Distinct().ToList();
+
+            var datosPorLotes = idsUnicos.Count > 0
+                ? await ExportarDigitalizacionPorLotesEnParaleloAsync(filtros, idsUnicos, cancellationToken)
+                : new List<DetalleDigitalizacion>();
+
+            var sinId = hayRegistrosSinId
+                ? await ConsultarDigitalizacionSinIdClientePlanProductoParaExportarAsync(filtros, cancellationToken)
+                : new List<DetalleDigitalizacion>();
+
+            listaDetalle = datosPorLotes.Concat(sinId)
+                .OrderByDescending(dd => dd.FechaVenta)
+                .ToList();
+        }
+
+        return _mapper.Map<List<ReporteDigitalizacionItemDto>>(listaDetalle);
     }
 
     /// <summary>
@@ -417,5 +440,57 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, dd => dd.IdJson, null, preferirLike: true);
+    }
+
+    /// <summary>
+    /// Filas de digitalización sin <c>IdClientePlanProducto</c> para exportación, orden por fecha de cobertura/venta.
+    /// </summary>
+    private async Task<List<DetalleDigitalizacion>> ConsultarDigitalizacionSinIdClientePlanProductoParaExportarAsync(
+        FiltrosDigitalizacionConfig filtros,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var query = AplicarFiltrosDigitalizacion(context, filtros);
+        return await query
+            .Where(dd => dd.IdClientePlanProducto == null)
+            .OrderByDescending(dd => dd.FechaVenta)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Materializa la exportación en páginas de <see cref="TamanoPaginaExportacionDigitalizacion"/>,
+    /// con hasta <see cref="GradoParalelismoMaximoExportacionDigitalizacion"/> consultas concurrentes y un contexto EF por lote.
+    /// </summary>
+    private async Task<List<DetalleDigitalizacion>> ExportarDigitalizacionPorLotesEnParaleloAsync(
+        FiltrosDigitalizacionConfig filtros,
+        List<int> idsOrdenadosUnicos,
+        CancellationToken cancellationToken)
+    {
+        var numeroPaginas = (idsOrdenadosUnicos.Count + TamanoPaginaExportacionDigitalizacion - 1) / TamanoPaginaExportacionDigitalizacion;
+        var resultadosPorPagina = new List<DetalleDigitalizacion>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionDigitalizacion,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * TamanoPaginaExportacionDigitalizacion;
+                var cantidad = Math.Min(TamanoPaginaExportacionDigitalizacion, idsOrdenadosUnicos.Count - inicio);
+                var lote = idsOrdenadosUnicos.GetRange(inicio, cantidad);
+
+                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                var queryBase = AplicarFiltrosDigitalizacion(contextPagina, filtros);
+                var queryPorIds = queryBase
+                    .Where(dd => dd.IdClientePlanProducto != null && lote.Contains(dd.IdClientePlanProducto.Value))
+                    .OrderByDescending(dd => dd.FechaVenta);
+                resultadosPorPagina[indicePagina] = await queryPorIds.ToListAsync(ct);
+            });
+
+        return resultadosPorPagina.SelectMany(static p => p).ToList();
     }
 }

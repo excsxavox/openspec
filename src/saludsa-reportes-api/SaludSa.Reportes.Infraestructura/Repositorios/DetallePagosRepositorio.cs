@@ -2,12 +2,14 @@ using System.Data;
 using System.Data.Common;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
+using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -21,18 +23,54 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public partial class DetallePagosRepositorio : IDetallePagosRepositorio
 {
+    /// <summary>Grado de paralelismo por defecto para lotes de exportación (Detalle Pagos y Detalle Pagos Grupales).</summary>
+    private const int GradoParalelismoPredeterminadoExportacionDetallePagos = 8;
+
+    /// <summary>Tamaño de lote por defecto (filas por consulta paralela en exportación).</summary>
+    private const int TamanoPaginaPredeterminadoExportacionDetallePagos = 2000;
+
+    private const int GradoParalelismoMinimoExportacion = 1;
+    private const int GradoParalelismoMaximoExportacionPermitido = 32;
+    private const int TamanoPaginaExportacionMinimo = 500;
+    private const int TamanoPaginaExportacionMaximo = 10000;
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Inicializa el repositorio con la factoría de contexto y el logger para eventos.
+    /// Máximo de lotes concurrentes en exportación y segunda hoja grupales (<see cref="Parallel.ForEachAsync"/>).
+    /// No afecta <see cref="ConsultarDetallePagosAsync"/> (una sola consulta Count + página).
+    /// </summary>
+    private readonly int _gradoParalelismoMaximoExportacionDetallePagos;
+
+    /// <summary>Cantidad de <c>ID_PAGO_CUOTA</c> (o ventana de filas grupales) por lote.</summary>
+    private readonly int _tamanoPaginaExportacionDetallePagos;
+
+    /// <summary>
+    /// Inicializa el repositorio con la factoría de contexto, el logger y opciones de exportación desde configuración.
+    /// Claves opcionales: <c>Reportes:DetallePagos:GradoParalelismoMaximoExportacion</c> (1–32, predeterminado 8),
+    /// <c>Reportes:DetallePagos:TamanoPaginaExportacion</c> (500–10000, predeterminado 2000).
     /// </summary>
     public DetallePagosRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        IConfiguration configuracion)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _ = configuracion ?? throw new ArgumentNullException(nameof(configuracion));
+
+        _gradoParalelismoMaximoExportacionDetallePagos = Math.Clamp(
+            configuracion.GetValue<int?>("Reportes:DetallePagos:GradoParalelismoMaximoExportacion")
+                ?? GradoParalelismoPredeterminadoExportacionDetallePagos,
+            GradoParalelismoMinimoExportacion,
+            GradoParalelismoMaximoExportacionPermitido);
+
+        _tamanoPaginaExportacionDetallePagos = Math.Clamp(
+            configuracion.GetValue<int?>("Reportes:DetallePagos:TamanoPaginaExportacion")
+                ?? TamanoPaginaPredeterminadoExportacionDetallePagos,
+            TamanoPaginaExportacionMinimo,
+            TamanoPaginaExportacionMaximo);
     }
 
     /// <inheritdoc />
@@ -92,30 +130,48 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
     {
         try
         {
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
             var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(fechaDesde, fechaHasta);
-            var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
-            var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos, seleccionadoTodos);
-            var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Producto, DetallePagosFiltroClavesConstantes.Productos);
-            var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Plan, DetallePagosFiltroClavesConstantes.Planes);
-            var criterios = new CriteriosQueryLiquidacionDetallePagos
+            var criterios = CrearCriteriosExportacionDetallePagos(request);
+
+            List<LiquidacionDetallePagoProducto> lista;
+            await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
             {
-                Sponsors = request.Sponsors,
-                GruposProducto = request.GruposProducto,
-                Productos = productosEfectivos,
-                Planes = planesEfectivos,
-                FiltrosZonificacion = filtros,
-                FiltrosCompletosRequest = request.FiltrosDinamicos,
-                SeleccionadoTodos = seleccionadoTodos
-            };
-            var query = ConstruirQueryLiquidacion(context, fechaDesde, fechaHastaExclusiva, criterios);
+                var query = ConstruirQueryLiquidacion(contextExport, fechaDesde, fechaHastaExclusiva, criterios);
+                var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+                if (totalRegistros == 0)
+                    return new List<ReporteDetallePagosItemDto>();
 
-            var resultados = await query
-                .OrderByDescending(x => x.CmpFechaPagada)
-                .ToListAsync(cancellationToken);
+                var hayRegistrosSinIdPagoCuota = await query.AnyAsync(p => p.IdPagoCuota == null, cancellationToken);
 
-            return resultados.Select(MapearLiquidacionAItemDto).ToList();
+                var idsUnicos = (await query
+                    .Where(p => p.IdPagoCuota != null)
+                    .OrderByDescending(p => p.CmpFechaPagada)
+                    .Select(p => p.IdPagoCuota!.Value)
+                    .ToListAsync(cancellationToken)).Distinct().ToList();
+
+                var datosPorLotes = idsUnicos.Count > 0
+                    ? await ExportarDetallePagosPorLotesEnParaleloAsync(
+                        fechaDesde,
+                        fechaHastaExclusiva,
+                        criterios,
+                        idsUnicos,
+                        cancellationToken)
+                    : new List<LiquidacionDetallePagoProducto>();
+
+                var sinId = hayRegistrosSinIdPagoCuota
+                    ? await ConsultarDetallePagosSinIdPagoCuotaParaExportarAsync(
+                        fechaDesde,
+                        fechaHastaExclusiva,
+                        criterios,
+                        cancellationToken)
+                    : new List<LiquidacionDetallePagoProducto>();
+
+                lista = datosPorLotes.Concat(sinId)
+                    .OrderByDescending(p => p.CmpFechaPagada)
+                    .ToList();
+            }
+
+            return lista.Select(MapearLiquidacionAItemDto).ToList();
         }
         catch (Exception ex)
         {
@@ -341,6 +397,84 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
         AgregarListaZonificacionSiAplica(dict, sucursal, "sucursal", seleccionadoTodos, "sucursal");
         AgregarListaZonificacionSiAplica(dict, agencia, "agencia", seleccionadoTodos, "agencia");
         return dict.Count > 0 ? dict : null;
+    }
+
+    /// <summary>
+    /// Arma criterios de consulta/exportación a partir del request de exportación (misma lógica que antes en un solo lugar).
+    /// </summary>
+    private static CriteriosQueryLiquidacionDetallePagos CrearCriteriosExportacionDetallePagos(
+        ReporteDetallePagosExportarRequest request)
+    {
+        var seleccionadoTodos = request.SeleccionadoTodos ?? new List<string>();
+        var filtros = BuildFiltrosDinamicos(request.Zona, request.Sucursal, request.Agencia, request.FiltrosDinamicos, seleccionadoTodos);
+        var productosEfectivos = request.Productos ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Producto, DetallePagosFiltroClavesConstantes.Productos);
+        var planesEfectivos = request.Planes ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.Plan, DetallePagosFiltroClavesConstantes.Planes);
+        return new CriteriosQueryLiquidacionDetallePagos
+        {
+            Sponsors = request.Sponsors,
+            GruposProducto = request.GruposProducto,
+            Productos = productosEfectivos,
+            Planes = planesEfectivos,
+            FiltrosZonificacion = filtros,
+            FiltrosCompletosRequest = request.FiltrosDinamicos,
+            SeleccionadoTodos = seleccionadoTodos
+        };
+    }
+
+    /// <summary>
+    /// Filas sin <c>IdPagoCuota</c> para exportación (mismos filtros y orden por fecha pagada).
+    /// </summary>
+    private async Task<List<LiquidacionDetallePagoProducto>> ConsultarDetallePagosSinIdPagoCuotaParaExportarAsync(
+        DateTime? fechaDesde,
+        DateTime fechaHastaExclusiva,
+        CriteriosQueryLiquidacionDetallePagos criterios,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var query = ConstruirQueryLiquidacion(context, fechaDesde, fechaHastaExclusiva, criterios);
+        return await query
+            .Where(p => p.IdPagoCuota == null)
+            .OrderByDescending(p => p.CmpFechaPagada)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Materializa la exportación en lotes por <c>ID_PAGO_CUOTA</c> con paralelismo acotado y un contexto por lote.
+    /// </summary>
+    private async Task<List<LiquidacionDetallePagoProducto>> ExportarDetallePagosPorLotesEnParaleloAsync(
+        DateTime? fechaDesde,
+        DateTime fechaHastaExclusiva,
+        CriteriosQueryLiquidacionDetallePagos criterios,
+        List<int> idsPagoCuotaOrdenadosUnicos,
+        CancellationToken cancellationToken)
+    {
+        var tamanoPagina = _tamanoPaginaExportacionDetallePagos;
+        var numeroPaginas = (idsPagoCuotaOrdenadosUnicos.Count + tamanoPagina - 1) / tamanoPagina;
+        var resultadosPorPagina = new List<LiquidacionDetallePagoProducto>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = _gradoParalelismoMaximoExportacionDetallePagos,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * tamanoPagina;
+                var cantidad = Math.Min(tamanoPagina, idsPagoCuotaOrdenadosUnicos.Count - inicio);
+                var lote = idsPagoCuotaOrdenadosUnicos.GetRange(inicio, cantidad);
+
+                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                var queryBase = ConstruirQueryLiquidacion(contextPagina, fechaDesde, fechaHastaExclusiva, criterios);
+                var queryPorIds = queryBase
+                    .Where(p => p.IdPagoCuota != null && lote.Contains(p.IdPagoCuota.Value))
+                    .OrderByDescending(p => p.CmpFechaPagada);
+                resultadosPorPagina[indicePagina] = await queryPorIds.ToListAsync(ct);
+            });
+
+        return resultadosPorPagina.SelectMany(static p => p).ToList();
     }
 
     /// <summary>

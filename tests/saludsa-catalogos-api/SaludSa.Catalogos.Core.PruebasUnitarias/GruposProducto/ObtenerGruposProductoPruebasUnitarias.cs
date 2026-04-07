@@ -4,6 +4,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Core.PruebasUnitarias.GruposProducto;
@@ -69,6 +70,11 @@ public class ObtenerGruposProductoPruebasUnitarias
         // Assert
         Assert.False(resultado.Exitoso);
         Assert.Contains("temporalmente no disponible", resultado.MensajeError, StringComparison.OrdinalIgnoreCase);
+        _mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(m => m.Contains("empresas", StringComparison.OrdinalIgnoreCase) && m.Contains("caché", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
     }
 
     [Fact]
@@ -388,5 +394,34 @@ public class ObtenerGruposProductoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("Error al procesar", resultado.MensajeError, StringComparison.OrdinalIgnoreCase);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("Formato inválido", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Exception?>(e => e == null),
+                It.Is<Dictionary<string, string>>(d => d["IdSponsor"] == "9")),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConExcepcionAlLeerPlanesEnCache_DeberiaRegistrarErrorYRetornarErrorInterno()
+    {
+        var request = new ObtenerGruposProductoRequest(idSponsor: 9);
+        var empresasJson = @"[{ ""id"": 9, ""name"": ""E"", ""status"": ""ACTIVO"", ""classification_id"": 4 }]";
+        _mockCache.Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(empresasJson);
+        _mockCache.Setup(c => c.ObtenerRawAsync("affinity:catalogos:planes:sponsor_id=9", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("fallo redis planes"));
+
+        var resultado = await _casoDeUso.EjecutarAsync(request);
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains("Error interno", resultado.MensajeError, StringComparison.Ordinal);
+        Assert.Contains("fallo redis planes", resultado.Errores![0], StringComparison.Ordinal);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("grupos de productos para Sponsor", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["IdSponsor"] == "9")),
+            Times.Once);
     }
 }

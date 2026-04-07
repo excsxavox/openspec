@@ -42,4 +42,27 @@ public class EliminarCatalogoCasoDeUsoPruebasUnitarias
         Assert.True(resultado.EsExitoso);
         Assert.True(resultado.Valor);
     }
+
+    [Fact]
+    public async Task EjecutarAsync_ConExcepcionAlPersistir_DeberiaRetornarFalloYRegistrarError()
+    {
+        var catalogo = new Entidades.Catalogo(null, "C", "V", "user");
+        var mockRepo = new Mock<ICatalogoRepositorio>();
+        var mockLogger = new Mock<ILoggerPort>();
+        mockRepo.Setup(r => r.ObtenerPorIdAsync(catalogo.IdCatalogos, It.IsAny<CancellationToken>())).ReturnsAsync(catalogo);
+        mockRepo.Setup(r => r.ActualizarAsync(It.IsAny<Entidades.Catalogo>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("fallo al guardar"));
+        var casoDeUso = new EliminarCatalogoCasoDeUso(mockRepo.Object, mockLogger.Object);
+
+        var resultado = await casoDeUso.EjecutarAsync(catalogo.IdCatalogos, "user");
+
+        Assert.True(resultado.EsFallido);
+        Assert.Contains("fallo al guardar", resultado.Error, StringComparison.Ordinal);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("eliminar catálogo", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["Id"] == catalogo.IdCatalogos.ToString())),
+            Times.Once);
+    }
 }

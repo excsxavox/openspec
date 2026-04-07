@@ -77,4 +77,27 @@ public class CrearCatalogoCasoDeUsoPruebasUnitarias
         Assert.NotNull(creado);
         Assert.Equal("NUEVO", creado!.Codigo);
     }
+
+    [Fact]
+    public async Task EjecutarAsync_ConExcepcionAlCrear_DeberiaRetornarFalloYRegistrarError()
+    {
+        var mockRepo = new Mock<ICatalogoRepositorio>();
+        var mockLogger = new Mock<ILoggerPort>();
+        mockRepo.Setup(r => r.ObtenerPorCodigoAsync("NUEVO", null, It.IsAny<CancellationToken>())).ReturnsAsync((Entidades.Catalogo?)null);
+        mockRepo.Setup(r => r.CrearAsync(It.IsAny<Entidades.Catalogo>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("violación única"));
+        var casoDeUso = new CrearCatalogoCasoDeUso(mockRepo.Object, mockLogger.Object);
+        var dto = new CrearCatalogoDto { Codigo = "NUEVO", Valor = "Valor" };
+
+        var resultado = await casoDeUso.EjecutarAsync(dto, "user");
+
+        Assert.True(resultado.EsFallido);
+        Assert.Contains("violación única", resultado.Error, StringComparison.Ordinal);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("crear catálogo", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["Codigo"] == "NUEVO")),
+            Times.Once);
+    }
 }
