@@ -27,8 +27,7 @@ public static class IncentivosVentasZonificacionHelper
             return false;
 
         if (codigoPerfil.Split(SeparadoresCodigoPerfil, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Where(parte => parte.Equals(perfilBuscado, StringComparison.OrdinalIgnoreCase))
-                .Any())
+                .Any(parte => parte.Equals(perfilBuscado, StringComparison.OrdinalIgnoreCase)))
             return true;
 
         return codigoPerfil.Trim().Equals(perfilBuscado, StringComparison.OrdinalIgnoreCase);

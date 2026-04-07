@@ -171,16 +171,16 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
             var desglosePlanes = string.Join(
                 ", ",
                 g.OrderBy(x => x.IdPlan).Select(x => $"{x.IdPlan}:{x.Cantidad}"));
-            RegistrarDiagnosticoAgregacionFila(
-                esGerente: false,
-                idUsuario: g.Key,
-                idPlanTitularSolo,
-                idPlanTitularFamilia,
-                ventasTitularSolo,
-                ventasTitularFamilia,
-                totalVentas,
-                desglosePlanes,
-                idPerfilNexsa);
+            RegistrarDiagnosticoAgregacionFila(new ParametrosDiagnosticoAgregacionFila(
+                EsGerente: false,
+                IdUsuario: g.Key,
+                IdPlanTitularSolo: idPlanTitularSolo,
+                IdPlanTitularFamilia: idPlanTitularFamilia,
+                VentasTitularSolo: ventasTitularSolo,
+                VentasTitularFamilia: ventasTitularFamilia,
+                TotalVentas: totalVentas,
+                DesgloseIdPlanCantidad: desglosePlanes,
+                IdPerfilNexsa: idPerfilNexsa));
 
             resultado.Add(new ResumenIncentivosVentasMensualFilaAgregadaDto
             {
@@ -251,16 +251,16 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
                 porVendedorPlan.OrderBy(x => x.IdPlan).Select(x => $"{x.IdPlan}:{x.Cantidad}"));
             var idPerfilGerente = IncentivosVentasZonificacionHelper.ResolverIdPerfilDesdeZonificacionParaUsuario(
                 zonas, contexto.IdCompania, idGerente, contexto.FechaInicioReporte, contexto.FechaFinReporteExclusiva);
-            RegistrarDiagnosticoAgregacionFila(
-                esGerente: true,
-                idUsuario: idGerente,
-                idPlanTitularSolo,
-                idPlanTitularFamilia,
-                ventasTitularSolo,
-                ventasTitularFamilia,
-                totalVentas,
-                desgloseGerente,
-                idPerfilNexsa: idPerfilGerente);
+            RegistrarDiagnosticoAgregacionFila(new ParametrosDiagnosticoAgregacionFila(
+                EsGerente: true,
+                IdUsuario: idGerente,
+                IdPlanTitularSolo: idPlanTitularSolo,
+                IdPlanTitularFamilia: idPlanTitularFamilia,
+                VentasTitularSolo: ventasTitularSolo,
+                VentasTitularFamilia: ventasTitularFamilia,
+                TotalVentas: totalVentas,
+                DesgloseIdPlanCantidad: desgloseGerente,
+                IdPerfilNexsa: idPerfilGerente));
 
             resultado.Add(new ResumenIncentivosVentasMensualFilaAgregadaDto
             {
@@ -308,31 +308,36 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
             propiedades);
     }
 
-    private void RegistrarDiagnosticoAgregacionFila(
-        bool esGerente,
-        Guid idUsuario,
-        int idPlanTitularSolo,
-        int idPlanTitularFamilia,
-        int ventasTitularSolo,
-        int ventasTitularFamilia,
-        int totalVentas,
-        string desgloseIdPlanCantidad,
-        Guid? idPerfilNexsa)
+    /// <summary>
+    /// Datos de una fila para el log de diagnóstico de agregación del resumen mensual de incentivos por ventas.
+    /// </summary>
+    private readonly record struct ParametrosDiagnosticoAgregacionFila(
+        bool EsGerente,
+        Guid IdUsuario,
+        int IdPlanTitularSolo,
+        int IdPlanTitularFamilia,
+        int VentasTitularSolo,
+        int VentasTitularFamilia,
+        int TotalVentas,
+        string DesgloseIdPlanCantidad,
+        Guid? IdPerfilNexsa);
+
+    private void RegistrarDiagnosticoAgregacionFila(ParametrosDiagnosticoAgregacionFila p)
     {
-        var rol = esGerente ? "gerente" : "vendedor";
+        var rol = p.EsGerente ? "gerente" : "vendedor";
         _logger.Info(
             $"Resumen incentivos ventas: agregación por {rol} (comparación IdPlan de cada venta con ids esperados de parametrización).",
             new Dictionary<string, string>
             {
                 { "RolFila", rol },
-                { "IdUsuario", idUsuario.ToString() },
-                { "IdPlanTitularSoloEsperado", idPlanTitularSolo.ToString() },
-                { "IdPlanTitularFamiliaEsperado", idPlanTitularFamilia.ToString() },
-                { "VentasTitularSolo", ventasTitularSolo.ToString() },
-                { "VentasTitularFamilia", ventasTitularFamilia.ToString() },
-                { "TotalVentas", totalVentas.ToString() },
-                { "DesglosePorIdPlan_cantidadVentasDistintas", desgloseIdPlanCantidad },
-                { "IdPerfilNexsaZonificacion", idPerfilNexsa?.ToString() ?? "(null)" }
+                { "IdUsuario", p.IdUsuario.ToString() },
+                { "IdPlanTitularSoloEsperado", p.IdPlanTitularSolo.ToString() },
+                { "IdPlanTitularFamiliaEsperado", p.IdPlanTitularFamilia.ToString() },
+                { "VentasTitularSolo", p.VentasTitularSolo.ToString() },
+                { "VentasTitularFamilia", p.VentasTitularFamilia.ToString() },
+                { "TotalVentas", p.TotalVentas.ToString() },
+                { "DesglosePorIdPlan_cantidadVentasDistintas", p.DesgloseIdPlanCantidad },
+                { "IdPerfilNexsaZonificacion", p.IdPerfilNexsa?.ToString() ?? "(null)" }
             });
     }
 }

@@ -312,11 +312,8 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
                 .ObtenerNombresZonasAsync(idsZonasParaNombres, idCompania, cancellationToken)
                 .ConfigureAwait(false);
 
-        foreach (var kv in zonasConRuta)
-        {
-            if (!string.IsNullOrWhiteSpace(kv.Value.Nombre))
-                nombresZonaPorId[kv.Key] = kv.Value.Nombre!.Trim();
-        }
+        foreach (var kv in zonasConRuta.Where(x => !string.IsNullOrWhiteSpace(x.Value.Nombre)))
+            nombresZonaPorId[kv.Key] = kv.Value.Nombre!.Trim();
 
         var nombresLugar = todosLugares.Count == 0
             ? new Dictionary<Guid, string>()
