@@ -192,6 +192,7 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
                 ConPresupuesto = IncentivosVentasZonificacionHelper.ResolverConPresupuestoVendedorIncentivosVentas(
                     zonas, contexto.IdCompania, g.Key, contexto.FechaInicioReporte, contexto.FechaFinReporteExclusiva),
                 IdPerfilNexsa = idPerfilNexsa,
+                EsFilaInformeGerente = false,
                 IdsLugaresEnVentas = lugares
             });
         }
@@ -270,6 +271,7 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
                 NumeroVendedores = equipo.VendedoresEquipo.Count,
                 ConPresupuesto = null,
                 IdPerfilNexsa = idPerfilGerente,
+                EsFilaInformeGerente = true,
                 IdsLugaresEnVentas = lugares
             });
         }

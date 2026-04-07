@@ -26,6 +26,12 @@ public class ResumenIncentivosVentasMensualFilaAgregadaDto
     /// <summary>Perfil Nexsa desde zonificación, si existe.</summary>
     public Guid? IdPerfilNexsa { get; set; }
 
+    /// <summary>
+    /// <see langword="true"/> si la fila es agregación por gerente (informe gerente); <see langword="false"/> si es por vendedor.
+    /// Permite aplicar motor de comisión ejecutivo solo donde corresponde aunque el <c>CodigoPerfil</c> del informe combine roles.
+    /// </summary>
+    public bool EsFilaInformeGerente { get; set; }
+
     /// <summary>Lugares distintos en las ventas agregadas de la fila.</summary>
     public List<Guid> IdsLugaresEnVentas { get; set; } = [];
 }

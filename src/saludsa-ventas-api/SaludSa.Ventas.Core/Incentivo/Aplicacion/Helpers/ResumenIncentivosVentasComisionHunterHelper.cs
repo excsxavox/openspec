@@ -36,6 +36,28 @@ public static class ResumenIncentivosVentasComisionHunterHelper
         return solo + familia;
     }
 
+    /// <summary>
+    /// Comisión Hunter para un solo plan y cantidad de ventas (tramos <c>COMISION_RANGO_HUNTER_VENTAS</c> filtrados por <see cref="ParametroIncentivoDto.RelacionId"/>).
+    /// </summary>
+    /// <param name="parametros">Parámetros vigentes del incentivo.</param>
+    /// <param name="idPlan">Identificador numérico del plan (titular solo o titular + familia).</param>
+    /// <param name="ventas">Ventas del mes en ese plan.</param>
+    /// <returns>Comisión del tramo aplicable o 0 si no hay coincidencia.</returns>
+    public static decimal CalcularComisionHunterParaUnPlan(
+        IReadOnlyList<ParametroIncentivoDto>? parametros,
+        int idPlan,
+        int ventas)
+    {
+        if (parametros == null || parametros.Count == 0 || idPlan <= 0 || ventas <= 0)
+            return 0m;
+
+        var tramos = parametros
+            .Where(ResumenIncentivosVentasParametrosPlanesHelper.EsFilaTramoComisionHunterVentas)
+            .ToList();
+
+        return CalcularComisionParaPlanYVentas(tramos, idPlan, ventas);
+    }
+
     private static decimal CalcularComisionParaPlanYVentas(
         IReadOnlyList<ParametroIncentivoDto> tramos,
         int idPlan,

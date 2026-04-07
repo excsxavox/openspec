@@ -221,6 +221,66 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
         }
     }
 
+    /// <inheritdoc />
+    public async Task<List<ParametroIncentivoDto>> ObtenerParametrosPorCompaniaTiposParametroYRangoVigenciaAsync(
+        Guid idCompania,
+        IReadOnlyCollection<string> tiposParametro,
+        DateOnly fechaInicioRango,
+        DateOnly fechaFinRango,
+        CancellationToken cancellationToken = default)
+    {
+        var tipos = tiposParametro
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (tipos.Count == 0)
+            return new List<ParametroIncentivoDto>();
+
+        var inicio = fechaInicioRango <= fechaFinRango ? fechaInicioRango : fechaFinRango;
+        var fin = fechaInicioRango <= fechaFinRango ? fechaFinRango : fechaInicioRango;
+
+        try
+        {
+            var consulta = _contexto.IncentivoParametros.AsNoTracking()
+                .Where(p => p.IdCompania == idCompania
+                    && p.Activo
+                    && p.FechaEliminacion == null
+                    && p.TipoParametro != null
+                    && tipos.Contains(p.TipoParametro)
+                    && p.VigenciaDesde <= fin
+                    && (p.VigenciaHasta == null || p.VigenciaHasta >= inicio))
+                .Select(p => new ParametroIncentivoDto
+                {
+                    Id = p.IdIncentivoParametros,
+                    Descripcion = p.Descripcion ?? string.Empty,
+                    Tipo = p.Tipo,
+                    Valor = p.Valor ?? string.Empty,
+                    Parametro = p.Parametro,
+                    TipoParametro = p.TipoParametro,
+                    CalculoExtra = p.CalculoExtra,
+                    RelacionId = p.RelacionId,
+                    ValorMinimo = p.ValorMinimo,
+                    ValorMaximo = p.ValorMaximo,
+                    CodigoPerfil = p.CodigoPerfil,
+                    IdPerfil = p.IdPerfil,
+                    IdCompania = p.IdCompania
+                });
+
+            return await consulta
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _loggerPort.Error("Error al obtener IncentivoParametros por compañía, Parametro y rango de vigencia", ex);
+            throw new ErrorOperacionException(
+                "Error al obtener parámetros de incentivo por compañía, códigos de parámetro y rango de fechas",
+                ex);
+        }
+    }
+
     /// <summary>
     /// Elige el vínculo API-regla cuya regla aplica a <paramref name="fechaVigencia"/>, o en su defecto la regla abierta más reciente.
     /// </summary>

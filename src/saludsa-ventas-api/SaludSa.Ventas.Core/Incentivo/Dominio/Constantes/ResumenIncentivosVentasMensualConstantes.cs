@@ -26,6 +26,15 @@ public static class ResumenIncentivosVentasMensualConstantes
     /// <summary><see cref="ParametroIncentivoDto.TipoParametro"/> de tramos Hunter (rango de ventas por plan).</summary>
     public const string TipoParametroComisionRangoHunterVentas = "COMISION_RANGO_HUNTER_VENTAS";
 
+    /// <summary>Valor de <see cref="ParametroIncentivoDto.TipoParametro"/> para filas de comisión ejecutivo enviadas al motor de reglas.</summary>
+    public const string TipoParametroComisionEjecutivoMotor = "COMISION_EJECUTIVO";
+
+    /// <summary>Clave en el JSON de resultado del motor para el monto de comisión.</summary>
+    public const string ClaveJsonResultadoMotorComision = "comision";
+
+    /// <summary>Única clave en <c>parametrosRegla</c> al invocar el motor por plan (cantidad de ventas del plan evaluado).</summary>
+    public const string ClaveJsonParametroReglaVentasMotor = "ventas";
+
     /// <summary>Fragmento en <c>Parametro</c> de tramos REGLA que identifica plan titular solo (p. ej. ComisionVentasHunter.TitularSolo.Tramo01).</summary>
     public const string FragmentoParametroComisionTitularSolo = "TitularSolo";
 
