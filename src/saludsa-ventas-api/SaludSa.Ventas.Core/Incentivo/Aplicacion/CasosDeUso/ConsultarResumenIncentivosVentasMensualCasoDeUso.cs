@@ -1,7 +1,6 @@
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Excepciones;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
@@ -15,20 +14,11 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 /// </summary>
 public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResumenIncentivosVentasMensualCasoDeUso
 {
-    private const string ClaveLogCodigoIncentivo = "CodigoIncentivo";
-    private const string ClaveLogFechaVigenciaParametros = "FechaVigenciaParametros";
-    private const string ClaveLogIdCompania = "IdCompania";
-    private const string ClaveLogIdIncentivo = "IdIncentivo";
-    private const string ClaveLogTotalParametros = "TotalParametrosIncentivo";
-    private const string ClaveLogIdPlanTitularSolo = "IdPlanTitularSoloResuelto";
-    private const string ClaveLogIdPlanTitularFamilia = "IdPlanTitularFamiliaResuelto";
-
     private readonly IObtenerAgregacionResumenIncentivosVentasMensualPort _agregacionPort;
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IObtenerNombrePerfilPorId _obtenerNombrePerfilPorId;
     private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
     private readonly ICalcularIncentivoReglaCliente _calcularIncentivoReglaCliente;
-    private readonly ILoggerPort _loggerPort;
 
     /// <summary>
     /// Constructor.
@@ -38,8 +28,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
         IServicioUsuarios servicioUsuarios,
         IObtenerNombrePerfilPorId obtenerNombrePerfilPorId,
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
-        ICalcularIncentivoReglaCliente calcularIncentivoReglaCliente,
-        ILoggerPort loggerPort)
+        ICalcularIncentivoReglaCliente calcularIncentivoReglaCliente)
     {
         _agregacionPort = agregacionPort ?? throw new ArgumentNullException(nameof(agregacionPort));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
@@ -48,7 +37,6 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
             ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
         _calcularIncentivoReglaCliente = calcularIncentivoReglaCliente
             ?? throw new ArgumentNullException(nameof(calcularIncentivoReglaCliente));
-        _loggerPort = loggerPort ?? throw new ArgumentNullException(nameof(loggerPort));
     }
 
     /// <inheritdoc />
@@ -95,106 +83,24 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
         var (idPlanTitularSolo, idPlanTitularFamilia) =
             ResumenIncentivosVentasParametrosPlanesHelper.ObtenerIdPlanesTitularResumenIncentivosVentas(parametros);
 
-        var informeParametros = ResumenIncentivosVentasParametrosPlanesHelper.ConstruirInformeDiagnosticoParametrosPlanes(parametros);
-        _loggerPort.Info(
-            "Resumen incentivos ventas mensual: cabecera de parametrización leída de BD (Incentivo + API + Regla + parámetros vigentes).",
-            new Dictionary<string, string>
-            {
-                { ClaveLogCodigoIncentivo, codigoIncentivo },
-                { ClaveLogFechaVigenciaParametros, fechaVigenciaParametros.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) },
-                { ClaveLogIdCompania, idCompania.ToString() },
-                { ClaveLogIdIncentivo, parametrizacion.IdIncentivo.ToString() },
-                { "ApiRuta", parametrizacion.ApiRuta },
-                { "ApiTipo", parametrizacion.ApiTipo },
-                { "XStageCode", parametrizacion.XStageCode ?? "(null)" },
-                { "XPlanRegla", parametrizacion.XPlan ?? "(null)" },
-                { "MapeoApiReglaCount", parametrizacion.MapeoApiRegla.Count.ToString() },
-                { ClaveLogTotalParametros, parametros.Count.ToString() },
-                { ClaveLogIdPlanTitularSolo, idPlanTitularSolo.ToString() },
-                { ClaveLogIdPlanTitularFamilia, idPlanTitularFamilia.ToString() }
-            });
-        _loggerPort.Info("[ResumenIncentivosVentas] Detalle diagnóstico parametros incentivo (planes Hunter / REGLA):\n" + informeParametros);
-
         var fechaFinInforme = DateOnly.FromDateTime(solicitud.FechaFin.Date);
 
-        var xPlanSolicitaMotorComisionEjecutivo = ResumenIncentivosVentasMotorReglaHelper.IndicaComisionEjecutivoMotorPorCodigoXPlan(
-            parametrizacion.XPlan);
-        List<ParametroMotorListaItemDto> parametrosListaMotorComisionEjecutivo;
-        if (xPlanSolicitaMotorComisionEjecutivo)
-        {
-            var tiposComisionMotor = new[] { ResumenIncentivosVentasMensualConstantes.TipoParametroComisionEjecutivoMotor };
-            var filasComisionEjecutivoMotor = await _parametrizacionIncentivoRepositorio
-                .ObtenerParametrosPorCompaniaTiposParametroYRangoVigenciaAsync(
+        var parametrosListaMotorComisionEjecutivo = await CargarParametrosListaMotorComisionEjecutivoAsync(
+                idCompania,
+                fechaVigenciaParametros,
+                fechaFinInforme,
+                parametrizacion.XPlan,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var (parametrosListaComisionJefatura, filasParametrosPresupuestoJefatura) =
+            await CargarParametrosMotorJefaturaYPresupuestoAsync(
                     idCompania,
-                    tiposComisionMotor,
                     fechaVigenciaParametros,
                     fechaFinInforme,
+                    parametrizacion.XPlan,
                     cancellationToken)
                 .ConfigureAwait(false);
-            parametrosListaMotorComisionEjecutivo =
-                ResumenIncentivosVentasMotorReglaHelper.MapearFilasAListaMotor(filasComisionEjecutivoMotor);
-            if (parametrosListaMotorComisionEjecutivo.Count > 0)
-            {
-                _loggerPort.Info(
-                    "Resumen incentivos ventas mensual: motor de comisión ejecutivo habilitado por XPlan (contiene COMISION_EJECUTIVO); " +
-                    "solo filas vendedor lo usan; filas gerente siguen con tramos Hunter.",
-                    new Dictionary<string, string>
-                    {
-                        { "TotalFilasComisionEjecutivoMotor", filasComisionEjecutivoMotor.Count.ToString() },
-                        { "XPlanRegla", parametrizacion.XPlan ?? "(null)" }
-                    });
-            }
-        }
-        else
-        {
-            parametrosListaMotorComisionEjecutivo = new List<ParametroMotorListaItemDto>();
-        }
-
-        var xPlanSolicitaMotorJefatura = ResumenIncentivosVentasMotorReglaHelper.IndicaComisionJefaturaMotorPorCodigoXPlan(
-            parametrizacion.XPlan);
-        List<ParametroMotorListaItemDto> parametrosListaComisionJefatura;
-        List<ParametroIncentivoDto> filasParametrosPresupuestoJefatura;
-        if (xPlanSolicitaMotorJefatura)
-        {
-            var tiposJefatura = new[] { ResumenIncentivosVentasMensualConstantes.TipoParametroComisionJefaturaMotor };
-            var filasComisionJefatura = await _parametrizacionIncentivoRepositorio
-                .ObtenerParametrosPorCompaniaTiposParametroYRangoVigenciaAsync(
-                    idCompania,
-                    tiposJefatura,
-                    fechaVigenciaParametros,
-                    fechaFinInforme,
-                    cancellationToken)
-                .ConfigureAwait(false);
-            parametrosListaComisionJefatura = ResumenIncentivosVentasMotorReglaHelper.MapearFilasAListaMotor(filasComisionJefatura);
-
-            var tiposPresupuesto = new[] { ResumenIncentivosVentasMensualConstantes.TipoParametroPresupuestoInformeJefatura };
-            filasParametrosPresupuestoJefatura = await _parametrizacionIncentivoRepositorio
-                .ObtenerParametrosPorCompaniaTiposParametroYRangoVigenciaAsync(
-                    idCompania,
-                    tiposPresupuesto,
-                    fechaVigenciaParametros,
-                    fechaFinInforme,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            if (parametrosListaComisionJefatura.Count > 0)
-            {
-                _loggerPort.Info(
-                    "Resumen incentivos ventas mensual: motor de comisión jefatura habilitado por XPlan (contiene COMISION_JEFATURA); " +
-                    "solo filas gerente lo usan cuando hay presupuesto y equipo.",
-                    new Dictionary<string, string>
-                    {
-                        { "TotalFilasComisionJefaturaMotor", filasComisionJefatura.Count.ToString() },
-                        { "TotalFilasPresupuestoTipo", filasParametrosPresupuestoJefatura.Count.ToString() },
-                        { "XPlanRegla", parametrizacion.XPlan ?? "(null)" }
-                    });
-            }
-        }
-        else
-        {
-            parametrosListaComisionJefatura = new List<ParametroMotorListaItemDto>();
-            filasParametrosPresupuestoJefatura = new List<ParametroIncentivoDto>();
-        }
 
         var contextoAgregacion = new ConsultarResumenIncentivosVentasMensualContextoAgregacionDto
         {
@@ -213,18 +119,20 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
             .ObtenerFilasAgregadasAsync(contextoAgregacion, cancellationToken)
             .ConfigureAwait(false);
 
-        var filasCompletas = await ConstruirFilasEnriquecidasAsync(
-                agregadas,
-                idCompania,
-                parametros,
-                idPlanTitularSolo,
-                idPlanTitularFamilia,
-                parametrizacion.XPlan,
-                parametrosListaMotorComisionEjecutivo,
-                parametrosListaComisionJefatura,
-                filasParametrosPresupuestoJefatura,
-                parametrizacion.XStageCode,
-                cancellationToken)
+        var contextoEnriquecimiento = new ConsultarResumenIncentivosVentasMensualContextoEnriquecimientoDto
+        {
+            IdCompania = idCompania,
+            ParametrosIncentivo = parametros,
+            IdPlanTitularSolo = idPlanTitularSolo,
+            IdPlanTitularFamilia = idPlanTitularFamilia,
+            CodigoXPlanRegla = parametrizacion.XPlan,
+            ParametrosListaMotorComisionEjecutivo = parametrosListaMotorComisionEjecutivo,
+            ParametrosListaComisionJefatura = parametrosListaComisionJefatura,
+            FilasParametrosPresupuestoJefatura = filasParametrosPresupuestoJefatura,
+            XStageCodeMotor = parametrizacion.XStageCode
+        };
+
+        var filasCompletas = await ConstruirFilasEnriquecidasAsync(agregadas, contextoEnriquecimiento, cancellationToken)
             .ConfigureAwait(false);
 
         return AplicarPaginacion(filasCompletas, solicitud);
@@ -246,6 +154,64 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
             new List<ResumenIncentivosVentasMensualFilaDto>());
     }
 
+    private async Task<List<ParametroMotorListaItemDto>> CargarParametrosListaMotorComisionEjecutivoAsync(
+        Guid idCompania,
+        DateOnly fechaVigenciaParametros,
+        DateOnly fechaFinInforme,
+        string? codigoXPlanRegla,
+        CancellationToken cancellationToken)
+    {
+        if (!ResumenIncentivosVentasMotorReglaHelper.IndicaComisionEjecutivoMotorPorCodigoXPlan(codigoXPlanRegla))
+            return new List<ParametroMotorListaItemDto>();
+
+        var tiposComisionMotor = new[] { ResumenIncentivosVentasMensualConstantes.TipoParametroComisionEjecutivoMotor };
+        var filasComisionEjecutivoMotor = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPorCompaniaTiposParametroYRangoVigenciaAsync(
+                idCompania,
+                tiposComisionMotor,
+                fechaVigenciaParametros,
+                fechaFinInforme,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return ResumenIncentivosVentasMotorReglaHelper.MapearFilasAListaMotor(filasComisionEjecutivoMotor);
+    }
+
+    private async Task<(List<ParametroMotorListaItemDto> ListaMotor, List<ParametroIncentivoDto> FilasPresupuesto)>
+        CargarParametrosMotorJefaturaYPresupuestoAsync(
+            Guid idCompania,
+            DateOnly fechaVigenciaParametros,
+            DateOnly fechaFinInforme,
+            string? codigoXPlanRegla,
+            CancellationToken cancellationToken)
+    {
+        if (!ResumenIncentivosVentasMotorReglaHelper.IndicaComisionJefaturaMotorPorCodigoXPlan(codigoXPlanRegla))
+            return (new List<ParametroMotorListaItemDto>(), new List<ParametroIncentivoDto>());
+
+        var tiposJefatura = new[] { ResumenIncentivosVentasMensualConstantes.TipoParametroComisionJefaturaMotor };
+        var filasComisionJefatura = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPorCompaniaTiposParametroYRangoVigenciaAsync(
+                idCompania,
+                tiposJefatura,
+                fechaVigenciaParametros,
+                fechaFinInforme,
+                cancellationToken)
+            .ConfigureAwait(false);
+        var parametrosListaComisionJefatura = ResumenIncentivosVentasMotorReglaHelper.MapearFilasAListaMotor(filasComisionJefatura);
+
+        var tiposPresupuesto = new[] { ResumenIncentivosVentasMensualConstantes.TipoParametroPresupuestoInformeJefatura };
+        var filasParametrosPresupuestoJefatura = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPorCompaniaTiposParametroYRangoVigenciaAsync(
+                idCompania,
+                tiposPresupuesto,
+                fechaVigenciaParametros,
+                fechaFinInforme,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return (parametrosListaComisionJefatura, filasParametrosPresupuestoJefatura);
+    }
+
     private async Task<IReadOnlyList<Guid>> ResolverLugaresExpandidosAsync(
         ConsultarResumenIncentivosVentasMensualSolicitudDto solicitud,
         Guid idCompania,
@@ -264,15 +230,21 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
 
     private async Task<List<ResumenIncentivosVentasMensualFilaDto>> ConstruirFilasEnriquecidasAsync(
         List<ResumenIncentivosVentasMensualFilaAgregadaDto> agregadas,
+        ConsultarResumenIncentivosVentasMensualContextoEnriquecimientoDto contexto,
+        CancellationToken cancellationToken)
+    {
+        var mapas = await CargarMapasUsuarioYGeografiaAsync(agregadas, contexto.IdCompania, cancellationToken)
+            .ConfigureAwait(false);
+        var totalComisionPorFila = await CalcularTotalesComisionPorFilaAsync(mapas.FilasOrdenadas, contexto, cancellationToken)
+            .ConfigureAwait(false);
+        var nombresPerfil = await CargarNombresPerfilPorFilasAsync(mapas.FilasOrdenadas, cancellationToken).ConfigureAwait(false);
+
+        return ConstruirFilasDtoResultado(mapas, nombresPerfil, totalComisionPorFila);
+    }
+
+    private async Task<ConsultarResumenIncentivosVentasMensualMapasUsuarioGeografiaDto> CargarMapasUsuarioYGeografiaAsync(
+        List<ResumenIncentivosVentasMensualFilaAgregadaDto> agregadas,
         Guid idCompania,
-        IReadOnlyList<ParametroIncentivoDto> parametrosIncentivo,
-        int idPlanTitularSolo,
-        int idPlanTitularFamilia,
-        string? codigoXPlanRegla,
-        IReadOnlyList<ParametroMotorListaItemDto> parametrosListaMotorComisionEjecutivo,
-        IReadOnlyList<ParametroMotorListaItemDto> parametrosListaComisionJefatura,
-        IReadOnlyList<ParametroIncentivoDto> filasParametrosPresupuestoJefatura,
-        string? xStageCodeMotor,
         CancellationToken cancellationToken)
     {
         var idsUsuarios = agregadas.Select(a => a.IdUsuario).Where(x => x != Guid.Empty).Distinct().ToList();
@@ -323,55 +295,86 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
 
         var filasOrdenadas = agregadas.OrderBy(x => x.IdUsuario).ToList();
 
-        // Comisión (motor o tramos Hunter) antes del gRPC de nombre de perfil: el motor no depende del catálogo de perfiles.
+        return new ConsultarResumenIncentivosVentasMensualMapasUsuarioGeografiaDto
+        {
+            InfoUsuarios = infoUsuarios,
+            MapaLugarZona = mapaLugarZona,
+            ZonasConRuta = zonasConRuta,
+            NombresZonaPorId = nombresZonaPorId,
+            NombresLugar = nombresLugar,
+            FilasOrdenadas = filasOrdenadas
+        };
+    }
+
+    private async Task<List<decimal>> CalcularTotalesComisionPorFilaAsync(
+        List<ResumenIncentivosVentasMensualFilaAgregadaDto> filasOrdenadas,
+        ConsultarResumenIncentivosVentasMensualContextoEnriquecimientoDto contexto,
+        CancellationToken cancellationToken)
+    {
         var totalComisionPorFila = new List<decimal>(filasOrdenadas.Count);
         foreach (var filaAgregada in filasOrdenadas)
         {
-            decimal totalComision;
-            if (DebeUsarMotorComisionJefaturaParaFila(
-                    filaAgregada,
-                    codigoXPlanRegla,
-                    parametrosListaComisionJefatura))
-            {
-                totalComision = await CalcularComisionJefaturaConMotorAsync(
-                        parametrosListaComisionJefatura,
-                        filasParametrosPresupuestoJefatura,
-                        parametrosIncentivo,
-                        filaAgregada,
-                        idPlanTitularSolo,
-                        idPlanTitularFamilia,
-                        xStageCodeMotor,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            else if (DebeUsarMotorComisionEjecutivoParaFila(
-                         filaAgregada,
-                         codigoXPlanRegla,
-                         parametrosListaMotorComisionEjecutivo))
-            {
-                totalComision = await CalcularComisionEjecutivoConMotorAsync(
-                        parametrosListaMotorComisionEjecutivo,
-                        parametrosIncentivo,
-                        filaAgregada,
-                        idPlanTitularSolo,
-                        idPlanTitularFamilia,
-                        xStageCodeMotor,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            else
-            {
-                totalComision = ResumenIncentivosVentasComisionHunterHelper.CalcularComisionTotalPorTramos(
-                    parametrosIncentivo,
-                    filaAgregada.VentasTitularSolo,
-                    filaAgregada.VentasTitularFamilia,
-                    idPlanTitularSolo,
-                    idPlanTitularFamilia);
-            }
-
+            var totalComision = await ResolverTotalComisionParaFilaAsync(filaAgregada, contexto, cancellationToken)
+                .ConfigureAwait(false);
             totalComisionPorFila.Add(totalComision);
         }
 
+        return totalComisionPorFila;
+    }
+
+    private async Task<decimal> ResolverTotalComisionParaFilaAsync(
+        ResumenIncentivosVentasMensualFilaAgregadaDto filaAgregada,
+        ConsultarResumenIncentivosVentasMensualContextoEnriquecimientoDto contexto,
+        CancellationToken cancellationToken)
+    {
+        if (DebeUsarMotorComisionJefaturaParaFila(
+                filaAgregada,
+                contexto.CodigoXPlanRegla,
+                contexto.ParametrosListaComisionJefatura))
+        {
+            return await CalcularComisionJefaturaConMotorAsync(
+                    new ConsultarResumenIncentivosVentasMensualComisionJefaturaMotorParametrosDto
+                    {
+                        ParametrosListaComisionJefatura = contexto.ParametrosListaComisionJefatura,
+                        FilasParametrosPresupuestoJefatura = contexto.FilasParametrosPresupuestoJefatura,
+                        ParametrosIncentivoHunter = contexto.ParametrosIncentivo,
+                        Fila = filaAgregada,
+                        IdPlanTitularSolo = contexto.IdPlanTitularSolo,
+                        IdPlanTitularFamilia = contexto.IdPlanTitularFamilia,
+                        XStageCodeMotor = contexto.XStageCodeMotor
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (DebeUsarMotorComisionEjecutivoParaFila(
+                filaAgregada,
+                contexto.CodigoXPlanRegla,
+                contexto.ParametrosListaMotorComisionEjecutivo))
+        {
+            return await CalcularComisionEjecutivoConMotorAsync(
+                    contexto.ParametrosListaMotorComisionEjecutivo,
+                    contexto.ParametrosIncentivo,
+                    filaAgregada,
+                    contexto.IdPlanTitularSolo,
+                    contexto.IdPlanTitularFamilia,
+                    contexto.XStageCodeMotor,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return ResumenIncentivosVentasComisionHunterHelper.CalcularComisionTotalPorTramos(
+            contexto.ParametrosIncentivo,
+            filaAgregada.VentasTitularSolo,
+            filaAgregada.VentasTitularFamilia,
+            contexto.IdPlanTitularSolo,
+            contexto.IdPlanTitularFamilia);
+    }
+
+    private async Task<Dictionary<Guid, string?>> CargarNombresPerfilPorFilasAsync(
+        List<ResumenIncentivosVentasMensualFilaAgregadaDto> filasOrdenadas,
+        CancellationToken cancellationToken)
+    {
         var nombresPerfil = new Dictionary<Guid, string?>();
         foreach (var idPerfil in filasOrdenadas
                      .Select(a => a.IdPerfilNexsa)
@@ -384,17 +387,29 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
                 .ConfigureAwait(false);
         }
 
+        return nombresPerfil;
+    }
+
+    private static List<ResumenIncentivosVentasMensualFilaDto> ConstruirFilasDtoResultado(
+        ConsultarResumenIncentivosVentasMensualMapasUsuarioGeografiaDto mapas,
+        Dictionary<Guid, string?> nombresPerfil,
+        List<decimal> totalComisionPorFila)
+    {
+        var filasOrdenadas = mapas.FilasOrdenadas;
         var resultado = new List<ResumenIncentivosVentasMensualFilaDto>(filasOrdenadas.Count);
         for (var indice = 0; indice < filasOrdenadas.Count; indice++)
         {
             var a = filasOrdenadas[indice];
-            infoUsuarios.TryGetValue(a.IdUsuario, out var info);
-            var (ciudad, departamento) = ResolverGeografiaFila(a, mapaLugarZona, zonasConRuta, nombresLugar, nombresZonaPorId);
+            mapas.InfoUsuarios.TryGetValue(a.IdUsuario, out var info);
+            var (ciudad, departamento) = ResolverGeografiaFila(
+                a,
+                mapas.MapaLugarZona,
+                mapas.ZonasConRuta,
+                mapas.NombresLugar,
+                mapas.NombresZonaPorId);
             string? perfil = null;
             if (a.IdPerfilNexsa is { } idP && idP != Guid.Empty && nombresPerfil.TryGetValue(idP, out var np))
                 perfil = np;
-
-            var totalComision = totalComisionPorFila[indice];
 
             resultado.Add(new ResumenIncentivosVentasMensualFilaDto
             {
@@ -409,7 +424,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
                 TotalVentas = a.TotalVentas,
                 VentasTitularSolo = a.VentasTitularSolo,
                 VentasTitularFamilia = a.VentasTitularFamilia,
-                TotalComision = totalComision
+                TotalComision = totalComisionPorFila[indice]
             });
         }
 
@@ -425,50 +440,47 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
         && ResumenIncentivosVentasMotorReglaHelper.IndicaComisionJefaturaMotorPorCodigoXPlan(codigoXPlanRegla);
 
     private async Task<decimal> CalcularComisionJefaturaConMotorAsync(
-        IReadOnlyList<ParametroMotorListaItemDto> parametrosListaComisionJefatura,
-        IReadOnlyList<ParametroIncentivoDto> filasParametrosPresupuestoJefatura,
-        IReadOnlyList<ParametroIncentivoDto> parametrosIncentivoHunter,
-        ResumenIncentivosVentasMensualFilaAgregadaDto fila,
-        int idPlanTitularSolo,
-        int idPlanTitularFamilia,
-        string? xStageCodeMotor,
+        ConsultarResumenIncentivosVentasMensualComisionJefaturaMotorParametrosDto parametros,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(parametros);
+        var fila = parametros.Fila;
+
         if (!ResumenIncentivosVentasPresupuestoJefaturaHelper.IntentarObtenerValoresPresupuestoYCumplimiento(
-                filasParametrosPresupuestoJefatura,
+                parametros.FilasParametrosPresupuestoJefatura,
                 out var valorPresupuesto,
                 out var valorCumplimientoOpcional))
         {
             return ResumenIncentivosVentasComisionHunterHelper.CalcularComisionTotalPorTramos(
-                parametrosIncentivoHunter,
+                parametros.ParametrosIncentivoHunter,
                 fila.VentasTitularSolo,
                 fila.VentasTitularFamilia,
-                idPlanTitularSolo,
-                idPlanTitularFamilia);
+                parametros.IdPlanTitularSolo,
+                parametros.IdPlanTitularFamilia);
         }
 
         if (fila.NumeroVendedores <= 0)
         {
             return ResumenIncentivosVentasComisionHunterHelper.CalcularComisionTotalPorTramos(
-                parametrosIncentivoHunter,
+                parametros.ParametrosIncentivoHunter,
                 fila.VentasTitularSolo,
                 fila.VentasTitularFamilia,
-                idPlanTitularSolo,
-                idPlanTitularFamilia);
+                parametros.IdPlanTitularSolo,
+                parametros.IdPlanTitularFamilia);
         }
 
         var itemsMotor = ResumenIncentivosVentasMotorReglaHelper.FiltrarYOrdenarItemsMotorComisionJefatura(
-            parametrosListaComisionJefatura,
+            parametros.ParametrosListaComisionJefatura,
             fila.IdPerfilNexsa);
 
         if (itemsMotor.Count == 0)
         {
             return ResumenIncentivosVentasComisionHunterHelper.CalcularComisionTotalPorTramos(
-                parametrosIncentivoHunter,
+                parametros.ParametrosIncentivoHunter,
                 fila.VentasTitularSolo,
                 fila.VentasTitularFamilia,
-                idPlanTitularSolo,
-                idPlanTitularFamilia);
+                parametros.IdPlanTitularSolo,
+                parametros.IdPlanTitularFamilia);
         }
 
         var porcentajeCumplimiento = ResumenIncentivosVentasPresupuestoJefaturaHelper.CalcularPorcentajeCumplimientoPresupuestoEquipo(
@@ -481,7 +493,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
                 fila.TotalVentas,
                 porcentajeCumplimiento,
                 valorCumplimientoOpcional,
-                xStageCodeMotor,
+                parametros.XStageCodeMotor,
                 cancellationToken)
             .ConfigureAwait(false);
     }
