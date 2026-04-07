@@ -12,8 +12,19 @@ public static class ExcelEstilosReportesHelper
     /// <summary>Columna desde la que empieza el contenido (B).</summary>
     public const int ColumnaInicioContenido = 2;
 
+    /// <summary>Azul oscuro institucional (#00338D): títulos, textos de cabecera y filas inferiores de encabezados de tabla.</summary>
+    public const string HexColorAzulOscuroCorporativo = "#00338D";
+
+    /// <summary>Turquesa de cabeceras de tabla Excel (#0073CF), alineado con resumen internacional y liquidación.</summary>
+    public const string HexColorTurquesaCabeceraTabla = "#0073CF";
+
+    /// <summary>Fondo Excel azul oscuro corporativo (<see cref="HexColorAzulOscuroCorporativo"/>).</summary>
+    public static readonly XLColor ColorAzulOscuroCorporativo = XLColor.FromHtml(HexColorAzulOscuroCorporativo);
+
+    /// <summary>Fondo Excel turquesa de cabecera de tabla (<see cref="HexColorTurquesaCabeceraTabla"/>).</summary>
+    public static readonly XLColor ColorTurquesaCabeceraTabla = XLColor.FromHtml(HexColorTurquesaCabeceraTabla);
+
     private const string FuenteRoboto = "Roboto";
-    private static readonly XLColor ColorCabeceraReporte = XLColor.FromHtml("#00338D");
 
     /// <summary>
     /// Aplica un borde exterior alrededor del rango del header (título + filtros).
@@ -62,7 +73,7 @@ public static class ExcelEstilosReportesHelper
             labelCell.Style.Font.FontName = FuenteRoboto;
             labelCell.Style.Font.FontSize = 11;
             labelCell.Style.Font.Bold = true;
-            labelCell.Style.Font.FontColor = ColorCabeceraReporte;
+            labelCell.Style.Font.FontColor = ColorAzulOscuroCorporativo;
             labelCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
 
             var valorMostrar = string.IsNullOrWhiteSpace(filtro.Value) ? "Todos" : filtro.Value;
