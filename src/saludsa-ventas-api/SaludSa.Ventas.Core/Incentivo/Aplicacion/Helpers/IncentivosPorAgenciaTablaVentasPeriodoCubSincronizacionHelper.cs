@@ -4,8 +4,9 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 /// <summary>
-/// Alinea <see cref="FilaTablaIncentivosPorAgenciaDto.VentasPeriodo"/> con el conteo de ventas + CUB precargado por mes
-/// (<see cref="VentasPrimeraCuotaCubPorMesLectura"/>), y recalcula cumplimiento y fila de totales.
+/// Alinea <see cref="FilaTablaIncentivosPorAgenciaDto.VentasPeriodo"/> y <see cref="FilaTablaIncentivosPorAgenciaDto.NumeroEjecutivos"/>
+/// con la precarga por mes (<see cref="VentasPrimeraCuotaCubPorMesLectura.Cantidad"/> y <see cref="VentasPrimeraCuotaCubPorMesLectura.NumeroEjecutivosDistintos"/>),
+/// y recalcula cumplimiento y fila de totales.
 /// </summary>
 public static class IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper
 {
@@ -26,7 +27,7 @@ public static class IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelpe
 
         var porAnioMes = agrupadasPorMes.ToDictionary(
             g => (g.PrimerDiaMesCalendario.Year, g.PrimerDiaMesCalendario.Month),
-            g => (decimal)g.Cantidad);
+            g => (Ventas: (decimal)g.Cantidad, Ejecutivos: g.NumeroEjecutivosDistintos));
 
         foreach (var fila in filas.Where(f => !f.EsFilaTotales))
         {
@@ -36,14 +37,13 @@ public static class IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelpe
             }
 
             var clave = (refMes.Year, refMes.Month);
-            if (porAnioMes.TryGetValue(clave, out var cantidad))
+            if (porAnioMes.TryGetValue(clave, out var metricas))
             {
-                fila.VentasPeriodo = cantidad;
+                fila.VentasPeriodo = metricas.Ventas;
+                fila.NumeroEjecutivos = metricas.Ejecutivos;
             }
 
-            fila.Cumplimiento = CumplimientoIncentivosPorAgenciaFormateador.Formatear(
-                fila.VentasPeriodo,
-                fila.MetaPeriodo);
+            fila.Cumplimiento = CumplimientoIncentivosPorAgenciaFormateador.FormatearReglaDeTresParaFila(fila);
         }
 
         IncentivosPorAgenciaTablaTotalesHelper.AgregarOReemplazarFilaTotales(filas);

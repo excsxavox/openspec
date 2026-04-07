@@ -1786,7 +1786,7 @@ public class VentaRepositorio : IVentaRepositorio
             var pares = await (
                     from v in ventas
                     join z in zonificaciones on v.IdVendedor equals z.IdUsuario
-                    select new { v.IdVentas, FechaVenta = v.FechaVenta!.Value })
+                    select new { v.IdVentas, v.IdVendedor, FechaVenta = v.FechaVenta!.Value })
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
@@ -1796,7 +1796,8 @@ public class VentaRepositorio : IVentaRepositorio
                 .Select(g => new VentasPrimeraCuotaCubPorMesLectura(
                     g.Key,
                     new List<VentaConPrimeraCuotaCubPorRangoLectura>(),
-                    g.Select(x => x.IdVentas).Distinct().Count()))
+                    g.Select(x => x.IdVentas).Distinct().Count(),
+                    g.Select(x => x.IdVendedor).Distinct().Count()))
                 .ToList();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

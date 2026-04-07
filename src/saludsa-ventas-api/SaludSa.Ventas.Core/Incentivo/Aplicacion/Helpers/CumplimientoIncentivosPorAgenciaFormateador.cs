@@ -1,16 +1,19 @@
 using System.Globalization;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 /// <summary>
-/// Formatea el cumplimiento (ventas / meta) como porcentaje para la tabla de incentivos por agencia.
+/// Formatea el cumplimiento como porcentaje para la tabla de incentivos por agencia (regla de tres).
 /// </summary>
 public static class CumplimientoIncentivosPorAgenciaFormateador
 {
     /// <summary>
-    /// Devuelve el porcentaje con cultura es-ES (p. ej. <c>87,78%</c>) o <c>0,00%</c> si la meta no es positiva.
+    /// Regla de tres: porcentaje = (realizado / meta) × 100. Devuelve cultura es-ES (p. ej. <c>87,78%</c>) o <c>0,00%</c> si meta ≤ 0.
     /// </summary>
-    public static string Formatear(decimal ventas, decimal meta)
+    /// <param name="realizado">Valor logrado en la misma unidad que la meta (ventas o puntos cobrados).</param>
+    /// <param name="meta">Meta del período; debe ser &gt; 0 para un porcentaje distinto de cero.</param>
+    public static string Formatear(decimal realizado, decimal meta)
     {
         if (meta <= 0)
         {
@@ -18,7 +21,20 @@ public static class CumplimientoIncentivosPorAgenciaFormateador
         }
 
         var cultura = CultureInfo.GetCultureInfo("es-ES");
-        var porcentaje = ventas / meta * 100m;
+        var porcentaje = realizado / meta * 100m;
         return porcentaje.ToString("N2", cultura) + "%";
+    }
+
+    /// <summary>
+    /// Aplica la regla de tres usando <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosCobradosPeriodo"/> o
+    /// <see cref="FilaTablaIncentivosPorAgenciaDto.VentasPeriodo"/> según <see cref="FilaTablaIncentivosPorAgenciaDto.MetaPeriodoEsMetaEnPuntos"/>.
+    /// </summary>
+    public static string FormatearReglaDeTresParaFila(FilaTablaIncentivosPorAgenciaDto fila)
+    {
+        ArgumentNullException.ThrowIfNull(fila);
+        var realizado = fila.MetaPeriodoEsMetaEnPuntos
+            ? fila.PuntosCobradosPeriodo
+            : fila.VentasPeriodo;
+        return Formatear(realizado, fila.MetaPeriodo);
     }
 }

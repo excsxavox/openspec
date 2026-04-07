@@ -28,7 +28,8 @@ public static class VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper
             .Select(g =>
             {
                 var lista = g.ToList();
-                return new VentasPrimeraCuotaCubPorMesLectura(g.Key, lista, lista.Count);
+                var ejecutivos = lista.Select(f => f.IdVendedor).Distinct().Count();
+                return new VentasPrimeraCuotaCubPorMesLectura(g.Key, lista, lista.Count, ejecutivos);
             })
             .ToList();
     }

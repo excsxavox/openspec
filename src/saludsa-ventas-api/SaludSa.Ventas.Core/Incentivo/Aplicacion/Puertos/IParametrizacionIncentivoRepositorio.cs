@@ -57,4 +57,19 @@ public interface IParametrizacionIncentivoRepositorio
         DateOnly fechaInicioRango,
         DateOnly fechaFinRango,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene parámetros de meta por ejecutivo en flujo Hunter: <c>Tipo</c> o <c>TipoParametro</c> igual a presupuesto (insensible a mayúsculas),
+    /// <c>Parametro</c> <c>MetaPuntosGerenteNivel1</c> o <c>MetaVentasPorEjecutivo</c>, vigencia que solapa el rango del informe.
+    /// </summary>
+    /// <param name="idCompania">Compañía Nexsa.</param>
+    /// <param name="fechaInicioRango">Inicio del rango solicitado (inclusive).</param>
+    /// <param name="fechaFinRango">Fin del rango solicitado (inclusive).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Filas con <see cref="ParametroIncentivoDto.VigenciaDesde"/> y <see cref="ParametroIncentivoDto.VigenciaHasta"/> informadas.</returns>
+    Task<List<ParametroIncentivoDto>> ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync(
+        Guid idCompania,
+        DateOnly fechaInicioRango,
+        DateOnly fechaFinRango,
+        CancellationToken cancellationToken = default);
 }

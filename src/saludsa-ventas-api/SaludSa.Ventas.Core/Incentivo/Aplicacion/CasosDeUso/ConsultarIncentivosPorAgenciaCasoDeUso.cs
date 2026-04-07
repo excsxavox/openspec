@@ -1,6 +1,7 @@
 using System.Linq;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
@@ -26,6 +27,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private readonly IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> _manejadoresFlujoCliente;
     private readonly IVentasPeriodoServicio _ventasPeriodoServicio;
     private readonly IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio _precargaVentasPrimeraCuotaCub;
+    private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
+    private readonly IServicioUsuarios _servicioUsuarios;
 
     /// <summary>
     /// Inicializa el caso de uso con los manejadores de flujo por cliente, el servicio de ventas por periodo (contexto para CUB)
@@ -34,15 +37,22 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     /// <param name="manejadoresFlujoCliente">Cadena por IdAffinity registrada en infraestructura.</param>
     /// <param name="ventasPeriodoServicio">Consulta ventas + primera cuota CUB agrupadas por mes.</param>
     /// <param name="precargaVentasPrimeraCuotaCub">Resolución de compañía, lugares y relleno del contexto CUB.</param>
+    /// <param name="parametrizacionIncentivoRepositorio">Lectura de <c>IncentivoParametros</c> para meta Hunter (presupuesto por ejecutivo).</param>
+    /// <param name="servicioUsuarios">Resolución de <c>IdCompania</c> alineada con la precarga.</param>
     public ConsultarIncentivosPorAgenciaCasoDeUso(
         IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> manejadoresFlujoCliente,
         IVentasPeriodoServicio ventasPeriodoServicio,
-        IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio precargaVentasPrimeraCuotaCub)
+        IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio precargaVentasPrimeraCuotaCub,
+        IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
+        IServicioUsuarios servicioUsuarios)
     {
         _manejadoresFlujoCliente = manejadoresFlujoCliente ?? throw new ArgumentNullException(nameof(manejadoresFlujoCliente));
         _ventasPeriodoServicio = ventasPeriodoServicio ?? throw new ArgumentNullException(nameof(ventasPeriodoServicio));
         _precargaVentasPrimeraCuotaCub = precargaVentasPrimeraCuotaCub
             ?? throw new ArgumentNullException(nameof(precargaVentasPrimeraCuotaCub));
+        _parametrizacionIncentivoRepositorio = parametrizacionIncentivoRepositorio
+            ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
     }
 
     /// <inheritdoc />
@@ -84,6 +94,15 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             contexto.Filas,
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas);
 
+        if (contexto.EsFlujoHunterIncentivosPorAgencia)
+        {
+            await AplicarMetaPresupuestoHunterSiAplicaAsync(
+                    solicitud,
+                    contexto.Filas,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         if (!contexto.EsFlujoHunterIncentivosPorAgencia)
         {
             IncentivosPorAgenciaTablaVentasDigitalizadasSincronizacionHelper.SincronizarVentasDigitalizadasPeriodoDesdePrecarga(
@@ -102,6 +121,33 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             distribucionZonaDto,
             solicitud.Pagina,
             solicitud.TamanoPagina);
+    }
+
+    private async Task AplicarMetaPresupuestoHunterSiAplicaAsync(
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        List<FilaTablaIncentivosPorAgenciaDto> filas,
+        CancellationToken cancellationToken)
+    {
+        var (tieneCompania, idCompania, _) =
+            await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
+                solicitud,
+                _servicioUsuarios,
+                cancellationToken).ConfigureAwait(false);
+
+        if (!tieneCompania || !solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
+        {
+            return;
+        }
+
+        var inicio = DateOnly.FromDateTime(solicitud.FechaInicio.Value.Date);
+        var fin = DateOnly.FromDateTime(solicitud.FechaFin.Value.Date);
+        var parametros = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync(idCompania, inicio, fin, cancellationToken)
+            .ConfigureAwait(false);
+
+        IncentivosPorAgenciaTablaMetaPresupuestoHunterHelper.AplicarMetaPresupuestoPorMesRecalcularCumplimientoYTotales(
+            filas,
+            parametros);
     }
 
     private static ConsultarIncentivosPorAgenciaConsultaSalidaDto ConstruirSalidaConsulta(

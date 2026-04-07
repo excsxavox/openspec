@@ -9,7 +9,9 @@ public static class IncentivosPorAgenciaParametrizacionConstantes
     /// <summary>Código del incentivo en <c>Incentivos.Incentivo</c>.</summary>
     public const string CodigoIncentivo = "IncentivosPorAgencia";
 
-    /// <summary>Tipo de fila alineado al resto de parámetros de presupuesto del mismo incentivo.</summary>
+    /// <summary>
+    /// Código de tipo de fila de presupuesto en <c>Tipo</c> o <c>TipoParametro</c> (comparación insensible a mayúsculas; p. ej. <c>PRESUPUESTO</c> en BD).
+    /// </summary>
     public const string TipoParametroPresupuesto = "presupuesto";
 
     /// <summary>

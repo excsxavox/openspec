@@ -17,6 +17,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [ValidarPaginacion]
 [Route("api/ventas/v1/resumen-incentivos")]
 [Produces("application/json")]
+[Tags("Incentivos")]
 public class ResumenIncentivosControlador : VentasControladorBase
 {
     private readonly IConsultarReporteIncentivosCasoDeUso _consultarReporteIncentivosCasoDeUso;

@@ -19,8 +19,9 @@ public class FilaTablaIncentivosPorAgenciaDto
     public DateTime? ReferenciaPrimerDiaMesCalendario { get; set; }
 
     /// <summary>
-    /// Cantidad de <c>IdVendedor</c> distintos con al menos una venta en el mismo universo que <see cref="PuntosCobradosPeriodo"/>
-    /// (venta completada con Affinity y fecha de venta en el mes, con CUB <c>ID_CLIENTE_PLAN_PRODUCTO</c> + <c>CMP_FECHA_PAGADA</c> en ese mes, como en <c>ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync</c>).
+    /// Cantidad de <c>IdVendedor</c> distintos en el mes con al menos una venta en el universo filtrado.
+    /// Internacional: join ventas + CUB (misma base que <see cref="VentasPeriodo"/>).
+    /// Hunter: join <c>Ventas</c> con <c>ZonificacionVenta</c> (<c>IdUsuario</c> = <c>IdVendedor</c>), lugares y estados completados.
     /// </summary>
     public int NumeroEjecutivos { get; set; }
 
@@ -34,6 +35,12 @@ public class FilaTablaIncentivosPorAgenciaDto
     /// otros esquemas: monto fijo o unitario × ejecutivos según <c>IncentivoParametros</c>. Cero si no aplica.
     /// </summary>
     public decimal MetaPeriodo { get; set; }
+
+    /// <summary>
+    /// Si es <c>true</c>, la meta está en puntos y el cumplimiento sigue la regla de tres
+    /// <c>PuntosCobradosPeriodo / MetaPeriodo × 100</c>; si es <c>false</c>, <c>VentasPeriodo / MetaPeriodo × 100</c>.
+    /// </summary>
+    public bool MetaPeriodoEsMetaEnPuntos { get; set; }
 
     /// <summary>
     /// Suma de puntos cobrados en el período (mes) según <c>IncentivoParametros</c> y catálogo de planes por <c>IdPlan</c>,

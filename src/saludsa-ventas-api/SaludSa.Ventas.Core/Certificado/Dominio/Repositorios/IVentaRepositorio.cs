@@ -254,7 +254,8 @@ public interface IVentaRepositorio
     /// enlazadas a <c>Ventas.ZonificacionVenta</c> activa de la misma compañía con <c>IdUsuario</c> = <see cref="Venta.IdVendedor"/>.
     /// Si <paramref name="idsLugar"/> tiene elementos, solo zonificaciones con <c>IdLugar</c> en ese conjunto. No usa CUB ni <c>IdContratoAffinity</c>.
     /// Agrupa por mes calendario de <see cref="Venta.FechaVenta"/>; <see cref="VentasPrimeraCuotaCubPorMesLectura.Cantidad"/> es número de <c>IdVentas</c> distintos
-    /// (evita duplicar si un vendedor tiene varias filas de zonificación). <see cref="VentasPrimeraCuotaCubPorMesLectura.Filas"/> queda vacío.
+    /// (evita duplicar si un vendedor tiene varias filas de zonificación). <see cref="VentasPrimeraCuotaCubPorMesLectura.NumeroEjecutivosDistintos"/> es número de <c>IdVendedor</c> distintos en ese mes en el mismo conjunto.
+    /// <see cref="VentasPrimeraCuotaCubPorMesLectura.Filas"/> queda vacío.
     /// </summary>
     /// <param name="idCompania">Compañía de venta y zonificación.</param>
     /// <param name="idsLugar">Lugares permitidos en zonificación (no vacío en la precarga Hunter).</param>
@@ -377,15 +378,20 @@ public record VentaConPrimeraCuotaCubPorRangoLectura(
     int? IdEstadoDePago);
 
 /// <summary>
-/// Resultado agregado por mes calendario de <see cref="VentaConPrimeraCuotaCubPorRangoLectura.FechaVenta"/> tras la consulta ventas + CUB.
+/// Resultado agregado por mes calendario de <see cref="VentaConPrimeraCuotaCubPorRangoLectura.FechaVenta"/> tras la consulta ventas + CUB
+/// o, en flujo Hunter, ventas + <c>ZonificacionVenta</c> sin filas detalle en <paramref name="Filas"/>.
 /// </summary>
 /// <param name="PrimerDiaMesCalendario">Primer día del mes (año-mes) de agrupación.</param>
 /// <param name="Filas">Filas de ese mes (origen: join ventas + CUB y agrupación por mes en <c>ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync</c>).</param>
-/// <param name="Cantidad">Número de filas en <paramref name="Filas"/>; redundante pero explícito para reportes y APIs.</param>
+/// <param name="Cantidad">Número de ventas (filas distintas) del mes en el universo de la consulta; en Hunter coincide con ventas completadas tras join con zonificación.</param>
+/// <param name="NumeroEjecutivosDistintos">
+/// Cantidad de <c>IdVendedor</c> distintos en ese mes con el mismo universo que <paramref name="Cantidad"/>; en CUB se deriva de <paramref name="Filas"/>.
+/// </param>
 public record VentasPrimeraCuotaCubPorMesLectura(
     DateTime PrimerDiaMesCalendario,
     List<VentaConPrimeraCuotaCubPorRangoLectura> Filas,
-    int Cantidad);
+    int Cantidad,
+    int NumeroEjecutivosDistintos = 0);
 
 /// <summary>
 /// Filtros para consultar ventas

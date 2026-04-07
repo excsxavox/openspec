@@ -34,13 +34,14 @@ public class IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelperPrueba
 
         var cub = new List<VentasPrimeraCuotaCubPorMesLectura>
         {
-            new(junio, new List<VentaConPrimeraCuotaCubPorRangoLectura>(), 8)
+            new(junio, new List<VentaConPrimeraCuotaCubPorRangoLectura>(), 8, 5)
         };
 
         IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(filas, cub);
 
         var mensual = filas.Single(f => !f.EsFilaTotales);
         Assert.Equal(8m, mensual.VentasPeriodo);
+        Assert.Equal(5, mensual.NumeroEjecutivos);
         Assert.Contains("80", mensual.Cumplimiento, StringComparison.Ordinal);
 
         var totales = filas.Single(f => f.EsFilaTotales);
@@ -59,5 +60,35 @@ public class IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelperPrueba
         IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(filas, Array.Empty<VentasPrimeraCuotaCubPorMesLectura>());
 
         Assert.Equal(0m, filas[0].VentasPeriodo);
+    }
+
+    [Fact]
+    public void SincronizarVentasPeriodoDesdeCubPrecarga_MetaEnPuntos_UsaPuntosCobradosParaCumplimiento()
+    {
+        var junio = new DateTime(2025, 6, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        var filas = new List<FilaTablaIncentivosPorAgenciaDto>
+        {
+            new()
+            {
+                Mes = "JUN - 2025",
+                ReferenciaPrimerDiaMesCalendario = junio,
+                VentasPeriodo = 0,
+                MetaPeriodo = 105,
+                MetaPeriodoEsMetaEnPuntos = true,
+                PuntosCobradosPeriodo = 52m,
+                EsFilaTotales = false
+            }
+        };
+
+        var cub = new List<VentasPrimeraCuotaCubPorMesLectura>
+        {
+            new(junio, new List<VentaConPrimeraCuotaCubPorRangoLectura>(), 38, 5)
+        };
+
+        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(filas, cub);
+
+        var mensual = filas.Single(f => !f.EsFilaTotales);
+        Assert.Equal(38m, mensual.VentasPeriodo);
+        Assert.Equal("49,52%", mensual.Cumplimiento);
     }
 }

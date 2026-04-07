@@ -126,7 +126,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                         ValorMaximo = p.ValorMaximo,
                         CodigoPerfil = p.CodigoPerfil,
                         IdPerfil = p.IdPerfil,
-                        IdCompania = p.IdCompania
+                        IdCompania = p.IdCompania,
+                        VigenciaDesde = p.VigenciaDesde,
+                        VigenciaHasta = p.VigenciaHasta
                     })
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -209,7 +211,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                         ValorMaximo = p.ValorMaximo,
                         CodigoPerfil = p.CodigoPerfil,
                         IdPerfil = p.IdPerfil,
-                        IdCompania = p.IdCompania
+                        IdCompania = p.IdCompania,
+                        VigenciaDesde = p.VigenciaDesde,
+                        VigenciaHasta = p.VigenciaHasta
                     })
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -265,7 +269,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     ValorMaximo = p.ValorMaximo,
                     CodigoPerfil = p.CodigoPerfil,
                     IdPerfil = p.IdPerfil,
-                    IdCompania = p.IdCompania
+                    IdCompania = p.IdCompania,
+                    VigenciaDesde = p.VigenciaDesde,
+                    VigenciaHasta = p.VigenciaHasta
                 });
 
             return await consulta
@@ -277,6 +283,68 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
             _loggerPort.Error("Error al obtener IncentivoParametros por compañía, Parametro y rango de vigencia", ex);
             throw new ErrorOperacionException(
                 "Error al obtener parámetros de incentivo por compañía, códigos de parámetro y rango de fechas",
+                ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<List<ParametroIncentivoDto>> ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync(
+        Guid idCompania,
+        DateOnly fechaInicioRango,
+        DateOnly fechaFinRango,
+        CancellationToken cancellationToken = default)
+    {
+        var inicio = fechaInicioRango <= fechaFinRango ? fechaInicioRango : fechaFinRango;
+        var fin = fechaInicioRango <= fechaFinRango ? fechaFinRango : fechaInicioRango;
+        var claveMetaVentasPorEjecutivo = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaVentasPorEjecutivo
+            .ToLowerInvariant();
+        var claveMetaNivel1 = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1
+            .ToLowerInvariant();
+        var tipoPresupuesto = IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto.ToLowerInvariant();
+
+        try
+        {
+            var consulta = _contexto.IncentivoParametros.AsNoTracking()
+                .Where(p => p.IdCompania == idCompania
+                    && p.Activo
+                    && p.FechaEliminacion == null
+                    && p.VigenciaDesde <= fin
+                    && (p.VigenciaHasta == null || p.VigenciaHasta >= inicio)
+                    && p.Parametro != null
+                    && (
+                        p.Parametro.Trim().ToLower() == claveMetaVentasPorEjecutivo
+                        || p.Parametro.Trim().ToLower() == claveMetaNivel1)
+                    && (
+                        (p.Tipo != null && p.Tipo.Trim().ToLower() == tipoPresupuesto)
+                        || (p.TipoParametro != null && p.TipoParametro.Trim().ToLower() == tipoPresupuesto)))
+                .Select(p => new ParametroIncentivoDto
+                {
+                    Id = p.IdIncentivoParametros,
+                    Descripcion = p.Descripcion ?? string.Empty,
+                    Tipo = p.Tipo,
+                    Valor = p.Valor ?? string.Empty,
+                    Parametro = p.Parametro,
+                    TipoParametro = p.TipoParametro,
+                    CalculoExtra = p.CalculoExtra,
+                    RelacionId = p.RelacionId,
+                    ValorMinimo = p.ValorMinimo,
+                    ValorMaximo = p.ValorMaximo,
+                    CodigoPerfil = p.CodigoPerfil,
+                    IdPerfil = p.IdPerfil,
+                    IdCompania = p.IdCompania,
+                    VigenciaDesde = p.VigenciaDesde,
+                    VigenciaHasta = p.VigenciaHasta
+                });
+
+            return await consulta
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _loggerPort.Error("Error al obtener parámetros presupuesto meta por ejecutivo por compañía y rango", ex);
+            throw new ErrorOperacionException(
+                "Error al obtener parámetros presupuesto meta por ejecutivo por compañía y rango de fechas",
                 ex);
         }
     }

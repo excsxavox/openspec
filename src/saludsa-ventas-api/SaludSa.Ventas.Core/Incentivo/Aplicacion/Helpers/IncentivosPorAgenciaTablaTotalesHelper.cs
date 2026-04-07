@@ -32,7 +32,11 @@ public static class IncentivosPorAgenciaTablaTotalesHelper
         var sumaVentasDigitalizadas = filasDatos.Sum(f => f.VentasDigitalizadasPeriodo);
         var sumaEjecutivosMensual = filasDatos.Sum(f => f.NumeroEjecutivos);
 
-        var cumplimientoTotales = CumplimientoIncentivosPorAgenciaFormateador.Formatear(sumaVentas, sumaMeta);
+        var filasConMetaPositiva = filasDatos.Where(f => f.MetaPeriodo > 0m).ToList();
+        var metaTotalesEnPuntos = filasConMetaPositiva.Count > 0
+            && filasConMetaPositiva.All(f => f.MetaPeriodoEsMetaEnPuntos);
+        var sumaRealizado = CalcularNumeradorTotalesReglaDeTres(filasDatos, filasConMetaPositiva);
+        var cumplimientoTotales = CumplimientoIncentivosPorAgenciaFormateador.Formatear(sumaRealizado, sumaMeta);
 
         filas.Add(new FilaTablaIncentivosPorAgenciaDto
         {
@@ -40,6 +44,7 @@ public static class IncentivosPorAgenciaTablaTotalesHelper
             NumeroEjecutivos = sumaEjecutivosMensual,
             VentasPeriodo = sumaVentas,
             MetaPeriodo = sumaMeta,
+            MetaPeriodoEsMetaEnPuntos = metaTotalesEnPuntos,
             PuntosCobradosPeriodo = sumaPuntosCobrados,
             PuntosDigitalizadosPeriodo = sumaPuntosDigitalizados,
             VentasDigitalizadasPeriodo = sumaVentasDigitalizadas,
@@ -47,5 +52,31 @@ public static class IncentivosPorAgenciaTablaTotalesHelper
             EsFilaTotales = true,
             Ventas = null
         });
+    }
+
+    /// <summary>
+    /// Suma el numerador de la regla de tres para TOTALES: si todas las filas con meta &gt; 0 usan meta en puntos, suma puntos cobrados;
+    /// si todas usan meta en ventas, suma ventas del período; si hay mezcla o no hay meta, suma ventas.
+    /// </summary>
+    private static decimal CalcularNumeradorTotalesReglaDeTres(
+        List<FilaTablaIncentivosPorAgenciaDto> filasDatos,
+        List<FilaTablaIncentivosPorAgenciaDto> filasConMetaPositiva)
+    {
+        if (filasConMetaPositiva.Count == 0)
+        {
+            return filasDatos.Sum(f => f.VentasPeriodo);
+        }
+
+        if (filasConMetaPositiva.All(f => f.MetaPeriodoEsMetaEnPuntos))
+        {
+            return filasDatos.Sum(f => f.PuntosCobradosPeriodo);
+        }
+
+        if (filasConMetaPositiva.All(f => !f.MetaPeriodoEsMetaEnPuntos))
+        {
+            return filasDatos.Sum(f => f.VentasPeriodo);
+        }
+
+        return filasDatos.Sum(f => f.VentasPeriodo);
     }
 }
