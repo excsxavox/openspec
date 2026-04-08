@@ -41,10 +41,10 @@ public class IncentivosPuntosControlador : VentasControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarResumenPorMes(
-        [FromBody] ConsultarIncentivosPuntosRequest? request,
+        [FromBody] ConsultarIncentivosPuntosSolicitudDto? request,
         CancellationToken cancellationToken = default)
     {
-        request ??= new ConsultarIncentivosPuntosRequest();
+        request ??= new ConsultarIncentivosPuntosSolicitudDto();
         if (request.Pagina.HasValue != request.TamanoPagina.HasValue)
         {
             return BadRequest("Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.");
@@ -87,10 +87,10 @@ public class IncentivosPuntosControlador : VentasControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarDetalleListado(
-        [FromBody] ConsultarIncentivosPuntosRequest? request,
+        [FromBody] ConsultarIncentivosPuntosSolicitudDto? request,
         CancellationToken cancellationToken = default)
     {
-        request ??= new ConsultarIncentivosPuntosRequest();
+        request ??= new ConsultarIncentivosPuntosSolicitudDto();
         if (request.Pagina.HasValue != request.TamanoPagina.HasValue)
         {
             return BadRequest("Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.");
@@ -133,10 +133,10 @@ public class IncentivosPuntosControlador : VentasControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarDetallePorPersona(
-        [FromBody] ConsultarIncentivosPuntosRequest? request,
+        [FromBody] ConsultarIncentivosPuntosSolicitudDto? request,
         CancellationToken cancellationToken = default)
     {
-        request ??= new ConsultarIncentivosPuntosRequest();
+        request ??= new ConsultarIncentivosPuntosSolicitudDto();
         if (request.Pagina.HasValue != request.TamanoPagina.HasValue)
         {
             return BadRequest("Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.");
@@ -170,7 +170,7 @@ public class IncentivosPuntosControlador : VentasControladorBase
         }
     }
 
-    private static void NormalizarCompania(ConsultarIncentivosPuntosRequest request)
+    private static void NormalizarCompania(ConsultarIncentivosPuntosSolicitudDto request)
     {
         if (string.IsNullOrEmpty(request.IdCompania))
         {
