@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Modelos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -70,7 +72,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 .Join(_contexto.Reglas.AsNoTracking().Where(reg => reg.Activo && reg.FechaEliminacion == null),
                     x => x.IdRegla,
                     regla => regla.IdRegla,
-                    (x, regla) => new FilaCandidataIncentivoApiRegla(
+                    (x, regla) => new ParametrizacionIncentivoCandidataApiReglaFila(
                         x.IdIncentivoApiRegla,
                         x.Api.Ruta ?? string.Empty,
                         x.Api.Tipo ?? string.Empty,
@@ -85,7 +87,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            var iar = SeleccionarIncentivoApiReglaPorVigenciaRegla(candidatosIar, fechaVigencia);
+            var iar = ParametrizacionIncentivoApiReglaSeleccionHelper.SeleccionarPorVigenciaRegla(
+                candidatosIar,
+                fechaVigencia);
 
             if (iar == null)
             {
@@ -281,51 +285,73 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
         }
     }
 
-    /// <summary>
-    /// Elige el vínculo API-regla cuya regla aplica a <paramref name="fechaVigencia"/>, o en su defecto la regla abierta más reciente.
-    /// </summary>
-    private static FilaCandidataIncentivoApiRegla? SeleccionarIncentivoApiReglaPorVigenciaRegla(
-        List<FilaCandidataIncentivoApiRegla> filas,
-        DateOnly fechaVigencia)
+    /// <inheritdoc />
+    public async Task<List<ParametroIncentivoDto>> ObtenerParametrosPorCodigoIncentivoPorVigenciaAsync(
+        string codigo,
+        Guid? idCompania,
+        DateOnly fechaVigencia,
+        CancellationToken cancellationToken = default)
     {
-        if (filas.Count == 0)
-            return null;
-
-        static bool VigenciaCubreFecha(DateOnly? inicio, DateOnly? fin, DateOnly fecha)
+        if (string.IsNullOrWhiteSpace(codigo))
         {
-            var desdeOk = !inicio.HasValue || inicio.Value <= fecha;
-            var hastaOk = !fin.HasValue || fin.Value >= fecha;
-            return desdeOk && hastaOk;
+            return new List<ParametroIncentivoDto>();
         }
 
-        var enPeriodo = filas.Where(f => VigenciaCubreFecha(f.FechaInicioVigencia, f.FechaFinVigencia, fechaVigencia)).ToList();
-        if (enPeriodo.Count > 0)
+        try
         {
-            return enPeriodo
-                .OrderByDescending(f => f.FechaInicioVigencia ?? DateOnly.MinValue)
-                .First();
+            var query = _contexto.Incentivos
+                .AsNoTracking()
+                .Where(i => i.Codigo == codigo && i.Activo && i.FechaEliminacion == null);
+
+            if (idCompania.HasValue)
+            {
+                query = query.Where(i => i.IdCompania == idCompania.Value);
+            }
+
+            var incentivo = await query
+                .Select(i => new { i.IdIncentivo })
+                .FirstOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            if (incentivo == null)
+            {
+                return new List<ParametroIncentivoDto>();
+            }
+
+            return await (
+                    from vinculo in _contexto.IncentivoParametroIncentivos.AsNoTracking()
+                    join p in _contexto.IncentivoParametros.AsNoTracking() on vinculo.IdIncentivoParametros equals p.IdIncentivoParametros
+                    where vinculo.IdIncentivo == incentivo.IdIncentivo
+                          && p.Activo
+                          && p.FechaEliminacion == null
+                          && p.VigenciaDesde <= fechaVigencia
+                          && (p.VigenciaHasta == null || p.VigenciaHasta >= fechaVigencia)
+                    select new ParametroIncentivoDto
+                    {
+                        Id = p.IdIncentivoParametros,
+                        Descripcion = p.Descripcion ?? string.Empty,
+                        Tipo = p.Tipo,
+                        Valor = p.Valor ?? string.Empty,
+                        Parametro = p.Parametro,
+                        TipoParametro = p.TipoParametro,
+                        CalculoExtra = p.CalculoExtra,
+                        RelacionId = p.RelacionId,
+                        ValorMinimo = p.ValorMinimo,
+                        ValorMaximo = p.ValorMaximo,
+                        CodigoPerfil = p.CodigoPerfil,
+                        IdPerfil = p.IdPerfil,
+                        IdCompania = p.IdCompania
+                    })
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
         }
-
-        var reglasAbiertas = filas.Where(f => f.FechaFinVigencia == null).ToList();
-        if (reglasAbiertas.Count == 0)
-            return null;
-
-        return reglasAbiertas
-            .OrderByDescending(f => f.FechaInicioVigencia ?? DateOnly.MinValue)
-            .First();
+        catch (Exception ex)
+        {
+            _loggerPort.Error("Error al obtener parámetros de incentivo por código (sin Hunter)", ex);
+            throw new ErrorOperacionException(
+                "Error al obtener parámetros de incentivo por código",
+                ex);
+        }
     }
 
-    /// <summary>Fila de candidatos a <c>IncentivoApiRegla</c> con vigencia de <c>Regla</c> para filtrado en memoria.</summary>
-    private sealed record FilaCandidataIncentivoApiRegla(
-        Guid IdIncentivoApiRegla,
-        string Ruta,
-        string Tipo,
-        string? Query,
-        string ParametrosEntrada,
-        string ParametrosSalida,
-        string ReglaParametrosSalida,
-        string? XStageCode,
-        string? XPlan,
-        DateOnly? FechaInicioVigencia,
-        DateOnly? FechaFinVigencia);
 }
