@@ -1,7 +1,7 @@
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 /// <summary>
-/// Ciudad (padre) y departamento desde ruta de zona Usuarios.
+/// Ciudad y departamento del resumen mensual: jerarquía recursiva <c>Lugar</c> y, auxiliar, resolución histórica por ruta de zona.
 /// </summary>
 public static class ResumenIncentivosVentasMensualGeografiaHelper
 {
@@ -134,5 +134,64 @@ public static class ResumenIncentivosVentasMensualGeografiaHelper
             .ToList();
 
         return distintos.Count == 0 ? string.Empty : string.Join(separador, distintos);
+    }
+
+    /// <summary>
+    /// Departamento: nombre del lugar de la venta. Ciudad: nombre del lugar padre (<c>IdLugarPadre</c>) en la jerarquía recursiva de Usuarios.
+    /// </summary>
+    /// <param name="idsLugarVentasDistintosOrdenados">Identificadores de lugar en ventas del periodo (una fila de usuario).</param>
+    /// <param name="detalleLugarVentaPorId">Nombre e id de padre devueltos por Usuarios para cada lugar de venta.</param>
+    /// <param name="nombresLugarPorId">Nombre por id de lugar (venta y padres) para resolver el padre.</param>
+    /// <param name="separadorMultiLugar">Separador si hay varios lugares distintos en la fila.</param>
+    public static (string Ciudad, string Departamento) ResolverCiudadDepartamentoDesdeJerarquiaLugaresVentas(
+        IEnumerable<Guid> idsLugarVentasDistintosOrdenados,
+        IReadOnlyDictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)> detalleLugarVentaPorId,
+        IReadOnlyDictionary<Guid, string> nombresLugarPorId,
+        string separadorMultiLugar)
+    {
+        ArgumentNullException.ThrowIfNull(idsLugarVentasDistintosOrdenados);
+        ArgumentNullException.ThrowIfNull(detalleLugarVentaPorId);
+        ArgumentNullException.ThrowIfNull(nombresLugarPorId);
+        ArgumentNullException.ThrowIfNull(separadorMultiLugar);
+
+        var ciudades = new List<string>();
+        var departamentos = new List<string>();
+
+        foreach (var idLugar in idsLugarVentasDistintosOrdenados)
+            AcumularCiudadDepartamentoPorLugar(idLugar, detalleLugarVentaPorId, nombresLugarPorId, ciudades, departamentos);
+
+        return (
+            ConcatenarTextosOrdenados(ciudades, separadorMultiLugar),
+            ConcatenarTextosOrdenados(departamentos, separadorMultiLugar));
+    }
+
+    private static void AcumularCiudadDepartamentoPorLugar(
+        Guid idLugar,
+        IReadOnlyDictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)> detalleLugarVentaPorId,
+        IReadOnlyDictionary<Guid, string> nombresLugarPorId,
+        List<string> ciudades,
+        List<string> departamentos)
+    {
+        if (idLugar == Guid.Empty)
+            return;
+
+        if (detalleLugarVentaPorId.TryGetValue(idLugar, out var detalle))
+        {
+            var nombreLugar = string.IsNullOrWhiteSpace(detalle.NombreLugar)
+                ? null
+                : detalle.NombreLugar.Trim();
+            if (nombreLugar is { Length: > 0 })
+                departamentos.Add(nombreLugar);
+
+            if (detalle.IdLugarPadre is { } idPadre
+                && idPadre != Guid.Empty
+                && nombresLugarPorId.TryGetValue(idPadre, out var nombrePadre)
+                && !string.IsNullOrWhiteSpace(nombrePadre))
+                ciudades.Add(nombrePadre.Trim());
+            return;
+        }
+
+        if (nombresLugarPorId.TryGetValue(idLugar, out var soloNombre) && !string.IsNullOrWhiteSpace(soloNombre))
+            departamentos.Add(soloNombre.Trim());
     }
 }

@@ -39,7 +39,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
 
     private readonly IConsultarReporteIncentivosCasoDeUso _consultarReporteIncentivosCasoDeUso;
     private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
-    private readonly IConsultarResumenIncentivosVentasMensualCasoDeUso _consultarResumenIncentivosVentasMensualCasoDeUso;
+    private readonly IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso _consultarResumenIncentivosVentasPorPeriodoCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -48,15 +48,15 @@ public sealed class VentasIncentivosReporteServicioGrpc
     public VentasIncentivosReporteServicioGrpc(
         IConsultarReporteIncentivosCasoDeUso consultarReporteIncentivosCasoDeUso,
         IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso,
-        IConsultarResumenIncentivosVentasMensualCasoDeUso consultarResumenIncentivosVentasMensualCasoDeUso,
+        IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso consultarResumenIncentivosVentasPorPeriodoCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
         _consultarReporteIncentivosCasoDeUso = consultarReporteIncentivosCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarReporteIncentivosCasoDeUso));
         _consultarIncentivosPorAgenciaCasoDeUso = consultarIncentivosPorAgenciaCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarIncentivosPorAgenciaCasoDeUso));
-        _consultarResumenIncentivosVentasMensualCasoDeUso = consultarResumenIncentivosVentasMensualCasoDeUso
-            ?? throw new ArgumentNullException(nameof(consultarResumenIncentivosVentasMensualCasoDeUso));
+        _consultarResumenIncentivosVentasPorPeriodoCasoDeUso = consultarResumenIncentivosVentasPorPeriodoCasoDeUso
+            ?? throw new ArgumentNullException(nameof(consultarResumenIncentivosVentasPorPeriodoCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -157,7 +157,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
                 CodigoIncentivoParametros = solicitudHttp.CodigoIncentivoParametros
             };
 
-            var resultado = await _consultarResumenIncentivosVentasMensualCasoDeUso
+            var resultado = await _consultarResumenIncentivosVentasPorPeriodoCasoDeUso
                 .EjecutarAsync(solicitudDto, context.CancellationToken)
                 .ConfigureAwait(false);
 

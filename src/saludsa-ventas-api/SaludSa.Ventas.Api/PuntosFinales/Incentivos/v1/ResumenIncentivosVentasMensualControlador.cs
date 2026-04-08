@@ -20,18 +20,18 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [Tags("Incentivos")]
 public class ResumenIncentivosVentasMensualControlador : VentasControladorBase
 {
-    private readonly IConsultarResumenIncentivosVentasMensualCasoDeUso _consultarResumenIncentivosVentasMensualCasoDeUso;
+    private readonly IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso _consultarResumenIncentivosVentasPorPeriodoCasoDeUso;
 
     /// <summary>
     /// Constructor.
     /// </summary>
     public ResumenIncentivosVentasMensualControlador(
         ILoggerPort loggerEventGrid,
-        IConsultarResumenIncentivosVentasMensualCasoDeUso consultarResumenIncentivosVentasMensualCasoDeUso)
+        IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso consultarResumenIncentivosVentasPorPeriodoCasoDeUso)
         : base(loggerEventGrid)
     {
-        _consultarResumenIncentivosVentasMensualCasoDeUso = consultarResumenIncentivosVentasMensualCasoDeUso
-            ?? throw new ArgumentNullException(nameof(consultarResumenIncentivosVentasMensualCasoDeUso));
+        _consultarResumenIncentivosVentasPorPeriodoCasoDeUso = consultarResumenIncentivosVentasPorPeriodoCasoDeUso
+            ?? throw new ArgumentNullException(nameof(consultarResumenIncentivosVentasPorPeriodoCasoDeUso));
     }
 
     /// <summary>
@@ -67,7 +67,7 @@ public class ResumenIncentivosVentasMensualControlador : VentasControladorBase
 
         try
         {
-            var resultado = await _consultarResumenIncentivosVentasMensualCasoDeUso
+            var resultado = await _consultarResumenIncentivosVentasPorPeriodoCasoDeUso
                 .EjecutarAsync(solicitud, cancellationToken)
                 .ConfigureAwait(false);
 

@@ -50,4 +50,15 @@ rules:
 
       User→Usuario, Email→Correo, Password→Contrasena, Repository→Repositorio, Service→Servicio, Exception→Excepcion, Entity→Entidad, UseCase→CasoDeUso, Status→Estado, Active→Activo, Failed→Incorrecto, Success→Exito, Database→BaseDatos, Context→Contexto, Configuration→Configuracion
 
+  - id: alcance-estricto-sin-extras-no-solicitados
+    description: "Cumplir solo lo pedido; no añadir tablas, inserts, archivos, docs ni refactors no solicitados."
+    value: |
+      ## Alcance estricto frente a la petición
+
+      - Implementar **únicamente** lo que el usuario pide en el mensaje actual (y refinos explícitos en el hilo). No “completar” el trabajo con piezas no pedidas.
+      - **Scripts SQL**: si piden insertar o modificar objetos concretos (p. ej. solo `Regla` e `IncentivoApiRegla`), no agregar `INSERT` en otras tablas (`IncentivoParametros`, datos de ejemplo, limpiezas amplias) salvo que lo pidan.
+      - **Código**: no refactors colaterales, no archivos nuevos (md, tests, configs) ni cambios en proyectos no mencionados, salvo petición explícita o dependencia inevitable y mínima.
+      - Si algo sería útil pero no se pidió, **no hacerlo**; opcionalmente una frase al final: se puede pedir aparte si lo desean.
+      - Si la petición es ambigua, **preguntar** o proponer el mínimo indispensable en lugar de asumir un alcance mayor.
+
 ---
