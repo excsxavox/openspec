@@ -505,6 +505,7 @@ public static class InyeccionDependencias
         services.AddScoped<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
         services.AddScoped<IObtenerAgregacionResumenIncentivosVentasMensualPort, ObtenerAgregacionResumenIncentivosVentasMensualAdaptador>();
+        services.AddScoped<IConsultarResumenIncentivosVentasMensualEnAmbitoAisladoCasoDeUso, ConsultarResumenIncentivosVentasMensualEnAmbitoAisladoEjecutor>();
 
         // Incentivos por agencia: cadena de responsabilidad para construir la tabla (orden por IIncentivosPorAgenciaTablaManejador.Orden)
         services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorGenerarFilasMensualesIncentivosPorAgencia>();

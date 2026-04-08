@@ -10,7 +10,7 @@ using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Orquesta validación de mes, expansión de lugares, parametrización de planes, agregación vía puerto y enriquecimiento con Usuarios/Perfil.
+/// Orquesta validación de mes, expansión de lugares, parametrización de planes, agregación vía puerto y enriquecimiento con Usuarios/Perfil (ciudad/departamento desde jerarquía recursiva <c>Lugar</c>).
 /// </summary>
 public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResumenIncentivosVentasMensualCasoDeUso
 {
@@ -255,53 +255,40 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
                 .ConfigureAwait(false);
 
         var todosLugares = agregadas.SelectMany(a => a.IdsLugaresEnVentas).Where(x => x != Guid.Empty).Distinct().ToList();
-        var mapaLugarZona = todosLugares.Count == 0
-            ? new Dictionary<Guid, Guid>()
-            : await _servicioUsuarios.ObtenerIdZonaPorIdsLugarAsync(todosLugares, cancellationToken).ConfigureAwait(false);
-
-        var idsZonas = mapaLugarZona.Values.Where(x => x != Guid.Empty).Distinct().ToList();
-        var zonasConRuta = idsZonas.Count == 0
-            ? new Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>()
+        var detalleLugarVentaPorId = todosLugares.Count == 0
+            ? new Dictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)>()
             : await _servicioUsuarios
-                .ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken)
+                .ObtenerLugaresNombreEIdLugarPadreAsync(todosLugares, idCompania, cancellationToken)
                 .ConfigureAwait(false);
 
-        var idsZonasEnRutas = zonasConRuta.Values
-            .SelectMany(z => ResumenIncentivosVentasMensualGeografiaHelper.ExtraerIdentificadoresZonaDesdeRuta(z.RutaJerarquia))
-            .Where(x => x != Guid.Empty)
+        var nombresLugarPorId = detalleLugarVentaPorId
+            .Where(kv => !string.IsNullOrWhiteSpace(kv.Value.NombreLugar))
+            .ToDictionary(kv => kv.Key, kv => kv.Value.NombreLugar.Trim());
+
+        var idsPadresSinNombre = detalleLugarVentaPorId.Values
+            .Select(v => v.IdLugarPadre)
+            .Where(id => id.HasValue && id.Value != Guid.Empty)
+            .Select(id => id!.Value)
             .Distinct()
+            .Where(id => !nombresLugarPorId.ContainsKey(id))
             .ToList();
 
-        var idsZonasParaNombres = idsZonas
-            .Concat(idsZonasEnRutas)
-            .Where(x => x != Guid.Empty)
-            .Distinct()
-            .ToList();
-
-        var nombresZonaPorId = idsZonasParaNombres.Count == 0
-            ? new Dictionary<Guid, string>()
-            : await _servicioUsuarios
-                .ObtenerNombresZonasAsync(idsZonasParaNombres, idCompania, cancellationToken)
+        if (idsPadresSinNombre.Count > 0)
+        {
+            var nombresPadres = await _servicioUsuarios
+                .ObtenerNombresLugaresAsync(idsPadresSinNombre, idCompania, cancellationToken)
                 .ConfigureAwait(false);
-
-        foreach (var kv in zonasConRuta.Where(x => !string.IsNullOrWhiteSpace(x.Value.Nombre)))
-            nombresZonaPorId[kv.Key] = kv.Value.Nombre!.Trim();
-
-        var nombresLugar = todosLugares.Count == 0
-            ? new Dictionary<Guid, string>()
-            : await _servicioUsuarios
-                .ObtenerNombresLugaresAsync(todosLugares, idCompania, cancellationToken)
-                .ConfigureAwait(false);
+            foreach (var kv in nombresPadres)
+                nombresLugarPorId[kv.Key] = kv.Value;
+        }
 
         var filasOrdenadas = agregadas.OrderBy(x => x.IdUsuario).ToList();
 
         return new ConsultarResumenIncentivosVentasMensualMapasUsuarioGeografiaDto
         {
             InfoUsuarios = infoUsuarios,
-            MapaLugarZona = mapaLugarZona,
-            ZonasConRuta = zonasConRuta,
-            NombresZonaPorId = nombresZonaPorId,
-            NombresLugar = nombresLugar,
+            DetalleLugarVentaPorId = detalleLugarVentaPorId,
+            NombresLugarPorId = nombresLugarPorId,
             FilasOrdenadas = filasOrdenadas
         };
     }
@@ -403,10 +390,8 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
             mapas.InfoUsuarios.TryGetValue(a.IdUsuario, out var info);
             var (ciudad, departamento) = ResolverGeografiaFila(
                 a,
-                mapas.MapaLugarZona,
-                mapas.ZonasConRuta,
-                mapas.NombresLugar,
-                mapas.NombresZonaPorId);
+                mapas.DetalleLugarVentaPorId,
+                mapas.NombresLugarPorId);
             string? perfil = null;
             if (a.IdPerfilNexsa is { } idP && idP != Guid.Empty && nombresPerfil.TryGetValue(idP, out var np))
                 perfil = np;
@@ -640,39 +625,15 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
 
     private static (string Ciudad, string Departamento) ResolverGeografiaFila(
         ResumenIncentivosVentasMensualFilaAgregadaDto fila,
-        Dictionary<Guid, Guid> mapaLugarZona,
-        Dictionary<Guid, (string? Nombre, string? RutaJerarquia)> zonasConRuta,
-        Dictionary<Guid, string> nombresLugar,
-        IReadOnlyDictionary<Guid, string> nombresZonaPorId)
+        IReadOnlyDictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)> detalleLugarVentaPorId,
+        IReadOnlyDictionary<Guid, string> nombresLugarPorId)
     {
-        var ciudades = new List<string>();
-        var departamentos = new List<string>();
-        foreach (var idLugar in fila.IdsLugaresEnVentas.Where(x => x != Guid.Empty).Distinct().OrderBy(x => x))
-        {
-            nombresLugar.TryGetValue(idLugar, out var nombreLugar);
-            if (!mapaLugarZona.TryGetValue(idLugar, out var idZona) || idZona == Guid.Empty)
-            {
-                var soloDep = string.IsNullOrWhiteSpace(nombreLugar) ? string.Empty : nombreLugar.Trim();
-                if (soloDep.Length > 0)
-                    departamentos.Add(soloDep);
-                continue;
-            }
-
-            zonasConRuta.TryGetValue(idZona, out var zr);
-            var (ciu, dep) = ResumenIncentivosVentasMensualGeografiaHelper.ResolverCiudadDepartamentoDesdeRutaConNombresZona(
-                zr.RutaJerarquia,
-                nombreLugar,
-                nombresZonaPorId);
-            if (ciu.Length > 0)
-                ciudades.Add(ciu);
-            if (dep.Length > 0)
-                departamentos.Add(dep);
-        }
-
-        var sep = ResumenIncentivosVentasMensualConstantes.SeparadorTextoMultiLugar;
-        return (
-            ResumenIncentivosVentasMensualGeografiaHelper.ConcatenarTextosOrdenados(ciudades, sep),
-            ResumenIncentivosVentasMensualGeografiaHelper.ConcatenarTextosOrdenados(departamentos, sep));
+        var idsOrdenados = fila.IdsLugaresEnVentas.Where(x => x != Guid.Empty).Distinct().OrderBy(x => x).ToList();
+        return ResumenIncentivosVentasMensualGeografiaHelper.ResolverCiudadDepartamentoDesdeJerarquiaLugaresVentas(
+            idsOrdenados,
+            detalleLugarVentaPorId,
+            nombresLugarPorId,
+            ResumenIncentivosVentasMensualConstantes.SeparadorTextoMultiLugar);
     }
 
     private static RespuestaConsultaRepositorio<ResumenIncentivosVentasMensualFilaDto> AplicarPaginacion(
