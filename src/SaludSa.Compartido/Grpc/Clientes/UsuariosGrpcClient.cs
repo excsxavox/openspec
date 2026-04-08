@@ -171,6 +171,31 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
+    public async Task<string?> ObtenerNombreUsuarioPorIdAsync(Guid idUsuario, CancellationToken cancellationToken = default)
+    {
+        if (idUsuario == Guid.Empty)
+            return null;
+
+        try
+        {
+            var solicitud = new ObtenerPorIdSolicitud { IdUsuario = idUsuario.ToString() };
+            var respuesta = await _cliente.ObtenerPorIdAsync(solicitud, cancellationToken: cancellationToken);
+            var nombre = (respuesta.Nombre ?? string.Empty).Trim();
+            var apellido = (respuesta.Apellido ?? string.Empty).Trim();
+            var completo = string.Join(" ", new[] { nombre, apellido }.Where(s => s.Length > 0));
+            return string.IsNullOrEmpty(completo) ? null : completo;
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            _loggerEventGrid.Error(
+                "Usuario no encontrado por ID (gRPC NotFound); se retorna null.",
+                ex,
+                new Dictionary<string, string> { { "IdUsuario", idUsuario.ToString() } });
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<string?> ObtenerNombreLugarPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
     {
         if (idAffinity <= 0)

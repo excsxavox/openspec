@@ -59,6 +59,14 @@ public interface IUsuariosGrpcClient
     Task<string?> ObtenerNombreUsuarioPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene el nombre completo de un usuario por su identificador (GUID) mediante el RPC <c>ObtenerPorId</c> del servicio Usuarios.
+    /// </summary>
+    /// <param name="idUsuario">Identificador del usuario en el microservicio Usuarios.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Nombre y apellido concatenados, o null si no existe o la respuesta no trae nombre.</returns>
+    Task<string?> ObtenerNombreUsuarioPorIdAsync(Guid idUsuario, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene un lugar por su IdAffinity (tabla Lugares).
     /// El IdAffinity coincide con el valor que envía el frontend en filtros de zonificación.
     /// </summary>

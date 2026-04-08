@@ -24,4 +24,11 @@ public sealed class VentasIncentivosReporteGrpcClientStub : IVentasIncentivosRep
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default) =>
         throw new NotSupportedException(Mensaje);
+
+    /// <inheritdoc />
+    public Task<ConsultarResumenIncentivosVentasMensualExportacionRespuesta> ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException(Mensaje);
 }
