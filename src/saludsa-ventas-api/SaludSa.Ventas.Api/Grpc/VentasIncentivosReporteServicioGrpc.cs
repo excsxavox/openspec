@@ -13,7 +13,10 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 namespace SaludSa.Ventas.Api.Grpc;
 
 /// <summary>
-/// Servidor gRPC: expone el resumen de incentivos para exportación (sin paginación), misma lógica que el POST HTTP resumen-incentivos/consultar.
+/// Servidor gRPC: expone el resumen de incentivos para exportación (sin paginación).
+/// El RPC <c>ConsultarResumenIncentivosVentasMensualParaExportacion</c> delega en
+/// <see cref="IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso"/> (periodos de 1, 3 o 12 meses calendario), alineado con
+/// <c>POST api/ventas/v1/resumen-incentivos-ventas/consultar</c>.
 /// Sin <c>[Authorize]</c>: consumo previsto desde API Reportes en red interna (mismo criterio que otros gRPC de integración).
 /// </summary>
 public sealed class VentasIncentivosReporteServicioGrpc
