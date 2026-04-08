@@ -55,6 +55,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
 
         if (!tieneCompania)
         {
+            contexto.IdsLugarAlcanceConsultaPresupuesto = null;
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas = new List<VentasPrimeraCuotaCubPorMesLectura>();
             contexto.DistribucionPrimeraCuotaCubPorZona = new List<VentasPrimeraCuotaCubPorZonaConteoLectura>();
             contexto.IdsVentasPrecargaCubConCodigoDigitalizacion = new HashSet<Guid>();
@@ -76,6 +77,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
 
         if (idsLugarFiltrados.Count == 0)
         {
+            contexto.IdsLugarAlcanceConsultaPresupuesto = Array.Empty<Guid>();
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas = new List<VentasPrimeraCuotaCubPorMesLectura>();
             contexto.DistribucionPrimeraCuotaCubPorZona = new List<VentasPrimeraCuotaCubPorZonaConteoLectura>();
             contexto.IdsVentasPrecargaCubConCodigoDigitalizacion = new HashSet<Guid>();
@@ -89,6 +91,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
         }
 
         var idsLista = idsLugarFiltrados as List<Guid> ?? idsLugarFiltrados.ToList();
+        contexto.IdsLugarAlcanceConsultaPresupuesto = idsLista;
         if (contexto.EsFlujoHunterIncentivosPorAgencia)
         {
             await PrecargarHunterVentasPorMesEnContextoAsync(

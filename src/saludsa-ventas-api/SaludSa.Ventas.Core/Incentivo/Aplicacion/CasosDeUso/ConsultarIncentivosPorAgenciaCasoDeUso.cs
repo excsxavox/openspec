@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -6,6 +8,7 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
@@ -29,6 +32,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private readonly IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio _precargaVentasPrimeraCuotaCub;
     private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
     private readonly IServicioUsuarios _servicioUsuarios;
+    private readonly IPresupuestoRepositorio _presupuestoRepositorio;
+    private readonly IObtenerNombrePerfilPorId _obtenerNombrePerfilPorId;
 
     /// <summary>
     /// Inicializa el caso de uso con los manejadores de flujo por cliente, el servicio de ventas por periodo (contexto para CUB)
@@ -39,12 +44,16 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     /// <param name="precargaVentasPrimeraCuotaCub">Resolución de compañía, lugares y relleno del contexto CUB.</param>
     /// <param name="parametrizacionIncentivoRepositorio">Lectura de <c>IncentivoParametros</c> para meta Hunter (presupuesto por ejecutivo).</param>
     /// <param name="servicioUsuarios">Resolución de <c>IdCompania</c> alineada con la precarga.</param>
+    /// <param name="presupuestoRepositorio">Lectura de <c>Incentivos.Presupuesto</c> para número de ejecutivos cuando la solicitud lo indica.</param>
+    /// <param name="obtenerNombrePerfilPorId">Resolución del nombre de perfil (gRPC Perfil) para identificar filas «asesor» en <c>CMP_NUMERO_METAS</c>.</param>
     public ConsultarIncentivosPorAgenciaCasoDeUso(
         IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> manejadoresFlujoCliente,
         IVentasPeriodoServicio ventasPeriodoServicio,
         IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio precargaVentasPrimeraCuotaCub,
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
-        IServicioUsuarios servicioUsuarios)
+        IServicioUsuarios servicioUsuarios,
+        IPresupuestoRepositorio presupuestoRepositorio,
+        IObtenerNombrePerfilPorId obtenerNombrePerfilPorId)
     {
         _manejadoresFlujoCliente = manejadoresFlujoCliente ?? throw new ArgumentNullException(nameof(manejadoresFlujoCliente));
         _ventasPeriodoServicio = ventasPeriodoServicio ?? throw new ArgumentNullException(nameof(ventasPeriodoServicio));
@@ -53,6 +62,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         _parametrizacionIncentivoRepositorio = parametrizacionIncentivoRepositorio
             ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
+        _presupuestoRepositorio = presupuestoRepositorio ?? throw new ArgumentNullException(nameof(presupuestoRepositorio));
+        _obtenerNombrePerfilPorId = obtenerNombrePerfilPorId ?? throw new ArgumentNullException(nameof(obtenerNombrePerfilPorId));
     }
 
     /// <inheritdoc />
@@ -94,7 +105,19 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             contexto.Filas,
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas);
 
-        if (contexto.EsFlujoHunterIncentivosPorAgencia)
+        await AplicarEjecutivosDesdePresupuestoIncentivosSiSolicitudLoIndicaAsync(
+                contexto,
+                solicitud,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        await AplicarMetaCmpNumeroMetasSiSolicitudLoIndicaAsync(
+                solicitud,
+                contexto.Filas,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (contexto.EsFlujoHunterIncentivosPorAgencia && !solicitud.UsarEjecutivosDesdePresupuestoIncentivos)
         {
             await AplicarMetaPresupuestoHunterSiAplicaAsync(
                     solicitud,
@@ -121,6 +144,103 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             distribucionZonaDto,
             solicitud.Pagina,
             solicitud.TamanoPagina);
+    }
+
+    private async Task AplicarEjecutivosDesdePresupuestoIncentivosSiSolicitudLoIndicaAsync(
+        ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        CancellationToken cancellationToken)
+    {
+        if (!solicitud.UsarEjecutivosDesdePresupuestoIncentivos)
+        {
+            return;
+        }
+
+        var idsLugar = contexto.IdsLugarAlcanceConsultaPresupuesto;
+        if (idsLugar == null)
+        {
+            return;
+        }
+
+        var (tieneCompania, idCompania, _) =
+            await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
+                solicitud,
+                _servicioUsuarios,
+                cancellationToken).ConfigureAwait(false);
+
+        if (!tieneCompania || !solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
+        {
+            return;
+        }
+
+        IReadOnlyDictionary<(int Anio, int Mes), int> sumasPorMes;
+        if (idsLugar.Count == 0)
+        {
+            sumasPorMes = new Dictionary<(int Anio, int Mes), int>();
+        }
+        else
+        {
+            sumasPorMes = await _presupuestoRepositorio
+                .SumarNumeroVendedoresActivosPorMesCalendarioAsync(
+                    idCompania,
+                    idsLugar,
+                    solicitud.FechaInicio.Value.Date,
+                    solicitud.FechaFin.Value.Date,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        IncentivosPorAgenciaTablaNumeroEjecutivosPresupuestoSincronizacionHelper.SincronizarNumeroEjecutivosDesdePresupuestoPorMes(
+            contexto.Filas,
+            sumasPorMes);
+    }
+
+    private async Task AplicarMetaCmpNumeroMetasSiSolicitudLoIndicaAsync(
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        List<FilaTablaIncentivosPorAgenciaDto> filas,
+        CancellationToken cancellationToken)
+    {
+        if (!solicitud.UsarEjecutivosDesdePresupuestoIncentivos)
+        {
+            return;
+        }
+
+        var (tieneCompania, idCompania, _) =
+            await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
+                solicitud,
+                _servicioUsuarios,
+                cancellationToken).ConfigureAwait(false);
+
+        if (!tieneCompania)
+        {
+            return;
+        }
+
+        var parametros = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosMetaCmpNumeroMetasVigenciaAbiertaPorCompaniaAsync(idCompania, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (parametros.Count == 0)
+        {
+            return;
+        }
+
+        var idsPerfil = parametros
+            .Select(p => p.IdPerfil)
+            .Where(id => id.HasValue && id.Value != Guid.Empty)
+            .Select(id => id!.Value);
+
+        var idPerfilAsesor = await IncentivosPorAgenciaTablaMetaCmpNumeroMetasHelper
+            .ResolverIdPerfilAsesorPorNombreAsync(idsPerfil, _obtenerNombrePerfilPorId, cancellationToken)
+            .ConfigureAwait(false);
+
+        var parametrosAsesor = IncentivosPorAgenciaTablaMetaCmpNumeroMetasHelper.FiltrarParametrosPerfilAsesor(
+            parametros,
+            idPerfilAsesor);
+
+        IncentivosPorAgenciaTablaMetaCmpNumeroMetasHelper.AplicarMetaCmpNumeroMetasPorMesRecalcularCumplimientoYTotales(
+            filas,
+            parametrosAsesor);
     }
 
     private async Task AplicarMetaPresupuestoHunterSiAplicaAsync(

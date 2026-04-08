@@ -19,9 +19,9 @@ public class FilaTablaIncentivosPorAgenciaDto
     public DateTime? ReferenciaPrimerDiaMesCalendario { get; set; }
 
     /// <summary>
-    /// Cantidad de <c>IdVendedor</c> distintos en el mes con al menos una venta en el universo filtrado.
-    /// Internacional: join ventas + CUB (misma base que <see cref="VentasPeriodo"/>).
-    /// Hunter: join <c>Ventas</c> con <c>ZonificacionVenta</c> (<c>IdUsuario</c> = <c>IdVendedor</c>), lugares y estados completados.
+    /// Cantidad de ejecutivos del período: por defecto <c>IdVendedor</c> distintos con venta en el universo filtrado (CUB o Hunter).
+    /// Si la solicitud activa ejecutivos desde presupuesto (p. ej. <c>incentivos-por-puntos/consultar-total</c>), es la suma de <c>NumeroVendedores</c>
+    /// en <c>Incentivos.Presupuesto</c> para <c>IdCompania</c> y lugares del alcance.
     /// </summary>
     public int NumeroEjecutivos { get; set; }
 

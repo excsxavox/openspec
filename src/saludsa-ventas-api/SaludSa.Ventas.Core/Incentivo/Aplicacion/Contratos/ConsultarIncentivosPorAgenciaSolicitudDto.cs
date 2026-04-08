@@ -95,4 +95,11 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
     /// Tamaño de página. Debe enviarse junto con <see cref="Pagina"/>.
     /// </summary>
     public int? TamanoPagina { get; set; }
+
+    /// <summary>
+    /// Si es <c>true</c>, el número de ejecutivos por mes se toma de la suma de <c>NumeroVendedores</c> en <c>Incentivos.Presupuesto</c>
+    /// filtrando por <c>IdCompania</c> y los lugares de la precarga. Uso interno (p. ej. <c>incentivos-por-puntos/consultar-total</c>); no se serializa en JSON.
+    /// </summary>
+    [JsonIgnore]
+    public bool UsarEjecutivosDesdePresupuestoIncentivos { get; set; }
 }

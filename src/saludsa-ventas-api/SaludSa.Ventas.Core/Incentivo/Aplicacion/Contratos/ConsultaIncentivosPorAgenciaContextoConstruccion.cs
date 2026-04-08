@@ -56,4 +56,10 @@ public class ConsultaIncentivosPorAgenciaContextoConstruccion
     /// y <c>CodigoDigitalizacion</c> informado (no nulo ni blanco). Vacío si no hubo precarga CUB o ninguna coincide.
     /// </summary>
     public HashSet<Guid> IdsVentasPrecargaCubConCodigoDigitalizacion { get; set; } = new();
+
+    /// <summary>
+    /// Lugares del alcance geográfico resueltos en la precarga (misma lista que alimenta la consulta de ventas/CUB o Hunter).
+    /// <c>null</c> si no se resolvió compañía; lista vacía si no hubo lugares. Sirve para sumar <c>NumeroVendedores</c> en <c>Incentivos.Presupuesto</c>.
+    /// </summary>
+    public IReadOnlyList<Guid>? IdsLugarAlcanceConsultaPresupuesto { get; set; }
 }

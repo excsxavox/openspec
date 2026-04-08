@@ -1381,6 +1381,8 @@ public class VentaRepositorio : IVentaRepositorio
     /// <summary>
     /// Ventas del mes con <c>IdContratoAffinity</c> y evidencia de primera cuota pagada en CUB en ese mismo mes
     /// en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> (<c>ID_CLIENTE_PLAN_PRODUCTO</c>, <c>CMP_FECHA_PAGADA</c>).
+    /// El join se expresa con <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> como origen y <c>Ventas</c> enlazada por contrato;
+    /// <c>Distinct</c> evita duplicar ventas si hay varias filas CUB por contrato en el mes.
     /// </summary>
     private IQueryable<Venta> CrearConsultaVentasMesConAffinityYPrimeraCuotaPagadaEnCub(
         Guid idCompania,
@@ -1392,7 +1394,14 @@ public class VentaRepositorio : IVentaRepositorio
         var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
         var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
 
-        return _context.Ventas.AsNoTracking()
+        var cubDelMes = _context.TempHisCubPrimerCuotas.AsNoTracking()
+            .Where(c =>
+                c.IdClientePlanProducto > 0
+                && c.CmpFechaPagada != null
+                && c.CmpFechaPagada >= inicioMes
+                && c.CmpFechaPagada < finExclusivoMes);
+
+        IQueryable<Venta> ventasDelMes = _context.Ventas.AsNoTracking()
             .Where(v =>
                 v.Activo
                 && v.IdCompania == idCompania
@@ -1402,14 +1411,14 @@ public class VentaRepositorio : IVentaRepositorio
                 && v.FechaVenta.HasValue
                 && v.FechaVenta >= inicioMes
                 && v.FechaVenta < finExclusivoMes
-                && estadosCompletado.Contains(v.IdCatEstado))
-            .Where(v =>
-                _context.TempHisCubPrimerCuotas.Any(c =>
-                    c.IdClientePlanProducto > 0
-                    && c.IdClientePlanProducto == v.IdContratoAffinity
-                    && c.CmpFechaPagada != null
-                    && c.CmpFechaPagada >= inicioMes
-                    && c.CmpFechaPagada < finExclusivoMes));
+                && estadosCompletado.Contains(v.IdCatEstado));
+
+        return (
+                from filaCub in cubDelMes
+                join venta in ventasDelMes
+                    on filaCub.IdClientePlanProducto equals venta.IdContratoAffinity
+                select venta)
+            .Distinct();
     }
 
     private async Task<List<VentaMesCubPrimeraCuotaFila>> ConsultarFilasVentasMesConPrimeraCuotaCubAsync(
