@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Grpc.Core;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
@@ -31,8 +32,14 @@ public sealed class VentasIncentivosReporteServicioGrpc
         PropertyNameCaseInsensitive = true
     };
 
+    private static readonly JsonSerializerOptions OpcionesJsonResumenVentasMensual = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly IConsultarReporteIncentivosCasoDeUso _consultarReporteIncentivosCasoDeUso;
     private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
+    private readonly IConsultarResumenIncentivosVentasMensualCasoDeUso _consultarResumenIncentivosVentasMensualCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -41,12 +48,15 @@ public sealed class VentasIncentivosReporteServicioGrpc
     public VentasIncentivosReporteServicioGrpc(
         IConsultarReporteIncentivosCasoDeUso consultarReporteIncentivosCasoDeUso,
         IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso,
+        IConsultarResumenIncentivosVentasMensualCasoDeUso consultarResumenIncentivosVentasMensualCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
         _consultarReporteIncentivosCasoDeUso = consultarReporteIncentivosCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarReporteIncentivosCasoDeUso));
         _consultarIncentivosPorAgenciaCasoDeUso = consultarIncentivosPorAgenciaCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarIncentivosPorAgenciaCasoDeUso));
+        _consultarResumenIncentivosVentasMensualCasoDeUso = consultarResumenIncentivosVentasMensualCasoDeUso
+            ?? throw new ArgumentNullException(nameof(consultarResumenIncentivosVentasMensualCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -129,6 +139,106 @@ public sealed class VentasIncentivosReporteServicioGrpc
         {
             throw CrearRpcExceptionDesdeExcepcionFlujoEjecutivo(ex);
         }
+    }
+
+    /// <inheritdoc />
+    public override async Task<ConsultarResumenIncentivosVentasMensualExportacionRespuesta> ConsultarResumenIncentivosVentasMensualParaExportacion(
+        ConsultarResumenIncentivosVentasMensualExportacionSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var solicitudHttp = DeserializarSolicitudResumenVentasMensual(request.SolicitudConsultaJson);
+            solicitudHttp.Pagina = null;
+            solicitudHttp.TamanoPagina = null;
+
+            var solicitudDto = new ConsultarResumenIncentivosVentasMensualSolicitudDto
+            {
+                IdCompania = solicitudHttp.IdCompania,
+                FechaInicio = solicitudHttp.FechaInicio,
+                FechaFin = solicitudHttp.FechaFin,
+                Vendedores = solicitudHttp.Vendedores,
+                Gerentes = solicitudHttp.Gerentes,
+                Lugar = solicitudHttp.Lugar,
+                CodigoPerfil = solicitudHttp.CodigoPerfil,
+                Pagina = null,
+                TamanoPagina = null,
+                CodigoIncentivoParametros = solicitudHttp.CodigoIncentivoParametros
+            };
+
+            var resultado = await _consultarResumenIncentivosVentasMensualCasoDeUso
+                .EjecutarAsync(solicitudDto, context.CancellationToken)
+                .ConfigureAwait(false);
+
+            var filtros = ResumenIncentivosVentasMensualFiltrosExportacionHelper.Construir(solicitudHttp);
+            var datosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJson);
+
+            return new ConsultarResumenIncentivosVentasMensualExportacionRespuesta
+            {
+                DatosJson = datosJson,
+                FiltrosJson = JsonSerializer.Serialize(filtros),
+                SponsorId = string.IsNullOrWhiteSpace(solicitudHttp.IdCompania) ? string.Empty : solicitudHttp.IdCompania.Trim(),
+                FechaDesdeIso = solicitudHttp.FechaInicio.ToString("O", CultureInfo.InvariantCulture),
+                FechaHastaIso = solicitudHttp.FechaFin.ToString("O", CultureInfo.InvariantCulture)
+            };
+        }
+        catch (Exception ex)
+        {
+            throw CrearRpcExceptionDesdeExcepcionResumenVentasMensual(ex);
+        }
+    }
+
+    /// <summary>
+    /// Valida y deserializa el JSON de la solicitud de resumen mensual incentivos por ventas.
+    /// </summary>
+    /// <param name="solicitudConsultaJson">Cuerpo JSON recibido por gRPC.</param>
+    /// <returns>Solicitud materializada.</returns>
+    /// <exception cref="RpcException">Cuando falta el JSON o no es válido.</exception>
+    private ConsultarResumenIncentivosVentasMensualRequest DeserializarSolicitudResumenVentasMensual(string? solicitudConsultaJson)
+    {
+        if (string.IsNullOrWhiteSpace(solicitudConsultaJson))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json es requerido."));
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<ConsultarResumenIncentivosVentasMensualRequest>(
+                solicitudConsultaJson,
+                OpcionesJsonResumenVentasMensual) ?? new ConsultarResumenIncentivosVentasMensualRequest();
+        }
+        catch (JsonException ex)
+        {
+            _loggerEventGrid.Error("gRPC resumen incentivos ventas mensual: JSON de solicitud inválido", ex);
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json no es JSON válido."));
+        }
+    }
+
+    private RpcException CrearRpcExceptionDesdeExcepcionResumenVentasMensual(Exception ex)
+    {
+        if (ex is RpcException rpc)
+        {
+            return new RpcException(rpc.Status);
+        }
+
+        var mensajeLog = ex switch
+        {
+            UnauthorizedAccessException => "gRPC resumen incentivos ventas mensual: no autorizado",
+            ValidacionDominioException => "gRPC resumen incentivos ventas mensual: validación dominio",
+            InvalidOperationException => "gRPC resumen incentivos ventas mensual: validación",
+            ErrorOperacionException => "gRPC resumen incentivos ventas mensual: error operación",
+            _ => "gRPC resumen incentivos ventas mensual"
+        };
+        _loggerEventGrid.Error(mensajeLog, ex);
+
+        return new RpcException(ex switch
+        {
+            UnauthorizedAccessException u => new Status(StatusCode.PermissionDenied, u.Message),
+            ValidacionDominioException v => new Status(StatusCode.InvalidArgument, v.Message),
+            InvalidOperationException i => new Status(StatusCode.InvalidArgument, i.Message),
+            ErrorOperacionException e => new Status(StatusCode.Internal, e.Message),
+            _ => new Status(StatusCode.Internal, "Error al consultar resumen de incentivos por ventas mensual.")
+        });
     }
 
     /// <summary>

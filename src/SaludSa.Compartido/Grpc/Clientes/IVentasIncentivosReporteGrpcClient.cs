@@ -30,4 +30,15 @@ public interface IVentasIncentivosReporteGrpcClient
         string solicitudConsultaJson,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene en Ventas los datos para exportar el Excel del resumen mensual de incentivos por ventas (sin paginación).
+    /// </summary>
+    /// <param name="solicitudConsultaJson">Cuerpo JSON igual que <c>POST .../resumen-incentivos-ventas/consultar</c> en Ventas.</param>
+    /// <param name="encabezadosOpcionales">Metadatos (p. ej. Authorization).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    Task<ConsultarResumenIncentivosVentasMensualExportacionRespuesta> ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default);
 }

@@ -23,14 +23,14 @@ public static class FiltrosDinamicosHelper
     private const string ClaveFiltroSucursal = "sucursal";
 
     /// <summary>
-    /// Mapea los nombres de filtros del frontend a los nombres en el JSON de Fabric.
-    /// Retorna null si el filtro no debe aplicarse (exclusiones explícitas).
-    /// Por defecto, cualquier clave se pasa tal cual (dinámico) para que funcione con cualquier estructura de ID_JSON.
-    /// Solo se mantienen alias específicos (zona/sucursal → sucursal) y exclusiones (filtrosnombres).
+    /// Mapea los nombres de filtros del frontend a las claves en el JSON de Fabric.
+    /// Retorna null si el filtro no debe aplicarse (exclusiones explícitas o entrada vacía).
+    /// La tupla es (clave principal en JSON, clave secundaria opcional); se generan patrones LIKE
+    /// por cada componente no vacío (p. ej. zona/sucursal → sucursal y zonaSucursal).
     /// </summary>
     /// <param name="nombreFiltro">Nombre del filtro (puede ser null o vacío).</param>
-    /// <returns>Nombre mapeado o null si no aplica.</returns>
-    public static string? MapearNombreFiltro(string? nombreFiltro)
+    /// <returns>Tupla (clave JSON, clave JSON adicional opcional), o null si no aplica.</returns>
+    public static Tuple<string?, string?>? MapearNombreFiltro(string? nombreFiltro)
     {
         if (string.IsNullOrWhiteSpace(nombreFiltro))
             return null;
@@ -40,12 +40,12 @@ public static class FiltrosDinamicosHelper
         return claveNormalizada switch
         {
             "filtrosnombres" => null, // NO es un filtro de base de datos, solo presentacional
-            "seleccionadotodos" => null, // NO es un filtro de BD; el frontend siempre lo envía para indicar qué filtros están en "todos"
+            "seleccionadotodos" => null, // NO es un filtro de BD; el frontend indica filtros en "todos"
             "grupoproducto" => null, // Filtro propio por ID_GRUPO_PRODUCTO; no usar ID_JSON
-            "zona/sucursal" => ClaveFiltroSucursal,
-            "zona_sucursal" => ClaveFiltroSucursal,
-            "zonasucursal" => ClaveFiltroSucursal,
-            _ => claveNormalizada // Dinámico: cualquier clave pasa tal cual (LIKE es case-insensitive en SQL Server)
+            "zona/sucursal" => Tuple.Create<string?, string?>(ClaveFiltroSucursal, "zonaSucursal"),
+            "zona_sucursal" => Tuple.Create<string?, string?>(ClaveFiltroSucursal, null),
+            "zonasucursal" => Tuple.Create<string?, string?>(ClaveFiltroSucursal, null),
+            _ => Tuple.Create<string?, string?>(claveNormalizada, null) // Dinámico (LIKE case-insensitive en SQL Server)
         };
     }
 
@@ -93,32 +93,94 @@ public static class FiltrosDinamicosHelper
         if (valores == null || valores.Count == 0)
             return null;
 
-        var keyMapeado = MapearNombreFiltro(key);
-        if (string.IsNullOrWhiteSpace(keyMapeado))
+        var mapeo = MapearNombreFiltro(key);
+        if (mapeo == null || EsMapeoSinClavesUtil(mapeo))
         {
             LogWarningFiltroNoAplica(logger, key);
             return null;
         }
 
-        List<string> patrones;
-        if (EsParAliasRegionZona(keyMapeado))
+        var patrones = ConstruirPatronesDesdeMapeo(mapeo, valores, logger, key);
+        return patrones.Count > 0 ? patrones : null;
+    }
+
+    /// <summary>
+    /// Indica si la tupla de mapeo no tiene ninguna clave JSON utilizable para LIKE.
+    /// </summary>
+    private static bool EsMapeoSinClavesUtil(Tuple<string?, string?> mapeo) =>
+        string.IsNullOrWhiteSpace(mapeo.Item1) && string.IsNullOrWhiteSpace(mapeo.Item2);
+
+    /// <summary>
+    /// Genera la lista de patrones LIKE según el mapeo (alias región/zona o tupla genérica).
+    /// </summary>
+    private static List<string> ConstruirPatronesDesdeMapeo(
+        Tuple<string?, string?> mapeo,
+        List<string> valores,
+        ILogger? logger,
+        string key)
+    {
+        var clavePrincipal = mapeo.Item1;
+        var claveSecundaria = mapeo.Item2;
+        var tienePrincipal = !string.IsNullOrWhiteSpace(clavePrincipal);
+        var tieneSecundaria = !string.IsNullOrWhiteSpace(claveSecundaria);
+
+        if (tienePrincipal && EsParAliasRegionZona(clavePrincipal!))
+            return ConstruirPatronesPrincipalEsAliasRegionZona(clavePrincipal!, claveSecundaria, tieneSecundaria, valores, logger, key);
+
+        if (tieneSecundaria && EsParAliasRegionZona(claveSecundaria!))
+            return ConstruirPatronesSecundariaEsAliasRegionZona(clavePrincipal, claveSecundaria!, tienePrincipal, valores, logger, key);
+
+        return valores
+            .SelectMany(valor => ConstruirPatronesLike(mapeo, valor, logger, key))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Patrones cuando la clave principal es región o zona (incluye alias y clave secundaria opcional).
+    /// </summary>
+    private static List<string> ConstruirPatronesPrincipalEsAliasRegionZona(
+        string clavePrincipal,
+        string? claveSecundaria,
+        bool tieneSecundaria,
+        List<string> valores,
+        ILogger? logger,
+        string key)
+    {
+        var claveAlias = ClaveAliasRegionZona(clavePrincipal);
+        var patrones = new List<string>();
+        foreach (var valor in valores)
         {
-            var claveAlias = ClaveAliasRegionZona(keyMapeado);
-            patrones = new List<string>();
-            foreach (var valor in valores)
-            {
-                patrones.AddRange(ConstruirPatronesLike(keyMapeado, valor, logger, key));
-                patrones.AddRange(ConstruirPatronesLike(claveAlias, valor, logger, key));
-            }
-        }
-        else
-        {
-            patrones = valores
-                .SelectMany(valor => ConstruirPatronesLike(keyMapeado, valor, logger, key))
-                .ToList();
+            patrones.AddRange(ConstruirPatronesLikeParaClave(clavePrincipal, valor, logger, key));
+            patrones.AddRange(ConstruirPatronesLikeParaClave(claveAlias, valor, logger, key));
+            if (tieneSecundaria)
+                patrones.AddRange(ConstruirPatronesLikeParaClave(claveSecundaria!, valor, logger, key));
         }
 
-        return patrones.Count > 0 ? patrones : null;
+        return patrones;
+    }
+
+    /// <summary>
+    /// Patrones cuando la clave secundaria es región o zona (clave principal opcional).
+    /// </summary>
+    private static List<string> ConstruirPatronesSecundariaEsAliasRegionZona(
+        string? clavePrincipal,
+        string claveSecundaria,
+        bool tienePrincipal,
+        List<string> valores,
+        ILogger? logger,
+        string key)
+    {
+        var claveAlias = ClaveAliasRegionZona(claveSecundaria);
+        var patrones = new List<string>();
+        foreach (var valor in valores)
+        {
+            if (tienePrincipal)
+                patrones.AddRange(ConstruirPatronesLikeParaClave(clavePrincipal!, valor, logger, key));
+            patrones.AddRange(ConstruirPatronesLikeParaClave(claveSecundaria, valor, logger, key));
+            patrones.AddRange(ConstruirPatronesLikeParaClave(claveAlias, valor, logger, key));
+        }
+
+        return patrones;
     }
 
     private static bool EsParAliasRegionZona(string keyMapeado) =>
@@ -192,7 +254,20 @@ public static class FiltrosDinamicosHelper
         }
     }
 
-    private static List<string> ConstruirPatronesLike(string keyMapeado, string value, ILogger? logger, string originalKey)
+    /// <summary>
+    /// Construye patrones LIKE para cada clave JSON de la tupla de mapeo que no sea null ni vacía.
+    /// </summary>
+    private static List<string> ConstruirPatronesLike(Tuple<string?, string?> mapeo, string value, ILogger? logger, string originalKey)
+    {
+        var list = new List<string>();
+        if (!string.IsNullOrWhiteSpace(mapeo.Item1))
+            list.AddRange(ConstruirPatronesLikeParaClave(mapeo.Item1, value, logger, originalKey));
+        if (!string.IsNullOrWhiteSpace(mapeo.Item2))
+            list.AddRange(ConstruirPatronesLikeParaClave(mapeo.Item2, value, logger, originalKey));
+        return list;
+    }
+
+    private static List<string> ConstruirPatronesLikeParaClave(string keyMapeado, string value, ILogger? logger, string originalKey)
     {
         var valorLimpio = value.Trim().Trim('"').Trim();
         var valorEscapado = EscaparParaLike(valorLimpio);
