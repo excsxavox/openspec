@@ -98,23 +98,10 @@ public sealed class VentasIncentivosReporteServicioGrpc
         }
         catch (Exception ex)
         {
-            if (ex is RpcException rpc)
-                throw new RpcException(rpc.Status);
-
-            var mensajeLog = ex switch
-            {
-                UnauthorizedAccessException => "gRPC resumen incentivos exportación: no autorizado",
-                InvalidOperationException => "gRPC resumen incentivos exportación: validación",
-                _ => "gRPC resumen incentivos exportación"
-            };
-            _loggerEventGrid.Error(mensajeLog, ex);
-
-            throw new RpcException(ex switch
-            {
-                UnauthorizedAccessException u => new Status(StatusCode.PermissionDenied, u.Message),
-                InvalidOperationException i => new Status(StatusCode.InvalidArgument, i.Message),
-                _ => new Status(StatusCode.Internal, "Error al consultar resumen de incentivos.")
-            });
+            throw CrearRpcExceptionDesdeExcepcion(
+                ex,
+                "gRPC resumen incentivos exportación",
+                "Error al consultar resumen de incentivos.");
         }
     }
 
@@ -137,7 +124,11 @@ public sealed class VentasIncentivosReporteServicioGrpc
         }
         catch (Exception ex)
         {
-            throw CrearRpcExceptionDesdeExcepcionFlujoEjecutivo(ex);
+            throw CrearRpcExceptionDesdeExcepcion(
+                ex,
+                "gRPC incentivos por agencia (flujo ejecutivo)",
+                "Error al obtener datos de exportación incentivos por agencia.",
+                "solicitud_consulta_json no es JSON válido.");
         }
     }
 
@@ -184,7 +175,11 @@ public sealed class VentasIncentivosReporteServicioGrpc
         }
         catch (Exception ex)
         {
-            throw CrearRpcExceptionDesdeExcepcionResumenVentasMensual(ex);
+            throw CrearRpcExceptionDesdeExcepcion(
+                ex,
+                "gRPC resumen incentivos ventas mensual",
+                "Error al consultar resumen de incentivos por ventas mensual.",
+                "solicitud_consulta_json no es JSON válido.");
         }
     }
 
@@ -201,44 +196,9 @@ public sealed class VentasIncentivosReporteServicioGrpc
             throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json es requerido."));
         }
 
-        try
-        {
-            return JsonSerializer.Deserialize<ConsultarResumenIncentivosVentasMensualRequest>(
-                solicitudConsultaJson,
-                OpcionesJsonResumenVentasMensual) ?? new ConsultarResumenIncentivosVentasMensualRequest();
-        }
-        catch (JsonException ex)
-        {
-            _loggerEventGrid.Error("gRPC resumen incentivos ventas mensual: JSON de solicitud inválido", ex);
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json no es JSON válido."));
-        }
-    }
-
-    private RpcException CrearRpcExceptionDesdeExcepcionResumenVentasMensual(Exception ex)
-    {
-        if (ex is RpcException rpc)
-        {
-            return new RpcException(rpc.Status);
-        }
-
-        var mensajeLog = ex switch
-        {
-            UnauthorizedAccessException => "gRPC resumen incentivos ventas mensual: no autorizado",
-            ValidacionDominioException => "gRPC resumen incentivos ventas mensual: validación dominio",
-            InvalidOperationException => "gRPC resumen incentivos ventas mensual: validación",
-            ErrorOperacionException => "gRPC resumen incentivos ventas mensual: error operación",
-            _ => "gRPC resumen incentivos ventas mensual"
-        };
-        _loggerEventGrid.Error(mensajeLog, ex);
-
-        return new RpcException(ex switch
-        {
-            UnauthorizedAccessException u => new Status(StatusCode.PermissionDenied, u.Message),
-            ValidacionDominioException v => new Status(StatusCode.InvalidArgument, v.Message),
-            InvalidOperationException i => new Status(StatusCode.InvalidArgument, i.Message),
-            ErrorOperacionException e => new Status(StatusCode.Internal, e.Message),
-            _ => new Status(StatusCode.Internal, "Error al consultar resumen de incentivos por ventas mensual.")
-        });
+        return JsonSerializer.Deserialize<ConsultarResumenIncentivosVentasMensualRequest>(
+            solicitudConsultaJson,
+            OpcionesJsonResumenVentasMensual) ?? new ConsultarResumenIncentivosVentasMensualRequest();
     }
 
     /// <summary>
@@ -254,17 +214,9 @@ public sealed class VentasIncentivosReporteServicioGrpc
             throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json es requerido."));
         }
 
-        try
-        {
-            return JsonSerializer.Deserialize<ConsultarIncentivosPorAgenciaRequest>(
-                solicitudConsultaJson,
-                OpcionesJsonConsultaPorAgencia) ?? new ConsultarIncentivosPorAgenciaRequest();
-        }
-        catch (JsonException ex)
-        {
-            _loggerEventGrid.Error("gRPC incentivos por agencia (flujo ejecutivo): JSON de solicitud inválido", ex);
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json no es JSON válido."));
-        }
+        return JsonSerializer.Deserialize<ConsultarIncentivosPorAgenciaRequest>(
+            solicitudConsultaJson,
+            OpcionesJsonConsultaPorAgencia) ?? new ConsultarIncentivosPorAgenciaRequest();
     }
 
     /// <summary>
@@ -333,28 +285,46 @@ public sealed class VentasIncentivosReporteServicioGrpc
     }
 
     /// <summary>
-    /// Convierte excepciones de dominio o infraestructura en <see cref="RpcException"/> con el mismo criterio que el bloque catch original.
+    /// Registra la excepción y la convierte en <see cref="RpcException"/> (o relanza si ya lo es).
     /// </summary>
-    private RpcException CrearRpcExceptionDesdeExcepcionFlujoEjecutivo(Exception ex)
+    /// <param name="ex">Excepción capturada.</param>
+    /// <param name="etiquetaLog">Prefijo del mensaje de log.</param>
+    /// <param name="mensajeErrorInterno">Texto del cliente cuando el error es genérico (500).</param>
+    /// <param name="mensajeJsonInvalido">Si <paramref name="ex"/> es <see cref="JsonException"/>, mensaje de argumento inválido; opcional.</param>
+    private RpcException CrearRpcExceptionDesdeExcepcion(
+        Exception ex,
+        string etiquetaLog,
+        string mensajeErrorInterno,
+        string? mensajeJsonInvalido = null)
     {
         if (ex is RpcException rpc)
         {
-            return new RpcException(rpc.Status);
+            throw rpc;
         }
 
-        var mensajeLog = ex switch
+        if (ex is JsonException jsonEx && !string.IsNullOrEmpty(mensajeJsonInvalido))
         {
-            UnauthorizedAccessException => "gRPC incentivos por agencia (flujo ejecutivo): no autorizado",
-            InvalidOperationException => "gRPC incentivos por agencia (flujo ejecutivo): validación",
-            _ => "gRPC incentivos por agencia (flujo ejecutivo)"
+            _loggerEventGrid.Error($"{etiquetaLog}: JSON de solicitud inválido", jsonEx);
+            return new RpcException(new Status(StatusCode.InvalidArgument, mensajeJsonInvalido));
+        }
+
+        var prefijoLog = ex switch
+        {
+            UnauthorizedAccessException => $"{etiquetaLog}: no autorizado",
+            ValidacionDominioException => $"{etiquetaLog}: validación dominio",
+            InvalidOperationException => $"{etiquetaLog}: validación",
+            ErrorOperacionException => $"{etiquetaLog}: error operación",
+            _ => etiquetaLog
         };
-        _loggerEventGrid.Error(mensajeLog, ex);
+        _loggerEventGrid.Error(prefijoLog, ex);
 
         return new RpcException(ex switch
         {
             UnauthorizedAccessException u => new Status(StatusCode.PermissionDenied, u.Message),
+            ValidacionDominioException v => new Status(StatusCode.InvalidArgument, v.Message),
             InvalidOperationException i => new Status(StatusCode.InvalidArgument, i.Message),
-            _ => new Status(StatusCode.Internal, "Error al obtener datos de exportación incentivos por agencia.")
+            ErrorOperacionException e => new Status(StatusCode.Internal, e.Message),
+            _ => new Status(StatusCode.Internal, mensajeErrorInterno)
         });
     }
 
