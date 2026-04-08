@@ -244,6 +244,48 @@ public class ServicioUsuarios : IServicioUsuarios
         return await ObtenerNombresLugaresPorGrpcAsync(idsLugaresList, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<Dictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)>> ObtenerLugaresNombreEIdLugarPadreAsync(
+        IEnumerable<Guid> idsLugares,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        var idsLugaresList = idsLugares.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (idsLugaresList.Count == 0)
+        {
+            return new Dictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)>();
+        }
+
+        return await ObtenerLugaresNombreEIdLugarPadrePorGrpcAsync(idsLugaresList, cancellationToken);
+    }
+
+    private async Task<Dictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)>> ObtenerLugaresNombreEIdLugarPadrePorGrpcAsync(
+        List<Guid> idsLugaresList,
+        CancellationToken cancellationToken)
+    {
+        var resultado = new Dictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)>();
+
+        foreach (var idLugar in idsLugaresList)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                var lugar = await _usuariosGrpcClient.ObtenerLugarPorIdAsync(idLugar, cancellationToken);
+                resultado[idLugar] = (lugar.NombreLugar, lugar.IdLugarPadre);
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Warning("Error al obtener lugar con padre por gRPC", new Dictionary<string, string>
+                {
+                    { ClaveLogIdLugar, idLugar.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            }
+        }
+
+        return resultado;
+    }
+
     private async Task<Dictionary<Guid, string>> ObtenerNombresLugaresPorGrpcAsync(
         List<Guid> idsLugaresList,
         CancellationToken cancellationToken)
