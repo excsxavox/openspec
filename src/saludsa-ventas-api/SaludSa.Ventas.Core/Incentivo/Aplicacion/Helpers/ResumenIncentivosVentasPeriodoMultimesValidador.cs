@@ -54,9 +54,9 @@ public static class ResumenIncentivosVentasPeriodoMultimesValidador
         var m = mesInicio;
         for (var i = 0; i < cantidadMeses; i++)
         {
-            var primerDia = new DateTime(y, m, 1);
+            var primerDia = new DateTime(y, m, 1, 0, 0, 0, DateTimeKind.Unspecified);
             var ultimoDia = DateTime.DaysInMonth(y, m);
-            var ultimo = new DateTime(y, m, ultimoDia);
+            var ultimo = new DateTime(y, m, ultimoDia, 0, 0, 0, DateTimeKind.Unspecified);
             lista.Add((primerDia, ultimo));
             m++;
             if (m > 12)
@@ -72,6 +72,6 @@ public static class ResumenIncentivosVentasPeriodoMultimesValidador
     private static DateTime UltimoDiaDelMes(DateTime cualquierDiaDelMes)
     {
         var ultimo = DateTime.DaysInMonth(cualquierDiaDelMes.Year, cualquierDiaDelMes.Month);
-        return new DateTime(cualquierDiaDelMes.Year, cualquierDiaDelMes.Month, ultimo);
+        return new DateTime(cualquierDiaDelMes.Year, cualquierDiaDelMes.Month, ultimo, 0, 0, 0, cualquierDiaDelMes.Kind);
     }
 }

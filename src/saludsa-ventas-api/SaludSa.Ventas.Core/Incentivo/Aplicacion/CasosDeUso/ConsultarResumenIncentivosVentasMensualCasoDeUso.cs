@@ -261,12 +261,9 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
                 .ObtenerLugaresNombreEIdLugarPadreAsync(todosLugares, idCompania, cancellationToken)
                 .ConfigureAwait(false);
 
-        var nombresLugarPorId = new Dictionary<Guid, string>();
-        foreach (var kv in detalleLugarVentaPorId)
-        {
-            if (!string.IsNullOrWhiteSpace(kv.Value.NombreLugar))
-                nombresLugarPorId[kv.Key] = kv.Value.NombreLugar.Trim();
-        }
+        var nombresLugarPorId = detalleLugarVentaPorId
+            .Where(kv => !string.IsNullOrWhiteSpace(kv.Value.NombreLugar))
+            .ToDictionary(kv => kv.Key, kv => kv.Value.NombreLugar.Trim());
 
         var idsPadresSinNombre = detalleLugarVentaPorId.Values
             .Select(v => v.IdLugarPadre)

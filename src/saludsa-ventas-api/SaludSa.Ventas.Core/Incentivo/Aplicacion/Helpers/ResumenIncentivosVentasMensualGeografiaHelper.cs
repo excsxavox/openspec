@@ -158,32 +158,40 @@ public static class ResumenIncentivosVentasMensualGeografiaHelper
         var departamentos = new List<string>();
 
         foreach (var idLugar in idsLugarVentasDistintosOrdenados)
-        {
-            if (idLugar == Guid.Empty)
-                continue;
-
-            if (detalleLugarVentaPorId.TryGetValue(idLugar, out var detalle))
-            {
-                var nombreLugar = string.IsNullOrWhiteSpace(detalle.NombreLugar)
-                    ? null
-                    : detalle.NombreLugar.Trim();
-                if (nombreLugar is { Length: > 0 })
-                    departamentos.Add(nombreLugar);
-
-                if (detalle.IdLugarPadre is { } idPadre
-                    && idPadre != Guid.Empty
-                    && nombresLugarPorId.TryGetValue(idPadre, out var nombrePadre)
-                    && !string.IsNullOrWhiteSpace(nombrePadre))
-                    ciudades.Add(nombrePadre.Trim());
-            }
-            else if (nombresLugarPorId.TryGetValue(idLugar, out var soloNombre) && !string.IsNullOrWhiteSpace(soloNombre))
-            {
-                departamentos.Add(soloNombre.Trim());
-            }
-        }
+            AcumularCiudadDepartamentoPorLugar(idLugar, detalleLugarVentaPorId, nombresLugarPorId, ciudades, departamentos);
 
         return (
             ConcatenarTextosOrdenados(ciudades, separadorMultiLugar),
             ConcatenarTextosOrdenados(departamentos, separadorMultiLugar));
+    }
+
+    private static void AcumularCiudadDepartamentoPorLugar(
+        Guid idLugar,
+        IReadOnlyDictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)> detalleLugarVentaPorId,
+        IReadOnlyDictionary<Guid, string> nombresLugarPorId,
+        List<string> ciudades,
+        List<string> departamentos)
+    {
+        if (idLugar == Guid.Empty)
+            return;
+
+        if (detalleLugarVentaPorId.TryGetValue(idLugar, out var detalle))
+        {
+            var nombreLugar = string.IsNullOrWhiteSpace(detalle.NombreLugar)
+                ? null
+                : detalle.NombreLugar.Trim();
+            if (nombreLugar is { Length: > 0 })
+                departamentos.Add(nombreLugar);
+
+            if (detalle.IdLugarPadre is { } idPadre
+                && idPadre != Guid.Empty
+                && nombresLugarPorId.TryGetValue(idPadre, out var nombrePadre)
+                && !string.IsNullOrWhiteSpace(nombrePadre))
+                ciudades.Add(nombrePadre.Trim());
+            return;
+        }
+
+        if (nombresLugarPorId.TryGetValue(idLugar, out var soloNombre) && !string.IsNullOrWhiteSpace(soloNombre))
+            departamentos.Add(soloNombre.Trim());
     }
 }
