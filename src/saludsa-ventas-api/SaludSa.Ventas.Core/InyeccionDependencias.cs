@@ -201,6 +201,7 @@ public static class InyeccionDependencias
         services.AddScoped<IConsultarReporteIncentivosCasoDeUso, ConsultarReporteIncentivosCasoDeUso>();
         services.AddScoped<IConsultarIncentivosPorAgenciaCasoDeUso, ConsultarIncentivosPorAgenciaCasoDeUso>();
         services.AddScoped<IConsultarResumenIncentivosVentasMensualCasoDeUso, ConsultarResumenIncentivosVentasMensualCasoDeUso>();
+        services.AddScoped<IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso, ConsultarResumenIncentivosVentasPorPeriodoCasoDeUso>();
 
         // Registrar dependencias agrupadas para ConsultarProductosClienteCasoDeUso
         services.AddScoped<Certificado.Aplicacion.Dependencias.RepositoriosProductosCliente>(sp =>
