@@ -31,4 +31,7 @@ public class IncentivosPuntosDetallePorPersonaDto
 
     /// <summary>Nombre del perfil (enriquecimiento).</summary>
     public string? NombrePerfil { get; set; }
+
+    /// <summary>Comisión del período vía motor de reglas; 0 si no aplica.</summary>
+    public decimal Comision { get; set; }
 }

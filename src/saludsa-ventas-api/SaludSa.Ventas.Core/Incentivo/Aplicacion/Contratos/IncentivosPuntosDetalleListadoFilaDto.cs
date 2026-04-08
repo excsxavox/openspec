@@ -43,4 +43,7 @@ public class IncentivosPuntosDetalleListadoFilaDto
 
     /// <summary>Nombres de lugares concatenados (enriquecimiento).</summary>
     public string? NombresLugaresConcatenados { get; set; }
+
+    /// <summary>Comisión del período vía motor de reglas (META + total puntos); 0 si no aplica.</summary>
+    public decimal Comision { get; set; }
 }

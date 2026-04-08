@@ -130,7 +130,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                         ValorMaximo = p.ValorMaximo,
                         CodigoPerfil = p.CodigoPerfil,
                         IdPerfil = p.IdPerfil,
-                        IdCompania = p.IdCompania
+                        IdCompania = p.IdCompania,
+                        VigenciaDesde = p.VigenciaDesde,
+                        VigenciaHasta = p.VigenciaHasta
                     })
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -213,7 +215,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                         ValorMaximo = p.ValorMaximo,
                         CodigoPerfil = p.CodigoPerfil,
                         IdPerfil = p.IdPerfil,
-                        IdCompania = p.IdCompania
+                        IdCompania = p.IdCompania,
+                        VigenciaDesde = p.VigenciaDesde,
+                        VigenciaHasta = p.VigenciaHasta
                     })
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -269,7 +273,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     ValorMaximo = p.ValorMaximo,
                     CodigoPerfil = p.CodigoPerfil,
                     IdPerfil = p.IdPerfil,
-                    IdCompania = p.IdCompania
+                    IdCompania = p.IdCompania,
+                    VigenciaDesde = p.VigenciaDesde,
+                    VigenciaHasta = p.VigenciaHasta
                 });
 
             return await consulta
@@ -340,7 +346,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                         ValorMaximo = p.ValorMaximo,
                         CodigoPerfil = p.CodigoPerfil,
                         IdPerfil = p.IdPerfil,
-                        IdCompania = p.IdCompania
+                        IdCompania = p.IdCompania,
+                        VigenciaDesde = p.VigenciaDesde,
+                        VigenciaHasta = p.VigenciaHasta
                     })
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);

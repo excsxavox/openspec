@@ -43,4 +43,10 @@ public class ParametroIncentivoDto
 
     /// <summary>Identificador de compañía Nexsa opcional</summary>
     public Guid? IdCompania { get; set; }
+
+    /// <summary>Inicio de vigencia del parámetro en BD.</summary>
+    public DateOnly VigenciaDesde { get; set; }
+
+    /// <summary>Fin de vigencia del parámetro; <c>null</c> indica vigencia abierta.</summary>
+    public DateOnly? VigenciaHasta { get; set; }
 }

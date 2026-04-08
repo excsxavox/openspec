@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -30,6 +31,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     private readonly IIncentivosVentasRepositorio _incentivosVentasRepositorio;
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly ICalcularIncentivoReglaCliente _calcularIncentivoReglaCliente;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -41,6 +43,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         IIncentivosVentasRepositorio incentivosVentasRepositorio,
         IServicioUsuarios servicioUsuarios,
         IServicioCatalogos servicioCatalogos,
+        ICalcularIncentivoReglaCliente calcularIncentivoReglaCliente,
         ILoggerPort loggerEventGrid)
     {
         _zonificacionVentaRepositorio = zonificacionVentaRepositorio
@@ -51,6 +54,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             ?? throw new ArgumentNullException(nameof(incentivosVentasRepositorio));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _calcularIncentivoReglaCliente = calcularIncentivoReglaCliente
+            ?? throw new ArgumentNullException(nameof(calcularIncentivoReglaCliente));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -128,6 +133,15 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 .ThenBy(x => x.Mes)
                 .ThenBy(x => x.IdVendedor)
                 .ToList();
+
+            await AsignarComisionVendedorMotorResumenMesAsync(
+                    lista,
+                    idCompania,
+                    solicitud,
+                    contexto,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
             return lista;
         }
         catch (Exception ex)
@@ -180,7 +194,15 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            return ConstruirFilasListadoDesdeVentasProcesadas(procesadas, contexto, zonificaciones);
+            var filas = ConstruirFilasListadoDesdeVentasProcesadas(procesadas, contexto, zonificaciones, idCompania);
+            await AsignarComisionVendedorMotorDetalleListadoAsync(
+                    filas,
+                    idCompania,
+                    solicitud,
+                    contexto,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return filas;
         }
         catch (Exception ex)
         {
@@ -206,7 +228,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 NumeroVendedores = f.NumeroVendedores,
                 NombreCompleto = f.NombreCompleto,
                 NumeroIdentificacion = f.NumeroIdentificacion,
-                NombrePerfil = f.NombrePerfil
+                NombrePerfil = f.NombrePerfil,
+                Comision = f.Comision
             })
             .ToList();
     }
@@ -218,9 +241,10 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     {
         var fechaVigencia = DateOnly.FromDateTime(solicitud.FechaInicio!.Value);
         var codigo = ResolverCodigoIncentivoParametros(solicitud);
-        var parametrosLista = await _parametrizacionIncentivoRepositorio
-            .ObtenerParametrosPorCodigoIncentivoPorVigenciaAsync(codigo, idCompania, fechaVigencia, cancellationToken)
+        var parametrizacionIncentivo = await _parametrizacionIncentivoRepositorio
+            .ObtenerPorCodigoAsync(codigo, idCompania, fechaVigencia, cancellationToken)
             .ConfigureAwait(false);
+        var parametrosLista = parametrizacionIncentivo?.Parametros ?? new List<ParametroIncentivoDto>();
 
         IReadOnlyDictionary<int, PlanCompletoInfo>? planesCatalogo = null;
         var (idAffinityNegocio, encontradoAffinity, _) = await _servicioUsuarios
@@ -252,7 +276,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             puntosUpgradePorPlan,
             hayMeta ? metaNivel1 : (decimal?)null,
             planesCatalogo,
-            parametrosLista);
+            parametrosLista,
+            parametrizacionIncentivo?.XStageCode);
     }
 
     private static string ResolverCodigoIncentivoParametros(ConsultarIncentivosPuntosSolicitudDto solicitud)
@@ -476,7 +501,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     private List<IncentivosPuntosDetalleListadoFilaDto> ConstruirFilasListadoDesdeVentasProcesadas(
         List<IncentivosPuntosVentaProcesada> procesadas,
         IncentivosPuntosContextoParametros contexto,
-        List<ZonificacionVentaEntidad> zonificaciones)
+        List<ZonificacionVentaEntidad> zonificaciones,
+        Guid idCompania)
     {
         var referenciasCatalogo = ConstruirReferenciasCatalogo(contexto.ParametrosLista);
         var zonasPorUsuarioLugar = zonificaciones
@@ -541,15 +567,14 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 })
                 .ToList();
 
-            Guid? idPerfil = null;
-            foreach (var idL in idLugaresOrdenados)
-            {
-                if (zonasPorUsuarioLugar.TryGetValue((idVendedor, idL), out var z) && z.IdPerfil.HasValue)
-                {
-                    idPerfil = z.IdPerfil;
-                    break;
-                }
-            }
+            var primerDiaMesGrupo = grupo.First().PrimerDiaMes;
+            var finMesExclGrupo = primerDiaMesGrupo.AddMonths(1);
+            var idPerfil = IncentivosPuntosComisionVendedorMotorHelper.ResolverIdPerfilUsuarioEnPeriodo(
+                idVendedor,
+                idCompania,
+                primerDiaMesGrupo,
+                finMesExclGrupo,
+                zonificaciones);
 
             filas.Add(new IncentivosPuntosDetalleListadoFilaDto
             {
@@ -566,6 +591,122 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         }
 
         return filas.OrderBy(f => f.IdVendedor).ToList();
+    }
+
+    private async Task AsignarComisionVendedorMotorResumenMesAsync(
+        List<IncentivosPuntosResumenMesFilaDto> filas,
+        Guid idCompania,
+        ConsultarIncentivosPuntosSolicitudDto solicitud,
+        IncentivosPuntosContextoParametros contexto,
+        CancellationToken cancellationToken)
+    {
+        if (filas.Count == 0 || string.IsNullOrWhiteSpace(contexto.XStageCodeMotor))
+            return;
+
+        var zonificaciones = await CargarZonificacionesFiltradasAsync(
+                idCompania,
+                solicitud.CodigoPerfil,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var fila in filas)
+        {
+            var inicioMes = new DateTime(fila.Anio, fila.Mes, 1);
+            var finExcl = inicioMes.AddMonths(1);
+            var primerDia = DateOnly.FromDateTime(inicioMes);
+            var ultimoDia = DateOnly.FromDateTime(finExcl.AddDays(-1));
+
+            var idPerfil = IncentivosPuntosComisionVendedorMotorHelper.ResolverIdPerfilUsuarioEnPeriodo(
+                fila.IdVendedor,
+                idCompania,
+                inicioMes,
+                finExcl,
+                zonificaciones);
+            if (!idPerfil.HasValue)
+                continue;
+
+            fila.Comision = await CalcularComisionVendedorMotorParaPerfilAsync(
+                    contexto,
+                    idCompania,
+                    idPerfil.Value,
+                    primerDia,
+                    ultimoDia,
+                    fila.TotalPuntosGanados,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    private async Task AsignarComisionVendedorMotorDetalleListadoAsync(
+        List<IncentivosPuntosDetalleListadoFilaDto> filas,
+        Guid idCompania,
+        ConsultarIncentivosPuntosSolicitudDto solicitud,
+        IncentivosPuntosContextoParametros contexto,
+        CancellationToken cancellationToken)
+    {
+        if (filas.Count == 0 || string.IsNullOrWhiteSpace(contexto.XStageCodeMotor))
+            return;
+
+        var inicioMes = new DateTime(solicitud.FechaInicio!.Value.Year, solicitud.FechaInicio.Value.Month, 1);
+        var finExcl = inicioMes.AddMonths(1);
+        var primerDia = DateOnly.FromDateTime(inicioMes);
+        var ultimoDia = DateOnly.FromDateTime(finExcl.AddDays(-1));
+
+        foreach (var fila in filas)
+        {
+            if (!fila.IdPerfil.HasValue || fila.IdPerfil.Value == Guid.Empty)
+                continue;
+
+            fila.Comision = await CalcularComisionVendedorMotorParaPerfilAsync(
+                    contexto,
+                    idCompania,
+                    fila.IdPerfil.Value,
+                    primerDia,
+                    ultimoDia,
+                    fila.TotalPuntosGanados,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    private async Task<decimal> CalcularComisionVendedorMotorParaPerfilAsync(
+        IncentivosPuntosContextoParametros contexto,
+        Guid idCompania,
+        Guid idPerfilVendedor,
+        DateOnly primerDiaMesCalendario,
+        DateOnly ultimoDiaMesCalendario,
+        decimal totalPuntosGanados,
+        CancellationToken cancellationToken)
+    {
+        if (!IncentivosPuntosComisionVendedorMotorHelper.IntentarObtenerListasMetaVendedor(
+                contexto.ParametrosLista,
+                idCompania,
+                idPerfilVendedor,
+                primerDiaMesCalendario,
+                ultimoDiaMesCalendario,
+                out var cantidades,
+                out var valoresMonetarios))
+            return 0m;
+
+        var solicitudRegla = new CalcularReglaRequest
+        {
+            XStageCode = contexto.XStageCodeMotor,
+            ParametrosRegla = new Dictionary<string, object?>
+            {
+                [IncentivosPuntosParametrizacionConstantes.ClaveParametroReglaTotalPuntos] = totalPuntosGanados
+            },
+            ParametrosMotorObjeto = new Dictionary<string, object?>
+            {
+                [IncentivosPuntosParametrizacionConstantes.ClaveParametrosMotorCantidad] = cantidades,
+                [IncentivosPuntosParametrizacionConstantes.ClaveParametrosMotorValorMonetario] = valoresMonetarios
+            }
+        };
+
+        var respuesta = await _calcularIncentivoReglaCliente
+            .CalcularAsync(solicitudRegla, cancellationToken)
+            .ConfigureAwait(false);
+
+        return ResumenIncentivosVentasMotorReglaHelper.LeerComisionDesdeResultadoMotor(respuesta.Resultado);
     }
 
     private static void AcumularEnBucketPlan(

@@ -25,4 +25,7 @@ public class IncentivosPuntosResumenMesFilaDto
 
     /// <summary>Solo informe gerente: tamaño del equipo.</summary>
     public int NumeroVendedores { get; set; }
+
+    /// <summary>Comisión mensual calculada por el motor de reglas según META y puntos del vendedor (0 si no aplica).</summary>
+    public decimal Comision { get; set; }
 }
