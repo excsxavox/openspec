@@ -168,7 +168,7 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Copia la solicitud para ejecutar el caso de uso sin paginación (el total debe reflejar todo el universo filtrado).
+    /// Copia la solicitud para ejecutar el caso de uso sin paginación (el total debe reflejar el universo filtrado al completo).
     /// </summary>
     private static ConsultarReporteIncentivosRequest ClonarSolicitudSinPaginacion(ConsultarReporteIncentivosRequest origen)
     {
