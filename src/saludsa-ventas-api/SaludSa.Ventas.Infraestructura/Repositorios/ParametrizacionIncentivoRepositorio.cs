@@ -296,11 +296,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
     {
         var inicio = fechaInicioRango <= fechaFinRango ? fechaInicioRango : fechaFinRango;
         var fin = fechaInicioRango <= fechaFinRango ? fechaFinRango : fechaInicioRango;
-        var claveMetaVentasPorEjecutivo = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaVentasPorEjecutivo
-            .ToLowerInvariant();
-        var claveMetaNivel1 = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1
-            .ToLowerInvariant();
-        var tipoPresupuesto = IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto.ToLowerInvariant();
+        var claveMetaVentasPorEjecutivo = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaVentasPorEjecutivo;
+        var claveMetaNivel1 = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1;
+        var tipoPresupuesto = IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto;
 
         try
         {
@@ -312,11 +310,25 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     && (p.VigenciaHasta == null || p.VigenciaHasta >= inicio)
                     && p.Parametro != null
                     && (
-                        p.Parametro.Trim().ToLower() == claveMetaVentasPorEjecutivo
-                        || p.Parametro.Trim().ToLower() == claveMetaNivel1)
+                        string.Equals(
+                            p.Parametro.Trim(),
+                            claveMetaVentasPorEjecutivo,
+                            StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(
+                            p.Parametro.Trim(),
+                            claveMetaNivel1,
+                            StringComparison.OrdinalIgnoreCase))
                     && (
-                        (p.Tipo != null && p.Tipo.Trim().ToLower() == tipoPresupuesto)
-                        || (p.TipoParametro != null && p.TipoParametro.Trim().ToLower() == tipoPresupuesto)))
+                        (p.Tipo != null
+                            && string.Equals(
+                                p.Tipo.Trim(),
+                                tipoPresupuesto,
+                                StringComparison.OrdinalIgnoreCase))
+                        || (p.TipoParametro != null
+                            && string.Equals(
+                                p.TipoParametro.Trim(),
+                                tipoPresupuesto,
+                                StringComparison.OrdinalIgnoreCase))))
                 .Select(p => new ParametroIncentivoDto
                 {
                     Id = p.IdIncentivoParametros,

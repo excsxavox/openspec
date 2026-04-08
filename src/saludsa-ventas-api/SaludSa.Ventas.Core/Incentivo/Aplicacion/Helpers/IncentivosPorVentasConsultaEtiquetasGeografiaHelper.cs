@@ -35,7 +35,7 @@ public static class IncentivosPorVentasConsultaEtiquetasGeografiaHelper
     }
 
     private static string UnirValoresFiltroMostrables(
-        IReadOnlyList<string>? valores,
+        List<string>? valores,
         bool excluirTodas = false)
     {
         if (valores == null || valores.Count == 0)

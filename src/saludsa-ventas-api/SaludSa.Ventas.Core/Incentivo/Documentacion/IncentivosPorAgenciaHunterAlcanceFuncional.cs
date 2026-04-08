@@ -20,4 +20,8 @@ namespace SaludSa.Ventas.Core.Incentivo.Documentacion;
 /// </remarks>
 public static class IncentivosPorAgenciaHunterAlcanceFuncional
 {
+    /// <summary>
+    /// Clave lógica del documento de alcance (referencia estable desde otras piezas del código o trazabilidad).
+    /// </summary>
+    public const string ClaveAlcanceDocumentado = nameof(IncentivosPorAgenciaHunterAlcanceFuncional);
 }

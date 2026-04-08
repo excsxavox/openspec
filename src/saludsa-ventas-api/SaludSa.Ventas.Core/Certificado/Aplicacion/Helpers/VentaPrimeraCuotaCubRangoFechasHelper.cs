@@ -12,7 +12,14 @@ public static class VentaPrimeraCuotaCubRangoFechasHelper
     /// <returns>Fecha del último día de ese mes a medianoche.</returns>
     public static DateTime ObtenerUltimoDiaMesCalendarioInclusive(DateTime fechaReferencia)
     {
-        var primer = new DateTime(fechaReferencia.Year, fechaReferencia.Month, 1);
+        var primer = new DateTime(
+            fechaReferencia.Year,
+            fechaReferencia.Month,
+            1,
+            0,
+            0,
+            0,
+            fechaReferencia.Kind);
         return primer.AddMonths(1).AddDays(-1);
     }
 

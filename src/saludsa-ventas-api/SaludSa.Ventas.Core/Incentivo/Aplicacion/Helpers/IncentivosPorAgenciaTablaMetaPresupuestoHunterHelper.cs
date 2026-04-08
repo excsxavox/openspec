@@ -57,7 +57,16 @@ public static class IncentivosPorAgenciaTablaMetaPresupuestoHunterHelper
 
     private static DateOnly UltimoDiaDelMes(DateOnly primerDiaMes)
     {
-        var ultimo = new DateTime(primerDiaMes.Year, primerDiaMes.Month, 1).AddMonths(1).AddDays(-1);
+        var ultimo = new DateTime(
+            primerDiaMes.Year,
+            primerDiaMes.Month,
+            1,
+            0,
+            0,
+            0,
+            DateTimeKind.Unspecified)
+            .AddMonths(1)
+            .AddDays(-1);
         return DateOnly.FromDateTime(ultimo);
     }
 

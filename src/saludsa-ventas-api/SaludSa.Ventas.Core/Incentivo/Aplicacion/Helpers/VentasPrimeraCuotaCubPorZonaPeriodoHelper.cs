@@ -1,3 +1,4 @@
+using System.Linq;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
@@ -29,14 +30,8 @@ public static class VentasPrimeraCuotaCubPorZonaPeriodoHelper
         }
 
         var salida = new List<VentaConPrimeraCuotaCubPorRangoLectura>(filas.Count);
-        foreach (var fila in filas)
-        {
-            if (FilaCumpleCriteriosZona(fila, lugarIdZona, zonasConRuta, criteriosZona))
-            {
-                salida.Add(fila);
-            }
-        }
-
+        salida.AddRange(
+            filas.Where(fila => FilaCumpleCriteriosZona(fila, lugarIdZona, zonasConRuta, criteriosZona)));
         return salida;
     }
 

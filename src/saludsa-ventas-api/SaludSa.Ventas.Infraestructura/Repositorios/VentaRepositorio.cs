@@ -86,16 +86,16 @@ public class VentaRepositorio : IVentaRepositorio
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
     /// <summary>Opcional: logging a consola/host (ILogger). <see cref="ILoggerPort"/> va a Event Grid/cola, no a la terminal.</summary>
-    private readonly ILogger<VentaRepositorio>? _registradorConsola;
+    private readonly ILogger<VentaRepositorio>? _logger;
 
     public VentaRepositorio(
         VentasDbContext context,
         ILoggerPort loggerEventGrid,
-        ILogger<VentaRepositorio>? registradorConsola = null)
+        ILogger<VentaRepositorio>? logger = null)
     {
         _context = context;
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _registradorConsola = registradorConsola;
+        _logger = logger;
     }
 
     public async Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
@@ -1867,10 +1867,10 @@ public class VentaRepositorio : IVentaRepositorio
             "Join TEMP_HIS_CUB_PRIMER_CUOTA (principal) → Ventas: IdClientePlanProducto = IdContratoAffinity (> 0 en ambos lados); ventas sin contrato Affinity nulo o no positivo quedan fuera.",
             propiedades);
 
-        if (_registradorConsola != null && _registradorConsola.IsEnabled(LogLevel.Information))
+        if (_logger != null && _logger.IsEnabled(LogLevel.Information))
         {
             var detalle = string.Join(" | ", propiedades.Select(kv => $"{kv.Key}={kv.Value}"));
-            _registradorConsola.LogInformation(
+            _logger.LogInformation(
                 "[Union TEMP_HIS_CUB_PRIMER_CUOTA→Ventas] {Detalle}",
                 detalle);
         }
@@ -1887,7 +1887,8 @@ public class VentaRepositorio : IVentaRepositorio
         var estadoPago = f.IdEstadoDePago.HasValue
             ? f.IdEstadoDePago.Value.ToString(CultureInfo.InvariantCulture)
             : "-";
-        return FormattableString.Invariant(
+        return string.Create(
+            CultureInfo.InvariantCulture,
             $"{f.IdVentas}|contrato={f.IdContratoAffinity}|lugar={f.IdLugar}|fechaVenta={fechaVenta}|cmpFechaPagada={cmpPagada}|plan={f.IdPlan}|idEstadoPago={estadoPago}");
     }
 }

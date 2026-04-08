@@ -1,3 +1,4 @@
+using System.Linq;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Constantes;
 
@@ -14,20 +15,11 @@ public sealed class ResolvedorPerfilMetricasVentas : IResolvedorPerfilMetricasVe
     public MetricasVentasPerfilResuelto Resolver(IReadOnlyList<string> codigosComponente)
     {
         var conjunto = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var raw in codigosComponente)
+        foreach (var raw in codigosComponente.Where(static c => !string.IsNullOrWhiteSpace(c)))
         {
-            if (string.IsNullOrWhiteSpace(raw))
-            {
-                continue;
-            }
-
-            foreach (var parte in raw.Split(SeparadoresCodigos, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                if (!string.IsNullOrEmpty(parte))
-                {
-                    conjunto.Add(parte);
-                }
-            }
+            conjunto.UnionWith(
+                raw.Split(SeparadoresCodigos, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(static parte => !string.IsNullOrEmpty(parte)));
         }
 
         if (conjunto.Contains(CodigosComponenteVentasMetricasConstantes.Gerente))
