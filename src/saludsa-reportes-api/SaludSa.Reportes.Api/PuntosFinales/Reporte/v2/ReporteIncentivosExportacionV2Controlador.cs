@@ -13,7 +13,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 namespace Reportes.Api.PuntosFinales.Reporte.v2;
 
 /// <summary>
-/// Exportación Excel de incentivos (rutas v2). Resumen internacional y detalle internacional (listado + detalle por persona) vía gRPC Ventas.
+/// Exportación Excel de incentivos (rutas v2). Resumen y detalle internacional vía gRPC <c>VentasIncentivosPuntos</c> (incentivos por puntos; misma data que las APIs HTTP de Ventas).
 /// </summary>
 [Authorize]
 [ApiController]

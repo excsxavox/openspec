@@ -93,6 +93,9 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
 
     private static object ConstruirCuerpoParametrosMotor(CalcularReglaRequest solicitud)
     {
+        if (solicitud.ParametrosMotorObjeto is { Count: > 0 })
+            return solicitud.ParametrosMotorObjeto;
+
         if (solicitud.ParametrosListaMotor is { Count: > 0 })
             return solicitud.ParametrosListaMotor.ToList();
 
