@@ -97,7 +97,7 @@ public class ExportarResumenIncentivosPuntosServicioPruebasUnitarias
 
         Assert.IsType<NotSupportedException>(ex.InnerException);
         mockLogger.Verify(
-            l => l.Error("Exportación resumen incentivos internacional: cliente gRPC no configurado", It.IsAny<NotSupportedException>()),
+            l => l.Error("Exportación resumen incentivos por puntos: cliente gRPC no configurado", It.IsAny<NotSupportedException>()),
             Times.Once);
     }
 

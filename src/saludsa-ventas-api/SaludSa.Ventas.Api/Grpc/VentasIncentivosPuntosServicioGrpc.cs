@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using Grpc.Core;
@@ -55,25 +54,17 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         dto.TamanoPagina = null;
         NormalizarCompania(dto);
 
-        var cronometro = Stopwatch.StartNew();
-        EscribirTrazaConsolaServidor(
-            $"{nameof(ConsultarResumenPorMesParaExportacion)} INICIO deadline={context.Deadline:O} cancelado={context.CancellationToken.IsCancellationRequested}");
-
         try
         {
             var resultado = await _consultarIncentivosPuntosCasoDeUso
                 .ConsultarResumenPorMesAsync(dto, context.CancellationToken)
                 .ConfigureAwait(false);
             var datosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJsonSalida);
-            EscribirTrazaConsolaServidor(
-                $"{nameof(ConsultarResumenPorMesParaExportacion)} OK ms={cronometro.ElapsedMilliseconds} filas={resultado.Datos.Count}");
             RegistrarDiagnosticoGrpcExportacion(nameof(ConsultarResumenPorMesParaExportacion), resultado.Datos.Count, datosJson);
             return new IncentivosPuntosExportacionRespuesta { DatosJson = datosJson };
         }
         catch (Exception ex)
         {
-            EscribirTrazaConsolaServidor(
-                $"{nameof(ConsultarResumenPorMesParaExportacion)} FALLO ms={cronometro.ElapsedMilliseconds} tipo={ex.GetType().Name} msg={ex.Message}");
             throw CrearRpcException(ex);
         }
     }
@@ -88,25 +79,17 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         dto.TamanoPagina = null;
         NormalizarCompania(dto);
 
-        var cronometroListado = Stopwatch.StartNew();
-        EscribirTrazaConsolaServidor(
-            $"{nameof(ConsultarDetalleListadoParaExportacion)} INICIO deadline={context.Deadline:O} cancelado={context.CancellationToken.IsCancellationRequested}");
-
         try
         {
             var resultado = await _consultarIncentivosPuntosCasoDeUso
                 .ConsultarDetalleListadoAsync(dto, context.CancellationToken)
                 .ConfigureAwait(false);
             var datosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJsonSalida);
-            EscribirTrazaConsolaServidor(
-                $"{nameof(ConsultarDetalleListadoParaExportacion)} OK ms={cronometroListado.ElapsedMilliseconds} filas={resultado.Datos.Count}");
             RegistrarDiagnosticoGrpcExportacion(nameof(ConsultarDetalleListadoParaExportacion), resultado.Datos.Count, datosJson);
             return new IncentivosPuntosExportacionRespuesta { DatosJson = datosJson };
         }
         catch (Exception ex)
         {
-            EscribirTrazaConsolaServidor(
-                $"{nameof(ConsultarDetalleListadoParaExportacion)} FALLO ms={cronometroListado.ElapsedMilliseconds} tipo={ex.GetType().Name} msg={ex.Message}");
             throw CrearRpcException(ex);
         }
     }
@@ -121,25 +104,17 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         dto.TamanoPagina = null;
         NormalizarCompania(dto);
 
-        var cronometroPersona = Stopwatch.StartNew();
-        EscribirTrazaConsolaServidor(
-            $"{nameof(ConsultarDetallePorPersonaParaExportacion)} INICIO deadline={context.Deadline:O} cancelado={context.CancellationToken.IsCancellationRequested} muestraSolicitud={RecortarParaConsola(request.SolicitudJson, 200)}");
-
         try
         {
             var resultado = await _consultarIncentivosPuntosCasoDeUso
                 .ConsultarDetallePorPersonaAsync(dto, context.CancellationToken)
                 .ConfigureAwait(false);
             var datosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJsonSalida);
-            EscribirTrazaConsolaServidor(
-                $"{nameof(ConsultarDetallePorPersonaParaExportacion)} OK ms={cronometroPersona.ElapsedMilliseconds} filas={resultado.Datos.Count}");
             RegistrarDiagnosticoGrpcExportacion(nameof(ConsultarDetallePorPersonaParaExportacion), resultado.Datos.Count, datosJson);
             return new IncentivosPuntosExportacionRespuesta { DatosJson = datosJson };
         }
         catch (Exception ex)
         {
-            EscribirTrazaConsolaServidor(
-                $"{nameof(ConsultarDetallePorPersonaParaExportacion)} FALLO ms={cronometroPersona.ElapsedMilliseconds} tipo={ex.GetType().Name} msg={ex.Message}");
             throw CrearRpcException(ex);
         }
     }
@@ -203,22 +178,10 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         }
     }
 
-    private static void EscribirTrazaConsolaServidor(string mensaje) =>
-        Console.WriteLine($"{DateTime.UtcNow:yyyy-MM-ddTHH:mm:ss.fffZ} [Ventas gRPC IncentivosPuntos servidor] {mensaje}");
-
-    private static string RecortarParaConsola(string? texto, int maximo)
-    {
-        if (string.IsNullOrEmpty(texto))
-            return "(vacío)";
-        var t = texto.Trim();
-        return t.Length <= maximo ? t : t[..maximo] + "...";
-    }
-
     private RpcException CrearRpcException(Exception ex)
     {
         if (ex is RpcException rpc)
         {
-            EscribirTrazaConsolaServidor($"Creando RpcException desde RpcException anidada status={rpc.StatusCode} detail={rpc.Status.Detail}");
             return new RpcException(rpc.Status);
         }
 

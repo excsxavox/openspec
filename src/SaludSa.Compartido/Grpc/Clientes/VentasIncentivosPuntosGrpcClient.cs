@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Grpc.Core;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.VentasIncentivosPuntos;
@@ -33,8 +32,7 @@ public sealed class VentasIncentivosPuntosGrpcClient : IVentasIncentivosPuntosGr
         IncentivosPuntosExportacionSolicitud solicitud,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default) =>
-        EjecutarRpcConTrazaConsolaAsync(
-            nameof(ConsultarResumenPorMesParaExportacionAsync),
+        EjecutarRpcAsync(
             "Error al consultar resumen de incentivos por puntos en Ventas (gRPC).",
             "Error gRPC al consultar resumen incentivos por puntos para exportación",
             (deadline, ct) => _cliente.ConsultarResumenPorMesParaExportacionAsync(
@@ -50,8 +48,7 @@ public sealed class VentasIncentivosPuntosGrpcClient : IVentasIncentivosPuntosGr
         IncentivosPuntosExportacionSolicitud solicitud,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default) =>
-        EjecutarRpcConTrazaConsolaAsync(
-            nameof(ConsultarDetalleListadoParaExportacionAsync),
+        EjecutarRpcAsync(
             "Error al consultar detalle listado de incentivos por puntos en Ventas (gRPC).",
             "Error gRPC al consultar detalle listado incentivos por puntos para exportación",
             (deadline, ct) => _cliente.ConsultarDetalleListadoParaExportacionAsync(
@@ -67,8 +64,7 @@ public sealed class VentasIncentivosPuntosGrpcClient : IVentasIncentivosPuntosGr
         IncentivosPuntosExportacionSolicitud solicitud,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default) =>
-        EjecutarRpcConTrazaConsolaAsync(
-            nameof(ConsultarDetallePorPersonaParaExportacionAsync),
+        EjecutarRpcAsync(
             "Error al consultar detalle por persona de incentivos por puntos en Ventas (gRPC).",
             "Error gRPC al consultar detalle por persona incentivos por puntos para exportación",
             (deadline, ct) => _cliente.ConsultarDetallePorPersonaParaExportacionAsync(
@@ -79,33 +75,19 @@ public sealed class VentasIncentivosPuntosGrpcClient : IVentasIncentivosPuntosGr
                 .ResponseAsync,
             cancellationToken);
 
-    /// <summary>
-    /// Traza en consola estándar (stdout) para diagnosticar timeouts y fallos entre Reportes y Ventas; quitar o sustituir por telemetría en producción estable.
-    /// </summary>
-    private static void EscribirTrazaConsolaCliente(string mensaje) =>
-        Console.WriteLine($"{DateTime.UtcNow:yyyy-MM-ddTHH:mm:ss.fffZ} [IncentivosPuntos gRPC cliente→Ventas] {mensaje}");
-
-    private async Task<IncentivosPuntosExportacionRespuesta> EjecutarRpcConTrazaConsolaAsync(
-        string nombreOperacionVisible,
+    private async Task<IncentivosPuntosExportacionRespuesta> EjecutarRpcAsync(
         string mensajeErrorOperacion,
         string mensajeLogError,
         Func<DateTime, CancellationToken, Task<IncentivosPuntosExportacionRespuesta>> invocar,
         CancellationToken cancellationToken)
     {
         var deadline = DateTime.UtcNow.Add(PlazoMaximo);
-        var cronometro = Stopwatch.StartNew();
-        EscribirTrazaConsolaCliente($"{nombreOperacionVisible} INICIO deadlineUtc={deadline:O} plazoCliente={PlazoMaximo}");
         try
         {
-            var respuesta = await invocar(deadline, cancellationToken).ConfigureAwait(false);
-            var longitudJson = respuesta.DatosJson?.Length ?? 0;
-            EscribirTrazaConsolaCliente($"{nombreOperacionVisible} OK ms={cronometro.ElapsedMilliseconds} longitudDatosJson={longitudJson}");
-            return respuesta;
+            return await invocar(deadline, cancellationToken).ConfigureAwait(false);
         }
         catch (RpcException ex)
         {
-            EscribirTrazaConsolaCliente(
-                $"{nombreOperacionVisible} FALLO ms={cronometro.ElapsedMilliseconds} status={ex.StatusCode} detail={ex.Status.Detail}");
             _loggerEventGrid.Error(mensajeLogError, ex);
             throw new ErrorOperacionException(mensajeErrorOperacion, ex);
         }
