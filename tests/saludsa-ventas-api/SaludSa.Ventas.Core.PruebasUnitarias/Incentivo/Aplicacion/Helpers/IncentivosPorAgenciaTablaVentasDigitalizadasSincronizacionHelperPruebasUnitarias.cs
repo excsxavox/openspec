@@ -22,7 +22,8 @@ public class IncentivosPorAgenciaTablaVentasDigitalizadasSincronizacionHelperPru
             null,
             1,
             null,
-            null);
+            null,
+            0);
 
     [Fact]
     public void SincronizarVentasDigitalizadasPeriodoDesdePrecarga_DeberiaContarSoloIdsEnConjunto()

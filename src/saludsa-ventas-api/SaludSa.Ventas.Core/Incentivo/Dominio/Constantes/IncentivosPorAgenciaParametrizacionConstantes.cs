@@ -58,4 +58,19 @@ public static class IncentivosPorAgenciaParametrizacionConstantes
     /// Parámetro de meta de número de ventas por asesor (valor unitario × número de vendedores del presupuesto).
     /// </summary>
     public const string ParametroCmpNumeroMetas = "CMP_NUMERO_METAS";
+
+    /// <summary>
+    /// Valor de <c>Tipo</c> en <c>IncentivoParametros</c> para filas que acotan el universo de ventas por producto o grupo de producto (puntos y conteos CUB).
+    /// </summary>
+    public const string TipoParametroIncentivoAgrupacion = "AGRUPACION";
+
+    /// <summary>
+    /// <c>TipoParametro</c>: el campo <c>Parametro</c> es <c>IdGrupoProducto</c> en <c>Ventas</c>.
+    /// </summary>
+    public const string TipoParametroAgrupacionPorGrupoProducto = "AGRUPACION_POR_GRUPO_PRODUCTO";
+
+    /// <summary>
+    /// <c>TipoParametro</c>: el campo <c>Parametro</c> es <c>IdPlan</c> (producto) en <c>Ventas</c>.
+    /// </summary>
+    public const string TipoParametroAgrupacionPorProducto = "AGRUPACION_POR_PRODUCTO";
 }

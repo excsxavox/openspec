@@ -389,6 +389,7 @@ public record PrimeraCuotaPorContratoAffinityLectura(
 /// <param name="IdClientePlanProducto">Clave en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> (mismo valor que <see cref="IdContratoAffinity"/> en entero).</param>
 /// <param name="CmpFechaPagada">Fecha pagada registrada en CUB.</param>
 /// <param name="IdEstadoDePago">Estado de pago en CUB si existe.</param>
+/// <param name="IdGrupoProducto"><c>Ventas.IdGrupoProducto</c>; usado con parametrización <c>AGRUPACION_POR_GRUPO_PRODUCTO</c>.</param>
 public record VentaConPrimeraCuotaCubPorRangoLectura(
     Guid IdVentas,
     Guid IdCompania,
@@ -401,7 +402,8 @@ public record VentaConPrimeraCuotaCubPorRangoLectura(
     Guid? IdVentasPadre,
     int IdClientePlanProducto,
     DateTime? CmpFechaPagada,
-    int? IdEstadoDePago);
+    int? IdEstadoDePago,
+    int IdGrupoProducto);
 
 /// <summary>
 /// Resultado agregado por mes calendario de <see cref="VentaConPrimeraCuotaCubPorRangoLectura.FechaVenta"/> tras la consulta ventas + CUB

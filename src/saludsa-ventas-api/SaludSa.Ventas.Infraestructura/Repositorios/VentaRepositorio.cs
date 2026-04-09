@@ -1767,7 +1767,8 @@ public class VentaRepositorio : IVentaRepositorio
                         venta.IdVentasPadre,
                         filaCub.IdClientePlanProducto,
                         filaCub.CmpFechaPagada,
-                        filaCub.IdEstadoDePago))
+                        filaCub.IdEstadoDePago,
+                        venta.IdGrupoProducto))
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
@@ -2038,6 +2039,6 @@ public class VentaRepositorio : IVentaRepositorio
             : "-";
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"{f.IdVentas}|contrato={f.IdContratoAffinity}|lugar={f.IdLugar}|fechaVenta={fechaVenta}|cmpFechaPagada={cmpPagada}|plan={f.IdPlan}|idEstadoPago={estadoPago}");
+            $"{f.IdVentas}|contrato={f.IdContratoAffinity}|lugar={f.IdLugar}|fechaVenta={fechaVenta}|cmpFechaPagada={cmpPagada}|plan={f.IdPlan}|grupoProducto={f.IdGrupoProducto}|idEstadoPago={estadoPago}");
     }
 }

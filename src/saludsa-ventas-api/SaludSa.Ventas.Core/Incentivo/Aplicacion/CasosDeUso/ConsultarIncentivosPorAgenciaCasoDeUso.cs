@@ -3,6 +3,7 @@ using System.Linq;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
@@ -108,6 +109,15 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         await _precargaVentasPrimeraCuotaCub
             .PrecargarAsync(contexto, cancellationToken)
             .ConfigureAwait(false);
+
+        if (!contexto.EsFlujoHunterIncentivosPorAgencia)
+        {
+            await AplicarFiltroVentasCubPorParametrosAgrupacionProductoSiAplicaAsync(
+                    contexto,
+                    solicitud,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         var metricasVentasPeriodo = contexto.EsFlujoHunterIncentivosPorAgencia
             ? contexto.VentasPrimeraCuotaCubPorMesAgrupadas
@@ -360,6 +370,92 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             contexto.Filas,
             parametrosMetaEjecutivo,
             parametrosCodigo);
+    }
+
+    /// <summary>
+    /// Si existen parámetros <c>AGRUPACION</c> con ids de grupo o plan, reduce el merge CUB mensual y alinea métricas de ventas del periodo y distribución por zona.
+    /// </summary>
+    private async Task AplicarFiltroVentasCubPorParametrosAgrupacionProductoSiAplicaAsync(
+        ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        CancellationToken cancellationToken)
+    {
+        var (tieneCompania, idCompania, _) =
+            await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
+                solicitud,
+                _servicioUsuarios,
+                cancellationToken).ConfigureAwait(false);
+
+        if (!tieneCompania
+            || !solicitud.FechaFin.HasValue
+            || contexto.VentasPrimeraCuotaCubPorMesAgrupadas == null
+            || contexto.VentasPrimeraCuotaCubPorMesAgrupadas.Count == 0)
+        {
+            return;
+        }
+
+        var fechaVigencia = DateOnly.FromDateTime(solicitud.FechaFin.Value.Date);
+        var parametros = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPorCodigoIncentivoAsync(
+                IncentivosPorAgenciaParametrizacionConstantes.CodigoIncentivo,
+                idCompania,
+                fechaVigencia,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (!IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper.IntentarObtenerCriteriosAgrupacion(
+                parametros,
+                out var idsGrupoProducto,
+                out var idsPlan))
+        {
+            return;
+        }
+
+        var filtradas = IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper.FiltrarAgrupadasPorMesPorCriteriosProducto(
+            contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
+            idsGrupoProducto,
+            idsPlan);
+
+        contexto.VentasPrimeraCuotaCubPorMesAgrupadas = filtradas;
+        contexto.MetricasVentasPeriodoContratoAffinityPorMes =
+            IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper.ConstruirMetricasVentasPeriodoDesdeAgrupadasCub(filtradas);
+
+        await ActualizarDistribucionCubPorZonaTrasFiltroProductoAsync(
+                contexto,
+                idCompania,
+                filtradas,
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task ActualizarDistribucionCubPorZonaTrasFiltroProductoAsync(
+        ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
+        Guid idCompania,
+        IReadOnlyList<VentasPrimeraCuotaCubPorMesLectura> agrupadasFiltradas,
+        CancellationToken cancellationToken)
+    {
+        var planas = agrupadasFiltradas.SelectMany(m => m.Filas).ToList();
+        if (planas.Count == 0)
+        {
+            contexto.DistribucionPrimeraCuotaCubPorZona = new List<VentasPrimeraCuotaCubPorZonaConteoLectura>();
+            return;
+        }
+
+        var idsLugar = planas.Select(f => f.IdLugar).Where(id => id != Guid.Empty).Distinct().ToList();
+        var lugarIdZona = await _servicioUsuarios
+            .ObtenerIdZonaPorIdsLugarAsync(idsLugar, cancellationToken)
+            .ConfigureAwait(false);
+        var idsZonas = lugarIdZona.Values.Where(z => z != Guid.Empty).Distinct().ToList();
+        var zonasConRuta = idsZonas.Count > 0
+            ? await _servicioUsuarios
+                .ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken)
+                .ConfigureAwait(false)
+            : new Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>();
+
+        contexto.DistribucionPrimeraCuotaCubPorZona = VentasPrimeraCuotaCubPorZonaPeriodoHelper.CalcularDistribucionConteoPorZona(
+            planas,
+            lugarIdZona,
+            zonasConRuta);
     }
 
     private async Task SincronizarPuntosCobradosPeriodoInternacionalSiAplicaAsync(
