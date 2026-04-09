@@ -925,26 +925,21 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         }
     }
 
+    /// <summary>
+    /// Catálogo de referencias para detalle por puntos: solo filas <c>Tipo=AGRUPACION</c>;
+    /// <see cref="ReferenciasCatalogoPuntosDto.Id"/> = <c>Parametro</c>, <see cref="ReferenciasCatalogoPuntosDto.Nombre"/> = <c>Valor</c>,
+    /// <see cref="ReferenciasCatalogoPuntosDto.TipoParametro"/> = columna <c>TipoParametro</c> (si viene vacía, <c>Tipo</c>).
+    /// </summary>
     private static List<ReferenciasCatalogoPuntosDto> ConstruirReferenciasCatalogo(
         IReadOnlyList<ParametroIncentivoDto> parametros)
     {
         var lista = new List<ReferenciasCatalogoPuntosDto>();
         foreach (var p in parametros)
         {
-            if (string.Equals(
+            if (!string.Equals(
                     p.Tipo,
                     IncentivosPuntosParametrizacionConstantes.TipoParametroIncentivoAgrupacion,
                     StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (string.Equals(
-                    p.Tipo,
-                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto,
-                    StringComparison.OrdinalIgnoreCase)
-                && p.Parametro != null
-                && int.TryParse(p.Parametro.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
             {
                 continue;
             }
@@ -954,11 +949,17 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 continue;
             }
 
+            var idParametro = (p.Parametro ?? string.Empty).Trim();
+            var nombreValor = (p.Valor ?? string.Empty).Trim();
+            var tipoParametro = string.IsNullOrWhiteSpace(p.TipoParametro)
+                ? (p.Tipo ?? string.Empty).Trim()
+                : p.TipoParametro.Trim();
+
             lista.Add(new ReferenciasCatalogoPuntosDto
             {
-                Id = p.Parametro ?? p.Id.ToString(),
-                Nombre = string.IsNullOrWhiteSpace(p.Descripcion) ? p.Valor : p.Descripcion,
-                TipoParametro = p.TipoParametro ?? p.Tipo
+                Id = string.IsNullOrEmpty(idParametro) ? p.Id.ToString() : idParametro,
+                Nombre = nombreValor,
+                TipoParametro = tipoParametro
             });
         }
 

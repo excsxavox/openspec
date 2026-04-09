@@ -74,6 +74,149 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
     public static bool DebeUsarGerentesParaDetallePorPersona(ConsultarResumenInternacionalExportacionSolicitud solicitudListado) =>
         solicitudListado.Gerentes.Count > 0 && solicitudListado.Vendedores.Count == 0;
 
+    /// <summary>
+    /// Serializa el cuerpo JSON para <c>POST .../incentivos-puntos/.../consultar</c> (exportación vía gRPC Ventas).
+    /// </summary>
+    public static string CrearSolicitudIncentivosPuntosJsonDesdeFiltros(JsonElement filtros) =>
+        CrearSolicitudIncentivosPuntosJsonInterno(filtros, null, null);
+
+    /// <summary>
+    /// Igual que <see cref="CrearSolicitudIncentivosPuntosJsonDesdeFiltros"/> pero fija un único vendedor o gerente (detalle por persona).
+    /// </summary>
+    public static string CrearSolicitudIncentivosPuntosJsonParaDetallePorPersona(
+        JsonElement filtros,
+        string idPersona,
+        bool usarGerente) =>
+        usarGerente
+            ? CrearSolicitudIncentivosPuntosJsonInterno(filtros, null, new List<string> { idPersona })
+            : CrearSolicitudIncentivosPuntosJsonInterno(filtros, new List<string> { idPersona }, null);
+
+    private static string CrearSolicitudIncentivosPuntosJsonInterno(
+        JsonElement filtros,
+        List<string>? vendedoresSolo,
+        List<string>? gerentesSolo)
+    {
+        if (filtros.ValueKind is not JsonValueKind.Object)
+        {
+            return "{}";
+        }
+
+        var dict = new Dictionary<string, object?>();
+        var compania = ObtenerCadena(filtros, "companiaId", "idCompania", "compania_id");
+        if (!string.IsNullOrWhiteSpace(compania))
+        {
+            var c = compania.Trim();
+            dict["companiaId"] = c;
+            dict["idCompania"] = c;
+        }
+
+        var fechaInicioStr = ObtenerCadena(filtros, "fechaInicio", "fecha_inicio_iso");
+        var fechaFinStr = ObtenerCadena(filtros, "fechaFin", "fecha_fin_iso");
+        if (DateTime.TryParse(
+                fechaInicioStr,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out var fi))
+        {
+            dict["fechaInicio"] = fi;
+        }
+
+        if (DateTime.TryParse(
+                fechaFinStr,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out var ff))
+        {
+            dict["fechaFin"] = ff;
+        }
+
+        var codigoPerfil = ObtenerCadena(filtros, "codigoPerfil", "codigo_perfil");
+        if (!string.IsNullOrWhiteSpace(codigoPerfil))
+        {
+            dict["codigoPerfil"] = codigoPerfil.Trim();
+        }
+
+        var codigoParam = ObtenerCadena(filtros, "codigoIncentivoParametros", "codigo_incentivo_parametros");
+        if (!string.IsNullOrWhiteSpace(codigoParam))
+        {
+            dict["codigoIncentivoParametros"] = codigoParam.Trim();
+        }
+
+        var idLugarLista = ExtraerListaCadenasDesdeFiltros(filtros, "idLugar", "id_lugar");
+        if (idLugarLista.Count > 0)
+        {
+            dict["idLugar"] = idLugarLista;
+        }
+
+        List<string> vendedores;
+        List<string> gerentes;
+        if (vendedoresSolo != null)
+        {
+            vendedores = vendedoresSolo;
+            gerentes = gerentesSolo ?? new List<string>();
+        }
+        else if (gerentesSolo != null)
+        {
+            gerentes = gerentesSolo;
+            vendedores = new List<string>();
+        }
+        else
+        {
+            vendedores = ExtraerListaCadenasDesdeFiltros(filtros, "vendedores", "vendedores");
+            gerentes = ExtraerListaCadenasDesdeFiltros(filtros, "gerentes", "gerentes");
+        }
+
+        if (vendedores.Count > 0)
+        {
+            dict["vendedores"] = vendedores;
+        }
+
+        if (gerentes.Count > 0)
+        {
+            dict["gerentes"] = gerentes;
+        }
+
+        return JsonSerializer.Serialize(
+            dict,
+            new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+    }
+
+    private static List<string> ExtraerListaCadenasDesdeFiltros(
+        JsonElement filtros,
+        string nombreCamel,
+        string nombreSnake)
+    {
+        var resultado = new List<string>();
+        JsonElement? escalar = null;
+        if (TryGetPropertyInsensitive(filtros, nombreCamel, out var c))
+        {
+            escalar = c;
+        }
+        else if (!string.Equals(nombreCamel, nombreSnake, StringComparison.Ordinal)
+                 && TryGetPropertyInsensitive(filtros, nombreSnake, out var s))
+        {
+            escalar = s;
+        }
+
+        if (escalar is not { } valorLista)
+        {
+            return resultado;
+        }
+
+        if (valorLista.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var elem in valorLista.EnumerateArray())
+            {
+                AgregarElementoListaSiValido(elem, resultado.Add);
+            }
+
+            return resultado;
+        }
+
+        AgregarElementoListaSiValido(valorLista, resultado.Add);
+        return resultado;
+    }
+
     private static string NormalizarFechaIso(string? valor)
     {
         if (string.IsNullOrWhiteSpace(valor))

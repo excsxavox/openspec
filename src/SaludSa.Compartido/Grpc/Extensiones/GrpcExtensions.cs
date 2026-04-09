@@ -681,6 +681,50 @@ public static class GrpcExtensions
     }
 
     /// <summary>
+    /// Registra el cliente gRPC de Ventas para incentivos por puntos (exportación desde Reportes).
+    /// </summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <param name="grpcUrl">URL base gRPC de Ventas (la misma que <c>AgregarClienteGrpcVentasIncentivosReporte(string)</c>).</param>
+    /// <returns>IServiceCollection para encadenamiento.</returns>
+    public static IServiceCollection AgregarClienteGrpcVentasIncentivosPuntos(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new ArgumentNullException(nameof(grpcUrl),
+                "La URL del servicio gRPC de Ventas es requerida");
+        }
+
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+
+        services.AddGrpcClient<global::SaludSa.Compartido.Grpc.VentasIncentivosPuntos.VentasIncentivosPuntos.VentasIncentivosPuntosClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            options.MaxReceiveMessageSize = 16 * 1024 * 1024;
+            ConfigurarCanalGrpc(options, grpcUrl, TimeSpan.FromMinutes(3));
+        });
+
+        services.AddScoped<IVentasIncentivosPuntosGrpcClient, VentasIncentivosPuntosGrpcClient>();
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de incentivos por puntos desde configuración (<c>gRPC:VentasUrl</c> por defecto).
+    /// </summary>
+    public static IServiceCollection AgregarClienteGrpcVentasIncentivosPuntos(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:VentasUrl")
+    {
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
+        return services.AgregarClienteGrpcVentasIncentivosPuntos(grpcUrl);
+    }
+
+    /// <summary>
     /// Registra el cliente gRPC de Ventas (incentivos) desde configuración (<c>gRPC:VentasUrl</c> por defecto).
     /// </summary>
     public static IServiceCollection AgregarClienteGrpcVentasIncentivosReporte(
