@@ -3,7 +3,8 @@ using Reportes.Aplicacion.Contratos;
 namespace Reportes.Aplicacion.Puertos;
 
 /// <summary>
-/// Puerto para exportar a Excel el resumen mensual de incentivos por ventas (dataset completo vía gRPC Ventas, sin paginación).
+/// Puerto para exportar a Excel el resumen de incentivos por ventas (dataset completo vía gRPC Ventas, sin paginación).
+/// Ventas resuelve los datos con el caso de uso por periodo (1, 3 o 12 meses), mismo criterio que <c>resumen-incentivos-ventas/consultar</c>.
 /// </summary>
 public interface IExportarResumenIncentivosVentasMensualServicio
 {

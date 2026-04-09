@@ -13,7 +13,8 @@ using SaludSa.Compartido.Logging.Abstractions;
 namespace Reportes.Api.PuntosFinales.Reporte.v2;
 
 /// <summary>
-/// Exportación Excel del resumen mensual de incentivos por ventas; datos vía gRPC Ventas (misma solicitud que <c>resumen-incentivos-ventas/consultar</c>).
+/// Exportación Excel del resumen de incentivos por ventas; datos vía gRPC Ventas (misma solicitud que <c>resumen-incentivos-ventas/consultar</c>).
+/// El API de Ventas aplica el orquestador por periodo (mensual, trimestral o anual en meses completos), no solo el cálculo de un mes aislado en este endpoint.
 /// </summary>
 [Authorize]
 [ApiController]

@@ -7,7 +7,7 @@ using Reportes.Infraestructura.Exportacion.Excel;
 using Reportes.Infraestructura.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
+using SaludSa.Compartido.Grpc.VentasIncentivosPuntos;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Text;
 using System.Text.Json;
@@ -20,7 +20,7 @@ namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 public class ExportarDetalleIncentivosInternacionalServicioPruebasUnitarias
 {
     private static ExportarDetalleIncentivosInternacionalServicio CrearServicio(
-        IVentasIncentivosReporteGrpcClient grpc,
+        IVentasIncentivosPuntosGrpcClient grpc,
         ExcelReporteBuilder? excel = null,
         ILoggerPort? logger = null)
     {
@@ -51,7 +51,7 @@ public class ExportarDetalleIncentivosInternacionalServicioPruebasUnitarias
     [Fact]
     public void Constructor_ConExcelNull_DeberiaLanzarArgumentNullException()
     {
-        var mockGrpc = new Mock<IVentasIncentivosReporteGrpcClient>().Object;
+        var mockGrpc = new Mock<IVentasIncentivosPuntosGrpcClient>().Object;
         var mockSponsor = new Mock<IObtenerDatosSponsorParaReporteServicio>().Object;
         var mockLogger = new Mock<ILoggerPort>().Object;
 
@@ -64,7 +64,7 @@ public class ExportarDetalleIncentivosInternacionalServicioPruebasUnitarias
     [Fact]
     public async Task ExportarAsync_ConCompaniaFaltante_DeberiaLanzarArgumentException()
     {
-        var servicio = CrearServicio(new VentasIncentivosReporteGrpcClientStub());
+        var servicio = CrearServicio(new VentasIncentivosPuntosGrpcClientStub());
         var filtros = JsonSerializer.SerializeToElement(new Dictionary<string, object?>());
         var request = new ExportarReporteRequest(ExportType.Excel, "", "", filtros);
 
@@ -75,13 +75,13 @@ public class ExportarDetalleIncentivosInternacionalServicioPruebasUnitarias
     [Fact]
     public async Task ExportarAsync_ConGrpcFaulted_DeberiaLanzarErrorOperacionEnListado()
     {
-        var mockGrpc = new Mock<IVentasIncentivosReporteGrpcClient>();
+        var mockGrpc = new Mock<IVentasIncentivosPuntosGrpcClient>();
         mockGrpc
-            .Setup(g => g.ConsultarResumenInternacionalParaExportacionAsync(
-                It.IsAny<ConsultarResumenInternacionalExportacionSolicitud>(),
+            .Setup(g => g.ConsultarDetalleListadoParaExportacionAsync(
+                It.IsAny<IncentivosPuntosExportacionSolicitud>(),
                 It.IsAny<Metadata?>(),
                 It.IsAny<CancellationToken>()))
-            .Returns(() => Task.FromException<ConsultarResumenInternacionalExportacionRespuesta>(
+            .Returns(() => Task.FromException<IncentivosPuntosExportacionRespuesta>(
                 new NotSupportedException("Cliente gRPC de Ventas no configurado.")));
 
         var mockLogger = new Mock<ILoggerPort>();
@@ -97,13 +97,13 @@ public class ExportarDetalleIncentivosInternacionalServicioPruebasUnitarias
     [Fact]
     public async Task ExportarAsync_ConListadoVacio_DeberiaRetornarBytes()
     {
-        var mockGrpc = new Mock<IVentasIncentivosReporteGrpcClient>();
+        var mockGrpc = new Mock<IVentasIncentivosPuntosGrpcClient>();
         mockGrpc
-            .Setup(g => g.ConsultarResumenInternacionalParaExportacionAsync(
-                It.IsAny<ConsultarResumenInternacionalExportacionSolicitud>(),
+            .Setup(g => g.ConsultarDetalleListadoParaExportacionAsync(
+                It.IsAny<IncentivosPuntosExportacionSolicitud>(),
                 It.IsAny<Metadata?>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ConsultarResumenInternacionalExportacionRespuesta { DatosJson = """{"datos":[]}""" });
+            .ReturnsAsync(new IncentivosPuntosExportacionRespuesta { DatosJson = "[]" });
 
         var mockBlob = new Mock<IBlobStorageGrpcClient>();
         var mockConfig = new Mock<IConfiguration>();

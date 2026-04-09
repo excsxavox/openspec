@@ -1475,6 +1475,63 @@ public class VentaRepositorio : IVentaRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<int> ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorVendedorAsync(
+        Guid idCompania,
+        Guid idVendedor,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default)
+    {
+        if (idVendedor == Guid.Empty)
+        {
+            return 0;
+        }
+
+        try
+        {
+            var inicioMes = primerDiaMes.Date;
+            var finExclusivoMes = inicioMes.AddMonths(1);
+            var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
+
+            return await _context.Ventas
+                .AsNoTracking()
+                .Where(v =>
+                    v.Activo
+                    && v.IdCompania == idCompania
+                    && v.IdVendedor == idVendedor
+                    && v.IdContratoAffinity != null
+                    && v.IdContratoAffinity > 0
+                    && v.FechaVenta.HasValue
+                    && v.FechaVenta >= inicioMes
+                    && v.FechaVenta < finExclusivoMes
+                    && estadosCompletado.Contains(v.IdCatEstado))
+                .Where(v =>
+                    _context.TempHisCubPrimerCuotas.Any(c =>
+                        c.IdClientePlanProducto > 0
+                        && c.IdClientePlanProducto == v.IdContratoAffinity
+                        && c.CmpFechaPagada != null
+                        && c.CmpFechaPagada >= inicioMes
+                        && c.CmpFechaPagada < finExclusivoMes))
+                .CountAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _loggerEventGrid.Error(
+                "Error al contar ventas con primera cuota pagada en CUB por vendedor y mes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message },
+                    { LogKeyIdCompania, idCompania.ToString() },
+                    { "IdVendedor", idVendedor.ToString() }
+                });
+            throw new ErrorOperacionException(
+                "Error al contar ventas cobradas (CUB) por vendedor y mes",
+                ex);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<Dictionary<Guid, int>> ContarVentasCubPagadasEnMesPorCadaLugarAsync(
         Guid idCompania,
         IReadOnlyCollection<Guid> idsLugar,

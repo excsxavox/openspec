@@ -200,6 +200,15 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Cuenta ventas completadas de un vendedor en el mes indicado, con contrato Affinity y evidencia de primera cuota pagada en CUB en el mismo mes calendario.
+    /// </summary>
+    Task<int> ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorVendedorAsync(
+        Guid idCompania,
+        Guid idVendedor,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene por lote el estado agregado de primera cuota en CUB (<c>TEMP_HIS_CUB_PRIMER_CUOTA</c>)
     /// para cada <c>IdContratoAffinity</c> (existencia y máxima <c>CmpFechaPagada</c>); no aplica filtro por mes calendario.
     /// </summary>
