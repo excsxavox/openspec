@@ -97,17 +97,21 @@ public interface IVentaRepositorio
     /// <summary>
     /// Cuenta ventas en estado completado con <c>IdContratoAffinity</c> informado, de la compañía y lugares indicados,
     /// cuya <see cref="Venta.FechaVenta"/> cae en el mes de <paramref name="primerDiaMes"/> (inclusive).
+    /// Si <paramref name="excluirIdVendedor"/> tiene valor distinto de vacío, no cuenta las ventas de ese vendedor
+    /// (p. ej. excluir ventas propias del gerente para dejar solo el equipo de asesores).
     /// </summary>
     /// <param name="idCompania">Tenant de negocio.</param>
     /// <param name="idsLugar">Lugares (agencia / filtro de zonificación); si está vacío devuelve 0.</param>
     /// <param name="primerDiaMes">Primer día del mes calendario (se usa solo año-mes).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <param name="excluirIdVendedor">Opcional. Vendedor cuyas ventas se omiten del conteo; null o vacío no excluye.</param>
     /// <returns>Cantidad de ventas que cumplen criterios.</returns>
     Task<int> ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync(
         Guid idCompania,
         IReadOnlyCollection<Guid> idsLugar,
         DateTime primerDiaMes,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        Guid? excluirIdVendedor = null);
 
     /// <summary>
     /// Cuenta <see cref="Venta.IdVendedor"/> distintos (no vacío) con al menos una venta en el mismo universo que

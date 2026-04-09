@@ -1086,7 +1086,8 @@ public class VentaRepositorio : IVentaRepositorio
         Guid idCompania,
         IReadOnlyCollection<Guid> idsLugar,
         DateTime primerDiaMes,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? excluirIdVendedor = null)
     {
         if (idsLugar == null || idsLugar.Count == 0)
         {
@@ -1110,7 +1111,10 @@ public class VentaRepositorio : IVentaRepositorio
                     && v.FechaVenta.HasValue
                     && v.FechaVenta >= inicioMes
                     && v.FechaVenta < inicioMesSiguiente
-                    && estadosCompletado.Contains(v.IdCatEstado))
+                    && estadosCompletado.Contains(v.IdCatEstado)
+                    && (!excluirIdVendedor.HasValue
+                        || excluirIdVendedor.Value == Guid.Empty
+                        || v.IdVendedor != excluirIdVendedor.Value))
                 .CountAsync(cancellationToken)
                 .ConfigureAwait(false);
         }

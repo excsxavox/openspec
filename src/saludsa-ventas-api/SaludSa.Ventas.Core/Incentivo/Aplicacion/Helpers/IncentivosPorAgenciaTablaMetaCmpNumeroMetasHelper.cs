@@ -93,8 +93,7 @@ public static class IncentivosPorAgenciaTablaMetaCmpNumeroMetasHelper
 
             var elegido = parametrosAsesor
                 .Where(p =>
-                    p.VigenciaDesde.HasValue
-                    && p.VigenciaDesde.Value <= ultimoDiaMes
+                    p.VigenciaDesde <= ultimoDiaMes
                     && p.VigenciaHasta == null)
                 .OrderByDescending(p => p.VigenciaDesde)
                 .FirstOrDefault();
