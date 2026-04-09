@@ -77,16 +77,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         ArgumentNullException.ThrowIfNull(solicitud);
         try
         {
-            if (!IntentarResolverIdCompania(solicitud, out var idCompania))
-            {
-                throw new InvalidOperationException(
-                    "Se requiere un identificador de compañía válido (CompaniaId o IdCompania).");
-            }
-
-            if (!solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
-            {
-                throw new InvalidOperationException("FechaInicio y FechaFin son obligatorias.");
-            }
+            var idCompania = RequerirIdCompaniaValido(solicitud);
+            AsegurarFechasInicioFinPresentes(solicitud);
 
             var idsLugar = await ResolverIdsLugarAsync(idCompania, solicitud, cancellationToken)
                 .ConfigureAwait(false);
@@ -107,15 +99,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            var inicioMesInforme = new DateTime(
-                solicitud.FechaInicio!.Value.Year,
-                solicitud.FechaInicio.Value.Month,
-                1,
-                0,
-                0,
-                0,
-                DateTimeKind.Unspecified);
-            var finMesInformeExcl = inicioMesInforme.AddMonths(1);
+            var (inicioMesInforme, finMesInformeExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
             var primerDiaReglaMotor = DateOnly.FromDateTime(inicioMesInforme);
             var ultimoDiaReglaMotor = DateOnly.FromDateTime(finMesInformeExcl.AddDays(-1));
             var mapasReglaMotor = IncentivosPuntosReglaTotalPuntosHelper.ConstruirMapasPuntosPorProducto(
@@ -124,31 +108,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 primerDiaReglaMotor,
                 ultimoDiaReglaMotor);
 
-            var acum = new Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>();
-            foreach (var item in procesadas)
-            {
-                var mes = item.PrimerDiaMes;
-                var clave = (mes.Year, mes.Month, item.Venta.IdVendedor);
-                var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
-                acum.TryGetValue(clave, out var prev);
-                var ganados = prev.Ganados + cobrado;
-                var dig = prev.Dig;
-                var reglaMotor = prev.ReglaMotor;
-                if (item.Digitalizada && cobrado > 0m)
-                {
-                    dig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
-                        item.Venta,
-                        contexto.PuntosPorPlan,
-                        contexto.PuntosUpgradePorPlan,
-                        contexto.MetaPuntosNivel1);
-                    reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
-                        item.Venta,
-                        mapasReglaMotor.PuntosPorIdProducto,
-                        mapasReglaMotor.PuntosUpgradePorIdProducto);
-                }
-
-                acum[clave] = (ganados, dig, reglaMotor);
-            }
+            var acum = AcumularTotalesResumenMesDesdeProcesadas(procesadas, contexto, mapasReglaMotor);
 
             var lista = acum
                 .Select(kvp => new IncentivosPuntosResumenMesFilaDto
@@ -198,16 +158,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         ArgumentNullException.ThrowIfNull(solicitud);
         try
         {
-            if (!IntentarResolverIdCompania(solicitud, out var idCompania))
-            {
-                throw new InvalidOperationException(
-                    "Se requiere un identificador de compañía válido (CompaniaId o IdCompania).");
-            }
-
-            if (!solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
-            {
-                throw new InvalidOperationException("FechaInicio y FechaFin son obligatorias.");
-            }
+            var idCompania = RequerirIdCompaniaValido(solicitud);
+            AsegurarFechasInicioFinPresentes(solicitud);
 
             var idsLugar = await ResolverIdsLugarAsync(idCompania, solicitud, cancellationToken)
                 .ConfigureAwait(false);
@@ -419,6 +371,45 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         return false;
     }
 
+    /// <summary>
+    /// Exige <see cref="ConsultarIncentivosPuntosSolicitudDto.CompaniaId"/> o <c>IdCompania</c> parseable a <see cref="Guid"/> no vacío.
+    /// </summary>
+    private static Guid RequerirIdCompaniaValido(ConsultarIncentivosPuntosSolicitudDto solicitud)
+    {
+        if (!IntentarResolverIdCompania(solicitud, out var idCompania))
+        {
+            throw new InvalidOperationException(
+                "Se requiere un identificador de compañía válido (CompaniaId o IdCompania).");
+        }
+
+        return idCompania;
+    }
+
+    /// <summary>
+    /// Exige <see cref="ConsultarIncentivosPuntosSolicitudDto.FechaInicio"/> y <c>FechaFin</c> informadas.
+    /// </summary>
+    private static void AsegurarFechasInicioFinPresentes(ConsultarIncentivosPuntosSolicitudDto solicitud)
+    {
+        if (!solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
+            throw new InvalidOperationException("FechaInicio y FechaFin son obligatorias.");
+    }
+
+    /// <summary>
+    /// Primer instante del mes calendario de <paramref name="fechaCualquierDiaEnMes"/> y límite exclusivo del mes siguiente.
+    /// </summary>
+    private static (DateTime InicioMes, DateTime FinExcluido) ObtenerInicioMesYFinExcluido(DateTime fechaCualquierDiaEnMes)
+    {
+        var inicioMes = new DateTime(
+            fechaCualquierDiaEnMes.Year,
+            fechaCualquierDiaEnMes.Month,
+            1,
+            0,
+            0,
+            0,
+            DateTimeKind.Unspecified);
+        return (inicioMes, inicioMes.AddMonths(1));
+    }
+
     private async Task<List<Guid>> ResolverIdsLugarAsync(
         Guid idCompania,
         ConsultarIncentivosPuntosSolicitudDto solicitud,
@@ -432,15 +423,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         }
 
         // Sin IdLugar en request: derivar de zonificación vigente en el mes consultado.
-        var inicioMes = new DateTime(
-            solicitud.FechaInicio!.Value.Year,
-            solicitud.FechaInicio.Value.Month,
-            1,
-            0,
-            0,
-            0,
-            DateTimeKind.Unspecified);
-        var finExcl = inicioMes.AddMonths(1);
+        var (inicioMes, finExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
 
         var todas = await _zonificacionVentaRepositorio
             .ConsultarTodosAsync(
@@ -513,6 +496,44 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             .ToList();
     }
 
+    /// <summary>
+    /// Acumula por (año, mes, vendedor) los puntos cobrados, digitalizados y de regla motor a partir de ventas ya calculadas.
+    /// </summary>
+    private static Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>
+        AcumularTotalesResumenMesDesdeProcesadas(
+            IReadOnlyList<IncentivosPuntosVentaProcesada> procesadas,
+            IncentivosPuntosContextoParametros contexto,
+            (Dictionary<int, decimal> PuntosPorIdProducto, Dictionary<int, decimal> PuntosUpgradePorIdProducto) mapasReglaMotor)
+    {
+        var acum = new Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>();
+        foreach (var item in procesadas)
+        {
+            var mes = item.PrimerDiaMes;
+            var clave = (mes.Year, mes.Month, item.Venta.IdVendedor);
+            var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
+            acum.TryGetValue(clave, out var prev);
+            var ganados = prev.Ganados + cobrado;
+            var dig = prev.Dig;
+            var reglaMotor = prev.ReglaMotor;
+            if (item.Digitalizada && cobrado > 0m)
+            {
+                dig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
+                    item.Venta,
+                    contexto.PuntosPorPlan,
+                    contexto.PuntosUpgradePorPlan,
+                    contexto.MetaPuntosNivel1);
+                reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
+                    item.Venta,
+                    mapasReglaMotor.PuntosPorIdProducto,
+                    mapasReglaMotor.PuntosUpgradePorIdProducto);
+            }
+
+            acum[clave] = (ganados, dig, reglaMotor);
+        }
+
+        return acum;
+    }
+
     private async Task<List<IncentivosPuntosVentaProcesada>> RecolectarVentasProcesadasAsync(
         Guid idCompania,
         List<Guid> idsLugar,
@@ -521,34 +542,21 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         HashSet<Guid>? filtroVendedores,
         CancellationToken cancellationToken)
     {
-        var salida = new List<IncentivosPuntosVentaProcesada>();
+        var salidaVacia = new List<IncentivosPuntosVentaProcesada>();
         if (idsLugar.Count == 0)
-        {
-            return salida;
-        }
+            return salidaVacia;
 
         cancellationToken.ThrowIfCancellationRequested();
 
         // Validación ya hecha en el caso de uso: el rango es un único mes.
-        var inicioMes = new DateTime(
-            solicitud.FechaInicio!.Value.Year,
-            solicitud.FechaInicio.Value.Month,
-            1,
-            0,
-            0,
-            0,
-            DateTimeKind.Unspecified);
-        var finExcl = inicioMes.AddMonths(1);
+        var (inicioMes, finExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
 
         // PASO 1: CUB-first - Obtener cobros de primera cuota en el mes.
         var cobros = await _incentivosVentasRepositorio
             .ObtenerContratosConCobrosEnPeriodoAsync(inicioMes, finExcl, cancellationToken)
             .ConfigureAwait(false);
-
         if (cobros.Count == 0)
-        {
-            return salida;
-        }
+            return salidaVacia;
 
         // PASO 2: Listar ventas para los contratos cobrados en el mes, filtradas por lugares.
         var ventas = await _incentivosVentasRepositorio
@@ -558,53 +566,67 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 idCompania,
                 cancellationToken)
             .ConfigureAwait(false);
-
         if (ventas.Count == 0)
-        {
-            return salida;
-        }
-
-        // PASO 3: Aplicar filtro de vendedores si se especificó.
-        if (filtroVendedores != null && filtroVendedores.Count > 0)
-        {
-            ventas = ventas.Where(v => filtroVendedores.Contains(v.IdVendedor)).ToList();
-            if (ventas.Count == 0)
-            {
-                return salida;
-            }
-        }
+            return salidaVacia;
 
         var catalogoAgrupacion = IncentivosPuntosAgrupacionCatalogo.Crear(
             contexto.ParametrosLista,
             idCompania,
             DateOnly.FromDateTime(inicioMes),
             DateOnly.FromDateTime(finExcl.AddDays(-1)));
-        ventas = ventas.Where(v => catalogoAgrupacion.PermiteVenta(v)).ToList();
-        if (ventas.Count == 0)
-        {
-            return salida;
-        }
 
-        // PASO 4: Obtener IDs de ventas digitalizadas en el mes.
+        // PASO 3: Filtro de vendedores/gerentes y catálogo de agrupación.
+        ventas = AplicarFiltroVendedoresYCatalogoAgrupacion(ventas, filtroVendedores, catalogoAgrupacion);
+        if (ventas.Count == 0)
+            return salidaVacia;
+
+        // PASO 4: Ventas digitalizadas en el mes.
         var idsVentasLista = ventas.Select(v => v.IdVentas).ToList();
         var digitalizadas = await _incentivosVentasRepositorio
             .ObtenerVentasConDigitalizacionEnPeriodoAsync(idsVentasLista, inicioMes, finExcl, cancellationToken)
             .ConfigureAwait(false);
 
-        // PASO 5: Calcular puntos para cada venta.
+        // PASO 5: Calcular puntos por venta.
+        return MaterializarVentasProcesadasDesdeVentas(ventas, cobros, digitalizadas, inicioMes, finExcl, contexto);
+    }
+
+    /// <summary>
+    /// Restringe por conjunto de vendedores (si viene) y por <see cref="IncentivosPuntosAgrupacionCatalogo.PermiteVenta"/>.
+    /// </summary>
+    private static List<Venta> AplicarFiltroVendedoresYCatalogoAgrupacion(
+        List<Venta> ventas,
+        HashSet<Guid>? filtroVendedores,
+        IncentivosPuntosAgrupacionCatalogo catalogoAgrupacion)
+    {
+        if (filtroVendedores is { Count: > 0 })
+        {
+            ventas = ventas.Where(v => filtroVendedores.Contains(v.IdVendedor)).ToList();
+            if (ventas.Count == 0)
+                return ventas;
+        }
+
+        return ventas.Where(v => catalogoAgrupacion.PermiteVenta(v)).ToList();
+    }
+
+    /// <summary>
+    /// Arma <see cref="IncentivosPuntosVentaProcesada"/> por cada venta elegible con CUB sintético y puntos calculados.
+    /// </summary>
+    private static List<IncentivosPuntosVentaProcesada> MaterializarVentasProcesadasDesdeVentas(
+        IReadOnlyList<Venta> ventas,
+        IReadOnlyDictionary<long, DateTime> cobros,
+        HashSet<Guid> digitalizadas,
+        DateTime inicioMes,
+        DateTime finExcl,
+        IncentivosPuntosContextoParametros contexto)
+    {
+        var salida = new List<IncentivosPuntosVentaProcesada>();
         foreach (var venta in ventas)
         {
             if (venta.IdVendedor == Guid.Empty)
-            {
                 continue;
-            }
-
             if (!venta.IdContratoAffinity.HasValue || venta.IdContratoAffinity.Value <= 0)
-            {
                 continue;
-            }
 
-            // Construir CUB sintético desde los cobros del CUB-first.
             cobros.TryGetValue(venta.IdContratoAffinity.Value, out var maxFechaPago);
             var cub = new PrimeraCuotaPorContratoAffinityLectura(
                 venta.IdContratoAffinity.Value,
@@ -613,6 +635,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 ExisteFilaInt: false,
                 MaxCmpFechaPagadaInt: null);
 
+            var esDigitalizada = digitalizadas.Contains(venta.IdVentas);
             var dto = VentaRealizadaPuntosCalculadora.Calcular(
                 venta,
                 new PeriodoVentasRealizadas(inicioMes, finExcl),
@@ -620,9 +643,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 contexto.PuntosUpgradePorPlan,
                 contexto.MetaPuntosNivel1,
                 cub,
-                digitalizadas.Contains(venta.IdVentas));
+                esDigitalizada);
 
-            salida.Add(new IncentivosPuntosVentaProcesada(venta, dto, digitalizadas.Contains(venta.IdVentas), inicioMes));
+            salida.Add(new IncentivosPuntosVentaProcesada(venta, dto, esDigitalizada, inicioMes));
         }
 
         return salida;
@@ -657,92 +680,114 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         var zonasPorUsuarioLugar = ConstruirZonasPorUsuarioLugarMasReciente(zonificaciones);
 
         var porVendedor = procesadas.GroupBy(p => p.Venta.IdVendedor);
-        var filas = new List<IncentivosPuntosDetalleListadoFilaDto>();
+        var filas = porVendedor
+            .Select(grupo => ConstruirFilaDetalleListadoParaGrupoVendedor(
+                grupo,
+                referenciasCatalogo,
+                contexto,
+                catalogoAgrupacion,
+                mapasReglaMotor,
+                zonasPorUsuarioLugar,
+                zonificaciones,
+                idCompania))
+            .OrderBy(f => f.IdVendedor)
+            .ToList();
 
-        foreach (var grupo in porVendedor)
+        return filas;
+    }
+
+    /// <summary>
+    /// Agrega totales y buckets de agrupación para un vendedor y arma la fila de detalle listado.
+    /// </summary>
+    private static IncentivosPuntosDetalleListadoFilaDto ConstruirFilaDetalleListadoParaGrupoVendedor(
+        IGrouping<Guid, IncentivosPuntosVentaProcesada> grupo,
+        IReadOnlyList<ReferenciasCatalogoPuntosDto> referenciasCatalogo,
+        IncentivosPuntosContextoParametros contexto,
+        IncentivosPuntosAgrupacionCatalogo catalogoAgrupacion,
+        (Dictionary<int, decimal> PuntosPorIdProducto, Dictionary<int, decimal> PuntosUpgradePorIdProducto) mapasReglaMotor,
+        Dictionary<(Guid IdUsuario, Guid IdLugar), ZonificacionVentaEntidad> zonasPorUsuarioLugar,
+        List<ZonificacionVentaEntidad> zonificaciones,
+        Guid idCompania)
+    {
+        var idVendedor = grupo.Key;
+        var buckets = new Dictionary<Guid, IncentivosPuntosBucketAgrupacionAcumulado>();
+        var lugaresVenta = new HashSet<Guid>();
+        decimal totalGanados = 0;
+        decimal totalDig = 0;
+        decimal totalReglaMotor = 0;
+
+        foreach (var item in grupo)
         {
-            var idVendedor = grupo.Key;
-            var buckets = new Dictionary<Guid, IncentivosPuntosBucketAgrupacionAcumulado>();
-            var lugaresVenta = new HashSet<Guid>();
-            decimal totalGanados = 0;
-            decimal totalDig = 0;
-            decimal totalReglaMotor = 0;
-
-            foreach (var item in grupo)
+            var v = item.Venta;
+            lugaresVenta.Add(v.IdLugar);
+            var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
+            totalGanados += cobrado;
+            if (item.Digitalizada && cobrado > 0m)
             {
-                var v = item.Venta;
-                lugaresVenta.Add(v.IdLugar);
-                var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
-                totalGanados += cobrado;
-                if (item.Digitalizada && cobrado > 0m)
-                {
-                    totalDig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
-                        v,
-                        contexto.PuntosPorPlan,
-                        contexto.PuntosUpgradePorPlan,
-                        contexto.MetaPuntosNivel1);
-                    totalReglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
-                        v,
-                        mapasReglaMotor.PuntosPorIdProducto,
-                        mapasReglaMotor.PuntosUpgradePorIdProducto);
-                }
-
-                AcumularEnBucketAgrupacion(
-                    catalogoAgrupacion,
-                    buckets,
+                totalDig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
                     v,
-                    item.Dto,
-                    item.Digitalizada,
-                    item.PrimerDiaMes,
-                    contexto);
+                    contexto.PuntosPorPlan,
+                    contexto.PuntosUpgradePorPlan,
+                    contexto.MetaPuntosNivel1);
+                totalReglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
+                    v,
+                    mapasReglaMotor.PuntosPorIdProducto,
+                    mapasReglaMotor.PuntosUpgradePorIdProducto);
             }
 
-            var detallePorPlan = buckets.Values
-                .Select(b => b.ToDto())
-                .OrderBy(d => d.NombreProductoParametrizado ?? string.Empty, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(d => d.IdParametroAgrupacion)
-                .ToList();
-
-            var idLugaresOrdenados = lugaresVenta.OrderBy(x => x).ToList();
-            var idLugaresConcatenados = string.Join(",", idLugaresOrdenados.Select(x => x.ToString()));
-            var lugaresVigencia = idLugaresOrdenados
-                .Select(idL =>
-                {
-                    zonasPorUsuarioLugar.TryGetValue((idVendedor, idL), out var z);
-                    return new IncentivoPuntosLugarVigenciaDto
-                    {
-                        IdLugar = idL,
-                        FechaInicioCambio = z?.FechaInicioCambio,
-                        FechaFinCambio = z?.FechaFinCambio
-                    };
-                })
-                .ToList();
-
-            var primerDiaMesGrupo = grupo.First().PrimerDiaMes;
-            var finMesExclGrupo = primerDiaMesGrupo.AddMonths(1);
-            var idPerfil = IncentivosPuntosComisionVendedorMotorHelper.ResolverIdPerfilUsuarioEnPeriodo(
-                idVendedor,
-                idCompania,
-                primerDiaMesGrupo,
-                finMesExclGrupo,
-                zonificaciones);
-
-            filas.Add(new IncentivosPuntosDetalleListadoFilaDto
-            {
-                IdVendedor = idVendedor,
-                IdPerfil = idPerfil,
-                IdLugaresConcatenados = idLugaresConcatenados,
-                LugaresConVigenciaZonificacion = lugaresVigencia,
-                DetallePorPlan = detallePorPlan,
-                ReferenciasCatalogo = referenciasCatalogo.ToList(),
-                TotalPuntosGanados = totalGanados,
-                TotalPuntosDigitalizados = totalDig,
-                TotalPuntosReglaMotor = totalReglaMotor,
-                NumeroVendedores = 0
-            });
+            AcumularEnBucketAgrupacion(
+                catalogoAgrupacion,
+                buckets,
+                v,
+                item.Dto,
+                item.Digitalizada,
+                item.PrimerDiaMes,
+                contexto);
         }
 
-        return filas.OrderBy(f => f.IdVendedor).ToList();
+        var detallePorPlan = buckets.Values
+            .Select(b => b.ToDto())
+            .OrderBy(d => d.NombreProductoParametrizado ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(d => d.IdParametroAgrupacion)
+            .ToList();
+
+        var idLugaresOrdenados = lugaresVenta.OrderBy(x => x).ToList();
+        var idLugaresConcatenados = string.Join(",", idLugaresOrdenados.Select(x => x.ToString()));
+        var lugaresVigencia = idLugaresOrdenados
+            .Select(idL =>
+            {
+                zonasPorUsuarioLugar.TryGetValue((idVendedor, idL), out var z);
+                return new IncentivoPuntosLugarVigenciaDto
+                {
+                    IdLugar = idL,
+                    FechaInicioCambio = z?.FechaInicioCambio,
+                    FechaFinCambio = z?.FechaFinCambio
+                };
+            })
+            .ToList();
+
+        var primerDiaMesGrupo = grupo.First().PrimerDiaMes;
+        var finMesExclGrupo = primerDiaMesGrupo.AddMonths(1);
+        var idPerfil = IncentivosPuntosComisionVendedorMotorHelper.ResolverIdPerfilUsuarioEnPeriodo(
+            idVendedor,
+            idCompania,
+            primerDiaMesGrupo,
+            finMesExclGrupo,
+            zonificaciones);
+
+        return new IncentivosPuntosDetalleListadoFilaDto
+        {
+            IdVendedor = idVendedor,
+            IdPerfil = idPerfil,
+            IdLugaresConcatenados = idLugaresConcatenados,
+            LugaresConVigenciaZonificacion = lugaresVigencia,
+            DetallePorPlan = detallePorPlan,
+            ReferenciasCatalogo = referenciasCatalogo.ToList(),
+            TotalPuntosGanados = totalGanados,
+            TotalPuntosDigitalizados = totalDig,
+            TotalPuntosReglaMotor = totalReglaMotor,
+            NumeroVendedores = 0
+        };
     }
 
     /// <summary>
@@ -1179,15 +1224,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             return;
         }
 
-        var inicioMes = new DateTime(
-            solicitud.FechaInicio!.Value.Year,
-            solicitud.FechaInicio.Value.Month,
-            1,
-            0,
-            0,
-            0,
-            DateTimeKind.Unspecified);
-        var finExcl = inicioMes.AddMonths(1);
+        var (inicioMes, finExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
         var primerDia = DateOnly.FromDateTime(inicioMes);
         var ultimoDia = DateOnly.FromDateTime(finExcl.AddDays(-1));
 
@@ -1272,17 +1309,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         if (idsVendedoresEquipo.Count == 0)
             return 0m;
 
-        decimal suma = 0;
-        foreach (var f in filas)
-        {
-            if (f.Anio != anio || f.Mes != mes)
-                continue;
-            if (!idsVendedoresEquipo.Contains(f.IdVendedor))
-                continue;
-            suma += f.TotalPuntosReglaMotor;
-        }
-
-        return suma;
+        return filas
+            .Where(f => f.Anio == anio && f.Mes == mes && idsVendedoresEquipo.Contains(f.IdVendedor))
+            .Sum(f => f.TotalPuntosReglaMotor);
     }
 
     private static decimal SumarTotalPuntosReglaMotorDetalleEquipoEnLugaresGerente(
@@ -1293,27 +1322,10 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         if (lugaresGerente.Count == 0)
             return 0m;
 
-        decimal suma = 0;
-        foreach (var f in filas)
-        {
-            if (f.IdVendedor == idGerente)
-                continue;
-            var idsLugaresFila = ExtraerGuidsDesdeCsv(f.IdLugaresConcatenados);
-            var intersecta = false;
-            foreach (var id in idsLugaresFila)
-            {
-                if (lugaresGerente.Contains(id))
-                {
-                    intersecta = true;
-                    break;
-                }
-            }
-
-            if (intersecta)
-                suma += f.TotalPuntosReglaMotor;
-        }
-
-        return suma;
+        return filas
+            .Where(f => f.IdVendedor != idGerente)
+            .Where(f => ExtraerGuidsDesdeCsv(f.IdLugaresConcatenados).Any(lugaresGerente.Contains))
+            .Sum(f => f.TotalPuntosReglaMotor);
     }
 
     private async Task<decimal> CalcularComisionVendedorMotorParaPerfilAsync(
@@ -1376,9 +1388,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     {
         var filaAgrup = catalogoAgrupacion.ResolverAgrupacionParaVenta(venta);
         if (filaAgrup == null)
-        {
             return;
-        }
 
         if (!buckets.TryGetValue(filaAgrup.Id, out var b))
         {
@@ -1386,15 +1396,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             buckets[filaAgrup.Id] = b;
         }
 
-        if (string.Equals(
-                b.TipoParametroAgrupacion,
-                IncentivosPuntosParametrizacionConstantes.TipoParametroAgrupacionPorProducto,
-                StringComparison.OrdinalIgnoreCase)
-            && b.IdGrupoProductoDesdeVentas is null
-            && venta.IdGrupoProducto != 0)
-        {
-            b.IdGrupoProductoDesdeVentas = venta.IdGrupoProducto;
-        }
+        ActualizarIdGrupoProductoDesdeVentaSiAplica(b, venta);
 
         var inicioMes = primerDiaMes.Date;
         var finExcl = inicioMes.AddMonths(1);
@@ -1404,41 +1406,68 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         var cobrado = dto.PuntosCobrados + dto.PuntosCobradosMesesAnteriores;
 
         if (cobrado <= 0m)
-        {
             return;
-        }
 
         if (esUpgrade)
-        {
-            b.PuntosGanadosUpgrades += cobrado;
-            if (ventaEnMes)
-            {
-                b.UpgradesMesActualCobradas++;
-            }
-            else if (dto.PuntosCobradosMesesAnteriores > 0m)
-            {
-                b.UpgradesMesesAnterioresCobradas++;
-            }
-
-            if (digitalizada)
-            {
-                b.UpgradesCobradasDigitalizadas++;
-            }
-        }
+            AcumularCobradoUpgradeEnBucket(b, cobrado, ventaEnMes, dto, digitalizada);
         else
-        {
-            b.PuntosGanadosVentas += cobrado;
-            b.VentasNuevasCobradas++;
-        }
+            AcumularCobradoVentaNuevaEnBucket(b, cobrado);
 
-        if (digitalizada && cobrado > 0m)
-        {
-            b.TotalPuntosDigitalizadosPlan += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
-                venta,
-                contexto.PuntosPorPlan,
-                contexto.PuntosUpgradePorPlan,
-                contexto.MetaPuntosNivel1);
-        }
+        SumarDigitalizadosPlanAlBucketSiAplica(b, venta, digitalizada, cobrado, contexto);
+    }
+
+    private static void ActualizarIdGrupoProductoDesdeVentaSiAplica(
+        IncentivosPuntosBucketAgrupacionAcumulado b,
+        Venta venta)
+    {
+        if (!string.Equals(
+                b.TipoParametroAgrupacion,
+                IncentivosPuntosParametrizacionConstantes.TipoParametroAgrupacionPorProducto,
+                StringComparison.OrdinalIgnoreCase))
+            return;
+        if (b.IdGrupoProductoDesdeVentas is not null)
+            return;
+        if (venta.IdGrupoProducto == 0)
+            return;
+        b.IdGrupoProductoDesdeVentas = venta.IdGrupoProducto;
+    }
+
+    private static void AcumularCobradoUpgradeEnBucket(
+        IncentivosPuntosBucketAgrupacionAcumulado b,
+        decimal cobrado,
+        bool ventaEnMes,
+        VentaRealizadaPuntosDto dto,
+        bool digitalizada)
+    {
+        b.PuntosGanadosUpgrades += cobrado;
+        if (ventaEnMes)
+            b.UpgradesMesActualCobradas++;
+        else if (dto.PuntosCobradosMesesAnteriores > 0m)
+            b.UpgradesMesesAnterioresCobradas++;
+        if (digitalizada)
+            b.UpgradesCobradasDigitalizadas++;
+    }
+
+    private static void AcumularCobradoVentaNuevaEnBucket(IncentivosPuntosBucketAgrupacionAcumulado b, decimal cobrado)
+    {
+        b.PuntosGanadosVentas += cobrado;
+        b.VentasNuevasCobradas++;
+    }
+
+    private static void SumarDigitalizadosPlanAlBucketSiAplica(
+        IncentivosPuntosBucketAgrupacionAcumulado b,
+        Venta venta,
+        bool digitalizada,
+        decimal cobrado,
+        IncentivosPuntosContextoParametros contexto)
+    {
+        if (!digitalizada || cobrado <= 0m)
+            return;
+        b.TotalPuntosDigitalizadosPlan += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
+            venta,
+            contexto.PuntosPorPlan,
+            contexto.PuntosUpgradePorPlan,
+            contexto.MetaPuntosNivel1);
     }
 
     /// <summary>

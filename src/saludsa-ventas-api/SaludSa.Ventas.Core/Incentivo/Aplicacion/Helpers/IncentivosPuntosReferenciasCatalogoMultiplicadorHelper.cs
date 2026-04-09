@@ -22,37 +22,29 @@ public static class IncentivosPuntosReferenciasCatalogoMultiplicadorHelper
         IReadOnlyList<ParametroIncentivoDto> parametros)
     {
         if (string.IsNullOrWhiteSpace(relacionIdsAgrupacionCsv) || parametros.Count == 0)
-        {
             return null;
-        }
 
-        foreach (var token in relacionIdsAgrupacionCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (string.IsNullOrEmpty(token))
-            {
-                continue;
-            }
+        var filasPuntoNumero = parametros.Where(EsFilaPuntoNumeroPuntos).ToList();
+        if (filasPuntoNumero.Count == 0)
+            return null;
 
-            foreach (var p in parametros)
-            {
-                if (!EsFilaPuntoNumeroPuntos(p))
-                {
-                    continue;
-                }
+        var tokens = relacionIdsAgrupacionCsv
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(t => !string.IsNullOrEmpty(t));
 
-                if (!string.Equals(p.RelacionId?.Trim(), token, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
+        return tokens
+            .SelectMany(token => filasPuntoNumero.Select(p => MultiplicadorSiRelacionCoincide(token, p)))
+            .FirstOrDefault(v => v.HasValue);
+    }
 
-                if (TryParseValorDecimal(p.Valor, out var valor))
-                {
-                    return valor;
-                }
-            }
-        }
-
-        return null;
+    /// <summary>
+    /// Si <paramref name="p"/> tiene <c>RelacionId</c> igual a <paramref name="token"/> (sin distinguir mayúsculas) y el valor es decimal, lo devuelve; si no, <c>null</c>.
+    /// </summary>
+    private static decimal? MultiplicadorSiRelacionCoincide(string token, ParametroIncentivoDto p)
+    {
+        if (!string.Equals(p.RelacionId?.Trim(), token, StringComparison.OrdinalIgnoreCase))
+            return null;
+        return TryParseValorDecimal(p.Valor, out var valor) ? valor : null;
     }
 
     private static bool EsFilaPuntoNumeroPuntos(ParametroIncentivoDto p) =>

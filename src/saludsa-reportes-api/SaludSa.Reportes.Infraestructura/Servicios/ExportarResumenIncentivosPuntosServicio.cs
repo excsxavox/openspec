@@ -11,6 +11,7 @@ using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.VentasIncentivosPuntos;
+using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Infraestructura.Servicios;
@@ -29,6 +30,12 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly ILoggerPort _logger;
+
+    private sealed record ContextoPivotResumenIncentivos(
+        List<(int Anio, int Mes)> Meses,
+        List<FilaPivotResumenIncentivosPuntos> FilasPivot,
+        int TotalFilas,
+        string? TextoVendedoresParaCabecera);
 
     /// <summary>
     /// Inicializa el servicio de exportación.
@@ -63,9 +70,44 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
 
         var solicitudJson = VentasIncentivosExportacionSolicitudFabrica.CrearSolicitudIncentivosPuntosJsonDesdeFiltros(filtros);
         var solicitudGrpc = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
-
         var metadata = CrearMetadataAuthorizationOpcional();
         var sponsorId = ExportarDetalleIncentivosPuntosJsonHelper.ObtenerSponsorIdParaCabecera(request);
+
+        var (respuesta, nombreSponsor, logoSponsor) = await ObtenerRespuestaVentasYSponsorAsync(
+            solicitudGrpc,
+            sponsorId,
+            metadata,
+            cancellationToken).ConfigureAwait(false);
+
+        var (fechaInicio, fechaFin) = ObtenerRangoFechasInforme(filtros);
+        var contextoPivot = ConstruirContextoPivotDesdeDatosJson(
+            respuesta.DatosJson,
+            fechaInicio,
+            fechaFin,
+            solicitudCabecera);
+
+        return GenerarLibroExcelResumenPuntos(
+            request,
+            solicitudCabecera,
+            fechaInicio,
+            fechaFin,
+            nombreSponsor,
+            logoSponsor,
+            contextoPivot);
+    }
+
+    /// <summary>
+    /// Espera la respuesta gRPC de Ventas y, si aplica, nombre y logo del sponsor.
+    /// </summary>
+    private async Task<(
+        IncentivosPuntosExportacionRespuesta Respuesta,
+        string? NombreSponsor,
+        byte[]? LogoSponsor)> ObtenerRespuestaVentasYSponsorAsync(
+        IncentivosPuntosExportacionSolicitud solicitudGrpc,
+        string? sponsorId,
+        Metadata? metadata,
+        CancellationToken cancellationToken)
+    {
         var ventasTask = _ventasIncentivosPuntosGrpc.ConsultarResumenPorMesParaExportacionAsync(
             solicitudGrpc,
             metadata,
@@ -74,9 +116,6 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
             ? null
             : _obtenerDatosSponsor.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
 
-        IncentivosPuntosExportacionRespuesta respuesta;
-        string? nombreSponsor = null;
-        byte[]? logoSponsor = null;
         try
         {
             if (sponsorTask is not null)
@@ -84,9 +123,12 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
             else
                 await ventasTask.ConfigureAwait(false);
 
-            respuesta = await ventasTask.ConfigureAwait(false);
-            if (sponsorTask is not null)
-                (nombreSponsor, logoSponsor) = await sponsorTask.ConfigureAwait(false);
+            var respuesta = await ventasTask.ConfigureAwait(false);
+            if (sponsorTask is null)
+                return (respuesta, null, null);
+
+            var (nombreSponsor, logoSponsor) = await sponsorTask.ConfigureAwait(false);
+            return (respuesta, nombreSponsor, logoSponsor);
         }
         catch (NotSupportedException ex)
         {
@@ -96,9 +138,15 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
         catch (Exception ex)
         {
             _logger.Error("Exportación resumen incentivos por puntos: error en Ventas gRPC o sponsor (antes de Excel)", ex);
-            throw;
+            throw new ErrorOperacionException(ex.Message, ex);
         }
+    }
 
+    /// <summary>
+    /// Lee fechas de informe desde el objeto JSON de filtros.
+    /// </summary>
+    private static (DateTime? FechaInicio, DateTime? FechaFin) ObtenerRangoFechasInforme(JsonElement filtros)
+    {
         var fechaInicio = ExportarDetalleIncentivosPuntosJsonHelper.ParsearFechaDesdeFiltros(
             filtros,
             "fechaInicio",
@@ -111,12 +159,20 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
             "fechaFinIso",
             "fecha_fin",
             "fecha_fin_iso");
+        return (fechaInicio, fechaFin);
+    }
 
-        var datosJson = string.IsNullOrWhiteSpace(respuesta.DatosJson) ? "[]" : respuesta.DatosJson;
-        List<(int Anio, int Mes)> meses;
-        List<FilaPivotResumenIncentivosPuntos> filasPivot;
-        int totalFilas;
-        string? textoVendedoresParaCabecera = null;
+    /// <summary>
+    /// Parsea <c>datos_json</c> de Ventas y construye meses, filas pivot y texto de vendedores para cabecera.
+    /// </summary>
+    private ContextoPivotResumenIncentivos ConstruirContextoPivotDesdeDatosJson(
+        string? datosJsonRaw,
+        DateTime? fechaInicio,
+        DateTime? fechaFin,
+        ConsultarResumenIncentivosPuntosExportacionSolicitud solicitudCabecera)
+    {
+        var datosJson = string.IsNullOrWhiteSpace(datosJsonRaw) ? "[]" : datosJsonRaw;
+
         JsonDocument jsonDoc;
         try
         {
@@ -131,7 +187,7 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
         using (jsonDoc)
         {
             var elementosJson = ResumenIncentivosPuntosPivotJson.ExtraerElementosArregloDatos(jsonDoc.RootElement);
-            totalFilas = elementosJson.Count;
+            var totalFilas = elementosJson.Count;
             _logger.Info(
                 "Exportación resumen incentivos por puntos: datos recibidos de Ventas (gRPC)",
                 new Dictionary<string, string>
@@ -139,17 +195,35 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
                     ["filasEnJson"] = totalFilas.ToString(CultureInfo.InvariantCulture),
                     ["longitudDatosJson"] = datosJson.Length.ToString(CultureInfo.InvariantCulture)
                 });
-            meses = ResumenIncentivosPuntosPivotJson.CalcularMesesParaColumnas(elementosJson, fechaInicio, fechaFin);
-            filasPivot = ResumenIncentivosPuntosPivotJson.ConstruirFilasPivot(elementosJson, meses);
+
+            var meses = ResumenIncentivosPuntosPivotJson.CalcularMesesParaColumnas(elementosJson, fechaInicio, fechaFin);
+            var filasPivot = ResumenIncentivosPuntosPivotJson.ConstruirFilasPivot(elementosJson, meses);
+
+            string? textoVendedoresParaCabecera = null;
             if (solicitudCabecera.Vendedores.Count > 0)
             {
                 textoVendedoresParaCabecera = ExportarDetalleIncentivosPuntosJsonHelper.ResolverNombresPersonasParaCabecera(
                     elementosJson,
                     solicitudCabecera.Vendedores);
             }
-        }
 
-        var nombreColumnas = ResumenIncentivosPuntosExcelBuilder.CalcularNumeroColumnasAnchoCabecera(meses.Count);
+            return new ContextoPivotResumenIncentivos(meses, filasPivot, totalFilas, textoVendedoresParaCabecera);
+        }
+    }
+
+    /// <summary>
+    /// Arma cabecera, tabla pivot y bytes del libro Excel; restaura configuración del builder en <c>finally</c>.
+    /// </summary>
+    private (byte[] ArchivoBytes, int TotalRegistros) GenerarLibroExcelResumenPuntos(
+        ExportarReporteRequest request,
+        ConsultarResumenIncentivosPuntosExportacionSolicitud solicitudCabecera,
+        DateTime? fechaInicio,
+        DateTime? fechaFin,
+        string? nombreSponsor,
+        byte[]? logoSponsor,
+        ContextoPivotResumenIncentivos contextoPivot)
+    {
+        var nombreColumnas = ResumenIncentivosPuntosExcelBuilder.CalcularNumeroColumnasAnchoCabecera(contextoPivot.Meses.Count);
 
         try
         {
@@ -171,7 +245,7 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
                 solicitudCabecera,
                 fechaInicio,
                 fechaFin,
-                textoVendedoresParaCabecera);
+                contextoPivot.TextoVendedoresParaCabecera);
             _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, filtrosZonificacion);
 
             var filaCuerpo = _excelBuilder.PrepararCabeceraEstandarSinTabla(nombreColumnas);
@@ -182,13 +256,21 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
                 hoja,
                 filaCuerpo,
                 colInicio,
-                meses,
-                filasPivot);
+                contextoPivot.Meses,
+                contextoPivot.FilasPivot);
 
             _excelBuilder.RecalcularAlturaFilasFiltrosCabecera(nombreColumnas);
-            return (_excelBuilder.Build(), totalFilas);
+            return (_excelBuilder.Build(), contextoPivot.TotalFilas);
         }
-        catch (Exception ex) when (ex is not ArgumentException and not ErrorOperacionException)
+        catch (ArgumentException)
+        {
+            throw;
+        }
+        catch (ErrorOperacionException)
+        {
+            throw;
+        }
+        catch (Exception ex)
         {
             _logger.Error("Error al generar Excel de resumen incentivos por puntos", ex);
             throw new ErrorOperacionException("Error al generar el Excel de resumen de incentivos por puntos.", ex);

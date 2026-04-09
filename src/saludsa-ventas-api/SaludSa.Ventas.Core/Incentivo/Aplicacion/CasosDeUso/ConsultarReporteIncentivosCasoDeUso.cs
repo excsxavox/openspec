@@ -233,78 +233,138 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         ContextoReporteIncentivosDto contexto,
         CancellationToken cancellationToken)
     {
-        if (!EsCodigoSoportado(codigoIncentivo))
-            throw new ValidacionDominioException(ReporteIncentivosPorPuntosCodigosConstantes.MensajeCodigoNoSoportado);
-
-        if (!contexto.FechaInicio.HasValue || !contexto.FechaFin.HasValue)
-            throw new ValidacionDominioException("FechaInicio y FechaFin son obligatorias.");
+        ValidarCodigoYFechasParaReportePuntos(codigoIncentivo, contexto);
 
         var idCompania = Guid.TryParse(companiaId, out var g) ? g : (Guid?)null;
         var idsVendedores = ExtraerIdsVendedores(contexto);
         var idsLugares = ExtraerIdsLugares(contexto);
         var idsGerentes = ExtraerIdsGerentes(contexto);
 
-        List<string>? idLugaresParam = null;
-        if (idsVendedores.Count == 0 && idsLugares.Count > 0)
-        {
-            if (!idCompania.HasValue || idCompania.Value == Guid.Empty)
-                throw new ValidacionDominioException("Se requiere compañía válida cuando se filtra por lugares.");
+        var (finSinDatos, idLugaresParam) = await ResolverIdLugaresParaSolicitudAsync(
+            idCompania,
+            idsVendedores,
+            idsLugares,
+            cancellationToken).ConfigureAwait(false);
+        if (finSinDatos)
+            return new List<Dictionary<string, object?>>();
 
-            var lugaresExpandidos = (await _servicioUsuarios
-                .ObtenerIdsLugaresExpandidosConHijosAsync(idCompania.Value, idsLugares, cancellationToken)
-                .ConfigureAwait(false)).ToList();
+        return await AcumularFilasPorTramosMensualesAsync(
+            companiaId,
+            codigoIncentivo.Trim(),
+            contexto,
+            idLugaresParam,
+            idsVendedores,
+            idsGerentes,
+            cancellationToken).ConfigureAwait(false);
+    }
 
-            if (lugaresExpandidos.Count == 0)
-                return new List<Dictionary<string, object?>>();
+    /// <summary>
+    /// Valida código de incentivo soportado y fechas obligatorias del contexto.
+    /// </summary>
+    private static void ValidarCodigoYFechasParaReportePuntos(string codigoIncentivo, ContextoReporteIncentivosDto contexto)
+    {
+        if (!EsCodigoSoportado(codigoIncentivo))
+            throw new ValidacionDominioException(ReporteIncentivosPorPuntosCodigosConstantes.MensajeCodigoNoSoportado);
+        if (!contexto.FechaInicio.HasValue || !contexto.FechaFin.HasValue)
+            throw new ValidacionDominioException("FechaInicio y FechaFin son obligatorias.");
+    }
 
-            idLugaresParam = lugaresExpandidos.Select(x => x.ToString()).ToList();
-        }
+    /// <summary>
+    /// Sin vendedores y con lugares: expande jerarquía de lugares; si no hay expansión, el informe queda vacío.
+    /// En otros casos no modifica <c>IdLugar</c> de la solicitud (retorna <c>null</c>).
+    /// </summary>
+    private async Task<(bool FinSinDatos, List<string>? IdLugaresParam)> ResolverIdLugaresParaSolicitudAsync(
+        Guid? idCompania,
+        List<Guid> idsVendedores,
+        List<Guid> idsLugares,
+        CancellationToken cancellationToken)
+    {
+        if (idsVendedores.Count != 0 || idsLugares.Count == 0)
+            return (FinSinDatos: false, IdLugaresParam: null);
 
+        if (!idCompania.HasValue || idCompania.Value == Guid.Empty)
+            throw new ValidacionDominioException("Se requiere compañía válida cuando se filtra por lugares.");
+
+        var lugaresExpandidos = (await _servicioUsuarios
+            .ObtenerIdsLugaresExpandidosConHijosAsync(idCompania.Value, idsLugares, cancellationToken)
+            .ConfigureAwait(false)).ToList();
+
+        if (lugaresExpandidos.Count == 0)
+            return (FinSinDatos: true, IdLugaresParam: null);
+
+        return (
+            FinSinDatos: false,
+            IdLugaresParam: lugaresExpandidos.ConvertAll(x => x.ToString()));
+    }
+
+    /// <summary>
+    /// Por cada tramo mensual del rango, consulta incentivos según el tipo de reporte y acumula filas materializadas.
+    /// </summary>
+    private async Task<List<Dictionary<string, object?>>> AcumularFilasPorTramosMensualesAsync(
+        string companiaId,
+        string codigoNormalizado,
+        ContextoReporteIncentivosDto contexto,
+        List<string>? idLugaresParam,
+        List<Guid> idsVendedores,
+        List<Guid> idsGerentes,
+        CancellationToken cancellationToken)
+    {
         var tramos = IncentivosPuntosRangoMensualReporteHelper.ObtenerTramosPorMesCalendario(
-            contexto.FechaInicio.Value,
-            contexto.FechaFin.Value);
+            contexto.FechaInicio!.Value,
+            contexto.FechaFin!.Value);
 
-        var codigoNormalizado = codigoIncentivo.Trim();
+        var vendedoresStr = idsVendedores.Count > 0 ? idsVendedores.ConvertAll(x => x.ToString()) : null;
+        var gerentesStr = idsGerentes.Count > 0 ? idsGerentes.ConvertAll(x => x.ToString()) : null;
+
         var acumulado = new List<Dictionary<string, object?>>();
-
         foreach (var (inicioTramo, finTramo) in tramos)
         {
             var solicitud = ConstruirSolicitudPuntos(
                 companiaId,
                 contexto,
                 idLugaresParam,
-                idsVendedores.Count > 0 ? idsVendedores.Select(x => x.ToString()).ToList() : null,
-                idsGerentes.Count > 0 ? idsGerentes.Select(x => x.ToString()).ToList() : null,
+                vendedoresStr,
+                gerentesStr,
                 inicioTramo,
                 finTramo);
-
-            List<Dictionary<string, object?>> filasMes;
-            if (EsResumenPorMes(codigoNormalizado))
-            {
-                var respuesta = await _consultarIncentivosPuntos
-                    .ConsultarResumenPorMesAsync(solicitud, cancellationToken)
-                    .ConfigureAwait(false);
-                filasMes = IncentivosPuntosReporteDiccionarioHelper.MaterializarFilas(respuesta.Datos);
-            }
-            else if (EsDetalleListado(codigoNormalizado))
-            {
-                var respuesta = await _consultarIncentivosPuntos
-                    .ConsultarDetalleListadoAsync(solicitud, cancellationToken)
-                    .ConfigureAwait(false);
-                filasMes = IncentivosPuntosReporteDiccionarioHelper.MaterializarFilas(respuesta.Datos);
-            }
-            else
-            {
-                var respuesta = await _consultarIncentivosPuntos
-                    .ConsultarDetallePorPersonaAsync(solicitud, cancellationToken)
-                    .ConfigureAwait(false);
-                filasMes = IncentivosPuntosReporteDiccionarioHelper.MaterializarFilas(respuesta.Datos);
-            }
-
+            var filasMes = await ConsultarFilasIncentivosPuntosParaTramoAsync(
+                codigoNormalizado,
+                solicitud,
+                cancellationToken).ConfigureAwait(false);
             acumulado.AddRange(filasMes);
         }
 
         return acumulado;
+    }
+
+    /// <summary>
+    /// Delega en resumen, listado o detalle por persona según <paramref name="codigoNormalizado"/>.
+    /// </summary>
+    private async Task<List<Dictionary<string, object?>>> ConsultarFilasIncentivosPuntosParaTramoAsync(
+        string codigoNormalizado,
+        ConsultarIncentivosPuntosSolicitudDto solicitud,
+        CancellationToken cancellationToken)
+    {
+        if (EsResumenPorMes(codigoNormalizado))
+        {
+            var respuesta = await _consultarIncentivosPuntos
+                .ConsultarResumenPorMesAsync(solicitud, cancellationToken)
+                .ConfigureAwait(false);
+            return IncentivosPuntosReporteDiccionarioHelper.MaterializarFilas(respuesta.Datos);
+        }
+
+        if (EsDetalleListado(codigoNormalizado))
+        {
+            var respuesta = await _consultarIncentivosPuntos
+                .ConsultarDetalleListadoAsync(solicitud, cancellationToken)
+                .ConfigureAwait(false);
+            return IncentivosPuntosReporteDiccionarioHelper.MaterializarFilas(respuesta.Datos);
+        }
+
+        var respuestaDetalle = await _consultarIncentivosPuntos
+            .ConsultarDetallePorPersonaAsync(solicitud, cancellationToken)
+            .ConfigureAwait(false);
+        return IncentivosPuntosReporteDiccionarioHelper.MaterializarFilas(respuestaDetalle.Datos);
     }
 
     private static bool EsCodigoSoportado(string codigoIncentivo)

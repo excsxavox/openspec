@@ -145,23 +145,51 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
         List<string>? gerentesSolo)
     {
         if (filtros.ValueKind is not JsonValueKind.Object)
-        {
             return "{}";
-        }
 
         var dict = new Dictionary<string, object?>();
+        AgregarCompaniaAlDiccionarioDesdeFiltros(filtros, dict);
+        AgregarFechasFlexibleAlDiccionarioDesdeFiltros(filtros, dict);
+        AgregarCadenaNoVaciaAlDiccionario(
+            dict,
+            JSON_PROPIEDAD_CODIGO_PERFIL,
+            ObtenerCadena(filtros, JSON_PROPIEDAD_CODIGO_PERFIL, JSON_PROPIEDAD_CODIGO_PERFIL_SNAKE));
+        AgregarCadenaNoVaciaAlDiccionario(
+            dict,
+            JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS,
+            ObtenerCadena(
+                filtros,
+                JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS,
+                JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS_SNAKE));
+        AgregarListaIdLugarAlDiccionarioSiHay(filtros, dict);
+        AgregarVendedoresYGerentesAlDiccionario(dict, ResolverVendedoresYGerentes(filtros, vendedoresSolo, gerentesSolo));
+
+        return JsonSerializer.Serialize(dict, OpcionesSerializacionJsonCamelCase);
+    }
+
+    /// <summary>
+    /// Añade <c>companiaId</c> e <c>idCompania</c> al diccionario si el filtro trae compañía.
+    /// </summary>
+    private static void AgregarCompaniaAlDiccionarioDesdeFiltros(JsonElement filtros, Dictionary<string, object?> dict)
+    {
         var compania = ObtenerCadena(
             filtros,
             JSON_PROPIEDAD_COMPANIA_ID,
             JSON_PROPIEDAD_ID_COMPANIA,
             JSON_PROPIEDAD_COMPANIA_ID_SNAKE);
-        if (!string.IsNullOrWhiteSpace(compania))
-        {
-            var c = compania.Trim();
-            dict[JSON_PROPIEDAD_COMPANIA_ID] = c;
-            dict[JSON_PROPIEDAD_ID_COMPANIA] = c;
-        }
+        if (string.IsNullOrWhiteSpace(compania))
+            return;
 
+        var c = compania.Trim();
+        dict[JSON_PROPIEDAD_COMPANIA_ID] = c;
+        dict[JSON_PROPIEDAD_ID_COMPANIA] = c;
+    }
+
+    /// <summary>
+    /// Parsea fechas de filtros con <see cref="TryParseFechaFlexible"/> y las escribe como <see cref="DateTime"/> en el diccionario.
+    /// </summary>
+    private static void AgregarFechasFlexibleAlDiccionarioDesdeFiltros(JsonElement filtros, Dictionary<string, object?> dict)
+    {
         var fechaInicioStr = ObtenerCadena(
             filtros,
             JSON_PROPIEDAD_FECHA_INICIO,
@@ -173,65 +201,53 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
             JSON_PROPIEDAD_FECHA_FIN_ISO,
             JSON_PROPIEDAD_FECHA_FIN_SNAKE);
         if (TryParseFechaFlexible(fechaInicioStr, out var fi))
-        {
             dict[JSON_PROPIEDAD_FECHA_INICIO] = fi;
-        }
-
         if (TryParseFechaFlexible(fechaFinStr, out var ff))
-        {
             dict[JSON_PROPIEDAD_FECHA_FIN] = ff;
-        }
+    }
 
-        var codigoPerfil = ObtenerCadena(filtros, JSON_PROPIEDAD_CODIGO_PERFIL, JSON_PROPIEDAD_CODIGO_PERFIL_SNAKE);
-        if (!string.IsNullOrWhiteSpace(codigoPerfil))
-        {
-            dict[JSON_PROPIEDAD_CODIGO_PERFIL] = codigoPerfil.Trim();
-        }
+    /// <summary>
+    /// Inserta la clave solo si <paramref name="valor"/> no es vacío (tras trim).
+    /// </summary>
+    private static void AgregarCadenaNoVaciaAlDiccionario(Dictionary<string, object?> dict, string claveJson, string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+            return;
+        dict[claveJson] = valor.Trim();
+    }
 
-        var codigoParam = ObtenerCadena(
-            filtros,
-            JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS,
-            JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS_SNAKE);
-        if (!string.IsNullOrWhiteSpace(codigoParam))
-        {
-            dict[JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS] = codigoParam.Trim();
-        }
-
+    private static void AgregarListaIdLugarAlDiccionarioSiHay(JsonElement filtros, Dictionary<string, object?> dict)
+    {
         var idLugarLista = ExtraerListaCadenasDesdeFiltros(filtros, JSON_PROPIEDAD_ID_LUGAR, JSON_PROPIEDAD_ID_LUGAR_SNAKE);
         if (idLugarLista.Count > 0)
-        {
             dict[JSON_PROPIEDAD_ID_LUGAR] = idLugarLista;
-        }
+    }
 
-        List<string> vendedores;
-        List<string> gerentes;
+    /// <summary>
+    /// Resuelve listas de vendedores y gerentes: modo detalle por persona o lectura desde <paramref name="filtros"/>.
+    /// </summary>
+    private static (List<string> Vendedores, List<string> Gerentes) ResolverVendedoresYGerentes(
+        JsonElement filtros,
+        List<string>? vendedoresSolo,
+        List<string>? gerentesSolo)
+    {
         if (vendedoresSolo != null)
-        {
-            vendedores = vendedoresSolo;
-            gerentes = gerentesSolo ?? new List<string>();
-        }
-        else if (gerentesSolo != null)
-        {
-            gerentes = gerentesSolo;
-            vendedores = new List<string>();
-        }
-        else
-        {
-            vendedores = ExtraerListaCadenasDesdeFiltros(filtros, JSON_PROPIEDAD_VENDEDORES, JSON_PROPIEDAD_VENDEDORES);
-            gerentes = ExtraerListaCadenasDesdeFiltros(filtros, JSON_PROPIEDAD_GERENTES, JSON_PROPIEDAD_GERENTES);
-        }
+            return (vendedoresSolo, gerentesSolo ?? new List<string>());
+        if (gerentesSolo != null)
+            return (new List<string>(), gerentesSolo);
+        return (
+            ExtraerListaCadenasDesdeFiltros(filtros, JSON_PROPIEDAD_VENDEDORES, JSON_PROPIEDAD_VENDEDORES),
+            ExtraerListaCadenasDesdeFiltros(filtros, JSON_PROPIEDAD_GERENTES, JSON_PROPIEDAD_GERENTES));
+    }
 
-        if (vendedores.Count > 0)
-        {
-            dict[JSON_PROPIEDAD_VENDEDORES] = vendedores;
-        }
-
-        if (gerentes.Count > 0)
-        {
-            dict[JSON_PROPIEDAD_GERENTES] = gerentes;
-        }
-
-        return JsonSerializer.Serialize(dict, OpcionesSerializacionJsonCamelCase);
+    private static void AgregarVendedoresYGerentesAlDiccionario(
+        Dictionary<string, object?> dict,
+        (List<string> Vendedores, List<string> Gerentes) listas)
+    {
+        if (listas.Vendedores.Count > 0)
+            dict[JSON_PROPIEDAD_VENDEDORES] = listas.Vendedores;
+        if (listas.Gerentes.Count > 0)
+            dict[JSON_PROPIEDAD_GERENTES] = listas.Gerentes;
     }
 
     private static List<string> ExtraerListaCadenasDesdeFiltros(
