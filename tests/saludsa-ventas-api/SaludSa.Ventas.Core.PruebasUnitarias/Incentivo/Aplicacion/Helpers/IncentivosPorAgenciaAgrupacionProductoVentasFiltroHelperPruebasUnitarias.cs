@@ -42,12 +42,10 @@ public class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelperPruebasUnit
 
         var ok = IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper.IntentarObtenerCriteriosAgrupacion(
             parametros,
-            out var grupos,
-            out var planes);
+            out var criterios);
 
         Assert.False(ok);
-        Assert.Empty(grupos);
-        Assert.Empty(planes);
+        Assert.Empty(criterios);
     }
 
     [Fact]
@@ -73,12 +71,15 @@ public class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelperPruebasUnit
 
         var ok = IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper.IntentarObtenerCriteriosAgrupacion(
             parametros,
-            out var grupos,
-            out var planes);
+            out var criterios);
 
         Assert.True(ok);
-        Assert.Contains(46, grupos);
-        Assert.Contains(3, planes);
+        Assert.Equal(2, criterios.Count);
+        Assert.True(criterios[0].EsPorGrupoProducto);
+        Assert.Equal(46, criterios[0].IdParametroCatalogo);
+        Assert.Empty(criterios[0].IdsDesdeRelacionId);
+        Assert.False(criterios[1].EsPorGrupoProducto);
+        Assert.Equal(3, criterios[1].IdParametroCatalogo);
     }
 
     [Fact]
@@ -96,16 +97,46 @@ public class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelperPruebasUnit
             3,
             3);
 
-        var grupos = new HashSet<int> { 46 };
-        var planes = new HashSet<int> { 3 };
+        var criterios = new List<IncentivosPorAgenciaAgrupacionCriterioCub>
+        {
+            new(true, 46, new HashSet<int>()),
+            new(false, 3, new HashSet<int>())
+        };
 
         var r = IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper.FiltrarAgrupadasPorMesPorCriteriosProducto(
             new[] { mes },
-            grupos,
-            planes);
+            criterios);
 
         Assert.Single(r);
         Assert.Equal(2, r[0].Cantidad);
         Assert.Equal(2, r[0].Filas.Count);
+    }
+
+    [Fact]
+    public void Filtrar_RelacionIdAmpliaPlanes_DeberiaIncluirFilaPorLista()
+    {
+        var junio = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        var mes = new VentasPrimeraCuotaCubPorMesLectura(
+            junio,
+            new List<VentaConPrimeraCuotaCubPorRangoLectura>
+            {
+                Fila(idPlan: 88, idGrupo: 1),
+                Fila(idPlan: 99, idGrupo: 1)
+            },
+            2,
+            2);
+
+        var criterios = new List<IncentivosPorAgenciaAgrupacionCriterioCub>
+        {
+            new(false, 5, new HashSet<int> { 99 })
+        };
+
+        var r = IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper.FiltrarAgrupadasPorMesPorCriteriosProducto(
+            new[] { mes },
+            criterios);
+
+        Assert.Single(r);
+        Assert.Single(r[0].Filas);
+        Assert.Equal(99, r[0].Filas[0].IdPlan);
     }
 }

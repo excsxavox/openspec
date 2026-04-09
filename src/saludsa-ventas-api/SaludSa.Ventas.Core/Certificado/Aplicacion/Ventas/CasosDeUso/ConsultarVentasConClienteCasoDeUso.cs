@@ -1299,7 +1299,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             paramComp.PuntosUpgrade,
             paramComp.MetaPuntosNivel1,
             cub,
-            contexto.IdsVentasDigitalizadas.Contains(venta.IdVentas));
+            contexto.IdsVentasDigitalizadas.Contains(venta.IdVentas),
+            paramComp.PuntosVentaNuevaPorGrupoProducto,
+            paramComp.PuntosUpgradePorGrupoProducto);
     }
 
     /// <summary>
@@ -1443,14 +1445,14 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         IReadOnlyList<ParametroIncentivoDto> parametros,
         IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan)
     {
-        var (vn, up) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(
+        var (vn, up, vnGrupo, upGrupo) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(
             parametros,
             planesPorIdPlan);
         var hayMeta = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
             parametros,
             IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
             out var meta);
-        return new ParametrosPuntosVentaRealizada(vn, up, hayMeta ? meta : null);
+        return new ParametrosPuntosVentaRealizada(vn, up, vnGrupo, upGrupo, hayMeta ? meta : null);
     }
 
     /// <summary>
@@ -1468,21 +1470,31 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         public static readonly ParametrosPuntosVentaRealizada Vacio = new(
             new Dictionary<int, decimal>(),
             new Dictionary<int, decimal>(),
+            new Dictionary<int, decimal>(),
+            new Dictionary<int, decimal>(),
             null);
 
         public ParametrosPuntosVentaRealizada(
             Dictionary<int, decimal> puntosVentaNueva,
             Dictionary<int, decimal> puntosUpgrade,
+            Dictionary<int, decimal> puntosVentaNuevaPorGrupoProducto,
+            Dictionary<int, decimal> puntosUpgradePorGrupoProducto,
             decimal? metaPuntosNivel1)
         {
             PuntosVentaNueva = puntosVentaNueva;
             PuntosUpgrade = puntosUpgrade;
+            PuntosVentaNuevaPorGrupoProducto = puntosVentaNuevaPorGrupoProducto;
+            PuntosUpgradePorGrupoProducto = puntosUpgradePorGrupoProducto;
             MetaPuntosNivel1 = metaPuntosNivel1;
         }
 
         public Dictionary<int, decimal> PuntosVentaNueva { get; }
 
         public Dictionary<int, decimal> PuntosUpgrade { get; }
+
+        public Dictionary<int, decimal> PuntosVentaNuevaPorGrupoProducto { get; }
+
+        public Dictionary<int, decimal> PuntosUpgradePorGrupoProducto { get; }
 
         public decimal? MetaPuntosNivel1 { get; }
     }

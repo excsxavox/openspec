@@ -29,7 +29,8 @@ public static class IncentivosPorAgenciaVentasRealizadasPuntosAgregacionHelper
         }
 
         var parametros = parametrosIncentivoPorAgencia ?? Array.Empty<ParametroIncentivoDto>();
-        var (mapaVentaNueva, mapaUpgrade) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros);
+        var (mapaVentaNueva, mapaUpgrade, mapaGrupoNueva, mapaGrupoUpgrade) =
+            IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros);
         decimal? metaRespaldo = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
                 parametros,
                 IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
@@ -70,7 +71,9 @@ public static class IncentivosPorAgenciaVentasRealizadasPuntosAgregacionHelper
                     mapaUpgrade,
                     metaRespaldo,
                     cub,
-                    tieneNumeroCertificado);
+                    tieneNumeroCertificado,
+                    mapaGrupoNueva,
+                    mapaGrupoUpgrade);
 
                 var clave = (filaJoin.IdVendedor, filaJoin.IdLugar);
                 if (!acumulado.TryGetValue(clave, out var prev))
