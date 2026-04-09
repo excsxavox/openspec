@@ -98,7 +98,14 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            var inicioMesInforme = new DateTime(solicitud.FechaInicio!.Value.Year, solicitud.FechaInicio.Value.Month, 1);
+            var inicioMesInforme = new DateTime(
+                solicitud.FechaInicio!.Value.Year,
+                solicitud.FechaInicio.Value.Month,
+                1,
+                0,
+                0,
+                0,
+                DateTimeKind.Unspecified);
             var finMesInformeExcl = inicioMesInforme.AddMonths(1);
             var primerDiaReglaMotor = DateOnly.FromDateTime(inicioMesInforme);
             var ultimoDiaReglaMotor = DateOnly.FromDateTime(finMesInformeExcl.AddDays(-1));
@@ -317,7 +324,14 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         CancellationToken cancellationToken)
     {
         var idsPresentes = new HashSet<Guid>(parametrosLista.Select(p => p.Id));
-        var primerDiaMes = new DateTime(fechaReferenciaEnMes.Year, fechaReferenciaEnMes.Month, 1);
+        var primerDiaMes = new DateTime(
+            fechaReferenciaEnMes.Year,
+            fechaReferenciaEnMes.Month,
+            1,
+            0,
+            0,
+            0,
+            DateTimeKind.Unspecified);
         var ultimoDiaMes = DateOnly.FromDateTime(primerDiaMes.AddMonths(1).AddDays(-1));
         var fechaInicioRango = DateOnly.FromDateTime(primerDiaMes);
         var candidatos = await _parametrizacionIncentivoRepositorio
@@ -400,7 +414,14 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         }
 
         // Sin IdLugar en request: derivar de zonificación vigente en el mes consultado.
-        var inicioMes = new DateTime(solicitud.FechaInicio!.Value.Year, solicitud.FechaInicio.Value.Month, 1);
+        var inicioMes = new DateTime(
+            solicitud.FechaInicio!.Value.Year,
+            solicitud.FechaInicio.Value.Month,
+            1,
+            0,
+            0,
+            0,
+            DateTimeKind.Unspecified);
         var finExcl = inicioMes.AddMonths(1);
 
         var todas = await _zonificacionVentaRepositorio
@@ -476,7 +497,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
     private async Task<List<IncentivosPuntosVentaProcesada>> RecolectarVentasProcesadasAsync(
         Guid idCompania,
-        IReadOnlyList<Guid> idsLugar,
+        List<Guid> idsLugar,
         ConsultarIncentivosPuntosSolicitudDto solicitud,
         IncentivosPuntosContextoParametros contexto,
         HashSet<Guid>? filtroVendedores,
@@ -491,7 +512,14 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         cancellationToken.ThrowIfCancellationRequested();
 
         // Validación ya hecha en el caso de uso: el rango es un único mes.
-        var inicioMes = new DateTime(solicitud.FechaInicio!.Value.Year, solicitud.FechaInicio.Value.Month, 1);
+        var inicioMes = new DateTime(
+            solicitud.FechaInicio!.Value.Year,
+            solicitud.FechaInicio.Value.Month,
+            1,
+            0,
+            0,
+            0,
+            DateTimeKind.Unspecified);
         var finExcl = inicioMes.AddMonths(1);
 
         // PASO 1: CUB-first - Obtener cobros de primera cuota en el mes.
@@ -582,7 +610,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         return salida;
     }
 
-    private List<IncentivosPuntosDetalleListadoFilaDto> ConstruirFilasListadoDesdeVentasProcesadas(
+    private static List<IncentivosPuntosDetalleListadoFilaDto> ConstruirFilasListadoDesdeVentasProcesadas(
         List<IncentivosPuntosVentaProcesada> procesadas,
         IncentivosPuntosContextoParametros contexto,
         List<ZonificacionVentaEntidad> zonificaciones,
@@ -735,7 +763,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 continue;
             }
 
-            var inicioMes = new DateTime(fila.Anio, fila.Mes, 1);
+            var inicioMes = new DateTime(fila.Anio, fila.Mes, 1, 0, 0, 0, DateTimeKind.Unspecified);
             var finExcl = inicioMes.AddMonths(1);
             var primerDia = DateOnly.FromDateTime(inicioMes);
             var ultimoDia = DateOnly.FromDateTime(finExcl.AddDays(-1));
@@ -780,7 +808,14 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             return;
         }
 
-        var inicioMes = new DateTime(solicitud.FechaInicio!.Value.Year, solicitud.FechaInicio.Value.Month, 1);
+        var inicioMes = new DateTime(
+            solicitud.FechaInicio!.Value.Year,
+            solicitud.FechaInicio.Value.Month,
+            1,
+            0,
+            0,
+            0,
+            DateTimeKind.Unspecified);
         var finExcl = inicioMes.AddMonths(1);
         var primerDia = DateOnly.FromDateTime(inicioMes);
         var ultimoDia = DateOnly.FromDateTime(finExcl.AddDays(-1));
@@ -968,7 +1003,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
     private static string FormatearEtiquetaMes(int anio, int mes)
     {
-        var primerDia = new DateTime(anio, mes, 1);
+        var primerDia = new DateTime(anio, mes, 1, 0, 0, 0, DateTimeKind.Unspecified);
         var cultura = CultureInfo.GetCultureInfo("es-ES");
         var abreviatura = cultura.DateTimeFormat.GetAbbreviatedMonthName(primerDia.Month);
         var mesMayusculas = cultura.TextInfo.ToUpper(abreviatura.TrimEnd('.'));

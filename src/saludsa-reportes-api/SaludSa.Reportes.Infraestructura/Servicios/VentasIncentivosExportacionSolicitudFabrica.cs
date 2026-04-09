@@ -9,6 +9,40 @@ namespace Reportes.Infraestructura.Servicios;
 /// </summary>
 internal static class VentasIncentivosExportacionSolicitudFabrica
 {
+    private const string JSON_PROPIEDAD_COMPANIA_ID = "companiaId";
+    private const string JSON_PROPIEDAD_ID_COMPANIA = "idCompania";
+    private const string JSON_PROPIEDAD_COMPANIA_ID_SNAKE = "compania_id";
+
+    private const string JSON_PROPIEDAD_CODIGO_INCENTIVO = "codigoIncentivo";
+    private const string JSON_PROPIEDAD_CODIGO_INCENTIVO_SNAKE = "codigo_incentivo";
+
+    private const string JSON_PROPIEDAD_FECHA_INICIO = "fechaInicio";
+    private const string JSON_PROPIEDAD_FECHA_INICIO_ISO = "fecha_inicio_iso";
+
+    private const string JSON_PROPIEDAD_FECHA_FIN = "fechaFin";
+    private const string JSON_PROPIEDAD_FECHA_FIN_ISO = "fecha_fin_iso";
+
+    private const string JSON_PROPIEDAD_ID_TENANT = "idTenant";
+    private const string JSON_PROPIEDAD_ID_TENANT_SNAKE = "id_tenant";
+
+    private const string JSON_PROPIEDAD_CODIGO_PERFIL = "codigoPerfil";
+    private const string JSON_PROPIEDAD_CODIGO_PERFIL_SNAKE = "codigo_perfil";
+
+    private const string JSON_PROPIEDAD_ID_LUGAR = "idLugar";
+    private const string JSON_PROPIEDAD_ID_LUGAR_SNAKE = "id_lugar";
+
+    private const string JSON_PROPIEDAD_VENDEDORES = "vendedores";
+
+    private const string JSON_PROPIEDAD_GERENTES = "gerentes";
+
+    private const string JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS = "codigoIncentivoParametros";
+    private const string JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS_SNAKE = "codigo_incentivo_parametros";
+
+    private static readonly JsonSerializerOptions OpcionesSerializacionJsonCamelCase = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
     /// <summary>
     /// Crea la solicitud gRPC leyendo compañía, fechas, lugares, perfiles y listas de vendedores/gerentes.
     /// </summary>
@@ -23,27 +57,31 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
         if (filtros.ValueKind is not JsonValueKind.Object)
             return solicitud;
 
-        var compania = ObtenerCadena(filtros, "companiaId", "idCompania", "compania_id");
+        var compania = ObtenerCadena(
+            filtros,
+            JSON_PROPIEDAD_COMPANIA_ID,
+            JSON_PROPIEDAD_ID_COMPANIA,
+            JSON_PROPIEDAD_COMPANIA_ID_SNAKE);
         solicitud.CompaniaId = compania ?? string.Empty;
 
-        var codigo = ObtenerCadena(filtros, "codigoIncentivo", "codigo_incentivo");
+        var codigo = ObtenerCadena(filtros, JSON_PROPIEDAD_CODIGO_INCENTIVO, JSON_PROPIEDAD_CODIGO_INCENTIVO_SNAKE);
         solicitud.CodigoIncentivo = string.IsNullOrWhiteSpace(codigo)
             ? codigoIncentivoPredeterminado
             : codigo.Trim();
 
-        var fechaInicio = ObtenerCadena(filtros, "fechaInicio", "fecha_inicio_iso");
-        var fechaFin = ObtenerCadena(filtros, "fechaFin", "fecha_fin_iso");
+        var fechaInicio = ObtenerCadena(filtros, JSON_PROPIEDAD_FECHA_INICIO, JSON_PROPIEDAD_FECHA_INICIO_ISO);
+        var fechaFin = ObtenerCadena(filtros, JSON_PROPIEDAD_FECHA_FIN, JSON_PROPIEDAD_FECHA_FIN_ISO);
         solicitud.FechaInicioIso = NormalizarFechaIso(fechaInicio);
         solicitud.FechaFinIso = NormalizarFechaIso(fechaFin);
 
-        solicitud.IdTenant = ObtenerCadena(filtros, "idTenant", "id_tenant") ?? string.Empty;
+        solicitud.IdTenant = ObtenerCadena(filtros, JSON_PROPIEDAD_ID_TENANT, JSON_PROPIEDAD_ID_TENANT_SNAKE) ?? string.Empty;
 
-        var codigoPerfil = ObtenerCadena(filtros, "codigoPerfil", "codigo_perfil");
+        var codigoPerfil = ObtenerCadena(filtros, JSON_PROPIEDAD_CODIGO_PERFIL, JSON_PROPIEDAD_CODIGO_PERFIL_SNAKE);
         solicitud.CodigoPerfil = codigoPerfil ?? string.Empty;
 
-        AgregarListaSiExiste(filtros, "idLugar", "id_lugar", id => solicitud.IdLugar.Add(id));
-        AgregarListaSiExiste(filtros, "vendedores", "vendedores", v => solicitud.Vendedores.Add(v));
-        AgregarListaSiExiste(filtros, "gerentes", "gerentes", g => solicitud.Gerentes.Add(g));
+        AgregarListaSiExiste(filtros, JSON_PROPIEDAD_ID_LUGAR, JSON_PROPIEDAD_ID_LUGAR_SNAKE, id => solicitud.IdLugar.Add(id));
+        AgregarListaSiExiste(filtros, JSON_PROPIEDAD_VENDEDORES, JSON_PROPIEDAD_VENDEDORES, v => solicitud.Vendedores.Add(v));
+        AgregarListaSiExiste(filtros, JSON_PROPIEDAD_GERENTES, JSON_PROPIEDAD_GERENTES, g => solicitud.Gerentes.Add(g));
 
         return solicitud;
     }
@@ -102,23 +140,27 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
         }
 
         var dict = new Dictionary<string, object?>();
-        var compania = ObtenerCadena(filtros, "companiaId", "idCompania", "compania_id");
+        var compania = ObtenerCadena(
+            filtros,
+            JSON_PROPIEDAD_COMPANIA_ID,
+            JSON_PROPIEDAD_ID_COMPANIA,
+            JSON_PROPIEDAD_COMPANIA_ID_SNAKE);
         if (!string.IsNullOrWhiteSpace(compania))
         {
             var c = compania.Trim();
-            dict["companiaId"] = c;
-            dict["idCompania"] = c;
+            dict[JSON_PROPIEDAD_COMPANIA_ID] = c;
+            dict[JSON_PROPIEDAD_ID_COMPANIA] = c;
         }
 
-        var fechaInicioStr = ObtenerCadena(filtros, "fechaInicio", "fecha_inicio_iso");
-        var fechaFinStr = ObtenerCadena(filtros, "fechaFin", "fecha_fin_iso");
+        var fechaInicioStr = ObtenerCadena(filtros, JSON_PROPIEDAD_FECHA_INICIO, JSON_PROPIEDAD_FECHA_INICIO_ISO);
+        var fechaFinStr = ObtenerCadena(filtros, JSON_PROPIEDAD_FECHA_FIN, JSON_PROPIEDAD_FECHA_FIN_ISO);
         if (DateTime.TryParse(
                 fechaInicioStr,
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.RoundtripKind,
                 out var fi))
         {
-            dict["fechaInicio"] = fi;
+            dict[JSON_PROPIEDAD_FECHA_INICIO] = fi;
         }
 
         if (DateTime.TryParse(
@@ -127,25 +169,28 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
                 DateTimeStyles.RoundtripKind,
                 out var ff))
         {
-            dict["fechaFin"] = ff;
+            dict[JSON_PROPIEDAD_FECHA_FIN] = ff;
         }
 
-        var codigoPerfil = ObtenerCadena(filtros, "codigoPerfil", "codigo_perfil");
+        var codigoPerfil = ObtenerCadena(filtros, JSON_PROPIEDAD_CODIGO_PERFIL, JSON_PROPIEDAD_CODIGO_PERFIL_SNAKE);
         if (!string.IsNullOrWhiteSpace(codigoPerfil))
         {
-            dict["codigoPerfil"] = codigoPerfil.Trim();
+            dict[JSON_PROPIEDAD_CODIGO_PERFIL] = codigoPerfil.Trim();
         }
 
-        var codigoParam = ObtenerCadena(filtros, "codigoIncentivoParametros", "codigo_incentivo_parametros");
+        var codigoParam = ObtenerCadena(
+            filtros,
+            JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS,
+            JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS_SNAKE);
         if (!string.IsNullOrWhiteSpace(codigoParam))
         {
-            dict["codigoIncentivoParametros"] = codigoParam.Trim();
+            dict[JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS] = codigoParam.Trim();
         }
 
-        var idLugarLista = ExtraerListaCadenasDesdeFiltros(filtros, "idLugar", "id_lugar");
+        var idLugarLista = ExtraerListaCadenasDesdeFiltros(filtros, JSON_PROPIEDAD_ID_LUGAR, JSON_PROPIEDAD_ID_LUGAR_SNAKE);
         if (idLugarLista.Count > 0)
         {
-            dict["idLugar"] = idLugarLista;
+            dict[JSON_PROPIEDAD_ID_LUGAR] = idLugarLista;
         }
 
         List<string> vendedores;
@@ -162,23 +207,21 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
         }
         else
         {
-            vendedores = ExtraerListaCadenasDesdeFiltros(filtros, "vendedores", "vendedores");
-            gerentes = ExtraerListaCadenasDesdeFiltros(filtros, "gerentes", "gerentes");
+            vendedores = ExtraerListaCadenasDesdeFiltros(filtros, JSON_PROPIEDAD_VENDEDORES, JSON_PROPIEDAD_VENDEDORES);
+            gerentes = ExtraerListaCadenasDesdeFiltros(filtros, JSON_PROPIEDAD_GERENTES, JSON_PROPIEDAD_GERENTES);
         }
 
         if (vendedores.Count > 0)
         {
-            dict["vendedores"] = vendedores;
+            dict[JSON_PROPIEDAD_VENDEDORES] = vendedores;
         }
 
         if (gerentes.Count > 0)
         {
-            dict["gerentes"] = gerentes;
+            dict[JSON_PROPIEDAD_GERENTES] = gerentes;
         }
 
-        return JsonSerializer.Serialize(
-            dict,
-            new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        return JsonSerializer.Serialize(dict, OpcionesSerializacionJsonCamelCase);
     }
 
     private static List<string> ExtraerListaCadenasDesdeFiltros(
