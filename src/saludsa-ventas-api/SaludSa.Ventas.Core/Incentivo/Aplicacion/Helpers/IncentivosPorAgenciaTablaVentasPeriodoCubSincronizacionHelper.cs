@@ -5,17 +5,17 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 /// <summary>
 /// Alinea <see cref="FilaTablaIncentivosPorAgenciaDto.VentasPeriodo"/> y <see cref="FilaTablaIncentivosPorAgenciaDto.NumeroEjecutivos"/>
-/// con la precarga por mes (<see cref="VentasPrimeraCuotaCubPorMesLectura.Cantidad"/> y <see cref="VentasPrimeraCuotaCubPorMesLectura.NumeroEjecutivosDistintos"/>),
-/// y recalcula cumplimiento y fila de totales.
+/// con conteos por mes (<see cref="VentasPrimeraCuotaCubPorMesLectura.Cantidad"/> y <see cref="VentasPrimeraCuotaCubPorMesLectura.NumeroEjecutivosDistintos"/>).
+/// En flujo internacional la fuente suele ser ventas con <c>IdContratoAffinity</c> sin CUB; en Hunter, conteo por zonificación.
 /// </summary>
 public static class IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper
 {
     /// <summary>
-    /// Actualiza filas mensuales cuya <see cref="FilaTablaIncentivosPorAgenciaDto.ReferenciaPrimerDiaMesCalendario"/> coincide con el mes de cada grupo CUB.
+    /// Actualiza filas mensuales cuya <see cref="FilaTablaIncentivosPorAgenciaDto.ReferenciaPrimerDiaMesCalendario"/> coincide con el mes de cada grupo de métricas.
     /// </summary>
     /// <param name="filas">Filas de la tabla (incluida la de totales si existe).</param>
-    /// <param name="agrupadasPorMes">Salida final de la precarga CUB por mes (tras filtros de zona si aplican).</param>
-    public static void SincronizarVentasPeriodoDesdeCubPrecarga(
+    /// <param name="agrupadasPorMes">Métricas mensuales (precarga Affinity, CUB o Hunter según el flujo).</param>
+    public static void SincronizarVentasPeriodoDesdeMetricasMensuales(
         List<FilaTablaIncentivosPorAgenciaDto> filas,
         IReadOnlyList<VentasPrimeraCuotaCubPorMesLectura>? agrupadasPorMes)
     {

@@ -5,7 +5,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
 /// <summary>
-/// Implementación de consulta de ventas con primera cuota CUB por rango de fechas de venta, agrupada por mes.
+/// Implementación de consultas por periodo: ventas con CUB primera cuota o ventas completadas con contrato Affinity por mes.
 /// </summary>
 public class VentasPeriodoServicio : IVentasPeriodoServicio
 {
@@ -31,6 +31,35 @@ public class VentasPeriodoServicio : IVentasPeriodoServicio
     {
         var porMes = await _ventaRepositorio
             .ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
+                idCompania,
+                idsLugar,
+                fechaVentaDesde,
+                fechaVentaHastaInclusive,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (completarMesesVaciosEnRango)
+        {
+            return VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper.CompletarRangoMesesVacios(
+                porMes,
+                fechaVentaDesde,
+                fechaVentaHastaInclusive);
+        }
+
+        return porMes;
+    }
+
+    /// <inheritdoc />
+    public async Task<List<VentasPrimeraCuotaCubPorMesLectura>> ObtenerVentasCompletadasConContratoAffinityAgrupadasPorMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid>? idsLugar,
+        DateTime fechaVentaDesde,
+        DateTime fechaVentaHastaInclusive,
+        bool completarMesesVaciosEnRango = true,
+        CancellationToken cancellationToken = default)
+    {
+        var porMes = await _ventaRepositorio
+            .AgruparVentasCompletadasConContratoAffinityPorRangoFechaVentaAsync(
                 idCompania,
                 idsLugar,
                 fechaVentaDesde,

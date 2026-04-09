@@ -219,6 +219,14 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Devuelve los <c>IdVentas</c> que tienen al menos un documento <b>activo</b> en <c>Ventas.Documentos</c>
+    /// con <c>NumeroCertificado</c> no nulo, no vacío y no solo espacios (tras <c>TRIM</c> en base de datos).
+    /// </summary>
+    Task<HashSet<Guid>> ObtenerIdsVentasConNumeroCertificadoEnDocumentosActivosAsync(
+        IReadOnlyCollection<Guid> idsVentas,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lista ventas completadas con <c>IdContratoAffinity</c> y <see cref="Venta.FechaVenta"/> en el mes de <paramref name="primerDiaMes"/>,
     /// con registro de pago en CUB en ese mes (<c>ID_CLIENTE_PLAN_PRODUCTO</c> / <c>CMP_FECHA_PAGADA</c>); mismo criterio que <see cref="ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync"/>.
     /// </summary>
@@ -243,6 +251,24 @@ public interface IVentaRepositorio
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Meses con al menos una fila (orden cronológico); no incluye meses sin ventas (usar completado de rango en capa aplicación si aplica).</returns>
     Task<List<VentasPrimeraCuotaCubPorMesLectura>> ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid>? idsLugar,
+        DateTime fechaVentaDesde,
+        DateTime fechaVentaHastaInclusive,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Agrupa por mes calendario de <see cref="Venta.FechaVenta"/> las ventas completadas y activas con <c>IdContratoAffinity</c> informado y positivo,
+    /// sin consultar <c>TEMP_HIS_CUB_PRIMER_CUOTA</c>. <see cref="VentasPrimeraCuotaCubPorMesLectura.Filas"/> queda vacío; <see cref="VentasPrimeraCuotaCubPorMesLectura.Cantidad"/>
+    /// es el número de ventas en el mes y <see cref="VentasPrimeraCuotaCubPorMesLectura.NumeroEjecutivosDistintos"/> los <c>IdVendedor</c> distintos.
+    /// </summary>
+    /// <param name="idCompania">Tenant de negocio.</param>
+    /// <param name="idsLugar">Si tiene elementos, restringe <c>IdLugar</c>; si es null o vacío no filtra por lugar.</param>
+    /// <param name="fechaVentaDesde">Inicio inclusivo del rango (parte fecha).</param>
+    /// <param name="fechaVentaHastaInclusive">Fin inclusivo del rango (parte fecha).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Meses con al menos una venta (orden cronológico); no completa meses vacíos del rango.</returns>
+    Task<List<VentasPrimeraCuotaCubPorMesLectura>> AgruparVentasCompletadasConContratoAffinityPorRangoFechaVentaAsync(
         Guid idCompania,
         IReadOnlyCollection<Guid>? idsLugar,
         DateTime fechaVentaDesde,

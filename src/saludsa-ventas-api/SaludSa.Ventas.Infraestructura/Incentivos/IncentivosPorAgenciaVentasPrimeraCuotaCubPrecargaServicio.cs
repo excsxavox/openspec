@@ -58,7 +58,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
             contexto.IdsLugarAlcanceConsultaPresupuesto = null;
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas = new List<VentasPrimeraCuotaCubPorMesLectura>();
             contexto.DistribucionPrimeraCuotaCubPorZona = new List<VentasPrimeraCuotaCubPorZonaConteoLectura>();
-            contexto.IdsVentasPrecargaCubConCodigoDigitalizacion = new HashSet<Guid>();
+            contexto.IdsVentasPrecargaCubConNumeroCertificado = new HashSet<Guid>();
             _loggerEventGrid.Info(
                 "Incentivos por agencia: no se resolvió IdCompania para ventas (idTenant, idAffinity o GUID compañía); precarga CUB vacía.",
                 new Dictionary<string, string>
@@ -80,7 +80,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
             contexto.IdsLugarAlcanceConsultaPresupuesto = Array.Empty<Guid>();
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas = new List<VentasPrimeraCuotaCubPorMesLectura>();
             contexto.DistribucionPrimeraCuotaCubPorZona = new List<VentasPrimeraCuotaCubPorZonaConteoLectura>();
-            contexto.IdsVentasPrecargaCubConCodigoDigitalizacion = new HashSet<Guid>();
+            contexto.IdsVentasPrecargaCubConNumeroCertificado = new HashSet<Guid>();
             _loggerEventGrid.Info(
                 "Incentivos por agencia: sin IdLugar tras filtros geográficos; precarga CUB vacía.",
                 new Dictionary<string, string>
@@ -119,7 +119,15 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                 cancellationToken)
             .ConfigureAwait(false);
 
-        await RellenarIdsVentasPrecargaCubConCodigoDigitalizacionAsync(contexto, cancellationToken)
+        await RellenarIdsVentasPrecargaCubConNumeroCertificadoAsync(contexto, cancellationToken)
+            .ConfigureAwait(false);
+
+        await PrecargarMetricasVentasPeriodoContratoAffinityAsync(
+                contexto,
+                idCompania,
+                solicitud,
+                idsLista,
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -146,14 +154,14 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                 solicitud.FechaFin!.Value.Date);
 
         contexto.DistribucionPrimeraCuotaCubPorZona = new List<VentasPrimeraCuotaCubPorZonaConteoLectura>();
-        contexto.IdsVentasPrecargaCubConCodigoDigitalizacion = new HashSet<Guid>();
+        contexto.IdsVentasPrecargaCubConNumeroCertificado = new HashSet<Guid>();
     }
 
-    private async Task RellenarIdsVentasPrecargaCubConCodigoDigitalizacionAsync(
+    private async Task RellenarIdsVentasPrecargaCubConNumeroCertificadoAsync(
         ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
         CancellationToken cancellationToken)
     {
-        contexto.IdsVentasPrecargaCubConCodigoDigitalizacion = new HashSet<Guid>();
+        contexto.IdsVentasPrecargaCubConNumeroCertificado = new HashSet<Guid>();
         var agrupadas = contexto.VentasPrimeraCuotaCubPorMesAgrupadas;
         if (agrupadas == null || agrupadas.Count == 0)
         {
@@ -171,11 +179,11 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
             return;
         }
 
-        var conDigitalizacion = await _ventaRepositorio
-            .ObtenerIdsVentasConCodigoDigitalizacionAsync(idsVentas, cancellationToken)
+        var conNumeroCertificado = await _ventaRepositorio
+            .ObtenerIdsVentasConNumeroCertificadoEnDocumentosActivosAsync(idsVentas, cancellationToken)
             .ConfigureAwait(false);
 
-        contexto.IdsVentasPrecargaCubConCodigoDigitalizacion = conDigitalizacion;
+        contexto.IdsVentasPrecargaCubConNumeroCertificado = conNumeroCertificado;
     }
 
     private static async Task PrecargarVentasPrimeraCuotaCubPorPeriodoEnContextoAsync(
@@ -194,6 +202,31 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
         contexto.VentasPrimeraCuotaCubPorMesAgrupadas =
             await contexto.VentasPeriodoServicio
                 .ObtenerVentasPrimeraCuotaCubAgrupadasPorMesAsync(
+                    idCompania,
+                    idsLugarFiltradosLista,
+                    solicitud.FechaInicio!.Value.Date,
+                    solicitud.FechaFin!.Value.Date,
+                    completarMesesVaciosEnRango: true,
+                    cancellationToken)
+                .ConfigureAwait(false);
+    }
+
+    private static async Task PrecargarMetricasVentasPeriodoContratoAffinityAsync(
+        ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
+        Guid idCompania,
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        List<Guid> idsLugarFiltradosLista,
+        CancellationToken cancellationToken)
+    {
+        if (contexto.VentasPeriodoServicio == null)
+        {
+            throw new InvalidOperationException(
+                "Falta IVentasPeriodoServicio en el contexto de construcción de incentivos por agencia.");
+        }
+
+        contexto.MetricasVentasPeriodoContratoAffinityPorMes =
+            await contexto.VentasPeriodoServicio
+                .ObtenerVentasCompletadasConContratoAffinityAgrupadasPorMesAsync(
                     idCompania,
                     idsLugarFiltradosLista,
                     solicitud.FechaInicio!.Value.Date,

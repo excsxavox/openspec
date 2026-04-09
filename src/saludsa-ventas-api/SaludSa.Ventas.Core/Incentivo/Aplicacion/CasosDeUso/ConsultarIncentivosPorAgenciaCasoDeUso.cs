@@ -8,6 +8,7 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
@@ -101,9 +102,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             .PrecargarAsync(contexto, cancellationToken)
             .ConfigureAwait(false);
 
-        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(
+        var metricasVentasPeriodo = contexto.EsFlujoHunterIncentivosPorAgencia
+            ? contexto.VentasPrimeraCuotaCubPorMesAgrupadas
+            : contexto.MetricasVentasPeriodoContratoAffinityPorMes ?? contexto.VentasPrimeraCuotaCubPorMesAgrupadas;
+        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeMetricasMensuales(
             contexto.Filas,
-            contexto.VentasPrimeraCuotaCubPorMesAgrupadas);
+            metricasVentasPeriodo);
 
         await AplicarEjecutivosDesdePresupuestoIncentivosSiSolicitudLoIndicaAsync(
                 contexto,
@@ -131,7 +135,13 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             IncentivosPorAgenciaTablaVentasDigitalizadasSincronizacionHelper.SincronizarVentasDigitalizadasPeriodoDesdePrecarga(
                 contexto.Filas,
                 contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
-                contexto.IdsVentasPrecargaCubConCodigoDigitalizacion);
+                contexto.IdsVentasPrecargaCubConNumeroCertificado);
+
+            await SincronizarPuntosCobradosPeriodoInternacionalSiAplicaAsync(
+                    contexto,
+                    solicitud,
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
 
         var ventasCubDto = VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper.MapearLista(contexto.VentasPrimeraCuotaCubPorMesAgrupadas);
@@ -144,6 +154,40 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             distribucionZonaDto,
             solicitud.Pagina,
             solicitud.TamanoPagina);
+    }
+
+    private async Task SincronizarPuntosCobradosPeriodoInternacionalSiAplicaAsync(
+        ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        CancellationToken cancellationToken)
+    {
+        var (tieneCompania, idCompania, _) =
+            await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
+                solicitud,
+                _servicioUsuarios,
+                cancellationToken).ConfigureAwait(false);
+
+        if (!tieneCompania
+            || contexto.VentasPrimeraCuotaCubPorMesAgrupadas == null
+            || contexto.VentasPrimeraCuotaCubPorMesAgrupadas.Count == 0)
+        {
+            return;
+        }
+
+        var fechaVigencia = DateOnly.FromDateTime(solicitud.FechaFin!.Value.Date);
+        var parametros = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPorCodigoIncentivoAsync(
+                IncentivosPorAgenciaParametrizacionConstantes.CodigoIncentivo,
+                idCompania,
+                fechaVigencia,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacionHelper.SincronizarPuntosCobradosPeriodoDesdeVentasCubPorMes(
+            contexto.Filas,
+            contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
+            parametros,
+            contexto.IdsVentasPrecargaCubConNumeroCertificado);
     }
 
     private async Task AplicarEjecutivosDesdePresupuestoIncentivosSiSolicitudLoIndicaAsync(
