@@ -10,6 +10,8 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Repositorios;
+using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
+using ZonificacionVentaEntidad = SaludSa.Ventas.Core.ZonificacionVenta.Entidades.ZonificacionVenta;
 
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
@@ -35,6 +37,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IPresupuestoRepositorio _presupuestoRepositorio;
     private readonly IObtenerNombrePerfilPorId _obtenerNombrePerfilPorId;
+    private readonly IZonificacionVentaRepositorio _zonificacionVentaRepositorio;
 
     /// <summary>
     /// Inicializa el caso de uso con los manejadores de flujo por cliente, el servicio de ventas por periodo (contexto para CUB)
@@ -47,6 +50,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     /// <param name="servicioUsuarios">Resolución de <c>IdCompania</c> alineada con la precarga.</param>
     /// <param name="presupuestoRepositorio">Lectura de <c>Incentivos.Presupuesto</c> para número de ejecutivos cuando la solicitud lo indica.</param>
     /// <param name="obtenerNombrePerfilPorId">Resolución del nombre de perfil (gRPC Perfil) para identificar filas «asesor» en <c>CMP_NUMERO_METAS</c>.</param>
+    /// <param name="zonificacionVentaRepositorio">Zonificación vendedor–lugar para vigencias y perfil en el desglose «ventas realizadas».</param>
     public ConsultarIncentivosPorAgenciaCasoDeUso(
         IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> manejadoresFlujoCliente,
         IVentasPeriodoServicio ventasPeriodoServicio,
@@ -54,7 +58,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
         IServicioUsuarios servicioUsuarios,
         IPresupuestoRepositorio presupuestoRepositorio,
-        IObtenerNombrePerfilPorId obtenerNombrePerfilPorId)
+        IObtenerNombrePerfilPorId obtenerNombrePerfilPorId,
+        IZonificacionVentaRepositorio zonificacionVentaRepositorio)
     {
         _manejadoresFlujoCliente = manejadoresFlujoCliente ?? throw new ArgumentNullException(nameof(manejadoresFlujoCliente));
         _ventasPeriodoServicio = ventasPeriodoServicio ?? throw new ArgumentNullException(nameof(ventasPeriodoServicio));
@@ -65,6 +70,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _presupuestoRepositorio = presupuestoRepositorio ?? throw new ArgumentNullException(nameof(presupuestoRepositorio));
         _obtenerNombrePerfilPorId = obtenerNombrePerfilPorId ?? throw new ArgumentNullException(nameof(obtenerNombrePerfilPorId));
+        _zonificacionVentaRepositorio = zonificacionVentaRepositorio
+            ?? throw new ArgumentNullException(nameof(zonificacionVentaRepositorio));
     }
 
     /// <inheritdoc />
@@ -132,6 +139,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
 
         if (!contexto.EsFlujoHunterIncentivosPorAgencia)
         {
+            await AplicarMetaPuntosGerenteNivel1InternacionalSiAplicaAsync(
+                    contexto,
+                    solicitud,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
             IncentivosPorAgenciaTablaVentasDigitalizadasSincronizacionHelper.SincronizarVentasDigitalizadasPeriodoDesdePrecarga(
                 contexto.Filas,
                 contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
@@ -148,12 +161,205 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         var distribucionZonaDto = VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper.MapearDistribucionPorZona(
             contexto.DistribucionPrimeraCuotaCubPorZona);
 
+        var ventasRealizadasPorEjecutivo = await CompletarVentasRealizadasPorEjecutivoSiSolicitudAsync(
+                contexto,
+                solicitud,
+                cancellationToken)
+            .ConfigureAwait(false);
+
         return ConstruirSalidaConsulta(
             contexto.Filas,
             ventasCubDto,
             distribucionZonaDto,
             solicitud.Pagina,
-            solicitud.TamanoPagina);
+            solicitud.TamanoPagina,
+            ventasRealizadasPorEjecutivo);
+    }
+
+    private async Task<List<IncentivoVentaRealizadaEjecutivoDto>> CompletarVentasRealizadasPorEjecutivoSiSolicitudAsync(
+        ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        CancellationToken cancellationToken)
+    {
+        if (!solicitud.IncluirDesgloseVentasRealizadasPorEjecutivo)
+        {
+            return new List<IncentivoVentaRealizadaEjecutivoDto>();
+        }
+
+        if (contexto.EsFlujoHunterIncentivosPorAgencia)
+        {
+            return new List<IncentivoVentaRealizadaEjecutivoDto>();
+        }
+
+        var agrupadas = contexto.VentasPrimeraCuotaCubPorMesAgrupadas;
+        if (agrupadas == null || agrupadas.Count == 0)
+        {
+            return new List<IncentivoVentaRealizadaEjecutivoDto>();
+        }
+
+        var (tieneCompania, idCompania, _) =
+            await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
+                solicitud,
+                _servicioUsuarios,
+                cancellationToken).ConfigureAwait(false);
+
+        if (!tieneCompania || !solicitud.FechaFin.HasValue)
+        {
+            return new List<IncentivoVentaRealizadaEjecutivoDto>();
+        }
+
+        var fechaVigencia = DateOnly.FromDateTime(solicitud.FechaFin.Value.Date);
+        var parametros = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPorCodigoIncentivoAsync(
+                IncentivosPorAgenciaParametrizacionConstantes.CodigoIncentivo,
+                idCompania,
+                fechaVigencia,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var agregados = IncentivosPorAgenciaVentasRealizadasPuntosAgregacionHelper.AgregarRubrosPuntosPorVendedorYLugar(
+            agrupadas,
+            parametros,
+            contexto.IdsVentasPrecargaCubConNumeroCertificado);
+
+        if (agregados.Count == 0)
+        {
+            return agregados;
+        }
+
+        var idsVendedores = agregados.Select(x => x.IdUsuarioVendedor).Where(x => x != Guid.Empty).Distinct().ToList();
+        var idsLugares = agregados.Select(x => x.IdLugar).Where(x => x != Guid.Empty).Distinct().ToList();
+
+        var infoUsuarios = idsVendedores.Count == 0
+            ? new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>()
+            : await _servicioUsuarios
+                .ObtenerInformacionUsuariosAsync(idsVendedores, idCompania, cancellationToken)
+                .ConfigureAwait(false);
+
+        var nombresLugares = idsLugares.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await _servicioUsuarios
+                .ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken)
+                .ConfigureAwait(false);
+
+        var zonasPorUsuario = new Dictionary<Guid, List<ZonificacionVentaEntidad>>();
+        foreach (var idUsuario in idsVendedores)
+        {
+            var filasZona = await _zonificacionVentaRepositorio
+                .ObtenerPorUsuarioAsync(idUsuario, idCompania, cancellationToken)
+                .ConfigureAwait(false);
+            zonasPorUsuario[idUsuario] = filasZona;
+        }
+
+        var idsPerfilParaNombre = new HashSet<Guid>();
+        foreach (var fila in agregados)
+        {
+            if (!zonasPorUsuario.TryGetValue(fila.IdUsuarioVendedor, out var listaZ))
+            {
+                continue;
+            }
+
+            var z = listaZ
+                .Where(x => x.Activo && x.IdLugar == fila.IdLugar)
+                .OrderByDescending(x => x.FechaInicioCambio ?? x.FechaCreacion)
+                .FirstOrDefault();
+            if (z?.IdPerfil is { } idP && idP != Guid.Empty && string.IsNullOrWhiteSpace(z.CodigoPerfil))
+            {
+                idsPerfilParaNombre.Add(idP);
+            }
+        }
+
+        var nombrePerfilCache = new Dictionary<Guid, string?>();
+        foreach (var idPerfil in idsPerfilParaNombre)
+        {
+            var nombre = await _obtenerNombrePerfilPorId
+                .ObtenerNombrePerfilAsync(idPerfil, cancellationToken)
+                .ConfigureAwait(false);
+            nombrePerfilCache[idPerfil] = nombre;
+        }
+
+        foreach (var fila in agregados)
+        {
+            if (nombresLugares.TryGetValue(fila.IdLugar, out var nombreLugar))
+            {
+                fila.NombreAgencia = nombreLugar;
+            }
+
+            if (infoUsuarios.TryGetValue(fila.IdUsuarioVendedor, out var u))
+            {
+                fila.NombreVendedor = u.NombreCompleto;
+                fila.IdentificacionVendedor = u.NumeroIdentificacion;
+                fila.IdVendedor = !string.IsNullOrWhiteSpace(u.NumeroIdentificacion)
+                    ? u.NumeroIdentificacion!
+                    : fila.IdUsuarioVendedor.ToString();
+            }
+
+            if (!zonasPorUsuario.TryGetValue(fila.IdUsuarioVendedor, out var listaZon))
+            {
+                continue;
+            }
+
+            var zonaSel = listaZon
+                .Where(x => x.Activo && x.IdLugar == fila.IdLugar)
+                .OrderByDescending(x => x.FechaInicioCambio ?? x.FechaCreacion)
+                .FirstOrDefault();
+            if (zonaSel == null)
+            {
+                continue;
+            }
+
+            fila.ZonificacionVigenciaDesde = zonaSel.FechaInicioCambio ?? zonaSel.FechaCreacion;
+            fila.ZonificacionVigenciaHasta = zonaSel.FechaFinCambio;
+            if (!string.IsNullOrWhiteSpace(zonaSel.CodigoPerfil))
+            {
+                fila.Perfil = zonaSel.CodigoPerfil.Trim();
+            }
+            else if (zonaSel.IdPerfil is { } idPf
+                     && idPf != Guid.Empty
+                     && nombrePerfilCache.TryGetValue(idPf, out var nombrePerfil))
+            {
+                fila.Perfil = nombrePerfil;
+            }
+        }
+
+        return agregados;
+    }
+
+    private async Task AplicarMetaPuntosGerenteNivel1InternacionalSiAplicaAsync(
+        ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        CancellationToken cancellationToken)
+    {
+        var (tieneCompania, idCompania, _) =
+            await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
+                solicitud,
+                _servicioUsuarios,
+                cancellationToken).ConfigureAwait(false);
+
+        if (!tieneCompania || !solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
+        {
+            return;
+        }
+
+        var inicio = DateOnly.FromDateTime(solicitud.FechaInicio.Value.Date);
+        var fin = DateOnly.FromDateTime(solicitud.FechaFin.Value.Date);
+        var parametrosMetaEjecutivo = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync(idCompania, inicio, fin, cancellationToken)
+            .ConfigureAwait(false) ?? [];
+
+        var fechaVigenciaCodigo = DateOnly.FromDateTime(solicitud.FechaFin.Value.Date);
+        var parametrosCodigo = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPorCodigoIncentivoAsync(
+                IncentivosPorAgenciaParametrizacionConstantes.CodigoIncentivo,
+                idCompania,
+                fechaVigenciaCodigo,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        IncentivosPorAgenciaTablaMetaPuntosGerenteInternacionalHelper.AplicarMetaPuntosGerenteNivel1PorMesRecalcularCumplimientoYTotales(
+            contexto.Filas,
+            parametrosMetaEjecutivo,
+            parametrosCodigo);
     }
 
     private async Task SincronizarPuntosCobradosPeriodoInternacionalSiAplicaAsync(
@@ -319,7 +525,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         List<VentasPrimeraCuotaCubMesRespuestaDto> ventasPrimeraCuotaCubPorPeriodo,
         List<VentasPrimeraCuotaCubDistribucionPorZonaRespuestaDto> distribucionPrimeraCuotaCubPorZona,
         int? pagina,
-        int? tamanoPagina)
+        int? tamanoPagina,
+        List<IncentivoVentaRealizadaEjecutivoDto> ventasRealizadasPorEjecutivo)
     {
         if (!pagina.HasValue || !tamanoPagina.HasValue)
         {
@@ -328,7 +535,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
                 Filas = new List<FilaTablaIncentivosPorAgenciaDto>(filasCompletas),
                 VentasPrimeraCuotaCubPorPeriodo = ventasPrimeraCuotaCubPorPeriodo,
                 DistribucionPrimeraCuotaCubPorZona = distribucionPrimeraCuotaCubPorZona,
-                Paginado = null
+                Paginado = null,
+                VentasRealizadasPorEjecutivo = ventasRealizadasPorEjecutivo
             };
         }
 
@@ -352,7 +560,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             Filas = slice,
             VentasPrimeraCuotaCubPorPeriodo = ventasPrimeraCuotaCubPorPeriodo,
             DistribucionPrimeraCuotaCubPorZona = distribucionPrimeraCuotaCubPorZona,
-            Paginado = new InformacionPaginacion(total, pagina.Value, tamano, totalPaginas)
+            Paginado = new InformacionPaginacion(total, pagina.Value, tamano, totalPaginas),
+            VentasRealizadasPorEjecutivo = ventasRealizadasPorEjecutivo
         };
     }
 

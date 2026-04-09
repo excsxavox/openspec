@@ -18,4 +18,10 @@ public class ConsultarIncentivosPorAgenciaConsultaSalidaDto
 
     /// <summary>Metadatos de paginación cuando la solicitud incluye <c>pagina</c> y <c>tamanoPagina</c>; null si no aplica.</summary>
     public InformacionPaginacion? Paginado { get; set; }
+
+    /// <summary>
+    /// Desglose «ventas realizadas» por vendedor y agencia (rubros de puntos agregados en el periodo), cuando la solicitud activa
+    /// <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IncluirDesgloseVentasRealizadasPorEjecutivo"/>.
+    /// </summary>
+    public List<IncentivoVentaRealizadaEjecutivoDto> VentasRealizadasPorEjecutivo { get; set; } = new();
 }

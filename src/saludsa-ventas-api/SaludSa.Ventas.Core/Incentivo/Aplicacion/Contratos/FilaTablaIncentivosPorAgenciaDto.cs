@@ -56,6 +56,12 @@ public class FilaTablaIncentivosPorAgenciaDto
     public decimal PuntosDigitalizadosPeriodo { get; set; }
 
     /// <summary>
+    /// Suma de <c>PuntosNoDigitalizados</c> de <see cref="SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers.VentaRealizadaPuntosCalculadora"/> en el mes
+    /// sobre el merge CUB (misma parametrización de planes que <see cref="PuntosCobradosPeriodo"/>).
+    /// </summary>
+    public decimal PuntosNoDigitalizadosPeriodo { get; set; }
+
+    /// <summary>
     /// Cantidad de ventas del mes en el universo CUB de la precarga (filas con primera cuota) que tienen documento activo
     /// con <c>NumeroCertificado</c> no blanco en <c>Ventas.Documentos</c>.
     /// </summary>

@@ -26,8 +26,9 @@ public static class CumplimientoIncentivosPorAgenciaFormateador
     }
 
     /// <summary>
-    /// Aplica la regla de tres usando <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosCobradosPeriodo"/> o
-    /// <see cref="FilaTablaIncentivosPorAgenciaDto.VentasPeriodo"/> según <see cref="FilaTablaIncentivosPorAgenciaDto.MetaPeriodoEsMetaEnPuntos"/>.
+    /// Regla de tres respecto a <see cref="FilaTablaIncentivosPorAgenciaDto.MetaPeriodo"/>:
+    /// si <see cref="FilaTablaIncentivosPorAgenciaDto.MetaPeriodoEsMetaEnPuntos"/> es <c>true</c> (flujo internacional en puntos),
+    /// <c>realizado = PuntosCobradosPeriodo</c>; si no, <c>realizado = VentasPeriodo</c>. Porcentaje = <c>realizado / meta × 100</c>.
     /// </summary>
     public static string FormatearReglaDeTresParaFila(FilaTablaIncentivosPorAgenciaDto fila)
     {

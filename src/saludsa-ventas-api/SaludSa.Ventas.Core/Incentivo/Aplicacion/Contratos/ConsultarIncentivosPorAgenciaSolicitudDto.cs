@@ -102,4 +102,10 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
     /// </summary>
     [JsonIgnore]
     public bool UsarEjecutivosDesdePresupuestoIncentivos { get; set; }
+
+    /// <summary>
+    /// Si es <c>true</c>, la salida incluye <see cref="ConsultarIncentivosPorAgenciaConsultaSalidaDto.VentasRealizadasPorEjecutivo"/> (agregado por vendedor y lugar; flujo internacional con CUB).
+    /// </summary>
+    [JsonIgnore]
+    public bool IncluirDesgloseVentasRealizadasPorEjecutivo { get; set; }
 }
