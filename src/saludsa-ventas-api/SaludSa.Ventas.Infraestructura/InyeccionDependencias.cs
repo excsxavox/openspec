@@ -510,6 +510,7 @@ public static class InyeccionDependencias
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
         services.AddScoped<Core.Incentivo.Aplicacion.Puertos.IIncentivosVentasRepositorio, Repositorios.Incentivos.IncentivosVentasRepositorio>();
         services.AddScoped<IIncentivosPuntosConsultaRepositorio, Repositorios.IncentivosPuntosConsultaRepositorio>();
+        services.AddScoped<IPresupuestoRepositorio, Repositorios.PresupuestoRepositorio>();
         services.AddScoped<IObtenerAgregacionResumenIncentivosVentasMensualPort, ObtenerAgregacionResumenIncentivosVentasMensualAdaptador>();
         services.AddScoped<IConsultarResumenIncentivosVentasMensualEnAmbitoAisladoCasoDeUso, ConsultarResumenIncentivosVentasMensualEnAmbitoAisladoEjecutor>();
         services.AddScoped<IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio, IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio>();
