@@ -14,9 +14,10 @@ public interface IParametrizacionIncentivoRepositorio
     /// (límites inclusivos; fin nulo = abierta); si ninguna aplica, la última regla con fin nulo ordenada por inicio descendente.
     /// Los parámetros de incentivo con tipo <c>PLANES_HUNTER</c> se incluyen si están activos y vinculados (sin filtrar por <c>VigenciaDesde</c>/<c>VigenciaHasta</c>).
     /// El resto de parámetros se filtran por vigencia en <c>IncentivoParametros</c> respecto a <paramref name="fechaVigencia"/>.
+    /// Si <paramref name="idCompania"/> tiene valor, además solo se incluyen filas cuyo <c>IncentivoParametros.IdCompania</c> coincide con ese GUID.
     /// </summary>
     /// <param name="codigo">Código del incentivo</param>
-    /// <param name="idCompania">Identificador de compañía (null para ignorar filtro)</param>
+    /// <param name="idCompania">Identificador de compañía (null para ignorar filtro en <c>Incentivo</c> y en <c>IncentivoParametros.IdCompania</c>)</param>
     /// <param name="fechaVigencia">Fecha de referencia para elegir <c>Regla</c> y para vigencia de parámetros distintos de <c>PLANES_HUNTER</c></param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Parametrización o null si no existe incentivo, vínculo API-regla o regla aplicable</returns>
@@ -28,9 +29,10 @@ public interface IParametrizacionIncentivoRepositorio
 
     /// <summary>
     /// Obtiene los parámetros vigentes del incentivo por código sin exigir API ni regla (solo <c>Incentivo</c> + <c>IncentivoParametros</c>).
+    /// Si <paramref name="idCompania"/> tiene valor, solo se incluyen filas con <c>IncentivoParametros.IdCompania</c> igual a ese GUID.
     /// </summary>
     /// <param name="codigo">Código del incentivo.</param>
-    /// <param name="idCompania">Identificador de compañía (null para ignorar filtro).</param>
+    /// <param name="idCompania">Identificador de compañía (null para ignorar filtro en <c>Incentivo</c> y en <c>IncentivoParametros.IdCompania</c>).</param>
     /// <param name="fechaVigencia">Fecha para vigencia de parámetros (excepto tipo <c>PLANES_HUNTER</c>, siempre incluidos si activos).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Lista vacía si el incentivo no existe; en caso contrario los parámetros vigentes.</returns>
@@ -71,5 +73,16 @@ public interface IParametrizacionIncentivoRepositorio
         Guid idCompania,
         DateOnly fechaInicioRango,
         DateOnly fechaFinRango,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene filas <c>IncentivoParametros</c> con <c>Tipo</c> META, <c>Parametro</c> <c>CMP_NUMERO_METAS</c>, <c>IdCompania</c>,
+    /// <c>VigenciaHasta</c> nula (vigencia abierta), activas y no eliminadas. Sirve para elegir la fila vigente por mes según <c>VigenciaDesde</c>.
+    /// </summary>
+    /// <param name="idCompania">Compañía Nexsa.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de parámetros (puede incluir varios perfiles; el llamador filtra por perfil asesor).</returns>
+    Task<List<ParametroIncentivoDto>> ObtenerParametrosMetaCmpNumeroMetasVigenciaAbiertaPorCompaniaAsync(
+        Guid idCompania,
         CancellationToken cancellationToken = default);
 }

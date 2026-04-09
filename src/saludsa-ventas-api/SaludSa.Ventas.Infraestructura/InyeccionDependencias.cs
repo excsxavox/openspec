@@ -31,6 +31,7 @@ using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresFlujoIncentivosPorAge
 using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Repositorios;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using Microsoft.EntityFrameworkCore;
@@ -506,6 +507,7 @@ public static class InyeccionDependencias
         services.AgregarClienteGrpcMotorReglas(motorReglasGrpcUrl.TrimEnd('/'));
         services.AddScoped<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
+        services.AddScoped<IPresupuestoRepositorio, Repositorios.PresupuestoRepositorio>();
         services.AddScoped<IObtenerAgregacionResumenIncentivosVentasMensualPort, ObtenerAgregacionResumenIncentivosVentasMensualAdaptador>();
         services.AddScoped<IConsultarResumenIncentivosVentasMensualEnAmbitoAisladoCasoDeUso, ConsultarResumenIncentivosVentasMensualEnAmbitoAisladoEjecutor>();
         services.AddScoped<IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio, IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio>();

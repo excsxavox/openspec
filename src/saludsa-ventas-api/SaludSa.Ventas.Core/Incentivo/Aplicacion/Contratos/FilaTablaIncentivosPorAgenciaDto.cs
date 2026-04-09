@@ -19,14 +19,15 @@ public class FilaTablaIncentivosPorAgenciaDto
     public DateTime? ReferenciaPrimerDiaMesCalendario { get; set; }
 
     /// <summary>
-    /// Cantidad de <c>IdVendedor</c> distintos en el mes con al menos una venta en el universo filtrado.
-    /// Internacional: join ventas + CUB (misma base que <see cref="VentasPeriodo"/>).
-    /// Hunter: join <c>Ventas</c> con <c>ZonificacionVenta</c> (<c>IdUsuario</c> = <c>IdVendedor</c>), lugares y estados completados.
+    /// Cantidad de ejecutivos del período: por defecto <c>IdVendedor</c> distintos con venta en el universo filtrado (CUB o Hunter).
+    /// Si la solicitud activa ejecutivos desde presupuesto (p. ej. <c>incentivos-por-puntos/consultar-total</c>), es la suma de <c>NumeroVendedores</c>
+    /// en <c>Incentivos.Presupuesto</c> para <c>IdCompania</c> y lugares del alcance.
     /// </summary>
     public int NumeroEjecutivos { get; set; }
 
     /// <summary>
-    /// Cantidad de ventas completadas del período con <c>IdContratoAffinity</c> informado, en los lugares filtrados.
+    /// Cantidad de ventas completadas del mes con <c>IdContratoAffinity</c> informado y positivo en <c>Ventas</c> (sin exigir CUB),
+    /// en los lugares y rango de fechas de la consulta; en flujo Hunter sigue el criterio de ese flujo (zonificación).
     /// </summary>
     public decimal VentasPeriodo { get; set; }
 
@@ -49,13 +50,20 @@ public class FilaTablaIncentivosPorAgenciaDto
     public decimal PuntosCobradosPeriodo { get; set; }
 
     /// <summary>
-    /// Suma de puntos de plan (parametrización + catálogo) para ventas del mes con documento digitalizado
-    /// que además tienen puntos cobrados en el período según <c>VentaRealizadaPuntosCalculadora</c> (digitalizado y pagado en el mes; si no hay cobro en el período, no suma).
+    /// Suma de <c>PuntosCobrados</c> + <c>PuntosCobradosMesesAnteriores</c> del calculador solo para ventas del merge CUB
+    /// con documento activo y <c>NumeroCertificado</c> no nulo ni blanco (misma regla de puntos que la columna de cobrados, universo filtrado).
     /// </summary>
     public decimal PuntosDigitalizadosPeriodo { get; set; }
 
     /// <summary>
-    /// Cantidad de ventas del mes en el mismo universo que <see cref="VentasPeriodo"/> (precarga CUB) que tienen documento activo con <c>CodigoDigitalizacion</c> no blanco en <c>Ventas.Documentos</c>.
+    /// Suma de <c>PuntosNoDigitalizados</c> de <see cref="SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers.VentaRealizadaPuntosCalculadora"/> en el mes
+    /// sobre el merge CUB (misma parametrización de planes que <see cref="PuntosCobradosPeriodo"/>).
+    /// </summary>
+    public decimal PuntosNoDigitalizadosPeriodo { get; set; }
+
+    /// <summary>
+    /// Cantidad de ventas del mes en el universo CUB de la precarga (filas con primera cuota) que tienen documento activo
+    /// con <c>NumeroCertificado</c> no blanco en <c>Ventas.Documentos</c>.
     /// </summary>
     public decimal VentasDigitalizadasPeriodo { get; set; }
 

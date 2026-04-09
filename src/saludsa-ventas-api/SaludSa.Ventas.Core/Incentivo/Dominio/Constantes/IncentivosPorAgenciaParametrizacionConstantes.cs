@@ -48,4 +48,14 @@ public static class IncentivosPorAgenciaParametrizacionConstantes
     /// Valor de <c>TipoParametro</c> en <c>IncentivoParametros</c> para filas cuyo <c>Parametro</c> es <c>IdPlan</c> y el valor son puntos de upgrade (misma convención que el informe Internacional).
     /// </summary>
     public const string TipoParametroPuntosPlanUpgrade = "UPGRADE";
+
+    /// <summary>
+    /// Valor de <c>Tipo</c> en <c>IncentivoParametros</c> para metas numéricas (p. ej. <c>META</c> en BD).
+    /// </summary>
+    public const string TipoMetaIncentivoParametro = "META";
+
+    /// <summary>
+    /// Parámetro de meta de número de ventas por asesor (valor unitario × número de vendedores del presupuesto).
+    /// </summary>
+    public const string ParametroCmpNumeroMetas = "CMP_NUMERO_METAS";
 }

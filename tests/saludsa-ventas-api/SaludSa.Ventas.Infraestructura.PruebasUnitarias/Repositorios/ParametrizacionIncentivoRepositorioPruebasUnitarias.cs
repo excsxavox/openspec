@@ -107,7 +107,14 @@ public class ParametrizacionIncentivoRepositorioPruebasUnitarias
         var entrada = new ApiReglaEntrada(iar.IdIncentivoApiRegla, "idCompania", "idCompania", usuario);
         contexto.ApiReglaEntradas.Add(entrada);
 
-        var datosParam = new DatosIncentivoParametros("REGLA", fechaVigencia, "Nivel 0", "100", "META", "int");
+        var datosParam = new DatosIncentivoParametros(
+            "REGLA",
+            fechaVigencia,
+            "Nivel 0",
+            "100",
+            "META",
+            "int",
+            IdCompania: idCompania);
         var param = new IncentivoParametros(datosParam, usuario);
         contexto.IncentivoParametros.Add(param);
         contexto.SaveChanges();

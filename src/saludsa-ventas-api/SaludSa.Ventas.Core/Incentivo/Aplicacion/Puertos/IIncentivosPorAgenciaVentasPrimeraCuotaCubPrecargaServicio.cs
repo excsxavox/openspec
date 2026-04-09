@@ -13,7 +13,7 @@ public interface IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
     /// Resuelve IdCompania para consulta de ventas, filtra lugares y rellena
     /// <see cref="ConsultaIncentivosPorAgenciaContextoConstruccion.VentasPrimeraCuotaCubPorMesAgrupadas"/>,
     /// <see cref="ConsultaIncentivosPorAgenciaContextoConstruccion.DistribucionPrimeraCuotaCubPorZona"/> y
-    /// <see cref="ConsultaIncentivosPorAgenciaContextoConstruccion.IdsVentasPrecargaCubConCodigoDigitalizacion"/>.
+    /// <see cref="ConsultaIncentivosPorAgenciaContextoConstruccion.IdsVentasPrecargaCubConNumeroCertificado"/>.
     /// </summary>
     Task PrecargarAsync(
         ConsultaIncentivosPorAgenciaContextoConstruccion contexto,

@@ -3,8 +3,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 
 /// <summary>
-/// Consulta ventas completadas con fila en <c>TEMP_HIS_CUB_PRIMER_CUOTA</c> en un rango de <c>FechaVenta</c>
-/// y opcionalmente agrupa el resultado por mes calendario (helper <c>VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper</c>).
+/// Consultas por rango de <c>FechaVenta</c> agrupadas por mes: unión con CUB primera cuota o solo ventas con <c>IdContratoAffinity</c> (sin CUB), según el método.
 /// </summary>
 public interface IVentasPeriodoServicio
 {
@@ -19,6 +18,18 @@ public interface IVentasPeriodoServicio
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Lista ordenada por mes; cada elemento incluye <see cref="VentasPrimeraCuotaCubPorMesLectura.Filas"/> y <see cref="VentasPrimeraCuotaCubPorMesLectura.Cantidad"/>.</returns>
     Task<List<VentasPrimeraCuotaCubPorMesLectura>> ObtenerVentasPrimeraCuotaCubAgrupadasPorMesAsync(
+        Guid idCompania,
+        IReadOnlyCollection<Guid>? idsLugar,
+        DateTime fechaVentaDesde,
+        DateTime fechaVentaHastaInclusive,
+        bool completarMesesVaciosEnRango = true,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Ventas completadas con <c>IdContratoAffinity</c> en el rango de fecha de venta, agrupadas por mes (sin CUB).
+    /// Opcionalmente completa meses sin datos en el rango como en <see cref="ObtenerVentasPrimeraCuotaCubAgrupadasPorMesAsync"/>.
+    /// </summary>
+    Task<List<VentasPrimeraCuotaCubPorMesLectura>> ObtenerVentasCompletadasConContratoAffinityAgrupadasPorMesAsync(
         Guid idCompania,
         IReadOnlyCollection<Guid>? idsLugar,
         DateTime fechaVentaDesde,

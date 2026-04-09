@@ -47,13 +47,25 @@ public class ConsultaIncentivosPorAgenciaContextoConstruccion
     public List<VentasPrimeraCuotaCubPorMesLectura>? VentasPrimeraCuotaCubPorMesAgrupadas { get; set; }
 
     /// <summary>
+    /// Conteos mensuales de ventas completadas con <c>IdContratoAffinity</c> informado (sin CUB), mismo alcance de compañía, lugares y rango de fechas que la precarga.
+    /// En flujo internacional alimenta <see cref="FilaTablaIncentivosPorAgenciaDto.VentasPeriodo"/>; <c>null</c> en Hunter o si no aplica.
+    /// </summary>
+    public List<VentasPrimeraCuotaCubPorMesLectura>? MetricasVentasPeriodoContratoAffinityPorMes { get; set; }
+
+    /// <summary>
     /// Conteo de filas CUB por zona (servicio Usuarios) sobre el periodo tras <see cref="VentasPrimeraCuotaCubPorMesAgrupadas"/> y filtro de zona; vacío si no hubo carga CUB.
     /// </summary>
     public List<VentasPrimeraCuotaCubPorZonaConteoLectura> DistribucionPrimeraCuotaCubPorZona { get; set; } = new();
 
     /// <summary>
-    /// <c>IdVentas</c> del universo <see cref="VentasPrimeraCuotaCubPorMesAgrupadas"/> con al menos un documento activo en <c>Ventas.Documentos</c>
-    /// y <c>CodigoDigitalizacion</c> informado (no nulo ni blanco). Vacío si no hubo precarga CUB o ninguna coincide.
+    /// <c>IdVentas</c> del universo <see cref="VentasPrimeraCuotaCubPorMesAgrupadas"/> (merge ventas + CUB) con al menos un documento activo
+    /// en <c>Ventas.Documentos</c> y <c>NumeroCertificado</c> informado (no nulo ni blanco). Vacío si no hubo precarga CUB o ninguna coincide.
     /// </summary>
-    public HashSet<Guid> IdsVentasPrecargaCubConCodigoDigitalizacion { get; set; } = new();
+    public HashSet<Guid> IdsVentasPrecargaCubConNumeroCertificado { get; set; } = new();
+
+    /// <summary>
+    /// Lugares del alcance geográfico resueltos en la precarga (misma lista que alimenta la consulta de ventas/CUB o Hunter).
+    /// <c>null</c> si no se resolvió compañía; lista vacía si no hubo lugares. Sirve para sumar <c>NumeroVendedores</c> en <c>Incentivos.Presupuesto</c>.
+    /// </summary>
+    public IReadOnlyList<Guid>? IdsLugarAlcanceConsultaPresupuesto { get; set; }
 }

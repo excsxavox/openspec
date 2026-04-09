@@ -29,6 +29,7 @@ public static class IncentivosPorAgenciaTablaTotalesHelper
         var sumaMeta = filasDatos.Sum(f => f.MetaPeriodo);
         var sumaPuntosCobrados = filasDatos.Sum(f => f.PuntosCobradosPeriodo);
         var sumaPuntosDigitalizados = filasDatos.Sum(f => f.PuntosDigitalizadosPeriodo);
+        var sumaPuntosNoDigitalizados = filasDatos.Sum(f => f.PuntosNoDigitalizadosPeriodo);
         var sumaVentasDigitalizadas = filasDatos.Sum(f => f.VentasDigitalizadasPeriodo);
         var sumaEjecutivosMensual = filasDatos.Sum(f => f.NumeroEjecutivos);
 
@@ -47,6 +48,7 @@ public static class IncentivosPorAgenciaTablaTotalesHelper
             MetaPeriodoEsMetaEnPuntos = metaTotalesEnPuntos,
             PuntosCobradosPeriodo = sumaPuntosCobrados,
             PuntosDigitalizadosPeriodo = sumaPuntosDigitalizados,
+            PuntosNoDigitalizadosPeriodo = sumaPuntosNoDigitalizados,
             VentasDigitalizadasPeriodo = sumaVentasDigitalizadas,
             Cumplimiento = cumplimientoTotales,
             EsFilaTotales = true,

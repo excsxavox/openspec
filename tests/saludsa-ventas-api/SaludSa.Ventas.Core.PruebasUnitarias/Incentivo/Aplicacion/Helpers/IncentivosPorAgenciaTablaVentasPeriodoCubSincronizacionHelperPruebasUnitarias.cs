@@ -37,7 +37,7 @@ public class IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelperPrueba
             new(junio, new List<VentaConPrimeraCuotaCubPorRangoLectura>(), 8, 5)
         };
 
-        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(filas, cub);
+        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeMetricasMensuales(filas, cub);
 
         var mensual = filas.Single(f => !f.EsFilaTotales);
         Assert.Equal(8m, mensual.VentasPeriodo);
@@ -56,8 +56,8 @@ public class IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelperPrueba
             new() { Mes = "ENE - 2025", VentasPeriodo = 0, EsFilaTotales = false }
         };
 
-        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(filas, null);
-        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(filas, Array.Empty<VentasPrimeraCuotaCubPorMesLectura>());
+        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeMetricasMensuales(filas, null);
+        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeMetricasMensuales(filas, Array.Empty<VentasPrimeraCuotaCubPorMesLectura>());
 
         Assert.Equal(0m, filas[0].VentasPeriodo);
     }
@@ -85,7 +85,7 @@ public class IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelperPrueba
             new(junio, new List<VentaConPrimeraCuotaCubPorRangoLectura>(), 38, 5)
         };
 
-        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeCubPrecarga(filas, cub);
+        IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeMetricasMensuales(filas, cub);
 
         var mensual = filas.Single(f => !f.EsFilaTotales);
         Assert.Equal(38m, mensual.VentasPeriodo);
