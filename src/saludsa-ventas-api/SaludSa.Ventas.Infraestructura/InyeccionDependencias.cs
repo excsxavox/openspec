@@ -482,21 +482,9 @@ public static class InyeccionDependencias
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
         services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
 
-        // Incentivos: parametrización y clientes HTTP (orquestador)
-        services.Configure<ResumenIncentivosFunctionOpciones>(
-            configuration.GetSection(ResumenIncentivosFunctionOpciones.Seccion));
+        // Incentivos: motor de reglas (gRPC) y parametrización en BDD
         services.Configure<CalcularIncentivoReglaClienteOpciones>(
             configuration.GetSection(CalcularIncentivoReglaClienteOpciones.Seccion));
-        var timeoutResumen = configuration.GetValue<int>("Incentivos:ResumenFunction:TimeoutSeconds", 90);
-        services.AddScoped<IConstruirVariablesGraphQL, ConstruirVariablesGraphQL>();
-        services.AddHttpClient<IGraphQLCliente, GraphQLCliente>(client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
-        });
-        services.AddHttpClient<IResumenIncentivosFunctionCliente, ResumenIncentivosFunctionCliente>(client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
-        });
         var motorReglasGrpcUrl = (configuration["gRPC:ConexionExternaUrl"])?.Trim();
         if (string.IsNullOrWhiteSpace(motorReglasGrpcUrl))
             throw new InvalidOperationException(

@@ -32,6 +32,9 @@ public class IncentivosPuntosDetallePorPersonaDto
     /// <summary>Número de identificación (enriquecimiento).</summary>
     public string? NumeroIdentificacion { get; set; }
 
+    /// <summary>Usuario/correo en Usuarios (enriquecimiento).</summary>
+    public string? Usuario { get; set; }
+
     /// <summary>Nombre del perfil (enriquecimiento).</summary>
     public string? NombrePerfil { get; set; }
 

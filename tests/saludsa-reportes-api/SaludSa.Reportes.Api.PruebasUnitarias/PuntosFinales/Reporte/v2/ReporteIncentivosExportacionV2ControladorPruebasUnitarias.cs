@@ -22,8 +22,8 @@ namespace SaludSa.Reportes.Api.PruebasUnitarias.PuntosFinales.Reporte.v2;
 public class ReporteIncentivosExportacionV2ControladorPruebasUnitarias
 {
     private static ReporteIncentivosExportacionV2Controlador CrearControlador(
-        IExportarResumenIncentivosInternacionalServicio resumen,
-        IExportarDetalleIncentivosInternacionalServicio detalle)
+        IExportarResumenIncentivosPuntosServicio resumen,
+        IExportarDetalleIncentivosPuntosServicio detalle)
     {
         var mockLogger = new Mock<ILoggerPort>();
         var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
@@ -61,15 +61,15 @@ public class ReporteIncentivosExportacionV2ControladorPruebasUnitarias
     }
 
     [Fact]
-    public async Task ExportarResumenInternacional_ConTipoExportacionNoExcel_DeberiaRetornarBadRequest()
+    public async Task ExportarResumenIncentivosPuntos_ConTipoExportacionNoExcel_DeberiaRetornarBadRequest()
     {
-        var mockResumen = new Mock<IExportarResumenIncentivosInternacionalServicio>();
-        var mockDetalle = new Mock<IExportarDetalleIncentivosInternacionalServicio>();
+        var mockResumen = new Mock<IExportarResumenIncentivosPuntosServicio>();
+        var mockDetalle = new Mock<IExportarDetalleIncentivosPuntosServicio>();
         var controlador = CrearControlador(mockResumen.Object, mockDetalle.Object);
         var filtros = JsonSerializer.SerializeToElement(new Dictionary<string, object?> { ["companiaId"] = "1" });
         var request = new ExportarReporteRequest((ExportType)42, "r", "", filtros);
 
-        var resultado = await controlador.ExportarResumenInternacional(request, CancellationToken.None);
+        var resultado = await controlador.ExportarResumenIncentivosPuntos(request, CancellationToken.None);
 
         Assert.IsType<BadRequestObjectResult>(resultado);
         mockResumen.Verify(
@@ -78,15 +78,15 @@ public class ReporteIncentivosExportacionV2ControladorPruebasUnitarias
     }
 
     [Fact]
-    public async Task ExportarDetalleInternacional_ConExtensionInvalida_DeberiaRetornarBadRequest()
+    public async Task ExportarDetalleIncentivosPuntos_ConExtensionInvalida_DeberiaRetornarBadRequest()
     {
-        var mockResumen = new Mock<IExportarResumenIncentivosInternacionalServicio>();
-        var mockDetalle = new Mock<IExportarDetalleIncentivosInternacionalServicio>();
+        var mockResumen = new Mock<IExportarResumenIncentivosPuntosServicio>();
+        var mockDetalle = new Mock<IExportarDetalleIncentivosPuntosServicio>();
         var controlador = CrearControlador(mockResumen.Object, mockDetalle.Object);
         var filtros = JsonSerializer.SerializeToElement(new { });
         var request = new ExportarReporteRequest(ExportType.Excel, "r", "archivo.doc", filtros);
 
-        var resultado = await controlador.ExportarDetalleInternacional(request, CancellationToken.None);
+        var resultado = await controlador.ExportarDetalleIncentivosPuntos(request, CancellationToken.None);
 
         Assert.IsType<BadRequestObjectResult>(resultado);
         mockDetalle.Verify(
@@ -95,19 +95,19 @@ public class ReporteIncentivosExportacionV2ControladorPruebasUnitarias
     }
 
     [Fact]
-    public async Task ExportarResumenInternacional_ConEjecucionExitosa_DeberiaRetornarOk()
+    public async Task ExportarResumenIncentivosPuntos_ConEjecucionExitosa_DeberiaRetornarOk()
     {
-        var mockResumen = new Mock<IExportarResumenIncentivosInternacionalServicio>();
+        var mockResumen = new Mock<IExportarResumenIncentivosPuntosServicio>();
         mockResumen
             .Setup(s => s.ExportarAsync(It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Encoding.UTF8.GetBytes("x"), 1));
 
-        var mockDetalle = new Mock<IExportarDetalleIncentivosInternacionalServicio>();
+        var mockDetalle = new Mock<IExportarDetalleIncentivosPuntosServicio>();
         var controlador = CrearControlador(mockResumen.Object, mockDetalle.Object);
         var filtros = JsonSerializer.SerializeToElement(new Dictionary<string, object?> { ["companiaId"] = "1" });
         var request = new ExportarReporteRequest(ExportType.Excel, "r", "", filtros);
 
-        var resultado = await controlador.ExportarResumenInternacional(request, CancellationToken.None);
+        var resultado = await controlador.ExportarResumenIncentivosPuntos(request, CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(resultado);
     }

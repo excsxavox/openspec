@@ -3,40 +3,40 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso que consulta el reporte de incentivos: resuelve filtros, llama al orquestador,
-/// enriquece con datos de vendedores y lugares (gRPC Usuarios) y el nombre de perfil por idPerfil (Function + gRPC Perfil).
+/// Caso de uso que consulta el reporte de incentivos por puntos: delega en <see cref="IConsultarIncentivosPuntosCasoDeUso"/>,
+/// enriquece con datos de vendedores y lugares (gRPC Usuarios) y el nombre de perfil por idPerfil (gRPC Perfil).
 /// </summary>
 public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCasoDeUso
 {
-    /// <summary>Código de incentivo que requiere un único idVendedor o idGerente en el contexto.</summary>
-    private const string CodigoDetalleInternacionalPorPersona = "DetalleIncentivosInternacionalPorPersona";
-
     private const string ClaveIdVendedor = "idVendedor";
     private const string ClaveIdPerfil = "idPerfil";
     private const string ClaveIdLugaresConcatenados = "idLugaresConcatenados";
     private const string ClaveIdGerentes = "idGerentes";
 
-    private readonly IObtenerResumenIncentivosOrquestadoCasoDeUso _orquestador;
+    private readonly IConsultarIncentivosPuntosCasoDeUso _consultarIncentivosPuntos;
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IObtenerNombrePerfilPorId _obtenerNombrePerfilPorId;
 
     /// <summary>
     /// Constructor del caso de uso de reporte de incentivos.
     /// </summary>
-    /// <param name="orquestador">Caso de uso orquestador de incentivos.</param>
+    /// <param name="consultarIncentivosPuntos">Consulta de incentivos por puntos (resumen, listado o detalle por persona).</param>
     /// <param name="servicioUsuarios">Servicio para expandir lugares con hijos y obtener nombres (gRPC Usuarios).</param>
-    /// <param name="obtenerNombrePerfilPorId">Servicio para obtener el nombre del perfil a partir del idPerfil devuelto por la Function (gRPC Perfil).</param>
+    /// <param name="obtenerNombrePerfilPorId">Servicio para obtener el nombre del perfil a partir del idPerfil (gRPC Perfil).</param>
     public ConsultarReporteIncentivosCasoDeUso(
-        IObtenerResumenIncentivosOrquestadoCasoDeUso orquestador,
+        IConsultarIncentivosPuntosCasoDeUso consultarIncentivosPuntos,
         IServicioUsuarios servicioUsuarios,
         IObtenerNombrePerfilPorId obtenerNombrePerfilPorId)
     {
-        _orquestador = orquestador ?? throw new ArgumentNullException(nameof(orquestador));
+        _consultarIncentivosPuntos = consultarIncentivosPuntos
+            ?? throw new ArgumentNullException(nameof(consultarIncentivosPuntos));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _obtenerNombrePerfilPorId = obtenerNombrePerfilPorId ?? throw new ArgumentNullException(nameof(obtenerNombrePerfilPorId));
     }
@@ -50,16 +50,14 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
     {
         ArgumentNullException.ThrowIfNull(contexto);
 
-        if (string.Equals(codigoIncentivo, CodigoDetalleInternacionalPorPersona, StringComparison.OrdinalIgnoreCase))
-        {
+        if (EsDetallePorPersona(codigoIncentivo))
             ValidarUnSoloIdParaDetallePorPersona(contexto);
-        }
 
-        var listaCompleta = await ObtenerDatosDelOrquestadorAsync(
-            companiaId,
-            codigoIncentivo,
-            contexto,
-            cancellationToken)
+        var listaCompleta = await ObtenerFilasDesdeIncentivosPuntosAsync(
+                companiaId,
+                codigoIncentivo,
+                contexto,
+                cancellationToken)
             .ConfigureAwait(false);
 
         var datosComoDict = listaCompleta
@@ -124,7 +122,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
     }
 
     /// <summary>
-    /// Obtiene el nombre de perfil por cada idPerfil devuelto por la Function (gRPC Perfil).
+    /// Obtiene el nombre de perfil por cada idPerfil (gRPC Perfil).
     /// </summary>
     private async Task<Dictionary<Guid, string?>> ObtenerNombresPerfilPorIdsAsync(
         HashSet<Guid> idsPerfiles,
@@ -186,6 +184,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
             if (guid.HasValue && guid.Value != Guid.Empty)
                 set.Add(guid.Value);
         }
+
         return set;
     }
 
@@ -199,6 +198,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
                 if (id != Guid.Empty)
                     set.Add(id);
         }
+
         return set;
     }
 
@@ -225,33 +225,31 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
     }
 
     /// <summary>
-    /// Obtiene la lista de registros del orquestador (resuelve vendedores/lugares y arma el request).
+    /// Resuelve filtros, invoca incentivos por puntos por cada mes del rango y devuelve filas como diccionarios.
     /// </summary>
-    private async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ObtenerDatosDelOrquestadorAsync(
+    private async Task<List<Dictionary<string, object?>>> ObtenerFilasDesdeIncentivosPuntosAsync(
         string companiaId,
         string codigoIncentivo,
         ContextoReporteIncentivosDto contexto,
         CancellationToken cancellationToken)
     {
+        if (!EsCodigoSoportado(codigoIncentivo))
+            throw new ValidacionDominioException(ReporteIncentivosPorPuntosCodigosConstantes.MensajeCodigoNoSoportado);
+
+        if (!contexto.FechaInicio.HasValue || !contexto.FechaFin.HasValue)
+            throw new ValidacionDominioException("FechaInicio y FechaFin son obligatorias.");
+
         var idCompania = Guid.TryParse(companiaId, out var g) ? g : (Guid?)null;
         var idsVendedores = ExtraerIdsVendedores(contexto);
         var idsLugares = ExtraerIdsLugares(contexto);
         var idsGerentes = ExtraerIdsGerentes(contexto);
 
-        if (idsVendedores.Count > 0)
+        List<string>? idLugaresParam = null;
+        if (idsVendedores.Count == 0 && idsLugares.Count > 0)
         {
-            var contextoOrq = ConstruirContextoParaOrquestador(contexto, idVendedores: idsVendedores, idLugares: null, idsGerentes);
-            var request = new ResumenIncentivosOrquestadoRequest
-            {
-                IdCompania = companiaId,
-                CodigoIncentivo = codigoIncentivo ?? string.Empty,
-                Contexto = contextoOrq
-            };
-            return await _orquestador.EjecutarAsync(request, cancellationToken).ConfigureAwait(false);
-        }
+            if (!idCompania.HasValue || idCompania.Value == Guid.Empty)
+                throw new ValidacionDominioException("Se requiere compañía válida cuando se filtra por lugares.");
 
-        if (idsLugares.Count > 0 && idCompania.HasValue && idCompania.Value != Guid.Empty)
-        {
             var lugaresExpandidos = (await _servicioUsuarios
                 .ObtenerIdsLugaresExpandidosConHijosAsync(idCompania.Value, idsLugares, cancellationToken)
                 .ConfigureAwait(false)).ToList();
@@ -259,26 +257,101 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
             if (lugaresExpandidos.Count == 0)
                 return new List<Dictionary<string, object?>>();
 
-            var idsLugaresExpandidos = lugaresExpandidos.Select(x => x.ToString()).ToList();
-            var contextoOrq = ConstruirContextoParaOrquestador(contexto, idVendedores: null, idLugares: idsLugaresExpandidos, idsGerentes);
-            var request = new ResumenIncentivosOrquestadoRequest
-            {
-                IdCompania = companiaId,
-                CodigoIncentivo = codigoIncentivo ?? string.Empty,
-                Contexto = contextoOrq
-            };
-            return await _orquestador.EjecutarAsync(request, cancellationToken).ConfigureAwait(false);
+            idLugaresParam = lugaresExpandidos.Select(x => x.ToString()).ToList();
         }
 
-        var contextoSinFiltro = ConstruirContextoParaOrquestador(contexto, idVendedores: null, idLugares: null, idsGerentes);
-        var requestSinFiltro = new ResumenIncentivosOrquestadoRequest
+        var tramos = IncentivosPuntosRangoMensualReporteHelper.ObtenerTramosPorMesCalendario(
+            contexto.FechaInicio.Value,
+            contexto.FechaFin.Value);
+
+        var codigoNormalizado = codigoIncentivo.Trim();
+        var acumulado = new List<Dictionary<string, object?>>();
+
+        foreach (var (inicioTramo, finTramo) in tramos)
         {
-            IdCompania = companiaId,
-            CodigoIncentivo = codigoIncentivo ?? string.Empty,
-            Contexto = contextoSinFiltro
-        };
-        return await _orquestador.EjecutarAsync(requestSinFiltro, cancellationToken).ConfigureAwait(false);
+            var solicitud = ConstruirSolicitudPuntos(
+                companiaId,
+                contexto,
+                idLugaresParam,
+                idsVendedores.Count > 0 ? idsVendedores.Select(x => x.ToString()).ToList() : null,
+                idsGerentes.Count > 0 ? idsGerentes.Select(x => x.ToString()).ToList() : null,
+                inicioTramo,
+                finTramo);
+
+            List<Dictionary<string, object?>> filasMes;
+            if (EsResumenPorMes(codigoNormalizado))
+            {
+                var respuesta = await _consultarIncentivosPuntos
+                    .ConsultarResumenPorMesAsync(solicitud, cancellationToken)
+                    .ConfigureAwait(false);
+                filasMes = IncentivosPuntosReporteDiccionarioHelper.MaterializarFilas(respuesta.Datos);
+            }
+            else if (EsDetalleListado(codigoNormalizado))
+            {
+                var respuesta = await _consultarIncentivosPuntos
+                    .ConsultarDetalleListadoAsync(solicitud, cancellationToken)
+                    .ConfigureAwait(false);
+                filasMes = IncentivosPuntosReporteDiccionarioHelper.MaterializarFilas(respuesta.Datos);
+            }
+            else
+            {
+                var respuesta = await _consultarIncentivosPuntos
+                    .ConsultarDetallePorPersonaAsync(solicitud, cancellationToken)
+                    .ConfigureAwait(false);
+                filasMes = IncentivosPuntosReporteDiccionarioHelper.MaterializarFilas(respuesta.Datos);
+            }
+
+            acumulado.AddRange(filasMes);
+        }
+
+        return acumulado;
     }
+
+    private static bool EsCodigoSoportado(string codigoIncentivo)
+    {
+        if (string.IsNullOrWhiteSpace(codigoIncentivo))
+            return false;
+        var c = codigoIncentivo.Trim();
+        return EsResumenPorMes(c)
+            || EsDetalleListado(c)
+            || EsDetallePorPersona(c);
+    }
+
+    private static bool EsResumenPorMes(string codigoNormalizadoTrim) =>
+        string.Equals(codigoNormalizadoTrim, ReporteIncentivosPorPuntosCodigosConstantes.ResumenIncentivoPuntos, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(codigoNormalizadoTrim, ReporteIncentivosPorPuntosCodigosConstantes.ResumenIncentivosPuntos, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(codigoNormalizadoTrim, ReporteIncentivosPorPuntosCodigosConstantes.ResumenIncentivosInternacional, StringComparison.OrdinalIgnoreCase);
+
+    private static bool EsDetalleListado(string c) =>
+        string.Equals(c, ReporteIncentivosPorPuntosCodigosConstantes.DetalleIncentivosPuntos, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(c, ReporteIncentivosPorPuntosCodigosConstantes.DetalleIncentivosInternacional, StringComparison.OrdinalIgnoreCase);
+
+    private static bool EsDetallePorPersona(string c) =>
+        string.Equals(c, ReporteIncentivosPorPuntosCodigosConstantes.DetalleIncentivosPuntosPorPersona, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(c, ReporteIncentivosPorPuntosCodigosConstantes.DetalleIncentivosInternacionalPorPersona, StringComparison.OrdinalIgnoreCase);
+
+    private static ConsultarIncentivosPuntosSolicitudDto ConstruirSolicitudPuntos(
+        string companiaId,
+        ContextoReporteIncentivosDto contexto,
+        List<string>? idLugar,
+        List<string>? vendedores,
+        List<string>? gerentes,
+        DateTime fechaInicio,
+        DateTime fechaFin) =>
+        new()
+        {
+            CompaniaId = companiaId,
+            IdCompania = string.IsNullOrWhiteSpace(contexto.IdCompania) ? null : contexto.IdCompania.Trim(),
+            FechaInicio = fechaInicio,
+            FechaFin = fechaFin,
+            CodigoPerfil = string.IsNullOrWhiteSpace(contexto.CodigoPerfil) ? null : contexto.CodigoPerfil.Trim(),
+            IdLugar = idLugar,
+            Vendedores = vendedores,
+            Gerentes = gerentes,
+            CodigoIncentivoParametros = IncentivosPuntosParametrizacionConstantes.CodigoIncentivoParametrosPorDefecto,
+            Pagina = null,
+            TamanoPagina = null
+        };
 
     /// <summary>
     /// Aplica paginación según el contexto y devuelve RespuestaConsultaRepositorio.
@@ -307,7 +380,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
     }
 
     /// <summary>
-    /// Para DetalleIncentivosInternacionalPorPersona exige un único id: un vendedor o un gerente, no ambos ni varios.
+    /// Para el detalle por persona (códigos DetalleIncentivosPuntosPorPersona / DetalleIncentivosInternacionalPorPersona) exige un único id: un vendedor o un gerente, no ambos ni varios.
     /// </summary>
     private static void ValidarUnSoloIdParaDetallePorPersona(ContextoReporteIncentivosDto contexto)
     {
@@ -320,7 +393,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
         if (tieneUnGerente && idsVendedores.Count == 0)
             return;
         throw new ValidacionDominioException(
-            "El incentivo DetalleIncentivosInternacionalPorPersona requiere exactamente un id de vendedor o un id de gerente en el contexto.");
+            "El incentivo de detalle por persona requiere exactamente un id de vendedor o un id de gerente en el contexto.");
     }
 
     private static List<Guid> ExtraerIdsVendedores(ContextoReporteIncentivosDto contexto)
@@ -333,6 +406,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
             if (Guid.TryParse(s!.Trim(), out var guid) && guid != Guid.Empty)
                 resultado.Add(guid);
         }
+
         return resultado.ToList();
     }
 
@@ -346,6 +420,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
             if (Guid.TryParse(s!.Trim(), out var guid) && guid != Guid.Empty)
                 resultado.Add(guid);
         }
+
         return resultado.ToList();
     }
 
@@ -362,46 +437,7 @@ public class ConsultarReporteIncentivosCasoDeUso : IConsultarReporteIncentivosCa
             if (Guid.TryParse(s!.Trim(), out var guid) && guid != Guid.Empty)
                 resultado.Add(guid);
         }
+
         return resultado.ToList();
-    }
-
-    /// <summary>
-    /// Construye el diccionario Contexto para el orquestador (fechas, idCompania, idVendedores, idLugares, idGerentes).
-    /// </summary>
-    private static Dictionary<string, object?> ConstruirContextoParaOrquestador(
-        ContextoReporteIncentivosDto contexto,
-        List<Guid>? idVendedores,
-        List<string>? idLugares,
-        List<Guid>? idsGerentes)
-    {
-        var dict = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-
-        if (contexto.FechaInicio.HasValue)
-            dict["fechaInicio"] = contexto.FechaInicio.Value;
-        if (contexto.FechaFin.HasValue)
-            dict["fechaFin"] = contexto.FechaFin.Value;
-        if (!string.IsNullOrWhiteSpace(contexto.IdCompania))
-            dict["idCompania"] = contexto.IdCompania;
-        if (!string.IsNullOrWhiteSpace(contexto.IdTenant))
-            dict["idTenant"] = contexto.IdTenant!.Trim();
-
-        if (idVendedores != null && idVendedores.Count > 0)
-            dict["idVendedores"] = idVendedores.Select(x => x.ToString()).ToList();
-
-        if (idLugares != null && idLugares.Count > 0)
-            dict["idLugares"] = idLugares;
-
-        if (idsGerentes != null && idsGerentes.Count > 0)
-            dict[ClaveIdGerentes] = idsGerentes.Select(x => x.ToString()).ToList();
-
-        if (!string.IsNullOrWhiteSpace(contexto.CodigoPerfil))
-            dict["codigoPerfil"] = contexto.CodigoPerfil.Trim();
-
-        if (contexto.Pagina.HasValue)
-            dict["pagina"] = contexto.Pagina.Value;
-        if (contexto.TamanoPagina.HasValue)
-            dict["tamanoPagina"] = contexto.TamanoPagina.Value;
-
-        return dict;
     }
 }

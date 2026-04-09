@@ -15,11 +15,11 @@ using System.Text.Json;
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 
 /// <summary>
-/// Pruebas unitarias para <see cref="ExportarDetalleIncentivosInternacionalServicio"/>.
+/// Pruebas unitarias para <see cref="ExportarDetalleIncentivosPuntosServicio"/>.
 /// </summary>
-public class ExportarDetalleIncentivosInternacionalServicioPruebasUnitarias
+public class ExportarDetalleIncentivosPuntosServicioPruebasUnitarias
 {
-    private static ExportarDetalleIncentivosInternacionalServicio CrearServicio(
+    private static ExportarDetalleIncentivosPuntosServicio CrearServicio(
         IVentasIncentivosPuntosGrpcClient grpc,
         ExcelReporteBuilder? excel = null,
         ILoggerPort? logger = null)
@@ -30,7 +30,7 @@ public class ExportarDetalleIncentivosInternacionalServicioPruebasUnitarias
         var builder = excel ?? new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
         var mockSponsor = new Mock<IObtenerDatosSponsorParaReporteServicio>().Object;
         var mockLogger = logger ?? new Mock<ILoggerPort>().Object;
-        return new ExportarDetalleIncentivosInternacionalServicio(
+        return new ExportarDetalleIncentivosPuntosServicio(
             grpc,
             builder,
             mockSponsor,
@@ -56,7 +56,7 @@ public class ExportarDetalleIncentivosInternacionalServicioPruebasUnitarias
         var mockLogger = new Mock<ILoggerPort>().Object;
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ExportarDetalleIncentivosInternacionalServicio(mockGrpc, null!, mockSponsor, mockLogger));
+            new ExportarDetalleIncentivosPuntosServicio(mockGrpc, null!, mockSponsor, mockLogger));
 
         Assert.Equal("excelReporteBuilder", ex.ParamName);
     }

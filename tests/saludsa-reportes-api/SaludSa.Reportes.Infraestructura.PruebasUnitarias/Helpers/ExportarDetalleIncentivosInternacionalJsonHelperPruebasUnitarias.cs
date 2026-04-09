@@ -5,15 +5,15 @@ using Reportes.Infraestructura.Helpers;
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Helpers;
 
 /// <summary>
-/// Pruebas unitarias para <see cref="ExportarDetalleIncentivosInternacionalJsonHelper"/>.
+/// Pruebas unitarias para <see cref="ExportarDetalleIncentivosPuntosJsonHelper"/>.
 /// </summary>
-public class ExportarDetalleIncentivosInternacionalJsonHelperPruebasUnitarias
+public class ExportarDetalleIncentivosPuntosJsonHelperPruebasUnitarias
 {
     [Fact]
     public void ExtraerElementosArregloDatos_ConRaizArreglo_DeberiaEnumerarElementos()
     {
         using var doc = JsonDocument.Parse("""[{"a":1},{"a":2}]""");
-        var lista = ExportarDetalleIncentivosInternacionalJsonHelper.ExtraerElementosArregloDatos(doc.RootElement);
+        var lista = ExportarDetalleIncentivosPuntosJsonHelper.ExtraerElementosArregloDatos(doc.RootElement);
 
         Assert.Equal(2, lista.Count);
     }
@@ -22,7 +22,7 @@ public class ExportarDetalleIncentivosInternacionalJsonHelperPruebasUnitarias
     public void ExtraerElementosArregloDatos_ConPropiedadDatosArreglo_DeberiaEnumerarElementos()
     {
         using var doc = JsonDocument.Parse("""{"datos":[{"x":1}]}""");
-        var lista = ExportarDetalleIncentivosInternacionalJsonHelper.ExtraerElementosArregloDatos(doc.RootElement);
+        var lista = ExportarDetalleIncentivosPuntosJsonHelper.ExtraerElementosArregloDatos(doc.RootElement);
 
         Assert.Single(lista);
     }
@@ -33,7 +33,7 @@ public class ExportarDetalleIncentivosInternacionalJsonHelperPruebasUnitarias
         using var doc = JsonDocument.Parse("""{"datos":"no-es-arreglo"}""");
 
         Assert.Throws<ArgumentException>(() =>
-            ExportarDetalleIncentivosInternacionalJsonHelper.ExtraerElementosArregloDatos(doc.RootElement));
+            ExportarDetalleIncentivosPuntosJsonHelper.ExtraerElementosArregloDatos(doc.RootElement));
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class ExportarDetalleIncentivosInternacionalJsonHelperPruebasUnitarias
             filtros,
             SponsorId: " 42 ");
 
-        var id = ExportarDetalleIncentivosInternacionalJsonHelper.ObtenerSponsorIdParaCabecera(request);
+        var id = ExportarDetalleIncentivosPuntosJsonHelper.ObtenerSponsorIdParaCabecera(request);
 
         Assert.Equal("42", id);
     }
@@ -56,7 +56,7 @@ public class ExportarDetalleIncentivosInternacionalJsonHelperPruebasUnitarias
     public void MaterializarElementosDetalleDesdeTextoJson_ConFragmentosVacios_DeberiaRetornarNulos()
     {
         var docs = new List<JsonDocument>();
-        var resultado = ExportarDetalleIncentivosInternacionalJsonHelper.MaterializarElementosDetalleDesdeTextoJson(
+        var resultado = ExportarDetalleIncentivosPuntosJsonHelper.MaterializarElementosDetalleDesdeTextoJson(
             new string?[] { null, "", "   " },
             docs);
 

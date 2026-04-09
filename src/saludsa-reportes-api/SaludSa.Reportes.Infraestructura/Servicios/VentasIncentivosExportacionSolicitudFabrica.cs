@@ -5,7 +5,7 @@ using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 namespace Reportes.Infraestructura.Servicios;
 
 /// <summary>
-/// Arma <see cref="ConsultarResumenInternacionalExportacionSolicitud"/> desde el JSON de filtros del request de exportación (mismo criterio que otros reportes de incentivos vía gRPC Ventas).
+/// Arma <see cref="ConsultarResumenIncentivosPuntosExportacionSolicitud"/> desde el JSON de filtros del request de exportación (mismo criterio que otros reportes de incentivos vía gRPC Ventas).
 /// </summary>
 internal static class VentasIncentivosExportacionSolicitudFabrica
 {
@@ -18,9 +18,11 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
 
     private const string JSON_PROPIEDAD_FECHA_INICIO = "fechaInicio";
     private const string JSON_PROPIEDAD_FECHA_INICIO_ISO = "fecha_inicio_iso";
+    private const string JSON_PROPIEDAD_FECHA_INICIO_SNAKE = "fecha_inicio";
 
     private const string JSON_PROPIEDAD_FECHA_FIN = "fechaFin";
     private const string JSON_PROPIEDAD_FECHA_FIN_ISO = "fecha_fin_iso";
+    private const string JSON_PROPIEDAD_FECHA_FIN_SNAKE = "fecha_fin";
 
     private const string JSON_PROPIEDAD_ID_TENANT = "idTenant";
     private const string JSON_PROPIEDAD_ID_TENANT_SNAKE = "id_tenant";
@@ -48,12 +50,12 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
     /// </summary>
     /// <param name="filtros">Objeto JSON de filtros del body.</param>
     /// <param name="codigoIncentivoPredeterminado">Código si no viene <c>codigoIncentivo</c> en filtros.</param>
-    /// <returns>Solicitud lista para <c>ConsultarResumenInternacionalParaExportacion</c>.</returns>
-    public static ConsultarResumenInternacionalExportacionSolicitud CrearDesdeFiltros(
+    /// <returns>Solicitud lista para <c>ConsultarResumenIncentivosPuntosParaExportacion</c> (gRPC Ventas).</returns>
+    public static ConsultarResumenIncentivosPuntosExportacionSolicitud CrearDesdeFiltros(
         JsonElement filtros,
         string codigoIncentivoPredeterminado)
     {
-        var solicitud = new ConsultarResumenInternacionalExportacionSolicitud();
+        var solicitud = new ConsultarResumenIncentivosPuntosExportacionSolicitud();
         if (filtros.ValueKind is not JsonValueKind.Object)
             return solicitud;
 
@@ -69,8 +71,16 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
             ? codigoIncentivoPredeterminado
             : codigo.Trim();
 
-        var fechaInicio = ObtenerCadena(filtros, JSON_PROPIEDAD_FECHA_INICIO, JSON_PROPIEDAD_FECHA_INICIO_ISO);
-        var fechaFin = ObtenerCadena(filtros, JSON_PROPIEDAD_FECHA_FIN, JSON_PROPIEDAD_FECHA_FIN_ISO);
+        var fechaInicio = ObtenerCadena(
+            filtros,
+            JSON_PROPIEDAD_FECHA_INICIO,
+            JSON_PROPIEDAD_FECHA_INICIO_ISO,
+            JSON_PROPIEDAD_FECHA_INICIO_SNAKE);
+        var fechaFin = ObtenerCadena(
+            filtros,
+            JSON_PROPIEDAD_FECHA_FIN,
+            JSON_PROPIEDAD_FECHA_FIN_ISO,
+            JSON_PROPIEDAD_FECHA_FIN_SNAKE);
         solicitud.FechaInicioIso = NormalizarFechaIso(fechaInicio);
         solicitud.FechaFinIso = NormalizarFechaIso(fechaFin);
 
@@ -89,10 +99,10 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
     /// <summary>
     /// Copia compañía, fechas, tenant, lugares y perfil; limpia vendedores y gerentes para rellenar en una segunda llamada.
     /// </summary>
-    public static ConsultarResumenInternacionalExportacionSolicitud ClonarBaseSinPersonas(
-        ConsultarResumenInternacionalExportacionSolicitud origen)
+    public static ConsultarResumenIncentivosPuntosExportacionSolicitud ClonarBaseSinPersonas(
+        ConsultarResumenIncentivosPuntosExportacionSolicitud origen)
     {
-        var n = new ConsultarResumenInternacionalExportacionSolicitud
+        var n = new ConsultarResumenIncentivosPuntosExportacionSolicitud
         {
             CompaniaId = origen.CompaniaId,
             CodigoIncentivo = origen.CodigoIncentivo,
@@ -109,7 +119,7 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
     /// <summary>
     /// Indica si el detalle por persona debe invocarse con <c>gerentes</c> en lugar de <c>vendedores</c> (informe gerente sin lista de vendedores).
     /// </summary>
-    public static bool DebeUsarGerentesParaDetallePorPersona(ConsultarResumenInternacionalExportacionSolicitud solicitudListado) =>
+    public static bool DebeUsarGerentesParaDetallePorPersona(ConsultarResumenIncentivosPuntosExportacionSolicitud solicitudListado) =>
         solicitudListado.Gerentes.Count > 0 && solicitudListado.Vendedores.Count == 0;
 
     /// <summary>
@@ -152,22 +162,22 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
             dict[JSON_PROPIEDAD_ID_COMPANIA] = c;
         }
 
-        var fechaInicioStr = ObtenerCadena(filtros, JSON_PROPIEDAD_FECHA_INICIO, JSON_PROPIEDAD_FECHA_INICIO_ISO);
-        var fechaFinStr = ObtenerCadena(filtros, JSON_PROPIEDAD_FECHA_FIN, JSON_PROPIEDAD_FECHA_FIN_ISO);
-        if (DateTime.TryParse(
-                fechaInicioStr,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind,
-                out var fi))
+        var fechaInicioStr = ObtenerCadena(
+            filtros,
+            JSON_PROPIEDAD_FECHA_INICIO,
+            JSON_PROPIEDAD_FECHA_INICIO_ISO,
+            JSON_PROPIEDAD_FECHA_INICIO_SNAKE);
+        var fechaFinStr = ObtenerCadena(
+            filtros,
+            JSON_PROPIEDAD_FECHA_FIN,
+            JSON_PROPIEDAD_FECHA_FIN_ISO,
+            JSON_PROPIEDAD_FECHA_FIN_SNAKE);
+        if (TryParseFechaFlexible(fechaInicioStr, out var fi))
         {
             dict[JSON_PROPIEDAD_FECHA_INICIO] = fi;
         }
 
-        if (DateTime.TryParse(
-                fechaFinStr,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind,
-                out var ff))
+        if (TryParseFechaFlexible(fechaFinStr, out var ff))
         {
             dict[JSON_PROPIEDAD_FECHA_FIN] = ff;
         }
@@ -258,6 +268,28 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
 
         AgregarElementoListaSiValido(valorLista, resultado.Add);
         return resultado;
+    }
+
+    private static bool TryParseFechaFlexible(string? texto, out DateTime fecha)
+    {
+        fecha = default;
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return false;
+        }
+
+        var t = texto.Trim();
+        if (DateTime.TryParse(t, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out fecha))
+        {
+            return true;
+        }
+
+        if (DateTime.TryParse(t, new CultureInfo("es-ES"), DateTimeStyles.None, out fecha))
+        {
+            return true;
+        }
+
+        return DateTime.TryParse(t, CultureInfo.CurrentCulture, DateTimeStyles.None, out fecha);
     }
 
     private static string NormalizarFechaIso(string? valor)

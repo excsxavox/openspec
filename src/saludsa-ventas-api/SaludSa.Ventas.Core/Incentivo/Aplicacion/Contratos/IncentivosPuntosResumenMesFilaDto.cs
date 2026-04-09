@@ -37,4 +37,10 @@ public class IncentivosPuntosResumenMesFilaDto
     /// Comisión por el motor si <see cref="TotalPuntosReglaMotor"/> &gt; 0; si no, 0 sin invocar el motor.
     /// </summary>
     public decimal Comision { get; set; }
+
+    /// <summary>Nombre completo (enriquecimiento vía Usuarios; exportación Reportes).</summary>
+    public string? NombreCompleto { get; set; }
+
+    /// <summary>Número de identificación (enriquecimiento vía Usuarios; exportación Reportes).</summary>
+    public string? NumeroIdentificacion { get; set; }
 }

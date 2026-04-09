@@ -1,4 +1,3 @@
-using SaludSa.IncentivoFunction.Application.Diagnostico;
 using SaludSa.IncentivoFunction.Application.Puertos;
 using SaludSa.IncentivoFunction.Domain.Entidades;
 using SaludSa.IncentivoFunction.Domain.Puertos;
@@ -45,17 +44,7 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
         FiltroVentasResumen filtro,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
         ValidarFiltroUnSoloActorInternacionalPorPersona(filtro);
-
-        if (DetalleInternacionalTrazas.Habilitada)
-        {
-            Console.WriteLine(
-                $"[NEXSA_TRACE] PorPersona.IN compania={filtro.IdCompania} perfil={filtro.CodigoPerfil ?? "null"} " +
-                $"v={filtro.IdsVendedores?.Count ?? 0} g={filtro.IdsGerentes?.Count ?? 0} lugares={filtro.IdsLugares?.Count ?? 0} " +
-                $"parametros={filtro.Parametros.Count}");
-        }
 
         var esGerenteConIdUnico = string.Equals(filtro.CodigoPerfil, CodigoPerfilGerente, StringComparison.OrdinalIgnoreCase)
             && filtro.IdsGerentes is { Count: 1 };
@@ -66,8 +55,6 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
         if (esGerenteConIdUnico)
         {
             var idGerente = filtro.IdsGerentes![0];
-            if (DetalleInternacionalTrazas.Habilitada)
-                Console.WriteLine($"[NEXSA_TRACE] PorPersona rama GERENTE idGerente={idGerente}");
 
             var filtroVentasPropiasGerente = new FiltroVentasResumen(
                 filtro.IdCompania,
@@ -83,23 +70,11 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
                 .EjecutarAsync(filtroVentasPropiasGerente, cancellationToken)
                 .ConfigureAwait(false)).ToList();
 
-            if (DetalleInternacionalTrazas.Habilitada)
-                Console.WriteLine($"[NEXSA_TRACE] PorPersona tras ventas propias gerente: filasPorPlan={listaPorPlan.Count}");
-
             var lugaresDondeEsGerente = await _ventasConsultaPort
                 .ObtenerIdsLugaresDondeUsuarioEsGerenteEnPeriodoAsync(filtro, idGerente, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (DetalleInternacionalTrazas.Habilitada)
-            {
-                Console.WriteLine(
-                    $"[NEXSA_TRACE] PorPersona lugaresDondeEsGerente count={lugaresDondeEsGerente.Count} " +
-                    $"primeros=[{string.Join(",", lugaresDondeEsGerente.Take(5))}]");
-            }
-
             var lugaresAgencia = FiltrarLugaresGerenciaPorAlcanceInforme(lugaresDondeEsGerente, filtro.IdsLugares);
-            if (DetalleInternacionalTrazas.Habilitada)
-                Console.WriteLine($"[NEXSA_TRACE] PorPersona lugaresAgencia count={lugaresAgencia.Count}");
 
             if (lugaresAgencia.Count > 0)
             {
@@ -120,16 +95,6 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
                 detalleVentasLugaresGerencia = FusionarFilasPorPlanEnDetallePorPlanUnico(
                     filasMultiplesVendedores,
                     filtro.Parametros);
-
-                if (DetalleInternacionalTrazas.Habilitada)
-                {
-                    var n = filasMultiplesVendedores is ICollection<DetalleIncentivosInternacionalPorPlanInfo> c
-                        ? c.Count
-                        : filasMultiplesVendedores.Count();
-                    Console.WriteLine(
-                        $"[NEXSA_TRACE] PorPersona tras 2ª PorPlan: filasRaw={n} " +
-                        $"itemsFusionados={detalleVentasLugaresGerencia.Count}");
-                }
             }
         }
         else
@@ -146,11 +111,7 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
             && detalleVentasLugaresGerencia.Count > 0;
 
         if (listaPorPlan.Count == 0 && !retornoSoloAgenciaGerente)
-        {
-            if (DetalleInternacionalTrazas.Habilitada)
-                Console.WriteLine("[NEXSA_TRACE] PorPersona.OUT vacío (sin filas por plan ni solo-agencia)");
             return Array.Empty<DetalleIncentivosInternacionalPorPersonaInfo>();
-        }
 
         IReadOnlyDictionary<Guid, int>? conteoComisionadosPorGerente = null;
         if (string.Equals(filtro.CodigoPerfil, CodigoPerfilGerente, StringComparison.OrdinalIgnoreCase))
@@ -169,9 +130,6 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
             {
                 nVen = nComisionados;
             }
-
-            if (DetalleInternacionalTrazas.Habilitada)
-                Console.WriteLine("[NEXSA_TRACE] PorPersona.OUT solo-agencia-gerente (sin ventas propias)");
 
             return new[]
             {
@@ -248,17 +206,7 @@ public class ConsultarDetalleIncentivosInternacionalPorPersonaUseCase : IConsult
             })
             .ToList();
 
-        if (DetalleInternacionalTrazas.Habilitada)
-            Console.WriteLine($"[NEXSA_TRACE] PorPersona.OUT personas={agrupado.Count}");
-
         return agrupado;
-        }
-        catch (Exception ex)
-        {
-            if (DetalleInternacionalTrazas.Habilitada)
-                Console.WriteLine($"[NEXSA_TRACE] PorPersona.ERROR {ex.GetType().Name}: {ex.Message}\n{ex}");
-            throw;
-        }
     }
 
     /// <summary>

@@ -36,11 +36,12 @@ public sealed class VentasIncentivosPuntosGrpcClient : IVentasIncentivosPuntosGr
         try
         {
             var deadline = DateTime.UtcNow.Add(PlazoMaximo);
-            return await _cliente.ConsultarResumenPorMesParaExportacionAsync(
+            var respuesta = await _cliente.ConsultarResumenPorMesParaExportacionAsync(
                 solicitud,
                 encabezadosOpcionales,
                 deadline: deadline,
                 cancellationToken).ConfigureAwait(false);
+            return respuesta;
         }
         catch (RpcException ex)
         {

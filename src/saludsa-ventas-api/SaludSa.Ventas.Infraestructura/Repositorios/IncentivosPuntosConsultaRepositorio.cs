@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -33,6 +34,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ICalcularIncentivoReglaCliente _calcularIncentivoReglaCliente;
+    private readonly IObtenerNombrePerfilPorId _obtenerNombrePerfilPorId;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -45,6 +47,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         IServicioUsuarios servicioUsuarios,
         IServicioCatalogos servicioCatalogos,
         ICalcularIncentivoReglaCliente calcularIncentivoReglaCliente,
+        IObtenerNombrePerfilPorId obtenerNombrePerfilPorId,
         ILoggerPort loggerEventGrid)
     {
         _zonificacionVentaRepositorio = zonificacionVentaRepositorio
@@ -57,6 +60,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _calcularIncentivoReglaCliente = calcularIncentivoReglaCliente
             ?? throw new ArgumentNullException(nameof(calcularIncentivoReglaCliente));
+        _obtenerNombrePerfilPorId = obtenerNombrePerfilPorId
+            ?? throw new ArgumentNullException(nameof(obtenerNombrePerfilPorId));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -166,6 +171,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     cancellationToken)
                 .ConfigureAwait(false);
 
+            await EnriquecerFilasResumenMesConDatosPersonaAsync(lista, idCompania, cancellationToken)
+                .ConfigureAwait(false);
+
             return lista;
         }
         catch (Exception ex)
@@ -219,6 +227,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 .ConfigureAwait(false);
 
             var filas = ConstruirFilasListadoDesdeVentasProcesadas(procesadas, contexto, zonificaciones, idCompania);
+            await EnriquecerFilasDetalleListadoConPersonasYLugaresAsync(filas, idCompania, cancellationToken)
+                .ConfigureAwait(false);
             await AsignarComisionVendedorMotorDetalleListadoAsync(
                     filas,
                     idCompania,
@@ -253,6 +263,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 NumeroVendedores = f.NumeroVendedores,
                 NombreCompleto = f.NombreCompleto,
                 NumeroIdentificacion = f.NumeroIdentificacion,
+                Usuario = f.Usuario,
                 NombrePerfil = f.NombrePerfil,
                 Comision = f.Comision
             })
@@ -730,6 +741,156 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         }
 
         return filas.OrderBy(f => f.IdVendedor).ToList();
+    }
+
+    /// <summary>
+    /// Completa nombre e identificación por vendedor para filas de resumen por mes (exportación gRPC a Reportes).
+    /// </summary>
+    private async Task EnriquecerFilasResumenMesConDatosPersonaAsync(
+        List<IncentivosPuntosResumenMesFilaDto> filas,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        if (filas.Count == 0)
+        {
+            return;
+        }
+
+        var idsVendedores = filas
+            .Select(f => f.IdVendedor)
+            .Where(g => g != Guid.Empty)
+            .ToHashSet();
+        if (idsVendedores.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var usuarios = await _servicioUsuarios
+                .ObtenerInformacionUsuariosAsync(idsVendedores, idCompania, cancellationToken)
+                .ConfigureAwait(false);
+
+            foreach (var fila in filas)
+            {
+                if (!usuarios.TryGetValue(fila.IdVendedor, out var u))
+                {
+                    continue;
+                }
+
+                fila.NombreCompleto = u.NombreCompleto;
+                fila.NumeroIdentificacion = u.NumeroIdentificacion;
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "No se pudo enriquecer el resumen por mes con datos de persona (Usuarios); se devuelve el resumen sin nombre ni identificación.",
+                ex);
+        }
+    }
+
+    /// <summary>
+    /// Completa nombre, identificación, usuario, perfil y nombres de lugares vía gRPC Usuarios y Perfil (mismo criterio que el reporte HTTP de incentivos).
+    /// </summary>
+    private async Task EnriquecerFilasDetalleListadoConPersonasYLugaresAsync(
+        List<IncentivosPuntosDetalleListadoFilaDto> filas,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        if (filas.Count == 0)
+        {
+            return;
+        }
+
+        var idsVendedores = filas
+            .Select(f => f.IdVendedor)
+            .Where(g => g != Guid.Empty)
+            .ToHashSet();
+
+        var idsLugares = new HashSet<Guid>();
+        foreach (var fila in filas)
+        {
+            foreach (var id in ExtraerGuidsDesdeCsv(fila.IdLugaresConcatenados))
+            {
+                idsLugares.Add(id);
+            }
+        }
+
+        var idsPerfiles = filas
+            .Where(f => f.IdPerfil is { } p && p != Guid.Empty)
+            .Select(f => f.IdPerfil!.Value)
+            .ToHashSet();
+
+        var usuariosTask = idsVendedores.Count > 0
+            ? _servicioUsuarios.ObtenerInformacionUsuariosAsync(idsVendedores, idCompania, cancellationToken)
+            : Task.FromResult(new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>());
+        var lugaresTask = idsLugares.Count > 0
+            ? _servicioUsuarios.ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken)
+            : Task.FromResult(new Dictionary<Guid, string>());
+
+        var tareasPerfil = idsPerfiles
+            .Select(async id =>
+            {
+                var nombre = await _obtenerNombrePerfilPorId
+                    .ObtenerNombrePerfilAsync(id, cancellationToken)
+                    .ConfigureAwait(false);
+                return (id, nombre);
+            });
+        var resultadosPerfil = await Task.WhenAll(tareasPerfil).ConfigureAwait(false);
+        var nombresPerfilPorId = resultadosPerfil.ToDictionary(x => x.id, x => x.nombre);
+
+        await Task.WhenAll(usuariosTask, lugaresTask).ConfigureAwait(false);
+        var usuarios = await usuariosTask.ConfigureAwait(false);
+        var lugares = await lugaresTask.ConfigureAwait(false);
+
+        foreach (var fila in filas)
+        {
+            if (usuarios.TryGetValue(fila.IdVendedor, out var u))
+            {
+                fila.NombreCompleto = u.NombreCompleto;
+                fila.NumeroIdentificacion = u.NumeroIdentificacion;
+                fila.Usuario = u.Usuario;
+            }
+
+            if (fila.IdPerfil is { } idPerfil
+                && idPerfil != Guid.Empty
+                && nombresPerfilPorId.TryGetValue(idPerfil, out var nombrePerfil))
+            {
+                fila.NombrePerfil = nombrePerfil;
+            }
+
+            var idsFila = ExtraerGuidsDesdeCsv(fila.IdLugaresConcatenados);
+            if (idsFila.Count == 0)
+            {
+                continue;
+            }
+
+            var nombres = idsFila
+                .Select(id => lugares.TryGetValue(id, out var n) ? n : null)
+                .Where(s => !string.IsNullOrEmpty(s))
+                .ToList();
+            fila.NombresLugaresConcatenados = nombres.Count > 0 ? string.Join(", ", nombres) : null;
+        }
+    }
+
+    private static List<Guid> ExtraerGuidsDesdeCsv(string? concatenados)
+    {
+        var list = new List<Guid>();
+        if (string.IsNullOrWhiteSpace(concatenados))
+        {
+            return list;
+        }
+
+        foreach (var parte in concatenados.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (Guid.TryParse(parte, out var g) && g != Guid.Empty)
+            {
+                list.Add(g);
+            }
+        }
+
+        return list;
     }
 
     private async Task AsignarComisionVendedorMotorResumenMesAsync(

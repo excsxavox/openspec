@@ -14,9 +14,9 @@ public interface IVentasIncentivosReporteGrpcClient
     /// <param name="solicitud">Parámetros de consulta.</param>
     /// <param name="encabezadosOpcionales">Metadatos (p. ej. Authorization).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>Respuesta con <see cref="ConsultarResumenInternacionalExportacionRespuesta.DatosJson"/>.</returns>
-    Task<ConsultarResumenInternacionalExportacionRespuesta> ConsultarResumenInternacionalParaExportacionAsync(
-        ConsultarResumenInternacionalExportacionSolicitud solicitud,
+    /// <returns>Respuesta con <see cref="ConsultarResumenIncentivosPuntosExportacionRespuesta.DatosJson"/>.</returns>
+    Task<ConsultarResumenIncentivosPuntosExportacionRespuesta> ConsultarResumenIncentivosPuntosParaExportacionAsync(
+        ConsultarResumenIncentivosPuntosExportacionSolicitud solicitud,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default);
 
