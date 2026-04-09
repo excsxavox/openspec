@@ -25,6 +25,7 @@ public static class VentaPrimeraCuotaCubPorRangoMapeoHelper
             FechaVenta = fila.FechaVenta,
             IdVentasPadre = fila.IdVentasPadre,
             IdPlan = fila.IdPlan,
+            IdGrupoProducto = fila.IdGrupoProducto,
             IdLugar = fila.IdLugar,
             IdVendedor = fila.IdVendedor
         };

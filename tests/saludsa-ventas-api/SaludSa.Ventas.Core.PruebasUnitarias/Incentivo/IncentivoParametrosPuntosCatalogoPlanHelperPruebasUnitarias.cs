@@ -84,10 +84,43 @@ public class IncentivoParametrosPuntosCatalogoPlanHelperPruebasUnitarias
             [1] = new PlanCompletoInfo { PlanId = 1, GrupoProductoNombre = "Hogar Protegido Básico" }
         };
 
-        var (vn, up) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros, planes);
+        var (vn, up, _, _) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros, planes);
 
         Assert.Equal(5m, vn[99]);
         Assert.Equal(2m, vn[1]);
+    }
+
+    [Fact]
+    public void ConstruirMapas_FilasPuntoRelacionId_AplicaPorPlanYGrupo()
+    {
+        var parametros = new List<ParametroIncentivoDto>
+        {
+            new()
+            {
+                Tipo = IncentivosPuntosParametrizacionConstantes.TipoParametroIncentivoPunto,
+                TipoParametro = IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntos,
+                RelacionId = "10,11",
+                Valor = "4",
+                VigenciaDesde = new DateOnly(2025, 1, 1)
+            },
+            new()
+            {
+                Tipo = IncentivosPuntosParametrizacionConstantes.TipoParametroIncentivoPunto,
+                TipoParametro = IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntosPorGrupoProducto,
+                RelacionId = "7",
+                Valor = "2",
+                VigenciaDesde = new DateOnly(2025, 1, 1)
+            }
+        };
+
+        var (vn, up, gN, gU) =
+            IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros, null);
+
+        Assert.Equal(4m, vn[10]);
+        Assert.Equal(4m, vn[11]);
+        Assert.Equal(2m, gN[7]);
+        Assert.Empty(up);
+        Assert.Empty(gU);
     }
 
     private static ParametroIncentivoDto Presupuesto(string parametro, string valor) =>

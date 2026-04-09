@@ -23,6 +23,9 @@ public class VentaConPrimeraCuotaCubPeriodoFilaRespuestaDto
     /// <summary>Plan de la venta.</summary>
     public int IdPlan { get; set; }
 
+    /// <summary>Grupo de producto de la venta (<c>Ventas.IdGrupoProducto</c>).</summary>
+    public int IdGrupoProducto { get; set; }
+
     /// <summary>Vendedor de la venta.</summary>
     public Guid IdVendedor { get; set; }
 

@@ -40,7 +40,8 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
         }
 
         var parametros = parametrosIncentivoPorAgencia ?? Array.Empty<ParametroIncentivoDto>();
-        var (mapaVentaNueva, mapaUpgrade) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros);
+        var (mapaVentaNueva, mapaUpgrade, mapaGrupoNueva, mapaGrupoUpgrade) =
+            IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros);
         decimal? metaRespaldo = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
                 parametros,
                 IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
@@ -86,7 +87,9 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
                     mapaUpgrade,
                     metaRespaldo,
                     cub,
-                    tieneNumeroCertificado);
+                    tieneNumeroCertificado,
+                    mapaGrupoNueva,
+                    mapaGrupoUpgrade);
                 var cobradosEnPeriodo = detalle.PuntosCobrados + detalle.PuntosCobradosMesesAnteriores;
                 sumaMes += cobradosEnPeriodo;
                 sumaNoDigitalizadosMes += detalle.PuntosNoDigitalizados;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -17,6 +18,9 @@ public readonly record struct PeriodoVentasRealizadas(DateTime Inicio, DateTime 
 /// </summary>
 public static class VentaRealizadaPuntosCalculadora
 {
+    private static readonly IReadOnlyDictionary<int, decimal> MapaPuntosPorClaveVacio =
+        new Dictionary<int, decimal>();
+
     /// <summary>
     /// Banderas derivadas de fecha de venta, período y CUB para clasificar el rubro de puntos.
     /// </summary>
@@ -37,6 +41,8 @@ public static class VentaRealizadaPuntosCalculadora
     /// <param name="metaPuntosNivel1Respaldo">Respaldo si el plan no está en mapas.</param>
     /// <param name="cub">Lectura CUB para el contrato; null si no hay filas.</param>
     /// <param name="ventaTieneDocumentoDigitalizado">Si la venta tiene al menos un documento con código de digitalización.</param>
+    /// <param name="puntosVentaNuevaPorGrupoProducto">Opcional; puntos por <c>IdGrupoProducto</c> (filas <c>PUNTO</c> con tipo grupo).</param>
+    /// <param name="puntosUpgradePorGrupoProducto">Opcional; upgrade por <c>IdGrupoProducto</c>.</param>
     /// <returns>Cinco métricas; pueden ser únicamente ceros si la venta no aplica.</returns>
     public static VentaRealizadaPuntosDto Calcular(
         Venta venta,
@@ -45,7 +51,9 @@ public static class VentaRealizadaPuntosCalculadora
         IReadOnlyDictionary<int, decimal> puntosUpgrade,
         decimal? metaPuntosNivel1Respaldo,
         PrimeraCuotaPorContratoAffinityLectura? cub,
-        bool ventaTieneDocumentoDigitalizado)
+        bool ventaTieneDocumentoDigitalizado,
+        IReadOnlyDictionary<int, decimal>? puntosVentaNuevaPorGrupoProducto = null,
+        IReadOnlyDictionary<int, decimal>? puntosUpgradePorGrupoProducto = null)
     {
         ArgumentNullException.ThrowIfNull(venta);
         ArgumentNullException.ThrowIfNull(puntosVentaNueva);
@@ -60,7 +68,9 @@ public static class VentaRealizadaPuntosCalculadora
             venta,
             puntosVentaNueva,
             puntosUpgrade,
-            metaPuntosNivel1Respaldo);
+            metaPuntosNivel1Respaldo,
+            puntosVentaNuevaPorGrupoProducto,
+            puntosUpgradePorGrupoProducto);
         var indicadores = CrearIndicadoresRubrosVentaRealizada(venta, periodo, cub);
         var (pv, pnc, pc, pcma) = CalcularRubrosPerimetro(indicadores, puntosUnitarios);
 
@@ -167,22 +177,42 @@ public static class VentaRealizadaPuntosCalculadora
     }
 
     /// <summary>
-    /// Puntos unitarios según plan y si la venta es upgrade.
+    /// Puntos unitarios según plan (y respaldo por grupo de producto) y si la venta es upgrade.
     /// </summary>
+    /// <param name="puntosVentaNuevaPorGrupoProducto">Opcional; si no hay entrada por <c>IdPlan</c> se usa <c>IdGrupoProducto</c>.</param>
+    /// <param name="puntosUpgradePorGrupoProducto">Opcional; análogo para upgrade.</param>
     public static decimal ObtenerPuntosUnitariosPlan(
         Venta venta,
         IReadOnlyDictionary<int, decimal> puntosVentaNueva,
         IReadOnlyDictionary<int, decimal> puntosUpgrade,
-        decimal? metaPuntosNivel1Respaldo)
+        decimal? metaPuntosNivel1Respaldo,
+        IReadOnlyDictionary<int, decimal>? puntosVentaNuevaPorGrupoProducto = null,
+        IReadOnlyDictionary<int, decimal>? puntosUpgradePorGrupoProducto = null)
     {
         var esUpgrade = venta.IdVentasPadre.HasValue && venta.IdVentasPadre.Value != Guid.Empty;
         var defectoNueva = metaPuntosNivel1Respaldo ?? 1m;
         var defectoUpgrade = metaPuntosNivel1Respaldo ?? defectoNueva;
+        var porGrupoNueva = puntosVentaNuevaPorGrupoProducto ?? MapaPuntosPorClaveVacio;
+        var porGrupoUp = puntosUpgradePorGrupoProducto ?? MapaPuntosPorClaveVacio;
         if (esUpgrade)
         {
-            return puntosUpgrade.TryGetValue(venta.IdPlan, out var pu) ? pu : defectoUpgrade;
+            if (puntosUpgrade.TryGetValue(venta.IdPlan, out var pu))
+            {
+                return pu;
+            }
+
+            return porGrupoUp.TryGetValue(venta.IdGrupoProducto, out var pug)
+                ? pug
+                : defectoUpgrade;
         }
 
-        return puntosVentaNueva.TryGetValue(venta.IdPlan, out var pv) ? pv : defectoNueva;
+        if (puntosVentaNueva.TryGetValue(venta.IdPlan, out var pv))
+        {
+            return pv;
+        }
+
+        return porGrupoNueva.TryGetValue(venta.IdGrupoProducto, out var pvg)
+            ? pvg
+            : defectoNueva;
     }
 }

@@ -21,7 +21,8 @@ public class VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelperPruebasUnitarias
             null,
             1,
             null,
-            null);
+            null,
+            0);
 
     [Fact]
     public void AgruparPorMesCalendarioFechaVenta_Vacio_DeberiaRetornarListaVacia()

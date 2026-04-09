@@ -75,13 +75,13 @@ public sealed class IncentivosPuntosAgrupacionCatalogo
     public int CantidadReglasPorGrupo => _porGrupo.Count;
 
     /// <summary>
-    /// La venta entra al cómputo si su <c>IdProducto</c> o <c>IdGrupoProducto</c> está en el catálogo.
+    /// La venta entra al cómputo si coincide el <c>Parametro</c> o algún id en <c>RelacionId</c> con producto/plan/grupo según la fila.
     /// </summary>
     public bool PermiteVenta(Venta venta)
     {
         ArgumentNullException.ThrowIfNull(venta);
-        return MejorCoincidenciaPorProducto(venta.IdProducto) != null
-            || MejorCoincidenciaPorGrupo(venta.IdGrupoProducto) != null;
+        return MejorCoincidenciaPorProducto(venta) != null
+            || MejorCoincidenciaPorGrupo(venta) != null;
     }
 
     /// <summary>
@@ -90,24 +90,56 @@ public sealed class IncentivosPuntosAgrupacionCatalogo
     public ParametroIncentivoDto? ResolverAgrupacionParaVenta(Venta venta)
     {
         ArgumentNullException.ThrowIfNull(venta);
-        return MejorCoincidenciaPorProducto(venta.IdProducto)
-            ?? MejorCoincidenciaPorGrupo(venta.IdGrupoProducto);
+        return MejorCoincidenciaPorProducto(venta)
+            ?? MejorCoincidenciaPorGrupo(venta);
     }
 
-    private ParametroIncentivoDto? MejorCoincidenciaPorProducto(int idProducto)
+    private ParametroIncentivoDto? MejorCoincidenciaPorProducto(Venta venta)
     {
         return _porProducto
-            .Where(p => IntentarParsearId(p.Parametro) == idProducto)
+            .Where(p => CoincideFilaAgrupacionProducto(p, venta))
             .OrderByDescending(p => p.VigenciaDesde)
             .FirstOrDefault();
     }
 
-    private ParametroIncentivoDto? MejorCoincidenciaPorGrupo(int idGrupoProducto)
+    private ParametroIncentivoDto? MejorCoincidenciaPorGrupo(Venta venta)
     {
         return _porGrupo
-            .Where(p => IntentarParsearId(p.Parametro) == idGrupoProducto)
+            .Where(p => CoincideFilaAgrupacionGrupo(p, venta))
             .OrderByDescending(p => p.VigenciaDesde)
             .FirstOrDefault();
+    }
+
+    private static bool CoincideFilaAgrupacionProducto(ParametroIncentivoDto p, Venta venta)
+    {
+        var paramId = IntentarParsearId(p.Parametro);
+        if (paramId == venta.IdProducto || paramId == venta.IdPlan)
+        {
+            return true;
+        }
+
+        return CoincideRelacionIdConProductoYPlan(p.RelacionId, venta.IdProducto, venta.IdPlan);
+    }
+
+    private static bool CoincideFilaAgrupacionGrupo(ParametroIncentivoDto p, Venta venta)
+    {
+        if (IntentarParsearId(p.Parametro) == venta.IdGrupoProducto)
+        {
+            return true;
+        }
+
+        return CoincideRelacionIdConProductoYPlan(p.RelacionId, venta.IdProducto, venta.IdPlan);
+    }
+
+    private static bool CoincideRelacionIdConProductoYPlan(string? relacionId, int idProducto, int idPlan)
+    {
+        var rel = IncentivoParametrosRelacionIdParser.ObtenerIdsNumericosRelacionId(relacionId);
+        if (rel.Count == 0)
+        {
+            return false;
+        }
+
+        return (idProducto > 0 && rel.Contains(idProducto)) || (idPlan > 0 && rel.Contains(idPlan));
     }
 
     private static int? IntentarParsearId(string? parametro)

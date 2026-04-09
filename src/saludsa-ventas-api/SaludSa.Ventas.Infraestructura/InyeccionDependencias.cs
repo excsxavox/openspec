@@ -465,6 +465,7 @@ public static class InyeccionDependencias
 
         // Repositorios de Zonificación de Venta
         services.AddScoped<IZonificacionVentaRepositorio, Repositorios.ZonificacionVentaRepositorio>();
+        services.AddScoped<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto, IncentivosPorAgenciaZonificacionNombrePerfilAdaptador>();
 
         // Repositorios de Gestión Ficha Cliente
         services.AddScoped<IControlCalidadClienteRepositorio, Repositorios.ControlCalidadClienteRepositorio>();
@@ -510,6 +511,7 @@ public static class InyeccionDependencias
         services.AddScoped<IPresupuestoRepositorio, PresupuestoRepositorio>();
         services.AddScoped<Core.Incentivo.Aplicacion.Puertos.IIncentivosVentasRepositorio, Repositorios.Incentivos.IncentivosVentasRepositorio>();
         services.AddScoped<IIncentivosPuntosConsultaRepositorio, Repositorios.IncentivosPuntosConsultaRepositorio>();
+        services.AddScoped<IPresupuestoRepositorio, Repositorios.PresupuestoRepositorio>();
         services.AddScoped<IObtenerAgregacionResumenIncentivosVentasMensualPort, ObtenerAgregacionResumenIncentivosVentasMensualAdaptador>();
         services.AddScoped<IConsultarResumenIncentivosVentasMensualEnAmbitoAisladoCasoDeUso, ConsultarResumenIncentivosVentasMensualEnAmbitoAisladoEjecutor>();
         services.AddScoped<IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio, IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio>();
