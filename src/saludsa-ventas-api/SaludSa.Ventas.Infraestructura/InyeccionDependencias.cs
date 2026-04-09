@@ -494,7 +494,18 @@ public static class InyeccionDependencias
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
         services.AddScoped<Core.Incentivo.Aplicacion.Puertos.IIncentivosVentasRepositorio, Repositorios.Incentivos.IncentivosVentasRepositorio>();
         services.AddScoped<IPresupuestoIncentivosConsultaRepositorio, Repositorios.PresupuestoIncentivosConsultaRepositorio>();
-        services.AddScoped<IIncentivosPuntosConsultaRepositorio, Repositorios.IncentivosPuntosConsultaRepositorio>();
+        services.AddScoped<IIncentivosPuntosConsultaRepositorio>(sp =>
+            new IncentivosPuntosConsultaRepositorio(
+                new IncentivosPuntosConsultaRepositorioDependencias(
+                    sp.GetRequiredService<IZonificacionVentaRepositorio>(),
+                    sp.GetRequiredService<IParametrizacionIncentivoRepositorio>(),
+                    sp.GetRequiredService<IIncentivosVentasRepositorio>(),
+                    sp.GetRequiredService<IServicioUsuarios>(),
+                    sp.GetRequiredService<IServicioCatalogos>(),
+                    sp.GetRequiredService<ICalcularIncentivoReglaCliente>(),
+                    sp.GetRequiredService<SaludSa.Compartido.Aplicacion.Abstracciones.IObtenerNombrePerfilPorId>(),
+                    sp.GetRequiredService<IPresupuestoIncentivosConsultaRepositorio>()),
+                sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<IObtenerAgregacionResumenIncentivosVentasMensualPort, ObtenerAgregacionResumenIncentivosVentasMensualAdaptador>();
         services.AddScoped<IConsultarResumenIncentivosVentasMensualEnAmbitoAisladoCasoDeUso, ConsultarResumenIncentivosVentasMensualEnAmbitoAisladoEjecutor>();
 

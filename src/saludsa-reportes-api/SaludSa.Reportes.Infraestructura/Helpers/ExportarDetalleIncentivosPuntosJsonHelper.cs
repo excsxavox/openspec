@@ -402,44 +402,46 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
         valor = 1;
         if (elemento.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
             return false;
-
         if (elemento.ValueKind == JsonValueKind.Number)
-        {
-            if (elemento.TryGetInt32(out var i))
-            {
-                if (i < 1)
-                    return false;
-                valor = i;
-                return true;
-            }
-
-            if (elemento.TryGetDouble(out var d))
-            {
-                var r = (int)Math.Round(d, MidpointRounding.AwayFromZero);
-                if (r < 1)
-                    return false;
-                valor = r;
-                return true;
-            }
-
-            return false;
-        }
-
+            return IntentarMultiplicadorEnteroDesdeNumeroJson(elemento, out valor);
         if (elemento.ValueKind == JsonValueKind.String)
+            return IntentarMultiplicadorEnteroDesdeStringJson(elemento, out valor);
+        return false;
+    }
+
+    private static bool IntentarMultiplicadorEnteroDesdeNumeroJson(JsonElement elemento, out int valor)
+    {
+        valor = 1;
+        if (elemento.TryGetInt32(out var i))
         {
-            var texto = elemento.GetString();
-            if (string.IsNullOrWhiteSpace(texto))
+            if (i < 1)
                 return false;
-            if (!decimal.TryParse(texto.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var dec))
-                return false;
-            var r = (int)Math.Round((double)dec, MidpointRounding.AwayFromZero);
-            if (r < 1)
-                return false;
-            valor = r;
+            valor = i;
             return true;
         }
 
-        return false;
+        if (!elemento.TryGetDouble(out var d))
+            return false;
+        var r = (int)Math.Round(d, MidpointRounding.AwayFromZero);
+        if (r < 1)
+            return false;
+        valor = r;
+        return true;
+    }
+
+    private static bool IntentarMultiplicadorEnteroDesdeStringJson(JsonElement elemento, out int valor)
+    {
+        valor = 1;
+        var texto = elemento.GetString();
+        if (string.IsNullOrWhiteSpace(texto))
+            return false;
+        if (!decimal.TryParse(texto.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var dec))
+            return false;
+        var r = (int)Math.Round((double)dec, MidpointRounding.AwayFromZero);
+        if (r < 1)
+            return false;
+        valor = r;
+        return true;
     }
 
     private static void EnriquecerMultiplicadoresPuntosColumnas(

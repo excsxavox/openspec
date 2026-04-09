@@ -317,7 +317,7 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
     /// <summary>
     /// Mapea errores gRPC del microservicio Ventas a HTTP y <see cref="RespuestaApi{T}"/> con mensaje visible para el cliente.
     /// </summary>
-    private static IActionResult MapearRpcVentasARespuestaExportacion(RpcException rex)
+    private static ObjectResult MapearRpcVentasARespuestaExportacion(RpcException rex)
     {
         var status = rex.StatusCode;
         var detalleGrpc = string.IsNullOrWhiteSpace(rex.Status.Detail) ? null : rex.Status.Detail;
