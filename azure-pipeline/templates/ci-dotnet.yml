@@ -22,6 +22,9 @@ parameters:
   - name: postPublishSteps
     type: stepList
     default: []
+  - name: testSolutionPath
+    type: string
+    default: ''
 
 stages:
   - stage: CI
@@ -72,6 +75,12 @@ stages:
               set -euo pipefail
               dotnet build "$(ProjectPath)" -c $(buildConfiguration) --no-restore ${{ parameters.buildArguments }}
             displayName: 'Build'
+
+          - script: |
+              set -euo pipefail
+              dotnet test "${{ parameters.testSolutionPath }}" -c $(buildConfiguration) --verbosity minimal
+            displayName: 'Unit tests'
+            condition: and(succeeded(), ne('${{ parameters.testSolutionPath }}', ''))
 
           - script: |
               set -euo pipefail

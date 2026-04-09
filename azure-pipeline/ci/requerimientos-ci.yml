@@ -7,6 +7,7 @@ trigger:
   paths:
     include:
       - src/saludsa-requerimientos-api/**
+      - tests/saludsa-requerimientos-api/**
       - src/SaludSa.Compartido/**
       - azure-pipeline/ci/requerimientos-ci.yml
       - azure-pipeline/templates/**
@@ -20,6 +21,7 @@ pr:
   paths:
     include:
       - src/saludsa-requerimientos-api/**
+      - tests/saludsa-requerimientos-api/**
       - src/SaludSa.Compartido/**
       - azure-pipeline/ci/requerimientos-ci.yml
       - azure-pipeline/templates/**
@@ -31,3 +33,4 @@ extends:
     projectPath: 'src/saludsa-requerimientos-api'
     projectPattern: '*.Api.csproj'
     artifactName: 'requerimientos'
+    testSolutionPath: 'src/saludsa-requerimientos-api/SaludSa.Requerimientos.Api.sln'

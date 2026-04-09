@@ -21,6 +21,7 @@ namespace SaludSa.Requerimientos.Api.PuntosFinales.Requerimientos.v1;
 public class RequerimientosControlador : ControllerBase
 {
     private readonly GenerarRequerimientoCasoDeUso _generarRequerimientoCasoDeUso;
+    private readonly CrearSolicitudCasoDeUso _crearSolicitudCasoDeUso;
     private readonly ConsultarRequerimientosCasoDeUso _consultarRequerimientosCasoDeUso;
     private readonly ObtenerProductosRequerimientoCasoDeUso _obtenerProductosRequerimientoCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
@@ -33,6 +34,7 @@ public class RequerimientosControlador : ControllerBase
     private const string MensajeTokenInvalido = "Token inválido o no proporcionado";
 
     private const string AccionCrearRequerimiento = "CrearRequerimiento";
+    private const string AccionCrearSolicitudPersistida = "CrearSolicitudPersistida";
     private const string AccionConsultarRequerimientos = "ConsultarRequerimientos";
     private const string AccionObtenerProductosRequerimiento = "ObtenerProductosRequerimiento";
     private const string ErrorValidacion = "ErrorValidacion";
@@ -43,16 +45,19 @@ public class RequerimientosControlador : ControllerBase
     /// Constructor del controlador
     /// </summary>
     /// <param name="generarRequerimientoCasoDeUso">Caso de uso para generar requerimientos en Affinity API</param>
+    /// <param name="crearSolicitudCasoDeUso">Caso de uso para persistir solicitudes en base de datos local</param>
     /// <param name="consultarRequerimientosCasoDeUso">Caso de uso para consultar requerimientos</param>
     /// <param name="obtenerProductosRequerimientoCasoDeUso">Caso de uso para obtener productos de requerimiento</param>
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public RequerimientosControlador(
         GenerarRequerimientoCasoDeUso generarRequerimientoCasoDeUso,
+        CrearSolicitudCasoDeUso crearSolicitudCasoDeUso,
         ConsultarRequerimientosCasoDeUso consultarRequerimientosCasoDeUso,
         ObtenerProductosRequerimientoCasoDeUso obtenerProductosRequerimientoCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
         _generarRequerimientoCasoDeUso = generarRequerimientoCasoDeUso ?? throw new ArgumentNullException(nameof(generarRequerimientoCasoDeUso));
+        _crearSolicitudCasoDeUso = crearSolicitudCasoDeUso ?? throw new ArgumentNullException(nameof(crearSolicitudCasoDeUso));
         _consultarRequerimientosCasoDeUso = consultarRequerimientosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarRequerimientosCasoDeUso));
         _obtenerProductosRequerimientoCasoDeUso = obtenerProductosRequerimientoCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerProductosRequerimientoCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
@@ -199,6 +204,66 @@ public class RequerimientosControlador : ControllerBase
                     { ClaveMensaje, mensaje }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al generar el requerimiento");
+        }
+    }
+
+    /// <summary>
+    /// Crea una solicitud en la base de datos local (sin llamar a Affinity).
+    /// </summary>
+    /// <remarks>
+    /// Requiere autenticación JWT. El usuario de auditoría se toma del claim <c>sub</c> (o del nombre si no hay GUID válido).
+    /// Para el flujo que registra el requerimiento en Affinity use <c>POST requerimientos</c>.
+    /// </remarks>
+    /// <param name="solicitud">Mismo cuerpo que en creación vía Affinity; las validaciones de dominio aplican en Core.</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <response code="201">Solicitud persistida.</response>
+    /// <response code="400">Error de validación de dominio.</response>
+    /// <response code="500">Error al persistir</response>
+    [HttpPost("solicitudes")]
+    [Tags("Solicitudes")]
+    [ProducesResponseType(typeof(RespuestaApi<SolicitudCreadaDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> CrearSolicitud(
+        [FromBody] CrearSolicitudSolicitud solicitud,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var usuarioAuditoria = ObtenerUsuarioAuditoriaDesdeClaims();
+            var resultado = await _crearSolicitudCasoDeUso.EjecutarAsync(
+                solicitud,
+                usuarioAuditoria,
+                cancellationToken);
+
+            return this.Created(resultado, "Solicitud creada exitosamente");
+        }
+        catch (ValidacionDominioException ex)
+        {
+            var mensaje = ex.Message;
+            _loggerEventGrid.Info(
+                "Error de validación al crear solicitud persistida",
+                new Dictionary<string, string>
+                {
+                    { ClaveAccion, AccionCrearSolicitudPersistida },
+                    { ClaveError, ErrorValidacion },
+                    { ClaveMensaje, mensaje }
+                });
+            return this.BadRequest("Error de validación", mensaje);
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            _loggerEventGrid.Error(
+                "Error al crear solicitud persistida",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveAccion, AccionCrearSolicitudPersistida },
+                    { ClaveError, ErrorGeneral },
+                    { ClaveMensaje, mensaje }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al crear la solicitud");
         }
     }
 
@@ -502,5 +567,21 @@ public class RequerimientosControlador : ControllerBase
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener productos de requerimiento");
         }
+    }
+
+    /// <summary>
+    /// Obtiene el identificador de usuario para auditoría desde claims (sub / name).
+    /// </summary>
+    private string ObtenerUsuarioAuditoriaDesdeClaims()
+    {
+        var idUsuario = User.ObtenerIdUsuarioOpcional();
+        if (idUsuario.HasValue)
+            return idUsuario.Value.ToString();
+
+        var nombre = User.ObtenerNombreCompleto();
+        if (!string.IsNullOrWhiteSpace(nombre))
+            return nombre;
+
+        return "sistema";
     }
 }
