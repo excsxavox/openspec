@@ -72,9 +72,15 @@ else
     builder.Services.AddScoped<IUsuariosGrpcClient, UsuariosGrpcClientStub>();
 
 if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:VentasUrl"]))
+{
     builder.Services.AgregarClienteGrpcVentasIncentivosReporte(builder.Configuration);
+    builder.Services.AgregarClienteGrpcVentasIncentivosPuntos(builder.Configuration);
+}
 else
+{
     builder.Services.AddScoped<IVentasIncentivosReporteGrpcClient, VentasIncentivosReporteGrpcClientStub>();
+    builder.Services.AddScoped<IVentasIncentivosPuntosGrpcClient, VentasIncentivosPuntosGrpcClientStub>();
+}
 
 if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:BlobStorageUrl"]))
     builder.Services.AgregarClienteGrpcBlobStorage(builder.Configuration);

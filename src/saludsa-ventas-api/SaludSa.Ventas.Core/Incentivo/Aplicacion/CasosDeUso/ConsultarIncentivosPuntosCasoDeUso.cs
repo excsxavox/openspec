@@ -1,144 +1,95 @@
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso principal de incentivos por puntos. Implementación inicial con datos de ejemplo hasta conectar repositorios y agregación.
+/// Caso de uso de incentivos por puntos: delega la agregación en <see cref="IIncentivosPuntosConsultaRepositorio"/> y aplica paginación opcional.
 /// </summary>
 public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPuntosCasoDeUso
 {
-    private static readonly Guid IdVendedorDummy = Guid.Parse("11111111-1111-1111-1111-111111111111");
-    private static readonly Guid IdLugarDummy = Guid.Parse("22222222-2222-2222-2222-222222222222");
-    private static readonly Guid IdPerfilDummy = Guid.Parse("33333333-3333-3333-3333-333333333333");
+    private readonly IIncentivosPuntosConsultaRepositorio _incentivosPuntosConsultaRepositorio;
+
+    /// <summary>
+    /// Inicializa el caso de uso con el repositorio de consulta de puntos.
+    /// </summary>
+    public ConsultarIncentivosPuntosCasoDeUso(IIncentivosPuntosConsultaRepositorio incentivosPuntosConsultaRepositorio)
+    {
+        _incentivosPuntosConsultaRepositorio = incentivosPuntosConsultaRepositorio
+            ?? throw new ArgumentNullException(nameof(incentivosPuntosConsultaRepositorio));
+    }
 
     /// <inheritdoc />
-    public Task<RespuestaConsultaRepositorio<IncentivosPuntosResumenMesFilaDto>> ConsultarResumenPorMesAsync(
+    public async Task<RespuestaConsultaRepositorio<IncentivosPuntosResumenMesFilaDto>> ConsultarResumenPorMesAsync(
         ConsultarIncentivosPuntosSolicitudDto solicitud,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitud);
         cancellationToken.ThrowIfCancellationRequested();
-
-        var filas = new List<IncentivosPuntosResumenMesFilaDto>
-        {
-            new()
-            {
-                Anio = 2026,
-                Mes = 4,
-                EtiquetaMes = "ABR - 2026",
-                IdVendedor = IdVendedorDummy,
-                TotalPuntosGanados = 12.5m,
-                TotalPuntosDigitalizados = 3m,
-                NumeroVendedores = 0
-            },
-            new()
-            {
-                Anio = 2026,
-                Mes = 5,
-                EtiquetaMes = "MAY - 2026",
-                IdVendedor = IdVendedorDummy,
-                TotalPuntosGanados = 8m,
-                TotalPuntosDigitalizados = 2m,
-                NumeroVendedores = 0
-            }
-        };
-
-        return Task.FromResult(AplicarPaginacionSiCorresponde(filas, solicitud));
+        ValidarUnSoloMes(solicitud);
+        var filas = await _incentivosPuntosConsultaRepositorio
+            .ObtenerResumenPorMesAsync(solicitud, cancellationToken)
+            .ConfigureAwait(false);
+        return AplicarPaginacionSiCorresponde(filas, solicitud);
     }
 
     /// <inheritdoc />
-    public Task<RespuestaConsultaRepositorio<IncentivosPuntosDetalleListadoFilaDto>> ConsultarDetalleListadoAsync(
+    public async Task<RespuestaConsultaRepositorio<IncentivosPuntosDetalleListadoFilaDto>> ConsultarDetalleListadoAsync(
         ConsultarIncentivosPuntosSolicitudDto solicitud,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitud);
         cancellationToken.ThrowIfCancellationRequested();
-
-        var plan = CrearDetallePlanDummy();
-        var filas = new List<IncentivosPuntosDetalleListadoFilaDto>
-        {
-            new()
-            {
-                IdVendedor = IdVendedorDummy,
-                IdPerfil = IdPerfilDummy,
-                IdLugaresConcatenados = $"{IdLugarDummy}",
-                LugaresConVigenciaZonificacion = new List<IncentivoPuntosLugarVigenciaDto>
-                {
-                    new()
-                    {
-                        IdLugar = IdLugarDummy,
-                        FechaInicioCambio = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
-                        FechaFinCambio = null
-                    }
-                },
-                DetallePorPlan = new List<IncentivosPuntosDetallePlanDto> { plan },
-                ReferenciasCatalogo = new List<ReferenciasCatalogoPuntosDto>
-                {
-                    new() { Id = "1", Nombre = "Catálogo demo", TipoParametro = "DEMO" }
-                },
-                TotalPuntosGanados = plan.PuntosGanadosPlan,
-                TotalPuntosDigitalizados = plan.TotalPuntosDigitalizadosPlan,
-                NumeroVendedores = 0,
-                NombreCompleto = "Usuario demo puntos",
-                NumeroIdentificacion = "0000000000",
-                NombrePerfil = "Perfil demo",
-                NombresLugaresConcatenados = "Agencia demo"
-            }
-        };
-
-        return Task.FromResult(AplicarPaginacionSiCorresponde(filas, solicitud));
+        ValidarUnSoloMes(solicitud);
+        var filas = await _incentivosPuntosConsultaRepositorio
+            .ObtenerDetalleListadoAsync(solicitud, cancellationToken)
+            .ConfigureAwait(false);
+        return AplicarPaginacionSiCorresponde(filas, solicitud);
     }
 
     /// <inheritdoc />
-    public Task<RespuestaConsultaRepositorio<IncentivosPuntosDetallePorPersonaDto>> ConsultarDetallePorPersonaAsync(
+    public async Task<RespuestaConsultaRepositorio<IncentivosPuntosDetallePorPersonaDto>> ConsultarDetallePorPersonaAsync(
         ConsultarIncentivosPuntosSolicitudDto solicitud,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitud);
         cancellationToken.ThrowIfCancellationRequested();
-
-        var plan = CrearDetallePlanDummy();
-        var filas = new List<IncentivosPuntosDetallePorPersonaDto>
-        {
-            new()
-            {
-                IdVendedor = IdVendedorDummy,
-                DetallePorPlan = new List<IncentivosPuntosDetallePlanDto> { plan },
-                ReferenciasCatalogo = new List<ReferenciasCatalogoPuntosDto>
-                {
-                    new() { Id = "1", Nombre = "Catálogo demo persona", TipoParametro = "DEMO" }
-                },
-                TotalPuntosGanados = plan.PuntosGanadosPlan,
-                TotalPuntosDigitalizados = plan.TotalPuntosDigitalizadosPlan,
-                NumeroVendedores = 0,
-                NombreCompleto = "Usuario demo persona",
-                NumeroIdentificacion = "1111111111",
-                NombrePerfil = "Perfil demo"
-            }
-        };
-
-        return Task.FromResult(AplicarPaginacionSiCorresponde(filas, solicitud));
+        ValidarUnSoloMes(solicitud);
+        ValidarUnaSolaPersonaEnSolicitud(solicitud);
+        var filas = await _incentivosPuntosConsultaRepositorio
+            .ObtenerDetallePorPersonaAsync(solicitud, cancellationToken)
+            .ConfigureAwait(false);
+        return AplicarPaginacionSiCorresponde(filas, solicitud);
     }
 
-    private static IncentivosPuntosDetallePlanDto CrearDetallePlanDummy() =>
-        new()
+    private static void ValidarUnaSolaPersonaEnSolicitud(ConsultarIncentivosPuntosSolicitudDto solicitud)
+    {
+        var nV = solicitud.Vendedores?.Count(v => !string.IsNullOrWhiteSpace(v)) ?? 0;
+        var nG = solicitud.Gerentes?.Count(v => !string.IsNullOrWhiteSpace(v)) ?? 0;
+        if (nV + nG > 1)
         {
-            IdPlan = 101,
-            IdGrupoProducto = 3,
-            IdProducto = 5001,
-            EsAgregacionPorGrupoProducto = false,
-            NombreProductoParametrizado = "Plan demo",
-            VentasNuevasCobradas = 2,
-            UpgradesMesActualCobradas = 1,
-            UpgradesMesesAnterioresCobradas = 0,
-            UpgradesCobradasDigitalizadas = 1,
-            PuntosGanadosVentas = 4m,
-            PuntosGanadosUpgrades = 1m,
-            PuntosGanadosPlan = 5m,
-            TotalPuntosDigitalizadosPlan = 1.5m
-        };
+            throw new InvalidOperationException(
+                "Detalle por persona admite como máximo un vendedor o un gerente en la solicitud.");
+        }
+    }
+
+    private static void ValidarUnSoloMes(ConsultarIncentivosPuntosSolicitudDto solicitud)
+    {
+        if (!solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
+        {
+            throw new ValidacionDominioException("FechaInicio y FechaFin son obligatorias.");
+        }
+
+        var inicio = solicitud.FechaInicio.Value;
+        var fin = solicitud.FechaFin.Value;
+        if (inicio.Year != fin.Year || inicio.Month != fin.Month)
+        {
+            throw new ValidacionDominioException(
+                "El rango de fechas debe corresponder a un único mes calendario (mismo año y mes).");
+        }
+    }
 
     private static RespuestaConsultaRepositorio<T> AplicarPaginacionSiCorresponde<T>(
         List<T> filasCompletas,

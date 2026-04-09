@@ -9,6 +9,7 @@ using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Exportacion.Excel;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.VentasIncentivosPuntos;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -24,7 +25,7 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
     private const string MensajeCompaniaIdRequerido = "En filtros debe enviarse 'companiaId' (o 'idCompania').";
     private const string MensajeJsonSinArreglo = "La respuesta de Ventas no contiene un arreglo JSON en 'datos'.";
 
-    private readonly IVentasIncentivosReporteGrpcClient _ventasGrpc;
+    private readonly IVentasIncentivosPuntosGrpcClient _ventasIncentivosPuntosGrpc;
     private readonly ExcelReporteBuilder _excelBuilder;
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
     private readonly IHttpContextAccessor? _httpContextAccessor;
@@ -34,13 +35,14 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
     /// Inicializa el servicio de exportación.
     /// </summary>
     public ExportarResumenIncentivosInternacionalServicio(
-        IVentasIncentivosReporteGrpcClient ventasGrpc,
+        IVentasIncentivosPuntosGrpcClient ventasIncentivosPuntosGrpc,
         ExcelReporteBuilder excelReporteBuilder,
         IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsorParaReporte,
         ILoggerPort logger,
         IHttpContextAccessor? httpContextAccessor = null)
     {
-        _ventasGrpc = ventasGrpc ?? throw new ArgumentNullException(nameof(ventasGrpc));
+        _ventasIncentivosPuntosGrpc = ventasIncentivosPuntosGrpc
+            ?? throw new ArgumentNullException(nameof(ventasIncentivosPuntosGrpc));
         _excelBuilder = excelReporteBuilder ?? throw new ArgumentNullException(nameof(excelReporteBuilder));
         _obtenerDatosSponsor = obtenerDatosSponsorParaReporte
             ?? throw new ArgumentNullException(nameof(obtenerDatosSponsorParaReporte));
@@ -54,21 +56,26 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
         CancellationToken cancellationToken = default)
     {
         var filtros = request.Filtros;
-        var solicitud = VentasIncentivosExportacionSolicitudFabrica.CrearDesdeFiltros(filtros, CodigoIncentivoPredeterminado);
-        if (string.IsNullOrWhiteSpace(solicitud.CompaniaId))
+        var solicitudCabecera = VentasIncentivosExportacionSolicitudFabrica.CrearDesdeFiltros(
+            filtros,
+            CodigoIncentivoPredeterminado);
+        if (string.IsNullOrWhiteSpace(solicitudCabecera.CompaniaId))
             throw new ArgumentException(MensajeCompaniaIdRequerido, nameof(request));
+
+        var solicitudJson = VentasIncentivosExportacionSolicitudFabrica.CrearSolicitudIncentivosPuntosJsonDesdeFiltros(filtros);
+        var solicitudGrpc = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
 
         var metadata = CrearMetadataAuthorizationOpcional();
         var sponsorId = ObtenerSponsorIdParaCabecera(request);
-        var ventasTask = _ventasGrpc.ConsultarResumenInternacionalParaExportacionAsync(
-            solicitud,
+        var ventasTask = _ventasIncentivosPuntosGrpc.ConsultarResumenPorMesParaExportacionAsync(
+            solicitudGrpc,
             metadata,
             cancellationToken);
         Task<(string? NombreCompania, byte[]? LogoBytes)>? sponsorTask = string.IsNullOrWhiteSpace(sponsorId)
             ? null
             : _obtenerDatosSponsor.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
 
-        ConsultarResumenInternacionalExportacionRespuesta respuesta;
+        IncentivosPuntosExportacionRespuesta respuesta;
         string? nombreSponsor = null;
         byte[]? logoSponsor = null;
         try
@@ -101,9 +108,9 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
             var elementosJson = ExtraerElementosArregloDatos(jsonDoc.RootElement);
             totalFilas = elementosJson.Count;
             meses = CalcularMesesParaColumnas(elementosJson, fechaInicio, fechaFin);
-            filasPivot = ConstruirFilasPivot(elementosJson, meses, solicitud.CodigoPerfil);
-            if (solicitud.Vendedores.Count > 0)
-                textoVendedoresParaCabecera = ResolverNombresVendedoresParaCabecera(elementosJson, solicitud.Vendedores);
+            filasPivot = ConstruirFilasPivot(elementosJson, meses, solicitudCabecera.CodigoPerfil);
+            if (solicitudCabecera.Vendedores.Count > 0)
+                textoVendedoresParaCabecera = ResolverNombresVendedoresParaCabecera(elementosJson, solicitudCabecera.Vendedores);
         }
 
         var nombreColumnas = ResumenIncentivosInternacionalExcelBuilder.CalcularNumeroColumnasAnchoCabecera(meses.Count);
@@ -124,7 +131,11 @@ public sealed class ExportarResumenIncentivosInternacionalServicio : IExportarRe
             if (!string.IsNullOrWhiteSpace(nombreSponsor))
                 _excelBuilder.AddSponsorNombre(nombreSponsor);
 
-            var filtrosZonificacion = ConstruirListaFiltrosCabecera(solicitud, fechaInicio, fechaFin, textoVendedoresParaCabecera);
+            var filtrosZonificacion = ConstruirListaFiltrosCabecera(
+                solicitudCabecera,
+                fechaInicio,
+                fechaFin,
+                textoVendedoresParaCabecera);
             _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, filtrosZonificacion);
 
             var filaCuerpo = _excelBuilder.PrepararCabeceraEstandarSinTabla(nombreColumnas);

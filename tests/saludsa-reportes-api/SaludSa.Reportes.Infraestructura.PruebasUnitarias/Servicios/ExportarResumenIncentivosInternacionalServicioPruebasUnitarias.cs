@@ -7,7 +7,7 @@ using Reportes.Infraestructura.Exportacion.Excel;
 using Reportes.Infraestructura.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
+using SaludSa.Compartido.Grpc.VentasIncentivosPuntos;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Text.Json;
 
@@ -19,7 +19,7 @@ namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 public class ExportarResumenIncentivosInternacionalServicioPruebasUnitarias
 {
     private static ExportarResumenIncentivosInternacionalServicio CrearServicio(
-        IVentasIncentivosReporteGrpcClient? grpc = null,
+        IVentasIncentivosPuntosGrpcClient? grpc = null,
         ExcelReporteBuilder? excel = null,
         IObtenerDatosSponsorParaReporteServicio? sponsor = null,
         ILoggerPort? logger = null)
@@ -28,7 +28,7 @@ public class ExportarResumenIncentivosInternacionalServicioPruebasUnitarias
         var mockConfig = new Mock<IConfiguration>();
         mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns((string?)null);
         var builder = excel ?? new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
-        var mockGrpc = grpc ?? new Mock<IVentasIncentivosReporteGrpcClient>().Object;
+        var mockGrpc = grpc ?? new Mock<IVentasIncentivosPuntosGrpcClient>().Object;
         var mockSponsor = sponsor ?? new Mock<IObtenerDatosSponsorParaReporteServicio>().Object;
         var mockLogger = logger ?? new Mock<ILoggerPort>().Object;
         return new ExportarResumenIncentivosInternacionalServicio(
@@ -62,13 +62,13 @@ public class ExportarResumenIncentivosInternacionalServicioPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ExportarResumenIncentivosInternacionalServicio(null!, builder, mockSponsor, mockLogger));
 
-        Assert.Equal("ventasGrpc", ex.ParamName);
+        Assert.Equal("ventasIncentivosPuntosGrpc", ex.ParamName);
     }
 
     [Fact]
     public async Task ExportarAsync_ConCompaniaFaltante_DeberiaLanzarArgumentException()
     {
-        var servicio = CrearServicio(new VentasIncentivosReporteGrpcClientStub());
+        var servicio = CrearServicio(new VentasIncentivosPuntosGrpcClientStub());
         var filtros = JsonSerializer.SerializeToElement(new Dictionary<string, object?>());
         var request = new ExportarReporteRequest(ExportType.Excel, "", "", filtros);
 
@@ -79,13 +79,13 @@ public class ExportarResumenIncentivosInternacionalServicioPruebasUnitarias
     [Fact]
     public async Task ExportarAsync_ConGrpcQueFallaAlEsperarTarea_DeberiaLanzarErrorOperacionException()
     {
-        var mockGrpc = new Mock<IVentasIncentivosReporteGrpcClient>();
+        var mockGrpc = new Mock<IVentasIncentivosPuntosGrpcClient>();
         mockGrpc
-            .Setup(g => g.ConsultarResumenInternacionalParaExportacionAsync(
-                It.IsAny<ConsultarResumenInternacionalExportacionSolicitud>(),
+            .Setup(g => g.ConsultarResumenPorMesParaExportacionAsync(
+                It.IsAny<IncentivosPuntosExportacionSolicitud>(),
                 It.IsAny<Metadata?>(),
                 It.IsAny<CancellationToken>()))
-            .Returns(() => Task.FromException<ConsultarResumenInternacionalExportacionRespuesta>(
+            .Returns(() => Task.FromException<IncentivosPuntosExportacionRespuesta>(
                 new NotSupportedException("Cliente gRPC de Ventas no configurado.")));
 
         var mockLogger = new Mock<ILoggerPort>();
@@ -104,13 +104,13 @@ public class ExportarResumenIncentivosInternacionalServicioPruebasUnitarias
     [Fact]
     public async Task ExportarAsync_ConRespuestaVacia_DeberiaRetornarBytes()
     {
-        var mockGrpc = new Mock<IVentasIncentivosReporteGrpcClient>();
+        var mockGrpc = new Mock<IVentasIncentivosPuntosGrpcClient>();
         mockGrpc
-            .Setup(g => g.ConsultarResumenInternacionalParaExportacionAsync(
-                It.IsAny<ConsultarResumenInternacionalExportacionSolicitud>(),
+            .Setup(g => g.ConsultarResumenPorMesParaExportacionAsync(
+                It.IsAny<IncentivosPuntosExportacionSolicitud>(),
                 It.IsAny<Metadata?>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ConsultarResumenInternacionalExportacionRespuesta { DatosJson = """{"datos":[]}""" });
+            .ReturnsAsync(new IncentivosPuntosExportacionRespuesta { DatosJson = "[]" });
 
         var mockBlob = new Mock<IBlobStorageGrpcClient>();
         var mockConfig = new Mock<IConfiguration>();

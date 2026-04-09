@@ -32,7 +32,8 @@ public interface IVentasIncentivosReporteGrpcClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene en Ventas los datos para exportar el Excel del resumen mensual de incentivos por ventas (sin paginación).
+    /// Obtiene en Ventas los datos para exportar el Excel del resumen de incentivos por ventas (sin paginación).
+    /// En el servidor Ventas se ejecuta el mismo orquestador por periodo que el HTTP (1, 3 o 12 meses); el nombre del RPC conserva «Mensual» por compatibilidad del contrato gRPC.
     /// </summary>
     /// <param name="solicitudConsultaJson">Cuerpo JSON igual que <c>POST .../resumen-incentivos-ventas/consultar</c> en Ventas.</param>
     /// <param name="encabezadosOpcionales">Metadatos (p. ej. Authorization).</param>

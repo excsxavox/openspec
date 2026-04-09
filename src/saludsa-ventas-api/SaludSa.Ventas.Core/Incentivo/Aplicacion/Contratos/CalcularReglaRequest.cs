@@ -9,6 +9,13 @@ public class CalcularReglaRequest
     public IReadOnlyDictionary<string, object?> ParametrosRegla { get; set; } = new Dictionary<string, object?>();
 
     /// <summary>
+    /// Si tiene entradas, define el cuerpo <c>parametros</c> del JSON hacia el motor como objeto (p. ej. listas
+    /// <c>cantidad</c> y <c>valorMonetario</c> para incentivos por puntos). Tiene prioridad sobre
+    /// <see cref="ParametrosListaMotor"/> y <see cref="Parametros"/>.
+    /// </summary>
+    public IReadOnlyDictionary<string, object?>? ParametrosMotorObjeto { get; set; }
+
+    /// <summary>
     /// Cuando tiene elementos, el JSON enviado al motor usa <c>parametros</c> como arreglo de objetos
     /// (<see cref="ParametroMotorListaItemDto"/>); en caso contrario se arma un objeto clave-valor desde <see cref="Parametros"/>.
     /// </summary>

@@ -17,6 +17,11 @@ public class IncentivosPuntosDetallePlanDto
     /// <summary>Indica si la fila agrupa varios planes bajo un grupo de producto.</summary>
     public bool EsAgregacionPorGrupoProducto { get; set; }
 
+    /// <summary>
+    /// Identificador de la fila <c>IncentivoParametros</c> con <c>Tipo=AGRUPACION</c> cuando el detalle proviene del catálogo de agrupación.
+    /// </summary>
+    public Guid? IdParametroAgrupacion { get; set; }
+
     /// <summary>Nombre comercial desde parametrización.</summary>
     public string? NombreProductoParametrizado { get; set; }
 

@@ -20,6 +20,9 @@ public class IncentivosPuntosDetallePorPersonaDto
     /// <summary>Total puntos digitalizados.</summary>
     public decimal TotalPuntosDigitalizados { get; set; }
 
+    /// <summary>Puntos de catálogo elegibles (cobradas y digitalizadas); <c>parametrosRegla.totalPuntos</c> del motor.</summary>
+    public decimal TotalPuntosReglaMotor { get; set; }
+
     /// <summary>Solo gerente: tamaño del equipo.</summary>
     public int NumeroVendedores { get; set; }
 
@@ -31,4 +34,7 @@ public class IncentivosPuntosDetallePorPersonaDto
 
     /// <summary>Nombre del perfil (enriquecimiento).</summary>
     public string? NombrePerfil { get; set; }
+
+    /// <summary>Comisión por motor si hay <see cref="TotalPuntosReglaMotor"/> &gt; 0; si no, 0 sin invocar el motor.</summary>
+    public decimal Comision { get; set; }
 }
