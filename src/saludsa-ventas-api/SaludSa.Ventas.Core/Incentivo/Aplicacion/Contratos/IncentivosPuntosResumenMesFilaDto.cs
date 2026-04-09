@@ -17,6 +17,18 @@ public class IncentivosPuntosResumenMesFilaDto
     /// <summary>Vendedor o identificador de fila en informe gerente.</summary>
     public Guid IdVendedor { get; set; }
 
+    /// <summary>Perfil Nexsa desde zonificación en el mes de la fila.</summary>
+    public Guid? IdPerfil { get; set; }
+
+    /// <summary>GUID de lugares con ventas imputadas al mes, separados por coma (ordenados).</summary>
+    public string IdLugaresConcatenados { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Vigencia en zonificación por lugar (mismo criterio que el detalle listado: fila activa más reciente por usuario-lugar).
+    /// Incluye id, nombre, <see cref="IncentivoPuntosLugarVigenciaDto.FechaInicioCambio"/> y <see cref="IncentivoPuntosLugarVigenciaDto.FechaFinCambio"/>; el nombre se completa al enriquecer la respuesta.
+    /// </summary>
+    public List<IncentivoPuntosLugarVigenciaDto> LugaresConVigenciaZonificacion { get; set; } = new();
+
     /// <summary>Suma de puntos ganados imputados al mes.</summary>
     public decimal TotalPuntosGanados { get; set; }
 
@@ -43,4 +55,13 @@ public class IncentivosPuntosResumenMesFilaDto
 
     /// <summary>Número de identificación (enriquecimiento vía Usuarios; exportación Reportes).</summary>
     public string? NumeroIdentificacion { get; set; }
+
+    /// <summary>Usuario/correo en Usuarios (enriquecimiento).</summary>
+    public string? Usuario { get; set; }
+
+    /// <summary>Nombre del perfil (enriquecimiento vía servicio Perfil).</summary>
+    public string? NombrePerfil { get; set; }
+
+    /// <summary>Nombres descriptivos de lugares concatenados (enriquecimiento vía Usuarios).</summary>
+    public string? NombresLugaresConcatenados { get; set; }
 }
