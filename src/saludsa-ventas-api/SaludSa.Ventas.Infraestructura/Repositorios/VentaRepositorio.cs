@@ -1135,6 +1135,55 @@ public class VentaRepositorio : IVentaRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<int> ContarVentasCompletadasConContratoAffinityPorVendedorYMesAsync(
+        Guid idCompania,
+        Guid idVendedor,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default)
+    {
+        if (idVendedor == Guid.Empty)
+        {
+            return 0;
+        }
+
+        try
+        {
+            var inicioMes = primerDiaMes.Date;
+            var inicioMesSiguiente = inicioMes.AddMonths(1);
+            var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
+
+            return await _context.Ventas
+                .AsNoTracking()
+                .Where(v =>
+                    v.Activo
+                    && v.IdCompania == idCompania
+                    && v.IdVendedor == idVendedor
+                    && v.IdContratoAffinity != null
+                    && v.IdContratoAffinity > 0
+                    && v.FechaVenta.HasValue
+                    && v.FechaVenta >= inicioMes
+                    && v.FechaVenta < inicioMesSiguiente
+                    && estadosCompletado.Contains(v.IdCatEstado))
+                .CountAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al contar ventas completadas con IdContratoAffinity por vendedor y mes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message },
+                    { LogKeyIdCompania, idCompania.ToString() }
+                });
+            throw new ErrorOperacionException(
+                "Error al contar ventas completadas con contrato Affinity por vendedor y mes",
+                ex);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<Dictionary<Guid, int>> ContarVentasAffinityCompletadasPorCadaLugarEnMesAsync(
         Guid idCompania,
         IReadOnlyCollection<Guid> idsLugar,
@@ -1778,7 +1827,8 @@ public class VentaRepositorio : IVentaRepositorio
         IReadOnlyCollection<Guid>? idsLugar,
         DateTime fechaVentaDesde,
         DateTime fechaVentaHastaInclusive,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? idVendedor = null)
     {
         var (inicioInclusivo, finExclusivo) = VentaPrimeraCuotaCubRangoFechasHelper.NormalizarRangoPorFechaVentaInclusive(
             fechaVentaDesde,
@@ -1807,6 +1857,12 @@ public class VentaRepositorio : IVentaRepositorio
             {
                 var idsLugarSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
                 consultaVentas = consultaVentas.Where(v => idsLugarSet.Contains(v.IdLugar));
+            }
+
+            if (idVendedor.HasValue && idVendedor.Value != Guid.Empty)
+            {
+                var idV = idVendedor.Value;
+                consultaVentas = consultaVentas.Where(v => v.IdVendedor == idV);
             }
 
             // Tabla principal: TEMP_HIS_CUB_PRIMER_CUOTA; join solo con contrato Affinity válido (> 0) en ambos lados.

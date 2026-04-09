@@ -114,6 +114,21 @@ public interface IVentaRepositorio
         Guid? excluirIdVendedor = null);
 
     /// <summary>
+    /// Cuenta ventas completadas del vendedor en el mes de <paramref name="primerDiaMes"/>, con <c>IdContratoAffinity</c>
+    /// informado y positivo y <see cref="Venta.FechaVenta"/> en ese mes (mismo universo «Affinity mensual» que por lugares, acotado al vendedor).
+    /// </summary>
+    /// <param name="idCompania">Tenant de negocio.</param>
+    /// <param name="idVendedor">Vendedor autenticado; si es vacío devuelve 0.</param>
+    /// <param name="primerDiaMes">Primer día del mes calendario (solo año-mes).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Cantidad de ventas que cumplen criterios.</returns>
+    Task<int> ContarVentasCompletadasConContratoAffinityPorVendedorYMesAsync(
+        Guid idCompania,
+        Guid idVendedor,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Cuenta <see cref="Venta.IdVendedor"/> distintos (no vacío) con al menos una venta en el mismo universo que
     /// <see cref="ContarVentasCompletadasConContratoAffinityPorLugaresYMesAsync"/>; no consulta <c>ZonificacionVenta</c>.
     /// </summary>
@@ -262,13 +277,15 @@ public interface IVentaRepositorio
     /// <param name="fechaVentaDesde">Inicio inclusivo del rango (parte fecha).</param>
     /// <param name="fechaVentaHastaInclusive">Fin inclusivo del rango (parte fecha).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <param name="idVendedor">Si tiene valor distinto de vacío, solo ventas con ese <see cref="Venta.IdVendedor"/>.</param>
     /// <returns>Meses con al menos una fila (orden cronológico); no incluye meses sin ventas (usar completado de rango en capa aplicación si aplica).</returns>
     Task<List<VentasPrimeraCuotaCubPorMesLectura>> ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
         Guid idCompania,
         IReadOnlyCollection<Guid>? idsLugar,
         DateTime fechaVentaDesde,
         DateTime fechaVentaHastaInclusive,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        Guid? idVendedor = null);
 
     /// <summary>
     /// Agrupa por mes calendario de <see cref="Venta.FechaVenta"/> las ventas completadas y activas con <c>IdContratoAffinity</c> informado y positivo,

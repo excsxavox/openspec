@@ -5,6 +5,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Constantes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using ZonificacionVentaEntidad = SaludSa.Ventas.Core.ZonificacionVenta.Entidades.ZonificacionVenta;
 
@@ -19,6 +21,7 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly Mock<IResolvedorPerfilMetricasVentas> _mockResolvedor;
     private readonly Mock<IZonificacionVentaRepositorio> _mockZonificacionVentaRepositorio;
+    private readonly Mock<IParametrizacionIncentivoRepositorio> _mockParametrizacion;
     private readonly ConsultarMetricasVentasCasoDeUso _consultarBase;
     private readonly ConsultarMetricasVentasDashboardCasoDeUso _sut;
 
@@ -28,12 +31,14 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
         _mockLogger = new Mock<ILoggerPort>();
         _mockResolvedor = new Mock<IResolvedorPerfilMetricasVentas>();
         _mockZonificacionVentaRepositorio = new Mock<IZonificacionVentaRepositorio>();
+        _mockParametrizacion = new Mock<IParametrizacionIncentivoRepositorio>();
         _consultarBase = new ConsultarMetricasVentasCasoDeUso(_mockRepositorio.Object, _mockLogger.Object);
         _sut = new ConsultarMetricasVentasDashboardCasoDeUso(
             _consultarBase,
             _mockResolvedor.Object,
             _mockRepositorio.Object,
             _mockZonificacionVentaRepositorio.Object,
+            _mockParametrizacion.Object,
             _mockLogger.Object);
     }
 
@@ -47,6 +52,7 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
             .Returns(MetricasVentasPerfilResuelto.Gerente);
 
         ConfigurarRepositorioConteos(1, 2, 3);
+        ConfigurarParametrosIncentivoVacios();
         _mockZonificacionVentaRepositorio
             .Setup(z => z.ObtenerPorUsuarioAsync(idVendedor, idCompania, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<ZonificacionVentaEntidad>
@@ -58,7 +64,8 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
                 It.IsAny<Guid>(),
                 It.IsAny<IReadOnlyCollection<Guid>>(),
                 It.IsAny<DateTime>(),
-                It.IsAny<CancellationToken>()))
+                It.IsAny<CancellationToken>(),
+                It.IsAny<Guid?>()))
             .ReturnsAsync(48);
         _mockRepositorio
             .Setup(r => r.ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorLugaresAsync(
@@ -74,6 +81,20 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(2);
+        _mockRepositorio
+            .Setup(r => r.ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<IReadOnlyCollection<Guid>?>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<Guid?>()))
+            .ReturnsAsync(new List<VentasPrimeraCuotaCubPorMesLectura>());
+        _mockRepositorio
+            .Setup(r => r.ObtenerIdsVentasConNumeroCertificadoEnDocumentosActivosAsync(
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HashSet<Guid>());
 
         var dto = await _sut.EjecutarAsync(
             idVendedor,
@@ -86,7 +107,8 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
         Assert.Equal(48, dto.Gerente!.VentasMensualesAgencia);
         Assert.Equal(7, dto.Gerente.VentasDigitalizadasCobradasAgencia);
         Assert.Equal(2, dto.Gerente.VentasDigitalizadasCobradasPropias);
-        Assert.Equal(7, dto.Gerente.PuntosTotalesDigitalizadosCobrados);
+        Assert.Equal(0, dto.Gerente.PuntosTotalesDigitalizadosCobrados);
+        Assert.Equal(0, dto.Gerente.MetaPuntosTotalesDigitalizadosCobrados);
         Assert.Equal(1, dto.VentasDelDia);
         Assert.Equal(2, dto.VentasDeLaSemana);
         Assert.Equal(3, dto.VentasDelMes);
@@ -102,6 +124,38 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
             .Returns(MetricasVentasPerfilResuelto.Vendedor);
 
         ConfigurarRepositorioConteos(0, 0, 0);
+        ConfigurarParametrosIncentivoVacios();
+        _mockZonificacionVentaRepositorio
+            .Setup(z => z.ObtenerPorUsuarioAsync(idVendedor, idCompania, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ZonificacionVentaEntidad>());
+        _mockRepositorio
+            .Setup(r => r.ContarVentasCompletadasConContratoAffinityPorVendedorYMesAsync(
+                idCompania,
+                idVendedor,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(11);
+        _mockRepositorio
+            .Setup(r => r.ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorVendedorAsync(
+                idCompania,
+                idVendedor,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(4);
+        _mockRepositorio
+            .Setup(r => r.ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
+                idCompania,
+                null,
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>(),
+                idVendedor))
+            .ReturnsAsync(new List<VentasPrimeraCuotaCubPorMesLectura>());
+        _mockRepositorio
+            .Setup(r => r.ObtenerIdsVentasConNumeroCertificadoEnDocumentosActivosAsync(
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HashSet<Guid>());
 
         var dto = await _sut.EjecutarAsync(
             idVendedor,
@@ -111,7 +165,10 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
         Assert.Equal(CodigosComponenteVentasMetricasConstantes.Vendedor, dto.Perfil);
         Assert.NotNull(dto.Asesor);
         Assert.Null(dto.Gerente);
-        Assert.Equal(5, dto.Asesor!.VentasMensuales);
+        Assert.Equal(11, dto.Asesor!.VentasMensuales);
+        Assert.Equal(4, dto.Asesor.VentasDigitalizadasCobradas);
+        Assert.Equal(0, dto.Asesor.PuntosDigitalizadosCobrados);
+        Assert.Equal(0, dto.Asesor.MetaPuntosDigitalizadosCobrados);
     }
 
     [Fact]
@@ -124,6 +181,38 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
             .Returns(MetricasVentasPerfilResuelto.Comisiona);
 
         ConfigurarRepositorioConteos(0, 0, 0);
+        ConfigurarParametrosIncentivoVacios();
+        _mockZonificacionVentaRepositorio
+            .Setup(z => z.ObtenerPorUsuarioAsync(idVendedor, idCompania, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ZonificacionVentaEntidad>());
+        _mockRepositorio
+            .Setup(r => r.ContarVentasCompletadasConContratoAffinityPorVendedorYMesAsync(
+                idCompania,
+                idVendedor,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(11);
+        _mockRepositorio
+            .Setup(r => r.ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorVendedorAsync(
+                idCompania,
+                idVendedor,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(4);
+        _mockRepositorio
+            .Setup(r => r.ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
+                idCompania,
+                null,
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>(),
+                idVendedor))
+            .ReturnsAsync(new List<VentasPrimeraCuotaCubPorMesLectura>());
+        _mockRepositorio
+            .Setup(r => r.ObtenerIdsVentasConNumeroCertificadoEnDocumentosActivosAsync(
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HashSet<Guid>());
 
         var dto = await _sut.EjecutarAsync(
             idVendedor,
@@ -133,7 +222,8 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
         Assert.Equal(CodigosComponenteVentasMetricasConstantes.Comisiona, dto.Perfil);
         Assert.NotNull(dto.Asesor);
         Assert.Null(dto.Gerente);
-        Assert.Equal(5, dto.Asesor!.VentasMensuales);
+        Assert.Equal(11, dto.Asesor!.VentasMensuales);
+        Assert.Equal(4, dto.Asesor.VentasDigitalizadasCobradas);
     }
 
     [Fact]
@@ -175,5 +265,16 @@ public class ConsultarMetricasVentasDashboardCasoDeUsoPruebasUnitarias
                     _ => 0
                 };
             });
+    }
+
+    private void ConfigurarParametrosIncentivoVacios()
+    {
+        _mockParametrizacion
+            .Setup(p => p.ObtenerParametrosPorCodigoIncentivoAsync(
+                It.IsAny<string>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<DateOnly>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ParametroIncentivoDto>());
     }
 }

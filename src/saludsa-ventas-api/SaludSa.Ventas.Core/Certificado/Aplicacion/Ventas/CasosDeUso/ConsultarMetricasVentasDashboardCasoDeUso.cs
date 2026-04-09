@@ -1,7 +1,6 @@
 using System.Globalization;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Constantes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -15,7 +14,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
 /// Caso de uso que arma la respuesta del dashboard de métricas de ventas según el perfil del usuario.
-/// Las métricas día/semana/mes son reales y, para perfil gerente, se calcula el bloque extendido con datos de zonificación y ventas.
+/// Las métricas día/semana/mes son reales; los bloques extendidos (gerente y asesor/vendedor) se calculan con datos de zonificación, ventas e incentivos.
 /// </summary>
 public class ConsultarMetricasVentasDashboardCasoDeUso
 {
@@ -79,7 +78,8 @@ public class ConsultarMetricasVentasDashboardCasoDeUso
                     VentasDeLaSemana: baseMetricas.VentasDeLaSemana,
                     VentasDelMes: baseMetricas.VentasDelMes,
                     MetaMensual: baseMetricas.MetaMensual,
-                    Asesor: MetricasVentasDashboardMockHelper.CrearMockAsesor(),
+                    Asesor: await CrearMetricasAsesorRealesAsync(idCompania, idVendedor, cancellationToken)
+                        .ConfigureAwait(false),
                     Gerente: null),
                 MetricasVentasPerfilResuelto.Comisiona => new MetricasVentasDashboardDto(
                     Perfil: CodigosComponenteVentasMetricasConstantes.Comisiona,
@@ -87,7 +87,8 @@ public class ConsultarMetricasVentasDashboardCasoDeUso
                     VentasDeLaSemana: baseMetricas.VentasDeLaSemana,
                     VentasDelMes: baseMetricas.VentasDelMes,
                     MetaMensual: baseMetricas.MetaMensual,
-                    Asesor: MetricasVentasDashboardMockHelper.CrearMockAsesor(),
+                    Asesor: await CrearMetricasAsesorRealesAsync(idCompania, idVendedor, cancellationToken)
+                        .ConfigureAwait(false),
                     Gerente: null),
                 _ => new MetricasVentasDashboardDto(
                     Perfil: null,
@@ -212,6 +213,98 @@ public class ConsultarMetricasVentasDashboardCasoDeUso
             VentasDigitalizadasCobradasPropias: ventasDigitalizadasCobradasPropias,
             PuntosTotalesDigitalizadosCobrados: puntosTotalesDigitalizadosCobrados,
             MetaPuntosTotalesDigitalizadosCobrados: metaPuntosTotalesDigitalizadosCobrados);
+    }
+
+    /// <summary>
+    /// Construye las métricas reales del bloque asesor/vendedor (ventas Affinity del mes, cobradas CUB, puntos y meta desde incentivo por agencia).
+    /// </summary>
+    private async Task<MetricasVentasAsesorDto> CrearMetricasAsesorRealesAsync(
+        Guid idCompania,
+        Guid idVendedor,
+        CancellationToken cancellationToken)
+    {
+        var primerDiaMes = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var finMesExclusivo = primerDiaMes.AddMonths(1);
+
+        if (idVendedor == Guid.Empty)
+        {
+            return new MetricasVentasAsesorDto(0, 0, 0, 0);
+        }
+
+        var ventasMensuales = await _ventaRepositorio
+            .ContarVentasCompletadasConContratoAffinityPorVendedorYMesAsync(
+                idCompania,
+                idVendedor,
+                primerDiaMes,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var ventasDigitalizadasCobradas = await _ventaRepositorio
+            .ContarVentasCompletadasConAffinityYPrimeraCuotaCubPagadaEnMesPorVendedorAsync(
+                idCompania,
+                idVendedor,
+                primerDiaMes,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var filasCubMes = await _ventaRepositorio
+            .ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
+                idCompania,
+                null,
+                primerDiaMes,
+                finMesExclusivo.AddDays(-1),
+                cancellationToken,
+                idVendedor)
+            .ConfigureAwait(false);
+
+        var parametrosPuntos = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPorCodigoIncentivoAsync(
+                IncentivosPorAgenciaParametrizacionConstantes.CodigoIncentivo,
+                idCompania,
+                DateOnly.FromDateTime(primerDiaMes),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var idsVentasMes = filasCubMes
+            .SelectMany(f => f.Filas)
+            .Select(f => f.IdVentas)
+            .Distinct()
+            .ToList();
+        var idsVentasConNumeroCertificado = idsVentasMes.Count == 0
+            ? new HashSet<Guid>()
+            : await _ventaRepositorio
+                .ObtenerIdsVentasConNumeroCertificadoEnDocumentosActivosAsync(idsVentasMes, cancellationToken)
+                .ConfigureAwait(false);
+
+        var agregadosPuntos = IncentivosPorAgenciaVentasRealizadasPuntosAgregacionHelper.AgregarRubrosPuntosPorVendedorYLugar(
+            filasCubMes,
+            parametrosPuntos,
+            idsVentasConNumeroCertificado);
+
+        var puntosDigitalizadosCobradosDecimal = agregadosPuntos
+            .Where(x => x.IdUsuarioVendedor == idVendedor)
+            .Sum(x => x.PuntosCobrados + x.PuntosCobradosMesesAnteriores);
+        var puntosDigitalizadosCobrados = Convert.ToInt32(
+            Math.Round(puntosDigitalizadosCobradosDecimal, MidpointRounding.AwayFromZero));
+
+        var zonificaciones = await _zonificacionVentaRepositorio
+            .ObtenerPorUsuarioAsync(idVendedor, idCompania, cancellationToken)
+            .ConfigureAwait(false);
+        var idPerfilAsesor = zonificaciones
+            .Where(z => z.Activo && z.IdPerfil.HasValue && z.IdPerfil.Value != Guid.Empty)
+            .Select(z => z.IdPerfil!.Value)
+            .FirstOrDefault();
+        var fechaVigenciaMes = DateOnly.FromDateTime(primerDiaMes);
+        var metaPuntosDigitalizadosCobrados = CalcularMetaPuntosTotalesGerenteDesdeParametrosIncentivoPorAgencia(
+            parametrosPuntos,
+            idPerfilAsesor,
+            fechaVigenciaMes);
+
+        return new MetricasVentasAsesorDto(
+            ventasMensuales,
+            ventasDigitalizadasCobradas,
+            puntosDigitalizadosCobrados,
+            metaPuntosDigitalizadosCobrados);
     }
 
     /// <summary>
