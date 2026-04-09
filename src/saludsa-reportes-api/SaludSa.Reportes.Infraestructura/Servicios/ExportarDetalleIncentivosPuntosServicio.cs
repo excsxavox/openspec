@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Grpc.Core;
 using Microsoft.AspNetCore.Http;
@@ -62,12 +63,17 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         var sponsorId = ExportarDetalleIncentivosPuntosJsonHelper.ObtenerSponsorIdParaCabecera(request);
         var usarGerentesParaDetalle = VentasIncentivosExportacionSolicitudFabrica.DebeUsarGerentesParaDetallePorPersona(solicitudListado);
 
+        EscribirTrazaConsolaReportes("ExportarAsync INICIO (listado gRPC + detalle por persona en paralelo).");
+        var cronometroExportacion = Stopwatch.StartNew();
+
         var jsonListado = await ObtenerJsonListadoDesdeVentasAsync(filtros, metadata, cancellationToken)
             .ConfigureAwait(false);
 
         using var documentoListado = JsonDocument.Parse(jsonListado);
         var elementosListado = ExportarDetalleIncentivosPuntosJsonHelper.ExtraerElementosArregloDatos(documentoListado.RootElement);
         var totalRegistros = elementosListado.Count;
+        EscribirTrazaConsolaReportes(
+            $"Listado JSON recibido y parseado: filas={totalRegistros} msDesdeInicioExportacion={cronometroExportacion.ElapsedMilliseconds}");
 
         var detallesJsonPorIndice = await ObtenerJsonDetallePorFilaEnParaleloAsync(
                 filtros,
@@ -76,6 +82,9 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
                 metadata,
                 cancellationToken)
             .ConfigureAwait(false);
+
+        EscribirTrazaConsolaReportes(
+            $"Fase detalle por persona finalizada: filas={totalRegistros} msDesdeInicioExportacion={cronometroExportacion.ElapsedMilliseconds}");
 
         var documentosDetalle = new List<JsonDocument>();
         try
@@ -86,6 +95,10 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
             var columnasGrupo = ExportarDetalleIncentivosPuntosJsonHelper.ResolverYExpandirColumnasCatalogo(
                 detallesPorIndice,
                 usarGerentesParaDetalle);
+            ExportarDetalleIncentivosPuntosJsonHelper.EscribirDiagnosticoColumnasCatalogoExportacionDetallePuntos(
+                detallesPorIndice,
+                usarGerentesParaDetalle,
+                columnasGrupo);
             var filasExcel = ExportarDetalleIncentivosPuntosJsonHelper.ConstruirFilasExcel(
                 elementosListado,
                 detallesPorIndice,
@@ -122,15 +135,19 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
     {
         try
         {
+            EscribirTrazaConsolaReportes("Invocando ConsultarDetalleListadoParaExportacionAsync (gRPC Ventas)…");
             var solicitudJson = VentasIncentivosExportacionSolicitudFabrica.CrearSolicitudIncentivosPuntosJsonDesdeFiltros(filtros);
             var grpc = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
             var respuestaListado = await _ventasIncentivosPuntosGrpc
                 .ConsultarDetalleListadoParaExportacionAsync(grpc, metadata, cancellationToken)
                 .ConfigureAwait(false);
-            return string.IsNullOrWhiteSpace(respuestaListado.DatosJson) ? "[]" : respuestaListado.DatosJson;
+            var json = string.IsNullOrWhiteSpace(respuestaListado.DatosJson) ? "[]" : respuestaListado.DatosJson;
+            EscribirTrazaConsolaReportes($"ConsultarDetalleListadoParaExportacionAsync terminó: longitudJson={json.Length}");
+            return json;
         }
         catch (NotSupportedException ex)
         {
+            EscribirTrazaConsolaReportes($"FALLO listado: cliente gRPC no configurado ({ex.Message})");
             throw CrearErrorOperacionClienteGrpcNoDisponible(ex);
         }
     }
@@ -150,39 +167,73 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         if (totalRegistros == 0)
             return salida;
 
+        const int paralelismoDetalle = 4;
+        EscribirTrazaConsolaReportes(
+            $"Iniciando detalle por persona en paralelo: totalFilas={totalRegistros} maxDegreeOfParallelism={paralelismoDetalle}");
+
         try
         {
             await Parallel.ForEachAsync(
                     Enumerable.Range(0, totalRegistros),
-                    new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
+                    new ParallelOptions { MaxDegreeOfParallelism = paralelismoDetalle, CancellationToken = cancellationToken },
                     async (indice, ct) =>
                     {
                         var idPersona = ExportarDetalleIncentivosPuntosJsonHelper.ObtenerIdPersonaListado(elementosListado[indice]);
                         if (string.IsNullOrWhiteSpace(idPersona))
                             return;
 
-                        var solicitudJson = VentasIncentivosExportacionSolicitudFabrica.CrearSolicitudIncentivosPuntosJsonParaDetallePorPersona(
-                            filtros,
-                            idPersona,
-                            usarGerentesParaDetalle);
-                        var grpcDetalle = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
+                        var cronometroFila = Stopwatch.StartNew();
+                        EscribirTrazaConsolaReportes(
+                            $"Detalle fila {indice + 1}/{totalRegistros} idPersona={idPersona} INICIO gRPC");
 
-                        var respuestaDetalle = await _ventasIncentivosPuntosGrpc
-                            .ConsultarDetallePorPersonaParaExportacionAsync(grpcDetalle, metadata, ct)
-                            .ConfigureAwait(false);
-                        var jsonDetalle = string.IsNullOrWhiteSpace(respuestaDetalle.DatosJson)
-                            ? "[]"
-                            : respuestaDetalle.DatosJson;
+                        try
+                        {
+                            var solicitudJson = VentasIncentivosExportacionSolicitudFabrica.CrearSolicitudIncentivosPuntosJsonParaDetallePorPersona(
+                                filtros,
+                                idPersona,
+                                usarGerentesParaDetalle);
+                            var grpcDetalle = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
 
-                        using var docDetalle = JsonDocument.Parse(jsonDetalle);
-                        var items = ExportarDetalleIncentivosPuntosJsonHelper.ExtraerElementosArregloDatos(docDetalle.RootElement);
-                        if (items.Count > 0)
-                            salida[indice] = items[0].GetRawText();
+                            var respuestaDetalle = await _ventasIncentivosPuntosGrpc
+                                .ConsultarDetallePorPersonaParaExportacionAsync(grpcDetalle, metadata, ct)
+                                .ConfigureAwait(false);
+                            var jsonDetalle = string.IsNullOrWhiteSpace(respuestaDetalle.DatosJson)
+                                ? "[]"
+                                : respuestaDetalle.DatosJson;
+
+                            using var docDetalle = JsonDocument.Parse(jsonDetalle);
+                            var items = ExportarDetalleIncentivosPuntosJsonHelper.ExtraerElementosArregloDatos(docDetalle.RootElement);
+                            if (items.Count > 0)
+                                salida[indice] = items[0].GetRawText();
+
+                            EscribirTrazaConsolaReportes(
+                                $"Detalle fila {indice + 1}/{totalRegistros} idPersona={idPersona} OK ms={cronometroFila.ElapsedMilliseconds}");
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            throw;
+                        }
+                        catch (RpcException r)
+                        {
+                            EscribirTrazaConsolaReportes(
+                                $"Detalle fila {indice + 1}/{totalRegistros} idPersona={idPersona} FALLO ms={cronometroFila.ElapsedMilliseconds} RpcStatus={r.StatusCode} detail={r.Status.Detail}");
+                            throw;
+                        }
+                        catch (Exception ex)
+                        {
+                            var rpc = ex is ErrorOperacionException eoe && eoe.InnerException is RpcException r
+                                ? $" RpcStatus={r.StatusCode} detail={r.Status.Detail}"
+                                : string.Empty;
+                            EscribirTrazaConsolaReportes(
+                                $"Detalle fila {indice + 1}/{totalRegistros} idPersona={idPersona} FALLO ms={cronometroFila.ElapsedMilliseconds} tipo={ex.GetType().Name} msg={ex.Message}{rpc}");
+                            throw;
+                        }
                     })
                 .ConfigureAwait(false);
         }
         catch (NotSupportedException ex)
         {
+            EscribirTrazaConsolaReportes($"FALLO fase paralela: cliente gRPC no configurado ({ex.Message})");
             throw CrearErrorOperacionClienteGrpcNoDisponible(ex);
         }
 
@@ -310,6 +361,12 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
             return null;
         return new Metadata { { "Authorization", auth } };
     }
+
+    /// <summary>
+    /// Traza en consola (Reportes) para correlacionar exportación con logs del cliente gRPC y del servidor Ventas.
+    /// </summary>
+    private static void EscribirTrazaConsolaReportes(string mensaje) =>
+        Console.WriteLine($"{DateTime.UtcNow:yyyy-MM-ddTHH:mm:ss.fffZ} [Reportes export detalle puntos] {mensaje}");
 
     /// <summary>
     /// Valores ya resueltos para pintar cabecera, filtros y anchos del Excel de detalle internacional.

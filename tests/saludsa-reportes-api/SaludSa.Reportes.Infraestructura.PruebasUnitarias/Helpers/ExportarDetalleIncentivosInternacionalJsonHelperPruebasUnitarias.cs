@@ -64,4 +64,31 @@ public class ExportarDetalleIncentivosPuntosJsonHelperPruebasUnitarias
         Assert.All(resultado, r => Assert.Null(r));
         Assert.Empty(docs);
     }
+
+    [Fact]
+    public void ResolverYExpandirColumnasCatalogo_ConMultiplicadorEnReferenciasCatalogo_DeberiaUsarValorYFijar()
+    {
+        using var doc = JsonDocument.Parse(
+            """
+            {
+              "referenciasCatalogo": [
+                { "id": "46", "nombre": "HOGAR PROTEGIDO", "tipoParametro": "AGRUPACION_POR_GRUPO_PRODUCTO", "multiplicador": 2.00 },
+                { "id": "3", "nombre": "Familia Protegida", "tipoParametro": "AGRUPACION_POR_PRODUCTO", "multiplicador": 1.00 }
+              ],
+              "detallePorPlan": []
+            }
+            """);
+
+        var columnas = ExportarDetalleIncentivosPuntosJsonHelper.ResolverYExpandirColumnasCatalogo(
+            new JsonElement?[] { doc.RootElement },
+            usarInformeGerente: false);
+
+        Assert.Equal(2, columnas.Count);
+        Assert.Equal("46", columnas[0].IdCatalogo);
+        Assert.Equal(2, columnas[0].MultiplicadorPuntosParaEtiqueta);
+        Assert.True(columnas[0].MultiplicadorFijadoPorReferenciasCatalogo);
+        Assert.Equal("3", columnas[1].IdCatalogo);
+        Assert.Equal(1, columnas[1].MultiplicadorPuntosParaEtiqueta);
+        Assert.True(columnas[1].MultiplicadorFijadoPorReferenciasCatalogo);
+    }
 }

@@ -1386,6 +1386,16 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             buckets[filaAgrup.Id] = b;
         }
 
+        if (string.Equals(
+                b.TipoParametroAgrupacion,
+                IncentivosPuntosParametrizacionConstantes.TipoParametroAgrupacionPorProducto,
+                StringComparison.OrdinalIgnoreCase)
+            && b.IdGrupoProductoDesdeVentas is null
+            && venta.IdGrupoProducto != 0)
+        {
+            b.IdGrupoProductoDesdeVentas = venta.IdGrupoProducto;
+        }
+
         var inicioMes = primerDiaMes.Date;
         var finExcl = inicioMes.AddMonths(1);
         var fv = venta.FechaVenta;
@@ -1434,7 +1444,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     /// <summary>
     /// Catálogo de referencias para detalle por puntos: solo filas <c>Tipo=AGRUPACION</c>;
     /// <see cref="ReferenciasCatalogoPuntosDto.Id"/> = <c>Parametro</c>, <see cref="ReferenciasCatalogoPuntosDto.Nombre"/> = <c>Valor</c>,
-    /// <see cref="ReferenciasCatalogoPuntosDto.TipoParametro"/> = columna <c>TipoParametro</c> (si viene vacía, <c>Tipo</c>).
+    /// <see cref="ReferenciasCatalogoPuntosDto.TipoParametro"/> = columna <c>TipoParametro</c> (si viene vacía, <c>Tipo</c>);
+    /// <see cref="ReferenciasCatalogoPuntosDto.Multiplicador"/> = primer <c>Valor</c> de fila <c>Tipo=PUNTO</c> y <c>TipoParametro=NUMERO_PUNTOS</c>
+    /// cuyo <c>RelacionId</c> coincide con un token del CSV en <c>RelacionId</c> de la agrupación (orden del CSV).
     /// </summary>
     private static List<ReferenciasCatalogoPuntosDto> ConstruirReferenciasCatalogo(
         IReadOnlyList<ParametroIncentivoDto> parametros)
@@ -1461,11 +1473,16 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 ? (p.Tipo ?? string.Empty).Trim()
                 : p.TipoParametro.Trim();
 
+            var multiplicador = IncentivosPuntosReferenciasCatalogoMultiplicadorHelper.ResolverMultiplicadorDesdeRelacionIdsPuntos(
+                p.RelacionId,
+                parametros);
+
             lista.Add(new ReferenciasCatalogoPuntosDto
             {
                 Id = string.IsNullOrEmpty(idParametro) ? p.Id.ToString() : idParametro,
                 Nombre = nombreValor,
-                TipoParametro = tipoParametro
+                TipoParametro = tipoParametro,
+                Multiplicador = multiplicador
             });
         }
 

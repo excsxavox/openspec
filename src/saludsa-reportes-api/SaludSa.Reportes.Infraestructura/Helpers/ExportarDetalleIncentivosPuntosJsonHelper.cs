@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using Google.Protobuf.Collections;
 using Reportes.Aplicacion.Contratos;
@@ -64,6 +65,99 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
         var columnasBase = FusionarReferenciasCatalogoPuntosDesdeDetalles(detalles);
         EnriquecerMultiplicadoresPuntosColumnas(columnasBase, detalles);
         return ExpandirColumnasCatalogoSiInformeGerente(columnasBase, usarInformeGerente);
+    }
+
+    /// <summary>
+    /// Escribe en consola un diagnóstico del JSON de detalle y del resultado de columnas (por qué faltan bloques de producto en el Excel).
+    /// </summary>
+    public static void EscribirDiagnosticoColumnasCatalogoExportacionDetallePuntos(
+        JsonElement?[] detallesPorIndice,
+        bool usarInformeGerente,
+        IReadOnlyList<ColumnaGrupoCatalogoPuntos> columnasFinales)
+    {
+        var prefijo = $"{DateTime.UtcNow:yyyy-MM-ddTHH:mm:ss.fffZ} [Reportes export detalle puntos — diagnóstico columnas]";
+        void L(string mensaje) => Console.WriteLine($"{prefijo} {mensaje}");
+
+        L($"usarInformeGerente={usarInformeGerente} (true=doble bloque VENTAS GERENTE/AGENCIA si hay columnas base)");
+        L($"columnasFinales.Count={columnasFinales.Count}");
+        if (columnasFinales.Count > 0)
+        {
+            var resumen = string.Join(
+                " | ",
+                columnasFinales.Select(c =>
+                    $"{c.TituloGrupo}[id={c.IdCatalogo},x{c.MultiplicadorPuntosParaEtiqueta},prod={c.EsCoincidenciaPorIdProducto},sec={c.TituloSeccionExportacion ?? "-"}]"));
+            L($"columnas resueltas: {resumen}");
+        }
+        else
+        {
+            L("SIN columnas de catálogo: el Excel solo mostrará fijas + totales. Revisar referencias y tipos abajo.");
+        }
+
+        L(
+            $"Tipos aceptados (INTERNACIONAL o alias Ventas): grupo='{IncentivosPuntosExportacionJsonConstantes.CatalogoTiposParametro.GrupoProducto}' | '{IncentivosPuntosExportacionJsonConstantes.CatalogoTiposParametro.GrupoProductoTipoParametroVentasApi}'; producto/exclusión='{IncentivosPuntosExportacionJsonConstantes.CatalogoTiposParametro.ExclusionGrupoProducto3}' | '{IncentivosPuntosExportacionJsonConstantes.CatalogoTiposParametro.ExclusionPorProductoTipoParametroVentasApi}'");
+
+        for (var i = 0; i < detallesPorIndice.Length; i++)
+        {
+            var d = detallesPorIndice[i];
+            if (d is null)
+            {
+                L($"detalle[{i}]=null (sin fragmento JSON para esta fila del listado).");
+                continue;
+            }
+
+            var root = d.Value;
+            L($"detalle[{i}] ValueKind={root.ValueKind} propiedadesRaiz={ResumirNombresPropiedadesJson(root)}");
+
+            if (TryGetPropertyInsensitive(
+                    root,
+                    IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.DetallePorPlan,
+                    out var dp) &&
+                dp.ValueKind == JsonValueKind.Array)
+                L($"detalle[{i}] detallePorPlan elementos={dp.GetArrayLength()}");
+            else
+                L($"detalle[{i}] detallePorPlan ausente o no es arreglo.");
+
+            if (!TryGetReferenciasCatalogoArray(root, out var refs, out var claveUsada))
+            {
+                L(
+                    $"detalle[{i}] NO hay arreglo de referencias con claves: {string.Join(", ", IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.ClavesJsonReferenciasCatalogo)}");
+                continue;
+            }
+
+            L($"detalle[{i}] referencias encontradas con clave JSON '{claveUsada}' elementos={refs.GetArrayLength()}");
+            var idxRef = 0;
+            foreach (var r in refs.EnumerateArray())
+            {
+                var tipo = ObtenerCadena(
+                    r,
+                    IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.TipoParametro,
+                    IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.TipoParametroSnake) ?? "(sin tipo)";
+                var idRef = ObtenerCadena(r, IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.Id) ?? "";
+                var nom = ObtenerCadena(r, IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.Nombre) ?? "";
+                var aceptado = IncentivosPuntosExportacionJsonConstantes.CatalogoTiposParametro.EsTipoGrupoProductoCatalogo(tipo)
+                    || IncentivosPuntosExportacionJsonConstantes.CatalogoTiposParametro.EsTipoExclusionProductoPlan(tipo);
+                L(
+                    $"detalle[{i}] ref[{idxRef++}] tipoParametro='{RecortarTextoDiagnostico(tipo, 80)}' aceptadoParaColumna={aceptado} id='{RecortarTextoDiagnostico(idRef, 36)}' nombre='{RecortarTextoDiagnostico(nom, 48)}'");
+            }
+        }
+    }
+
+    private static string ResumirNombresPropiedadesJson(JsonElement elemento)
+    {
+        if (elemento.ValueKind != JsonValueKind.Object)
+            return $"(no es objeto, kind={elemento.ValueKind})";
+
+        return string.Join(
+            ", ",
+            elemento.EnumerateObject().OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(p => p.Name));
+    }
+
+    private static string RecortarTextoDiagnostico(string texto, int maximo)
+    {
+        if (string.IsNullOrEmpty(texto))
+            return "";
+        var t = texto.Trim();
+        return t.Length <= maximo ? t : t[..maximo] + "...";
     }
 
     /// <summary>Construye las filas del Excel alineando listado, detalles y columnas de grupo.</summary>
@@ -223,8 +317,7 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
         {
             if (detalles[i] is not { } el)
                 continue;
-            if (!TryGetPropertyInsensitive(el, IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.ClaveJsonReferenciasCatalogo, out var refs) ||
-                refs.ValueKind != JsonValueKind.Array)
+            if (!TryGetReferenciasCatalogoArray(el, out var refs, out _))
                 continue;
             var n = refs.GetArrayLength();
             if (n > maxLen)
@@ -235,6 +328,26 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
         }
 
         return indiceCanonico;
+    }
+
+    private static bool TryGetReferenciasCatalogoArray(
+        JsonElement elemento,
+        out JsonElement referencias,
+        out string? claveCoincidente)
+    {
+        foreach (var clave in IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.ClavesJsonReferenciasCatalogo)
+        {
+            if (TryGetPropertyInsensitive(elemento, clave, out referencias) &&
+                referencias.ValueKind == JsonValueKind.Array)
+            {
+                claveCoincidente = clave;
+                return true;
+            }
+        }
+
+        claveCoincidente = null;
+        referencias = default;
+        return false;
     }
 
     private static void AgregarColumnasCatalogoDesdeDetalleUnicas(
@@ -276,8 +389,7 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
     private static List<ColumnaGrupoCatalogoPuntos> ExtraerColumnasCatalogoPuntosDesdeDetalle(
         JsonElement detallePersona)
     {
-        if (!TryGetPropertyInsensitive(detallePersona, IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.ClaveJsonReferenciasCatalogo, out var refs) ||
-            refs.ValueKind != JsonValueKind.Array)
+        if (!TryGetReferenciasCatalogoArray(detallePersona, out var refs, out _))
             return new List<ColumnaGrupoCatalogoPuntos>();
 
         return ExtraerColumnasCatalogoPuntosDesdeElementoReferencias(refs);
@@ -293,14 +405,8 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
                 r,
                 IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.TipoParametro,
                 IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.TipoParametroSnake);
-            var esGrupoProducto = string.Equals(
-                tipo,
-                IncentivosPuntosExportacionJsonConstantes.CatalogoTiposParametro.GrupoProducto,
-                StringComparison.OrdinalIgnoreCase);
-            var esExclusionGrupo3 = string.Equals(
-                tipo,
-                IncentivosPuntosExportacionJsonConstantes.CatalogoTiposParametro.ExclusionGrupoProducto3,
-                StringComparison.OrdinalIgnoreCase);
+            var esGrupoProducto = IncentivosPuntosExportacionJsonConstantes.CatalogoTiposParametro.EsTipoGrupoProductoCatalogo(tipo);
+            var esExclusionGrupo3 = IncentivosPuntosExportacionJsonConstantes.CatalogoTiposParametro.EsTipoExclusionProductoPlan(tipo);
             if (!esGrupoProducto && !esExclusionGrupo3)
                 continue;
 
@@ -310,7 +416,7 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
 
             var nombre = ObtenerCadena(r, IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.Nombre);
             var titulo = string.IsNullOrWhiteSpace(nombre) ? id.Trim() : nombre.Trim();
-            var (multDesdeExtra, multFijado) = ResolverMultiplicadorDesdeCalculoExtraReferenciaCatalogo(r);
+            var (multDesdeExtra, multFijado) = ResolverMultiplicadorDesdeReferenciaCatalogo(r);
             lista.Add(new ColumnaGrupoCatalogoPuntos(
                 id.Trim(),
                 titulo,
@@ -322,6 +428,23 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
         }
 
         return lista;
+    }
+
+    /// <summary>
+    /// Prioriza <c>multiplicador</c> en el objeto de referencia (API Ventas); si no aplica, usa <c>calculoExtra</c>.
+    /// </summary>
+    private static (int Multiplicador, bool Fijado) ResolverMultiplicadorDesdeReferenciaCatalogo(JsonElement referencia)
+    {
+        if (TryGetPropertyInsensitive(
+                referencia,
+                IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.Multiplicador,
+                out var multDirecto)
+            && IntentarLeerMultiplicadorEnteroParaEtiquetaColumna(multDirecto, out var m))
+        {
+            return (m, true);
+        }
+
+        return ResolverMultiplicadorDesdeCalculoExtraReferenciaCatalogo(referencia);
     }
 
     private static (int Multiplicador, bool Fijado) ResolverMultiplicadorDesdeCalculoExtraReferenciaCatalogo(JsonElement referencia)
@@ -359,9 +482,57 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
     {
         if (!TryGetPropertyInsensitive(objeto, IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.Multiplicador, out var mEl))
             return (1, false);
-        if (mEl.ValueKind != JsonValueKind.Number || !mEl.TryGetInt32(out var m) || m < 1)
+        if (!IntentarLeerMultiplicadorEnteroParaEtiquetaColumna(mEl, out var m))
             return (1, false);
         return (m, true);
+    }
+
+    /// <summary>
+    /// Convierte número o cadena numérica JSON en entero ≥ 1 para la etiqueta «Puntos (xN pt)» (redondeo away-from-zero).
+    /// </summary>
+    private static bool IntentarLeerMultiplicadorEnteroParaEtiquetaColumna(JsonElement elemento, out int valor)
+    {
+        valor = 1;
+        if (elemento.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+            return false;
+
+        if (elemento.ValueKind == JsonValueKind.Number)
+        {
+            if (elemento.TryGetInt32(out var i))
+            {
+                if (i < 1)
+                    return false;
+                valor = i;
+                return true;
+            }
+
+            if (elemento.TryGetDouble(out var d))
+            {
+                var r = (int)Math.Round(d, MidpointRounding.AwayFromZero);
+                if (r < 1)
+                    return false;
+                valor = r;
+                return true;
+            }
+
+            return false;
+        }
+
+        if (elemento.ValueKind == JsonValueKind.String)
+        {
+            var texto = elemento.GetString();
+            if (string.IsNullOrWhiteSpace(texto))
+                return false;
+            if (!decimal.TryParse(texto.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var dec))
+                return false;
+            var r = (int)Math.Round((double)dec, MidpointRounding.AwayFromZero);
+            if (r < 1)
+                return false;
+            valor = r;
+            return true;
+        }
+
+        return false;
     }
 
     private static void EnriquecerMultiplicadoresPuntosColumnas(
@@ -751,10 +922,19 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
         valor = 0;
         if (!TryGetPropertyInsensitive(elemento, nombre, out var p))
             return false;
-        if (p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var i))
+        if (p.ValueKind == JsonValueKind.Number)
         {
-            valor = i;
-            return true;
+            if (p.TryGetInt32(out var i))
+            {
+                valor = i;
+                return true;
+            }
+
+            if (p.TryGetDouble(out var d))
+            {
+                valor = (int)Math.Round(d, MidpointRounding.AwayFromZero);
+                return true;
+            }
         }
 
         if (p.ValueKind == JsonValueKind.String &&
