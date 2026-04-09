@@ -76,7 +76,7 @@ public static class IncentivosPorAgenciaTablaMetaPresupuestoHunterHelper
         DateOnly ultimoDiaMes)
     {
         var aplicables = parametros
-            .Where(p => p.VigenciaDesde.HasValue && AplicaVigenciaAMes(p.VigenciaDesde!.Value, p.VigenciaHasta, primerDiaMes, ultimoDiaMes))
+            .Where(p => AplicaVigenciaAMes(p.VigenciaDesde, p.VigenciaHasta, primerDiaMes, ultimoDiaMes))
             .ToList();
 
         var nivel1 = aplicables

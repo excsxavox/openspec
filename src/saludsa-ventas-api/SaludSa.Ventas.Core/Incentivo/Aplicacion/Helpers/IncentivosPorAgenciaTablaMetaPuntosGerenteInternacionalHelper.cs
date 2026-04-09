@@ -89,7 +89,7 @@ public static class IncentivosPorAgenciaTablaMetaPuntosGerenteInternacionalHelpe
         DateOnly ultimoDiaMes)
     {
         var aplicables = parametros
-            .Where(p => p.VigenciaDesde.HasValue && AplicaVigenciaAMes(p.VigenciaDesde!.Value, p.VigenciaHasta, primerDiaMes, ultimoDiaMes))
+            .Where(p => AplicaVigenciaAMes(p.VigenciaDesde, p.VigenciaHasta, primerDiaMes, ultimoDiaMes))
             .Where(p => EsParametro(p.Parametro, IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1))
             .ToList();
 
