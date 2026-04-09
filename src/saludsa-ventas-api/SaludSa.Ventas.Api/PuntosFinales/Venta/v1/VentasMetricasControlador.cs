@@ -31,7 +31,7 @@ public class VentasMetricasControlador : ControllerBase
 
     /// <summary>
     /// Obtiene las métricas de ventas del usuario autenticado.
-    /// Incluye conteos reales del día/semana/mes y, según perfil (claims o header <c>X-Nexsa-Codigos-Componente-Menu</c> con códigos GERENTE, VENDEDOR o COMISIONA), el bloque extendido (mock hasta implementación de negocio).
+    /// Incluye conteos reales del día/semana/mes y, según perfil (claims o header <c>X-Nexsa-Codigos-Componente-Menu</c> con códigos GERENTE, VENDEDOR o COMISIONA), el bloque extendido del dashboard.
     /// </summary>
     [HttpGet("metricas")]
     [ProducesResponseType(typeof(RespuestaApi<MetricasVentasDashboardDto>), StatusCodes.Status200OK)]
@@ -52,16 +52,19 @@ public class VentasMetricasControlador : ControllerBase
             {
                 idUsuarioGuid = User.ObtenerIdUsuario();
             }
-            catch
+            catch (Exception ex)
             {
                 // Para desarrollo sin JWT, usar un GUID por defecto
                 idUsuarioGuid = GuidDefaultDesarrollo;
+                _loggerEventGrid.Error("No se pudo obtener IdUsuario desde JWT; se usa GUID de desarrollo.", ex);
             }
 
             var codigosComponente = User.ObtenerCodigosComponenteMenuParaMetricasVentas(Request.Headers);
+            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
 
             var metricas = await _consultarMetricasDashboardCasoDeUso.EjecutarAsync(
                 idUsuarioGuid,
+                idCompania,
                 codigosComponente,
                 cancellationToken);
 
