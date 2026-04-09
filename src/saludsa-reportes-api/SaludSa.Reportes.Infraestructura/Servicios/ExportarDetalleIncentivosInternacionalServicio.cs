@@ -7,22 +7,21 @@ using Reportes.Infraestructura.Exportacion.Excel;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.VentasIncentivosPuntos;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Infraestructura.Servicios;
 
 /// <summary>
-/// Exporta el detalle internacional: primero el listado (<c>DetalleIncentivosInternacional</c>), luego una consulta por persona (<c>DetalleIncentivosInternacionalPorPersona</c>) reutilizando el mismo RPC de Ventas.
+/// Exporta el detalle internacional vía gRPC <c>VentasIncentivosPuntos</c> (listado y detalle por persona), misma carga que las APIs HTTP de incentivos por puntos.
 /// </summary>
 public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDetalleIncentivosInternacionalServicio
 {
     private const string TituloReportePredeterminado = "DETALLE INCENTIVOS INTERNACIONAL";
-    private const string CodigoIncentivoListado = "DetalleIncentivosInternacional";
-    private const string CodigoIncentivoPorPersona = "DetalleIncentivosInternacionalPorPersona";
     private const string MensajeCompaniaIdRequerido = "En filtros debe enviarse 'companiaId' (o 'idCompania').";
 
-    private readonly IVentasIncentivosReporteGrpcClient _ventasGrpc;
+    private readonly IVentasIncentivosPuntosGrpcClient _ventasIncentivosPuntosGrpc;
     private readonly ExcelReporteBuilder _excelBuilder;
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
     private readonly IHttpContextAccessor? _httpContextAccessor;
@@ -32,13 +31,14 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
     /// Inicializa el servicio de exportación de detalle internacional.
     /// </summary>
     public ExportarDetalleIncentivosInternacionalServicio(
-        IVentasIncentivosReporteGrpcClient ventasGrpc,
+        IVentasIncentivosPuntosGrpcClient ventasIncentivosPuntosGrpc,
         ExcelReporteBuilder excelReporteBuilder,
         IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsorParaReporte,
         ILoggerPort logger,
         IHttpContextAccessor? httpContextAccessor = null)
     {
-        _ventasGrpc = ventasGrpc ?? throw new ArgumentNullException(nameof(ventasGrpc));
+        _ventasIncentivosPuntosGrpc = ventasIncentivosPuntosGrpc
+            ?? throw new ArgumentNullException(nameof(ventasIncentivosPuntosGrpc));
         _excelBuilder = excelReporteBuilder ?? throw new ArgumentNullException(nameof(excelReporteBuilder));
         _obtenerDatosSponsor = obtenerDatosSponsorParaReporte
             ?? throw new ArgumentNullException(nameof(obtenerDatosSponsorParaReporte));
@@ -52,8 +52,9 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
         CancellationToken cancellationToken = default)
     {
         var filtros = request.Filtros;
-        var solicitudListado = VentasIncentivosExportacionSolicitudFabrica.CrearDesdeFiltros(filtros, CodigoIncentivoListado);
-        solicitudListado.CodigoIncentivo = CodigoIncentivoListado;
+        var solicitudListado = VentasIncentivosExportacionSolicitudFabrica.CrearDesdeFiltros(
+            filtros,
+            string.Empty);
 
         if (string.IsNullOrWhiteSpace(solicitudListado.CompaniaId))
             throw new ArgumentException(MensajeCompaniaIdRequerido, nameof(request));
@@ -62,7 +63,7 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
         var sponsorId = ExportarDetalleIncentivosInternacionalJsonHelper.ObtenerSponsorIdParaCabecera(request);
         var usarGerentesParaDetalle = VentasIncentivosExportacionSolicitudFabrica.DebeUsarGerentesParaDetallePorPersona(solicitudListado);
 
-        var jsonListado = await ObtenerJsonListadoDesdeVentasAsync(solicitudListado, metadata, cancellationToken)
+        var jsonListado = await ObtenerJsonListadoDesdeVentasAsync(filtros, metadata, cancellationToken)
             .ConfigureAwait(false);
 
         using var documentoListado = JsonDocument.Parse(jsonListado);
@@ -70,8 +71,8 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
         var totalRegistros = elementosListado.Count;
 
         var detallesJsonPorIndice = await ObtenerJsonDetallePorFilaEnParaleloAsync(
+                filtros,
                 elementosListado,
-                solicitudListado,
                 usarGerentesParaDetalle,
                 metadata,
                 cancellationToken)
@@ -116,14 +117,16 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
     /// Invoca Ventas para el listado y devuelve el JSON crudo; encapsula el error de cliente gRPC no configurado.
     /// </summary>
     private async Task<string> ObtenerJsonListadoDesdeVentasAsync(
-        ConsultarResumenInternacionalExportacionSolicitud solicitudListado,
+        JsonElement filtros,
         Metadata? metadata,
         CancellationToken cancellationToken)
     {
         try
         {
-            var respuestaListado = await _ventasGrpc
-                .ConsultarResumenInternacionalParaExportacionAsync(solicitudListado, metadata, cancellationToken)
+            var solicitudJson = VentasIncentivosExportacionSolicitudFabrica.CrearSolicitudIncentivosPuntosJsonDesdeFiltros(filtros);
+            var grpc = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
+            var respuestaListado = await _ventasIncentivosPuntosGrpc
+                .ConsultarDetalleListadoParaExportacionAsync(grpc, metadata, cancellationToken)
                 .ConfigureAwait(false);
             return string.IsNullOrWhiteSpace(respuestaListado.DatosJson) ? "[]" : respuestaListado.DatosJson;
         }
@@ -137,8 +140,8 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
     /// Por cada fila del listado consulta el detalle por persona y guarda el texto JSON del primer elemento (sin retener <see cref="JsonElement"/> ligados a documentos dispuestos).
     /// </summary>
     private async Task<string?[]> ObtenerJsonDetallePorFilaEnParaleloAsync(
+        JsonElement filtros,
         List<JsonElement> elementosListado,
-        ConsultarResumenInternacionalExportacionSolicitud solicitudListado,
         bool usarGerentesParaDetalle,
         Metadata? metadata,
         CancellationToken cancellationToken)
@@ -159,15 +162,14 @@ public sealed class ExportarDetalleIncentivosInternacionalServicio : IExportarDe
                         if (string.IsNullOrWhiteSpace(idPersona))
                             return;
 
-                        var solicitudDetalle = VentasIncentivosExportacionSolicitudFabrica.ClonarBaseSinPersonas(solicitudListado);
-                        solicitudDetalle.CodigoIncentivo = CodigoIncentivoPorPersona;
-                        if (usarGerentesParaDetalle)
-                            solicitudDetalle.Gerentes.Add(idPersona);
-                        else
-                            solicitudDetalle.Vendedores.Add(idPersona);
+                        var solicitudJson = VentasIncentivosExportacionSolicitudFabrica.CrearSolicitudIncentivosPuntosJsonParaDetallePorPersona(
+                            filtros,
+                            idPersona,
+                            usarGerentesParaDetalle);
+                        var grpcDetalle = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
 
-                        var respuestaDetalle = await _ventasGrpc
-                            .ConsultarResumenInternacionalParaExportacionAsync(solicitudDetalle, metadata, ct)
+                        var respuestaDetalle = await _ventasIncentivosPuntosGrpc
+                            .ConsultarDetallePorPersonaParaExportacionAsync(grpcDetalle, metadata, ct)
                             .ConfigureAwait(false);
                         var jsonDetalle = string.IsNullOrWhiteSpace(respuestaDetalle.DatosJson)
                             ? "[]"

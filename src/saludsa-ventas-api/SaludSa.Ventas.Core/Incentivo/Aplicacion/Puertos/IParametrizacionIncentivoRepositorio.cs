@@ -57,4 +57,20 @@ public interface IParametrizacionIncentivoRepositorio
         DateOnly fechaInicioRango,
         DateOnly fechaFinRango,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los parámetros vigentes del incentivo por código, aplicando solo filtro estándar de vigencia
+    /// (sin incluir ramas especiales o excepciones de tipos de parámetro).
+    /// Útil para flujos que deben usar solo la vigencia estándar del modelo de puntos.
+    /// </summary>
+    /// <param name="codigo">Código del incentivo.</param>
+    /// <param name="idCompania">Identificador de compañía (null para ignorar filtro).</param>
+    /// <param name="fechaVigencia">Fecha para vigencia de parámetros; solo vigencia estándar se aplica.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista vacía si el incentivo no existe; en caso contrario los parámetros vigentes.</returns>
+    Task<List<ParametroIncentivoDto>> ObtenerParametrosPorCodigoIncentivoPorVigenciaAsync(
+        string codigo,
+        Guid? idCompania,
+        DateOnly fechaVigencia,
+        CancellationToken cancellationToken = default);
 }
