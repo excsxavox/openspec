@@ -14,6 +14,15 @@ public static class IncentivosPuntosParametrizacionConstantes
     /// <summary>Tipo de fila en <c>IncentivoParametros</c> para metas de comisión por puntos (vendedor).</summary>
     public const string TipoParametroIncentivoMeta = "META";
 
+    /// <summary>Tipo de fila en <c>IncentivoParametros</c> para puntos por producto (<c>RelacionId</c> = <c>IdProducto</c>).</summary>
+    public const string TipoParametroIncentivoPunto = "PUNTO";
+
+    /// <summary><c>TipoParametro</c> en filas <c>PUNTO</c>: puntos por venta nueva.</summary>
+    public const string TipoParametroNumeroPuntos = "NUMERO_PUNTOS";
+
+    /// <summary><c>TipoParametro</c> en filas <c>PUNTO</c>: puntos cuando la venta es upgrade.</summary>
+    public const string TipoParametroNumeroPuntosUpgrade = "NUMERO_PUNTOS_UPGRADE";
+
     /// <summary>Valor de <c>TipoParametro</c> en filas META: umbrales de puntos (tramos).</summary>
     public const string TipoParametroMetaCantidad = "CANTIDAD";
 
@@ -28,4 +37,13 @@ public static class IncentivosPuntosParametrizacionConstantes
 
     /// <summary>Clave en <c>parametrosRegla</c> con el total de puntos del vendedor en el período.</summary>
     public const string ClaveParametroReglaTotalPuntos = "totalPuntos";
+
+    /// <summary>Tipo de fila en <c>IncentivoParametros</c> para catálogo de agrupación de ventas en informes por puntos.</summary>
+    public const string TipoParametroIncentivoAgrupacion = "AGRUPACION";
+
+    /// <summary><c>Parametro</c> numérico = <c>IdProducto</c> de la venta.</summary>
+    public const string TipoParametroAgrupacionPorProducto = "AGRUPACION_POR_PRODUCTO";
+
+    /// <summary><c>Parametro</c> numérico = <c>IdGrupoProducto</c> de la venta.</summary>
+    public const string TipoParametroAgrupacionPorGrupoProducto = "AGRUPACION_POR_GRUPO_PRODUCTO";
 }

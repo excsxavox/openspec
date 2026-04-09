@@ -29,6 +29,12 @@ public class IncentivosPuntosDetalleListadoFilaDto
     /// <summary>Total puntos digitalizados en el período.</summary>
     public decimal TotalPuntosDigitalizados { get; set; }
 
+    /// <summary>
+    /// Puntos de catálogo <c>Tipo=PUNTO</c> solo en ventas cobradas (puntos &gt; 0) y digitalizadas en el período;
+    /// equivale a <c>parametrosRegla.totalPuntos</c> del motor.
+    /// </summary>
+    public decimal TotalPuntosReglaMotor { get; set; }
+
     /// <summary>Solo gerente: vendedores del equipo.</summary>
     public int NumeroVendedores { get; set; }
 
@@ -44,6 +50,6 @@ public class IncentivosPuntosDetalleListadoFilaDto
     /// <summary>Nombres de lugares concatenados (enriquecimiento).</summary>
     public string? NombresLugaresConcatenados { get; set; }
 
-    /// <summary>Comisión del período vía motor de reglas (META + total puntos); 0 si no aplica.</summary>
+    /// <summary>Comisión por motor si <see cref="TotalPuntosReglaMotor"/> &gt; 0; si no, 0 sin invocar el motor.</summary>
     public decimal Comision { get; set; }
 }

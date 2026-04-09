@@ -107,7 +107,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            var parametros = await (
+            var consultaParametros = (
                     from vinculo in _contexto.IncentivoParametroIncentivos.AsNoTracking()
                     join p in _contexto.IncentivoParametros.AsNoTracking() on vinculo.IdIncentivoParametros equals p.IdIncentivoParametros
                     where vinculo.IdIncentivo == incentivo.IdIncentivo
@@ -133,7 +133,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                         IdCompania = p.IdCompania,
                         VigenciaDesde = p.VigenciaDesde,
                         VigenciaHasta = p.VigenciaHasta
-                    })
+                    });
+
+            var parametros = await consultaParametros
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
@@ -192,7 +194,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 return new List<ParametroIncentivoDto>();
             }
 
-            return await (
+            var consultaParametros = (
                     from vinculo in _contexto.IncentivoParametroIncentivos.AsNoTracking()
                     join p in _contexto.IncentivoParametros.AsNoTracking() on vinculo.IdIncentivoParametros equals p.IdIncentivoParametros
                     where vinculo.IdIncentivo == incentivo.IdIncentivo
@@ -218,7 +220,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                         IdCompania = p.IdCompania,
                         VigenciaDesde = p.VigenciaDesde,
                         VigenciaHasta = p.VigenciaHasta
-                    })
+                    });
+
+            return await consultaParametros
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -324,7 +328,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 return new List<ParametroIncentivoDto>();
             }
 
-            return await (
+            var consultaParametros = (
                     from vinculo in _contexto.IncentivoParametroIncentivos.AsNoTracking()
                     join p in _contexto.IncentivoParametros.AsNoTracking() on vinculo.IdIncentivoParametros equals p.IdIncentivoParametros
                     where vinculo.IdIncentivo == incentivo.IdIncentivo
@@ -349,7 +353,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                         IdCompania = p.IdCompania,
                         VigenciaDesde = p.VigenciaDesde,
                         VigenciaHasta = p.VigenciaHasta
-                    })
+                    });
+
+            return await consultaParametros
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -361,5 +367,4 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 ex);
         }
     }
-
 }

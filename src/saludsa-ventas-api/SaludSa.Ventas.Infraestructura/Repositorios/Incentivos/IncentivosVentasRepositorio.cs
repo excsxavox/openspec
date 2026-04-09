@@ -123,8 +123,9 @@ public sealed class IncentivosVentasRepositorio : IIncentivosVentasRepositorio
                         lote.Contains(d.IdVentas)
                         && d.CodigoDigitalizacion != null
                         && d.CodigoDigitalizacion != ""
-                        && d.FechaCreacion >= inicioFecha
-                        && d.FechaCreacion < finFechaExclusiva)
+                        && d.FechaGeneracion != null
+                        && d.FechaGeneracion >= inicioFecha
+                        && d.FechaGeneracion < finFechaExclusiva)
                     .Select(d => d.IdVentas)
                     .Distinct()
                     .ToListAsync(cancellationToken)

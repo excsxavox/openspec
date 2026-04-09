@@ -38,7 +38,8 @@ public interface IIncentivosVentasRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Devuelve subset de ventas que tienen al menos un documento digitalizado registrado en el período especificado.
+    /// Devuelve subset de ventas que tienen al menos un documento con <c>CodigoDigitalizacion</c> y
+    /// <c>FechaGeneracion</c> dentro del período (<c>FechaCreacion</c> del documento no se usa para el rango).
     /// </summary>
     /// <param name="idsVentas">Identificadores de venta a filtrar; vacío devuelve conjunto vacío.</param>
     /// <param name="inicioFecha">Fecha de inicio inclusive del período.</param>

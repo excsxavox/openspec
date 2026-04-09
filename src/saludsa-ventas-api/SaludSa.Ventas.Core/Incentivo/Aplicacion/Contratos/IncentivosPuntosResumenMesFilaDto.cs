@@ -23,9 +23,18 @@ public class IncentivosPuntosResumenMesFilaDto
     /// <summary>Suma de puntos por digitalización imputados al mes.</summary>
     public decimal TotalPuntosDigitalizados { get; set; }
 
+    /// <summary>
+    /// Suma de puntos del catálogo (<c>Tipo=PUNTO</c>, <c>NUMERO_PUNTOS</c> / upgrade) solo para ventas
+    /// cobradas en el período con puntos &gt; 0 y digitalizadas en el mismo mes del cobro; es el valor de
+    /// <c>parametrosRegla.totalPuntos</c> hacia el motor de reglas (modelo internacional).
+    /// </summary>
+    public decimal TotalPuntosReglaMotor { get; set; }
+
     /// <summary>Solo informe gerente: tamaño del equipo.</summary>
     public int NumeroVendedores { get; set; }
 
-    /// <summary>Comisión mensual calculada por el motor de reglas según META y puntos del vendedor (0 si no aplica).</summary>
+    /// <summary>
+    /// Comisión por el motor si <see cref="TotalPuntosReglaMotor"/> &gt; 0; si no, 0 sin invocar el motor.
+    /// </summary>
     public decimal Comision { get; set; }
 }
