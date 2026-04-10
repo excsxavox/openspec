@@ -314,7 +314,7 @@ public class ConsultarMetricasVentasDashboardCasoDeUso
     /// y <c>VigenciaDesde</c> aplicable al mes. Evita una segunda consulta LINQ a <c>IncentivoParametros</c>.
     /// </summary>
     private static int CalcularMetaPuntosTotalesGerenteDesdeParametrosIncentivoPorAgencia(
-        IReadOnlyList<ParametroIncentivoDto> parametrosIncentivoPorAgencia,
+        List<ParametroIncentivoDto> parametrosIncentivoPorAgencia,
         Guid idPerfilGerente,
         DateOnly fechaVigencia)
     {

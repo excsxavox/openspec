@@ -389,7 +389,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     /// </summary>
     private static HashSet<Guid> RecolectarIdsPerfilSinCodigoDesdeAgregadosYzonas(
         List<IncentivoVentaRealizadaEjecutivoDto> agregados,
-        IReadOnlyDictionary<Guid, List<ZonificacionVentaEntidad>> zonasPorUsuario)
+        Dictionary<Guid, List<ZonificacionVentaEntidad>> zonasPorUsuario)
     {
         var idsPerfilParaNombre = new HashSet<Guid>();
         foreach (var fila in agregados)
@@ -456,8 +456,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     /// </summary>
     private static void AplicarZonificacionYPerfilAVentaRealizada(
         IncentivoVentaRealizadaEjecutivoDto fila,
-        IReadOnlyDictionary<Guid, List<ZonificacionVentaEntidad>> zonasPorUsuario,
-        IReadOnlyDictionary<Guid, string?> nombrePerfilCache)
+        Dictionary<Guid, List<ZonificacionVentaEntidad>> zonasPorUsuario,
+        Dictionary<Guid, string?> nombrePerfilCache)
     {
         if (!zonasPorUsuario.TryGetValue(fila.IdUsuarioVendedor, out var listaZon))
         {
