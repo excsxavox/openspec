@@ -317,7 +317,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
         }
     }
 
-    private async Task AgregarNombresDesdeQueryAsync<T>(
+    private static async Task AgregarNombresDesdeQueryAsync<T>(
         IQueryable<T> query,
         Dictionary<int, string> dict,
         Func<T, int?> selectorId,
