@@ -257,6 +257,7 @@ public interface IVentaRepositorio
     /// <param name="idsLugar">Si tiene elementos, restringe <c>IdLugar</c>; si es null o vacío no filtra por lugar.</param>
     /// <param name="fechaVentaDesde">Inicio inclusivo del rango (parte fecha).</param>
     /// <param name="fechaVentaHastaInclusive">Fin inclusivo del rango (parte fecha).</param>
+    /// <param name="idVendedor">Si tiene valor distinto de <see cref="Guid.Empty"/>, restringe <c>IdVendedor</c> de la venta.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Meses con al menos una fila (orden cronológico); no incluye meses sin ventas (usar completado de rango en capa aplicación si aplica).</returns>
     Task<List<VentasPrimeraCuotaCubPorMesLectura>> ListarVentasConPrimeraCuotaCubPorRangoFechaVentaAsync(
@@ -264,6 +265,7 @@ public interface IVentaRepositorio
         IReadOnlyCollection<Guid>? idsLugar,
         DateTime fechaVentaDesde,
         DateTime fechaVentaHastaInclusive,
+        Guid? idVendedor = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

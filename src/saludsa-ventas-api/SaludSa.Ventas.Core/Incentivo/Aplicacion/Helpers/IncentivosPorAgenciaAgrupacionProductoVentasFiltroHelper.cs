@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
@@ -94,15 +95,7 @@ public static class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper
         ArgumentNullException.ThrowIfNull(fila);
         ArgumentNullException.ThrowIfNull(criterios);
 
-        foreach (var c in criterios)
-        {
-            if (FilaCumpleUnCriterio(fila, c))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return criterios.Any(c => FilaCumpleUnCriterio(fila, c));
     }
 
     /// <summary>

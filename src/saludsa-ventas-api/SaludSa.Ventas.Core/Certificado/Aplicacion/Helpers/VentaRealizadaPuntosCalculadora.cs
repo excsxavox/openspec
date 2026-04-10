@@ -13,6 +13,28 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public readonly record struct PeriodoVentasRealizadas(DateTime Inicio, DateTime FinExclusivo);
 
 /// <summary>
+/// Parámetros de contexto para <see cref="VentaRealizadaPuntosCalculadora.Calcular(Venta, VentaRealizadaPuntosCalculoParametros)"/>:
+/// período, mapas de puntos, CUB y digitalización.
+/// </summary>
+/// <param name="Periodo">Rango <c>[Inicio, FinExclusivo)</c> del mes o ventana analizada.</param>
+/// <param name="PuntosVentaNueva">Mapa IdPlan → puntos venta nueva desde parametrización.</param>
+/// <param name="PuntosUpgrade">Mapa IdPlan → puntos upgrade.</param>
+/// <param name="MetaPuntosNivel1Respaldo">Respaldo si el plan no está en mapas.</param>
+/// <param name="Cub">Lectura CUB para el contrato; null si no hay filas.</param>
+/// <param name="VentaTieneDocumentoDigitalizado">Si la venta tiene al menos un documento con código de digitalización.</param>
+/// <param name="PuntosVentaNuevaPorGrupoProducto">Opcional; puntos por <c>IdGrupoProducto</c>.</param>
+/// <param name="PuntosUpgradePorGrupoProducto">Opcional; upgrade por <c>IdGrupoProducto</c>.</param>
+public sealed record VentaRealizadaPuntosCalculoParametros(
+    PeriodoVentasRealizadas Periodo,
+    IReadOnlyDictionary<int, decimal> PuntosVentaNueva,
+    IReadOnlyDictionary<int, decimal> PuntosUpgrade,
+    decimal? MetaPuntosNivel1Respaldo,
+    PrimeraCuotaPorContratoAffinityLectura? Cub,
+    bool VentaTieneDocumentoDigitalizado,
+    IReadOnlyDictionary<int, decimal>? PuntosVentaNuevaPorGrupoProducto = null,
+    IReadOnlyDictionary<int, decimal>? PuntosUpgradePorGrupoProducto = null);
+
+/// <summary>
 /// Calcula las métricas de puntos «ventas realizadas» por fila de venta y un período <c>[inicio, finExclusivo)</c>,
 /// alineado a CUB primera cuota y digitalización (misma línea que incentivos por agencia).
 /// </summary>
@@ -32,32 +54,17 @@ public static class VentaRealizadaPuntosCalculadora
         bool PagoEnPeriodo);
 
     /// <summary>
-    /// Calcula los cinco rubros de puntos para una venta en el período indicado.
+    /// Calcula los cinco rubros de puntos para una venta en el período y contexto indicados en <paramref name="parametros"/>.
     /// </summary>
     /// <param name="venta">Venta (activa, completada, con contrato Affinity y fecha de venta esperados en el llamador para resultados no triviales).</param>
-    /// <param name="periodo">Rango <c>[Inicio, FinExclusivo)</c> del mes o ventana analizada.</param>
-    /// <param name="puntosVentaNueva">Mapa IdPlan → puntos venta nueva desde parametrización.</param>
-    /// <param name="puntosUpgrade">Mapa IdPlan → puntos upgrade.</param>
-    /// <param name="metaPuntosNivel1Respaldo">Respaldo si el plan no está en mapas.</param>
-    /// <param name="cub">Lectura CUB para el contrato; null si no hay filas.</param>
-    /// <param name="ventaTieneDocumentoDigitalizado">Si la venta tiene al menos un documento con código de digitalización.</param>
-    /// <param name="puntosVentaNuevaPorGrupoProducto">Opcional; puntos por <c>IdGrupoProducto</c> (filas <c>PUNTO</c> con tipo grupo).</param>
-    /// <param name="puntosUpgradePorGrupoProducto">Opcional; upgrade por <c>IdGrupoProducto</c>.</param>
+    /// <param name="parametros">Período, mapas de puntos, CUB y bandera de digitalización.</param>
     /// <returns>Cinco métricas; pueden ser únicamente ceros si la venta no aplica.</returns>
-    public static VentaRealizadaPuntosDto Calcular(
-        Venta venta,
-        PeriodoVentasRealizadas periodo,
-        IReadOnlyDictionary<int, decimal> puntosVentaNueva,
-        IReadOnlyDictionary<int, decimal> puntosUpgrade,
-        decimal? metaPuntosNivel1Respaldo,
-        PrimeraCuotaPorContratoAffinityLectura? cub,
-        bool ventaTieneDocumentoDigitalizado,
-        IReadOnlyDictionary<int, decimal>? puntosVentaNuevaPorGrupoProducto = null,
-        IReadOnlyDictionary<int, decimal>? puntosUpgradePorGrupoProducto = null)
+    public static VentaRealizadaPuntosDto Calcular(Venta venta, VentaRealizadaPuntosCalculoParametros parametros)
     {
         ArgumentNullException.ThrowIfNull(venta);
-        ArgumentNullException.ThrowIfNull(puntosVentaNueva);
-        ArgumentNullException.ThrowIfNull(puntosUpgrade);
+        ArgumentNullException.ThrowIfNull(parametros);
+        ArgumentNullException.ThrowIfNull(parametros.PuntosVentaNueva);
+        ArgumentNullException.ThrowIfNull(parametros.PuntosUpgrade);
 
         if (EsVentaExcluidaDelCalculoDePuntos(venta))
         {
@@ -66,16 +73,16 @@ public static class VentaRealizadaPuntosCalculadora
 
         var puntosUnitarios = ObtenerPuntosUnitariosPlan(
             venta,
-            puntosVentaNueva,
-            puntosUpgrade,
-            metaPuntosNivel1Respaldo,
-            puntosVentaNuevaPorGrupoProducto,
-            puntosUpgradePorGrupoProducto);
-        var indicadores = CrearIndicadoresRubrosVentaRealizada(venta, periodo, cub);
+            parametros.PuntosVentaNueva,
+            parametros.PuntosUpgrade,
+            parametros.MetaPuntosNivel1Respaldo,
+            parametros.PuntosVentaNuevaPorGrupoProducto,
+            parametros.PuntosUpgradePorGrupoProducto);
+        var indicadores = CrearIndicadoresRubrosVentaRealizada(venta, parametros.Periodo, parametros.Cub);
         var (pv, pnc, pc, pcma) = CalcularRubrosPerimetro(indicadores, puntosUnitarios);
 
         var hayMetricaPerimetro = pv + pnc + pc + pcma > 0;
-        var pnd = hayMetricaPerimetro && !ventaTieneDocumentoDigitalizado ? puntosUnitarios : 0;
+        var pnd = hayMetricaPerimetro && !parametros.VentaTieneDocumentoDigitalizado ? puntosUnitarios : 0;
 
         return new VentaRealizadaPuntosDto(pv, pnc, pc, pcma, pnd);
     }

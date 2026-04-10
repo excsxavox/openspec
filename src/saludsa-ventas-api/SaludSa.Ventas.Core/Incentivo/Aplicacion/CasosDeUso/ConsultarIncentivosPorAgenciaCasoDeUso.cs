@@ -186,12 +186,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
         CancellationToken cancellationToken)
     {
-        if (!solicitud.IncluirDesgloseVentasRealizadasPorEjecutivo)
-        {
-            return new List<IncentivoVentaRealizadaEjecutivoDto>();
-        }
-
-        if (contexto.EsFlujoHunterIncentivosPorAgencia)
+        if (!solicitud.IncluirDesgloseVentasRealizadasPorEjecutivo
+            || contexto.EsFlujoHunterIncentivosPorAgencia)
         {
             return new List<IncentivoVentaRealizadaEjecutivoDto>();
         }
@@ -202,6 +198,32 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             return new List<IncentivoVentaRealizadaEjecutivoDto>();
         }
 
+        var (idCompania, agregados) = await ObtenerIdCompaniaYAgregadosVentasRealizadasAsync(
+                agrupadas,
+                solicitud,
+                contexto,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (agregados.Count == 0 || idCompania == Guid.Empty)
+        {
+            return agregados;
+        }
+
+        await EnriquecerAgregadosVentasRealizadasAsync(agregados, idCompania, cancellationToken).ConfigureAwait(false);
+        return agregados;
+    }
+
+    /// <summary>
+    /// Resuelve compañía y construye la lista agregada de rubros por vendedor–lugar; devuelve <see cref="Guid.Empty"/> si no aplica.
+    /// </summary>
+    private async Task<(Guid IdCompania, List<IncentivoVentaRealizadaEjecutivoDto> Agregados)>
+        ObtenerIdCompaniaYAgregadosVentasRealizadasAsync(
+            List<VentasPrimeraCuotaCubPorMesLectura> agrupadas,
+            ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+            ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
+            CancellationToken cancellationToken)
+    {
         var (tieneCompania, idCompania, _) =
             await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
                 solicitud,
@@ -210,7 +232,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
 
         if (!tieneCompania || !solicitud.FechaFin.HasValue)
         {
-            return new List<IncentivoVentaRealizadaEjecutivoDto>();
+            return (Guid.Empty, new List<IncentivoVentaRealizadaEjecutivoDto>());
         }
 
         var fechaVigencia = DateOnly.FromDateTime(solicitud.FechaFin.Value.Date);
@@ -227,26 +249,85 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             parametros,
             contexto.IdsVentasPrecargaCubConNumeroCertificado);
 
-        if (agregados.Count == 0)
-        {
-            return agregados;
-        }
+        return (idCompania, agregados);
+    }
 
+    /// <summary>
+    /// Completa nombres de agencia, datos de usuario, zonificación y perfil en cada fila de ventas realizadas.
+    /// </summary>
+    private async Task EnriquecerAgregadosVentasRealizadasAsync(
+        List<IncentivoVentaRealizadaEjecutivoDto> agregados,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
         var idsVendedores = agregados.Select(x => x.IdUsuarioVendedor).Where(x => x != Guid.Empty).Distinct().ToList();
         var idsLugares = agregados.Select(x => x.IdLugar).Where(x => x != Guid.Empty).Distinct().ToList();
 
-        var infoUsuarios = idsVendedores.Count == 0
-            ? new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>()
-            : await _servicioUsuarios
-                .ObtenerInformacionUsuariosAsync(idsVendedores, idCompania, cancellationToken)
-                .ConfigureAwait(false);
+        var infoUsuarios = await ObtenerDiccionarioInformacionUsuariosAsync(idsVendedores, idCompania, cancellationToken)
+            .ConfigureAwait(false);
+        var nombresLugares = await ObtenerDiccionarioNombresLugaresAsync(idsLugares, idCompania, cancellationToken)
+            .ConfigureAwait(false);
+        var zonasPorUsuario = await CargarZonificacionesPorVendedoresAsync(idsVendedores, idCompania, cancellationToken)
+            .ConfigureAwait(false);
+        var nombrePerfilCache = await ConstruirCacheNombresPerfilParaAgregadosAsync(
+                agregados,
+                zonasPorUsuario,
+                cancellationToken)
+            .ConfigureAwait(false);
 
-        var nombresLugares = idsLugares.Count == 0
-            ? new Dictionary<Guid, string>()
-            : await _servicioUsuarios
-                .ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken)
-                .ConfigureAwait(false);
+        AplicarEnriquecimientoAVentasRealizadas(
+            agregados,
+            infoUsuarios,
+            nombresLugares,
+            zonasPorUsuario,
+            nombrePerfilCache);
+    }
 
+    /// <summary>
+    /// Obtiene información de usuarios o un diccionario vacío si no hay ids.
+    /// </summary>
+    private async Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>>
+        ObtenerDiccionarioInformacionUsuariosAsync(
+            List<Guid> idsVendedores,
+            Guid idCompania,
+            CancellationToken cancellationToken)
+    {
+        if (idsVendedores.Count == 0)
+        {
+            return new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>();
+        }
+
+        return await _servicioUsuarios
+            .ObtenerInformacionUsuariosAsync(idsVendedores, idCompania, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Obtiene nombres de lugares o un diccionario vacío si no hay ids.
+    /// </summary>
+    private async Task<Dictionary<Guid, string>> ObtenerDiccionarioNombresLugaresAsync(
+        List<Guid> idsLugares,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        if (idsLugares.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return await _servicioUsuarios
+            .ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Carga zonificación por cada vendedor distinto.
+    /// </summary>
+    private async Task<Dictionary<Guid, List<ZonificacionVentaEntidad>>> CargarZonificacionesPorVendedoresAsync(
+        List<Guid> idsVendedores,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
         var zonasPorUsuario = new Dictionary<Guid, List<ZonificacionVentaEntidad>>();
         foreach (var idUsuario in idsVendedores)
         {
@@ -256,24 +337,28 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             zonasPorUsuario[idUsuario] = filasZona;
         }
 
-        var idsPerfilParaNombre = new HashSet<Guid>();
-        foreach (var fila in agregados)
-        {
-            if (!zonasPorUsuario.TryGetValue(fila.IdUsuarioVendedor, out var listaZ))
-            {
-                continue;
-            }
+        return zonasPorUsuario;
+    }
 
-            var z = listaZ
-                .Where(x => x.Activo && x.IdLugar == fila.IdLugar)
-                .OrderByDescending(x => x.FechaInicioCambio ?? x.FechaCreacion)
-                .FirstOrDefault();
-            if (z?.IdPerfil is { } idP && idP != Guid.Empty && string.IsNullOrWhiteSpace(z.CodigoPerfil))
-            {
-                idsPerfilParaNombre.Add(idP);
-            }
-        }
+    /// <summary>
+    /// Resuelve y cachea nombres de perfil Nexsa cuando la zonificación trae <c>IdPerfil</c> sin <c>CodigoPerfil</c>.
+    /// </summary>
+    private async Task<Dictionary<Guid, string?>> ConstruirCacheNombresPerfilParaAgregadosAsync(
+        List<IncentivoVentaRealizadaEjecutivoDto> agregados,
+        Dictionary<Guid, List<ZonificacionVentaEntidad>> zonasPorUsuario,
+        CancellationToken cancellationToken)
+    {
+        var idsPerfil = RecolectarIdsPerfilSinCodigoDesdeAgregadosYzonas(agregados, zonasPorUsuario);
+        return await ConstruirCacheNombresPerfilAsync(idsPerfil, cancellationToken).ConfigureAwait(false);
+    }
 
+    /// <summary>
+    /// Obtiene el texto de nombre de perfil para cada id distinto.
+    /// </summary>
+    private async Task<Dictionary<Guid, string?>> ConstruirCacheNombresPerfilAsync(
+        HashSet<Guid> idsPerfilParaNombre,
+        CancellationToken cancellationToken)
+    {
         var nombrePerfilCache = new Dictionary<Guid, string?>();
         foreach (var idPerfil in idsPerfilParaNombre)
         {
@@ -283,51 +368,122 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             nombrePerfilCache[idPerfil] = nombre;
         }
 
+        return nombrePerfilCache;
+    }
+
+    /// <summary>
+    /// Elige la fila de zonificación activa más reciente para el lugar indicado.
+    /// </summary>
+    private static ZonificacionVentaEntidad? SeleccionarZonificacionActivaPorLugar(
+        IEnumerable<ZonificacionVentaEntidad> zonas,
+        Guid idLugar)
+    {
+        return zonas
+            .Where(x => x.Activo && x.IdLugar == idLugar)
+            .OrderByDescending(x => x.FechaInicioCambio ?? x.FechaCreacion)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Recolecta ids de perfil que requieren resolución de nombre (sin código en zonificación).
+    /// </summary>
+    private static HashSet<Guid> RecolectarIdsPerfilSinCodigoDesdeAgregadosYzonas(
+        List<IncentivoVentaRealizadaEjecutivoDto> agregados,
+        IReadOnlyDictionary<Guid, List<ZonificacionVentaEntidad>> zonasPorUsuario)
+    {
+        var idsPerfilParaNombre = new HashSet<Guid>();
         foreach (var fila in agregados)
         {
-            if (nombresLugares.TryGetValue(fila.IdLugar, out var nombreLugar))
-            {
-                fila.NombreAgencia = nombreLugar;
-            }
-
-            if (infoUsuarios.TryGetValue(fila.IdUsuarioVendedor, out var u))
-            {
-                fila.NombreVendedor = u.NombreCompleto;
-                fila.IdentificacionVendedor = u.NumeroIdentificacion;
-                fila.IdVendedor = !string.IsNullOrWhiteSpace(u.NumeroIdentificacion)
-                    ? u.NumeroIdentificacion!
-                    : fila.IdUsuarioVendedor.ToString();
-            }
-
-            if (!zonasPorUsuario.TryGetValue(fila.IdUsuarioVendedor, out var listaZon))
+            if (!zonasPorUsuario.TryGetValue(fila.IdUsuarioVendedor, out var listaZ))
             {
                 continue;
             }
 
-            var zonaSel = listaZon
-                .Where(x => x.Activo && x.IdLugar == fila.IdLugar)
-                .OrderByDescending(x => x.FechaInicioCambio ?? x.FechaCreacion)
-                .FirstOrDefault();
-            if (zonaSel == null)
+            var z = SeleccionarZonificacionActivaPorLugar(listaZ, fila.IdLugar);
+            if (z?.IdPerfil is { } idP && idP != Guid.Empty && string.IsNullOrWhiteSpace(z.CodigoPerfil))
             {
-                continue;
-            }
-
-            fila.ZonificacionVigenciaDesde = zonaSel.FechaInicioCambio ?? zonaSel.FechaCreacion;
-            fila.ZonificacionVigenciaHasta = zonaSel.FechaFinCambio;
-            if (!string.IsNullOrWhiteSpace(zonaSel.CodigoPerfil))
-            {
-                fila.Perfil = zonaSel.CodigoPerfil.Trim();
-            }
-            else if (zonaSel.IdPerfil is { } idPf
-                     && idPf != Guid.Empty
-                     && nombrePerfilCache.TryGetValue(idPf, out var nombrePerfil))
-            {
-                fila.Perfil = nombrePerfil;
+                idsPerfilParaNombre.Add(idP);
             }
         }
 
-        return agregados;
+        return idsPerfilParaNombre;
+    }
+
+    /// <summary>
+    /// Asigna agencia, usuario y datos de zonificación/perfil a cada fila agregada.
+    /// </summary>
+    private static void AplicarEnriquecimientoAVentasRealizadas(
+        List<IncentivoVentaRealizadaEjecutivoDto> agregados,
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> infoUsuarios,
+        Dictionary<Guid, string> nombresLugares,
+        Dictionary<Guid, List<ZonificacionVentaEntidad>> zonasPorUsuario,
+        Dictionary<Guid, string?> nombrePerfilCache)
+    {
+        foreach (var fila in agregados)
+        {
+            AplicarNombreLugarYDatosUsuarioAVentaRealizada(fila, nombresLugares, infoUsuarios);
+            AplicarZonificacionYPerfilAVentaRealizada(fila, zonasPorUsuario, nombrePerfilCache);
+        }
+    }
+
+    /// <summary>
+    /// Rellena nombre de agencia e identificación visible del vendedor.
+    /// </summary>
+    private static void AplicarNombreLugarYDatosUsuarioAVentaRealizada(
+        IncentivoVentaRealizadaEjecutivoDto fila,
+        Dictionary<Guid, string> nombresLugares,
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> infoUsuarios)
+    {
+        if (nombresLugares.TryGetValue(fila.IdLugar, out var nombreLugar))
+        {
+            fila.NombreAgencia = nombreLugar;
+        }
+
+        if (!infoUsuarios.TryGetValue(fila.IdUsuarioVendedor, out var u))
+        {
+            return;
+        }
+
+        fila.NombreVendedor = u.NombreCompleto;
+        fila.IdentificacionVendedor = u.NumeroIdentificacion;
+        fila.IdVendedor = !string.IsNullOrWhiteSpace(u.NumeroIdentificacion)
+            ? u.NumeroIdentificacion!
+            : fila.IdUsuarioVendedor.ToString();
+    }
+
+    /// <summary>
+    /// Rellena vigencia de zonificación y perfil a partir de la fila de zona seleccionada.
+    /// </summary>
+    private static void AplicarZonificacionYPerfilAVentaRealizada(
+        IncentivoVentaRealizadaEjecutivoDto fila,
+        IReadOnlyDictionary<Guid, List<ZonificacionVentaEntidad>> zonasPorUsuario,
+        IReadOnlyDictionary<Guid, string?> nombrePerfilCache)
+    {
+        if (!zonasPorUsuario.TryGetValue(fila.IdUsuarioVendedor, out var listaZon))
+        {
+            return;
+        }
+
+        var zonaSel = SeleccionarZonificacionActivaPorLugar(listaZon, fila.IdLugar);
+        if (zonaSel == null)
+        {
+            return;
+        }
+
+        fila.ZonificacionVigenciaDesde = zonaSel.FechaInicioCambio ?? zonaSel.FechaCreacion;
+        fila.ZonificacionVigenciaHasta = zonaSel.FechaFinCambio;
+        if (!string.IsNullOrWhiteSpace(zonaSel.CodigoPerfil))
+        {
+            fila.Perfil = zonaSel.CodigoPerfil.Trim();
+            return;
+        }
+
+        if (zonaSel.IdPerfil is { } idPf
+            && idPf != Guid.Empty
+            && nombrePerfilCache.TryGetValue(idPf, out var nombrePerfil))
+        {
+            fila.Perfil = nombrePerfil;
+        }
     }
 
     private async Task AplicarMetaPuntosGerenteNivel1InternacionalSiAplicaAsync(

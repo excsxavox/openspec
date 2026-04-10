@@ -207,7 +207,8 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                     solicitud.FechaInicio!.Value.Date,
                     solicitud.FechaFin!.Value.Date,
                     completarMesesVaciosEnRango: true,
-                    cancellationToken)
+                    idVendedor: null,
+                    cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
     }
 

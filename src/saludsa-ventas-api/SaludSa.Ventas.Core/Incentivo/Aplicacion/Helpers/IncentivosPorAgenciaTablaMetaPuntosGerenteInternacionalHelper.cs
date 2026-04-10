@@ -25,8 +25,8 @@ public static class IncentivosPorAgenciaTablaMetaPuntosGerenteInternacionalHelpe
     /// </param>
     public static void AplicarMetaPuntosGerenteNivel1PorMesRecalcularCumplimientoYTotales(
         List<FilaTablaIncentivosPorAgenciaDto> filas,
-        IReadOnlyList<ParametroIncentivoDto> parametrosPresupuestoMetaPorEjecutivo,
-        IReadOnlyList<ParametroIncentivoDto>? parametrosCodigoIncentivoRespaldo)
+        List<ParametroIncentivoDto> parametrosPresupuestoMetaPorEjecutivo,
+        List<ParametroIncentivoDto>? parametrosCodigoIncentivoRespaldo)
     {
         ArgumentNullException.ThrowIfNull(filas);
         ArgumentNullException.ThrowIfNull(parametrosPresupuestoMetaPorEjecutivo);
@@ -84,7 +84,7 @@ public static class IncentivosPorAgenciaTablaMetaPuntosGerenteInternacionalHelpe
     }
 
     private static decimal SumarValorMetaPuntosGerenteNivel1UnitarioParaMes(
-        IReadOnlyList<ParametroIncentivoDto> parametros,
+        List<ParametroIncentivoDto> parametros,
         DateOnly primerDiaMes,
         DateOnly ultimoDiaMes)
     {

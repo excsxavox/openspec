@@ -46,8 +46,22 @@ public sealed class PresupuestoRepositorio : IPresupuestoRepositorio
             return new Dictionary<(int Anio, int Mes), int>();
         }
 
-        var inicioMes = new DateTime(fechaInicioRango.Year, fechaInicioRango.Month, 1);
-        var finMes = new DateTime(fechaFinRango.Year, fechaFinRango.Month, 1);
+        var inicioMes = new DateTime(
+            fechaInicioRango.Year,
+            fechaInicioRango.Month,
+            1,
+            0,
+            0,
+            0,
+            DateTimeKind.Unspecified);
+        var finMes = new DateTime(
+            fechaFinRango.Year,
+            fechaFinRango.Month,
+            1,
+            0,
+            0,
+            0,
+            DateTimeKind.Unspecified);
 
         try
         {

@@ -601,14 +601,15 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
             var dto = VentaRealizadaPuntosCalculadora.Calcular(
                 venta,
-                new PeriodoVentasRealizadas(inicioMes, finExcl),
-                contexto.PuntosPorPlan,
-                contexto.PuntosUpgradePorPlan,
-                contexto.MetaPuntosNivel1,
-                cub,
-                digitalizadas.Contains(venta.IdVentas),
-                contexto.PuntosVentaNuevaPorGrupoProducto,
-                contexto.PuntosUpgradePorGrupoProducto);
+                new VentaRealizadaPuntosCalculoParametros(
+                    new PeriodoVentasRealizadas(inicioMes, finExcl),
+                    contexto.PuntosPorPlan,
+                    contexto.PuntosUpgradePorPlan,
+                    contexto.MetaPuntosNivel1,
+                    cub,
+                    digitalizadas.Contains(venta.IdVentas),
+                    contexto.PuntosVentaNuevaPorGrupoProducto,
+                    contexto.PuntosUpgradePorGrupoProducto));
 
             salida.Add(new IncentivosPuntosVentaProcesada(venta, dto, digitalizadas.Contains(venta.IdVentas), inicioMes));
         }

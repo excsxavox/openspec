@@ -1294,14 +1294,15 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         var periodo = new PeriodoVentasRealizadas(contexto.FechaInicio, contexto.FechaFinExclusivo);
         return VentaRealizadaPuntosCalculadora.Calcular(
             venta,
-            periodo,
-            paramComp.PuntosVentaNueva,
-            paramComp.PuntosUpgrade,
-            paramComp.MetaPuntosNivel1,
-            cub,
-            contexto.IdsVentasDigitalizadas.Contains(venta.IdVentas),
-            paramComp.PuntosVentaNuevaPorGrupoProducto,
-            paramComp.PuntosUpgradePorGrupoProducto);
+            new VentaRealizadaPuntosCalculoParametros(
+                periodo,
+                paramComp.PuntosVentaNueva,
+                paramComp.PuntosUpgrade,
+                paramComp.MetaPuntosNivel1,
+                cub,
+                contexto.IdsVentasDigitalizadas.Contains(venta.IdVentas),
+                paramComp.PuntosVentaNuevaPorGrupoProducto,
+                paramComp.PuntosUpgradePorGrupoProducto));
     }
 
     /// <summary>

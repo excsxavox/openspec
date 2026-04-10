@@ -66,14 +66,15 @@ public static class IncentivosPorAgenciaVentasRealizadasPuntosAgregacionHelper
                 var tieneNumeroCertificado = idsConNumeroCertificado.Contains(filaJoin.IdVentas);
                 var detalle = VentaRealizadaPuntosCalculadora.Calcular(
                     venta,
-                    periodo,
-                    mapaVentaNueva,
-                    mapaUpgrade,
-                    metaRespaldo,
-                    cub,
-                    tieneNumeroCertificado,
-                    mapaGrupoNueva,
-                    mapaGrupoUpgrade);
+                    new VentaRealizadaPuntosCalculoParametros(
+                        periodo,
+                        mapaVentaNueva,
+                        mapaUpgrade,
+                        metaRespaldo,
+                        cub,
+                        tieneNumeroCertificado,
+                        mapaGrupoNueva,
+                        mapaGrupoUpgrade));
 
                 var clave = (filaJoin.IdVendedor, filaJoin.IdLugar);
                 if (!acumulado.TryGetValue(clave, out var prev))

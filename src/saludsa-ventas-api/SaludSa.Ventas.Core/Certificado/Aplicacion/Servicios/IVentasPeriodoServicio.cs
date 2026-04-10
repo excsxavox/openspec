@@ -15,6 +15,7 @@ public interface IVentasPeriodoServicio
     /// <param name="fechaVentaDesde">Inicio inclusivo del rango (parte fecha).</param>
     /// <param name="fechaVentaHastaInclusive">Fin inclusivo del rango (parte fecha).</param>
     /// <param name="completarMesesVaciosEnRango">Si es <c>true</c>, incluye todos los meses entre desde y hasta con listas vacías y cantidad 0.</param>
+    /// <param name="idVendedor">Si tiene valor distinto de <see cref="Guid.Empty"/>, restringe ventas a ese vendedor (delegado al repositorio).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Lista ordenada por mes; cada elemento incluye <see cref="VentasPrimeraCuotaCubPorMesLectura.Filas"/> y <see cref="VentasPrimeraCuotaCubPorMesLectura.Cantidad"/>.</returns>
     Task<List<VentasPrimeraCuotaCubPorMesLectura>> ObtenerVentasPrimeraCuotaCubAgrupadasPorMesAsync(
@@ -23,6 +24,7 @@ public interface IVentasPeriodoServicio
         DateTime fechaVentaDesde,
         DateTime fechaVentaHastaInclusive,
         bool completarMesesVaciosEnRango = true,
+        Guid? idVendedor = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

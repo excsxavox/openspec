@@ -1774,6 +1774,7 @@ public class VentaRepositorio : IVentaRepositorio
         IReadOnlyCollection<Guid>? idsLugar,
         DateTime fechaVentaDesde,
         DateTime fechaVentaHastaInclusive,
+        Guid? idVendedor = null,
         CancellationToken cancellationToken = default)
     {
         var (inicioInclusivo, finExclusivo) = VentaPrimeraCuotaCubRangoFechasHelper.NormalizarRangoPorFechaVentaInclusive(
@@ -1803,6 +1804,12 @@ public class VentaRepositorio : IVentaRepositorio
             {
                 var idsLugarSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
                 consultaVentas = consultaVentas.Where(v => idsLugarSet.Contains(v.IdLugar));
+            }
+
+            if (idVendedor.HasValue && idVendedor.Value != Guid.Empty)
+            {
+                var idV = idVendedor.Value;
+                consultaVentas = consultaVentas.Where(v => v.IdVendedor == idV);
             }
 
             // Tabla principal: TEMP_HIS_CUB_PRIMER_CUOTA; join solo con contrato Affinity válido (> 0) en ambos lados.
