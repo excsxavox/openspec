@@ -8,7 +8,7 @@ namespace Reportes.Infraestructura.Exportacion.Excel;
 /// Construye la tabla pivot del resumen internacional (identificación, nombre, perfil, agencia, columnas por mes, total).
 /// Los importes por mes son comisión (no puntos); el JSON trae una fila por mes y aquí se agrupa por vendedor.
 /// </summary>
-internal static class ResumenIncentivosInternacionalExcelBuilder
+internal static class ResumenIncentivosPuntosExcelBuilder
 {
     private const string FORMATO_DECIMAL = "#,##0.00";
     private const string ENCABEZADO_INCENTIVO_LINEA1 = "Incentivo";
@@ -29,7 +29,6 @@ internal static class ResumenIncentivosInternacionalExcelBuilder
 
     private static readonly XLColor ColorAzulCabecera = XLColor.FromHtml("#0073cf");
     private static readonly XLColor ColorBlanco = XLColor.White;
-    private static readonly XLColor ColorGrisFilaAlterna = XLColor.FromHtml("#F2F2F2");
 
     /// <summary>Número mínimo de columnas de ancho para fusionar cabecera corporativa (alineado con otros reportes).</summary>
     public const int NumeroColumnasAnchoCabeceraMinimo = 7;
@@ -48,7 +47,7 @@ internal static class ResumenIncentivosInternacionalExcelBuilder
         int filaInicio,
         int columnaInicio,
         IReadOnlyList<(int Anio, int Mes)> mesesOrdenados,
-        IReadOnlyList<FilaPivotResumenIncentivosInternacional> filas)
+        IReadOnlyList<FilaPivotResumenIncentivosPuntos> filas)
     {
         var culturaEs = new CultureInfo(CULTURA_ESPAÑOL_ES);
         var fila = EscribirEncabezadosTablaPivot(ws, filaInicio, columnaInicio, mesesOrdenados, culturaEs);
@@ -58,7 +57,11 @@ internal static class ResumenIncentivosInternacionalExcelBuilder
 
         AjustarAnchosColumnasTabla(ws, columnaInicio, mesesOrdenados.Count);
 
-        return fila - 1;
+        var ultimaFilaTabla = fila - 1;
+        var ultimaColumnaTabla = columnaInicio + CANTIDAD_COLUMNAS_FIJAS + mesesOrdenados.Count;
+        AplicarBordesNegrosRangoTabla(ws, filaInicio, columnaInicio, ultimaFilaTabla, ultimaColumnaTabla);
+
+        return ultimaFilaTabla;
     }
 
     private static int EscribirEncabezadosTablaPivot(
@@ -98,32 +101,29 @@ internal static class ResumenIncentivosInternacionalExcelBuilder
         int fila,
         int columnaInicio,
         IReadOnlyList<(int Anio, int Mes)> mesesOrdenados,
-        IReadOnlyList<FilaPivotResumenIncentivosInternacional> filas)
+        IReadOnlyList<FilaPivotResumenIncentivosPuntos> filas)
     {
-        var indiceFila = 0;
         foreach (var fp in filas)
         {
             var col = columnaInicio;
-            var fondoAlterno = indiceFila % 2 == 1 ? ColorGrisFilaAlterna : ColorBlanco;
-            EscribirCeldaTexto(ws, fila, col++, fp.Identificacion, fondoAlterno, wrapText: true);
-            EscribirCeldaTexto(ws, fila, col++, fp.Nombre, fondoAlterno, wrapText: true);
-            EscribirCeldaTexto(ws, fila, col++, fp.Perfil, fondoAlterno, wrapText: true);
-            EscribirCeldaTexto(ws, fila, col++, fp.Agencia, fondoAlterno, wrapText: true);
+            EscribirCeldaTexto(ws, fila, col++, fp.Identificacion, ColorBlanco, wrapText: true);
+            EscribirCeldaTexto(ws, fila, col++, fp.Nombre, ColorBlanco, wrapText: true);
+            EscribirCeldaTexto(ws, fila, col++, fp.Perfil, ColorBlanco, wrapText: true);
+            EscribirCeldaTexto(ws, fila, col++, fp.Agencia, ColorBlanco, wrapText: true);
 
             foreach (var claveMes in mesesOrdenados)
             {
                 var valor = ObtenerComision(fp.ComisionesPorMes, claveMes);
                 var celda = ws.Cell(fila, col++);
                 celda.Value = valor;
-                AplicarEstiloCeldaMoneda(celda, fondoAlterno, negrita: false);
+                AplicarEstiloCeldaMoneda(celda, ColorBlanco, negrita: false);
             }
 
             var cTot = ws.Cell(fila, col);
             cTot.Value = fp.Total;
-            AplicarEstiloCeldaMoneda(cTot, fondoAlterno, negrita: true);
+            AplicarEstiloCeldaMoneda(cTot, ColorBlanco, negrita: true);
 
             fila++;
-            indiceFila++;
         }
 
         return fila;
@@ -134,7 +134,7 @@ internal static class ResumenIncentivosInternacionalExcelBuilder
         int fila,
         int columnaInicio,
         IReadOnlyList<(int Anio, int Mes)> mesesOrdenados,
-        IReadOnlyList<FilaPivotResumenIncentivosInternacional> filas)
+        IReadOnlyList<FilaPivotResumenIncentivosPuntos> filas)
     {
         var col = columnaInicio;
         for (var i = 0; i < CANTIDAD_COLUMNAS_FIJAS; i++)
@@ -169,7 +169,7 @@ internal static class ResumenIncentivosInternacionalExcelBuilder
         comisionesPorMes.TryGetValue(clave, out var v) ? v : 0m;
 
     private static decimal SumarComisionMes(
-        IReadOnlyList<FilaPivotResumenIncentivosInternacional> filas,
+        IReadOnlyList<FilaPivotResumenIncentivosPuntos> filas,
         (int Anio, int Mes) claveMes) =>
         filas.Sum(f => ObtenerComision(f.ComisionesPorMes, claveMes));
 
@@ -227,15 +227,31 @@ internal static class ResumenIncentivosInternacionalExcelBuilder
         if (wrapText)
             c.Style.Alignment.WrapText = true;
     }
+
+    private static void AplicarBordesNegrosRangoTabla(
+        IXLWorksheet ws,
+        int filaInicio,
+        int columnaInicio,
+        int filaFin,
+        int columnaFin)
+    {
+        if (filaFin < filaInicio || columnaFin < columnaInicio)
+            return;
+        var rango = ws.Range(filaInicio, columnaInicio, filaFin, columnaFin);
+        rango.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+        rango.Style.Border.InsideBorderColor = XLColor.Black;
+        rango.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        rango.Style.Border.OutsideBorderColor = XLColor.Black;
+    }
 }
 
 /// <summary>
 /// Fila agregada por vendedor para el Excel de resumen internacional.
 /// </summary>
-internal sealed class FilaPivotResumenIncentivosInternacional
+internal sealed class FilaPivotResumenIncentivosPuntos
 {
     /// <summary>Inicializa una fila pivot.</summary>
-    public FilaPivotResumenIncentivosInternacional(
+    public FilaPivotResumenIncentivosPuntos(
         string identificacion,
         string nombre,
         string perfil,
@@ -257,7 +273,7 @@ internal sealed class FilaPivotResumenIncentivosInternacional
     /// <summary>Nombre del vendedor.</summary>
     public string Nombre { get; }
 
-    /// <summary>Perfil (nombre o código).</summary>
+    /// <summary>Perfil (nombre desde JSON; sin relleno con código de filtro).</summary>
     public string Perfil { get; }
 
     /// <summary>Texto de agencia(s).</summary>

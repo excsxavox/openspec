@@ -91,9 +91,9 @@ public static class InyeccionDependencias
         services.AddScoped<ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServicio>();
 
         services.AddScoped<IExportarFacturacionDetalleLiquidacionServicio, ExportarFacturacionDetalleLiquidacionServicio>();
-        services.AddScoped<IExportarResumenIncentivosInternacionalServicio, ExportarResumenIncentivosInternacionalServicio>();
+        services.AddScoped<IExportarResumenIncentivosPuntosServicio, ExportarResumenIncentivosPuntosServicio>();
         services.AddScoped<IExportarResumenIncentivosVentasMensualServicio, ExportarResumenIncentivosVentasMensualServicio>();
-        services.AddScoped<IExportarDetalleIncentivosInternacionalServicio, ExportarDetalleIncentivosInternacionalServicio>();
+        services.AddScoped<IExportarDetalleIncentivosPuntosServicio, ExportarDetalleIncentivosPuntosServicio>();
 
         // Registrar orquestador de exportación (se resuelve después de ConfigurarLoggingEventGrid)
         services.AddScoped<IRegistradorAuditoriaExportacion>(sp =>

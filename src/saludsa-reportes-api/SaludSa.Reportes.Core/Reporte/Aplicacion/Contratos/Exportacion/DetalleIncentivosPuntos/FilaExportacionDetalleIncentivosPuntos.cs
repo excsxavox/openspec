@@ -3,11 +3,11 @@ namespace Reportes.Aplicacion.Contratos;
 /// <summary>
 /// Una fila del Excel de detalle internacional alineada con una persona del listado y el detalle por plan.
 /// </summary>
-public sealed class FilaExportacionDetalleIncentivosInternacional
+public sealed class FilaExportacionDetalleIncentivosPuntos
 {
     /// <summary>Inicializa la fila de exportación.</summary>
-    public FilaExportacionDetalleIncentivosInternacional(
-        DatosPersonaFilaDetalleIncentivosInternacional datosPersona,
+    public FilaExportacionDetalleIncentivosPuntos(
+        DatosPersonaFilaDetalleIncentivosPuntos datosPersona,
         List<MetricasGrupoProductoDetalleExportacion> metricasPorGrupoOrdenadas,
         int totalPuntosGanadosDigitalizados,
         string textoCumplimientoEstandarDigitalizados,
@@ -39,7 +39,7 @@ public sealed class FilaExportacionDetalleIncentivosInternacional
     /// <summary>Ubicación o agencias.</summary>
     public string Ubicacion { get; }
 
-    /// <summary>Métricas en el mismo orden que <see cref="ColumnaGrupoCatalogoInternacional"/>.</summary>
+    /// <summary>Métricas en el mismo orden que <see cref="ColumnaGrupoCatalogoPuntos"/>.</summary>
     public List<MetricasGrupoProductoDetalleExportacion> MetricasPorGrupoOrdenadas { get; }
 
     /// <summary>Suma de puntos por bloque de producto: ventas cobradas y digitalizadas × multiplicador de cada columna.</summary>

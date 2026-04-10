@@ -63,6 +63,12 @@ public sealed class IncentivosPuntosBucketAgrupacionAcumulado
     /// <summary>Suma de puntos digitalizados del bucket.</summary>
     public decimal TotalPuntosDigitalizadosPlan { get; set; }
 
+    /// <summary>
+    /// Para buckets <c>AGRUPACION_POR_PRODUCTO</c>, <c>IdGrupoProducto</c> de la primera venta acumulada (distinto de cero),
+    /// para que consumidores (p. ej. exportación por catálogo de grupos) puedan enlazar la fila con columnas de grupo.
+    /// </summary>
+    public int? IdGrupoProductoDesdeVentas { get; set; }
+
     /// <summary>Construye el DTO de detalle alineado con el contrato existente por plan.</summary>
     public IncentivosPuntosDetallePlanDto ToDto()
     {
@@ -74,7 +80,7 @@ public sealed class IncentivosPuntosBucketAgrupacionAcumulado
         return new IncentivosPuntosDetallePlanDto
         {
             IdPlan = 0,
-            IdGrupoProducto = esGrupo ? IdReferenciaCatalogo : null,
+            IdGrupoProducto = esGrupo ? IdReferenciaCatalogo : IdGrupoProductoDesdeVentas,
             IdProducto = esGrupo ? null : IdReferenciaCatalogo,
             EsAgregacionPorGrupoProducto = esGrupo,
             IdParametroAgrupacion = IdParametroIncentivo,

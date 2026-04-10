@@ -14,11 +14,11 @@ using System.Text.Json;
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 
 /// <summary>
-/// Pruebas unitarias para <see cref="ExportarResumenIncentivosInternacionalServicio"/>.
+/// Pruebas unitarias para <see cref="ExportarResumenIncentivosPuntosServicio"/>.
 /// </summary>
-public class ExportarResumenIncentivosInternacionalServicioPruebasUnitarias
+public class ExportarResumenIncentivosPuntosServicioPruebasUnitarias
 {
-    private static ExportarResumenIncentivosInternacionalServicio CrearServicio(
+    private static ExportarResumenIncentivosPuntosServicio CrearServicio(
         IVentasIncentivosPuntosGrpcClient? grpc = null,
         ExcelReporteBuilder? excel = null,
         IObtenerDatosSponsorParaReporteServicio? sponsor = null,
@@ -31,7 +31,7 @@ public class ExportarResumenIncentivosInternacionalServicioPruebasUnitarias
         var mockGrpc = grpc ?? new Mock<IVentasIncentivosPuntosGrpcClient>().Object;
         var mockSponsor = sponsor ?? new Mock<IObtenerDatosSponsorParaReporteServicio>().Object;
         var mockLogger = logger ?? new Mock<ILoggerPort>().Object;
-        return new ExportarResumenIncentivosInternacionalServicio(
+        return new ExportarResumenIncentivosPuntosServicio(
             mockGrpc,
             builder,
             mockSponsor,
@@ -60,7 +60,7 @@ public class ExportarResumenIncentivosInternacionalServicioPruebasUnitarias
         var mockLogger = new Mock<ILoggerPort>().Object;
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ExportarResumenIncentivosInternacionalServicio(null!, builder, mockSponsor, mockLogger));
+            new ExportarResumenIncentivosPuntosServicio(null!, builder, mockSponsor, mockLogger));
 
         Assert.Equal("ventasIncentivosPuntosGrpc", ex.ParamName);
     }
@@ -97,7 +97,7 @@ public class ExportarResumenIncentivosInternacionalServicioPruebasUnitarias
 
         Assert.IsType<NotSupportedException>(ex.InnerException);
         mockLogger.Verify(
-            l => l.Error("Exportación resumen incentivos internacional: cliente gRPC no configurado", It.IsAny<NotSupportedException>()),
+            l => l.Error("Exportación resumen incentivos por puntos: cliente gRPC no configurado", It.IsAny<NotSupportedException>()),
             Times.Once);
     }
 

@@ -6,6 +6,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Incentivo.Aplicacion.CasosDeUso;
 
@@ -14,31 +15,34 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.Incentivo.Aplicacion.CasosDeUso;
 /// </summary>
 public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
 {
-    private readonly Mock<IObtenerResumenIncentivosOrquestadoCasoDeUso> _mockOrquestador;
+    private static readonly DateTime InicioMesEjemplo = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FinMesEjemplo = new(2024, 1, 31, 0, 0, 0, DateTimeKind.Utc);
+
+    private readonly Mock<IConsultarIncentivosPuntosCasoDeUso> _mockConsultarPuntos;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<IObtenerNombrePerfilPorId> _mockObtenerNombrePerfilPorId;
     private readonly ConsultarReporteIncentivosCasoDeUso _casoDeUso;
 
     public ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias()
     {
-        _mockOrquestador = new Mock<IObtenerResumenIncentivosOrquestadoCasoDeUso>();
+        _mockConsultarPuntos = new Mock<IConsultarIncentivosPuntosCasoDeUso>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
         _mockObtenerNombrePerfilPorId = new Mock<IObtenerNombrePerfilPorId>();
         _casoDeUso = new ConsultarReporteIncentivosCasoDeUso(
-            _mockOrquestador.Object,
+            _mockConsultarPuntos.Object,
             _mockServicioUsuarios.Object,
             _mockObtenerNombrePerfilPorId.Object);
     }
 
     [Fact]
-    public void Constructor_ConOrquestadorNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConConsultarPuntosNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarReporteIncentivosCasoDeUso(
                 null!,
                 _mockServicioUsuarios.Object,
                 _mockObtenerNombrePerfilPorId.Object));
-        Assert.Equal("orquestador", ex.ParamName);
+        Assert.Equal("consultarIncentivosPuntos", ex.ParamName);
     }
 
     [Fact]
@@ -46,7 +50,7 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarReporteIncentivosCasoDeUso(
-                _mockOrquestador.Object,
+                _mockConsultarPuntos.Object,
                 null!,
                 _mockObtenerNombrePerfilPorId.Object));
         Assert.Equal("servicioUsuarios", ex.ParamName);
@@ -57,7 +61,7 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarReporteIncentivosCasoDeUso(
-                _mockOrquestador.Object,
+                _mockConsultarPuntos.Object,
                 _mockServicioUsuarios.Object,
                 null!));
         Assert.Equal("obtenerNombrePerfilPorId", ex.ParamName);
@@ -67,20 +71,53 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConContextoNull_DeberiaLanzarArgumentNullException()
     {
         await Assert.ThrowsAsync<ArgumentNullException>(() =>
-            _casoDeUso.EjecutarAsync("compania", "codigo", null!, CancellationToken.None));
+            _casoDeUso.EjecutarAsync("compania", ReporteIncentivosPorPuntosCodigosConstantes.ResumenIncentivoPuntos, null!, CancellationToken.None));
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConOrquestadorQueRetornaListaVacia_DeberiaRetornarRespuestaSinRegistros()
+    public async Task EjecutarAsync_ConCodigoNoSoportado_DeberiaLanzarValidacionDominioException()
     {
-        _mockOrquestador
-            .Setup(o => o.EjecutarAsync(It.IsAny<ResumenIncentivosOrquestadoRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<IReadOnlyDictionary<string, object?>>());
+        var contexto = new ContextoReporteIncentivosDto
+        {
+            FechaInicio = InicioMesEjemplo,
+            FechaFin = FinMesEjemplo
+        };
 
-        var contexto = new ContextoReporteIncentivosDto();
+        var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
+            _casoDeUso.EjecutarAsync(Guid.NewGuid().ToString(), "INC01", contexto, CancellationToken.None));
+
+        Assert.Equal(ReporteIncentivosPorPuntosCodigosConstantes.MensajeCodigoNoSoportado, ex.Message);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_SinFechas_DeberiaLanzarValidacionDominioException()
+    {
+        var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
+            _casoDeUso.EjecutarAsync(
+                Guid.NewGuid().ToString(),
+                ReporteIncentivosPorPuntosCodigosConstantes.ResumenIncentivoPuntos,
+                new ContextoReporteIncentivosDto(),
+                CancellationToken.None));
+
+        Assert.Equal("FechaInicio y FechaFin son obligatorias.", ex.Message);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConResumenVacio_DeberiaRetornarRespuestaSinRegistros()
+    {
+        _mockConsultarPuntos
+            .Setup(p => p.ConsultarResumenPorMesAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(RespuestaConsultaRepositorio<IncentivosPuntosResumenMesFilaDto>.SinPaginacion(new List<IncentivosPuntosResumenMesFilaDto>()));
+
+        var contexto = new ContextoReporteIncentivosDto
+        {
+            FechaInicio = InicioMesEjemplo,
+            FechaFin = FinMesEjemplo
+        };
+
         var resultado = await _casoDeUso.EjecutarAsync(
             Guid.NewGuid().ToString(),
-            "INC01",
+            ReporteIncentivosPorPuntosCodigosConstantes.ResumenIncentivoPuntos,
             contexto,
             CancellationToken.None);
 
@@ -91,24 +128,24 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConUnRegistroYEnriquecimiento_DeberiaIncluirNombreVendedorYNombrePerfil()
+    public async Task EjecutarAsync_ConDetalleListadoYEnriquecimiento_DeberiaIncluirNombreVendedorYNombrePerfil()
     {
         var idVendedor = Guid.NewGuid();
         var idLugar = Guid.NewGuid();
         var idPerfil = Guid.NewGuid();
-        var listaOrquestador = new List<IReadOnlyDictionary<string, object?>>
-        {
-            new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["idVendedor"] = idVendedor,
-                ["idLugaresConcatenados"] = idLugar.ToString(),
-                ["idPerfil"] = idPerfil
-            }
-        };
 
-        _mockOrquestador
-            .Setup(o => o.EjecutarAsync(It.IsAny<ResumenIncentivosOrquestadoRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(listaOrquestador);
+        _mockConsultarPuntos
+            .Setup(p => p.ConsultarDetalleListadoAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(RespuestaConsultaRepositorio<IncentivosPuntosDetalleListadoFilaDto>.SinPaginacion(
+                new List<IncentivosPuntosDetalleListadoFilaDto>
+                {
+                    new()
+                    {
+                        IdVendedor = idVendedor,
+                        IdLugaresConcatenados = idLugar.ToString(),
+                        IdPerfil = idPerfil
+                    }
+                }));
 
         _mockServicioUsuarios
             .Setup(s => s.ObtenerInformacionUsuariosAsync(
@@ -131,11 +168,16 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
             .Setup(p => p.ObtenerNombrePerfilAsync(idPerfil, It.IsAny<CancellationToken>()))
             .ReturnsAsync("Asesor Comercial");
 
-        var contexto = new ContextoReporteIncentivosDto();
+        var contexto = new ContextoReporteIncentivosDto
+        {
+            FechaInicio = InicioMesEjemplo,
+            FechaFin = FinMesEjemplo
+        };
+
         var idCompania = Guid.NewGuid();
         var resultado = await _casoDeUso.EjecutarAsync(
             idCompania.ToString(),
-            "INC01",
+            ReporteIncentivosPorPuntosCodigosConstantes.DetalleIncentivosInternacional,
             contexto,
             CancellationToken.None);
 
@@ -154,17 +196,13 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConPaginacion_DeberiaRetornarRespuestaPaginada()
     {
         var idVendedor = Guid.NewGuid();
-        var listaOrquestador = Enumerable.Range(0, 10)
-            .Select(_ => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["idVendedor"] = idVendedor,
-                ["idLugaresConcatenados"] = (string?)null
-            })
+        var filas = Enumerable.Range(0, 10)
+            .Select(_ => new IncentivosPuntosResumenMesFilaDto { IdVendedor = idVendedor })
             .ToList();
 
-        _mockOrquestador
-            .Setup(o => o.EjecutarAsync(It.IsAny<ResumenIncentivosOrquestadoRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(listaOrquestador);
+        _mockConsultarPuntos
+            .Setup(p => p.ConsultarResumenPorMesAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(RespuestaConsultaRepositorio<IncentivosPuntosResumenMesFilaDto>.SinPaginacion(filas));
 
         _mockServicioUsuarios
             .Setup(s => s.ObtenerInformacionUsuariosAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
@@ -176,10 +214,17 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
             .Setup(p => p.ObtenerNombrePerfilAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string?)null);
 
-        var contexto = new ContextoReporteIncentivosDto { Pagina = 2, TamanoPagina = 3 };
+        var contexto = new ContextoReporteIncentivosDto
+        {
+            FechaInicio = InicioMesEjemplo,
+            FechaFin = FinMesEjemplo,
+            Pagina = 2,
+            TamanoPagina = 3
+        };
+
         var resultado = await _casoDeUso.EjecutarAsync(
             Guid.NewGuid().ToString(),
-            "INC01",
+            ReporteIncentivosPorPuntosCodigosConstantes.ResumenIncentivosInternacional,
             contexto,
             CancellationToken.None);
 
@@ -194,19 +239,21 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConDetalleInternacionalPorPersona_YUnSoloVendedor_DeberiaEjecutarSinValidacion()
     {
-        _mockOrquestador
-            .Setup(o => o.EjecutarAsync(It.IsAny<ResumenIncentivosOrquestadoRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<IReadOnlyDictionary<string, object?>>());
+        _mockConsultarPuntos
+            .Setup(p => p.ConsultarDetallePorPersonaAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(RespuestaConsultaRepositorio<IncentivosPuntosDetallePorPersonaDto>.SinPaginacion(new List<IncentivosPuntosDetallePorPersonaDto>()));
 
         var idVendedor = Guid.NewGuid();
         var contexto = new ContextoReporteIncentivosDto
         {
+            FechaInicio = InicioMesEjemplo,
+            FechaFin = FinMesEjemplo,
             Vendedores = new List<string> { idVendedor.ToString() }
         };
 
         var resultado = await _casoDeUso.EjecutarAsync(
             Guid.NewGuid().ToString(),
-            "DetalleIncentivosInternacionalPorPersona",
+            ReporteIncentivosPorPuntosCodigosConstantes.DetalleIncentivosInternacionalPorPersona,
             contexto,
             CancellationToken.None);
 
@@ -217,13 +264,15 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConDetalleInternacionalPorPersona_YUnSoloGerente_DeberiaEjecutarSinValidacion()
     {
-        _mockOrquestador
-            .Setup(o => o.EjecutarAsync(It.IsAny<ResumenIncentivosOrquestadoRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<IReadOnlyDictionary<string, object?>>());
+        _mockConsultarPuntos
+            .Setup(p => p.ConsultarDetallePorPersonaAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(RespuestaConsultaRepositorio<IncentivosPuntosDetallePorPersonaDto>.SinPaginacion(new List<IncentivosPuntosDetallePorPersonaDto>()));
 
         var idGerente = Guid.NewGuid();
         var contexto = new ContextoReporteIncentivosDto
         {
+            FechaInicio = InicioMesEjemplo,
+            FechaFin = FinMesEjemplo,
             Gerentes = new List<string> { idGerente.ToString() }
         };
 
@@ -242,19 +291,21 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
     {
         var contexto = new ContextoReporteIncentivosDto
         {
+            FechaInicio = InicioMesEjemplo,
+            FechaFin = FinMesEjemplo,
             Vendedores = new List<string> { Guid.NewGuid().ToString(), Guid.NewGuid().ToString() }
         };
 
         await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(
                 Guid.NewGuid().ToString(),
-                "DetalleIncentivosInternacionalPorPersona",
+                ReporteIncentivosPorPuntosCodigosConstantes.DetalleIncentivosInternacionalPorPersona,
                 contexto,
                 CancellationToken.None));
     }
 
     [Fact]
-    public async Task EjecutarAsync_SoloFiltroLugarSinVendedores_DeberiaExpandirLugaresYLlamarOrquestador()
+    public async Task EjecutarAsync_SoloFiltroLugarSinVendedores_DeberiaExpandirLugaresYLlamarConsultarResumen()
     {
         var idCompania = Guid.NewGuid();
         var idLugarRaiz = Guid.NewGuid();
@@ -267,32 +318,32 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Guid> { idExpandido });
 
-        ResumenIncentivosOrquestadoRequest? requestCapturado = null;
-        _mockOrquestador
-            .Setup(o => o.EjecutarAsync(It.IsAny<ResumenIncentivosOrquestadoRequest>(), It.IsAny<CancellationToken>()))
-            .Callback<ResumenIncentivosOrquestadoRequest, CancellationToken>((req, _) => requestCapturado = req)
-            .ReturnsAsync(new List<IReadOnlyDictionary<string, object?>>());
+        ConsultarIncentivosPuntosSolicitudDto? solicitudCapturada = null;
+        _mockConsultarPuntos
+            .Setup(p => p.ConsultarResumenPorMesAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
+            .Callback<ConsultarIncentivosPuntosSolicitudDto, CancellationToken>((s, _) => solicitudCapturada = s)
+            .ReturnsAsync(RespuestaConsultaRepositorio<IncentivosPuntosResumenMesFilaDto>.SinPaginacion(new List<IncentivosPuntosResumenMesFilaDto>()));
 
         var contexto = new ContextoReporteIncentivosDto
         {
+            FechaInicio = InicioMesEjemplo,
+            FechaFin = FinMesEjemplo,
             IdLugar = new List<string> { idLugarRaiz.ToString() }
         };
 
         var resultado = await _casoDeUso.EjecutarAsync(
             idCompania.ToString(),
-            "INC01",
+            ReporteIncentivosPorPuntosCodigosConstantes.ResumenIncentivoPuntos,
             contexto,
             CancellationToken.None);
 
         Assert.NotNull(resultado);
-        Assert.NotNull(requestCapturado?.Contexto);
-        Assert.True(requestCapturado!.Contexto!.TryGetValue("idLugares", out var lugObj));
-        var listaLugares = Assert.IsType<List<string>>(lugObj);
-        Assert.Contains(idExpandido.ToString(), listaLugares);
+        Assert.NotNull(solicitudCapturada?.IdLugar);
+        Assert.Contains(idExpandido.ToString(), solicitudCapturada!.IdLugar!);
     }
 
     [Fact]
-    public async Task EjecutarAsync_SoloFiltroLugar_ConExpansionVacia_DeberiaRetornarSinLlamarOrquestador()
+    public async Task EjecutarAsync_SoloFiltroLugar_ConExpansionVacia_DeberiaRetornarSinLlamarConsultarPuntos()
     {
         var idCompania = Guid.NewGuid();
         var idLugarRaiz = Guid.NewGuid();
@@ -306,19 +357,21 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
 
         var contexto = new ContextoReporteIncentivosDto
         {
+            FechaInicio = InicioMesEjemplo,
+            FechaFin = FinMesEjemplo,
             IdLugar = new List<string> { idLugarRaiz.ToString() }
         };
 
         var resultado = await _casoDeUso.EjecutarAsync(
             idCompania.ToString(),
-            "INC01",
+            ReporteIncentivosPorPuntosCodigosConstantes.ResumenIncentivoPuntos,
             contexto,
             CancellationToken.None);
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado.Datos!);
-        _mockOrquestador.Verify(
-            o => o.EjecutarAsync(It.IsAny<ResumenIncentivosOrquestadoRequest>(), It.IsAny<CancellationToken>()),
+        _mockConsultarPuntos.Verify(
+            p => p.ConsultarResumenPorMesAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -327,18 +380,18 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
     {
         var idVendedor = Guid.NewGuid();
         var idLugar = Guid.NewGuid();
-        var listaOrquestador = new List<IReadOnlyDictionary<string, object?>>
-        {
-            new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["idVendedor"] = idVendedor,
-                ["idLugaresConcatenados"] = idLugar.ToString()
-            }
-        };
 
-        _mockOrquestador
-            .Setup(o => o.EjecutarAsync(It.IsAny<ResumenIncentivosOrquestadoRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(listaOrquestador);
+        _mockConsultarPuntos
+            .Setup(p => p.ConsultarDetalleListadoAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(RespuestaConsultaRepositorio<IncentivosPuntosDetalleListadoFilaDto>.SinPaginacion(
+                new List<IncentivosPuntosDetalleListadoFilaDto>
+                {
+                    new()
+                    {
+                        IdVendedor = idVendedor,
+                        IdLugaresConcatenados = idLugar.ToString()
+                    }
+                }));
 
         _mockServicioUsuarios
             .Setup(s => s.ObtenerInformacionUsuariosAsync(
@@ -358,8 +411,12 @@ public class ConsultarReporteIncentivosCasoDeUsoPruebasUnitarias
 
         var resultado = await _casoDeUso.EjecutarAsync(
             Guid.NewGuid().ToString(),
-            "INC01",
-            new ContextoReporteIncentivosDto(),
+            ReporteIncentivosPorPuntosCodigosConstantes.DetalleIncentivosInternacional,
+            new ContextoReporteIncentivosDto
+            {
+                FechaInicio = InicioMesEjemplo,
+                FechaFin = FinMesEjemplo
+            },
             CancellationToken.None);
 
         Assert.Single(resultado.Datos!);
