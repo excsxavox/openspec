@@ -27,6 +27,7 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsultaRepositorio
 {
     private const string MensajeErrorConsulta = "Error al consultar datos de incentivos por puntos.";
+    private const string SUFIJO_PROPIEDAD_DEPENDENCIA_NULA = " no puede ser nulo.";
 
     private readonly IZonificacionVentaRepositorio _zonificacionVentaRepositorio;
     private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
@@ -49,35 +50,35 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         _zonificacionVentaRepositorio = dependencias.ZonificacionVentaRepositorio
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
-                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ZonificacionVentaRepositorio)} no puede ser nulo.");
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ZonificacionVentaRepositorio)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
         _parametrizacionIncentivoRepositorio = dependencias.ParametrizacionIncentivoRepositorio
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
-                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ParametrizacionIncentivoRepositorio)} no puede ser nulo.");
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ParametrizacionIncentivoRepositorio)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
         _incentivosVentasRepositorio = dependencias.IncentivosVentasRepositorio
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
-                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.IncentivosVentasRepositorio)} no puede ser nulo.");
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.IncentivosVentasRepositorio)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
         _servicioUsuarios = dependencias.ServicioUsuarios
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
-                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ServicioUsuarios)} no puede ser nulo.");
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ServicioUsuarios)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
         _servicioCatalogos = dependencias.ServicioCatalogos
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
-                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ServicioCatalogos)} no puede ser nulo.");
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ServicioCatalogos)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
         _calcularIncentivoReglaCliente = dependencias.CalcularIncentivoReglaCliente
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
-                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.CalcularIncentivoReglaCliente)} no puede ser nulo.");
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.CalcularIncentivoReglaCliente)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
         _obtenerNombrePerfilPorId = dependencias.ObtenerNombrePerfilPorId
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
-                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ObtenerNombrePerfilPorId)} no puede ser nulo.");
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ObtenerNombrePerfilPorId)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
         _presupuestoIncentivosConsulta = dependencias.PresupuestoIncentivosConsulta
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
-                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.PresupuestoIncentivosConsulta)} no puede ser nulo.");
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.PresupuestoIncentivosConsulta)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
