@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Filtros;
-using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
@@ -13,9 +13,8 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
-/// API de consulta de incentivos por puntos: <see cref="Consultar"/> usa el reporte orquestado (<see cref="IConsultarReporteIncentivosCasoDeUso"/>).
-/// <see cref="ConsultarTotal"/> usa el caso de uso de tabla por agencia con presupuesto (tabla por mes y fila <c>TOTALES</c>);
-/// esa tubería incluye precarga CUB (primera cuota), a diferencia de <see cref="IncentivosPorVentasControlador"/> que la excluye.
+/// API de consulta de incentivos por puntos: <see cref="Consultar"/> usa el mismo caso de uso que <see cref="ConsultarTotal"/> con DTO de salida por agencia (fila por <c>idLugar</c> o consolidado).
+/// <see cref="ConsultarTotal"/> devuelve la tabla por mes y fila <c>TOTALES</c>; la tubería incluye precarga CUB (primera cuota), a diferencia de <see cref="IncentivosPorVentasControlador"/> que la excluye.
 /// </summary>
 [ApiController]
 [ValidarPaginacion]
@@ -24,36 +23,39 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [Tags("Incentivos")]
 public class IncentivosPorPuntosControlador : VentasControladorBase
 {
-    private readonly IConsultarReporteIncentivosCasoDeUso _consultarReporteIncentivosCasoDeUso;
+    private const string MensajeIdLugarSinGuidValido =
+        "Si se envía idLugar, cada elemento debe ser un GUID válido de lugar.";
+
     private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
+    private readonly IServicioUsuarios _servicioUsuarios;
 
     /// <summary>
-    /// Inicializa el controlador con el caso de uso de reporte de incentivos y el de tabla por agencia (puntos).
+    /// Inicializa el controlador con el caso de uso de tabla por agencia (puntos) y el servicio de Usuarios para etiquetas de lugar.
     /// </summary>
     /// <param name="loggerEventGrid">Logger de eventos.</param>
-    /// <param name="consultarReporteIncentivosCasoDeUso">Caso de uso de reporte orquestado.</param>
     /// <param name="consultarIncentivosPorAgenciaCasoDeUso">Caso de uso de tabla mensual por agencia.</param>
+    /// <param name="servicioUsuarios">Resolución de nombres y jerarquía de lugares.</param>
     public IncentivosPorPuntosControlador(
         ILoggerPort loggerEventGrid,
-        IConsultarReporteIncentivosCasoDeUso consultarReporteIncentivosCasoDeUso,
-        IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso)
+        IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso,
+        IServicioUsuarios servicioUsuarios)
         : base(loggerEventGrid)
     {
-        _consultarReporteIncentivosCasoDeUso = consultarReporteIncentivosCasoDeUso
-            ?? throw new ArgumentNullException(nameof(consultarReporteIncentivosCasoDeUso));
         _consultarIncentivosPorAgenciaCasoDeUso = consultarIncentivosPorAgenciaCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarIncentivosPorAgenciaCasoDeUso));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
     }
 
     /// <summary>
-    /// Consulta incentivos por modelo de puntos (reporte). Si se envía uno de <c>pagina</c>/<c>tamanoPagina</c>, deben enviarse ambos.
+    /// Consulta incentivos por puntos con la misma tubería que <see cref="ConsultarTotal"/> (presupuesto, CUB, metas) y respuesta por agencia:
+    /// vendedores por mes y totales del período. <c>codigoIncentivo</c>, <c>vendedores</c>, <c>gerentes</c> y <c>codigoPerfil</c> del cuerpo de reporte no aplican a esta ruta.
+    /// Si se envía uno de <c>pagina</c>/<c>tamanoPagina</c>, deben enviarse ambos (paginación sobre filas de agencia).
     /// </summary>
-    /// <param name="request">Contexto del reporte, compañía e incentivo.</param>
+    /// <param name="request">Fechas, compañía, tenant, lista de lugares y opcionalmente paginación.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>Filas del reporte paginadas o lista completa.</returns>
+    /// <returns>Filas por <c>idLugar</c> o una fila consolidada.</returns>
     [HttpPost("consultar")]
-    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<Dictionary<string, object?>>>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi<List<Dictionary<string, object?>>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<IncentivosPorPuntosConsultarRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Consultar(
@@ -77,17 +79,76 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
             request.CompaniaId = request.IdCompania;
         }
 
+        var solicitudAgencia = IncentivosPorPuntosConsultarAgenciaTablaHelper.MapearReporteIncentivosAAgencia(request);
+        if (string.IsNullOrEmpty(solicitudAgencia.IdCompania))
+        {
+            solicitudAgencia.IdCompania = solicitudAgencia.CompaniaId;
+        }
+
+        if (string.IsNullOrEmpty(solicitudAgencia.CompaniaId) && !string.IsNullOrEmpty(solicitudAgencia.IdCompania))
+        {
+            solicitudAgencia.CompaniaId = solicitudAgencia.IdCompania;
+        }
+
+        var plantilla = PrepararSolicitudConsultaIncentivosPorPuntosIgualQueConsultarTotal(solicitudAgencia);
+        var idsLugarEnOrden = IncentivosPorPuntosConsultarAgenciaTablaHelper.ObtenerIdsLugarValidosEnOrden(plantilla);
+        if ((plantilla.IdLugar?.Count ?? 0) > 0 && idsLugarEnOrden.Count == 0)
+        {
+            return BadRequest(MensajeIdLugarSinGuidValido);
+        }
+
         try
         {
-            var resultado = await _consultarReporteIncentivosCasoDeUso
-                .EjecutarAsync(request.CompaniaId, request.CodigoIncentivo, request, cancellationToken)
+            var filasCompletas = new List<IncentivosPorPuntosConsultarAgenciaFilaDto>();
+            if (idsLugarEnOrden.Count == 0)
+            {
+                var salidaConsolidada = await _consultarIncentivosPorAgenciaCasoDeUso
+                    .EjecutarAsync(plantilla, cancellationToken)
+                    .ConfigureAwait(false);
+                filasCompletas.Add(
+                    IncentivosPorPuntosConsultarAgenciaTablaHelper.ConstruirFilaDesdeFilasDominio(
+                        salidaConsolidada.Filas,
+                        string.Empty,
+                        IncentivosPorPuntosConsultarAgenciaTablaHelper.TextoConsolidado()));
+            }
+            else
+            {
+                foreach (var idLugar in idsLugarEnOrden)
+                {
+                    var solicitudLugar = IncentivosPorPuntosConsultarAgenciaTablaHelper.ClonarPlantillaParaLugarOpcional(
+                        plantilla,
+                        idLugar.ToString());
+                    var salidaLugar = await _consultarIncentivosPorAgenciaCasoDeUso
+                        .EjecutarAsync(solicitudLugar, cancellationToken)
+                        .ConfigureAwait(false);
+                    filasCompletas.Add(
+                        IncentivosPorPuntosConsultarAgenciaTablaHelper.ConstruirFilaDesdeFilasDominio(
+                            salidaLugar.Filas,
+                            idLugar.ToString(),
+                            string.Empty));
+                }
+            }
+
+            var idCompaniaVentas = ResolverIdCompaniaVentasOpcional(request);
+            await IncentivosPorPuntosConsultarAgenciaTablaHelper
+                .CompletarEtiquetasLugarAsync(filasCompletas, idCompaniaVentas, _servicioUsuarios, cancellationToken)
                 .ConfigureAwait(false);
 
-            return this.RespuestaDesdeRepositorio(resultado, "Incentivos por puntos consultados exitosamente");
-        }
-        catch (ValidacionDominioException ex)
-        {
-            return BadRequest(ex.Message);
+            var (filasRespuesta, paginado) = IncentivosPorPuntosConsultarAgenciaTablaHelper.AplicarPaginacionFilasAgencia(
+                filasCompletas,
+                request.Pagina,
+                request.TamanoPagina);
+
+            var dto = new IncentivosPorPuntosConsultarRespuestaDto
+            {
+                Filas = filasRespuesta,
+                Paginado = paginado
+            };
+
+            return this.Respuesta(
+                RespuestaApi<IncentivosPorPuntosConsultarRespuestaDto>.Exito(
+                    dto,
+                    "Incentivos por puntos consultados exitosamente"));
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -106,6 +167,21 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
 
             return ManejarErrorGeneral(ex, "consultar incentivos por puntos");
         }
+    }
+
+    private static Guid? ResolverIdCompaniaVentasOpcional(ConsultarReporteIncentivosRequest request)
+    {
+        if (Guid.TryParse(request.CompaniaId, out var g) && g != Guid.Empty)
+        {
+            return g;
+        }
+
+        if (Guid.TryParse(request.IdCompania, out g) && g != Guid.Empty)
+        {
+            return g;
+        }
+
+        return null;
     }
 
     /// <summary>

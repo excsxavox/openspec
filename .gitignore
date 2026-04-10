@@ -27,6 +27,8 @@ packages/
 .cursor-test-out/
 .cursor-build-out/
 .cursor-build-verify/
+# Cualquier carpeta .cursor-build-out-<sufijo> (p. ej. dotnet build -o .cursor-build-out-ventas-api)
+.cursor-build-out-*/
 # dotnet build -o con ruta bajo saludsa-ventas-api (no versionar)
 src/saludsa-ventas-api/_out-*/
 
