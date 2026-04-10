@@ -306,27 +306,6 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Incentivos por agencia (flujo Hunter): ventas completadas y activas cuya <see cref="Venta.FechaVenta"/> cae en el rango,
-    /// enlazadas a <c>Ventas.ZonificacionVenta</c> activa de la misma compañía con <c>IdUsuario</c> = <see cref="Venta.IdVendedor"/>.
-    /// Si <paramref name="idsLugar"/> tiene elementos, solo zonificaciones con <c>IdLugar</c> en ese conjunto. No usa CUB ni <c>IdContratoAffinity</c>.
-    /// Agrupa por mes calendario de <see cref="Venta.FechaVenta"/>; <see cref="VentasPrimeraCuotaCubPorMesLectura.Cantidad"/> es número de <c>IdVentas</c> distintos
-    /// (evita duplicar si un vendedor tiene varias filas de zonificación). <see cref="VentasPrimeraCuotaCubPorMesLectura.NumeroEjecutivosDistintos"/> es número de <c>IdVendedor</c> distintos en ese mes en el mismo conjunto.
-    /// <see cref="VentasPrimeraCuotaCubPorMesLectura.Filas"/> queda vacío.
-    /// </summary>
-    /// <param name="idCompania">Compañía de venta y zonificación.</param>
-    /// <param name="idsLugar">Lugares permitidos en zonificación (no vacío en la precarga Hunter).</param>
-    /// <param name="fechaVentaDesde">Inicio inclusivo (fecha).</param>
-    /// <param name="fechaVentaHastaInclusive">Fin inclusivo (fecha).</param>
-    /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>Meses con al menos una venta (orden cronológico).</returns>
-    Task<List<VentasPrimeraCuotaCubPorMesLectura>> AgruparConteoVentasCompletadasPorMesConZonificacionPorVendedorAsync(
-        Guid idCompania,
-        IReadOnlyCollection<Guid> idsLugar,
-        DateTime fechaVentaDesde,
-        DateTime fechaVentaHastaInclusive,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Consulta ventas con filtros y carga en la misma consulta el documento principal (activo, más reciente por FechaCreacion).
     /// Un solo round-trip a BD; útil para listados de productos del cliente.
     /// </summary>

@@ -30,12 +30,6 @@ public class ConsultaIncentivosPorAgenciaContextoConstruccion
     public List<FilaTablaIncentivosPorAgenciaDto> Filas { get; }
 
     /// <summary>
-    /// <c>true</c> cuando aplica el flujo Hunter (<c>IdAffinity</c> distinto de 9): conteo mensual por <c>Ventas</c> + <c>ZonificacionVenta</c> por vendedor; sin CUB ni digitalización.
-    /// Lo marca el manejador de flujo otros clientes (Hunter) al procesar la solicitud.
-    /// </summary>
-    public bool EsFlujoHunterIncentivosPorAgencia { get; set; }
-
-    /// <summary>
     /// Servicio de ventas por periodo (CUB); lo asigna el caso de uso antes de la cadena para una sola consulta al repositorio en carga.
     /// </summary>
     public IVentasPeriodoServicio? VentasPeriodoServicio { get; set; }
@@ -48,7 +42,7 @@ public class ConsultaIncentivosPorAgenciaContextoConstruccion
 
     /// <summary>
     /// Conteos mensuales de ventas completadas con <c>IdContratoAffinity</c> informado (sin CUB), mismo alcance de compañía, lugares y rango de fechas que la precarga.
-    /// En flujo internacional alimenta <see cref="FilaTablaIncentivosPorAgenciaDto.VentasPeriodo"/>; <c>null</c> en Hunter o si no aplica.
+    /// Alimenta <see cref="FilaTablaIncentivosPorAgenciaDto.VentasPeriodo"/> cuando aplica; <c>null</c> si no hubo carga.
     /// </summary>
     public List<VentasPrimeraCuotaCubPorMesLectura>? MetricasVentasPeriodoContratoAffinityPorMes { get; set; }
 
@@ -64,7 +58,7 @@ public class ConsultaIncentivosPorAgenciaContextoConstruccion
     public HashSet<Guid> IdsVentasPrecargaCubConNumeroCertificado { get; set; } = new();
 
     /// <summary>
-    /// Lugares del alcance geográfico resueltos en la precarga (misma lista que alimenta la consulta de ventas/CUB o Hunter).
+    /// Lugares del alcance geográfico resueltos en la precarga (misma lista que alimenta la consulta de ventas/CUB).
     /// <c>null</c> si no se resolvió compañía; lista vacía si no hubo lugares. Sirve para sumar <c>NumeroVendedores</c> en <c>Incentivos.Presupuesto</c>.
     /// </summary>
     public IReadOnlyList<Guid>? IdsLugarAlcanceConsultaPresupuesto { get; set; }

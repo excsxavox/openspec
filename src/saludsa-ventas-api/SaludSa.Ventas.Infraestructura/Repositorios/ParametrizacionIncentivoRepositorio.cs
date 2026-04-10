@@ -309,6 +309,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
         var claveMetaVentasPorEjecutivo = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaVentasPorEjecutivo;
         var claveMetaNivel1 = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1;
         var tipoPresupuesto = IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto;
+        var claveMetaVentasUpper = claveMetaVentasPorEjecutivo.ToUpperInvariant();
+        var claveMetaNivel1Upper = claveMetaNivel1.ToUpperInvariant();
+        var tipoPresupuestoUpper = tipoPresupuesto.ToUpperInvariant();
 
         try
         {
@@ -320,25 +323,11 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     && (p.VigenciaHasta == null || p.VigenciaHasta >= inicio)
                     && p.Parametro != null
                     && (
-                        string.Equals(
-                            p.Parametro.Trim(),
-                            claveMetaVentasPorEjecutivo,
-                            StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(
-                            p.Parametro.Trim(),
-                            claveMetaNivel1,
-                            StringComparison.OrdinalIgnoreCase))
+                        p.Parametro.Trim().ToUpper() == claveMetaVentasUpper
+                        || p.Parametro.Trim().ToUpper() == claveMetaNivel1Upper)
                     && (
-                        (p.Tipo != null
-                            && string.Equals(
-                                p.Tipo.Trim(),
-                                tipoPresupuesto,
-                                StringComparison.OrdinalIgnoreCase))
-                        || (p.TipoParametro != null
-                            && string.Equals(
-                                p.TipoParametro.Trim(),
-                                tipoPresupuesto,
-                                StringComparison.OrdinalIgnoreCase))))
+                        (p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPresupuestoUpper)
+                        || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPresupuestoUpper)))
                 .Select(p => new ParametroIncentivoDto
                 {
                     Id = p.IdIncentivoParametros,
@@ -378,6 +367,8 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
     {
         var tipoMeta = IncentivosPorAgenciaParametrizacionConstantes.TipoMetaIncentivoParametro;
         var parametroCmp = IncentivosPorAgenciaParametrizacionConstantes.ParametroCmpNumeroMetas;
+        var tipoMetaUpper = tipoMeta.ToUpperInvariant();
+        var parametroCmpUpper = parametroCmp.ToUpperInvariant();
 
         try
         {
@@ -389,8 +380,8 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     && p.VigenciaHasta == null
                     && p.Tipo != null
                     && p.Parametro != null
-                    && string.Equals(p.Tipo.Trim(), tipoMeta, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(p.Parametro.Trim(), parametroCmp, StringComparison.OrdinalIgnoreCase))
+                    && p.Tipo.Trim().ToUpper() == tipoMetaUpper
+                    && p.Parametro.Trim().ToUpper() == parametroCmpUpper)
                 .Select(p => new ParametroIncentivoDto
                 {
                     Id = p.IdIncentivoParametros,

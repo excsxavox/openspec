@@ -16,21 +16,20 @@ using ZonificacionVentaEntidad = SaludSa.Ventas.Core.ZonificacionVenta.Entidades
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso que consulta incentivos por agencia: dos flujos por cliente (internacional u otros), cadena interna de tabla (filas mensuales y totales)
-/// y precarga vía <see cref="IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio"/>: internacional (CUB + digitalización) o Hunter (conteo por mes con zonificación por vendedor).
+/// Caso de uso que consulta incentivos por agencia: cadena de tabla (filas mensuales y totales) y precarga CUB, métricas Affinity y enriquecimientos de parametrización.
 /// </summary>
 public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAgenciaCasoDeUso
 {
-    private const string MensajeNingunFlujoClienteAplica =
-        "Ningún manejador de flujo por cliente pudo procesar la solicitud de incentivos por agencia.";
+    private const string MensajeSinManejadoresTabla =
+        "No hay manejadores de tabla registrados para construir incentivos por agencia.";
 
     private const string MensajeSponsorRequerido =
-        "Debe indicar el sponsor: idTenant (GUID o IdAffinity numérico), idAffinity o idCompania/companiaId (GUID).";
+        "Debe indicar el sponsor: idCompania o companiaId (GUID de Ventas), y/o idTenant (GUID de compañía negocio; opcionalmente IdAffinity numérico como texto en idTenant). Otras APIs pueden enviar además idAffinity numérico en su propio campo.";
     private const string MensajePeriodoRequerido = "El periodo es requerido.";
     private const string MensajeFechasRequeridas = "Las fechas de inicio y fin del rango son requeridas.";
     private const string MensajeFechaInicioMayorQueFin = "La fecha de inicio no puede ser posterior a la fecha de fin.";
 
-    private readonly IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> _manejadoresFlujoCliente;
+    private readonly IEnumerable<IIncentivosPorAgenciaTablaManejador> _manejadoresTabla;
     private readonly IVentasPeriodoServicio _ventasPeriodoServicio;
     private readonly IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio _precargaVentasPrimeraCuotaCub;
     private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
@@ -39,18 +38,18 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private readonly IIncentivosPorAgenciaZonificacionNombrePerfilPuerto _zonificacionNombrePerfilPuerto;
 
     /// <summary>
-    /// Inicializa el caso de uso con los manejadores de flujo por cliente, el servicio de ventas por periodo (contexto para CUB)
-    /// y la precarga compartida de ventas + CUB tras el flujo elegido.
+    /// Inicializa el caso de uso con los manejadores de tabla, el servicio de ventas por periodo (contexto para CUB)
+    /// y la precarga de ventas + CUB.
     /// </summary>
-    /// <param name="manejadoresFlujoCliente">Cadena por IdAffinity registrada en infraestructura.</param>
+    /// <param name="manejadoresTabla">Eslabones de construcción de tabla registrados en infraestructura.</param>
     /// <param name="ventasPeriodoServicio">Consulta ventas + primera cuota CUB agrupadas por mes.</param>
     /// <param name="precargaVentasPrimeraCuotaCub">Resolución de compañía, lugares y relleno del contexto CUB.</param>
-    /// <param name="parametrizacionIncentivoRepositorio">Lectura de <c>IncentivoParametros</c> para meta Hunter (presupuesto por ejecutivo).</param>
+    /// <param name="parametrizacionIncentivoRepositorio">Lectura de <c>IncentivoParametros</c> para metas y reglas de la tabla.</param>
     /// <param name="servicioUsuarios">Resolución de <c>IdCompania</c> alineada con la precarga.</param>
     /// <param name="presupuestoRepositorio">Lectura de <c>Incentivos.Presupuesto</c> para número de ejecutivos cuando la solicitud lo indica.</param>
     /// <param name="zonificacionNombrePerfilPuerto">Zonificación vendedor–lugar y nombre de perfil (gRPC) para «ventas realizadas» y <c>CMP_NUMERO_METAS</c>.</param>
     public ConsultarIncentivosPorAgenciaCasoDeUso(
-        IEnumerable<IIncentivosPorAgenciaFlujoClienteManejador> manejadoresFlujoCliente,
+        IEnumerable<IIncentivosPorAgenciaTablaManejador> manejadoresTabla,
         IVentasPeriodoServicio ventasPeriodoServicio,
         IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio precargaVentasPrimeraCuotaCub,
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
@@ -58,7 +57,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         IPresupuestoRepositorio presupuestoRepositorio,
         IIncentivosPorAgenciaZonificacionNombrePerfilPuerto zonificacionNombrePerfilPuerto)
     {
-        _manejadoresFlujoCliente = manejadoresFlujoCliente ?? throw new ArgumentNullException(nameof(manejadoresFlujoCliente));
+        _manejadoresTabla = manejadoresTabla ?? throw new ArgumentNullException(nameof(manejadoresTabla));
         _ventasPeriodoServicio = ventasPeriodoServicio ?? throw new ArgumentNullException(nameof(ventasPeriodoServicio));
         _precargaVentasPrimeraCuotaCub = precargaVentasPrimeraCuotaCub
             ?? throw new ArgumentNullException(nameof(precargaVentasPrimeraCuotaCub));
@@ -85,27 +84,23 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             VentasPeriodoServicio = _ventasPeriodoServicio
         };
 
-        var procesado = false;
-        foreach (var manejador in _manejadoresFlujoCliente.OrderBy(m => m.Orden))
+        var manejadoresOrdenados = _manejadoresTabla.OrderBy(m => m.Orden).ToList();
+        if (manejadoresOrdenados.Count == 0)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (await manejador.IntentarManejarAsync(contexto, cancellationToken).ConfigureAwait(false))
-            {
-                procesado = true;
-                break;
-            }
+            throw new InvalidOperationException(MensajeSinManejadoresTabla);
         }
 
-        if (!procesado)
+        foreach (var manejador in manejadoresOrdenados)
         {
-            throw new InvalidOperationException(MensajeNingunFlujoClienteAplica);
+            cancellationToken.ThrowIfCancellationRequested();
+            await manejador.ManejarAsync(contexto, cancellationToken).ConfigureAwait(false);
         }
 
         await _precargaVentasPrimeraCuotaCub
             .PrecargarAsync(contexto, cancellationToken)
             .ConfigureAwait(false);
 
-        if (!contexto.EsFlujoHunterIncentivosPorAgencia)
+        if (!solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia)
         {
             await AplicarFiltroVentasCubPorParametrosAgrupacionProductoSiAplicaAsync(
                     contexto,
@@ -114,9 +109,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
                 .ConfigureAwait(false);
         }
 
-        var metricasVentasPeriodo = contexto.EsFlujoHunterIncentivosPorAgencia
-            ? contexto.VentasPrimeraCuotaCubPorMesAgrupadas
-            : contexto.MetricasVentasPeriodoContratoAffinityPorMes ?? contexto.VentasPrimeraCuotaCubPorMesAgrupadas;
+        var metricasVentasPeriodo = contexto.MetricasVentasPeriodoContratoAffinityPorMes
+            ?? contexto.VentasPrimeraCuotaCubPorMesAgrupadas;
         IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeMetricasMensuales(
             contexto.Filas,
             metricasVentasPeriodo);
@@ -133,33 +127,28 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (contexto.EsFlujoHunterIncentivosPorAgencia && !solicitud.UsarEjecutivosDesdePresupuestoIncentivos)
+        await AplicarMetaPuntosGerenteNivel1InternacionalSiAplicaAsync(
+                contexto,
+                solicitud,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        IncentivosPorAgenciaTablaVentasDigitalizadasSincronizacionHelper.SincronizarVentasDigitalizadasPeriodoDesdePrecarga(
+            contexto.Filas,
+            contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
+            contexto.IdsVentasPrecargaCubConNumeroCertificado);
+
+        if (!solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia)
         {
-            await AplicarMetaPresupuestoHunterSiAplicaAsync(
-                    solicitud,
-                    contexto.Filas,
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        if (!contexto.EsFlujoHunterIncentivosPorAgencia)
-        {
-            await AplicarMetaPuntosGerenteNivel1InternacionalSiAplicaAsync(
-                    contexto,
-                    solicitud,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            IncentivosPorAgenciaTablaVentasDigitalizadasSincronizacionHelper.SincronizarVentasDigitalizadasPeriodoDesdePrecarga(
-                contexto.Filas,
-                contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
-                contexto.IdsVentasPrecargaCubConNumeroCertificado);
-
             await SincronizarPuntosCobradosPeriodoInternacionalSiAplicaAsync(
                     contexto,
                     solicitud,
                     cancellationToken)
                 .ConfigureAwait(false);
+        }
+        else
+        {
+            AlinearCumplimientoConVentasPeriodoCuandoPrecargaSinCub(contexto.Filas);
         }
 
         var ventasCubDto = VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper.MapearLista(contexto.VentasPrimeraCuotaCubPorMesAgrupadas);
@@ -186,8 +175,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
         CancellationToken cancellationToken)
     {
-        if (!solicitud.IncluirDesgloseVentasRealizadasPorEjecutivo
-            || contexto.EsFlujoHunterIncentivosPorAgencia)
+        if (!solicitud.IncluirDesgloseVentasRealizadasPorEjecutivo)
         {
             return new List<IncentivoVentaRealizadaEjecutivoDto>();
         }
@@ -738,33 +726,6 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             parametrosAsesor);
     }
 
-    private async Task AplicarMetaPresupuestoHunterSiAplicaAsync(
-        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
-        List<FilaTablaIncentivosPorAgenciaDto> filas,
-        CancellationToken cancellationToken)
-    {
-        var (tieneCompania, idCompania, _) =
-            await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
-                solicitud,
-                _servicioUsuarios,
-                cancellationToken).ConfigureAwait(false);
-
-        if (!tieneCompania || !solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
-        {
-            return;
-        }
-
-        var inicio = DateOnly.FromDateTime(solicitud.FechaInicio.Value.Date);
-        var fin = DateOnly.FromDateTime(solicitud.FechaFin.Value.Date);
-        var parametros = await _parametrizacionIncentivoRepositorio
-            .ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync(idCompania, inicio, fin, cancellationToken)
-            .ConfigureAwait(false);
-
-        IncentivosPorAgenciaTablaMetaPresupuestoHunterHelper.AplicarMetaPresupuestoPorMesRecalcularCumplimientoYTotales(
-            filas,
-            parametros);
-    }
-
     private static ConsultarIncentivosPorAgenciaConsultaSalidaDto ConstruirSalidaConsulta(
         List<FilaTablaIncentivosPorAgenciaDto> filasCompletas,
         List<VentasPrimeraCuotaCubMesRespuestaDto> ventasPrimeraCuotaCubPorPeriodo,
@@ -808,6 +769,24 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             Paginado = new InformacionPaginacion(total, pagina.Value, tamano, totalPaginas),
             VentasRealizadasPorEjecutivo = ventasRealizadasPorEjecutivo
         };
+    }
+
+    /// <summary>
+    /// Con precarga sin CUB no se rellenan puntos cobrados; la meta sigue viniendo del helper de «puntos gerente nivel 1» con
+    /// <see cref="FilaTablaIncentivosPorAgenciaDto.MetaPeriodoEsMetaEnPuntos"/> en <c>true</c>, lo que dejaría el cumplimiento en 0 %.
+    /// Para la pantalla de ventas realizadas la regla debe ser <c>VentasPeriodo / MetaPeriodo</c>.
+    /// </summary>
+    private static void AlinearCumplimientoConVentasPeriodoCuandoPrecargaSinCub(
+        List<FilaTablaIncentivosPorAgenciaDto> filas)
+    {
+        ArgumentNullException.ThrowIfNull(filas);
+        foreach (var fila in filas.Where(f => !f.EsFilaTotales))
+        {
+            fila.MetaPeriodoEsMetaEnPuntos = false;
+            fila.Cumplimiento = CumplimientoIncentivosPorAgenciaFormateador.FormatearReglaDeTresParaFila(fila);
+        }
+
+        IncentivosPorAgenciaTablaTotalesHelper.AgregarOReemplazarFilaTotales(filas);
     }
 
     private static void ValidarFiltrosObligatorios(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)

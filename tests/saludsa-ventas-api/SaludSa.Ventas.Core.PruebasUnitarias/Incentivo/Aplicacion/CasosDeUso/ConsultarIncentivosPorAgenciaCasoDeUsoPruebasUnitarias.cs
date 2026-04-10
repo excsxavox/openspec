@@ -20,8 +20,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     private const string MensajePeriodoRequerido = "El periodo es requerido.";
     private const string MensajeFechasRequeridas = "Las fechas de inicio y fin del rango son requeridas.";
     private const string MensajeFechaInicioMayorQueFin = "La fecha de inicio no puede ser posterior a la fecha de fin.";
-    private const string MensajeNingunFlujoClienteAplica =
-        "Ningún manejador de flujo por cliente pudo procesar la solicitud de incentivos por agencia.";
+    private const string MensajeSinManejadoresTabla =
+        "No hay manejadores de tabla registrados para construir incentivos por agencia.";
 
     private static IVentasPeriodoServicio CrearVentasPeriodoServicioFalso() => Mock.Of<IVentasPeriodoServicio>();
 
@@ -59,7 +59,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IPresupuestoRepositorio>(),
                 Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>()));
 
-        Assert.Equal("manejadoresFlujoCliente", ex.ParamName);
+        Assert.Equal("manejadoresTabla", ex.ParamName);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
                 null!,
                 CrearPrecargaServicioFalso(),
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -83,7 +83,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
                 CrearVentasPeriodoServicioFalso(),
                 null!,
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -99,7 +99,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
                 CrearVentasPeriodoServicioFalso(),
                 CrearPrecargaServicioFalso(),
                 null!,
@@ -115,7 +115,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
                 CrearVentasPeriodoServicioFalso(),
                 CrearPrecargaServicioFalso(),
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -131,7 +131,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
                 CrearVentasPeriodoServicioFalso(),
                 CrearPrecargaServicioFalso(),
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -147,7 +147,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
                 CrearVentasPeriodoServicioFalso(),
                 CrearPrecargaServicioFalso(),
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -162,7 +162,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConSolicitudNull_DeberiaLanzarArgumentNullException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
             CrearVentasPeriodoServicioFalso(),
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -177,7 +177,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_SinIdentificadorSponsor_DeberiaLanzarInvalidOperationException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
             CrearVentasPeriodoServicioFalso(),
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -198,7 +198,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConIdAffinityNumerico_DeberiaNoFallarPorSponsor()
     {
-        var mock = CrearManejadorFlujoQueProcesa(0);
+        var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
             new[] { mock.Object },
             CrearVentasPeriodoServicioFalso(),
@@ -214,20 +214,20 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
         await sut.EjecutarAsync(solicitud);
 
         mock.Verify(
-            m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
+            m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Fact]
-    public async Task EjecutarAsync_CuandoUnFlujoProcesa_DeberiaInvocarPrecargaVentasPrimeraCuotaCubUnaVez()
+    public async Task EjecutarAsync_CuandoHayManejadorTabla_DeberiaInvocarPrecargaVentasPrimeraCuotaCubUnaVez()
     {
         var mockPrecarga = new Mock<IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio>();
         mockPrecarga
             .Setup(p => p.PrecargarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        var mockFlujo = CrearManejadorFlujoQueProcesa(0);
+        var mockTabla = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mockFlujo.Object },
+            new[] { mockTabla.Object },
             CrearVentasPeriodoServicioFalso(),
             mockPrecarga.Object,
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -245,7 +245,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConIdCompaniaGuid_DeberiaNoFallarPorSponsor()
     {
-        var mock = CrearManejadorFlujoQueProcesa(0);
+        var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
             new[] { mock.Object },
             CrearVentasPeriodoServicioFalso(),
@@ -261,14 +261,14 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
         await sut.EjecutarAsync(solicitud);
 
         mock.Verify(
-            m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
+            m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Fact]
     public async Task EjecutarAsync_ConIdTenantAffinityNumerico_DeberiaNoFallarPorSponsor()
     {
-        var mock = CrearManejadorFlujoQueProcesa(0);
+        var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
             new[] { mock.Object },
             CrearVentasPeriodoServicioFalso(),
@@ -284,7 +284,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
         await sut.EjecutarAsync(solicitud);
 
         mock.Verify(
-            m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
+            m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -292,7 +292,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_SinPeriodoNiTipoPeriodo_DeberiaLanzarInvalidOperationException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
             CrearVentasPeriodoServicioFalso(),
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -311,7 +311,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_SoloTipoPeriodoInformado_DeberiaPasarValidacionPeriodo()
     {
-        var mock = CrearManejadorFlujoQueProcesa(0);
+        var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
             new[] { mock.Object },
             CrearVentasPeriodoServicioFalso(),
@@ -327,15 +327,15 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
         await sut.EjecutarAsync(solicitud);
 
         mock.Verify(
-            m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
+            m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Fact]
-    public async Task EjecutarAsync_SinFiltroGeografico_DeberiaContinuarValidacionYLanzarSinFlujo()
+    public async Task EjecutarAsync_SinManejadoresTabla_DeberiaLanzarInvalidOperationException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
             CrearVentasPeriodoServicioFalso(),
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -350,13 +350,13 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.EjecutarAsync(solicitud));
 
-        Assert.Equal(MensajeNingunFlujoClienteAplica, ex.Message);
+        Assert.Equal(MensajeSinManejadoresTabla, ex.Message);
     }
 
     [Fact]
     public async Task EjecutarAsync_ConIdLugarGuidValido_DeberiaPasarValidacionGeografica()
     {
-        var mock = CrearManejadorFlujoQueProcesa(0);
+        var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
             new[] { mock.Object },
             CrearVentasPeriodoServicioFalso(),
@@ -372,7 +372,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
         await sut.EjecutarAsync(solicitud);
 
         mock.Verify(
-            m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
+            m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -380,7 +380,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_SinFechas_DeberiaLanzarInvalidOperationException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
             CrearVentasPeriodoServicioFalso(),
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -400,7 +400,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_CuandoFechaInicioPosteriorAFechaFin_DeberiaLanzarInvalidOperationException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaFlujoClienteManejador>(),
+            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
             CrearVentasPeriodoServicioFalso(),
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
@@ -421,7 +421,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_CuandoPeriodoMensual_DeberiaAjustarRangoAlMesCalendarioDeFechaFin()
     {
-        var mock = CrearManejadorFlujoQueProcesa(0);
+        var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
             new[] { mock.Object },
             CrearVentasPeriodoServicioFalso(),
@@ -436,9 +436,9 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
         solicitud.FechaInicio = new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc);
 
         ConsultaIncentivosPorAgenciaContextoConstruccion? contextoCapturado = null;
-        mock.Setup(m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
+        mock.Setup(m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
             .Callback<ConsultaIncentivosPorAgenciaContextoConstruccion, CancellationToken>((c, _) => contextoCapturado = c)
-            .ReturnsAsync(true);
+            .Returns(Task.CompletedTask);
 
         await sut.EjecutarAsync(solicitud);
 
@@ -448,20 +448,20 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_DeberiaInvocarManejadoresFlujoEnOrdenAscendenteHastaQueUnoProcese()
+    public async Task EjecutarAsync_DeberiaInvocarTodosLosManejadoresTablaEnOrdenAscendente()
     {
         var secuencia = new List<int>();
-        var mockPrimero = new Mock<IIncentivosPorAgenciaFlujoClienteManejador>();
+        var mockPrimero = new Mock<IIncentivosPorAgenciaTablaManejador>();
         mockPrimero.Setup(m => m.Orden).Returns(5);
-        mockPrimero.Setup(m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
+        mockPrimero.Setup(m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
             .Callback(() => secuencia.Add(5))
-            .ReturnsAsync(false);
+            .Returns(Task.CompletedTask);
 
-        var mockSegundo = new Mock<IIncentivosPorAgenciaFlujoClienteManejador>();
+        var mockSegundo = new Mock<IIncentivosPorAgenciaTablaManejador>();
         mockSegundo.Setup(m => m.Orden).Returns(100);
-        mockSegundo.Setup(m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
+        mockSegundo.Setup(m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
             .Callback(() => secuencia.Add(100))
-            .ReturnsAsync(true);
+            .Returns(Task.CompletedTask);
 
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
             new[] { mockSegundo.Object, mockPrimero.Object },
@@ -478,37 +478,16 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_CuandoNingunFlujoProcesa_DeberiaLanzarInvalidOperationException()
-    {
-        var mock = new Mock<IIncentivosPorAgenciaFlujoClienteManejador>();
-        mock.Setup(m => m.Orden).Returns(1);
-        mock.Setup(m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mock.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.EjecutarAsync(CrearSolicitudBaseValida()));
-
-        Assert.Equal(MensajeNingunFlujoClienteAplica, ex.Message);
-    }
-
-    [Fact]
     public async Task EjecutarAsync_SinPaginacion_DeberiaRetornarTodasLasFilas()
     {
-        var mock = CrearManejadorFlujoQueProcesa(0);
-        mock.Setup(m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
+        var mock = CrearManejadorTabla(0);
+        mock.Setup(m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
             .Callback<ConsultaIncentivosPorAgenciaContextoConstruccion, CancellationToken>((ctx, _) =>
             {
                 ctx.Filas.Add(new FilaTablaIncentivosPorAgenciaDto { Mes = "A" });
                 ctx.Filas.Add(new FilaTablaIncentivosPorAgenciaDto { Mes = "B" });
             })
-            .ReturnsAsync(true);
+            .Returns(Task.CompletedTask);
 
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
             new[] { mock.Object },
@@ -529,8 +508,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConPaginacion_DeberiaRetornarSliceYMetadatos()
     {
-        var mock = CrearManejadorFlujoQueProcesa(0);
-        mock.Setup(m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
+        var mock = CrearManejadorTabla(0);
+        mock.Setup(m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
             .Callback<ConsultaIncentivosPorAgenciaContextoConstruccion, CancellationToken>((ctx, _) =>
             {
                 for (var i = 1; i <= 5; i++)
@@ -538,7 +517,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                     ctx.Filas.Add(new FilaTablaIncentivosPorAgenciaDto { Mes = $"M{i}" });
                 }
             })
-            .ReturnsAsync(true);
+            .Returns(Task.CompletedTask);
 
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
             new[] { mock.Object },
@@ -566,14 +545,14 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConPaginaCero_DeberiaTratarComoPrimeraPagina()
     {
-        var mock = CrearManejadorFlujoQueProcesa(0);
-        mock.Setup(m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
+        var mock = CrearManejadorTabla(0);
+        mock.Setup(m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
             .Callback<ConsultaIncentivosPorAgenciaContextoConstruccion, CancellationToken>((ctx, _) =>
             {
                 ctx.Filas.Add(new FilaTablaIncentivosPorAgenciaDto { Mes = "P1" });
                 ctx.Filas.Add(new FilaTablaIncentivosPorAgenciaDto { Mes = "P2" });
             })
-            .ReturnsAsync(true);
+            .Returns(Task.CompletedTask);
 
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
             new[] { mock.Object },
@@ -598,7 +577,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_CuandoCanceladoAntesDelBucle_DeberiaLanzarOperationCanceledException()
     {
-        var mock = CrearManejadorFlujoQueProcesa(0);
+        var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
             new[] { mock.Object },
             CrearVentasPeriodoServicioFalso(),
@@ -614,16 +593,16 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             sut.EjecutarAsync(CrearSolicitudBaseValida(), cts.Token));
 
         mock.Verify(
-            m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
+            m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
-    private static Mock<IIncentivosPorAgenciaFlujoClienteManejador> CrearManejadorFlujoQueProcesa(int orden)
+    private static Mock<IIncentivosPorAgenciaTablaManejador> CrearManejadorTabla(int orden)
     {
-        var mock = new Mock<IIncentivosPorAgenciaFlujoClienteManejador>();
+        var mock = new Mock<IIncentivosPorAgenciaTablaManejador>();
         mock.Setup(m => m.Orden).Returns(orden);
-        mock.Setup(m => m.IntentarManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        mock.Setup(m => m.ManejarAsync(It.IsAny<ConsultaIncentivosPorAgenciaContextoConstruccion>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
         return mock;
     }
 }

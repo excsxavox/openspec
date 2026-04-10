@@ -18,7 +18,7 @@ public static class IncentivosPorAgenciaIdCompaniaConsultaResolutor
     /// <summary>
     /// Obtiene el identificador alineado con <c>Ventas.IdCompania</c>.
     /// Prioridad: <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IdCompania"/> y <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.CompaniaId"/> (GUID directo),
-    /// luego <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IdTenant"/>, <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IdAffinity"/>.
+    /// luego <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IdTenant"/> (GUID o IdAffinity numérico en el mismo campo), y por último <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IdAffinity"/> si viene informado.
     /// </summary>
     public static async Task<(bool TieneCompania, Guid IdCompania, DiagnosticoResolucionSponsorConsultaVentasDto? DiagnosticoResolucion)>
         ResolverIdCompaniaParaConsultaVentasAsync(

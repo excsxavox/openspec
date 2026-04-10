@@ -14,7 +14,8 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
 /// API de consulta de incentivos por puntos: <see cref="Consultar"/> usa el reporte orquestado (<see cref="IConsultarReporteIncentivosCasoDeUso"/>).
-/// <see cref="ConsultarTotal"/> usa el caso de uso de tabla por agencia con presupuesto (tabla por mes y fila <c>TOTALES</c>).
+/// <see cref="ConsultarTotal"/> usa el caso de uso de tabla por agencia con presupuesto (tabla por mes y fila <c>TOTALES</c>);
+/// esa tubería incluye precarga CUB (primera cuota), a diferencia de <see cref="IncentivosPorVentasControlador"/> que la excluye.
 /// </summary>
 [ApiController]
 [ValidarPaginacion]
@@ -186,6 +187,7 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
         var solicitudSinPaginacion = ClonarSolicitudAgenciaSinPaginacion(request);
         solicitudSinPaginacion.UsarEjecutivosDesdePresupuestoIncentivos = true;
         solicitudSinPaginacion.IncluirDesgloseVentasRealizadasPorEjecutivo = false;
+        solicitudSinPaginacion.ExcluirCubEnPrecargaIncentivosPorAgencia = false;
         return solicitudSinPaginacion;
     }
 

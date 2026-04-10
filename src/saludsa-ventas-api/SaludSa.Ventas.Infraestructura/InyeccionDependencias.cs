@@ -27,7 +27,6 @@ using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Infraestructura.Adaptadores;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Infraestructura.Incentivos;
-using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresFlujoIncentivosPorAgencia;
 using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
@@ -526,10 +525,6 @@ public static class InyeccionDependencias
             sp.GetRequiredService<ManejadorCargaDatosFuenteIncentivosPorAgencia>());
         services.AddScoped<IIncentivosPorAgenciaTablaManejador>(sp =>
             sp.GetRequiredService<ManejadorAgregarFilaTotalesIncentivosPorAgencia>());
-
-        // Cadena por cliente (IdAffinity): 9 = flujo tabla internacional; resto = extensible (p. ej. Hunter)
-        services.AddScoped<IIncentivosPorAgenciaFlujoClienteManejador, ManejadorIncentivosPorAgenciaFlujoTablaInternacional>();
-        services.AddScoped<IIncentivosPorAgenciaFlujoClienteManejador, ManejadorIncentivosPorAgenciaFlujoOtrosClientes>();
 
         // Registrar servicios de Digitalización
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();

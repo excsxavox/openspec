@@ -3,9 +3,9 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 
 /// <summary>
-/// Precarga en el contexto según el flujo: internacional (CUB, distribución por zona, digitalización) o Hunter (conteo mensual
-/// <c>Ventas</c> + <c>ZonificacionVenta</c> por <c>IdVendedor</c>/<c>IdUsuario</c>, sin CUB ni digitalización), reutilizando la resolución de compañía
-/// alineada con <see cref="SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers.IncentivosPorAgenciaIdCompaniaConsultaResolutor"/>.
+/// Precarga en el contexto: por defecto CUB primera cuota, distribución por zona, certificados en documentos y métricas Affinity;
+/// si la solicitud indica excluir CUB, solo resolución de lugares (zonificación) y métricas de ventas completadas con contrato Affinity.
+/// Reutiliza la resolución de compañía alineada con <see cref="SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers.IncentivosPorAgenciaIdCompaniaConsultaResolutor"/>.
 /// </summary>
 public interface IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
 {

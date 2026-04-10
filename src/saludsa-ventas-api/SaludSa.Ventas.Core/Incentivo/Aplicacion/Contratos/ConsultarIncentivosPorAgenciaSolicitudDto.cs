@@ -15,8 +15,8 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
     public string IdTenant { get; set; } = string.Empty;
 
     /// <summary>
-    /// IdAffinity numérico del sponsor (CompaniaNegocio). El API lo resuelve a IdTenant/IdCompania mediante gRPC Usuarios (Companias / CompaniaNegocio).
-    /// Enruta el flujo de cálculo: valor <c>9</c> usa la tabla internacional histórica; otro valor positivo activa el flujo para otros clientes (p. ej. Hunter).
+    /// IdAffinity numérico del sponsor (CompaniaNegocio) para APIs que lo exponen; el API lo resuelve vía gRPC Usuarios.
+    /// La API <c>incentivos-por-ventas</c> no incluye este campo en el contrato HTTP (usar <see cref="IdTenant"/> y/o <see cref="IdCompania"/>/<see cref="CompaniaId"/>).
     /// </summary>
     public string? IdAffinity { get; set; }
 
@@ -108,4 +108,12 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
     /// </summary>
     [JsonIgnore]
     public bool IncluirDesgloseVentasRealizadasPorEjecutivo { get; set; }
+
+    /// <summary>
+    /// Si es <c>true</c>, la precarga de incentivos por agencia no consulta CUB ni documentos por certificado; solo resuelve lugares (zonificación + filtros)
+    /// y carga métricas de ventas completadas con contrato Affinity por mes. Uso interno: API <c>incentivos-por-ventas</c> (<c>consultar</c> y <c>consultar-total</c>).
+    /// La API <c>incentivos-por-puntos</c> no activa esta bandera (precarga con CUB). No se serializa en JSON.
+    /// </summary>
+    [JsonIgnore]
+    public bool ExcluirCubEnPrecargaIncentivosPorAgencia { get; set; }
 }

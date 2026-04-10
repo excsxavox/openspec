@@ -12,10 +12,9 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
-/// API de consulta de incentivos por ventas en modelo Hunter: conteo mensual por <c>Ventas</c> y <c>ZonificacionVenta</c>
-/// (misma tubería que <see cref="IncentivosPorAgenciaControlador"/> cuando <c>idAffinity</c> o <c>idTenant</c> numérico es distinto de 9).
-/// <see cref="Consultar"/> devuelve la tabla completa; <see cref="ConsultarTotal"/> solo la fila <c>TOTALES</c> (conteos para cabecera/resumen).
-/// No aplica flujo internacional (IdAffinity 9: CUB/digitalización); para eso use incentivos por agencia o por puntos.
+/// API de consulta de incentivos por ventas: mismo caso de uso que agencia/puntos, pero con precarga sin CUB (solo <c>Ventas</c> con contrato Affinity y alcance por zonificación).
+/// <see cref="IncentivosPorPuntosControlador"/> sí ejecuta precarga CUB; esta ruta no.
+/// <see cref="Consultar"/> devuelve la tabla con <c>ciudad</c> y <c>departamento</c>; <see cref="ConsultarTotal"/> solo la fila <c>TOTALES</c>.
 /// </summary>
 [ApiController]
 [ValidarPaginacion]
@@ -24,14 +23,10 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [Tags("Incentivos")]
 public class IncentivosPorVentasControlador : VentasControladorBase
 {
-    private const string MensajeExclusivoFlujoHunter =
-        "Este endpoint solo aplica al flujo Hunter (conteo de ventas por zonificación). " +
-        "Indique idAffinity o idTenant numérico distinto de 9. Para el flujo internacional (puntos, CUB, digitalización) use POST api/ventas/v1/incentivos-por-agencia.";
-
     private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
 
     /// <summary>
-    /// Inicializa el controlador con el caso de uso de incentivos por agencia (rama Hunter).
+    /// Inicializa el controlador con el caso de uso compartido de consulta de incentivos por agencia.
     /// </summary>
     /// <param name="loggerEventGrid">Logger de eventos.</param>
     /// <param name="consultarIncentivosPorAgenciaCasoDeUso">Caso de uso compartido con incentivos por agencia.</param>
@@ -45,58 +40,42 @@ public class IncentivosPorVentasControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Consulta incentivos por ventas (Hunter). Cuerpo igual que <see cref="IncentivosPorAgenciaControlador.Consultar"/>:
-    /// sponsor, fechas, periodo, filtros geográficos y opcionalmente <c>filtrosDinamicos</c>.
+    /// Consulta incentivos por ventas. Cuerpo: <see cref="ConsultarIncentivosPorVentasRequest"/> (sin <c>idAffinity</c> del sponsor;
+    /// usar <c>idTenant</c> y/o <c>idCompania</c>/<c>companiaId</c>, fechas, periodo, filtros geográficos y opcionalmente <c>filtrosDinamicos</c>).
+    /// No utiliza CUB: las ventas del período se calculan solo desde <c>Ventas</c> y el alcance geográfico vía zonificación.
     /// </summary>
     /// <param name="request">Filtros de la consulta.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>
-    /// <see cref="IncentivosPorVentasConsultarRespuestaDto"/> con <c>ciudad</c>, <c>departamento</c> (desde filtros) y tabla mensual/totales.
+    /// <see cref="IncentivosPorVentasConsultarRespuestaDto"/>: <c>ciudad</c>, <c>departamento</c> y <c>filas</c> con <see cref="IncentivosPorVentasConsultaFilaDto"/> (periodo, vendedores, meta y ventas departamento, cumplimiento).
     /// </returns>
     [HttpPost("consultar")]
     [ProducesResponseType(typeof(RespuestaApi<IncentivosPorVentasConsultarRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Consultar(
-        [FromBody] ConsultarIncentivosPorAgenciaRequest? request,
+        [FromBody] ConsultarIncentivosPorVentasRequest? request,
         CancellationToken cancellationToken = default)
     {
-        request ??= new ConsultarIncentivosPorAgenciaRequest();
+        var solicitudAgencia = PrepararSolicitudIncentivosPorVentas(request);
 
-        if (request.Pagina.HasValue != request.TamanoPagina.HasValue)
+        if (solicitudAgencia.Pagina.HasValue != solicitudAgencia.TamanoPagina.HasValue)
         {
             return BadRequest("Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.");
-        }
-
-        if (string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.IdCompania = request.CompaniaId;
-        }
-
-        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.CompaniaId = request.IdCompania;
-        }
-
-        FiltrosIncentivosPorAgenciaHelper.AplicarFiltrosDinamicos(request);
-
-        if (IncentivosPorAgenciaFlujoClienteHelper.EsFlujoTablaInternacionalIdAffinityNueve(request))
-        {
-            return BadRequest(MensajeExclusivoFlujoHunter);
         }
 
         try
         {
             var salida = await _consultarIncentivosPorAgenciaCasoDeUso
-                .EjecutarAsync(request, cancellationToken)
+                .EjecutarAsync(solicitudAgencia, cancellationToken)
                 .ConfigureAwait(false);
 
-            var respuesta = MapearConsultarPorVentasRespuesta(salida, request);
+            var respuesta = MapearConsultarPorVentasRespuesta(salida, solicitudAgencia);
 
             return this.Respuesta(
                 RespuestaApi<IncentivosPorVentasConsultarRespuestaDto>.Exito(
                     respuesta,
-                    "Incentivos por ventas (Hunter) consultados exitosamente"));
+                    "Incentivos por ventas consultados exitosamente"));
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -120,8 +99,9 @@ public class IncentivosPorVentasControlador : VentasControladorBase
     /// <summary>
     /// Devuelve solo los totales agregados de la tabla (fila <c>TOTALES</c>): mes, N° ejecutivos, meta período, N° ventas período y cumplimiento.
     /// Ignora <c>pagina</c> y <c>tamanoPagina</c> del cuerpo para calcular sobre el periodo completo.
+    /// No ejecuta precarga ni filtros basados en CUB; las ventas del período provienen de <c>Ventas</c> con contrato Affinity y el alcance geográfico de zonificación.
     /// </summary>
-    /// <param name="request">Mismos filtros que <see cref="Consultar"/>.</param>
+    /// <param name="request">Mismo cuerpo que <see cref="Consultar"/> (<see cref="ConsultarIncentivosPorVentasRequest"/>).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns><see cref="IncentivosPorVentasConsultarTotalRespuestaDto"/> dentro de <see cref="RespuestaApi{T}"/>.</returns>
     [HttpPost("consultar-total")]
@@ -129,29 +109,11 @@ public class IncentivosPorVentasControlador : VentasControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarTotal(
-        [FromBody] ConsultarIncentivosPorAgenciaRequest? request,
+        [FromBody] ConsultarIncentivosPorVentasRequest? request,
         CancellationToken cancellationToken = default)
     {
-        request ??= new ConsultarIncentivosPorAgenciaRequest();
-
-        if (string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.IdCompania = request.CompaniaId;
-        }
-
-        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.CompaniaId = request.IdCompania;
-        }
-
-        FiltrosIncentivosPorAgenciaHelper.AplicarFiltrosDinamicos(request);
-
-        if (IncentivosPorAgenciaFlujoClienteHelper.EsFlujoTablaInternacionalIdAffinityNueve(request))
-        {
-            return BadRequest(MensajeExclusivoFlujoHunter);
-        }
-
-        var solicitudSinPaginacion = ClonarSolicitudSinPaginacion(request);
+        var solicitudAgencia = PrepararSolicitudIncentivosPorVentas(request);
+        var solicitudSinPaginacion = ClonarSolicitudSinPaginacion(solicitudAgencia);
 
         try
         {
@@ -167,7 +129,7 @@ public class IncentivosPorVentasControlador : VentasControladorBase
             return this.Respuesta(
                 RespuestaApi<IncentivosPorVentasConsultarTotalRespuestaDto>.Exito(
                     dto,
-                    "Totales de incentivos por ventas (Hunter) obtenidos exitosamente"));
+                    "Totales de incentivos por ventas obtenidos exitosamente"));
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -196,15 +158,39 @@ public class IncentivosPorVentasControlador : VentasControladorBase
         ArgumentNullException.ThrowIfNull(solicitud);
 
         var (ciudad, departamento) = IncentivosPorVentasConsultaEtiquetasGeografiaHelper.ResolverCiudadYDepartamentoDesdeSolicitud(solicitud);
+        var filasUi = salida.Filas
+            .Select(IncentivosPorVentasConsultaFilaDto.DesdeFilaDominio)
+            .ToList();
         return new IncentivosPorVentasConsultarRespuestaDto
         {
-            Filas = salida.Filas,
-            VentasPrimeraCuotaCubPorPeriodo = salida.VentasPrimeraCuotaCubPorPeriodo,
-            DistribucionPrimeraCuotaCubPorZona = salida.DistribucionPrimeraCuotaCubPorZona,
-            Paginado = salida.Paginado,
             Ciudad = ciudad,
-            Departamento = departamento
+            Departamento = departamento,
+            Filas = filasUi,
+            Paginado = salida.Paginado
         };
+    }
+
+    /// <summary>
+    /// Normaliza compañía, fusiona filtros dinámicos y marca precarga sin CUB. No asigna <c>IdAffinity</c> (contrato de ventas sin ese campo).
+    /// </summary>
+    private static ConsultarIncentivosPorAgenciaRequest PrepararSolicitudIncentivosPorVentas(
+        ConsultarIncentivosPorVentasRequest? cuerpo)
+    {
+        var request = (cuerpo ?? new ConsultarIncentivosPorVentasRequest()).ToAgenciaRequest();
+
+        if (string.IsNullOrEmpty(request.IdCompania))
+        {
+            request.IdCompania = request.CompaniaId;
+        }
+
+        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
+        {
+            request.CompaniaId = request.IdCompania;
+        }
+
+        FiltrosIncentivosPorAgenciaHelper.AplicarFiltrosDinamicos(request);
+        request.ExcluirCubEnPrecargaIncentivosPorAgencia = true;
+        return request;
     }
 
     private static ConsultarIncentivosPorAgenciaRequest ClonarSolicitudSinPaginacion(ConsultarIncentivosPorAgenciaRequest origen)
@@ -212,7 +198,6 @@ public class IncentivosPorVentasControlador : VentasControladorBase
         return new ConsultarIncentivosPorAgenciaRequest
         {
             IdTenant = origen.IdTenant,
-            IdAffinity = origen.IdAffinity,
             Periodo = origen.Periodo,
             TipoPeriodo = origen.TipoPeriodo,
             IdLugar = origen.IdLugar?.ToList(),
@@ -228,7 +213,8 @@ public class IncentivosPorVentasControlador : VentasControladorBase
                 ? null
                 : new Dictionary<string, JsonElement>(origen.FiltrosDinamicos),
             Pagina = null,
-            TamanoPagina = null
+            TamanoPagina = null,
+            ExcluirCubEnPrecargaIncentivosPorAgencia = true
         };
     }
 
