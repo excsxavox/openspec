@@ -5,7 +5,8 @@ using System.Text.Json.Serialization;
 namespace SaludSa.Compartido.Utilities.JsonConverters;
 
 /// <summary>
-/// Converter JSON para DateTime que serializa fechas en formato dd/MM/yyyy
+/// Converter JSON para DateTime: serializa en dd/MM/yyyy; al deserializar ISO 8601 usa <see cref="DateTimeStyles.RoundtripKind"/>
+/// para conservar <c>Z</c> como <see cref="DateTimeKind.Utc"/> (evita desfase del día calendario al convertir a hora local del servidor).
 /// </summary>
 public class DateTimeJsonConverter : JsonConverter<DateTime>
 {
@@ -21,8 +22,8 @@ public class DateTimeJsonConverter : JsonConverter<DateTime>
                 {
                     return fecha;
                 }
-                // Si no funciona, intentar parsear como fecha ISO
-                if (DateTime.TryParse(stringValue, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaIso))
+                // ISO 8601: RoundtripKind conserva Z/offset como Utc (None convertía a hora local y desplazaba el día calendario).
+                if (DateTime.TryParse(stringValue, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var fechaIso))
                 {
                     return fechaIso;
                 }
@@ -67,8 +68,8 @@ public class NullableDateTimeJsonConverter : JsonConverter<DateTime?>
             {
                 return fecha;
             }
-            // Si no funciona, intentar parsear como fecha ISO
-            if (DateTime.TryParse(stringValue, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaIso))
+            // ISO 8601: RoundtripKind conserva Z/offset como Utc (None convertía a hora local y desplazaba el día calendario).
+            if (DateTime.TryParse(stringValue, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var fechaIso))
             {
                 return fechaIso;
             }

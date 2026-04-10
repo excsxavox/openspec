@@ -9,18 +9,6 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 public interface IVentasIncentivosReporteGrpcClient
 {
     /// <summary>
-    /// Obtiene el JSON de filas (misma forma que el HTTP) sin paginación.
-    /// </summary>
-    /// <param name="solicitud">Parámetros de consulta.</param>
-    /// <param name="encabezadosOpcionales">Metadatos (p. ej. Authorization).</param>
-    /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>Respuesta con <see cref="ConsultarResumenIncentivosPuntosExportacionRespuesta.DatosJson"/>.</returns>
-    Task<ConsultarResumenIncentivosPuntosExportacionRespuesta> ConsultarResumenIncentivosPuntosParaExportacionAsync(
-        ConsultarResumenIncentivosPuntosExportacionSolicitud solicitud,
-        Metadata? encabezadosOpcionales,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Obtiene en Ventas los datos para exportar el Excel de incentivos por agencia (flujo ejecutivo).
     /// </summary>
     /// <param name="solicitudConsultaJson">Cuerpo JSON igual que <c>POST .../incentivos-por-agencia/consultar</c> en Ventas.</param>

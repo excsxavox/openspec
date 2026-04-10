@@ -37,4 +37,18 @@ public class ConsultarIncentivosPuntosSolicitudDto
 
     /// <summary>Tamaño de página.</summary>
     public int? TamanoPagina { get; set; }
+
+    /// <summary>
+    /// Si es <see langword="true"/> y hay <see cref="Pagina"/> y <see cref="TamanoPagina"/>, el resumen por mes pagina por
+    /// <c>IdVendedor</c> distinto: <c>TotalRegistros</c> es el número de vendedores y <c>Datos</c> incluye todas las filas
+    /// (por mes) de los vendedores de esa página. El endpoint HTTP <c>resumen-por-mes/consultar</c> lo activa al paginar.
+    /// </summary>
+    public bool PaginarResumenPorVendedor { get; set; }
+
+    /// <summary>
+    /// Si es <see langword="true"/>, el detalle listado se agrupa por <c>IdVendedor</c> tras unir tramos mensuales
+    /// (suma de totales, concatenación de textos y unión de listas según reglas de negocio). El endpoint HTTP
+    /// <c>detalle/consultar</c> lo activa.
+    /// </summary>
+    public bool AgruparDetalleListadoPorVendedor { get; set; }
 }

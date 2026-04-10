@@ -561,7 +561,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Validación ya hecha en el caso de uso: el rango es un único mes.
+        // El caso de uso parte el rango en tramos mensuales; aquí cada solicitud corresponde a un mes (FechaInicio dentro del mes).
         var (inicioMes, finExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
 
         // PASO 1: CUB-first - Obtener cobros de primera cuota en el mes.
@@ -1473,7 +1473,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         if (esUpgrade)
             AcumularCobradoUpgradeEnBucket(b, cobrado, ventaEnMes, dto, digitalizada);
         else
-            AcumularCobradoVentaNuevaEnBucket(b, cobrado);
+            AcumularCobradoVentaNuevaEnBucket(b, cobrado, dto, digitalizada);
 
         SumarDigitalizadosPlanAlBucketSiAplica(b, venta, digitalizada, cobrado, contexto);
     }
@@ -1510,10 +1510,18 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             b.UpgradesCobradasDigitalizadas++;
     }
 
-    private static void AcumularCobradoVentaNuevaEnBucket(IncentivosPuntosBucketAgrupacionAcumulado b, decimal cobrado)
+    private static void AcumularCobradoVentaNuevaEnBucket(
+        IncentivosPuntosBucketAgrupacionAcumulado b,
+        decimal cobrado,
+        VentaRealizadaPuntosDto dto,
+        bool digitalizada)
     {
         b.PuntosGanadosVentas += cobrado;
         b.VentasNuevasCobradas++;
+        if (dto.PuntosCobradosMesesAnteriores > 0m)
+            b.VentasNuevasMesesAnterioresCobradas++;
+        if (digitalizada)
+            b.VentasNuevasCobradasDigitalizadas++;
     }
 
     private static void SumarDigitalizadosPlanAlBucketSiAplica(
