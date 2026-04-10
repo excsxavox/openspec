@@ -47,21 +47,37 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     {
         ArgumentNullException.ThrowIfNull(dependencias);
         _zonificacionVentaRepositorio = dependencias.ZonificacionVentaRepositorio
-            ?? throw new ArgumentNullException(nameof(dependencias.ZonificacionVentaRepositorio));
+            ?? throw new ArgumentNullException(
+                nameof(dependencias),
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ZonificacionVentaRepositorio)} no puede ser nulo.");
         _parametrizacionIncentivoRepositorio = dependencias.ParametrizacionIncentivoRepositorio
-            ?? throw new ArgumentNullException(nameof(dependencias.ParametrizacionIncentivoRepositorio));
+            ?? throw new ArgumentNullException(
+                nameof(dependencias),
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ParametrizacionIncentivoRepositorio)} no puede ser nulo.");
         _incentivosVentasRepositorio = dependencias.IncentivosVentasRepositorio
-            ?? throw new ArgumentNullException(nameof(dependencias.IncentivosVentasRepositorio));
+            ?? throw new ArgumentNullException(
+                nameof(dependencias),
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.IncentivosVentasRepositorio)} no puede ser nulo.");
         _servicioUsuarios = dependencias.ServicioUsuarios
-            ?? throw new ArgumentNullException(nameof(dependencias.ServicioUsuarios));
+            ?? throw new ArgumentNullException(
+                nameof(dependencias),
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ServicioUsuarios)} no puede ser nulo.");
         _servicioCatalogos = dependencias.ServicioCatalogos
-            ?? throw new ArgumentNullException(nameof(dependencias.ServicioCatalogos));
+            ?? throw new ArgumentNullException(
+                nameof(dependencias),
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ServicioCatalogos)} no puede ser nulo.");
         _calcularIncentivoReglaCliente = dependencias.CalcularIncentivoReglaCliente
-            ?? throw new ArgumentNullException(nameof(dependencias.CalcularIncentivoReglaCliente));
+            ?? throw new ArgumentNullException(
+                nameof(dependencias),
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.CalcularIncentivoReglaCliente)} no puede ser nulo.");
         _obtenerNombrePerfilPorId = dependencias.ObtenerNombrePerfilPorId
-            ?? throw new ArgumentNullException(nameof(dependencias.ObtenerNombrePerfilPorId));
+            ?? throw new ArgumentNullException(
+                nameof(dependencias),
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ObtenerNombrePerfilPorId)} no puede ser nulo.");
         _presupuestoIncentivosConsulta = dependencias.PresupuestoIncentivosConsulta
-            ?? throw new ArgumentNullException(nameof(dependencias.PresupuestoIncentivosConsulta));
+            ?? throw new ArgumentNullException(
+                nameof(dependencias),
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.PresupuestoIncentivosConsulta)} no puede ser nulo.");
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
