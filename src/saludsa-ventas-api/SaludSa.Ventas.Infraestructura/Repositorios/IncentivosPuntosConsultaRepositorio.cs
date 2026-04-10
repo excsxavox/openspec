@@ -1146,18 +1146,15 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         IncentivosPuntosResumenMesFilaDto fila,
         List<IncentivosPuntosResumenMesFilaDto> todasLasFilas,
         IReadOnlyList<ZonificacionVentaEntidad> zonificacionesMotor,
-        Guid idCompania,
-        DateTime inicioMes,
-        DateTime finExcl,
-        DateOnly primerDia,
+        ComisionMotorPeriodoCalculo periodo,
         CancellationToken cancellationToken)
     {
         var esGerente = IncentivosVentasZonificacionHelper.UsuarioEsGerenteEnPeriodoSegunZonificacion(
             zonificacionesMotor,
-            idCompania,
+            periodo.IdCompania,
             fila.IdVendedor,
-            inicioMes,
-            finExcl);
+            periodo.InicioMes,
+            periodo.FinExcl);
 
         if (!esGerente)
         {
@@ -1166,10 +1163,10 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
         var lugaresGerente = IncentivosVentasZonificacionHelper.ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
             zonificacionesMotor,
-            idCompania,
+            periodo.IdCompania,
             fila.IdVendedor,
-            inicioMes,
-            finExcl);
+            periodo.InicioMes,
+            periodo.FinExcl);
         var idLugarPresupuesto = lugaresGerente.Where(g => g != Guid.Empty).OrderBy(g => g).FirstOrDefault();
         if (idLugarPresupuesto == Guid.Empty)
         {
@@ -1178,13 +1175,13 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
         var equipo = IncentivosVentasZonificacionHelper.ObtenerEquipoGerenteIncentivosVentas(
             zonificacionesMotor,
-            idCompania,
+            periodo.IdCompania,
             fila.IdVendedor,
-            inicioMes,
-            finExcl);
+            periodo.InicioMes,
+            periodo.FinExcl);
         var sumaEquipo = SumarTotalPuntosReglaMotorResumenMismoMes(todasLasFilas, fila.Anio, fila.Mes, equipo);
         var numV = await _presupuestoIncentivosConsulta
-            .ObtenerNumeroVendedoresAsync(idCompania, idLugarPresupuesto, primerDia, cancellationToken)
+            .ObtenerNumeroVendedoresAsync(periodo.IdCompania, idLugarPresupuesto, periodo.PrimerDia, cancellationToken)
             .ConfigureAwait(false);
         var numeroVendedores = numV ?? 0;
         var totalPuntosParaMotor = numV is > 0 ? sumaEquipo / numV.Value : 0m;
@@ -1195,18 +1192,15 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         IncentivosPuntosDetalleListadoFilaDto fila,
         List<IncentivosPuntosDetalleListadoFilaDto> todasLasFilas,
         IReadOnlyList<ZonificacionVentaEntidad> zonificacionesMotor,
-        Guid idCompania,
-        DateTime inicioMes,
-        DateTime finExcl,
-        DateOnly primerDia,
+        ComisionMotorPeriodoCalculo periodo,
         CancellationToken cancellationToken)
     {
         var esGerente = IncentivosVentasZonificacionHelper.UsuarioEsGerenteEnPeriodoSegunZonificacion(
             zonificacionesMotor,
-            idCompania,
+            periodo.IdCompania,
             fila.IdVendedor,
-            inicioMes,
-            finExcl);
+            periodo.InicioMes,
+            periodo.FinExcl);
 
         if (!esGerente)
         {
@@ -1215,10 +1209,10 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
         var lugaresGerente = IncentivosVentasZonificacionHelper.ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
             zonificacionesMotor,
-            idCompania,
+            periodo.IdCompania,
             fila.IdVendedor,
-            inicioMes,
-            finExcl);
+            periodo.InicioMes,
+            periodo.FinExcl);
         var idLugarPresupuesto = lugaresGerente.Where(g => g != Guid.Empty).OrderBy(g => g).FirstOrDefault();
         if (idLugarPresupuesto == Guid.Empty)
         {
@@ -1230,7 +1224,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             fila.IdVendedor,
             lugaresGerente);
         var numV = await _presupuestoIncentivosConsulta
-            .ObtenerNumeroVendedoresAsync(idCompania, idLugarPresupuesto, primerDia, cancellationToken)
+            .ObtenerNumeroVendedoresAsync(periodo.IdCompania, idLugarPresupuesto, periodo.PrimerDia, cancellationToken)
             .ConfigureAwait(false);
         var numeroVendedores = numV ?? 0;
         var totalPuntosParaMotor = numV is > 0 ? sumaEquipo / numV.Value : 0m;
@@ -1266,15 +1260,13 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             var finExcl = inicioMes.AddMonths(1);
             var primerDia = DateOnly.FromDateTime(inicioMes);
             var ultimoDia = DateOnly.FromDateTime(finExcl.AddDays(-1));
+            var periodo = new ComisionMotorPeriodoCalculo(idCompania, inicioMes, finExcl, primerDia);
 
             var (totalPuntosParaMotor, numeroVendedores) = await CalcularTotalPuntosMotorYNumeroVendedoresResumenMesFilaAsync(
                     fila,
                     filas,
                     zonificacionesMotor,
-                    idCompania,
-                    inicioMes,
-                    finExcl,
-                    primerDia,
+                    periodo,
                     cancellationToken)
                 .ConfigureAwait(false);
             fila.NumeroVendedores = numeroVendedores;
@@ -1335,16 +1327,14 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 cancellationToken)
             .ConfigureAwait(false);
 
+        var periodo = new ComisionMotorPeriodoCalculo(idCompania, inicioMes, finExcl, primerDia);
         foreach (var fila in filas)
         {
             var (totalPuntosParaMotor, numeroVendedores) = await CalcularTotalPuntosMotorYNumeroVendedoresDetalleListadoFilaAsync(
                     fila,
                     filas,
                     zonificacionesMotor,
-                    idCompania,
-                    inicioMes,
-                    finExcl,
-                    primerDia,
+                    periodo,
                     cancellationToken)
                 .ConfigureAwait(false);
             fila.NumeroVendedores = numeroVendedores;
@@ -1598,13 +1588,4 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         var mesMayusculas = cultura.TextInfo.ToUpper(abreviatura.TrimEnd('.'));
         return $"{mesMayusculas} - {primerDia.Year}";
     }
-
-    private sealed record ParametrosConstruccionFilaDetalleListado(
-        IReadOnlyList<ReferenciasCatalogoPuntosDto> ReferenciasCatalogo,
-        IncentivosPuntosContextoParametros Contexto,
-        IncentivosPuntosAgrupacionCatalogo CatalogoAgrupacion,
-        (Dictionary<int, decimal> PuntosPorIdProducto, Dictionary<int, decimal> PuntosUpgradePorIdProducto) MapasReglaMotor,
-        Dictionary<(Guid IdUsuario, Guid IdLugar), ZonificacionVentaEntidad> ZonasPorUsuarioLugar,
-        List<ZonificacionVentaEntidad> Zonificaciones,
-        Guid IdCompania);
 }
