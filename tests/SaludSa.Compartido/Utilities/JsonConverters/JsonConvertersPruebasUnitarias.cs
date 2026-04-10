@@ -42,6 +42,19 @@ public class JsonConvertersPruebasUnitarias
         Assert.Equal(default(DateTime), resultado);
     }
 
+    [Fact]
+    public void DateTimeJsonConverter_DeserializarIso8601ConZ_DeberiaSerUtcYConservarDiaCivilUtc()
+    {
+        var options = new JsonSerializerOptions { Converters = { new DateTimeJsonConverter() } };
+
+        var fecha = JsonSerializer.Deserialize<DateTime>("\"2025-01-01T00:00:00.000Z\"", options);
+
+        Assert.Equal(DateTimeKind.Utc, fecha.Kind);
+        Assert.Equal(2025, fecha.Year);
+        Assert.Equal(1, fecha.Month);
+        Assert.Equal(1, fecha.Day);
+    }
+
     #endregion
 
     #region NullableDateTimeJsonConverter
@@ -88,6 +101,20 @@ public class JsonConvertersPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Equal(2024, resultado.Value.Year);
         Assert.Equal(3, resultado.Value.Month);
+    }
+
+    [Fact]
+    public void NullableDateTimeJsonConverter_DeserializarIso8601ConZ_DeberiaSerUtc()
+    {
+        var options = new JsonSerializerOptions { Converters = { new NullableDateTimeJsonConverter() } };
+
+        var resultado = JsonSerializer.Deserialize<DateTime?>("\"2025-03-31T23:59:59.999Z\"", options);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(DateTimeKind.Utc, resultado.Value.Kind);
+        Assert.Equal(2025, resultado.Value.Year);
+        Assert.Equal(3, resultado.Value.Month);
+        Assert.Equal(31, resultado.Value.Day);
     }
 
     #endregion

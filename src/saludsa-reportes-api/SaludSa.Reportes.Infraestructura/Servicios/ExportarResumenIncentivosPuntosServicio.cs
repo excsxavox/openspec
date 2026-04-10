@@ -11,7 +11,6 @@ using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.VentasIncentivosPuntos;
-using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Infraestructura.Servicios;
@@ -169,7 +168,7 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
         string? datosJsonRaw,
         DateTime? fechaInicio,
         DateTime? fechaFin,
-        ConsultarResumenIncentivosPuntosExportacionSolicitud solicitudCabecera)
+        IncentivosPuntosExportacionCabeceraSolicitud solicitudCabecera)
     {
         var datosJson = string.IsNullOrWhiteSpace(datosJsonRaw) ? "[]" : datosJsonRaw;
 
@@ -216,7 +215,7 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
     /// </summary>
     private (byte[] ArchivoBytes, int TotalRegistros) GenerarLibroExcelResumenPuntos(
         ExportarReporteRequest request,
-        ConsultarResumenIncentivosPuntosExportacionSolicitud solicitudCabecera,
+        IncentivosPuntosExportacionCabeceraSolicitud solicitudCabecera,
         DateTime? fechaInicio,
         DateTime? fechaFin,
         string? nombreSponsor,

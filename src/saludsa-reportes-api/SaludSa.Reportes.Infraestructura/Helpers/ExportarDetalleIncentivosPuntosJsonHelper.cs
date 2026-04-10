@@ -1,10 +1,8 @@
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
-using Google.Protobuf.Collections;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Infraestructura.Exportacion.Excel;
-using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 
 namespace Reportes.Infraestructura.Helpers;
 
@@ -139,7 +137,7 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
 
     /// <summary>Arma la lista de filtros mostrados en la cabecera del Excel.</summary>
     public static List<(string Etiqueta, string Valor)> ConstruirListaFiltrosCabecera(
-        ConsultarResumenIncentivosPuntosExportacionSolicitud solicitud,
+        IncentivosPuntosExportacionCabeceraSolicitud solicitud,
         DateTime? fechaInicio,
         DateTime? fechaFin,
         string? textoPersonasFiltro)
@@ -171,7 +169,7 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
     /// <summary>Resuelve nombres de vendedores para la cabecera a partir del listado JSON.</summary>
     public static string ResolverNombresPersonasParaCabecera(
         IReadOnlyList<JsonElement> filasListado,
-        RepeatedField<string> idsSolicitados)
+        IReadOnlyList<string> idsSolicitados)
     {
         var idANombre = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var el in filasListado)
