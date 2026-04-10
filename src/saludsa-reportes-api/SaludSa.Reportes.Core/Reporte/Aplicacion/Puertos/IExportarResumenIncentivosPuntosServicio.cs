@@ -5,7 +5,7 @@ namespace Reportes.Aplicacion.Puertos;
 /// <summary>
 /// Puerto para exportar a Excel el resumen de incentivos internacional (dataset completo vía gRPC Ventas, sin paginación).
 /// </summary>
-public interface IExportarResumenIncentivosInternacionalServicio
+public interface IExportarResumenIncentivosPuntosServicio
 {
     /// <summary>
     /// Genera el Excel con cabecera estándar de reportes y tabla pivot por vendedor y mes (comisión).

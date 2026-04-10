@@ -13,4 +13,10 @@ public class ReferenciasCatalogoPuntosDto
 
     /// <summary>Discriminador del tipo de parámetro (catálogo, exclusión, etc.).</summary>
     public string TipoParametro { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Puntos por venta nueva según la primera fila <c>PUNTO</c> / <c>NUMERO_PUNTOS</c> enlazada por <c>RelacionId</c> de la agrupación;
+    /// <c>null</c> si no se pudo resolver.
+    /// </summary>
+    public decimal? Multiplicador { get; set; }
 }

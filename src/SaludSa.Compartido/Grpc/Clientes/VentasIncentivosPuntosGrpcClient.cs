@@ -28,68 +28,68 @@ public sealed class VentasIncentivosPuntosGrpcClient : IVentasIncentivosPuntosGr
     }
 
     /// <inheritdoc />
-    public async Task<IncentivosPuntosExportacionRespuesta> ConsultarResumenPorMesParaExportacionAsync(
+    public Task<IncentivosPuntosExportacionRespuesta> ConsultarResumenPorMesParaExportacionAsync(
         IncentivosPuntosExportacionSolicitud solicitud,
         Metadata? encabezadosOpcionales,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var deadline = DateTime.UtcNow.Add(PlazoMaximo);
-            return await _cliente.ConsultarResumenPorMesParaExportacionAsync(
-                solicitud,
-                encabezadosOpcionales,
-                deadline: deadline,
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (RpcException ex)
-        {
-            _loggerEventGrid.Error("Error gRPC al consultar resumen incentivos por puntos para exportación", ex);
-            throw new ErrorOperacionException("Error al consultar resumen de incentivos por puntos en Ventas (gRPC).", ex);
-        }
-    }
+        CancellationToken cancellationToken = default) =>
+        EjecutarRpcAsync(
+            "Error al consultar resumen de incentivos por puntos en Ventas (gRPC).",
+            "Error gRPC al consultar resumen incentivos por puntos para exportación",
+            (deadline, ct) => _cliente.ConsultarResumenPorMesParaExportacionAsync(
+                    solicitud,
+                    encabezadosOpcionales,
+                    deadline: deadline,
+                    ct)
+                .ResponseAsync,
+            cancellationToken);
 
     /// <inheritdoc />
-    public async Task<IncentivosPuntosExportacionRespuesta> ConsultarDetalleListadoParaExportacionAsync(
+    public Task<IncentivosPuntosExportacionRespuesta> ConsultarDetalleListadoParaExportacionAsync(
         IncentivosPuntosExportacionSolicitud solicitud,
         Metadata? encabezadosOpcionales,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var deadline = DateTime.UtcNow.Add(PlazoMaximo);
-            return await _cliente.ConsultarDetalleListadoParaExportacionAsync(
-                solicitud,
-                encabezadosOpcionales,
-                deadline: deadline,
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (RpcException ex)
-        {
-            _loggerEventGrid.Error("Error gRPC al consultar detalle listado incentivos por puntos para exportación", ex);
-            throw new ErrorOperacionException("Error al consultar detalle listado de incentivos por puntos en Ventas (gRPC).", ex);
-        }
-    }
+        CancellationToken cancellationToken = default) =>
+        EjecutarRpcAsync(
+            "Error al consultar detalle listado de incentivos por puntos en Ventas (gRPC).",
+            "Error gRPC al consultar detalle listado incentivos por puntos para exportación",
+            (deadline, ct) => _cliente.ConsultarDetalleListadoParaExportacionAsync(
+                    solicitud,
+                    encabezadosOpcionales,
+                    deadline: deadline,
+                    ct)
+                .ResponseAsync,
+            cancellationToken);
 
     /// <inheritdoc />
-    public async Task<IncentivosPuntosExportacionRespuesta> ConsultarDetallePorPersonaParaExportacionAsync(
+    public Task<IncentivosPuntosExportacionRespuesta> ConsultarDetallePorPersonaParaExportacionAsync(
         IncentivosPuntosExportacionSolicitud solicitud,
         Metadata? encabezadosOpcionales,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        EjecutarRpcAsync(
+            "Error al consultar detalle por persona de incentivos por puntos en Ventas (gRPC).",
+            "Error gRPC al consultar detalle por persona incentivos por puntos para exportación",
+            (deadline, ct) => _cliente.ConsultarDetallePorPersonaParaExportacionAsync(
+                    solicitud,
+                    encabezadosOpcionales,
+                    deadline: deadline,
+                    ct)
+                .ResponseAsync,
+            cancellationToken);
+
+    private async Task<IncentivosPuntosExportacionRespuesta> EjecutarRpcAsync(
+        string mensajeErrorOperacion,
+        string mensajeLogError,
+        Func<DateTime, CancellationToken, Task<IncentivosPuntosExportacionRespuesta>> invocar,
+        CancellationToken cancellationToken)
     {
+        var deadline = DateTime.UtcNow.Add(PlazoMaximo);
         try
         {
-            var deadline = DateTime.UtcNow.Add(PlazoMaximo);
-            return await _cliente.ConsultarDetallePorPersonaParaExportacionAsync(
-                solicitud,
-                encabezadosOpcionales,
-                deadline: deadline,
-                cancellationToken).ConfigureAwait(false);
+            return await invocar(deadline, cancellationToken).ConfigureAwait(false);
         }
         catch (RpcException ex)
         {
-            _loggerEventGrid.Error("Error gRPC al consultar detalle por persona incentivos por puntos para exportación", ex);
-            throw new ErrorOperacionException("Error al consultar detalle por persona de incentivos por puntos en Ventas (gRPC).", ex);
+            _loggerEventGrid.Error(mensajeLogError, ex);
+            throw new ErrorOperacionException(mensajeErrorOperacion, ex);
         }
     }
 }

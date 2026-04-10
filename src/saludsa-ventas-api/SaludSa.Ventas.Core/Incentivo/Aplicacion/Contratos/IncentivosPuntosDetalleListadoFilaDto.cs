@@ -44,6 +44,9 @@ public class IncentivosPuntosDetalleListadoFilaDto
     /// <summary>Número de identificación (enriquecimiento).</summary>
     public string? NumeroIdentificacion { get; set; }
 
+    /// <summary>Usuario/correo en Usuarios (enriquecimiento); en exportaciones se usa como código de agente.</summary>
+    public string? Usuario { get; set; }
+
     /// <summary>Nombre del perfil (enriquecimiento).</summary>
     public string? NombrePerfil { get; set; }
 

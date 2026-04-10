@@ -4,13 +4,13 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 
 /// <summary>
-/// Puerto de entrada para consultar el reporte de incentivos (resumen orquestado).
-/// Resuelve filtros, llama al orquestador, aplica paginación y devuelve la respuesta lista para el controlador.
+/// Puerto de entrada para consultar el reporte de incentivos internacional vía <c>IConsultarIncentivosPuntosCasoDeUso</c> (base de datos).
+/// Códigos soportados: <c>ResumenIncentivoPuntos</c>, <c>ResumenIncentivosInternacional</c>, <c>DetalleIncentivosInternacional</c>, <c>DetalleIncentivosInternacionalPorPersona</c>.
 /// </summary>
 public interface IConsultarReporteIncentivosCasoDeUso
 {
     /// <summary>
-    /// Ejecuta la consulta del reporte de incentivos: prepara data para el orquestador, paginación y respuesta.
+    /// Ejecuta la consulta: requiere <c>FechaInicio</c> y <c>FechaFin</c>; parte el rango en meses calendario; enriquece y aplica paginación.
     /// </summary>
     /// <param name="companiaId">Identificador de la compañía.</param>
     /// <param name="codigoIncentivo">Código del incentivo (ej. ResumenIncentivosInternacional).</param>

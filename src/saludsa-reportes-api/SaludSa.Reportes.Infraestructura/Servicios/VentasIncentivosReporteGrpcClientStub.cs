@@ -12,8 +12,8 @@ public sealed class VentasIncentivosReporteGrpcClientStub : IVentasIncentivosRep
     private const string Mensaje = "Cliente gRPC de Ventas no configurado. Defina gRPC:VentasUrl en appsettings (URL base del API de Ventas, HTTP/2).";
 
     /// <inheritdoc />
-    public Task<ConsultarResumenInternacionalExportacionRespuesta> ConsultarResumenInternacionalParaExportacionAsync(
-        ConsultarResumenInternacionalExportacionSolicitud solicitud,
+    public Task<ConsultarResumenIncentivosPuntosExportacionRespuesta> ConsultarResumenIncentivosPuntosParaExportacionAsync(
+        ConsultarResumenIncentivosPuntosExportacionSolicitud solicitud,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default) =>
         throw new NotSupportedException(Mensaje);

@@ -9,8 +9,8 @@ namespace Reportes.Aplicacion.Contratos;
 /// <param name="ColumnasGrupo">Definición de columnas por grupo de catálogo.</param>
 /// <param name="FilasExcel">Filas materializadas para el cuerpo del Excel.</param>
 /// <param name="TotalRegistros">Total de registros del listado (metadato de exportación).</param>
-public sealed record ParametrosTablaLibroExcelDetalleInternacional(
+public sealed record ParametrosTablaLibroExcelDetallePuntos(
     IReadOnlyList<JsonElement> ElementosListado,
-    IReadOnlyList<ColumnaGrupoCatalogoInternacional> ColumnasGrupo,
-    IReadOnlyList<FilaExportacionDetalleIncentivosInternacional> FilasExcel,
+    IReadOnlyList<ColumnaGrupoCatalogoPuntos> ColumnasGrupo,
+    IReadOnlyList<FilaExportacionDetalleIncentivosPuntos> FilasExcel,
     int TotalRegistros);

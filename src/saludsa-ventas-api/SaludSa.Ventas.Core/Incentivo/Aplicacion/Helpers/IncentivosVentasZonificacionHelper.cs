@@ -275,7 +275,7 @@ public static class IncentivosVentasZonificacionHelper
         DateTime fechaInicioReporte,
         DateTime fechaFinReporteExclusivo)
     {
-        var lugaresGerente = AcumularLugaresDondeUsuarioEsGerenteEnPeriodo(
+        var lugaresGerente = ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
             zonas, idCompania, idGerente, fechaInicioReporte, fechaFinReporteExclusivo);
         if (lugaresGerente.Count == 0)
             return new HashSet<Guid>();
@@ -284,7 +284,11 @@ public static class IncentivosVentasZonificacionHelper
             zonas, idCompania, idGerente, lugaresGerente, fechaInicioReporte, fechaFinReporteExclusivo);
     }
 
-    private static HashSet<Guid> AcumularLugaresDondeUsuarioEsGerenteEnPeriodo(
+    /// <summary>
+    /// Lugares donde el usuario tiene rol GERENTE en <see cref="Zv.ZonificacionVenta"/> (campo <c>CodigoPerfil</c>
+    /// contiene <see cref="CodigoPerfilGerente"/>), activo, no eliminado, y solapando el período del informe.
+    /// </summary>
+    public static HashSet<Guid> ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
         IReadOnlyList<Zv.ZonificacionVenta> zonas,
         Guid idCompania,
         Guid idGerente,
@@ -305,6 +309,24 @@ public static class IncentivosVentasZonificacionHelper
 
         return lugaresGerente;
     }
+
+    /// <summary>
+    /// Indica si el usuario es gerente de agencia en el período: existe zonificación activa con
+    /// <c>CodigoPerfil</c> que contiene GERENTE y vigencia que solapa el informe.
+    /// </summary>
+    public static bool UsuarioEsGerenteEnPeriodoSegunZonificacion(
+        IReadOnlyList<Zv.ZonificacionVenta> zonas,
+        Guid idCompania,
+        Guid idUsuario,
+        DateTime fechaInicioReporte,
+        DateTime fechaFinReporteExclusivo) =>
+        ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
+                zonas,
+                idCompania,
+                idUsuario,
+                fechaInicioReporte,
+                fechaFinReporteExclusivo)
+            .Count > 0;
 
     private static HashSet<Guid> AcumularComisionadosEnLugaresDeGerenteEnPeriodo(
         IReadOnlyList<Zv.ZonificacionVenta> zonas,
@@ -367,7 +389,7 @@ public static class IncentivosVentasZonificacionHelper
         DateTime fechaInicioReporte,
         DateTime fechaFinReporteExclusivo)
     {
-        var lugaresGerente = AcumularLugaresDondeUsuarioEsGerenteEnPeriodo(
+        var lugaresGerente = ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
             zonas, idCompania, idGerente, fechaInicioReporte, fechaFinReporteExclusivo);
         if (lugaresGerente.Count == 0)
             return new HashSet<Guid>();
