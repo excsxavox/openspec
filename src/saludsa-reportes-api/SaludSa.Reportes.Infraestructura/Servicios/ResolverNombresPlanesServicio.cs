@@ -234,17 +234,15 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
     {
         try
         {
-            var registros = await context.DetalleVentas
-                .AsNoTracking()
-                .Where(d => d.IdPlan != null && d.Plan != null && ids.Contains(d.IdPlan.Value))
-                .Select(d => new { d.IdPlan, d.Plan })
-                .Distinct()
-                .ToListAsync(cancellationToken);
-            foreach (var r in registros)
-            {
-                if (r.IdPlan.HasValue && r.Plan != null && !dict.ContainsKey(r.IdPlan.Value))
-                    dict[r.IdPlan.Value] = r.Plan;
-            }
+            await AgregarNombresDesdeQueryAsync(
+                context.DetalleVentas
+                    .AsNoTracking()
+                    .Where(d => d.IdPlan != null && d.Plan != null && ids.Contains(d.IdPlan.Value))
+                    .Select(d => new { d.IdPlan, d.Plan }),
+                dict,
+                r => r.IdPlan,
+                r => r.Plan,
+                cancellationToken);
         }
         catch (Exception ex)
         {
@@ -260,17 +258,15 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
     {
         try
         {
-            var registros = await context.DetalleDigitalizaciones
-                .AsNoTracking()
-                .Where(d => d.IdPlan != null && d.Plan != null && ids.Contains(d.IdPlan.Value))
-                .Select(d => new { d.IdPlan, d.Plan })
-                .Distinct()
-                .ToListAsync(cancellationToken);
-            foreach (var r in registros)
-            {
-                if (r.IdPlan.HasValue && r.Plan != null && !dict.ContainsKey(r.IdPlan.Value))
-                    dict[r.IdPlan.Value] = r.Plan;
-            }
+            await AgregarNombresDesdeQueryAsync(
+                context.DetalleDigitalizaciones
+                    .AsNoTracking()
+                    .Where(d => d.IdPlan != null && d.Plan != null && ids.Contains(d.IdPlan.Value))
+                    .Select(d => new { d.IdPlan, d.Plan }),
+                dict,
+                r => r.IdPlan,
+                r => r.Plan,
+                cancellationToken);
         }
         catch (Exception ex)
         {
