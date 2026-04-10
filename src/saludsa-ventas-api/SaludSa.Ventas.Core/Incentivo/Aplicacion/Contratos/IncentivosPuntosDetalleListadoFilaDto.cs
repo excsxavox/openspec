@@ -11,6 +11,12 @@ public class IncentivosPuntosDetalleListadoFilaDto
     /// <summary>Perfil Nexsa desde zonificación en el período.</summary>
     public Guid? IdPerfil { get; set; }
 
+    /// <summary>
+    /// Tras agrupar detalle por <see cref="IdVendedor"/> en multimes, GUIDs de perfil distintos separados por coma
+    /// (orden de primera aparición). Si solo hay un perfil, coincide con <see cref="IdPerfil"/> y puede omitirse en cliente.
+    /// </summary>
+    public string? IdsPerfilConcatenados { get; set; }
+
     /// <summary>Cadena de GUID de lugares separados por coma.</summary>
     public string IdLugaresConcatenados { get; set; } = string.Empty;
 

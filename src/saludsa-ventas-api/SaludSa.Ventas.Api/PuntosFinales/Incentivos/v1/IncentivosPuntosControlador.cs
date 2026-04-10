@@ -34,6 +34,7 @@ public class IncentivosPuntosControlador : VentasControladorBase
 
     /// <summary>
     /// Resumen de puntos por mes calendario dentro del período solicitado.
+    /// Con <c>pagina</c> y <c>tamanoPagina</c>, la paginación es por vendedor (<c>IdVendedor</c>): el total cuenta vendedores distintos y cada página devuelve todas las filas por mes de esos vendedores.
     /// </summary>
     [HttpPost("resumen-por-mes/consultar")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<IncentivosPuntosResumenMesFilaDto>>), StatusCodes.Status200OK)]
@@ -48,6 +49,11 @@ public class IncentivosPuntosControlador : VentasControladorBase
         if (request.Pagina.HasValue != request.TamanoPagina.HasValue)
         {
             return BadRequest("Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.");
+        }
+
+        if (request.Pagina.HasValue && request.TamanoPagina.HasValue)
+        {
+            request.PaginarResumenPorVendedor = true;
         }
 
         NormalizarCompania(request);
@@ -79,7 +85,8 @@ public class IncentivosPuntosControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Detalle listado del período para múltiples personas.
+    /// Detalle listado del período para múltiples personas. Los resultados se agrupan por <c>idVendedor</c> cuando el rango
+    /// abarca varios meses (totales sumados, textos y listas fusionados según reglas del caso de uso).
     /// </summary>
     [HttpPost("detalle/consultar")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<IncentivosPuntosDetalleListadoFilaDto>>), StatusCodes.Status200OK)]
@@ -95,6 +102,8 @@ public class IncentivosPuntosControlador : VentasControladorBase
         {
             return BadRequest("Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.");
         }
+
+        request.AgruparDetalleListadoPorVendedor = true;
 
         NormalizarCompania(request);
 

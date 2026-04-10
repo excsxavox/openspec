@@ -54,6 +54,12 @@ public sealed class IncentivosPuntosBucketAgrupacionAcumulado
     /// <summary>Upgrades cobrados y digitalizados.</summary>
     public int UpgradesCobradasDigitalizadas { get; set; }
 
+    /// <summary>Ventas nuevas (no upgrade) con cobro en el período y fecha de venta anterior al mes del informe.</summary>
+    public int VentasNuevasMesesAnterioresCobradas { get; set; }
+
+    /// <summary>Ventas nuevas cobradas en el período y digitalizadas.</summary>
+    public int VentasNuevasCobradasDigitalizadas { get; set; }
+
     /// <summary>Puntos por ventas nuevas.</summary>
     public decimal PuntosGanadosVentas { get; set; }
 
@@ -89,6 +95,8 @@ public sealed class IncentivosPuntosBucketAgrupacionAcumulado
             UpgradesMesActualCobradas = UpgradesMesActualCobradas,
             UpgradesMesesAnterioresCobradas = UpgradesMesesAnterioresCobradas,
             UpgradesCobradasDigitalizadas = UpgradesCobradasDigitalizadas,
+            VentasCobradasMesesAnteriores = VentasNuevasMesesAnterioresCobradas + UpgradesMesesAnterioresCobradas,
+            VentasCobradasDigitalizadas = VentasNuevasCobradasDigitalizadas + UpgradesCobradasDigitalizadas,
             PuntosGanadosVentas = PuntosGanadosVentas,
             PuntosGanadosUpgrades = PuntosGanadosUpgrades,
             PuntosGanadosPlan = PuntosGanadosVentas + PuntosGanadosUpgrades,

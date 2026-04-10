@@ -37,6 +37,16 @@ public class IncentivosPuntosDetallePlanDto
     /// <summary>Upgrades cobrados y digitalizados.</summary>
     public int UpgradesCobradasDigitalizadas { get; set; }
 
+    /// <summary>
+    /// Total de ventas cobradas en el período imputadas a meses anteriores: ventas nuevas de cartera más <see cref="UpgradesMesesAnterioresCobradas"/>.
+    /// </summary>
+    public int VentasCobradasMesesAnteriores { get; set; }
+
+    /// <summary>
+    /// Total de ventas cobradas en el período y digitalizadas: nuevas digitalizadas más <see cref="UpgradesCobradasDigitalizadas"/>.
+    /// </summary>
+    public int VentasCobradasDigitalizadas { get; set; }
+
     /// <summary>Puntos por ventas nuevas.</summary>
     public decimal PuntosGanadosVentas { get; set; }
 

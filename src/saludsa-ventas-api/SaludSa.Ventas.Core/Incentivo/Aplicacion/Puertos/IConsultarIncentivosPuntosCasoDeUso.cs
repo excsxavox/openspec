@@ -9,14 +9,14 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 public interface IConsultarIncentivosPuntosCasoDeUso
 {
     /// <summary>
-    /// Resumen de puntos por mes calendario (serie mensual dentro del período).
+    /// Resumen de puntos por mes calendario. Si el rango abarca varios meses, consulta cada mes al repositorio y concatena las filas (una fila por vendedor y mes).
     /// </summary>
     Task<RespuestaConsultaRepositorio<IncentivosPuntosResumenMesFilaDto>> ConsultarResumenPorMesAsync(
         ConsultarIncentivosPuntosSolicitudDto solicitud,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Detalle listado del período para múltiples vendedores o gerentes.
+    /// Detalle listado del período para múltiples vendedores o gerentes. Si el rango abarca varios meses, consulta cada mes al repositorio y concatena las filas (orden cronológico por mes).
     /// </summary>
     Task<RespuestaConsultaRepositorio<IncentivosPuntosDetalleListadoFilaDto>> ConsultarDetalleListadoAsync(
         ConsultarIncentivosPuntosSolicitudDto solicitud,
