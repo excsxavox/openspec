@@ -452,7 +452,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarDetallePorPersonaAsync_FechasDistintoMes_NoValidaPersonasNiLlamaRepositorio()
+    public async Task ConsultarDetallePorPersonaAsync_FechasDistintoMes_DosVendedores_DeberiaLanzarInvalidOperationAntesDelRepositorio()
     {
         var mockRepo = new Mock<IIncentivosPuntosConsultaRepositorio>();
         var casoDeUso = CrearCasoDeUso(mockRepo.Object);
@@ -464,11 +464,11 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
             Vendedores = new List<string> { Guid.NewGuid().ToString(), Guid.NewGuid().ToString() }
         };
 
-        await Assert.ThrowsAsync<ValidacionDominioException>(() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
             casoDeUso.ConsultarDetallePorPersonaAsync(solicitud, CancellationToken.None));
 
         mockRepo.Verify(
-            r => r.ObtenerDetallePorPersonaAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()),
+            r => r.ObtenerDetalleListadoAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -490,7 +490,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
 
         Assert.Contains("máximo un vendedor", ex.Message, StringComparison.OrdinalIgnoreCase);
         mockRepo.Verify(
-            r => r.ObtenerDetallePorPersonaAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()),
+            r => r.ObtenerDetalleListadoAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -512,18 +512,18 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
             casoDeUso.ConsultarDetallePorPersonaAsync(solicitud, CancellationToken.None));
 
         mockRepo.Verify(
-            r => r.ObtenerDetallePorPersonaAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()),
+            r => r.ObtenerDetalleListadoAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
     [Fact]
-    public async Task ConsultarDetallePorPersonaAsync_UnSoloGerente_DeberiaConsultarRepositorio()
+    public async Task ConsultarDetallePorPersonaAsync_UnSoloGerente_DeberiaConsultarListadoYMapear()
     {
-        var filas = new List<IncentivosPuntosDetallePorPersonaDto> { new() };
+        var filasListado = new List<IncentivosPuntosDetalleListadoFilaDto> { new() { IdVendedor = Guid.NewGuid() } };
         var mockRepo = new Mock<IIncentivosPuntosConsultaRepositorio>();
         mockRepo
-            .Setup(r => r.ObtenerDetallePorPersonaAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(filas);
+            .Setup(r => r.ObtenerDetalleListadoAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(filasListado);
         var casoDeUso = CrearCasoDeUso(mockRepo.Object);
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
@@ -536,18 +536,25 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var resultado = await casoDeUso.ConsultarDetallePorPersonaAsync(solicitud, CancellationToken.None);
 
         Assert.Single(resultado.Datos);
+        Assert.Equal(filasListado[0].IdVendedor, resultado.Datos[0].IdVendedor);
         mockRepo.Verify(
-            r => r.ObtenerDetallePorPersonaAsync(solicitud, It.IsAny<CancellationToken>()),
+            r => r.ObtenerDetalleListadoAsync(
+                It.Is<ConsultarIncentivosPuntosSolicitudDto>(s =>
+                    s.CompaniaId == solicitud.CompaniaId
+                    && s.FechaInicio == InicioMes
+                    && s.FechaFin == FinMes
+                    && !s.AgruparDetalleListadoPorVendedor),
+                It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Fact]
     public async Task ConsultarDetallePorPersonaAsync_ListasSoloEspacios_NoCuentanComoPersonas()
     {
-        var filas = new List<IncentivosPuntosDetallePorPersonaDto> { new() };
+        var filas = new List<IncentivosPuntosDetalleListadoFilaDto> { new() };
         var mockRepo = new Mock<IIncentivosPuntosConsultaRepositorio>();
         mockRepo
-            .Setup(r => r.ObtenerDetallePorPersonaAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObtenerDetalleListadoAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(filas);
         var casoDeUso = CrearCasoDeUso(mockRepo.Object);
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
@@ -567,10 +574,15 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task ConsultarDetallePorPersonaAsync_ConPaginacion_DeberiaAplicarSkipTake()
     {
-        var filas = Enumerable.Range(1, 4).Select(_ => new IncentivosPuntosDetallePorPersonaDto()).ToList();
+        var filas = Enumerable.Range(1, 4)
+            .Select(i => new IncentivosPuntosDetalleListadoFilaDto
+            {
+                IdVendedor = Guid.Parse($"00000000-0000-0000-0000-00000000000{i}")
+            })
+            .ToList();
         var mockRepo = new Mock<IIncentivosPuntosConsultaRepositorio>();
         mockRepo
-            .Setup(r => r.ObtenerDetallePorPersonaAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObtenerDetalleListadoAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(filas);
         var casoDeUso = CrearCasoDeUso(mockRepo.Object);
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
@@ -701,7 +713,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
             casoDeUso.ConsultarDetallePorPersonaAsync(solicitud, cts.Token));
 
         mockRepo.Verify(
-            r => r.ObtenerDetallePorPersonaAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()),
+            r => r.ObtenerDetalleListadoAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 }

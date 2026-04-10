@@ -8,7 +8,7 @@ public class ParametrizacionIncentivoDto
     /// <summary>Identificador del incentivo</summary>
     public Guid IdIncentivo { get; set; }
 
-    /// <summary>Ruta de la API/Function (ej. api/resumen-incentivos)</summary>
+    /// <summary>Ruta relativa de la API HTTP del incentivo, si aplica.</summary>
     public string ApiRuta { get; set; } = string.Empty;
 
     /// <summary>Tipo de API: query, mutation u otro</summary>

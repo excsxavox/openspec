@@ -125,7 +125,7 @@ internal static class IncentivosPuntosDetalleListadoAgrupacionHelper
 
         return new ClaveAgrupacionDetallePlan(
             false,
-            default,
+            Guid.Empty,
             p.IdPlan,
             p.IdGrupoProducto,
             p.IdProducto,
@@ -203,20 +203,12 @@ internal static class IncentivosPuntosDetalleListadoAgrupacionHelper
     {
         var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var partes = new List<string>();
-        foreach (var valor in valores)
+        foreach (var token in valores
+                     .Where(v => !string.IsNullOrWhiteSpace(v))
+                     .SelectMany(v => v!.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                     .Where(t => vistos.Add(t)))
         {
-            if (string.IsNullOrWhiteSpace(valor))
-            {
-                continue;
-            }
-
-            foreach (var token in valor.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
-            {
-                if (vistos.Add(token))
-                {
-                    partes.Add(token);
-                }
-            }
+            partes.Add(token);
         }
 
         return string.Join(", ", partes);

@@ -104,6 +104,7 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         var dto = DeserializarSolicitudOrThrow(request);
         dto.Pagina = null;
         dto.TamanoPagina = null;
+        dto.AgruparDetalleListadoPorVendedor = false;
         NormalizarCompania(dto);
 
         try

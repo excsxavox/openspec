@@ -13,7 +13,7 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 namespace SaludSa.Ventas.Api.Grpc;
 
 /// <summary>
-/// Servidor gRPC: expone el resumen de incentivos para exportación (sin paginación).
+/// Servidor gRPC para exportación desde Reportes: incentivos por agencia (flujo ejecutivo) y resumen incentivos por ventas.
 /// El RPC <c>ConsultarResumenIncentivosVentasMensualParaExportacion</c> delega en
 /// <see cref="IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso"/> (periodos de 1, 3 o 12 meses calendario), alineado con
 /// <c>POST api/ventas/v1/resumen-incentivos-ventas/consultar</c>.
@@ -41,7 +41,6 @@ public sealed class VentasIncentivosReporteServicioGrpc
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly IConsultarReporteIncentivosCasoDeUso _consultarReporteIncentivosCasoDeUso;
     private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
     private readonly IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso _consultarResumenIncentivosVentasPorPeriodoCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
@@ -50,76 +49,15 @@ public sealed class VentasIncentivosReporteServicioGrpc
     /// Inicializa el servicio gRPC de reporte de incentivos.
     /// </summary>
     public VentasIncentivosReporteServicioGrpc(
-        IConsultarReporteIncentivosCasoDeUso consultarReporteIncentivosCasoDeUso,
         IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso,
         IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso consultarResumenIncentivosVentasPorPeriodoCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
-        _consultarReporteIncentivosCasoDeUso = consultarReporteIncentivosCasoDeUso
-            ?? throw new ArgumentNullException(nameof(consultarReporteIncentivosCasoDeUso));
         _consultarIncentivosPorAgenciaCasoDeUso = consultarIncentivosPorAgenciaCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarIncentivosPorAgenciaCasoDeUso));
         _consultarResumenIncentivosVentasPorPeriodoCasoDeUso = consultarResumenIncentivosVentasPorPeriodoCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarResumenIncentivosVentasPorPeriodoCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-    }
-
-    /// <inheritdoc />
-    public override async Task<ConsultarResumenIncentivosPuntosExportacionRespuesta> ConsultarResumenIncentivosPuntosParaExportacion(
-        ConsultarResumenIncentivosPuntosExportacionSolicitud request,
-        ServerCallContext context)
-    {
-        try
-        {
-            var companiaId = request.CompaniaId?.Trim() ?? string.Empty;
-            if (string.IsNullOrEmpty(companiaId))
-                throw new RpcException(new Status(StatusCode.InvalidArgument, "compania_id es requerido."));
-
-            var codigoIncentivo = request.CodigoIncentivo?.Trim() ?? string.Empty;
-            if (string.IsNullOrEmpty(codigoIncentivo))
-                throw new RpcException(new Status(StatusCode.InvalidArgument, "codigo_incentivo es requerido."));
-
-            var contexto = new ContextoReporteIncentivosDto
-            {
-                FechaInicio = ParseFechaOpcional(request.FechaInicioIso),
-                FechaFin = ParseFechaOpcional(request.FechaFinIso),
-                IdCompania = companiaId,
-                IdTenant = string.IsNullOrWhiteSpace(request.IdTenant) ? null : request.IdTenant.Trim(),
-                CodigoPerfil = string.IsNullOrWhiteSpace(request.CodigoPerfil) ? null : request.CodigoPerfil.Trim(),
-                IdLugar = request.IdLugar.Count > 0 ? request.IdLugar.ToList() : null,
-                Vendedores = request.Vendedores.Count > 0 ? request.Vendedores.ToList() : null,
-                Gerentes = request.Gerentes.Count > 0 ? request.Gerentes.ToList() : null,
-                Pagina = null,
-                TamanoPagina = null
-            };
-
-            var resultado = await _consultarReporteIncentivosCasoDeUso
-                .EjecutarAsync(companiaId, codigoIncentivo, contexto, context.CancellationToken)
-                .ConfigureAwait(false);
-
-            var datosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJson);
-            return new ConsultarResumenIncentivosPuntosExportacionRespuesta { DatosJson = datosJson };
-        }
-        catch (Exception ex)
-        {
-            if (ex is RpcException rpc)
-                throw new RpcException(rpc.Status);
-
-            var mensajeLog = ex switch
-            {
-                UnauthorizedAccessException => "gRPC resumen incentivos exportación: no autorizado",
-                InvalidOperationException => "gRPC resumen incentivos exportación: validación",
-                _ => "gRPC resumen incentivos exportación"
-            };
-            _loggerEventGrid.Error(mensajeLog, ex);
-
-            throw new RpcException(ex switch
-            {
-                UnauthorizedAccessException u => new Status(StatusCode.PermissionDenied, u.Message),
-                InvalidOperationException i => new Status(StatusCode.InvalidArgument, i.Message),
-                _ => new Status(StatusCode.Internal, "Error al consultar resumen de incentivos.")
-            });
-        }
     }
 
     /// <inheritdoc />
@@ -360,14 +298,5 @@ public sealed class VentasIncentivosReporteServicioGrpc
             InvalidOperationException i => new Status(StatusCode.InvalidArgument, i.Message),
             _ => new Status(StatusCode.Internal, "Error al obtener datos de exportación incentivos por agencia.")
         });
-    }
-
-    private static DateTime? ParseFechaOpcional(string? iso)
-    {
-        if (string.IsNullOrWhiteSpace(iso))
-            return null;
-        if (DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dt))
-            return dt;
-        return null;
     }
 }

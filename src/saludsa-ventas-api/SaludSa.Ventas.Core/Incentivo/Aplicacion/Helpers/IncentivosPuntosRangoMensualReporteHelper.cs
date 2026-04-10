@@ -3,7 +3,7 @@ using SaludSa.Compartido.Dominio.Excepciones;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 /// <summary>
-/// Parte un rango de fechas en tramos de un único mes calendario (resumen por mes y detalle listado consultan cada tramo al repositorio; detalle por persona sigue exigiendo un mes por solicitud).
+/// Parte un rango de fechas en tramos de un único mes calendario (resumen, detalle listado y detalle por persona consultan cada tramo al repositorio de listado y luego unen o agrupan en el caso de uso).
 /// </summary>
 internal static class IncentivosPuntosRangoMensualReporteHelper
 {

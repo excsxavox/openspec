@@ -1,6 +1,6 @@
 using System.Text.Json;
+using Reportes.Aplicacion.Contratos;
 using Reportes.Infraestructura.Servicios;
-using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 
@@ -47,7 +47,7 @@ public class VentasIncentivosExportacionSolicitudFabricaPruebasUnitarias
     [Fact]
     public void ClonarBaseSinPersonas_DeberiaCopiarCamposComunesYLugares()
     {
-        var origen = new ConsultarResumenIncentivosPuntosExportacionSolicitud
+        var origen = new IncentivosPuntosExportacionCabeceraSolicitud
         {
             CompaniaId = "1",
             CodigoIncentivo = "C",
@@ -72,7 +72,7 @@ public class VentasIncentivosExportacionSolicitudFabricaPruebasUnitarias
     [Fact]
     public void DebeUsarGerentesParaDetallePorPersona_ConGerentesSinVendedores_DeberiaSerVerdadero()
     {
-        var s = new ConsultarResumenIncentivosPuntosExportacionSolicitud();
+        var s = new IncentivosPuntosExportacionCabeceraSolicitud();
         s.Gerentes.Add("g");
 
         Assert.True(VentasIncentivosExportacionSolicitudFabrica.DebeUsarGerentesParaDetallePorPersona(s));
@@ -81,7 +81,7 @@ public class VentasIncentivosExportacionSolicitudFabricaPruebasUnitarias
     [Fact]
     public void DebeUsarGerentesParaDetallePorPersona_ConVendedores_DeberiaSerFalso()
     {
-        var s = new ConsultarResumenIncentivosPuntosExportacionSolicitud();
+        var s = new IncentivosPuntosExportacionCabeceraSolicitud();
         s.Gerentes.Add("g");
         s.Vendedores.Add("v");
 

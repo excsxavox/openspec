@@ -134,7 +134,7 @@ public class IncentivosPuntosControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Detalle por una sola persona (vendedor o gerente).
+    /// Detalle por una sola persona (vendedor o gerente). El rango puede abarcar varios meses; el resultado agrega filas como el listado agrupado por vendedor.
     /// </summary>
     [HttpPost("detalle-por-persona/consultar")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<IncentivosPuntosDetallePorPersonaDto>>), StatusCodes.Status200OK)]

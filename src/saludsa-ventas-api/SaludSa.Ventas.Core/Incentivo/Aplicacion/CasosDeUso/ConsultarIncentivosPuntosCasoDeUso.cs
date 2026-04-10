@@ -11,6 +11,7 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 /// Caso de uso de incentivos por puntos: delega la agregación en <see cref="IIncentivosPuntosConsultaRepositorio"/> y aplica paginación opcional.
 /// En resumen por mes, si <see cref="ConsultarIncentivosPuntosSolicitudDto.PaginarResumenPorVendedor"/> es verdadero, la paginación es por <c>IdVendedor</c> distinto.
 /// En detalle listado, si <see cref="ConsultarIncentivosPuntosSolicitudDto.AgruparDetalleListadoPorVendedor"/> es verdadero, se agrupa por vendedor tras unir meses.
+/// Detalle por persona consulta listado por tramos mensuales y agrupa por vendedor (mismo criterio que exportación Reportes).
 /// Varios meses en un mismo request consultan el repositorio en paralelo (máx. 4 a la vez), cada uno con su propio ámbito de DI para no compartir DbContext.
 /// </summary>
 public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPuntosCasoDeUso
@@ -52,8 +53,9 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
         var acumulado = await ConsultarPorTramosMensualesAsync(
                 tramos,
                 solicitud,
-                cancellationToken,
-                static (repo, sol, ct) => repo.ObtenerResumenPorMesAsync(sol, ct))
+                forzarSinAgruparDetalleListadoEnCopiaMensual: false,
+                static (repo, sol, ct) => repo.ObtenerResumenPorMesAsync(sol, ct),
+                cancellationToken)
             .ConfigureAwait(false);
 
         var ordenadas = acumulado
@@ -83,8 +85,9 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
         var acumulado = await ConsultarPorTramosMensualesAsync(
                 tramos,
                 solicitud,
-                cancellationToken,
-                static (repo, sol, ct) => repo.ObtenerDetalleListadoAsync(sol, ct))
+                forzarSinAgruparDetalleListadoEnCopiaMensual: false,
+                static (repo, sol, ct) => repo.ObtenerDetalleListadoAsync(sol, ct),
+                cancellationToken)
             .ConfigureAwait(false);
 
         var filasParaPaginar = solicitud.AgruparDetalleListadoPorVendedor
@@ -101,22 +104,40 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
     {
         ArgumentNullException.ThrowIfNull(solicitud);
         cancellationToken.ThrowIfCancellationRequested();
-        ValidarUnSoloMes(solicitud);
+        ValidarFechasInicioFinObligatorias(solicitud);
         ValidarUnaSolaPersonaEnSolicitud(solicitud);
-        var filas = await _incentivosPuntosConsultaRepositorio
-            .ObtenerDetallePorPersonaAsync(solicitud, cancellationToken)
+
+        var inicio = solicitud.FechaInicio!.Value;
+        var fin = solicitud.FechaFin!.Value;
+        var tramos = IncentivosPuntosRangoMensualReporteHelper.ObtenerTramosPorMesCalendario(inicio, fin);
+
+        var acumuladoListado = await ConsultarPorTramosMensualesAsync(
+                tramos,
+                solicitud,
+                forzarSinAgruparDetalleListadoEnCopiaMensual: true,
+                static (repo, sol, ct) => repo.ObtenerDetalleListadoAsync(sol, ct),
+                cancellationToken)
             .ConfigureAwait(false);
+
+        var mergedListado = IncentivosPuntosDetalleListadoAgrupacionHelper.AgruparPorIdVendedorPreservandoOrden(acumuladoListado);
+        var filas = mergedListado
+            .Select(MapearListadoFilaADetallePorPersona)
+            .ToList();
+
         return AplicarPaginacionSiCorresponde(filas, solicitud);
     }
 
     /// <summary>
     /// Un solo mes usa el repositorio del request; varios meses consultan en paralelo (tope 4) con un <see cref="IServiceScope"/> por mes.
+    /// Si <paramref name="forzarSinAgruparDetalleListadoEnCopiaMensual"/> es verdadero, cada copia mensual de la solicitud lleva
+    /// <see cref="ConsultarIncentivosPuntosSolicitudDto.AgruparDetalleListadoPorVendedor"/> en falso (detalle por persona arma la agrupación en el caso de uso).
     /// </summary>
     private async Task<List<T>> ConsultarPorTramosMensualesAsync<T>(
         List<(DateTime Inicio, DateTime Fin)> tramos,
         ConsultarIncentivosPuntosSolicitudDto solicitud,
-        CancellationToken cancellationToken,
-        Func<IIncentivosPuntosConsultaRepositorio, ConsultarIncentivosPuntosSolicitudDto, CancellationToken, Task<List<T>>> consultarMesAsync)
+        bool forzarSinAgruparDetalleListadoEnCopiaMensual,
+        Func<IIncentivosPuntosConsultaRepositorio, ConsultarIncentivosPuntosSolicitudDto, CancellationToken, Task<List<T>>> consultarMesAsync,
+        CancellationToken cancellationToken)
     {
         if (tramos.Count == 0)
             return new List<T>();
@@ -125,7 +146,11 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
         {
             cancellationToken.ThrowIfCancellationRequested();
             var (iniMes, finMes) = tramos[0];
-            var solicitudMes = CopiarSolicitudConRango(solicitud, iniMes, finMes);
+            var solicitudMes = CopiarSolicitudConRangoMensual(
+                solicitud,
+                iniMes,
+                finMes,
+                forzarSinAgruparDetalleListadoEnCopiaMensual);
             return await consultarMesAsync(_incentivosPuntosConsultaRepositorio, solicitudMes, cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -143,12 +168,49 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
                     var (iniMes, finMes) = tramos[indice];
                     using var scope = _serviceScopeFactory.CreateScope();
                     var repo = scope.ServiceProvider.GetRequiredService<IIncentivosPuntosConsultaRepositorio>();
-                    var solicitudMes = CopiarSolicitudConRango(solicitud, iniMes, finMes);
+                    var solicitudMes = CopiarSolicitudConRangoMensual(
+                        solicitud,
+                        iniMes,
+                        finMes,
+                        forzarSinAgruparDetalleListadoEnCopiaMensual);
                     bloques[indice] = await consultarMesAsync(repo, solicitudMes, ct).ConfigureAwait(false);
                 })
             .ConfigureAwait(false);
 
         return bloques.SelectMany(b => b).ToList();
+    }
+
+    private static IncentivosPuntosDetallePorPersonaDto MapearListadoFilaADetallePorPersona(
+        IncentivosPuntosDetalleListadoFilaDto fila) =>
+        new()
+        {
+            IdVendedor = fila.IdVendedor,
+            DetallePorPlan = fila.DetallePorPlan.ToList(),
+            ReferenciasCatalogo = fila.ReferenciasCatalogo.ToList(),
+            TotalPuntosGanados = fila.TotalPuntosGanados,
+            TotalPuntosDigitalizados = fila.TotalPuntosDigitalizados,
+            TotalPuntosReglaMotor = fila.TotalPuntosReglaMotor,
+            NumeroVendedores = fila.NumeroVendedores,
+            NombreCompleto = fila.NombreCompleto,
+            NumeroIdentificacion = fila.NumeroIdentificacion,
+            Usuario = fila.Usuario,
+            NombrePerfil = fila.NombrePerfil,
+            Comision = fila.Comision
+        };
+
+    private static ConsultarIncentivosPuntosSolicitudDto CopiarSolicitudConRangoMensual(
+        ConsultarIncentivosPuntosSolicitudDto origen,
+        DateTime fechaInicio,
+        DateTime fechaFin,
+        bool forzarSinAgruparDetalleListado)
+    {
+        var copia = CopiarSolicitudConRango(origen, fechaInicio, fechaFin);
+        if (forzarSinAgruparDetalleListado)
+        {
+            copia.AgruparDetalleListadoPorVendedor = false;
+        }
+
+        return copia;
     }
 
     private static void ValidarUnaSolaPersonaEnSolicitud(ConsultarIncentivosPuntosSolicitudDto solicitud)
@@ -167,19 +229,6 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
         if (!solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
         {
             throw new ValidacionDominioException("FechaInicio y FechaFin son obligatorias.");
-        }
-    }
-
-    private static void ValidarUnSoloMes(ConsultarIncentivosPuntosSolicitudDto solicitud)
-    {
-        ValidarFechasInicioFinObligatorias(solicitud);
-
-        var inicio = solicitud.FechaInicio!.Value;
-        var fin = solicitud.FechaFin!.Value;
-        if (inicio.Year != fin.Year || inicio.Month != fin.Month)
-        {
-            throw new ValidacionDominioException(
-                "El rango de fechas debe corresponder a un único mes calendario (mismo año y mes).");
         }
     }
 
@@ -262,16 +311,10 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
     private static List<Guid> ObtenerOrdenIdVendedoresPrimeraAparicionResumen(
         List<IncentivosPuntosResumenMesFilaDto> filasOrdenadas)
     {
-        var orden = new List<Guid>();
         var visto = new HashSet<Guid>();
-        foreach (var fila in filasOrdenadas)
-        {
-            if (visto.Add(fila.IdVendedor))
-            {
-                orden.Add(fila.IdVendedor);
-            }
-        }
-
-        return orden;
+        return filasOrdenadas
+            .Where(f => visto.Add(f.IdVendedor))
+            .Select(f => f.IdVendedor)
+            .ToList();
     }
 }
