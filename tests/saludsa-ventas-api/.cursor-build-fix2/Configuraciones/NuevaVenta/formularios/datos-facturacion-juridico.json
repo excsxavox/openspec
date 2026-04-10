@@ -1,0 +1,115 @@
+{
+  "sectionGridColumns": 1,
+  "secciones": {
+    "datosFacturacion": {
+      "id": "datosFacturacion",
+      "nombre": "Datos para facturación",
+      "icon": "lucideCreditCard",
+      "orden": 1,
+      "enabled": true,
+      "columns": 2,
+      "sectionColSpan": 1,
+      "bgColor": "white",
+      "border": "none",
+      "shadow": "none",
+      "campos": {
+        "nombre": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Nombre",
+          "labelColor": "primary",
+          "placeholder": "ACME S.A.",
+          "required": true,
+          "readonly": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "minLength": 3,
+            "maxLength": 200,
+            "pattern": "^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ.,\\-&\\s]+$"
+          },
+          "allowedChars": "a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ. ,&-",
+          "colSpan": 2
+        },
+        "numeroDocumento": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "RUC",
+          "labelColor": "primary",
+          "placeholder": "5555 555555",
+          "required": true,
+          "readonly": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "minLength": 13,
+            "maxLength": 13,
+            "pattern": "^[0-9]+$"
+          },
+          "allowedChars": "0-9"
+        },
+        "ciudad": {
+          "tipo": "combobox",
+          "show": true,
+          "label": "Ciudad",
+          "labelColor": "primary",
+          "placeholder": "--Selecciona--",
+          "required": true,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "CIUDADES"
+        },
+        "direccion": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Dirección",
+          "labelColor": "primary",
+          "placeholder": "Pradera y San Salvador",
+          "required": true,
+          "readonly": false,
+          "validators": {
+            "minLength": 5,
+            "maxLength": 200
+          },
+          "className": "bg-[var(--color-white)]",
+          "colSpan": 2
+        },
+        "telefono": {
+          "tipo": "input",
+          "inputType": "tel",
+          "show": true,
+          "label": "Teléfono",
+          "labelColor": "primary",
+          "placeholder": "05 555 555 5555",
+          "required": true,
+          "readonly": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "minLength": 9,
+            "maxLength": 10,
+            "pattern": "^[0-9]+$"
+          },
+          "allowedChars": "0-9"
+        },
+        "correo": {
+          "tipo": "input",
+          "inputType": "email",
+          "show": true,
+          "label": "Correo",
+          "labelColor": "primary",
+          "placeholder": "jhondoe@correo.com",
+          "required": true,
+          "readonly": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "email": true,
+            "maxLength": 100,
+            "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+          }
+        }
+      }
+    }
+  }
+}

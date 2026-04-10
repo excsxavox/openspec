@@ -14,7 +14,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
 /// API de consulta de incentivos por puntos: <see cref="Consultar"/> usa el reporte orquestado (<see cref="IConsultarReporteIncentivosCasoDeUso"/>).
-/// <see cref="ConsultarTotal"/> y <see cref="ConsultarNormal"/> usan el caso de uso de tabla por agencia con presupuesto; <see cref="ConsultarAgencias"/> devuelve el desglose «Ventas realizadas» por vendedor y agencia.
+/// <see cref="ConsultarTotal"/> usa el caso de uso de tabla por agencia con presupuesto (tabla por mes y fila <c>TOTALES</c>).
 /// </summary>
 [ApiController]
 [ValidarPaginacion]
@@ -135,7 +135,7 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
             request.CompaniaId = request.IdCompania;
         }
 
-        var solicitudSinPaginacion = PrepararSolicitudConsultaIncentivosPorPuntosIgualQueConsultarTotal(request, false);
+        var solicitudSinPaginacion = PrepararSolicitudConsultaIncentivosPorPuntosIgualQueConsultarTotal(request);
 
         try
         {
@@ -174,149 +174,18 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Igual que <see cref="ConsultarTotal"/> pero devuelve solo las columnas de la vista «normal» (meta, ventas, puntos cobrados, no digitalizados, cumplimiento).
-    /// </summary>
-    /// <param name="request">Sponsor, fechas, periodo y filtros (mismo cuerpo que <c>consultar-total</c>).</param>
-    /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns><see cref="IncentivosPorPuntosConsultarNormalRespuestaDto"/> con <c>filas</c>.</returns>
-    [HttpPost("consultar-normal")]
-    [ProducesResponseType(typeof(RespuestaApi<IncentivosPorPuntosConsultarNormalRespuestaDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ConsultarNormal(
-        [FromBody] ConsultarIncentivosPorAgenciaRequest? request,
-        CancellationToken cancellationToken = default)
-    {
-        request ??= new ConsultarIncentivosPorAgenciaRequest();
-
-        if (string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.IdCompania = request.CompaniaId;
-        }
-
-        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.CompaniaId = request.IdCompania;
-        }
-
-        var solicitudSinPaginacion = PrepararSolicitudConsultaIncentivosPorPuntosIgualQueConsultarTotal(request, false);
-
-        try
-        {
-            var salida = await _consultarIncentivosPorAgenciaCasoDeUso
-                .EjecutarAsync(solicitudSinPaginacion, cancellationToken)
-                .ConfigureAwait(false);
-
-            var filasDto = salida.Filas
-                .Select(IncentivosPorPuntosConsultarNormalFilaDto.DesdeFilaDominio)
-                .ToList();
-
-            var respuesta = new IncentivosPorPuntosConsultarNormalRespuestaDto { Filas = filasDto };
-
-            return this.Respuesta(
-                RespuestaApi<IncentivosPorPuntosConsultarNormalRespuestaDto>.Exito(
-                    respuesta,
-                    "Vista normal de incentivos por puntos obtenida exitosamente"));
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "consultar vista normal de incentivos por puntos");
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            if (ex is UnauthorizedAccessException uex)
-            {
-                return ManejarErrorAutorizacion(uex, "consultar vista normal de incentivos por puntos");
-            }
-
-            return ManejarErrorGeneral(ex, "consultar vista normal de incentivos por puntos");
-        }
-    }
-
-    /// <summary>
-    /// Vista «Ventas realizadas» por vendedor y agencia (puntos vendidos, cobrados, no cobrados, meses anteriores, no digitalizados).
-    /// Misma solicitud y reglas de filtro que <c>consultar-total</c>; en flujo Hunter o sin CUB la lista viene vacía.
-    /// </summary>
-    /// <param name="request">Mismo cuerpo que <c>consultar-total</c>.</param>
-    /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns><see cref="SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos.IncentivosPorPuntosConsultarAgenciasRespuestaDto"/> con <c>ventasRealizadas</c>.</returns>
-    [HttpPost("consultar-agencias")]
-    [ProducesResponseType(typeof(RespuestaApi<IncentivosPorPuntosConsultarAgenciasRespuestaDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ConsultarAgencias(
-        [FromBody] ConsultarIncentivosPorAgenciaRequest? request,
-        CancellationToken cancellationToken = default)
-    {
-        request ??= new ConsultarIncentivosPorAgenciaRequest();
-
-        if (string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.IdCompania = request.CompaniaId;
-        }
-
-        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.CompaniaId = request.IdCompania;
-        }
-
-        var solicitudSinPaginacion = PrepararSolicitudConsultaIncentivosPorPuntosIgualQueConsultarTotal(request, true);
-
-        try
-        {
-            var salida = await _consultarIncentivosPorAgenciaCasoDeUso
-                .EjecutarAsync(solicitudSinPaginacion, cancellationToken)
-                .ConfigureAwait(false);
-
-            var filasDto = salida.VentasRealizadasPorEjecutivo
-                .Select(IncentivosPorPuntosConsultarAgenciasVentasRealizadasFilaDto.DesdeDominio)
-                .ToList();
-
-            var respuesta = new IncentivosPorPuntosConsultarAgenciasRespuestaDto { VentasRealizadas = filasDto };
-
-            return this.Respuesta(
-                RespuestaApi<IncentivosPorPuntosConsultarAgenciasRespuestaDto>.Exito(
-                    respuesta,
-                    "Ventas realizadas por agencia obtenidas exitosamente"));
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "consultar ventas realizadas por agencia");
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            if (ex is UnauthorizedAccessException uex)
-            {
-                return ManejarErrorAutorizacion(uex, "consultar ventas realizadas por agencia");
-            }
-
-            return ManejarErrorGeneral(ex, "consultar ventas realizadas por agencia");
-        }
-    }
-
-    /// <summary>
     /// Aplica filtros dinámicos, elimina paginación y activa ejecutivos desde presupuesto, alineado a <see cref="ConsultarTotal"/>.
     /// </summary>
     /// <param name="request">Solicitud ya normalizada en <c>IdCompania</c> / <c>CompaniaId</c>.</param>
-    /// <param name="incluirDesgloseVentasRealizadasPorEjecutivo">Si es <c>true</c> (solo <see cref="ConsultarAgencias"/>), la salida incluye el desglose por vendedor y lugar.</param>
     /// <returns>Solicitud lista para <see cref="IConsultarIncentivosPorAgenciaCasoDeUso"/>.</returns>
     private static ConsultarIncentivosPorAgenciaRequest PrepararSolicitudConsultaIncentivosPorPuntosIgualQueConsultarTotal(
-        ConsultarIncentivosPorAgenciaRequest request,
-        bool incluirDesgloseVentasRealizadasPorEjecutivo)
+        ConsultarIncentivosPorAgenciaRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         FiltrosIncentivosPorAgenciaHelper.AplicarFiltrosDinamicos(request);
         var solicitudSinPaginacion = ClonarSolicitudAgenciaSinPaginacion(request);
         solicitudSinPaginacion.UsarEjecutivosDesdePresupuestoIncentivos = true;
-        solicitudSinPaginacion.IncluirDesgloseVentasRealizadasPorEjecutivo = incluirDesgloseVentasRealizadasPorEjecutivo;
+        solicitudSinPaginacion.IncluirDesgloseVentasRealizadasPorEjecutivo = false;
         return solicitudSinPaginacion;
     }
 

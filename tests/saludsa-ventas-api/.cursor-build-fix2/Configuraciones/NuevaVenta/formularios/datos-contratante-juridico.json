@@ -1,0 +1,221 @@
+{
+  "sectionGridColumns": 1,
+  "secciones": {
+    "datosGenerales": {
+      "id": "datosGenerales",
+      "nombre": "Datos generales",
+      "icon": "lucideBuilding",
+      "orden": 1,
+      "enabled": true,
+      "columns": 2,
+      "sectionColSpan": 1,
+      "campos": {
+        "razonSocial": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Razón Social",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "disabled": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "colSpan": 2
+        },
+        "provincia": {
+          "tipo": "combobox",
+          "show": true,
+          "label": "Provincia",
+          "labelColor": "primary",
+          "required": true,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "PROVINCIAS"
+        },
+        "ciudad": {
+          "tipo": "combobox",
+          "show": true,
+          "label": "Ciudad",
+          "labelColor": "primary",
+          "required": true,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "CIUDADES",
+          "dependsOn": "provincia"
+        },
+        "direccion": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Dirección",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "validators": {
+            "minLength": 5,
+            "maxLength": 300
+          },
+          "className": "bg-[var(--color-white)]",
+          "colSpan": 2
+        },
+        "giroNegocio": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Giro de negocio",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "validators": {
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "className": "bg-[var(--color-white)]",
+          "colSpan": 2
+        },
+        "emailEmpresa": {
+          "tipo": "input",
+          "inputType": "email",
+          "show": true,
+          "label": "Email de la empresa",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {
+            "email": true,
+            "maxLength": 100
+          },
+          "className": "bg-[var(--color-white)]",
+          "colSpan": 2
+        }
+      }
+    },
+    "datosContacto": {
+      "id": "datosContacto",
+      "nombre": "Datos de contacto",
+      "icon": "lucideContact",
+      "orden": 2,
+      "enabled": true,
+      "columns": 2,
+      "sectionColSpan": 1,
+      "campos": {
+        "subtituloRepresentante": {
+          "tipo": "subtitle",
+          "show": true,
+          "label": "Representante legal",
+          "labelColor": "primary",
+          "required": false,
+          "validators": {},
+          "colSpan": 2
+        },
+        "nombres": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Nombres",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "placeholder": "Nombres",
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "minLength": 2,
+            "maxLength": 100
+          }
+        },
+        "apellidos": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Apellidos",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "placeholder": "Apellidos",
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "minLength": 2,
+            "maxLength": 100
+          }
+        },
+        "identificacion": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Identificación",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "placeholder": "Identificación",
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "minLength": 10,
+            "maxLength": 10,
+            "pattern": "^[0-9]+$"
+          }
+        },
+        "email": {
+          "tipo": "input",
+          "inputType": "email",
+          "show": true,
+          "label": "Email",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "email": true,
+            "maxLength": 100
+          }
+        },
+        "telefonos": {
+          "tipo": "telefonos-grupo",
+          "show": true,
+          "label": "",
+          "required": false,
+          "validators": {},
+          "colSpan": 2,
+          "config": {
+            "titulo": "Teléfonos",
+            "tiposTelefonoEndpoint": "TIPOS_TELEFONO",
+            "lineas": [
+              {
+                "id": "telefono1",
+                "label": "Teléfono 1",
+                "required": true,
+                "disabled": false,
+                "readonly": false,
+                "placeholder": "09227343575",
+                "showNoDisponible": true
+              },
+              {
+                "id": "telefono2",
+                "label": "Teléfono 2",
+                "required": false,
+                "disabled": false,
+                "readonly": false,
+                "placeholder": "02-3045678",
+                "showNoDisponible": true
+              },
+              {
+                "id": "telefono3",
+                "label": "Teléfono 3",
+                "required": false,
+                "disabled": false,
+                "readonly": false,
+                "placeholder": "02-3048912",
+                "showNoDisponible": true
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

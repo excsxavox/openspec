@@ -1,0 +1,8 @@
+{
+  "visible": true,
+  "icon": "lucideMapPin",
+  "color": "primary-accent",
+  "showButton": true,
+  "buttonText": "Editar",
+  "buttonVariant": "outline"
+}
