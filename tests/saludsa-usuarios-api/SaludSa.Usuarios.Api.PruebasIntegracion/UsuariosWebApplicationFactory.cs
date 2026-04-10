@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Usuarios.Api;
 
 namespace SaludSa.Usuarios.Api.PruebasIntegracion;
 

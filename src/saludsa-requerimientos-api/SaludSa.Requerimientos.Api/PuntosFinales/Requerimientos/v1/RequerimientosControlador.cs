@@ -32,6 +32,7 @@ public class RequerimientosControlador : ControllerBase
 
     private const string MensajeTokenSinIdTenant = "El token JWT no contiene el claim id_compania (IdTenant)";
     private const string MensajeTokenInvalido = "Token inválido o no proporcionado";
+    private const string MensajeTituloErrorValidacion = "Error de validación";
 
     private const string AccionCrearRequerimiento = "CrearRequerimiento";
     private const string AccionCrearSolicitudPersistida = "CrearSolicitudPersistida";
@@ -189,7 +190,7 @@ public class RequerimientosControlador : ControllerBase
                     { ClaveError, ErrorValidacion },
                     { ClaveMensaje, mensaje }
                 });
-            return this.BadRequest("Error de validación", mensaje);
+            return this.BadRequest(MensajeTituloErrorValidacion, mensaje);
         }
         catch (Exception ex)
         {
@@ -249,7 +250,7 @@ public class RequerimientosControlador : ControllerBase
                     { ClaveError, ErrorValidacion },
                     { ClaveMensaje, mensaje }
                 });
-            return this.BadRequest("Error de validación", mensaje);
+            return this.BadRequest(MensajeTituloErrorValidacion, mensaje);
         }
         catch (Exception ex)
         {
@@ -513,7 +514,7 @@ public class RequerimientosControlador : ControllerBase
                         { ClaveError, ErrorValidacion },
                         { ClaveMensaje, "La identificación es requerida" }
                     });
-                return this.BadRequest("Error de validación", "La identificación es requerida");
+                return this.BadRequest(MensajeTituloErrorValidacion, "La identificación es requerida");
             }
 
             var solicitud = new ObtenerProductosRequerimientoSolicitud(
@@ -551,7 +552,7 @@ public class RequerimientosControlador : ControllerBase
                     { ClaveError, ErrorValidacion },
                     { ClaveMensaje, mensaje }
                 });
-            return this.BadRequest("Error de validación", mensaje);
+            return this.BadRequest(MensajeTituloErrorValidacion, mensaje);
         }
         catch (Exception ex)
         {
