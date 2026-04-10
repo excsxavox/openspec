@@ -36,6 +36,14 @@ public record MetricasVentasAsesorDto(
 /// <summary>
 /// Métricas de dashboard para gerente de agencia (agencia + propias).
 /// </summary>
+/// <param name="VentasMensualesAgencia">
+/// Ventas del mes en lugares de la agencia (Affinity y <c>FechaVenta</c> en el mes), excluyendo las registradas a nombre del gerente.
+/// </param>
+/// <param name="VentasDigitalizadasCobradasAgencia">Ventas agencia con cobro en CUB en el mes (misma ventana que reportes de agencia).</param>
+/// <param name="VentasMensualesPropias">Ventas del mes del gerente (métrica base por vendedor).</param>
+/// <param name="VentasDigitalizadasCobradasPropias">Ventas propias con cobro en CUB en el mes.</param>
+/// <param name="PuntosTotalesDigitalizadosCobrados">Puntos agencia + propias del periodo.</param>
+/// <param name="MetaPuntosTotalesDigitalizadosCobrados">Meta de puntos desde parametrización de incentivo por agencia.</param>
 public record MetricasVentasGerenteDto(
     int VentasMensualesAgencia,
     int VentasDigitalizadasCobradasAgencia,

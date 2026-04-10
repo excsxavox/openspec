@@ -1086,7 +1086,8 @@ public class VentaRepositorio : IVentaRepositorio
         Guid idCompania,
         IReadOnlyCollection<Guid> idsLugar,
         DateTime primerDiaMes,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? excluirIdVendedor = null)
     {
         if (idsLugar == null || idsLugar.Count == 0)
         {
@@ -1110,7 +1111,10 @@ public class VentaRepositorio : IVentaRepositorio
                     && v.FechaVenta.HasValue
                     && v.FechaVenta >= inicioMes
                     && v.FechaVenta < inicioMesSiguiente
-                    && estadosCompletado.Contains(v.IdCatEstado))
+                    && estadosCompletado.Contains(v.IdCatEstado)
+                    && (!excluirIdVendedor.HasValue
+                        || excluirIdVendedor.Value == Guid.Empty
+                        || v.IdVendedor != excluirIdVendedor.Value))
                 .CountAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -1126,6 +1130,55 @@ public class VentaRepositorio : IVentaRepositorio
                 });
             throw new ErrorOperacionException(
                 "Error al contar ventas completadas con contrato Affinity por agencia y mes",
+                ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ContarVentasCompletadasConContratoAffinityPorVendedorYMesAsync(
+        Guid idCompania,
+        Guid idVendedor,
+        DateTime primerDiaMes,
+        CancellationToken cancellationToken = default)
+    {
+        if (idVendedor == Guid.Empty)
+        {
+            return 0;
+        }
+
+        try
+        {
+            var inicioMes = primerDiaMes.Date;
+            var inicioMesSiguiente = inicioMes.AddMonths(1);
+            var estadosCompletado = VentaConsultaHelper.IdsCatEstadoCompletado;
+
+            return await _context.Ventas
+                .AsNoTracking()
+                .Where(v =>
+                    v.Activo
+                    && v.IdCompania == idCompania
+                    && v.IdVendedor == idVendedor
+                    && v.IdContratoAffinity != null
+                    && v.IdContratoAffinity > 0
+                    && v.FechaVenta.HasValue
+                    && v.FechaVenta >= inicioMes
+                    && v.FechaVenta < inicioMesSiguiente
+                    && estadosCompletado.Contains(v.IdCatEstado))
+                .CountAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al contar ventas completadas con IdContratoAffinity por vendedor y mes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message },
+                    { LogKeyIdCompania, idCompania.ToString() }
+                });
+            throw new ErrorOperacionException(
+                "Error al contar ventas completadas con contrato Affinity por vendedor y mes",
                 ex);
         }
     }

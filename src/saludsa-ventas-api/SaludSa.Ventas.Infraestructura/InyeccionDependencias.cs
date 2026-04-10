@@ -508,6 +508,7 @@ public static class InyeccionDependencias
         services.AgregarClienteGrpcMotorReglas(motorReglasGrpcUrl.TrimEnd('/'));
         services.AddScoped<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
+        services.AddScoped<IPresupuestoRepositorio, PresupuestoRepositorio>();
         services.AddScoped<Core.Incentivo.Aplicacion.Puertos.IIncentivosVentasRepositorio, Repositorios.Incentivos.IncentivosVentasRepositorio>();
         services.AddScoped<IIncentivosPuntosConsultaRepositorio, Repositorios.IncentivosPuntosConsultaRepositorio>();
         services.AddScoped<IPresupuestoRepositorio, Repositorios.PresupuestoRepositorio>();
