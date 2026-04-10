@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Entidades;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Infraestructura.Repositorios;
@@ -171,5 +172,57 @@ public class ParametrizacionIncentivoRepositorioPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Equal(incentivo.IdIncentivo, resultado.IdIncentivo);
+    }
+
+    [Fact]
+    public async Task ObtenerParametrosPresupuestoMetaPorEjecutivo_ConMetaPuntosGerenteNivel1YTipoPunto_DeberiaIncluirLaFila()
+    {
+        var idCompania = Guid.NewGuid();
+        const string usuario = "test";
+        var inicio = new DateOnly(2025, 9, 1);
+        var fin = new DateOnly(2025, 12, 31);
+
+        using var contexto = CrearContextoInMemory();
+        var datos = new DatosIncentivoParametros(
+            IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPunto,
+            inicio,
+            Valor: "15",
+            Parametro: IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
+            IdCompania: idCompania);
+        contexto.IncentivoParametros.Add(new IncentivoParametros(datos, usuario));
+        await contexto.SaveChangesAsync();
+
+        var sut = new ParametrizacionIncentivoRepositorio(contexto, Mock.Of<ILoggerPort>());
+        var resultado = await sut.ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync(
+            idCompania, inicio, fin, CancellationToken.None);
+
+        Assert.Single(resultado);
+        Assert.Equal(IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1, resultado[0].Parametro);
+        Assert.Equal("15", resultado[0].Valor);
+    }
+
+    [Fact]
+    public async Task ObtenerParametrosPresupuestoMetaPorEjecutivo_ConMetaVentasPorEjecutivoYTipoPunto_NoDeberiaIncluirLaFila()
+    {
+        var idCompania = Guid.NewGuid();
+        const string usuario = "test";
+        var inicio = new DateOnly(2025, 9, 1);
+        var fin = new DateOnly(2025, 12, 31);
+
+        using var contexto = CrearContextoInMemory();
+        var datos = new DatosIncentivoParametros(
+            IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPunto,
+            inicio,
+            Valor: "99",
+            Parametro: IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaVentasPorEjecutivo,
+            IdCompania: idCompania);
+        contexto.IncentivoParametros.Add(new IncentivoParametros(datos, usuario));
+        await contexto.SaveChangesAsync();
+
+        var sut = new ParametrizacionIncentivoRepositorio(contexto, Mock.Of<ILoggerPort>());
+        var resultado = await sut.ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync(
+            idCompania, inicio, fin, CancellationToken.None);
+
+        Assert.Empty(resultado);
     }
 }
