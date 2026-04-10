@@ -3,7 +3,6 @@ bin/
 obj/
 out/
 *.dll
-!src/saludsa-ventas-api/SaludSa.Ventas.Api/libs/libwkhtmltox.dll
 *.exe
 *.pdb
 
@@ -28,6 +27,8 @@ packages/
 .cursor-test-out/
 .cursor-build-out/
 .cursor-build-verify/
+# dotnet build -o con ruta bajo saludsa-ventas-api (no versionar)
+src/saludsa-ventas-api/_out-*/
 
 ## Archivos de pruebas
 TestResults/
