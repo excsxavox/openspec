@@ -103,46 +103,60 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
     /// Agrega nombres desde HechosCancelaciones (IdPlanProducto / CmpPlanProducto).
     /// Permite completar la columna PLAN cuando viene vacía en el reporte de cancelaciones.
     /// </summary>
-    private static async Task AgregarNombresDesdeHechosCancelacionesAsync(
+    private async Task AgregarNombresDesdeHechosCancelacionesAsync(
         ReportesDbContext context,
         List<int> ids,
         Dictionary<int, string> dict,
         CancellationToken cancellationToken)
     {
-        var registros = await context.HechosCancelaciones
-            .AsNoTracking()
-            .Where(c => c.IdPlanProducto != null && c.CmpPlanProducto != null && ids.Contains(c.IdPlanProducto.Value))
-            .Select(c => new { c.IdPlanProducto, c.CmpPlanProducto })
-            .Distinct()
-            .ToListAsync(cancellationToken);
-        foreach (var r in registros)
+        try
         {
-            if (r.IdPlanProducto.HasValue && !string.IsNullOrWhiteSpace(r.CmpPlanProducto) && !dict.ContainsKey(r.IdPlanProducto.Value))
+            var registros = await context.HechosCancelaciones
+                .AsNoTracking()
+                .Where(c => c.IdPlanProducto != null && c.CmpPlanProducto != null && ids.Contains(c.IdPlanProducto.Value))
+                .Select(c => new { c.IdPlanProducto, c.CmpPlanProducto })
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            foreach (var r in registros)
             {
-                dict[r.IdPlanProducto.Value] = r.CmpPlanProducto;
+                if (r.IdPlanProducto.HasValue && !string.IsNullOrWhiteSpace(r.CmpPlanProducto) && !dict.ContainsKey(r.IdPlanProducto.Value))
+                {
+                    dict[r.IdPlanProducto.Value] = r.CmpPlanProducto;
+                }
             }
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al agregar nombres desde HechosCancelaciones", ex);
         }
     }
 
-    private static async Task AgregarNombresDesdeCuotasCobradasAsync(
+    private async Task AgregarNombresDesdeCuotasCobradasAsync(
         ReportesDbContext context,
         List<int> ids,
         Dictionary<int, string> dict,
         CancellationToken cancellationToken)
     {
-        var registros = await context.CuotasCobradas
-            .AsNoTracking()
-            .Where(c => c.IdPlanProducto != null && c.Plan != null && ids.Contains(c.IdPlanProducto.Value))
-            .Select(c => new { c.IdPlanProducto, c.Plan })
-            .Distinct()
-            .ToListAsync(cancellationToken);
-        foreach (var r in registros)
+        try
         {
-            if (r.IdPlanProducto.HasValue && r.Plan != null && !dict.ContainsKey(r.IdPlanProducto.Value))
-                dict[r.IdPlanProducto.Value] = r.Plan;
+            var registros = await context.CuotasCobradas
+                .AsNoTracking()
+                .Where(c => c.IdPlanProducto != null && c.Plan != null && ids.Contains(c.IdPlanProducto.Value))
+                .Select(c => new { c.IdPlanProducto, c.Plan })
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            foreach (var r in registros)
+            {
+                if (r.IdPlanProducto.HasValue && r.Plan != null && !dict.ContainsKey(r.IdPlanProducto.Value))
+                    dict[r.IdPlanProducto.Value] = r.Plan;
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al agregar nombres desde CuotasCobradas", ex);
         }
     }
- 
+
     /// <summary>
     /// Agrega nombres desde DimProductos si la tabla tiene columnas IdPlanProducto/PlanProducto.
     /// Si sl_rp_dim_producto no las tiene, se omite sin error (usa otras fuentes).
@@ -166,7 +180,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
             _loggerEventGrid.Error("Error al agregar nombres desde DimProductos (tabla sl_rp_dim_producto no disponible o sin columnas IdPlanProducto/PlanProducto)", ex);
         }
     }
- 
+
     private static async Task AgregarNombresDesdeDimProductosAsync(
         ReportesDbContext context,
         List<int> ids,
@@ -185,97 +199,125 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
                 dict[r.IdPlanProducto.Value] = r.PlanProducto;
         }
     }
- 
-    private static async Task AgregarNombresDesdeMetricasVentasAsync(
+
+    private async Task AgregarNombresDesdeMetricasVentasAsync(
         ReportesDbContext context,
         List<int> ids,
         Dictionary<int, string> dict,
         CancellationToken cancellationToken)
     {
-        var registros = await context.MetricasVentasEjecutivo
-            .AsNoTracking()
-            .Where(m => m.IdPlanProducto != null && m.Plan != null && ids.Contains(m.IdPlanProducto.Value))
-            .Select(m => new { m.IdPlanProducto, m.Plan })
-            .Distinct()
-            .ToListAsync(cancellationToken);
-        foreach (var r in registros)
+        try
         {
-            if (r.IdPlanProducto.HasValue && r.Plan != null && !dict.ContainsKey(r.IdPlanProducto.Value))
-                dict[r.IdPlanProducto.Value] = r.Plan;
+            var registros = await context.MetricasVentasEjecutivo
+                .AsNoTracking()
+                .Where(m => m.IdPlanProducto != null && m.Plan != null && ids.Contains(m.IdPlanProducto.Value))
+                .Select(m => new { m.IdPlanProducto, m.Plan })
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            foreach (var r in registros)
+            {
+                if (r.IdPlanProducto.HasValue && r.Plan != null && !dict.ContainsKey(r.IdPlanProducto.Value))
+                    dict[r.IdPlanProducto.Value] = r.Plan;
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al agregar nombres desde MetricasVentas", ex);
         }
     }
- 
-    private static async Task AgregarNombresDesdeDetalleVentasAsync(
+
+    private async Task AgregarNombresDesdeDetalleVentasAsync(
         ReportesDbContext context,
         List<int> ids,
         Dictionary<int, string> dict,
         CancellationToken cancellationToken)
     {
-        var registros = await context.DetalleVentas
-            .AsNoTracking()
-            .Where(d => d.IdPlan != null && d.Plan != null && ids.Contains(d.IdPlan.Value))
-            .Select(d => new { d.IdPlan, d.Plan })
-            .Distinct()
-            .ToListAsync(cancellationToken);
-        foreach (var r in registros)
+        try
         {
-            if (r.IdPlan.HasValue && r.Plan != null && !dict.ContainsKey(r.IdPlan.Value))
-                dict[r.IdPlan.Value] = r.Plan;
+            var registros = await context.DetalleVentas
+                .AsNoTracking()
+                .Where(d => d.IdPlan != null && d.Plan != null && ids.Contains(d.IdPlan.Value))
+                .Select(d => new { d.IdPlan, d.Plan })
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            foreach (var r in registros)
+            {
+                if (r.IdPlan.HasValue && r.Plan != null && !dict.ContainsKey(r.IdPlan.Value))
+                    dict[r.IdPlan.Value] = r.Plan;
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al agregar nombres desde DetalleVentas", ex);
         }
     }
- 
-    private static async Task AgregarNombresDesdeDetalleDigitalizacionAsync(
+
+    private async Task AgregarNombresDesdeDetalleDigitalizacionAsync(
         ReportesDbContext context,
         List<int> ids,
         Dictionary<int, string> dict,
         CancellationToken cancellationToken)
     {
-        var registros = await context.DetalleDigitalizaciones
-            .AsNoTracking()
-            .Where(d => d.IdPlan != null && d.Plan != null && ids.Contains(d.IdPlan.Value))
-            .Select(d => new { d.IdPlan, d.Plan })
-            .Distinct()
-            .ToListAsync(cancellationToken);
-        foreach (var r in registros)
+        try
         {
-            if (r.IdPlan.HasValue && r.Plan != null && !dict.ContainsKey(r.IdPlan.Value))
-                dict[r.IdPlan.Value] = r.Plan;
+            var registros = await context.DetalleDigitalizaciones
+                .AsNoTracking()
+                .Where(d => d.IdPlan != null && d.Plan != null && ids.Contains(d.IdPlan.Value))
+                .Select(d => new { d.IdPlan, d.Plan })
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            foreach (var r in registros)
+            {
+                if (r.IdPlan.HasValue && r.Plan != null && !dict.ContainsKey(r.IdPlan.Value))
+                    dict[r.IdPlan.Value] = r.Plan;
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al agregar nombres desde DetalleDigitalizacion", ex);
         }
     }
- 
-    private static async Task AgregarNombresDesdeAlertasAsync(
+
+    private async Task AgregarNombresDesdeAlertasAsync(
         ReportesDbContext context,
         List<int> ids,
         Dictionary<int, string> dict,
         CancellationToken cancellationToken)
     {
-        await AgregarNombresDesdeQueryAsync(
-            context.AlertasVentasRepetidas
-                .AsNoTracking()
-                .Where(a => a.IdPlan != null && a.Plan != null && ids.Contains(a.IdPlan.Value))
-                .Select(a => new { a.IdPlan, a.Plan }),
-            dict, r => r.IdPlan, r => r.Plan, cancellationToken);
-        await AgregarNombresDesdeQueryAsync(
-            context.AlertasCancelacionesCuota01
-                .AsNoTracking()
-                .Where(a => a.IdPlan != null && a.Plan != null && ids.Contains(a.IdPlan.Value))
-                .Select(a => new { a.IdPlan, a.Plan }),
-            dict, r => r.IdPlan, r => r.Plan, cancellationToken);
-        await AgregarNombresDesdeQueryAsync(
-            context.AlertasCancelacionesAsesor
-                .AsNoTracking()
-                .Where(a => a.IdPlan != null && a.Plan != null && ids.Contains(a.IdPlan.Value))
-                .Select(a => new { a.IdPlan, a.Plan }),
-            dict, r => r.IdPlan, r => r.Plan, cancellationToken);
-        await AgregarNombresDesdeQueryAsync(
-            context.AlertasDevoluciones
-                .AsNoTracking()
-                .Where(a => a.IdPlan != null && a.Plan != null && ids.Contains(a.IdPlan.Value))
-                .Select(a => new { a.IdPlan, a.Plan }),
-            dict, r => r.IdPlan, r => r.Plan, cancellationToken);
+        try
+        {
+            await AgregarNombresDesdeQueryAsync(
+                context.AlertasVentasRepetidas
+                    .AsNoTracking()
+                    .Where(a => a.IdPlan != null && a.Plan != null && ids.Contains(a.IdPlan.Value))
+                    .Select(a => new { a.IdPlan, a.Plan }),
+                dict, r => r.IdPlan, r => r.Plan, cancellationToken);
+            await AgregarNombresDesdeQueryAsync(
+                context.AlertasCancelacionesCuota01
+                    .AsNoTracking()
+                    .Where(a => a.IdPlan != null && a.Plan != null && ids.Contains(a.IdPlan.Value))
+                    .Select(a => new { a.IdPlan, a.Plan }),
+                dict, r => r.IdPlan, r => r.Plan, cancellationToken);
+            await AgregarNombresDesdeQueryAsync(
+                context.AlertasCancelacionesAsesor
+                    .AsNoTracking()
+                    .Where(a => a.IdPlan != null && a.Plan != null && ids.Contains(a.IdPlan.Value))
+                    .Select(a => new { a.IdPlan, a.Plan }),
+                dict, r => r.IdPlan, r => r.Plan, cancellationToken);
+            await AgregarNombresDesdeQueryAsync(
+                context.AlertasDevoluciones
+                    .AsNoTracking()
+                    .Where(a => a.IdPlan != null && a.Plan != null && ids.Contains(a.IdPlan.Value))
+                    .Select(a => new { a.IdPlan, a.Plan }),
+                dict, r => r.IdPlan, r => r.Plan, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al agregar nombres desde Alertas", ex);
+        }
     }
- 
-    private static async Task AgregarNombresDesdeQueryAsync<T>(
+
+    private async Task AgregarNombresDesdeQueryAsync<T>(
         IQueryable<T> query,
         Dictionary<int, string> dict,
         Func<T, int?> selectorId,
