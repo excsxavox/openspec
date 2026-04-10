@@ -59,10 +59,10 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Consultar(
-        [FromBody] ConsultarReporteIncentivosRequest? request,
+        [FromBody] ConsultarIncentivosPorVentasRequest? request,
         CancellationToken cancellationToken = default)
     {
-        request ??= new ConsultarReporteIncentivosRequest();
+        request ??= new ConsultarIncentivosPorVentasRequest();
 
         if (request.Pagina.HasValue != request.TamanoPagina.HasValue)
         {
@@ -169,7 +169,7 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
         }
     }
 
-    private static Guid? ResolverIdCompaniaVentasOpcional(ConsultarReporteIncentivosRequest request)
+    private static Guid? ResolverIdCompaniaVentasOpcional(ConsultarIncentivosPorVentasRequest request)
     {
         if (Guid.TryParse(request.CompaniaId, out var g) && g != Guid.Empty)
         {

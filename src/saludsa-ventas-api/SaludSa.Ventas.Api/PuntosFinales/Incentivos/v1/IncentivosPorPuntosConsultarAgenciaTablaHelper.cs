@@ -19,7 +19,7 @@ internal static class IncentivosPorPuntosConsultarAgenciaTablaHelper
     /// Construye la solicitud de agencia a partir del request de reporte; <c>codigoIncentivo</c> y listas de vendedores/gerentes del reporte no aplican a esta tubería (misma que <c>consultar-total</c>).
     /// </summary>
     public static ConsultarIncentivosPorAgenciaRequest MapearReporteIncentivosAAgencia(
-        ConsultarReporteIncentivosRequest origen)
+        ConsultarIncentivosPorVentasRequest origen)
     {
         ArgumentNullException.ThrowIfNull(origen);
         return new ConsultarIncentivosPorAgenciaRequest
