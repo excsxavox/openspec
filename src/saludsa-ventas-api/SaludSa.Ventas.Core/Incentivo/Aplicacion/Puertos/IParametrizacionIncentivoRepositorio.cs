@@ -61,8 +61,8 @@ public interface IParametrizacionIncentivoRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene parámetros de meta por ejecutivo en flujo Hunter: <c>Tipo</c> o <c>TipoParametro</c> igual a presupuesto (insensible a mayúsculas),
-    /// <c>Parametro</c> <c>MetaPuntosGerenteNivel1</c> o <c>MetaVentasPorEjecutivo</c>, vigencia que solapa el rango del informe.
+    /// Obtiene parámetros de meta por ejecutivo: <c>Parametro</c> <c>MetaVentasPorEjecutivo</c> con <c>Tipo</c>/<c>TipoParametro</c> presupuesto;
+    /// <c>Parametro</c> <c>MetaPuntosGerenteNivel1</c> con presupuesto o <c>PUNTO</c> (insensible a mayúsculas en todos los textos); vigencia que solapa el rango.
     /// </summary>
     /// <param name="idCompania">Compañía Nexsa.</param>
     /// <param name="fechaInicioRango">Inicio del rango solicitado (inclusive).</param>

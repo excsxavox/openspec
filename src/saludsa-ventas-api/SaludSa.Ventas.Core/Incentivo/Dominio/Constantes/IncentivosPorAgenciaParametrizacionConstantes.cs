@@ -15,6 +15,12 @@ public static class IncentivosPorAgenciaParametrizacionConstantes
     public const string TipoParametroPresupuesto = "presupuesto";
 
     /// <summary>
+    /// Valor de <c>Tipo</c> o <c>TipoParametro</c> en <c>IncentivoParametros</c> para filas de meta en puntos (p. ej. <c>PUNTO</c> en BD migrada).
+    /// Aplica solo a <see cref="ParametroMetaPuntosGerenteNivel1"/> en <c>ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync</c>.
+    /// </summary>
+    public const string TipoParametroPunto = "PUNTO";
+
+    /// <summary>
     /// Prefijo de <c>Parametro</c> en <c>IncentivoParametros</c> para puntos por producto resueltos vía catálogo de planes (Affinity).
     /// Ej.: <c>ProductoPuntos_FamiliaProtegida</c>.
     /// </summary>

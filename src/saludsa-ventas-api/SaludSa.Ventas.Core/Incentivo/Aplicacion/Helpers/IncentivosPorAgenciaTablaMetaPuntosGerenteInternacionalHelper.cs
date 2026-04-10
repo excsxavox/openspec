@@ -17,7 +17,7 @@ public static class IncentivosPorAgenciaTablaMetaPuntosGerenteInternacionalHelpe
     /// </summary>
     /// <param name="filas">Filas mensuales (y eventual total previo).</param>
     /// <param name="parametrosPresupuestoMetaPorEjecutivo">
-    /// Misma fuente que Hunter: <c>ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync</c>.
+    /// Misma fuente que Hunter: <c>ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync</c> (presupuesto o <c>PUNTO</c> para <c>MetaPuntosGerenteNivel1</c>).
     /// </param>
     /// <param name="parametrosCodigoIncentivoRespaldo">
     /// Opcional; si por mes no hay fila vigente de nivel 1 en <paramref name="parametrosPresupuestoMetaPorEjecutivo"/>,
@@ -31,11 +31,13 @@ public static class IncentivosPorAgenciaTablaMetaPuntosGerenteInternacionalHelpe
         ArgumentNullException.ThrowIfNull(filas);
         ArgumentNullException.ThrowIfNull(parametrosPresupuestoMetaPorEjecutivo);
 
+        var nombreParametroMeta = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1;
+
         decimal? metaUnitariaRespaldoGlobal = null;
         if (parametrosCodigoIncentivoRespaldo is { Count: > 0 }
             && IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
                 parametrosCodigoIncentivoRespaldo,
-                IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
+                nombreParametroMeta,
                 out var metaRespaldo))
         {
             metaUnitariaRespaldoGlobal = metaRespaldo;

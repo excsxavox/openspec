@@ -309,9 +309,11 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
         var claveMetaVentasPorEjecutivo = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaVentasPorEjecutivo;
         var claveMetaNivel1 = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1;
         var tipoPresupuesto = IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto;
+        var tipoPunto = IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPunto;
         var claveMetaVentasUpper = claveMetaVentasPorEjecutivo.ToUpperInvariant();
         var claveMetaNivel1Upper = claveMetaNivel1.ToUpperInvariant();
         var tipoPresupuestoUpper = tipoPresupuesto.ToUpperInvariant();
+        var tipoPuntoUpper = tipoPunto.ToUpperInvariant();
 
         try
         {
@@ -323,11 +325,16 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     && (p.VigenciaHasta == null || p.VigenciaHasta >= inicio)
                     && p.Parametro != null
                     && (
-                        p.Parametro.Trim().ToUpper() == claveMetaVentasUpper
-                        || p.Parametro.Trim().ToUpper() == claveMetaNivel1Upper)
-                    && (
-                        (p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPresupuestoUpper)
-                        || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPresupuestoUpper)))
+                        (p.Parametro.Trim().ToUpper() == claveMetaVentasUpper
+                         && (
+                             (p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPresupuestoUpper)
+                             || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPresupuestoUpper)))
+                        || (p.Parametro.Trim().ToUpper() == claveMetaNivel1Upper
+                            && (
+                                (p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPresupuestoUpper)
+                                || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPresupuestoUpper)
+                                || (p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPuntoUpper)
+                                || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPuntoUpper)))))
                 .Select(p => new ParametroIncentivoDto
                 {
                     Id = p.IdIncentivoParametros,

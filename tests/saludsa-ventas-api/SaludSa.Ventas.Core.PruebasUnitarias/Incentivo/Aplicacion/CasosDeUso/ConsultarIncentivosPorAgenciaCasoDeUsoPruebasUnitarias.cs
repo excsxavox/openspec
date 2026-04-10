@@ -16,7 +16,7 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.Incentivo.Aplicacion.CasosDeUso;
 public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
 {
     private const string MensajeSponsorRequerido =
-        "Debe indicar el sponsor: idTenant (GUID o IdAffinity numérico), idAffinity o idCompania/companiaId (GUID).";
+        "Debe indicar el sponsor: idCompania o companiaId (GUID de Ventas), y/o idTenant (GUID de compañía negocio; opcionalmente IdAffinity numérico como texto en idTenant). Otras APIs pueden enviar además idAffinity numérico en su propio campo.";
     private const string MensajePeriodoRequerido = "El periodo es requerido.";
     private const string MensajeFechasRequeridas = "Las fechas de inicio y fin del rango son requeridas.";
     private const string MensajeFechaInicioMayorQueFin = "La fecha de inicio no puede ser posterior a la fecha de fin.";
@@ -57,7 +57,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
                 Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>()));
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
         Assert.Equal("manejadoresTabla", ex.ParamName);
     }
@@ -73,7 +73,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
                 Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>()));
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
         Assert.Equal("ventasPeriodoServicio", ex.ParamName);
     }
@@ -89,7 +89,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
                 Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>()));
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
         Assert.Equal("precargaVentasPrimeraCuotaCub", ex.ParamName);
     }
@@ -105,7 +105,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 null!,
                 Mock.Of<IServicioUsuarios>(),
                 Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>()));
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
         Assert.Equal("parametrizacionIncentivoRepositorio", ex.ParamName);
     }
@@ -121,7 +121,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 null!,
                 Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>()));
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
         Assert.Equal("servicioUsuarios", ex.ParamName);
     }
@@ -137,7 +137,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
                 null!,
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>()));
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
         Assert.Equal("presupuestoRepositorio", ex.ParamName);
     }
