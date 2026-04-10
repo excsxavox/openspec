@@ -1,7 +1,7 @@
-namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
-/// Respuesta de <c>POST .../incentivos-por-puntos/consultar-agencias</c>: desglose «Ventas realizadas» por vendedor y lugar (flujo internacional con CUB).
+/// Respuesta de consulta de agencias en incentivos por puntos: desglose «Ventas realizadas» por vendedor y lugar (flujo internacional con CUB).
 /// </summary>
 public class IncentivosPorPuntosConsultarAgenciasRespuestaDto
 {

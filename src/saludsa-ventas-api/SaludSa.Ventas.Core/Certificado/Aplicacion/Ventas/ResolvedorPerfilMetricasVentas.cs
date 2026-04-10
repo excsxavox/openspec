@@ -1,5 +1,6 @@
 using System.Linq;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Constantes;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;

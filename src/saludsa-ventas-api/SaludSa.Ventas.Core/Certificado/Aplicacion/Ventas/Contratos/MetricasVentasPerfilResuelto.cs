@@ -1,4 +1,4 @@
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Contratos;
 
 /// <summary>
 /// Perfil de métricas de ventas resuelto a partir de los códigos de componente del usuario.

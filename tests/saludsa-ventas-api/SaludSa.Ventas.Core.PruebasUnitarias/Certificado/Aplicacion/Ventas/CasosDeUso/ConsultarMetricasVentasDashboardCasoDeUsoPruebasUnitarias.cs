@@ -1,8 +1,8 @@
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Constantes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;

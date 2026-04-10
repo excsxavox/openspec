@@ -1,4 +1,5 @@
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Constantes;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Ventas;

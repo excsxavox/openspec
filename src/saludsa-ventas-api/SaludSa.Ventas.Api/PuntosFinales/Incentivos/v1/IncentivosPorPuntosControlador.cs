@@ -243,7 +243,7 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
     /// </summary>
     /// <param name="request">Mismo cuerpo que <c>consultar-total</c>.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns><see cref="IncentivosPorPuntosConsultarAgenciasRespuestaDto"/> con <c>ventasRealizadas</c>.</returns>
+    /// <returns><see cref="SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos.IncentivosPorPuntosConsultarAgenciasRespuestaDto"/> con <c>ventasRealizadas</c>.</returns>
     [HttpPost("consultar-agencias")]
     [ProducesResponseType(typeof(RespuestaApi<IncentivosPorPuntosConsultarAgenciasRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]

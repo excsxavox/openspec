@@ -288,7 +288,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
     }
 
     /// <summary>
-    /// Registra la excepción y la convierte en <see cref="RpcException"/> (o relanza si ya lo es).
+    /// Registra la excepción y la convierte en <see cref="RpcException"/> (o devuelve la misma instancia si ya lo es).
     /// </summary>
     /// <param name="ex">Excepción capturada.</param>
     /// <param name="etiquetaLog">Prefijo del mensaje de log.</param>
@@ -302,7 +302,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
     {
         if (ex is RpcException rpc)
         {
-            throw rpc;
+            return rpc;
         }
 
         if (ex is JsonException jsonEx && !string.IsNullOrEmpty(mensajeJsonInvalido))

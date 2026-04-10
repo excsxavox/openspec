@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -85,17 +84,13 @@ public class VentaRepositorio : IVentaRepositorio
 
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
-    /// <summary>Opcional: logging a consola/host (ILogger). <see cref="ILoggerPort"/> va a Event Grid/cola, no a la terminal.</summary>
-    private readonly ILogger<VentaRepositorio>? _logger;
 
     public VentaRepositorio(
         VentasDbContext context,
-        ILoggerPort loggerEventGrid,
-        ILogger<VentaRepositorio>? logger = null)
+        ILoggerPort loggerEventGrid)
     {
         _context = context;
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _logger = logger;
     }
 
     public async Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
@@ -2116,14 +2111,6 @@ public class VentaRepositorio : IVentaRepositorio
         _loggerEventGrid.Info(
             "Join TEMP_HIS_CUB_PRIMER_CUOTA (principal) → Ventas: IdClientePlanProducto = IdContratoAffinity (> 0 en ambos lados); ventas sin contrato Affinity nulo o no positivo quedan fuera.",
             propiedades);
-
-        if (_logger != null && _logger.IsEnabled(LogLevel.Information))
-        {
-            var detalle = string.Join(" | ", propiedades.Select(kv => $"{kv.Key}={kv.Value}"));
-            _logger.LogInformation(
-                "[Union TEMP_HIS_CUB_PRIMER_CUOTA→Ventas] {Detalle}",
-                detalle);
-        }
     }
 
     private static List<VentaConPrimeraCuotaCubPorRangoLectura> DeduplicarFilasCubPorIdVentasPreferiendoFechaPagoMasReciente(

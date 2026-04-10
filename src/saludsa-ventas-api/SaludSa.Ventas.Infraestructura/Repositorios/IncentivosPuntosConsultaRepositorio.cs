@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -26,6 +27,8 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsultaRepositorio
 {
     private const string MensajeErrorConsulta = "Error al consultar datos de incentivos por puntos.";
+    private const string MensajeErrorComisionMotorPerfil =
+        "Error al calcular comisión del motor de reglas para un perfil en incentivos por puntos.";
 
     private readonly IZonificacionVentaRepositorio _zonificacionVentaRepositorio;
     private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
@@ -897,8 +900,24 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
             return ResumenIncentivosVentasMotorReglaHelper.LeerComisionDesdeResultadoMotor(respuesta.Resultado);
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            _loggerEventGrid.Error(
+                MensajeErrorComisionMotorPerfil,
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCompania", idCompania.ToString() },
+                    { "IdPerfilVendedor", idPerfilVendedor.ToString() },
+                    {
+                        "PrimerDiaMesCalendario",
+                        primerDiaMesCalendario.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                    },
+                    {
+                        "UltimoDiaMesCalendario",
+                        ultimoDiaMesCalendario.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                    }
+                });
             return 0m;
         }
     }

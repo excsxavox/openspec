@@ -1,9 +1,9 @@
-using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using System.Globalization;
 
-namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
-/// Un renglón de la vista «Ventas realizadas» por vendedor y agencia (<c>POST .../incentivos-por-puntos/consultar-agencias</c>).
+/// Un renglón de la vista «Ventas realizadas» por vendedor y agencia en la consulta de agencias de incentivos por puntos.
 /// </summary>
 public class IncentivosPorPuntosConsultarAgenciasVentasRealizadasFilaDto
 {
@@ -37,7 +37,7 @@ public class IncentivosPorPuntosConsultarAgenciasVentasRealizadasFilaDto
     public decimal PuntosNoDigitalizados { get; set; }
 
     /// <summary>
-    /// Mapea el detalle del caso de uso al contrato expuesto por esta API.
+    /// Mapea el detalle del caso de uso al contrato de salida de la consulta de agencias.
     /// </summary>
     /// <param name="fila">Fila de dominio enriquecida (usuarios, lugar, zonificación).</param>
     /// <returns>DTO listo para serialización JSON.</returns>
@@ -72,10 +72,10 @@ public class IncentivosPorPuntosConsultarAgenciasVentasRealizadasFilaDto
         }
 
         var desdeTexto = tieneDesde
-            ? fila.ZonificacionVigenciaDesde!.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+            ? fila.ZonificacionVigenciaDesde!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             : string.Empty;
         var hastaTexto = tieneHasta
-            ? fila.ZonificacionVigenciaHasta!.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+            ? fila.ZonificacionVigenciaHasta!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             : string.Empty;
         var rango = $"({desdeTexto} - {hastaTexto})";
         return string.IsNullOrEmpty(nombre) ? rango : $"{nombre} {rango}";

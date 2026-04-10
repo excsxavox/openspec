@@ -3,8 +3,8 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.Extensiones;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Contratos;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -19,11 +19,11 @@ public class VentasMetricasControlador : ControllerBase
     private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
     
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ConsultarMetricasVentasDashboardCasoDeUso _consultarMetricasDashboardCasoDeUso;
+    private readonly IConsultarMetricasVentasDashboardCasoDeUso _consultarMetricasDashboardCasoDeUso;
 
     public VentasMetricasControlador(
         ILoggerPort loggerEventGrid,
-        ConsultarMetricasVentasDashboardCasoDeUso consultarMetricasDashboardCasoDeUso)
+        IConsultarMetricasVentasDashboardCasoDeUso consultarMetricasDashboardCasoDeUso)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _consultarMetricasDashboardCasoDeUso = consultarMetricasDashboardCasoDeUso ?? throw new ArgumentNullException(nameof(consultarMetricasDashboardCasoDeUso));
@@ -46,18 +46,7 @@ public class VentasMetricasControlador : ControllerBase
                 { "Accion", "ObtenerMetricas" }
             });
 
-            // Obtener IdUsuario del token JWT o usar default para desarrollo
-            Guid idUsuarioGuid;
-            try
-            {
-                idUsuarioGuid = User.ObtenerIdUsuario();
-            }
-            catch (Exception ex)
-            {
-                // Para desarrollo sin JWT, usar un GUID por defecto
-                idUsuarioGuid = GuidDefaultDesarrollo;
-                _loggerEventGrid.Error("No se pudo obtener IdUsuario desde JWT; se usa GUID de desarrollo.", ex);
-            }
+            var idUsuarioGuid = ResolverIdUsuarioAutenticadoOGuidDesarrollo();
 
             var codigosComponente = User.ObtenerCodigosComponenteMenuParaMetricasVentas(Request.Headers);
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
@@ -81,6 +70,23 @@ public class VentasMetricasControlador : ControllerBase
                 });
 
             return this.ErrorDesdeExcepcion(ex, "Error al obtener métricas de ventas");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el identificador de usuario desde el JWT; si falla (p. ej. llamada local sin token), usa un GUID fijo de desarrollo y deja traza en log.
+    /// </summary>
+    /// <returns><see cref="Guid"/> del usuario autenticado o <see cref="GuidDefaultDesarrollo"/>.</returns>
+    private Guid ResolverIdUsuarioAutenticadoOGuidDesarrollo()
+    {
+        try
+        {
+            return User.ObtenerIdUsuario();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("No se pudo obtener IdUsuario desde JWT; se usa GUID de desarrollo.", ex);
+            return GuidDefaultDesarrollo;
         }
     }
 }

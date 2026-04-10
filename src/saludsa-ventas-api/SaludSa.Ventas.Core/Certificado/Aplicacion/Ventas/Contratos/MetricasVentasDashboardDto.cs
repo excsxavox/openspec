@@ -1,4 +1,4 @@
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Contratos;
 
 /// <summary>
 /// Métricas extendidas del dashboard de ventas según perfil (gerente o vendedor).

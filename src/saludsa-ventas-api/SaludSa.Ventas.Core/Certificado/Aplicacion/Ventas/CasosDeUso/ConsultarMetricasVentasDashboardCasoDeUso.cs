@@ -2,6 +2,7 @@ using System.Globalization;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Constantes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
@@ -16,9 +17,9 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// Caso de uso que arma la respuesta del dashboard de métricas de ventas según el perfil del usuario.
 /// Las métricas día/semana/mes son reales; los bloques extendidos (gerente y asesor/vendedor) se calculan con datos de zonificación, ventas e incentivos.
 /// </summary>
-public class ConsultarMetricasVentasDashboardCasoDeUso
+public class ConsultarMetricasVentasDashboardCasoDeUso : IConsultarMetricasVentasDashboardCasoDeUso
 {
-    private readonly ConsultarMetricasVentasCasoDeUso _consultarMetricasBase;
+    private readonly IConsultarMetricasVentasCasoDeUso _consultarMetricasBase;
     private readonly IResolvedorPerfilMetricasVentas _resolvedorPerfil;
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IZonificacionVentaRepositorio _zonificacionVentaRepositorio;
@@ -29,7 +30,7 @@ public class ConsultarMetricasVentasDashboardCasoDeUso
     /// Inicializa una nueva instancia del caso de uso.
     /// </summary>
     public ConsultarMetricasVentasDashboardCasoDeUso(
-        ConsultarMetricasVentasCasoDeUso consultarMetricasBase,
+        IConsultarMetricasVentasCasoDeUso consultarMetricasBase,
         IResolvedorPerfilMetricasVentas resolvedorPerfil,
         IVentaRepositorio ventaRepositorio,
         IZonificacionVentaRepositorio zonificacionVentaRepositorio,

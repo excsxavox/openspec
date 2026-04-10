@@ -1,4 +1,4 @@
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Contratos;
 
 /// <summary>
 /// DTO con las métricas de ventas para el dashboard
@@ -8,19 +8,18 @@ public record MetricasVentasDto(
     /// Cantidad de ventas completadas hoy
     /// </summary>
     int VentasDelDia,
-    
+
     /// <summary>
     /// Cantidad de ventas completadas esta semana
     /// </summary>
     int VentasDeLaSemana,
-    
+
     /// <summary>
     /// Cantidad de ventas completadas este mes
     /// </summary>
     int VentasDelMes,
-    
+
     /// <summary>
     /// Meta mensual de ventas
     /// </summary>
-    int MetaMensual
-);
+    int MetaMensual);

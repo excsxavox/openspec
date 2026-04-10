@@ -1,4 +1,4 @@
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Contratos;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 

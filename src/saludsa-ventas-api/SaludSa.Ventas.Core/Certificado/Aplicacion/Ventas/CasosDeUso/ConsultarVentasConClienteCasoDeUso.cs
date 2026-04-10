@@ -1,8 +1,11 @@
 using System.Linq;
+using System.Threading;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -21,6 +24,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCasoDeUso
 {
     private const string LogKeyIdCompania = "IdCompania";
+    private const string MensajeErrorConsultarVentasConCliente = "Error al consultar ventas con cliente";
 
     /// <summary>
     /// Código del catálogo tipo de venta para resolver IdCatalogoDetalles (GUID) a descripción.
@@ -195,13 +199,13 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
             return CrearRespuesta(ventasConCliente, totalRegistros, pagina, tamanoPagina);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LoggingHelper.LogError(_loggerEventGrid,
-                "Error al consultar ventas con cliente",
+                MensajeErrorConsultarVentasConCliente,
                 ex,
                 ("Mensaje", ex.Message));
-            throw;
+            throw new ErrorOperacionException(MensajeErrorConsultarVentasConCliente, ex);
         }
     }
 
@@ -1454,50 +1458,6 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
             out var meta);
         return new ParametrosPuntosVentaRealizada(vn, up, vnGrupo, upGrupo, hayMeta ? meta : null);
-    }
-
-    /// <summary>
-    /// Contexto precargado para <see cref="ConstruirDetallePuntosVentaSinFiltroAgencia"/> (un lote de ventas, sin N+1).
-    /// </summary>
-    private sealed record DetallePuntosVentasRealizadasContext(
-        DateTime FechaInicio,
-        DateTime FechaFinExclusivo,
-        Dictionary<Guid, ParametrosPuntosVentaRealizada> ParametrosPorCompania,
-        IReadOnlyDictionary<long, PrimeraCuotaPorContratoAffinityLectura> CubPorContrato,
-        HashSet<Guid> IdsVentasDigitalizadas);
-
-    private sealed class ParametrosPuntosVentaRealizada
-    {
-        public static readonly ParametrosPuntosVentaRealizada Vacio = new(
-            new Dictionary<int, decimal>(),
-            new Dictionary<int, decimal>(),
-            new Dictionary<int, decimal>(),
-            new Dictionary<int, decimal>(),
-            null);
-
-        public ParametrosPuntosVentaRealizada(
-            Dictionary<int, decimal> puntosVentaNueva,
-            Dictionary<int, decimal> puntosUpgrade,
-            Dictionary<int, decimal> puntosVentaNuevaPorGrupoProducto,
-            Dictionary<int, decimal> puntosUpgradePorGrupoProducto,
-            decimal? metaPuntosNivel1)
-        {
-            PuntosVentaNueva = puntosVentaNueva;
-            PuntosUpgrade = puntosUpgrade;
-            PuntosVentaNuevaPorGrupoProducto = puntosVentaNuevaPorGrupoProducto;
-            PuntosUpgradePorGrupoProducto = puntosUpgradePorGrupoProducto;
-            MetaPuntosNivel1 = metaPuntosNivel1;
-        }
-
-        public Dictionary<int, decimal> PuntosVentaNueva { get; }
-
-        public Dictionary<int, decimal> PuntosUpgrade { get; }
-
-        public Dictionary<int, decimal> PuntosVentaNuevaPorGrupoProducto { get; }
-
-        public Dictionary<int, decimal> PuntosUpgradePorGrupoProducto { get; }
-
-        public decimal? MetaPuntosNivel1 { get; }
     }
 
     /// <summary>
