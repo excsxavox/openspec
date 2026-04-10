@@ -1,9 +1,9 @@
 namespace Reportes.Aplicacion.Contratos;
 
 /// <summary>
-/// Definición de una columna de producto o grupo según <c>referenciasCatalogoInternacional</c> del detalle por persona.
+/// Definición de una columna de producto o grupo según el arreglo de referencias de catálogo en el JSON de detalle por persona (<c>referenciasCatalogo</c> o <c>referenciasCatalogoInternacional</c> en payload Ventas).
 /// </summary>
-public sealed class ColumnaGrupoCatalogoInternacional
+public sealed class ColumnaGrupoCatalogoPuntos
 {
     /// <summary>Inicializa la columna de catálogo.</summary>
     /// <param name="idCatalogo">
@@ -20,12 +20,12 @@ public sealed class ColumnaGrupoCatalogoInternacional
     /// Factor mostrado en la subcolumna de puntos (p. ej. 2 para «Puntos (x2 pt)»), alineado con la parametrización del incentivo.
     /// </param>
     /// <param name="esCoincidenciaPorIdProducto">
-    /// Si es <c>true</c>, la columna corresponde a <c>INTERNACIONAL_GRUPO3_EXCLUIR_AGRUPACION_POR_PLAN</c> y se cruza con <c>idProducto</c> del plan.
+    /// Si es <c>true</c>, la columna corresponde a <c>INTERNACIONAL_GRUPO3_EXCLUIR_AGRUPACION_POR_PLAN</c> (o <c>AGRUPACION_POR_PRODUCTO</c> en API Ventas) y se cruza con <c>idProducto</c> del plan.
     /// </param>
     /// <param name="multiplicadorFijadoPorReferenciasCatalogo">
-    /// Si es <c>true</c>, <paramref name="multiplicadorPuntosParaEtiqueta"/> viene de <c>calculoExtra</c> en <c>referenciasCatalogoInternacional</c> y no se recalcula por inferencia.
+    /// Si es <c>true</c>, <paramref name="multiplicadorPuntosParaEtiqueta"/> viene de <c>multiplicador</c> o <c>calculoExtra</c> en el JSON de <c>referenciasCatalogo</c> y no se infiere desde <c>detallePorPlan</c>.
     /// </param>
-    public ColumnaGrupoCatalogoInternacional(
+    public ColumnaGrupoCatalogoPuntos(
         string idCatalogo,
         string tituloGrupo,
         string? tituloSeccionExportacion = null,
@@ -64,7 +64,7 @@ public sealed class ColumnaGrupoCatalogoInternacional
     public bool EsCoincidenciaPorIdProducto { get; }
 
     /// <summary>
-    /// Indica si el multiplicador proviene del JSON <c>calculoExtra</c> de la referencia de catálogo (parametrización BDD).
+    /// Indica si el multiplicador proviene del JSON de la referencia (<c>multiplicador</c> o <c>calculoExtra</c>), sin inferirlo desde <c>detallePorPlan</c>.
     /// </summary>
     public bool MultiplicadorFijadoPorReferenciasCatalogo { get; }
 }

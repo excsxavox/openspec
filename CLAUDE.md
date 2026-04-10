@@ -167,6 +167,12 @@ public async Task CrearUsuario_UsuarioValido_RetornaIdGenerado()
 - `cumplimiento-sonar` - Validaciones de SonarQube
 - `documentacion-codigo` - Comentarios y XML docs
 - `excepciones-dominio-no-throw-bare` - Wrapping de excepciones
+- `constantes-cadenas-repetidas` - Literales repetidos → constantes con nombre
+- `json-serializer-options-reutilizar` - Cachear `JsonSerializerOptions`, no crear por serialización
+- `datetime-kind-explicito` - `new DateTime(...)` con `DateTimeKind` explícito
+- `parametros-lista-concreto` - Parámetros internos `List<T>` cuando el flujo ya es lista concreta
+- `metodos-estaticos-sin-estado` - Miembros privados sin `this` → `static`
+- `retorno-lista-concreto` - Retornos que construyen `List<T>` como `List<T>`, no solo interfaz
 
 **Invoca skills con:** `/simplify`, `/loop`, `/schedule`, etc.
 

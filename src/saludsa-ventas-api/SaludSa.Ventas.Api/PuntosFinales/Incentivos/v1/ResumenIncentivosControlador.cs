@@ -10,8 +10,8 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
-/// Controlador para el reporte de incentivos (resumen orquestado).
-/// Expone POST consultar con body plano. Delega toda la lógica en el caso de uso.
+/// Controlador para el reporte de incentivos internacional (delega en incentivos por puntos en base de datos).
+/// Expone POST consultar con body plano.
 /// </summary>
 [ApiController]
 [ValidarPaginacion]

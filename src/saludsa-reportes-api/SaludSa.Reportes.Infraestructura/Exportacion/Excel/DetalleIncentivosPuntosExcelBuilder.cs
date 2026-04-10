@@ -7,7 +7,7 @@ namespace Reportes.Infraestructura.Exportacion.Excel;
 /// <summary>
 /// Construye la tabla del detalle internacional: columnas fijas, bloques por grupo de producto del catálogo y totales.
 /// </summary>
-internal static class DetalleIncentivosInternacionalExcelBuilder
+internal static class DetalleIncentivosPuntosExcelBuilder
 {
     private const string FORMATO_ENTERO = "#,##0";
     private const string FORMATO_DECIMAL = "#,##0.##";
@@ -32,7 +32,6 @@ internal static class DetalleIncentivosInternacionalExcelBuilder
 
     private static readonly XLColor ColorAzulCabeceraFija = XLColor.FromHtml("#00338D");
     private static readonly XLColor ColorBlanco = XLColor.White;
-    private static readonly XLColor ColorGrisFilaAlterna = XLColor.FromHtml("#F2F2F2");
 
     private static readonly string[] ColoresCabeceraGrupoHex =
     {
@@ -63,15 +62,19 @@ internal static class DetalleIncentivosInternacionalExcelBuilder
         IXLWorksheet hoja,
         int filaInicio,
         int columnaInicio,
-        IReadOnlyList<ColumnaGrupoCatalogoInternacional> columnasGrupo,
-        IReadOnlyList<FilaExportacionDetalleIncentivosInternacional> filas)
+        IReadOnlyList<ColumnaGrupoCatalogoPuntos> columnasGrupo,
+        IReadOnlyList<FilaExportacionDetalleIncentivosPuntos> filas)
     {
         var encabezadoTriple = TieneEncabezadoTripleSeccion(columnasGrupo);
         var filaActual = EscribirEncabezados(hoja, filaInicio, columnaInicio, columnasGrupo, encabezadoTriple);
-        return EscribirFilasDatos(hoja, filaActual, columnaInicio, columnasGrupo, filas);
+        var ultimaFila = EscribirFilasDatos(hoja, filaActual, columnaInicio, columnasGrupo, filas);
+        var ultimaColumna = columnaInicio + CANTIDAD_COLUMNAS_FIJAS + (columnasGrupo.Count * SUBCOLUMNAS_POR_GRUPO) +
+            CANTIDAD_COLUMNAS_TOTALES - 1;
+        AplicarBordesNegrosRangoTabla(hoja, filaInicio, columnaInicio, ultimaFila, ultimaColumna);
+        return ultimaFila;
     }
 
-    private static bool TieneEncabezadoTripleSeccion(IReadOnlyList<ColumnaGrupoCatalogoInternacional> columnasGrupo) =>
+    private static bool TieneEncabezadoTripleSeccion(IReadOnlyList<ColumnaGrupoCatalogoPuntos> columnasGrupo) =>
         columnasGrupo.Any(c => !string.IsNullOrWhiteSpace(c.TituloSeccionExportacion));
 
     private static int ContarFilasEncabezado(bool encabezadoTriple) => encabezadoTriple ? 3 : 2;
@@ -80,7 +83,7 @@ internal static class DetalleIncentivosInternacionalExcelBuilder
         IXLWorksheet ws,
         int fila,
         int columnaInicio,
-        IReadOnlyList<ColumnaGrupoCatalogoInternacional> columnasGrupo,
+        IReadOnlyList<ColumnaGrupoCatalogoPuntos> columnasGrupo,
         bool encabezadoTriple)
     {
         var filasEnc = ContarFilasEncabezado(encabezadoTriple);
@@ -175,7 +178,7 @@ internal static class DetalleIncentivosInternacionalExcelBuilder
         IXLWorksheet ws,
         int filaSeccion,
         int columnaInicioGrupos,
-        IReadOnlyList<ColumnaGrupoCatalogoInternacional> columnasGrupo)
+        IReadOnlyList<ColumnaGrupoCatalogoPuntos> columnasGrupo)
     {
         if (columnasGrupo.Count == 0)
             return;
@@ -215,7 +218,7 @@ internal static class DetalleIncentivosInternacionalExcelBuilder
     }
 
     internal static int SumarPuntosDigitalizadosPorFilaDesdeGrupos(
-        IReadOnlyList<ColumnaGrupoCatalogoInternacional> columnasGrupo,
+        IReadOnlyList<ColumnaGrupoCatalogoPuntos> columnasGrupo,
         IReadOnlyList<MetricasGrupoProductoDetalleExportacion> metricasPorGrupo)
     {
         long suma = 0;
@@ -234,41 +237,38 @@ internal static class DetalleIncentivosInternacionalExcelBuilder
         IXLWorksheet ws,
         int fila,
         int columnaInicio,
-        IReadOnlyList<ColumnaGrupoCatalogoInternacional> columnasGrupo,
-        IReadOnlyList<FilaExportacionDetalleIncentivosInternacional> filas)
+        IReadOnlyList<ColumnaGrupoCatalogoPuntos> columnasGrupo,
+        IReadOnlyList<FilaExportacionDetalleIncentivosPuntos> filas)
     {
-        var indice = 0;
         foreach (var fp in filas)
         {
-            var fondo = indice % 2 == 1 ? ColorGrisFilaAlterna : ColorBlanco;
             var col = columnaInicio;
-            EscribirCeldaTexto(ws, fila, col++, fp.Identificacion, fondo);
-            EscribirCeldaTexto(ws, fila, col++, fp.Nombre, fondo);
-            EscribirCeldaTexto(ws, fila, col++, fp.Cargo, fondo);
-            EscribirCeldaTexto(ws, fila, col++, fp.CodigoAgente, fondo);
-            EscribirCeldaTexto(ws, fila, col++, fp.Ubicacion, fondo);
+            EscribirCeldaTexto(ws, fila, col++, fp.Identificacion, ColorBlanco);
+            EscribirCeldaTexto(ws, fila, col++, fp.Nombre, ColorBlanco);
+            EscribirCeldaTexto(ws, fila, col++, fp.Cargo, ColorBlanco);
+            EscribirCeldaTexto(ws, fila, col++, fp.CodigoAgente, ColorBlanco);
+            EscribirCeldaTexto(ws, fila, col++, fp.Ubicacion, ColorBlanco);
 
             for (var g = 0; g < columnasGrupo.Count; g++)
             {
                 var m = g < fp.MetricasPorGrupoOrdenadas.Count
                     ? fp.MetricasPorGrupoOrdenadas[g]
                     : default;
-                EscribirCeldaEntero(ws, fila, col++, m.VentasMesActualCobradas, fondo);
-                EscribirCeldaEntero(ws, fila, col++, m.VentasMesesAnterioresCobradas, fondo);
-                EscribirCeldaEntero(ws, fila, col++, m.SubTotalCobrosVentas, fondo);
-                EscribirCeldaEntero(ws, fila, col++, m.VentasCobradasYDigitalizadas, fondo);
+                EscribirCeldaEntero(ws, fila, col++, m.VentasMesActualCobradas, ColorBlanco);
+                EscribirCeldaEntero(ws, fila, col++, m.VentasMesesAnterioresCobradas, ColorBlanco);
+                EscribirCeldaEntero(ws, fila, col++, m.SubTotalCobrosVentas, ColorBlanco);
+                EscribirCeldaEntero(ws, fila, col++, m.VentasCobradasYDigitalizadas, ColorBlanco);
                 var mult = columnasGrupo[g].MultiplicadorPuntosParaEtiqueta;
                 var puntosDesdeDigitalizadas = CalcularPuntosComoDigitalizadasPorMultiplicador(
                     m.VentasCobradasYDigitalizadas,
                     mult);
-                EscribirCeldaEntero(ws, fila, col++, puntosDesdeDigitalizadas, fondo);
+                EscribirCeldaEntero(ws, fila, col++, puntosDesdeDigitalizadas, ColorBlanco);
             }
 
-            EscribirCeldaEntero(ws, fila, col++, fp.TotalPuntosGanadosDigitalizados, fondo, negrita: true);
-            EscribirCeldaTexto(ws, fila, col++, fp.TextoCumplimientoEstandarDigitalizados, fondo, negrita: true);
-            EscribirCeldaDecimal(ws, fila, col, fp.IncentivosMonetarios, fondo, negrita: true);
+            EscribirCeldaEntero(ws, fila, col++, fp.TotalPuntosGanadosDigitalizados, ColorBlanco, negrita: true);
+            EscribirCeldaTexto(ws, fila, col++, fp.TextoCumplimientoEstandarDigitalizados, ColorBlanco, negrita: true);
+            EscribirCeldaDecimal(ws, fila, col, fp.IncentivosMonetarios, ColorBlanco, negrita: true);
             fila++;
-            indice++;
         }
 
         AjustarAnchos(ws, columnaInicio, columnasGrupo.Count);
@@ -352,5 +352,21 @@ internal static class DetalleIncentivosInternacionalExcelBuilder
         c.Style.Fill.BackgroundColor = fondo;
         if (negrita)
             c.Style.Font.Bold = true;
+    }
+
+    private static void AplicarBordesNegrosRangoTabla(
+        IXLWorksheet ws,
+        int filaInicio,
+        int columnaInicio,
+        int filaFin,
+        int columnaFin)
+    {
+        if (filaFin < filaInicio || columnaFin < columnaInicio)
+            return;
+        var rango = ws.Range(filaInicio, columnaInicio, filaFin, columnaFin);
+        rango.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+        rango.Style.Border.InsideBorderColor = XLColor.Black;
+        rango.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        rango.Style.Border.OutsideBorderColor = XLColor.Black;
     }
 }

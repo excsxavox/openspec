@@ -1,5 +1,4 @@
 using HotChocolate;
-using SaludSa.IncentivoFunction.Application.Diagnostico;
 using SaludSa.IncentivoFunction.Application.Puertos;
 using SaludSa.IncentivoFunction.Domain.Entidades;
 
@@ -173,23 +172,7 @@ public class VentasQuery
             idVendedores, idLugares, parametrosDominio,
             codigoPerfil, idGerentes);
 
-        if (DetalleInternacionalTrazas.Habilitada)
-        {
-            Console.WriteLine(
-                $"[NEXSA_TRACE] GraphQL detalleIncentivosInternacionalPorPersona parametros={parametros?.Count ?? 0} " +
-                $"filtro.Parametros={filtro.Parametros.Count}");
-        }
-
-        try
-        {
-            return await useCase.EjecutarAsync(filtro, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            if (DetalleInternacionalTrazas.Habilitada)
-                Console.WriteLine($"[NEXSA_TRACE] GraphQL detallePorPersona.ERROR {ex.GetType().Name}: {ex.Message}\n{ex}");
-            throw;
-        }
+        return await useCase.EjecutarAsync(filtro, cancellationToken);
     }
 
     /// <summary>

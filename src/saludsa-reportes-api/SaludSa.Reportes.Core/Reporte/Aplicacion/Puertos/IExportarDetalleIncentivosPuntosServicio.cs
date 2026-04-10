@@ -5,7 +5,7 @@ namespace Reportes.Aplicacion.Puertos;
 /// <summary>
 /// Puerto para exportar a Excel el detalle de incentivos internacional: listado masivo + detalle por persona vía el mismo gRPC Ventas (códigos de incentivo distintos por llamada).
 /// </summary>
-public interface IExportarDetalleIncentivosInternacionalServicio
+public interface IExportarDetalleIncentivosPuntosServicio
 {
     /// <summary>
     /// Genera el Excel con columnas fijas, bloques dinámicos por catálogo de grupo de producto y totales por fila.

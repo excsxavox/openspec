@@ -10,13 +10,13 @@ namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 public class VentasIncentivosReporteGrpcClientStubPruebasUnitarias
 {
     [Fact]
-    public async Task ConsultarResumenInternacionalParaExportacionAsync_DeberiaLanzarNotSupportedException()
+    public async Task ConsultarResumenIncentivosPuntosParaExportacionAsync_DeberiaLanzarNotSupportedException()
     {
         var stub = new VentasIncentivosReporteGrpcClientStub();
-        var solicitud = new ConsultarResumenInternacionalExportacionSolicitud();
+        var solicitud = new ConsultarResumenIncentivosPuntosExportacionSolicitud();
 
         var ex = await Assert.ThrowsAsync<NotSupportedException>(() =>
-            stub.ConsultarResumenInternacionalParaExportacionAsync(solicitud, null, CancellationToken.None));
+            stub.ConsultarResumenIncentivosPuntosParaExportacionAsync(solicitud, null, CancellationToken.None));
 
         Assert.Contains("gRPC", ex.Message, StringComparison.OrdinalIgnoreCase);
     }

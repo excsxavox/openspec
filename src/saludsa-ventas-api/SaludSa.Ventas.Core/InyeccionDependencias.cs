@@ -198,8 +198,7 @@ public static class InyeccionDependencias
         // Ficha Cliente Call Center: caso de uso que resuelve IdAffinity y ejecuta cadena de manejadores (manejadores registrados en Infra)
         services.AddScoped<IObtenerFichaClienteCallCenterCasoDeUso, ObtenerFichaClienteCallCenterCasoDeUso>();
 
-        // Casos de uso de Incentivos (orquestador resumen API + Motor de Reglas)
-        services.AddScoped<IObtenerResumenIncentivosOrquestadoCasoDeUso, ObtenerResumenIncentivosOrquestadoCasoDeUso>();
+        // Casos de uso de Incentivos (reporte internacional vía incentivos por puntos en BDD)
         services.AddScoped<IConsultarReporteIncentivosCasoDeUso, ConsultarReporteIncentivosCasoDeUso>();
         services.AddScoped<IConsultarIncentivosPorAgenciaCasoDeUso, ConsultarIncentivosPorAgenciaCasoDeUso>();
         services.AddScoped<IConsultarResumenIncentivosVentasMensualCasoDeUso, ConsultarResumenIncentivosVentasMensualCasoDeUso>();

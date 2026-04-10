@@ -8,7 +8,7 @@ namespace Reportes.Aplicacion.Contratos;
 /// <param name="Cargo">Cargo o perfil.</param>
 /// <param name="CodigoAgente">Código de agente u otro identificador operativo.</param>
 /// <param name="Ubicacion">Ubicación o agencias.</param>
-public readonly record struct DatosPersonaFilaDetalleIncentivosInternacional(
+public readonly record struct DatosPersonaFilaDetalleIncentivosPuntos(
     string Identificacion,
     string Nombre,
     string Cargo,

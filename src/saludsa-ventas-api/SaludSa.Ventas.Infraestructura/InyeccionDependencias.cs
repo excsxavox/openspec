@@ -486,21 +486,9 @@ public static class InyeccionDependencias
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
         services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
 
-        // Incentivos: parametrización y clientes HTTP (orquestador)
-        services.Configure<ResumenIncentivosFunctionOpciones>(
-            configuration.GetSection(ResumenIncentivosFunctionOpciones.Seccion));
+        // Incentivos: motor de reglas (gRPC) y parametrización en BDD
         services.Configure<CalcularIncentivoReglaClienteOpciones>(
             configuration.GetSection(CalcularIncentivoReglaClienteOpciones.Seccion));
-        var timeoutResumen = configuration.GetValue<int>("Incentivos:ResumenFunction:TimeoutSeconds", 90);
-        services.AddScoped<IConstruirVariablesGraphQL, ConstruirVariablesGraphQL>();
-        services.AddHttpClient<IGraphQLCliente, GraphQLCliente>(client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
-        });
-        services.AddHttpClient<IResumenIncentivosFunctionCliente, ResumenIncentivosFunctionCliente>(client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
-        });
         var motorReglasGrpcUrl = (configuration["gRPC:ConexionExternaUrl"])?.Trim();
         if (string.IsNullOrWhiteSpace(motorReglasGrpcUrl))
             throw new InvalidOperationException(
@@ -510,7 +498,19 @@ public static class InyeccionDependencias
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
         services.AddScoped<IPresupuestoRepositorio, PresupuestoRepositorio>();
         services.AddScoped<Core.Incentivo.Aplicacion.Puertos.IIncentivosVentasRepositorio, Repositorios.Incentivos.IncentivosVentasRepositorio>();
-        services.AddScoped<IIncentivosPuntosConsultaRepositorio, Repositorios.IncentivosPuntosConsultaRepositorio>();
+        services.AddScoped<IPresupuestoIncentivosConsultaRepositorio, Repositorios.PresupuestoIncentivosConsultaRepositorio>();
+        services.AddScoped<IIncentivosPuntosConsultaRepositorio>(sp =>
+            new IncentivosPuntosConsultaRepositorio(
+                new IncentivosPuntosConsultaRepositorioDependencias(
+                    sp.GetRequiredService<IZonificacionVentaRepositorio>(),
+                    sp.GetRequiredService<IParametrizacionIncentivoRepositorio>(),
+                    sp.GetRequiredService<IIncentivosVentasRepositorio>(),
+                    sp.GetRequiredService<IServicioUsuarios>(),
+                    sp.GetRequiredService<IServicioCatalogos>(),
+                    sp.GetRequiredService<ICalcularIncentivoReglaCliente>(),
+                    sp.GetRequiredService<SaludSa.Compartido.Aplicacion.Abstracciones.IObtenerNombrePerfilPorId>(),
+                    sp.GetRequiredService<IPresupuestoIncentivosConsultaRepositorio>()),
+                sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<IPresupuestoRepositorio, Repositorios.PresupuestoRepositorio>();
         services.AddScoped<IObtenerAgregacionResumenIncentivosVentasMensualPort, ObtenerAgregacionResumenIncentivosVentasMensualAdaptador>();
         services.AddScoped<IConsultarResumenIncentivosVentasMensualEnAmbitoAisladoCasoDeUso, ConsultarResumenIncentivosVentasMensualEnAmbitoAisladoEjecutor>();

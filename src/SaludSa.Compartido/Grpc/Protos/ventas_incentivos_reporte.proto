@@ -4,16 +4,16 @@ option csharp_namespace = "SaludSa.Compartido.Grpc.VentasIncentivosReporte";
 
 package saludsa.ventas.incentivos.reporte.v1;
 
-// Consulta el resumen de incentivos para exportación (sin paginación; dataset completo).
-// Obtiene datos del flujo ejecutivo incentivos por agencia para que Reportes genere el Excel (misma carga que POST consultar en Ventas).
+// Consulta el resumen de incentivos por puntos para exportación (sin paginación; dataset completo).
+// Obtiene datos del flujo incentivos por puntos para que Reportes genere el Excel (misma carga que POST consultar en Ventas).
 service VentasIncentivosReporte {
-  rpc ConsultarResumenInternacionalParaExportacion (ConsultarResumenInternacionalExportacionSolicitud) returns (ConsultarResumenInternacionalExportacionRespuesta);
+  rpc ConsultarResumenIncentivosPuntosParaExportacion (ConsultarResumenIncentivosPuntosExportacionSolicitud) returns (ConsultarResumenIncentivosPuntosExportacionRespuesta);
   rpc ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivo (ObtenerDatosExportacionIncentivosPorAgenciaSolicitud) returns (ObtenerDatosExportacionIncentivosPorAgenciaRespuesta);
   // Cuerpo JSON equivalente a POST api/ventas/v1/resumen-incentivos-ventas/consultar (sin paginación para exportación).
   rpc ConsultarResumenIncentivosVentasMensualParaExportacion (ConsultarResumenIncentivosVentasMensualExportacionSolicitud) returns (ConsultarResumenIncentivosVentasMensualExportacionRespuesta);
 }
 
-message ConsultarResumenInternacionalExportacionSolicitud {
+message ConsultarResumenIncentivosPuntosExportacionSolicitud {
   string compania_id = 1;
   string codigo_incentivo = 2;
   // ISO 8601 (ej. 2024-01-01T00:00:00Z); vacío = sin filtro
@@ -26,7 +26,7 @@ message ConsultarResumenInternacionalExportacionSolicitud {
   repeated string gerentes = 9;
 }
 
-message ConsultarResumenInternacionalExportacionRespuesta {
+message ConsultarResumenIncentivosPuntosExportacionRespuesta {
   // Array JSON de objetos (misma forma que la API HTTP resumen-incentivos/consultar).
   string datos_json = 1;
 }

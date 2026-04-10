@@ -64,8 +64,8 @@ public sealed class VentasIncentivosReporteServicioGrpc
     }
 
     /// <inheritdoc />
-    public override async Task<ConsultarResumenInternacionalExportacionRespuesta> ConsultarResumenInternacionalParaExportacion(
-        ConsultarResumenInternacionalExportacionSolicitud request,
+    public override async Task<ConsultarResumenIncentivosPuntosExportacionRespuesta> ConsultarResumenIncentivosPuntosParaExportacion(
+        ConsultarResumenIncentivosPuntosExportacionSolicitud request,
         ServerCallContext context)
     {
         try
@@ -97,7 +97,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
                 .ConfigureAwait(false);
 
             var datosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJson);
-            return new ConsultarResumenInternacionalExportacionRespuesta { DatosJson = datosJson };
+            return new ConsultarResumenIncentivosPuntosExportacionRespuesta { DatosJson = datosJson };
         }
         catch (Exception ex)
         {
