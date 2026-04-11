@@ -182,11 +182,53 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
     /// <summary>
-    /// Consulta todos los registros que coinciden con los filtros, sin paginación, para exportación.
+    /// Devuelve <b>todas</b> las filas del Reporte Total que cumplen los filtros del <paramref name="request"/>, para exportación (p. ej. Excel).
+    /// No hay paginación en la API: el resultado es una lista completa en memoria.
     /// </summary>
-    /// <param name="request">Criterios de la consulta (fechas, tipo fecha, zonificación, etc.)</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de ítems para exportar</returns>
+    /// <remarks>
+    /// <para>
+    /// <b>Fechas.</b> Misma regla que <see cref="ConsultarTotalesAsync"/>: <see cref="ConvertirFechas"/> y límite superior
+    /// <c>&lt; fechaHastaExclusiva</c> (el día indicado en <c>FechaHasta</c> queda incluido como día calendario).
+    /// </para>
+    /// <para>
+    /// <b>Rendimiento.</b> El detalle puede leerse de Fabric en <b>lotes</b> de IDs (consultas en paralelo). Eso no recorta el conjunto:
+    /// solo fragmenta el trabajo contra la base; la lista devuelta sigue siendo el universo filtrado.
+    /// </para>
+    /// <para><b>Cuando <see cref="TipoFecha"/> es <see cref="TipoFecha.FechaCobro"/></b></para>
+    /// <list type="bullet">
+    /// <item>
+    /// <description>
+    /// Tabla base <c>sl_rp_hechos_contratos_pagos</c> y <c>LEFT JOIN</c> a <c>sl_rp_metricas_pagos</c>,
+    /// <c>sl_rp_metricas_servicio</c> y <c>sl_rp_metricas_devolucion</c> — ver <see cref="ConstruirQueryFechaCobroConJoins"/>.
+    /// No se une <c>sl_rp_dim_clientes</c>.
+    /// </description>
+    /// </item>
+    /// <item>
+    /// <description>
+    /// Filtro temporal sobre <c>FECHA_PAGADA</c>: <see cref="AplicarFiltroFechaCobro"/>.
+    /// Si hay <c>FechaDesde</c>: <c>&gt;= fechaDesde</c> y <c>&lt; fechaHastaExclusiva</c>. Si no hay desde: solo <c>&lt; fechaHastaExclusiva</c>.
+    /// </description>
+    /// </item>
+    /// <item>
+    /// <description>
+    /// Nacionalidad en el DTO proviene únicamente de columnas desnormalizadas en pagos (p. ej. <c>NACIONALIDAD_TITULAR</c>), no del nombre de país en dimensión de clientes.
+    /// </description>
+    /// </item>
+    /// <item>
+    /// <description>
+    /// Tras los <c>LEFT JOIN</c> puede haber más de una fila por <c>ID_CLIENTE_PLAN_PRODUCTO</c>. Se deduplica con
+    /// <see cref="DeduplicarPorIdClientePlanProducto"/> (una fila por ID, priorizando el orden ya aplicado por <c>FECHA_PAGADA</c> descendente).
+    /// </description>
+    /// </item>
+    /// </list>
+    /// <para>
+    /// <b>Cualquier otro <see cref="TipoFecha"/></b> usa <c>sl_rp_hechos_contratos</c>, incluye join a dimensión de clientes en el armado del detalle
+    /// y puede devolver varias filas con el mismo <c>IdClientePlanProducto</c> (una por registro de hecho), según la lógica del reporte.
+    /// </para>
+    /// </remarks>
+    /// <param name="request">Filtros de exportación (fechas, tipo de fecha, productos, sponsors, JSON dinámico, etc.).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista completa de ítems listos para serializar a Excel u otro formato de exportación.</returns>
     public async Task<List<ReporteTotalItemDto>> ConsultarTotalesParaExportarAsync(
         ReporteTotalExportarRequest request,
         CancellationToken cancellationToken = default)
@@ -209,6 +251,7 @@ public class TotalRepositorio : ITotalRepositorio
 
                 var datosBrutosCobro = await ExportarTotalesFechaCobroPorLotesEnParaleloAsync(
                     idsCobroOrdenados, cancellationToken);
+                // DISTINCT por ID_CLIENTE_PLAN_PRODUCTO: los LEFT JOIN a métricas pueden multiplicar filas antes de materializar.
                 return DeduplicarPorIdClientePlanProducto(datosBrutosCobro);
             }
 
@@ -425,20 +468,18 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
     /// <summary>
-    /// Construye la consulta para tipo FechaCobro (FECHA_PAGADA):
+    /// Construye la consulta para tipo FechaCobro (FECHA_PAGADA), alineada al SQL de referencia (sin dim de clientes):
     /// FROM sl_rp_hechos_contratos_pagos HECHOS
     /// LEFT JOIN sl_rp_metricas_pagos PAGOS ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = PAGOS.ID_CLIENTE_PLAN_PRODUCTO
     /// LEFT JOIN sl_rp_metricas_servicio SERV ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = SERV.ID_CLIENTE_PLAN_PRODUCTO
     /// LEFT JOIN sl_rp_metricas_devolucion DEV ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = DEV.ID_CLIENTE_PLAN_PRODUCTO
     /// WHERE FECHA_PAGADA >= fechaDesde AND FECHA_PAGADA &lt; fechaHastaExclusiva.
     /// Proyección: HECHOS (identificación, comercial, plan, zonificación) + PAGOS + SERV + DEV.
+    /// Nacionalidad en DTO: solo desde columnas de HECHOS (<c>NacionalidadNombre</c> queda nulo; ver proyección a DTO).
     /// </summary>
     private static IQueryable<JoinResult> ConstruirQueryFechaCobroConJoins(ReportesDbContext context)
     {
         return from hechos in context.HechosContratosPagos.AsNoTracking()
-               join dim in context.DimClientes.AsNoTracking()
-                   on hechos.IdCliente equals dim.IdCliente into dimGroup
-               from dim in dimGroup.DefaultIfEmpty()
                join pagos in context.MetricasPagos
                    on hechos.IdClientePlanProducto equals pagos.IdClientePlanProducto into pagosGroup
                from pag in pagosGroup.DefaultIfEmpty()
@@ -477,7 +518,7 @@ public class TotalRepositorio : ITotalRepositorio
                        IdentificacionTitular = hechos.IdentificacionTitular,
                        NombreTitular = hechos.NombreTitular,
                        NacionalidadTitular = hechos.NacionalidadTitular,
-                       NacionalidadNombre = dim != null ? dim.Nacionalidad : null,
+                       NacionalidadNombre = null,
                        IdentificacionVendedor = hechos.IdentificacionVendedor,
                        NombreVendedor = hechos.NombreVendedor,
                        CargoVendedor = hechos.CargoVendedor,
