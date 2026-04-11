@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
-using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
+using Reportes.Aplicacion.Contratos;
 
 namespace Reportes.Infraestructura.Servicios;
 
 /// <summary>
-/// Arma <see cref="ConsultarResumenIncentivosPuntosExportacionSolicitud"/> desde el JSON de filtros del request de exportación (mismo criterio que otros reportes de incentivos vía gRPC Ventas).
+/// Arma <see cref="IncentivosPuntosExportacionCabeceraSolicitud"/> desde el JSON de filtros del request de exportación.
 /// </summary>
 internal static class VentasIncentivosExportacionSolicitudFabrica
 {
@@ -50,12 +50,12 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
     /// </summary>
     /// <param name="filtros">Objeto JSON de filtros del body.</param>
     /// <param name="codigoIncentivoPredeterminado">Código si no viene <c>codigoIncentivo</c> en filtros.</param>
-    /// <returns>Solicitud lista para <c>ConsultarResumenIncentivosPuntosParaExportacion</c> (gRPC Ventas).</returns>
-    public static ConsultarResumenIncentivosPuntosExportacionSolicitud CrearDesdeFiltros(
+    /// <returns>Cabecera de filtros para exportación y llamadas gRPC <c>VentasIncentivosPuntos</c>.</returns>
+    public static IncentivosPuntosExportacionCabeceraSolicitud CrearDesdeFiltros(
         JsonElement filtros,
         string codigoIncentivoPredeterminado)
     {
-        var solicitud = new ConsultarResumenIncentivosPuntosExportacionSolicitud();
+        var solicitud = new IncentivosPuntosExportacionCabeceraSolicitud();
         if (filtros.ValueKind is not JsonValueKind.Object)
             return solicitud;
 
@@ -99,10 +99,10 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
     /// <summary>
     /// Copia compañía, fechas, tenant, lugares y perfil; limpia vendedores y gerentes para rellenar en una segunda llamada.
     /// </summary>
-    public static ConsultarResumenIncentivosPuntosExportacionSolicitud ClonarBaseSinPersonas(
-        ConsultarResumenIncentivosPuntosExportacionSolicitud origen)
+    public static IncentivosPuntosExportacionCabeceraSolicitud ClonarBaseSinPersonas(
+        IncentivosPuntosExportacionCabeceraSolicitud origen)
     {
-        var n = new ConsultarResumenIncentivosPuntosExportacionSolicitud
+        var n = new IncentivosPuntosExportacionCabeceraSolicitud
         {
             CompaniaId = origen.CompaniaId,
             CodigoIncentivo = origen.CodigoIncentivo,
@@ -119,7 +119,7 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
     /// <summary>
     /// Indica si el detalle por persona debe invocarse con <c>gerentes</c> en lugar de <c>vendedores</c> (informe gerente sin lista de vendedores).
     /// </summary>
-    public static bool DebeUsarGerentesParaDetallePorPersona(ConsultarResumenIncentivosPuntosExportacionSolicitud solicitudListado) =>
+    public static bool DebeUsarGerentesParaDetallePorPersona(IncentivosPuntosExportacionCabeceraSolicitud solicitudListado) =>
         solicitudListado.Gerentes.Count > 0 && solicitudListado.Vendedores.Count == 0;
 
     /// <summary>

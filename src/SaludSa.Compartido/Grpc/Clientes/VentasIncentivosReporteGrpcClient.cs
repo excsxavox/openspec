@@ -29,28 +29,6 @@ public sealed class VentasIncentivosReporteGrpcClient : IVentasIncentivosReporte
     }
 
     /// <inheritdoc />
-    public async Task<ConsultarResumenIncentivosPuntosExportacionRespuesta> ConsultarResumenIncentivosPuntosParaExportacionAsync(
-        ConsultarResumenIncentivosPuntosExportacionSolicitud solicitud,
-        Metadata? encabezadosOpcionales,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var deadline = DateTime.UtcNow.Add(PlazoMaximoConsultaVentasIncentivos);
-            return await _cliente.ConsultarResumenIncentivosPuntosParaExportacionAsync(
-                solicitud,
-                encabezadosOpcionales,
-                deadline: deadline,
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (RpcException ex)
-        {
-            _loggerEventGrid.Error("Error gRPC al consultar resumen de incentivos para exportación", ex);
-            throw new ErrorOperacionException("Error al consultar resumen de incentivos en Ventas (gRPC).", ex);
-        }
-    }
-
-    /// <inheritdoc />
     public async Task<ObtenerDatosExportacionIncentivosPorAgenciaRespuesta> ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivoAsync(
         string solicitudConsultaJson,
         Metadata? encabezadosOpcionales,

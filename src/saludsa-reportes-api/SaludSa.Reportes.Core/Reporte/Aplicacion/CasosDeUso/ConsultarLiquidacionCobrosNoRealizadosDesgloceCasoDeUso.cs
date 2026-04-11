@@ -9,7 +9,7 @@ namespace Reportes.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para consultar el Reporte de Liquidación Cobros No Realizados Desglose (sl_rp_liquidacion_cobros_no_realizados_desgloce).
-/// Se recibe el mes con <c>FechaHasta</c> (API expone parámetros en query string); periodo fin = min(último día del mes, fecha actual). Filtros: Productos, Planes, Sponsors, GrupoProducto. No usa <c>FechaDesde</c>.
+/// El periodo lo define solo <c>FechaHasta</c> (mes de referencia): desde 00:00 del día 1 hasta 00:00 exclusivo del día siguiente a <c>min(último día del mes, hoy)</c>. Filtros: Productos, Planes, Sponsors, GrupoProducto. <c>FechaDesde</c> no interviene en el repositorio.
 /// </summary>
 public class ConsultarLiquidacionCobrosNoRealizadosDesgloceCasoDeUso
 {
