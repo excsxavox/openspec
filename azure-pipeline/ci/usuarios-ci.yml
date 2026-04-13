@@ -30,5 +30,4 @@ extends:
     serviceName: 'Usuarios API'
     projectPath: 'src/saludsa-usuarios-api'
     projectPattern: '*.Api.csproj'
-    artifactName: 'usuarios'
-    
+    artifactName: 'usuarios'    
