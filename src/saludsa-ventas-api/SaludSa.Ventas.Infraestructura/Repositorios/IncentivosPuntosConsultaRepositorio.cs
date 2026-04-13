@@ -175,7 +175,6 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             await AsignarComisionVendedorMotorResumenMesAsync(
                     lista,
                     idCompania,
-                    solicitud,
                     contexto,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -538,44 +537,6 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 z.CodigoPerfil != null
                 && string.Equals(z.CodigoPerfil.Trim(), codigo, StringComparison.OrdinalIgnoreCase))
             .ToList();
-    }
-
-    /// <summary>
-    /// Acumula por (año, mes, vendedor) los puntos cobrados, digitalizados y de regla motor a partir de ventas ya calculadas.
-    /// </summary>
-    private static Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>
-        AcumularTotalesResumenMesDesdeProcesadas(
-            IReadOnlyList<IncentivosPuntosVentaProcesada> procesadas,
-            IncentivosPuntosContextoParametros contexto,
-            (Dictionary<int, decimal> PuntosPorIdProducto, Dictionary<int, decimal> PuntosUpgradePorIdProducto) mapasReglaMotor)
-    {
-        var acum = new Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>();
-        foreach (var item in procesadas)
-        {
-            var mes = item.PrimerDiaMes;
-            var clave = (mes.Year, mes.Month, item.Venta.IdVendedor);
-            var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
-            acum.TryGetValue(clave, out var prev);
-            var ganados = prev.Ganados + cobrado;
-            var dig = prev.Dig;
-            var reglaMotor = prev.ReglaMotor;
-            if (item.Digitalizada && cobrado > 0m)
-            {
-                dig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
-                    item.Venta,
-                    contexto.PuntosPorPlan,
-                    contexto.PuntosUpgradePorPlan,
-                    contexto.MetaPuntosNivel1);
-                reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
-                    item.Venta,
-                    mapasReglaMotor.PuntosPorIdProducto,
-                    mapasReglaMotor.PuntosUpgradePorIdProducto);
-            }
-
-            acum[clave] = (ganados, dig, reglaMotor);
-        }
-
-        return acum;
     }
 
     private async Task<List<IncentivosPuntosVentaProcesada>> RecolectarVentasProcesadasAsync(
@@ -1270,7 +1231,6 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     private async Task AsignarComisionVendedorMotorResumenMesAsync(
         List<IncentivosPuntosResumenMesFilaDto> filas,
         Guid idCompania,
-        ConsultarIncentivosPuntosSolicitudDto solicitud,
         IncentivosPuntosContextoParametros contexto,
         CancellationToken cancellationToken)
     {

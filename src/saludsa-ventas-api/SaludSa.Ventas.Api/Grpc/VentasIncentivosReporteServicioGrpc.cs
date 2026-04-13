@@ -143,7 +143,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
     /// <param name="solicitudConsultaJson">Cuerpo JSON recibido por gRPC.</param>
     /// <returns>Solicitud materializada.</returns>
     /// <exception cref="RpcException">Cuando falta el JSON o no es válido.</exception>
-    private ConsultarResumenIncentivosVentasMensualRequest DeserializarSolicitudResumenVentasMensual(string? solicitudConsultaJson)
+    private static ConsultarResumenIncentivosVentasMensualRequest DeserializarSolicitudResumenVentasMensual(string? solicitudConsultaJson)
     {
         if (string.IsNullOrWhiteSpace(solicitudConsultaJson))
         {
@@ -161,7 +161,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
     /// <param name="solicitudConsultaJson">Cuerpo JSON recibido por gRPC.</param>
     /// <returns>Solicitud materializada.</returns>
     /// <exception cref="RpcException">Cuando falta el JSON o no es válido.</exception>
-    private ConsultarIncentivosPorAgenciaRequest DeserializarSolicitudConsultaPorAgencia(string? solicitudConsultaJson)
+    private static ConsultarIncentivosPorAgenciaRequest DeserializarSolicitudConsultaPorAgencia(string? solicitudConsultaJson)
     {
         if (string.IsNullOrWhiteSpace(solicitudConsultaJson))
         {
