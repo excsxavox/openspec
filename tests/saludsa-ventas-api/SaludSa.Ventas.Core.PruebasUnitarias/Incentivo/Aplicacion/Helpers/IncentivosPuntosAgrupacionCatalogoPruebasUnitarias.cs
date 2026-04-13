@@ -44,6 +44,35 @@ public sealed class IncentivosPuntosAgrupacionCatalogoPruebasUnitarias
     }
 
     [Fact]
+    public void PermiteVenta_GrupoRelacionIdContieneIdPlan_True()
+    {
+        var parametros = new List<ParametroIncentivoDto>
+        {
+            new()
+            {
+                Id = Guid.NewGuid(),
+                Tipo = IncentivosPuntosParametrizacionConstantes.TipoParametroIncentivoAgrupacion,
+                TipoParametro = IncentivosPuntosParametrizacionConstantes.TipoParametroAgrupacionPorGrupoProducto,
+                Parametro = "46",
+                RelacionId = "99,100",
+                Valor = "HOGAR",
+                Descripcion = "Desc",
+                IdCompania = IdCompania,
+                VigenciaDesde = new DateOnly(2025, 1, 1),
+                VigenciaHasta = null
+            }
+        };
+        var cat = IncentivosPuntosAgrupacionCatalogo.Crear(
+            parametros,
+            IdCompania,
+            new DateOnly(2025, 1, 1),
+            new DateOnly(2025, 1, 31));
+        var v = new Venta { IdProducto = 1, IdPlan = 99, IdGrupoProducto = 1 };
+
+        Assert.True(cat.PermiteVenta(v));
+    }
+
+    [Fact]
     public void PermiteVenta_FueraDeCatalogo_False()
     {
         var parametros = new List<ParametroIncentivoDto>

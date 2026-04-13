@@ -1,3 +1,5 @@
+using System;
+using System.Globalization;
 using System.Text.Json;
 using Grpc.Core;
 using SaludSa.Compartido.Dominio.Excepciones;
@@ -14,6 +16,8 @@ namespace SaludSa.Ventas.Api.Grpc;
 public sealed class VentasIncentivosPuntosServicioGrpc
     : global::SaludSa.Compartido.Grpc.VentasIncentivosPuntos.VentasIncentivosPuntos.VentasIncentivosPuntosBase
 {
+    private const int LimiteCaracteresMuestraJsonDiagnostico = 4000;
+
     private static readonly JsonSerializerOptions OpcionesJsonSalida = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -48,6 +52,7 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         var dto = DeserializarSolicitudOrThrow(request);
         dto.Pagina = null;
         dto.TamanoPagina = null;
+        dto.PaginarResumenPorVendedor = false;
         NormalizarCompania(dto);
 
         try
@@ -55,10 +60,9 @@ public sealed class VentasIncentivosPuntosServicioGrpc
             var resultado = await _consultarIncentivosPuntosCasoDeUso
                 .ConsultarResumenPorMesAsync(dto, context.CancellationToken)
                 .ConfigureAwait(false);
-            return new IncentivosPuntosExportacionRespuesta
-            {
-                DatosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJsonSalida)
-            };
+            var datosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJsonSalida);
+            RegistrarDiagnosticoGrpcExportacion(nameof(ConsultarResumenPorMesParaExportacion), resultado.Datos.Count, datosJson);
+            return new IncentivosPuntosExportacionRespuesta { DatosJson = datosJson };
         }
         catch (Exception ex)
         {
@@ -74,6 +78,7 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         var dto = DeserializarSolicitudOrThrow(request);
         dto.Pagina = null;
         dto.TamanoPagina = null;
+        dto.AgruparDetalleListadoPorVendedor = false;
         NormalizarCompania(dto);
 
         try
@@ -81,10 +86,9 @@ public sealed class VentasIncentivosPuntosServicioGrpc
             var resultado = await _consultarIncentivosPuntosCasoDeUso
                 .ConsultarDetalleListadoAsync(dto, context.CancellationToken)
                 .ConfigureAwait(false);
-            return new IncentivosPuntosExportacionRespuesta
-            {
-                DatosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJsonSalida)
-            };
+            var datosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJsonSalida);
+            RegistrarDiagnosticoGrpcExportacion(nameof(ConsultarDetalleListadoParaExportacion), resultado.Datos.Count, datosJson);
+            return new IncentivosPuntosExportacionRespuesta { DatosJson = datosJson };
         }
         catch (Exception ex)
         {
@@ -100,6 +104,7 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         var dto = DeserializarSolicitudOrThrow(request);
         dto.Pagina = null;
         dto.TamanoPagina = null;
+        dto.AgruparDetalleListadoPorVendedor = false;
         NormalizarCompania(dto);
 
         try
@@ -107,15 +112,40 @@ public sealed class VentasIncentivosPuntosServicioGrpc
             var resultado = await _consultarIncentivosPuntosCasoDeUso
                 .ConsultarDetallePorPersonaAsync(dto, context.CancellationToken)
                 .ConfigureAwait(false);
-            return new IncentivosPuntosExportacionRespuesta
-            {
-                DatosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJsonSalida)
-            };
+            var datosJson = JsonSerializer.Serialize(resultado.Datos, OpcionesJsonSalida);
+            RegistrarDiagnosticoGrpcExportacion(nameof(ConsultarDetallePorPersonaParaExportacion), resultado.Datos.Count, datosJson);
+            return new IncentivosPuntosExportacionRespuesta { DatosJson = datosJson };
         }
         catch (Exception ex)
         {
             throw CrearRpcException(ex);
         }
+    }
+
+    /// <summary>
+    /// Registra en log la respuesta enviada a Reportes (tamaño y muestra truncada del JSON) para diagnóstico de integración.
+    /// </summary>
+    private void RegistrarDiagnosticoGrpcExportacion(string nombreOperacionGrpc, int cantidadFilas, string datosJson)
+    {
+        _loggerEventGrid.Info(
+            "gRPC VentasIncentivosPuntos: respuesta de exportación hacia Reportes",
+            new Dictionary<string, string>
+            {
+                ["operacion"] = nombreOperacionGrpc,
+                ["cantidadFilas"] = cantidadFilas.ToString(CultureInfo.InvariantCulture),
+                ["longitudDatosJson"] = datosJson.Length.ToString(CultureInfo.InvariantCulture)
+            });
+
+        if (string.IsNullOrEmpty(datosJson))
+        {
+            return;
+        }
+
+        var muestra = datosJson.Length <= LimiteCaracteresMuestraJsonDiagnostico
+            ? datosJson
+            : datosJson[..LimiteCaracteresMuestraJsonDiagnostico] + "...";
+        _loggerEventGrid.Debug(
+            $"gRPC VentasIncentivosPuntos muestra datos_json truncada (operación={nombreOperacionGrpc}): {muestra}");
     }
 
     private ConsultarIncentivosPuntosSolicitudDto DeserializarSolicitudOrThrow(IncentivosPuntosExportacionSolicitud request)

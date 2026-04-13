@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.CasosDeUso;
@@ -8,12 +11,13 @@ using Reportes.Aplicacion.Servicios;
 using Reportes.Api.PuntosFinales.Reporte.v1;
 using Reportes.Api.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Api.PuntosFinales.Reporte.v2;
 
 /// <summary>
-/// Exportación Excel de incentivos (rutas v2). Resumen y detalle internacional vía gRPC <c>VentasIncentivosPuntos</c> (incentivos por puntos; misma data que las APIs HTTP de Ventas).
+/// Exportación Excel de incentivos por puntos (rutas v2) vía gRPC <c>VentasIncentivosPuntos</c> (misma data que las APIs HTTP de Ventas). Las rutas <c>*-internacional</c> se conservan como alias.
 /// </summary>
 [Authorize]
 [ApiController]
@@ -21,13 +25,13 @@ namespace Reportes.Api.PuntosFinales.Reporte.v2;
 [Produces("application/json")]
 public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
 {
-    private const string AuditoriaResumenInternacional = "ResumenIncentivosInternacionalExportacion";
-    private const string TipoArchivoResumenInternacional = "ResumenIncentivosInternacional";
-    private const string AuditoriaDetalleInternacionalCombinado = "DetalleIncentivosInternacionalExportacionCombinada";
-    private const string TipoArchivoDetalleInternacional = "DetalleIncentivosInternacional";
+    private const string AuditoriaResumenPuntos = "ResumenIncentivosPuntosExportacion";
+    private const string TipoArchivoResumenPuntos = "ResumenIncentivosPuntos";
+    private const string AuditoriaDetallePuntosCombinado = "DetalleIncentivosPuntosExportacionCombinada";
+    private const string TipoArchivoDetallePuntos = "DetalleIncentivosPuntos";
 
-    private readonly IExportarResumenIncentivosInternacionalServicio _exportarResumenInternacional;
-    private readonly IExportarDetalleIncentivosInternacionalServicio _exportarDetalleInternacional;
+    private readonly IExportarResumenIncentivosPuntosServicio _exportarResumenPuntos;
+    private readonly IExportarDetalleIncentivosPuntosServicio _exportarDetallePuntos;
 
     /// <summary>
     /// Inicializa el controlador v2 de exportación de incentivos.
@@ -39,25 +43,26 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
         IEjecutorConsultaReporteServicio ejecutorConsulta,
         IRegistradorAuditoriaExportacion registradorAuditoria,
         ExportService exportService,
-        IExportarResumenIncentivosInternacionalServicio exportarResumenInternacional,
-        IExportarDetalleIncentivosInternacionalServicio exportarDetalleInternacional)
+        IExportarResumenIncentivosPuntosServicio exportarResumenPuntos,
+        IExportarDetalleIncentivosPuntosServicio exportarDetallePuntos)
         : base(loggerEventGrid, casosDeUso, ejecutorExportacion, ejecutorConsulta, registradorAuditoria, exportService)
     {
-        _exportarResumenInternacional = exportarResumenInternacional
-            ?? throw new ArgumentNullException(nameof(exportarResumenInternacional));
-        _exportarDetalleInternacional = exportarDetalleInternacional
-            ?? throw new ArgumentNullException(nameof(exportarDetalleInternacional));
+        _exportarResumenPuntos = exportarResumenPuntos
+            ?? throw new ArgumentNullException(nameof(exportarResumenPuntos));
+        _exportarDetallePuntos = exportarDetallePuntos
+            ?? throw new ArgumentNullException(nameof(exportarDetallePuntos));
     }
 
     /// <summary>
-    /// Exporta a Excel el resumen de incentivos internacional (sin paginación; mismo criterio de datos que Ventas <c>resumen-incentivos/consultar</c>).
+    /// Exporta a Excel el resumen de incentivos por puntos (sin paginación; mismo criterio que Ventas <c>resumen-incentivos/consultar</c>).
     /// </summary>
+    [HttpPost("resumen-puntos/exportar")]
     [HttpPost("resumen-internacional/exportar")]
-    [Tags("Incentivos - Resumen internacional")]
+    [Tags("Incentivos - Resumen por puntos")]
     [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ExportarResumenInternacional(
+    public async Task<IActionResult> ExportarResumenIncentivosPuntos(
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -68,7 +73,7 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
             return BadRequest(RespuestaApi.Error(400, MensajeNombreArchivoDebeTenerExtension, (List<string>?)null));
 
         var nombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync(
-            TipoArchivoResumenInternacional,
+            TipoArchivoResumenPuntos,
             null,
             null,
             null,
@@ -77,13 +82,13 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
 
         try
         {
-            var (archivoBytes, totalRegistros) = await _exportarResumenInternacional
+            var (archivoBytes, totalRegistros) = await _exportarResumenPuntos
                 .ExportarAsync(requestConNombre, cancellationToken)
                 .ConfigureAwait(false);
             var filtrosAuditoria = ExtraerFiltrosParaAuditoria(request);
             await RegistradorAuditoria.RegistrarAsync(
                 new RegistrarAuditoriaExportacionRequest(
-                    AuditoriaResumenInternacional,
+                    AuditoriaResumenPuntos,
                     null,
                     filtrosAuditoria,
                     nombreArchivo,
@@ -100,7 +105,7 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
         {
             await RegistradorAuditoria.RegistrarAsync(
                 new RegistrarAuditoriaExportacionRequest(
-                    AuditoriaResumenInternacional,
+                    AuditoriaResumenPuntos,
                     null,
                     null,
                     nombreArchivo,
@@ -111,11 +116,11 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
                 cancellationToken).ConfigureAwait(false);
             return BadRequest(RespuestaApi.Error(400, ex.Message, (List<string>?)null));
         }
-        catch (Exception ex)
+        catch (ErrorOperacionException ex) when (ex.InnerException is RpcException rex)
         {
             await RegistradorAuditoria.RegistrarAsync(
                 new RegistrarAuditoriaExportacionRequest(
-                    AuditoriaResumenInternacional,
+                    AuditoriaResumenPuntos,
                     null,
                     null,
                     nombreArchivo,
@@ -124,38 +129,80 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
                     ResultadoError,
                     ex.Message),
                 cancellationToken).ConfigureAwait(false);
-            LoggerEventGrid.Error("Error al exportar resumen incentivos internacional", ex);
+            LoggerEventGrid.Error("Error al exportar resumen incentivos por puntos (gRPC Ventas)", ex);
+            return MapearRpcVentasARespuestaExportacion(rex);
+        }
+        catch (ErrorOperacionException ex)
+        {
+            await RegistradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(
+                    AuditoriaResumenPuntos,
+                    null,
+                    null,
+                    nombreArchivo,
+                    null,
+                    null,
+                    ResultadoError,
+                    ex.Message),
+                cancellationToken).ConfigureAwait(false);
+            LoggerEventGrid.Error("Error al exportar resumen incentivos por puntos", ex);
+            var detalle = ex.InnerException != null
+                ? new List<string> { ex.InnerException.Message }
+                : null;
+            return StatusCode(
+                StatusCodes.Status502BadGateway,
+                RespuestaApi<ExportarReporteRespuestaDto>.Error(
+                    StatusCodes.Status502BadGateway,
+                    string.IsNullOrWhiteSpace(ex.Message) ? MensajeErrorServidor : ex.Message,
+                    detalle));
+        }
+        catch (Exception ex)
+        {
+            await RegistradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(
+                    AuditoriaResumenPuntos,
+                    null,
+                    null,
+                    nombreArchivo,
+                    null,
+                    null,
+                    ResultadoError,
+                    ex.Message),
+                cancellationToken).ConfigureAwait(false);
+            LoggerEventGrid.Error("Error al exportar resumen incentivos por puntos", ex);
             return StatusCode(500, RespuestaApi.Error(500, MensajeErrorServidor, (List<string>?)null));
         }
     }
 
     /// <summary>
-    /// Exporta a Excel el detalle internacional: filas según <c>DetalleIncentivosInternacional</c> y columnas dinámicas según <c>referenciasCatalogoInternacional</c> del <c>DetalleIncentivosInternacionalPorPersona</c> (misma forma de request que <see cref="ExportarResumenInternacional"/>).
+    /// Exporta a Excel el detalle de incentivos por puntos (listado + detalle por persona; mismas formas de request que el resumen).
     /// </summary>
+    [HttpPost("detalle-puntos/exportar")]
     [HttpPost("detalle-internacional/exportar")]
-    [Tags("Incentivos - Detalle internacional")]
+    [Tags("Incentivos - Detalle por puntos")]
     [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public Task<IActionResult> ExportarDetalleInternacional(
+    public Task<IActionResult> ExportarDetalleIncentivosPuntos(
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default) =>
-        ExportarDetalleInternacionalInterno(request, cancellationToken);
+        ExportarDetallePuntosInterno(request, cancellationToken);
 
     /// <summary>
-    /// Misma exportación que <see cref="ExportarDetalleInternacional"/> (ruta histórica <c>exportar-combinado</c>).
+    /// Misma exportación que <see cref="ExportarDetalleIncentivosPuntos"/> (rutas históricas <c>exportar-combinado</c>).
     /// </summary>
+    [HttpPost("resumen-puntos/exportar-combinado")]
     [HttpPost("resumen-internacional/exportar-combinado")]
-    [Tags("Incentivos - Detalle internacional")]
+    [Tags("Incentivos - Detalle por puntos")]
     [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public Task<IActionResult> ExportarResumenInternacionalCombinado(
+    public Task<IActionResult> ExportarResumenIncentivosPuntosCombinado(
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default) =>
-        ExportarDetalleInternacionalInterno(request, cancellationToken);
+        ExportarDetallePuntosInterno(request, cancellationToken);
 
-    private async Task<IActionResult> ExportarDetalleInternacionalInterno(
+    private async Task<IActionResult> ExportarDetallePuntosInterno(
         ExportarReporteRequest request,
         CancellationToken cancellationToken)
     {
@@ -166,7 +213,7 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
             return BadRequest(RespuestaApi.Error(400, MensajeNombreArchivoDebeTenerExtension, (List<string>?)null));
 
         var nombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync(
-            TipoArchivoDetalleInternacional,
+            TipoArchivoDetallePuntos,
             null,
             null,
             null,
@@ -175,13 +222,13 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
 
         try
         {
-            var (archivoBytes, totalRegistros) = await _exportarDetalleInternacional
+            var (archivoBytes, totalRegistros) = await _exportarDetallePuntos
                 .ExportarAsync(requestConNombre, cancellationToken)
                 .ConfigureAwait(false);
             var filtrosAuditoria = ExtraerFiltrosParaAuditoria(request);
             await RegistradorAuditoria.RegistrarAsync(
                 new RegistrarAuditoriaExportacionRequest(
-                    AuditoriaDetalleInternacionalCombinado,
+                    AuditoriaDetallePuntosCombinado,
                     null,
                     filtrosAuditoria,
                     nombreArchivo,
@@ -198,7 +245,7 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
         {
             await RegistradorAuditoria.RegistrarAsync(
                 new RegistrarAuditoriaExportacionRequest(
-                    AuditoriaDetalleInternacionalCombinado,
+                    AuditoriaDetallePuntosCombinado,
                     null,
                     null,
                     nombreArchivo,
@@ -209,11 +256,11 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
                 cancellationToken).ConfigureAwait(false);
             return BadRequest(RespuestaApi.Error(400, ex.Message, (List<string>?)null));
         }
-        catch (Exception ex)
+        catch (ErrorOperacionException ex) when (ex.InnerException is RpcException rex)
         {
             await RegistradorAuditoria.RegistrarAsync(
                 new RegistrarAuditoriaExportacionRequest(
-                    AuditoriaDetalleInternacionalCombinado,
+                    AuditoriaDetallePuntosCombinado,
                     null,
                     null,
                     nombreArchivo,
@@ -222,8 +269,76 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
                     ResultadoError,
                     ex.Message),
                 cancellationToken).ConfigureAwait(false);
-            LoggerEventGrid.Error("Error al exportar detalle incentivos internacional (combinado)", ex);
+            LoggerEventGrid.Error("Error al exportar detalle incentivos por puntos (gRPC Ventas)", ex);
+            return MapearRpcVentasARespuestaExportacion(rex);
+        }
+        catch (ErrorOperacionException ex)
+        {
+            await RegistradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(
+                    AuditoriaDetallePuntosCombinado,
+                    null,
+                    null,
+                    nombreArchivo,
+                    null,
+                    null,
+                    ResultadoError,
+                    ex.Message),
+                cancellationToken).ConfigureAwait(false);
+            LoggerEventGrid.Error("Error al exportar detalle incentivos por puntos (combinado)", ex);
+            var detalleDetalle = ex.InnerException != null
+                ? new List<string> { ex.InnerException.Message }
+                : null;
+            return StatusCode(
+                StatusCodes.Status502BadGateway,
+                RespuestaApi<ExportarReporteRespuestaDto>.Error(
+                    StatusCodes.Status502BadGateway,
+                    string.IsNullOrWhiteSpace(ex.Message) ? MensajeErrorServidor : ex.Message,
+                    detalleDetalle));
+        }
+        catch (Exception ex)
+        {
+            await RegistradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(
+                    AuditoriaDetallePuntosCombinado,
+                    null,
+                    null,
+                    nombreArchivo,
+                    null,
+                    null,
+                    ResultadoError,
+                    ex.Message),
+                cancellationToken).ConfigureAwait(false);
+            LoggerEventGrid.Error("Error al exportar detalle incentivos por puntos (combinado)", ex);
             return StatusCode(500, RespuestaApi.Error(500, MensajeErrorServidor, (List<string>?)null));
         }
+    }
+
+    /// <summary>
+    /// Mapea errores gRPC del microservicio Ventas a HTTP y <see cref="RespuestaApi{T}"/> con mensaje visible para el cliente.
+    /// </summary>
+    private static ObjectResult MapearRpcVentasARespuestaExportacion(RpcException rex)
+    {
+        var status = rex.StatusCode;
+        var detalleGrpc = string.IsNullOrWhiteSpace(rex.Status.Detail) ? null : rex.Status.Detail;
+        var codigoHttp = status switch
+        {
+            global::Grpc.Core.StatusCode.InvalidArgument => StatusCodes.Status400BadRequest,
+            global::Grpc.Core.StatusCode.PermissionDenied => StatusCodes.Status403Forbidden,
+            global::Grpc.Core.StatusCode.Unauthenticated => StatusCodes.Status401Unauthorized,
+            _ => StatusCodes.Status502BadGateway
+        };
+        var mensaje = status switch
+        {
+            global::Grpc.Core.StatusCode.InvalidArgument => detalleGrpc ?? "Solicitud inválida hacia Ventas.",
+            global::Grpc.Core.StatusCode.PermissionDenied => "No autorizado para consultar incentivos en Ventas.",
+            global::Grpc.Core.StatusCode.Unauthenticated => "Autenticación requerida: reenvíe el token Bearer a Reportes para la llamada gRPC a Ventas.",
+            _ => detalleGrpc ?? $"Error al comunicarse con Ventas (gRPC {status})."
+        };
+        var detalleLista = detalleGrpc != null ? new List<string> { detalleGrpc } : null;
+        return new ObjectResult(RespuestaApi<ExportarReporteRespuestaDto>.Error(codigoHttp, mensaje, detalleLista))
+        {
+            StatusCode = codigoHttp
+        };
     }
 }

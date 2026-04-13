@@ -129,7 +129,7 @@ public class LiquidacionPagosMensualesDesgloseConsultaComunPruebasUnitarias
     }
 
     [Fact]
-    public void OrdenarResultadoDesglose_PrimerPago_DeberiaOrdenarPorAnioMesEmpresaPlan()
+    public void OrdenarResultadoDesglose_PrimerPago_DeberiaOrdenarPorAnioMesMesLetras()
     {
         var datos = new List<LiquidacionPagosMensualesPrimerPagoDesgloseItemDto>
         {
@@ -137,22 +137,19 @@ public class LiquidacionPagosMensualesDesgloseConsultaComunPruebasUnitarias
             {
                 Anio = 2024,
                 Mes = 2,
-                IdEmpresa = 2,
-                IdPlanProducto = 1
+                MesLetras = "Febrero"
             },
             new()
             {
                 Anio = 2023,
                 Mes = 12,
-                IdEmpresa = 1,
-                IdPlanProducto = 99
+                MesLetras = "Diciembre"
             },
             new()
             {
                 Anio = 2024,
                 Mes = 1,
-                IdEmpresa = 1,
-                IdPlanProducto = 5
+                MesLetras = "Enero"
             }
         }.AsQueryable();
 

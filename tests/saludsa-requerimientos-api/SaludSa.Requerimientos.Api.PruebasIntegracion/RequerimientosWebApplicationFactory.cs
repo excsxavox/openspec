@@ -10,6 +10,7 @@ namespace SaludSa.Requerimientos.Api.PruebasIntegracion;
 /// <summary>
 /// Factory para pruebas de integración de la API de Requerimientos.
 /// Inyecta configuración y servicios de test para permitir ejecutar el pipeline sin Key Vault real.
+/// La cadena simulada apunta a LocalDB; las pruebas actuales no resuelven <see cref="Microsoft.EntityFrameworkCore.DbContext"/> (p. ej. GET /), por lo que el pipeline puede ejecutarse en Linux en CI sin instancia SQL.
 /// </summary>
 public class RequerimientosWebApplicationFactory : WebApplicationFactory<Program>
 {

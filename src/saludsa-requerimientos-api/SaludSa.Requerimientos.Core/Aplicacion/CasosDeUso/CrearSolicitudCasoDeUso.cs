@@ -8,8 +8,10 @@ using SaludSa.Requerimientos.Core.Puertos;
 namespace SaludSa.Requerimientos.Core.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para crear una nueva solicitud con sus teléfonos de contacto relacionados
-/// EF Core maneja transacciones automáticamente cuando se guarda la solicitud con sus relaciones
+/// Caso de uso para crear una nueva solicitud con sus teléfonos de contacto relacionados.
+/// EF Core maneja transacciones automáticamente cuando se guarda la solicitud con sus relaciones.
+/// Expuesto en HTTP como <c>POST api/requerimientos/v1/solicitudes</c> desde la API de Requerimientos.
+/// El POST <c>api/requerimientos/v1/requerimientos</c> usa <see cref="GenerarRequerimientoCasoDeUso"/> (Affinity).
 /// </summary>
 public class CrearSolicitudCasoDeUso
 {

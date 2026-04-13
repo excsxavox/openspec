@@ -8,7 +8,7 @@ namespace Reportes.Infraestructura.Repositorios;
 
 /// <summary>
 /// Implementación del repositorio de Liquidación Pagos Mensuales Primer Pago Desglose (sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose).
-/// Aplica filtros por fechas (CMP_FECHA_PAGADA), Productos, Planes, Sponsors, GrupoProducto y agrupa por empresa, producto, grupo, plan, plan detalle, mes, año, mes letras.
+/// Aplica filtros por fechas (CMP_FECHA_PAGADA), productos, planes, sponsors y grupo de producto; agrupa por MES, ANIO y MES_LETRAS (COUNT de ID_CLIENTE_PLAN_PRODUCTO no nulo).
 /// </summary>
 public class LiquidacionPagosMensualesPrimerPagoDesgloseRepositorio : ILiquidacionPagosMensualesPrimerPagoDesgloseRepositorio
 {

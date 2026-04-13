@@ -68,7 +68,9 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarVentasCasoDeUso>();
         services.AddScoped<ConsultarVentasCompletasCasoDeUso>();
         services.AddScoped<ConsultarVentasConClienteCasoDeUso>();
-        services.AddScoped<ConsultarMetricasVentasCasoDeUso>();
+        services.AddScoped<IConsultarMetricasVentasCasoDeUso, ConsultarMetricasVentasCasoDeUso>();
+        services.AddScoped<IResolvedorPerfilMetricasVentas, ResolvedorPerfilMetricasVentas>();
+        services.AddScoped<IConsultarMetricasVentasDashboardCasoDeUso, ConsultarMetricasVentasDashboardCasoDeUso>();
         services.AddScoped<IConsultarActividadRecienteCasoDeUso, ConsultarActividadRecienteCasoDeUso>();
         services.AddScoped<IConsultarDatosClientePorSponsorCasoDeUso, ConsultarDatosClientePorSponsorCasoDeUso>();
         services.AddScoped<IConsultarInfoClienteCasoDeUso, ConsultarInfoClienteCasoDeUso>();
@@ -196,9 +198,7 @@ public static class InyeccionDependencias
         // Ficha Cliente Call Center: caso de uso que resuelve IdAffinity y ejecuta cadena de manejadores (manejadores registrados en Infra)
         services.AddScoped<IObtenerFichaClienteCallCenterCasoDeUso, ObtenerFichaClienteCallCenterCasoDeUso>();
 
-        // Casos de uso de Incentivos (orquestador resumen API + Motor de Reglas)
-        services.AddScoped<IObtenerResumenIncentivosOrquestadoCasoDeUso, ObtenerResumenIncentivosOrquestadoCasoDeUso>();
-        services.AddScoped<IConsultarReporteIncentivosCasoDeUso, ConsultarReporteIncentivosCasoDeUso>();
+        // Casos de uso de Incentivos (reporte internacional vía incentivos por puntos en BDD)
         services.AddScoped<IConsultarIncentivosPorAgenciaCasoDeUso, ConsultarIncentivosPorAgenciaCasoDeUso>();
         services.AddScoped<IConsultarResumenIncentivosVentasMensualCasoDeUso, ConsultarResumenIncentivosVentasMensualCasoDeUso>();
         services.AddScoped<IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso, ConsultarResumenIncentivosVentasPorPeriodoCasoDeUso>();

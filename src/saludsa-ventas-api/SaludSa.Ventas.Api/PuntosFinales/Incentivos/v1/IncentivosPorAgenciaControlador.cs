@@ -18,6 +18,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [ValidarPaginacion]
 [Route("api/ventas/v1/incentivos-por-agencia")]
 [Produces("application/json")]
+[Tags("Incentivos")]
 public class IncentivosPorAgenciaControlador : VentasControladorBase
 {
     private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
@@ -39,14 +40,14 @@ public class IncentivosPorAgenciaControlador : VentasControladorBase
     /// <summary>
     /// Consulta incentivos por agencia. Cuerpo: sponsor (<c>idTenant</c>, <c>idCompania</c>, etc.), fechas, <c>periodo</c> o <c>tipoPeriodo</c>,
     /// y al menos un filtro geográfico: <c>idLugar</c> (GUID(s) en <c>ZonificacionVenta.IdLugar</c>) y/o región, zona y/o agencia; el modo de <c>ventas</c> (<c>Ejecutivo</c> resumen / <c>Agencia</c> detalle) depende solo de <c>agencia</c> y <c>seleccionadoTodos</c> (ver <c>IncentivosPorAgenciaDetalleVentasHelper</c>); filtros dinámicos pueden traer <c>idLugar</c>/<c>id_lugar</c>/<c>lugar</c>.
+    /// El flujo se enruta por <c>idAffinity</c> (o <c>idTenant</c> numérico): <c>9</c> = internacional (CUB + digitalización en tabla); otro valor positivo = Hunter (conteo mensual ventas con <c>ZonificacionVenta</c> por vendedor, sin CUB ni digitalización).
     /// Si se envía uno de pagina/tamanoPagina en el cuerpo, deben enviarse ambos.
     /// </summary>
     /// <param name="request">Filtros obligatorios de búsqueda y opcionales de compañía y paginación.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>Listado o página vacía hasta implementar la lógica.</returns>
+    /// <returns><c>data</c> con <see cref="ConsultarIncentivosPorAgenciaConsultaSalidaDto.Filas"/>, <see cref="ConsultarIncentivosPorAgenciaConsultaSalidaDto.VentasPrimeraCuotaCubPorPeriodo"/> y, si aplica, <see cref="ConsultarIncentivosPorAgenciaConsultaSalidaDto.Paginado"/>.</returns>
     [HttpPost("consultar")]
-    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<FilaTablaIncentivosPorAgenciaDto>>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi<List<FilaTablaIncentivosPorAgenciaDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ConsultarIncentivosPorAgenciaConsultaSalidaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Consultar(
@@ -74,11 +75,14 @@ public class IncentivosPorAgenciaControlador : VentasControladorBase
 
         try
         {
-            var resultado = await _consultarIncentivosPorAgenciaCasoDeUso
+            var salida = await _consultarIncentivosPorAgenciaCasoDeUso
                 .EjecutarAsync(request, cancellationToken)
                 .ConfigureAwait(false);
 
-            return this.RespuestaDesdeRepositorio(resultado, "Incentivos por agencia consultados exitosamente");
+            return this.Respuesta(
+                RespuestaApi<ConsultarIncentivosPorAgenciaConsultaSalidaDto>.Exito(
+                    salida,
+                    "Incentivos por agencia consultados exitosamente"));
         }
         catch (UnauthorizedAccessException ex)
         {

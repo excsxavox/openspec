@@ -1,6 +1,5 @@
 using Grpc.Core;
 using Reportes.Infraestructura.Servicios;
-using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 
@@ -10,13 +9,12 @@ namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 public class VentasIncentivosReporteGrpcClientStubPruebasUnitarias
 {
     [Fact]
-    public async Task ConsultarResumenInternacionalParaExportacionAsync_DeberiaLanzarNotSupportedException()
+    public async Task ConsultarResumenIncentivosVentasMensualParaExportacionAsync_DeberiaLanzarNotSupportedException()
     {
         var stub = new VentasIncentivosReporteGrpcClientStub();
-        var solicitud = new ConsultarResumenInternacionalExportacionSolicitud();
 
         var ex = await Assert.ThrowsAsync<NotSupportedException>(() =>
-            stub.ConsultarResumenInternacionalParaExportacionAsync(solicitud, null, CancellationToken.None));
+            stub.ConsultarResumenIncentivosVentasMensualParaExportacionAsync("{}", null, CancellationToken.None));
 
         Assert.Contains("gRPC", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
