@@ -992,7 +992,7 @@ public class ReporteDetallePagosItemDto
     [property: ExcelColumn(Name = "IMPUESTO RETENIDO", Order = 9)]
     public decimal? ImpuestoRetenido { get; set; }
 
-    [property: ExcelColumn(Name = "PRIMA NETA", Order = 10)]
+    [property: ExcelColumn(Name = "PRIMA SIN RETENCIÓN", Order = 10)]
     public decimal? PrimaNeta { get; set; }
 
     [property: ExcelColumn(Name = "COBRO TARJETA", Order = 11)]
