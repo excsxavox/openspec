@@ -123,7 +123,8 @@ public class ReporteFacturacionControlador : ReporteBaseControlador
     /// <summary>
     /// Consulta el Reporte de Cobros No Realizados Desglose (<c>sl_rp_liquidacion_cobros_no_realizados_desgloce</c>).
     /// Mismo body que liquidación totales cabecera: <c>fechaHasta</c> (dd/MM/yyyy, define el mes), opcionalmente <c>productos</c>, <c>planes</c>, <c>sponsors</c>, <c>grupoProducto</c>. <c>FechaDesde</c> del body no aplica a la lógica del reporte.
-    /// Periodo = día 1 del mes hasta min(último día del mes, hoy); <c>CMP_FECHA_A_PAGAR BETWEEN</c>; pago fuera del periodo o nulo. Paginación opcional en query: <c>pagina</c>, <c>tamanoPagina</c>.
+    /// Periodo = intervalo medioabierto <c>[día 1 del mes 00:00, 00:00 del día después de min(último día del mes, hoy))</c>;
+    /// <c>CMP_FECHA_A_PAGAR</c> en ese rango; <c>CMP_FECHA_PAGADA</c> nula o fuera del mismo rango. Paginación opcional: <c>pagina</c>, <c>tamanoPagina</c>.
     /// </summary>
     [HttpPost("cobros-no-realizados-desglose/consultar")]
     [Tags("Facturación - Cobros No Realizados Desglose")]
