@@ -21,7 +21,7 @@ public class HechoContratoPago
     public string? NombreTitular { get; set; }
 
     [Column("NACIONALIDAD_TITULAR")]
-    public short? NacionalidadTitular { get; set; }
+    public string? NacionalidadTitular { get; set; }
 
     [Column("ID_PRODUCTO")]
     public int? IdProducto { get; set; }
