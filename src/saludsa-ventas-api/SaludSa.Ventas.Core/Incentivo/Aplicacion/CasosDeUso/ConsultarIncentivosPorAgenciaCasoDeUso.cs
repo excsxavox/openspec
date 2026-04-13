@@ -199,7 +199,22 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         }
 
         await EnriquecerAgregadosVentasRealizadasAsync(agregados, idCompania, cancellationToken).ConfigureAwait(false);
-        return agregados;
+        return FiltrarAgregadosVentasRealizadasPorUsuarioConsultaSiCorresponde(solicitud, agregados);
+    }
+
+    /// <summary>
+    /// Cuando la solicitud trae <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IdUsuarioVendedorConsulta"/>, deja solo filas de ese vendedor.
+    /// </summary>
+    private static List<IncentivoVentaRealizadaEjecutivoDto> FiltrarAgregadosVentasRealizadasPorUsuarioConsultaSiCorresponde(
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        List<IncentivoVentaRealizadaEjecutivoDto> agregados)
+    {
+        if (solicitud.IdUsuarioVendedorConsulta is not { } idFiltro || idFiltro == Guid.Empty)
+        {
+            return agregados;
+        }
+
+        return agregados.Where(x => x.IdUsuarioVendedor == idFiltro).ToList();
     }
 
     /// <summary>

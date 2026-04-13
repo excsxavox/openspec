@@ -200,6 +200,7 @@ public static class InyeccionDependencias
 
         // Casos de uso de Incentivos (reporte internacional vía incentivos por puntos en BDD)
         services.AddScoped<IConsultarIncentivosPorAgenciaCasoDeUso, ConsultarIncentivosPorAgenciaCasoDeUso>();
+        services.AddScoped<IConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso, ConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso>();
         services.AddScoped<IConsultarResumenIncentivosVentasMensualCasoDeUso, ConsultarResumenIncentivosVentasMensualCasoDeUso>();
         services.AddScoped<IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso, ConsultarResumenIncentivosVentasPorPeriodoCasoDeUso>();
         services.AddScoped<IConsultarIncentivosPuntosCasoDeUso, ConsultarIncentivosPuntosCasoDeUso>();
