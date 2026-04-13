@@ -31,3 +31,4 @@ extends:
     projectPath: 'src/saludsa-usuarios-api'
     projectPattern: '*.Api.csproj'
     artifactName: 'usuarios'
+    
