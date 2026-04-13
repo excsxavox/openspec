@@ -7,9 +7,7 @@ trigger:
   paths:
     include:
       - src/saludsa-conexion-externa-api/**
-      - tests/saludsa-conexion-externa-api/**
       - src/SaludSa.Compartido/**
-      - src/saludsa-ventas-api/SaludSa.Ventas.Core/**
       - azure-pipeline/ci/conexionexterna-ci.yml
       - azure-pipeline/templates/**
 
@@ -22,9 +20,7 @@ pr:
   paths:
     include:
       - src/saludsa-conexion-externa-api/**
-      - tests/saludsa-conexion-externa-api/**
       - src/SaludSa.Compartido/**
-      - src/saludsa-ventas-api/SaludSa.Ventas.Core/**
       - azure-pipeline/ci/conexionexterna-ci.yml
       - azure-pipeline/templates/**
 
