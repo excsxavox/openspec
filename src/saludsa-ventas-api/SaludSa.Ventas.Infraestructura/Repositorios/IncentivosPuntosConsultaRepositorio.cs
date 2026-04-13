@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -27,6 +28,8 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsultaRepositorio
 {
     private const string MensajeErrorConsulta = "Error al consultar datos de incentivos por puntos.";
+    private const string MensajeErrorComisionMotorPerfil =
+        "Error al calcular comisión del motor de reglas para un perfil en incentivos por puntos.";
     private const string SUFIJO_PROPIEDAD_DEPENDENCIA_NULA = " no puede ser nulo.";
 
     private readonly IZonificacionVentaRepositorio _zonificacionVentaRepositorio;
@@ -121,7 +124,33 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 primerDiaReglaMotor,
                 ultimoDiaReglaMotor);
 
-            var acum = AcumularTotalesResumenMesDesdeProcesadas(procesadas, contexto, mapasReglaMotor);
+            var acum = new Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>();
+            foreach (var item in procesadas)
+            {
+                var mes = item.PrimerDiaMes;
+                var clave = (mes.Year, mes.Month, item.Venta.IdVendedor);
+                var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
+                acum.TryGetValue(clave, out var prev);
+                var ganados = prev.Ganados + cobrado;
+                var dig = prev.Dig;
+                var reglaMotor = prev.ReglaMotor;
+                if (item.Digitalizada && cobrado > 0m)
+                {
+                    dig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
+                        item.Venta,
+                        contexto.PuntosPorPlan,
+                        contexto.PuntosUpgradePorPlan,
+                        contexto.MetaPuntosNivel1,
+                        contexto.PuntosVentaNuevaPorGrupoProducto,
+                        contexto.PuntosUpgradePorGrupoProducto);
+                    reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
+                        item.Venta,
+                        mapasReglaMotor.PuntosPorIdProducto,
+                        mapasReglaMotor.PuntosUpgradePorIdProducto);
+                }
+
+                acum[clave] = (ganados, dig, reglaMotor);
+            }
 
             var lista = acum
                 .Select(kvp => new IncentivosPuntosResumenMesFilaDto
@@ -275,7 +304,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             }
         }
 
-        var (puntosPorPlan, puntosUpgradePorPlan) =
+        var (puntosPorPlan, puntosUpgradePorPlan, puntosPorGrupoNueva, puntosPorGrupoUpgrade) =
             IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(
                 parametrosLista,
                 planesCatalogo);
@@ -288,6 +317,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         return new IncentivosPuntosContextoParametros(
             puntosPorPlan,
             puntosUpgradePorPlan,
+            puntosPorGrupoNueva,
+            puntosPorGrupoUpgrade,
             hayMeta ? metaNivel1 : (decimal?)null,
             planesCatalogo,
             parametrosLista,
@@ -651,12 +682,15 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             var esDigitalizada = digitalizadas.Contains(venta.IdVentas);
             var dto = VentaRealizadaPuntosCalculadora.Calcular(
                 venta,
-                new PeriodoVentasRealizadas(inicioMes, finExcl),
-                contexto.PuntosPorPlan,
-                contexto.PuntosUpgradePorPlan,
-                contexto.MetaPuntosNivel1,
-                cub,
-                esDigitalizada);
+                new VentaRealizadaPuntosCalculoParametros(
+                    new PeriodoVentasRealizadas(inicioMes, finExcl),
+                    contexto.PuntosPorPlan,
+                    contexto.PuntosUpgradePorPlan,
+                    contexto.MetaPuntosNivel1,
+                    cub,
+                    esDigitalizada,
+                    contexto.PuntosVentaNuevaPorGrupoProducto,
+                    contexto.PuntosUpgradePorGrupoProducto));
 
             salida.Add(new IncentivosPuntosVentaProcesada(venta, dto, esDigitalizada, inicioMes));
         }
@@ -730,24 +764,26 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         decimal totalDig = 0;
         decimal totalReglaMotor = 0;
 
-        foreach (var item in grupo)
-        {
-            var v = item.Venta;
-            lugaresVenta.Add(v.IdLugar);
-            var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
-            totalGanados += cobrado;
-            if (item.Digitalizada && cobrado > 0m)
+            foreach (var item in grupo)
             {
-                totalDig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
-                    v,
-                    contexto.PuntosPorPlan,
-                    contexto.PuntosUpgradePorPlan,
-                    contexto.MetaPuntosNivel1);
-                totalReglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
-                    v,
-                    mapasReglaMotor.PuntosPorIdProducto,
-                    mapasReglaMotor.PuntosUpgradePorIdProducto);
-            }
+                var v = item.Venta;
+                lugaresVenta.Add(v.IdLugar);
+                var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
+                totalGanados += cobrado;
+                if (item.Digitalizada && cobrado > 0m)
+                {
+                    totalDig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
+                        v,
+                        contexto.PuntosPorPlan,
+                        contexto.PuntosUpgradePorPlan,
+                        contexto.MetaPuntosNivel1,
+                        contexto.PuntosVentaNuevaPorGrupoProducto,
+                        contexto.PuntosUpgradePorGrupoProducto);
+                    totalReglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
+                        v,
+                        mapasReglaMotor.PuntosPorIdProducto,
+                        mapasReglaMotor.PuntosUpgradePorIdProducto);
+                }
 
             AcumularEnBucketAgrupacion(
                 catalogoAgrupacion,
@@ -1433,8 +1469,24 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
             return ResumenIncentivosVentasMotorReglaHelper.LeerComisionDesdeResultadoMotor(respuesta.Resultado);
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            _loggerEventGrid.Error(
+                MensajeErrorComisionMotorPerfil,
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCompania", idCompania.ToString() },
+                    { "IdPerfilVendedor", idPerfilVendedor.ToString() },
+                    {
+                        "PrimerDiaMesCalendario",
+                        primerDiaMesCalendario.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                    },
+                    {
+                        "UltimoDiaMesCalendario",
+                        ultimoDiaMesCalendario.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                    }
+                });
             return 0m;
         }
     }
@@ -1537,7 +1589,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             venta,
             contexto.PuntosPorPlan,
             contexto.PuntosUpgradePorPlan,
-            contexto.MetaPuntosNivel1);
+            contexto.MetaPuntosNivel1,
+                contexto.PuntosVentaNuevaPorGrupoProducto,
+                contexto.PuntosUpgradePorGrupoProducto);
     }
 
     /// <summary>

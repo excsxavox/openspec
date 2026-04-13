@@ -102,7 +102,28 @@ public sealed partial class ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVenta
             return [];
         }
 
-        return JsonSerializer.Deserialize<List<FilaTablaIncentivosPorAgenciaLiteDto>>(datosJson, OpcionesJsonDeserializacion) ?? [];
+        using var documento = JsonDocument.Parse(datosJson);
+        var raiz = documento.RootElement;
+        if (raiz.ValueKind == JsonValueKind.Array)
+        {
+            return JsonSerializer.Deserialize<List<FilaTablaIncentivosPorAgenciaLiteDto>>(datosJson, OpcionesJsonDeserializacion) ?? [];
+        }
+
+        if (raiz.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var nombre in new[] { "filas", "Filas" })
+            {
+                if (raiz.TryGetProperty(nombre, out var elementoFilas)
+                    && elementoFilas.ValueKind == JsonValueKind.Array)
+                {
+                    return JsonSerializer.Deserialize<List<FilaTablaIncentivosPorAgenciaLiteDto>>(
+                        elementoFilas.GetRawText(),
+                        OpcionesJsonDeserializacion) ?? [];
+                }
+            }
+        }
+
+        return [];
     }
 
     private static Dictionary<string, string> DeserializarFiltros(string filtrosJson)

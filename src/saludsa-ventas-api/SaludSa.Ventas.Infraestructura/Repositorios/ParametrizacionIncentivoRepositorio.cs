@@ -6,6 +6,7 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Modelos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Entidades;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
 namespace SaludSa.Ventas.Infraestructura.Repositorios;
@@ -113,6 +114,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     where vinculo.IdIncentivo == incentivo.IdIncentivo
                           && p.Activo
                           && p.FechaEliminacion == null
+                          && (!idCompania.HasValue || p.IdCompania == idCompania.Value)
                           && (p.Tipo == ResumenIncentivosVentasMensualConstantes.TipoParametroIncentivoPlanesHunter
                               || (p.VigenciaDesde <= fechaVigencia
                                   && (p.VigenciaHasta == null || p.VigenciaHasta >= fechaVigencia)))
@@ -200,6 +202,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     where vinculo.IdIncentivo == incentivo.IdIncentivo
                           && p.Activo
                           && p.FechaEliminacion == null
+                          && (!idCompania.HasValue || p.IdCompania == idCompania.Value)
                           && (p.Tipo == ResumenIncentivosVentasMensualConstantes.TipoParametroIncentivoPlanesHunter
                               || (p.VigenciaDesde <= fechaVigencia
                                   && (p.VigenciaHasta == null || p.VigenciaHasta >= fechaVigencia)))
@@ -296,74 +299,167 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
     }
 
     /// <inheritdoc />
-    public async Task<List<ParametroIncentivoDto>> ObtenerParametrosPorCodigoIncentivoPorVigenciaAsync(
-        string codigo,
-        Guid? idCompania,
-        DateOnly fechaVigencia,
+    public async Task<List<ParametroIncentivoDto>> ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync(
+        Guid idCompania,
+        DateOnly fechaInicioRango,
+        DateOnly fechaFinRango,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(codigo))
-        {
-            return new List<ParametroIncentivoDto>();
-        }
+        var (inicio, fin) = OrdenarRangoPresupuestoMeta(fechaInicioRango, fechaFinRango);
+        var claves = ClavesPresupuestoMetaEjecutivo.DesdeConstantes();
 
         try
         {
-            var query = _contexto.Incentivos
-                .AsNoTracking()
-                .Where(i => i.Codigo == codigo && i.Activo && i.FechaEliminacion == null);
+            var baseQuery = CrearConsultaBasePresupuestoMeta(_contexto, idCompania, inicio, fin);
+            var consulta = UnirPresupuestoMetaVentasYNivel1(baseQuery, claves)
+                .Select(p => new ParametroIncentivoDto
+                {
+                    Id = p.IdIncentivoParametros,
+                    Descripcion = p.Descripcion ?? string.Empty,
+                    Tipo = p.Tipo,
+                    Valor = p.Valor ?? string.Empty,
+                    Parametro = p.Parametro,
+                    TipoParametro = p.TipoParametro,
+                    CalculoExtra = p.CalculoExtra,
+                    RelacionId = p.RelacionId,
+                    ValorMinimo = p.ValorMinimo,
+                    ValorMaximo = p.ValorMaximo,
+                    CodigoPerfil = p.CodigoPerfil,
+                    IdPerfil = p.IdPerfil,
+                    IdCompania = p.IdCompania,
+                    VigenciaDesde = p.VigenciaDesde,
+                    VigenciaHasta = p.VigenciaHasta
+                });
 
-            if (idCompania.HasValue)
-            {
-                query = query.Where(i => i.IdCompania == idCompania.Value);
-            }
-
-            var incentivo = await query
-                .Select(i => new { i.IdIncentivo })
-                .FirstOrDefaultAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            if (incentivo == null)
-            {
-                return new List<ParametroIncentivoDto>();
-            }
-
-            var consultaParametros = (
-                    from vinculo in _contexto.IncentivoParametroIncentivos.AsNoTracking()
-                    join p in _contexto.IncentivoParametros.AsNoTracking() on vinculo.IdIncentivoParametros equals p.IdIncentivoParametros
-                    where vinculo.IdIncentivo == incentivo.IdIncentivo
-                          && p.Activo
-                          && p.FechaEliminacion == null
-                          && p.VigenciaDesde <= fechaVigencia
-                          && (p.VigenciaHasta == null || p.VigenciaHasta >= fechaVigencia)
-                    select new ParametroIncentivoDto
-                    {
-                        Id = p.IdIncentivoParametros,
-                        Descripcion = p.Descripcion ?? string.Empty,
-                        Tipo = p.Tipo,
-                        Valor = p.Valor ?? string.Empty,
-                        Parametro = p.Parametro,
-                        TipoParametro = p.TipoParametro,
-                        CalculoExtra = p.CalculoExtra,
-                        RelacionId = p.RelacionId,
-                        ValorMinimo = p.ValorMinimo,
-                        ValorMaximo = p.ValorMaximo,
-                        CodigoPerfil = p.CodigoPerfil,
-                        IdPerfil = p.IdPerfil,
-                        IdCompania = p.IdCompania,
-                        VigenciaDesde = p.VigenciaDesde,
-                        VigenciaHasta = p.VigenciaHasta
-                    });
-
-            return await consultaParametros
+            return await consulta
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            _loggerPort.Error("Error al obtener parámetros de incentivo por código (sin Hunter)", ex);
+            _loggerPort.Error("Error al obtener parámetros presupuesto meta por ejecutivo por compañía y rango", ex);
             throw new ErrorOperacionException(
-                "Error al obtener parámetros de incentivo por código",
+                "Error al obtener parámetros presupuesto meta por ejecutivo por compañía y rango de fechas",
+                ex);
+        }
+    }
+
+    private readonly record struct ClavesPresupuestoMetaEjecutivo(
+        string MetaVentasPorEjecutivo,
+        string MetaPuntosGerenteNivel1,
+        string TipoPresupuesto,
+        string TipoPunto)
+    {
+        public static ClavesPresupuestoMetaEjecutivo DesdeConstantes() => new(
+            IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaVentasPorEjecutivo,
+            IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
+            IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto,
+            IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPunto);
+    }
+
+    private static (DateOnly Inicio, DateOnly Fin) OrdenarRangoPresupuestoMeta(DateOnly inicio, DateOnly fin) =>
+        inicio <= fin ? (inicio, fin) : (fin, inicio);
+
+    private static IQueryable<IncentivoParametros> CrearConsultaBasePresupuestoMeta(
+        VentasDbContext contexto,
+        Guid idCompania,
+        DateOnly inicio,
+        DateOnly fin) =>
+        contexto.IncentivoParametros.AsNoTracking()
+            .Where(p => p.IdCompania == idCompania
+                && p.Activo
+                && p.FechaEliminacion == null
+                && p.VigenciaDesde <= fin
+                && (p.VigenciaHasta == null || p.VigenciaHasta >= inicio)
+                && p.Parametro != null);
+
+    private static IQueryable<IncentivoParametros> DondeMetaVentasPorEjecutivoTipoPresupuesto(
+        IQueryable<IncentivoParametros> baseQuery,
+        ClavesPresupuestoMetaEjecutivo c) =>
+        baseQuery.Where(p =>
+            string.Equals(p.Parametro!.Trim(), c.MetaVentasPorEjecutivo, StringComparison.OrdinalIgnoreCase)
+            && ((p.Tipo != null
+                 && string.Equals(p.Tipo.Trim(), c.TipoPresupuesto, StringComparison.OrdinalIgnoreCase))
+                || (p.TipoParametro != null
+                    && string.Equals(
+                        p.TipoParametro.Trim(),
+                        c.TipoPresupuesto,
+                        StringComparison.OrdinalIgnoreCase))));
+
+    private static IQueryable<IncentivoParametros> DondeMetaGerenteNivel1PresupuestoOPunto(
+        IQueryable<IncentivoParametros> baseQuery,
+        ClavesPresupuestoMetaEjecutivo c) =>
+        baseQuery.Where(p =>
+            string.Equals(p.Parametro!.Trim(), c.MetaPuntosGerenteNivel1, StringComparison.OrdinalIgnoreCase)
+            && ((p.Tipo != null
+                 && string.Equals(p.Tipo.Trim(), c.TipoPresupuesto, StringComparison.OrdinalIgnoreCase))
+                || (p.TipoParametro != null
+                    && string.Equals(
+                        p.TipoParametro.Trim(),
+                        c.TipoPresupuesto,
+                        StringComparison.OrdinalIgnoreCase))
+                || (p.Tipo != null
+                    && string.Equals(p.Tipo.Trim(), c.TipoPunto, StringComparison.OrdinalIgnoreCase))
+                || (p.TipoParametro != null
+                    && string.Equals(
+                        p.TipoParametro.Trim(),
+                        c.TipoPunto,
+                        StringComparison.OrdinalIgnoreCase))));
+
+    private static IQueryable<IncentivoParametros> UnirPresupuestoMetaVentasYNivel1(
+        IQueryable<IncentivoParametros> baseQuery,
+        ClavesPresupuestoMetaEjecutivo c) =>
+        DondeMetaVentasPorEjecutivoTipoPresupuesto(baseQuery, c)
+            .Union(DondeMetaGerenteNivel1PresupuestoOPunto(baseQuery, c));
+
+    /// <inheritdoc />
+    public async Task<List<ParametroIncentivoDto>> ObtenerParametrosMetaCmpNumeroMetasVigenciaAbiertaPorCompaniaAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        var tipoMeta = IncentivosPorAgenciaParametrizacionConstantes.TipoMetaIncentivoParametro;
+        var parametroCmp = IncentivosPorAgenciaParametrizacionConstantes.ParametroCmpNumeroMetas;
+
+        try
+        {
+            var consulta = _contexto.IncentivoParametros.AsNoTracking()
+                .Where(p =>
+                    p.IdCompania == idCompania
+                    && p.Activo
+                    && p.FechaEliminacion == null
+                    && p.VigenciaHasta == null
+                    && p.Tipo != null
+                    && p.Parametro != null
+                    && string.Equals(p.Tipo.Trim(), tipoMeta, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(p.Parametro.Trim(), parametroCmp, StringComparison.OrdinalIgnoreCase))
+                .Select(p => new ParametroIncentivoDto
+                {
+                    Id = p.IdIncentivoParametros,
+                    Descripcion = p.Descripcion ?? string.Empty,
+                    Tipo = p.Tipo,
+                    Valor = p.Valor ?? string.Empty,
+                    Parametro = p.Parametro,
+                    TipoParametro = p.TipoParametro,
+                    CalculoExtra = p.CalculoExtra,
+                    RelacionId = p.RelacionId,
+                    ValorMinimo = p.ValorMinimo,
+                    ValorMaximo = p.ValorMaximo,
+                    CodigoPerfil = p.CodigoPerfil,
+                    IdPerfil = p.IdPerfil,
+                    IdCompania = p.IdCompania,
+                    VigenciaDesde = p.VigenciaDesde,
+                    VigenciaHasta = p.VigenciaHasta
+                });
+
+            return await consulta
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _loggerPort.Error("Error al obtener parámetros META CMP_NUMERO_METAS con vigencia abierta por compañía", ex);
+            throw new ErrorOperacionException(
+                "Error al obtener parámetros de meta CMP_NUMERO_METAS por compañía",
                 ex);
         }
     }
