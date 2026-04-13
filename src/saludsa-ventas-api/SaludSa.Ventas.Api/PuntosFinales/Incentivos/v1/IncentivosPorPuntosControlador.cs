@@ -26,6 +26,9 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
     private const string MensajeIdLugarSinGuidValido =
         "Si se envía idLugar, cada elemento debe ser un GUID válido de lugar.";
 
+    private const string MensajePaginacionPaginaYTamanoRequeridos =
+        "Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.";
+
     private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
     private readonly IServicioUsuarios _servicioUsuarios;
 
@@ -64,91 +67,33 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
     {
         request ??= new ConsultarIncentivosPorVentasRequest();
 
-        if (request.Pagina.HasValue != request.TamanoPagina.HasValue)
+        var errorPaginacion = ValidarPaginacionPaginaYTamano(request);
+        if (errorPaginacion is not null)
         {
-            return BadRequest("Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.");
+            return errorPaginacion;
         }
 
-        if (string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.IdCompania = request.CompaniaId;
-        }
-
-        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.CompaniaId = request.IdCompania;
-        }
+        SincronizarIdCompaniaYCompaniaId(request);
 
         var solicitudAgencia = IncentivosPorPuntosConsultarAgenciaTablaHelper.MapearReporteIncentivosAAgencia(request);
-        if (string.IsNullOrEmpty(solicitudAgencia.IdCompania))
-        {
-            solicitudAgencia.IdCompania = solicitudAgencia.CompaniaId;
-        }
-
-        if (string.IsNullOrEmpty(solicitudAgencia.CompaniaId) && !string.IsNullOrEmpty(solicitudAgencia.IdCompania))
-        {
-            solicitudAgencia.CompaniaId = solicitudAgencia.IdCompania;
-        }
+        SincronizarIdCompaniaYCompaniaId(solicitudAgencia);
 
         var plantilla = PrepararSolicitudConsultaIncentivosPorPuntosIgualQueConsultarTotal(solicitudAgencia);
         var idsLugarEnOrden = IncentivosPorPuntosConsultarAgenciaTablaHelper.ObtenerIdsLugarValidosEnOrden(plantilla);
-        if ((plantilla.IdLugar?.Count ?? 0) > 0 && idsLugarEnOrden.Count == 0)
+
+        var errorLugares = ValidarGuidsLugarCuandoHayLista(plantilla, idsLugarEnOrden);
+        if (errorLugares is not null)
         {
-            return BadRequest(MensajeIdLugarSinGuidValido);
+            return errorLugares;
         }
 
         try
         {
-            var filasCompletas = new List<IncentivosPorPuntosConsultarAgenciaFilaDto>();
-            if (idsLugarEnOrden.Count == 0)
-            {
-                var salidaConsolidada = await _consultarIncentivosPorAgenciaCasoDeUso
-                    .EjecutarAsync(plantilla, cancellationToken)
-                    .ConfigureAwait(false);
-                filasCompletas.Add(
-                    IncentivosPorPuntosConsultarAgenciaTablaHelper.ConstruirFilaDesdeFilasDominio(
-                        salidaConsolidada.Filas,
-                        string.Empty,
-                        IncentivosPorPuntosConsultarAgenciaTablaHelper.TextoConsolidado()));
-            }
-            else
-            {
-                foreach (var idLugar in idsLugarEnOrden)
-                {
-                    var solicitudLugar = IncentivosPorPuntosConsultarAgenciaTablaHelper.ClonarPlantillaParaLugarOpcional(
-                        plantilla,
-                        idLugar.ToString());
-                    var salidaLugar = await _consultarIncentivosPorAgenciaCasoDeUso
-                        .EjecutarAsync(solicitudLugar, cancellationToken)
-                        .ConfigureAwait(false);
-                    filasCompletas.Add(
-                        IncentivosPorPuntosConsultarAgenciaTablaHelper.ConstruirFilaDesdeFilasDominio(
-                            salidaLugar.Filas,
-                            idLugar.ToString(),
-                            string.Empty));
-                }
-            }
-
-            var idCompaniaVentas = ResolverIdCompaniaVentasOpcional(request);
-            await IncentivosPorPuntosConsultarAgenciaTablaHelper
-                .CompletarEtiquetasLugarAsync(filasCompletas, idCompaniaVentas, _servicioUsuarios, cancellationToken)
-                .ConfigureAwait(false);
-
-            var (filasRespuesta, paginado) = IncentivosPorPuntosConsultarAgenciaTablaHelper.AplicarPaginacionFilasAgencia(
-                filasCompletas,
-                request.Pagina,
-                request.TamanoPagina);
-
-            var dto = new IncentivosPorPuntosConsultarRespuestaDto
-            {
-                Filas = filasRespuesta,
-                Paginado = paginado
-            };
-
-            return this.Respuesta(
-                RespuestaApi<IncentivosPorPuntosConsultarRespuestaDto>.Exito(
-                    dto,
-                    "Incentivos por puntos consultados exitosamente"));
+            return await ConstruirRespuestaConsultarIncentivosPorPuntosAsync(
+                plantilla,
+                idsLugarEnOrden,
+                request,
+                cancellationToken).ConfigureAwait(false);
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -160,13 +105,114 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
         }
         catch (Exception ex)
         {
-            if (ex is UnauthorizedAccessException uex)
-            {
-                return ManejarErrorAutorizacion(uex, "consultar incentivos por puntos");
-            }
-
             return ManejarErrorGeneral(ex, "consultar incentivos por puntos");
         }
+    }
+
+    private IActionResult? ValidarPaginacionPaginaYTamano(ConsultarIncentivosPorVentasRequest request)
+    {
+        if (request.Pagina.HasValue != request.TamanoPagina.HasValue)
+        {
+            return BadRequest(MensajePaginacionPaginaYTamanoRequeridos);
+        }
+
+        return null;
+    }
+
+    private static void SincronizarIdCompaniaYCompaniaId(ConsultarIncentivosPorVentasRequest request)
+    {
+        if (string.IsNullOrEmpty(request.IdCompania))
+        {
+            request.IdCompania = request.CompaniaId;
+        }
+
+        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
+        {
+            request.CompaniaId = request.IdCompania;
+        }
+    }
+
+    private static void SincronizarIdCompaniaYCompaniaId(ConsultarIncentivosPorAgenciaRequest request)
+    {
+        if (string.IsNullOrEmpty(request.IdCompania))
+        {
+            request.IdCompania = request.CompaniaId;
+        }
+
+        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
+        {
+            request.CompaniaId = request.IdCompania;
+        }
+    }
+
+    private IActionResult? ValidarGuidsLugarCuandoHayLista(
+        ConsultarIncentivosPorAgenciaRequest plantilla,
+        List<Guid> idsLugarEnOrden)
+    {
+        if ((plantilla.IdLugar?.Count ?? 0) > 0 && idsLugarEnOrden.Count == 0)
+        {
+            return BadRequest(MensajeIdLugarSinGuidValido);
+        }
+
+        return null;
+    }
+
+    private async Task<IActionResult> ConstruirRespuestaConsultarIncentivosPorPuntosAsync(
+        ConsultarIncentivosPorAgenciaRequest plantilla,
+        List<Guid> idsLugarEnOrden,
+        ConsultarIncentivosPorVentasRequest request,
+        CancellationToken cancellationToken)
+    {
+        var filasCompletas = new List<IncentivosPorPuntosConsultarAgenciaFilaDto>();
+        if (idsLugarEnOrden.Count == 0)
+        {
+            var salidaConsolidada = await _consultarIncentivosPorAgenciaCasoDeUso
+                .EjecutarAsync(plantilla, cancellationToken)
+                .ConfigureAwait(false);
+            filasCompletas.Add(
+                IncentivosPorPuntosConsultarAgenciaTablaHelper.ConstruirFilaDesdeFilasDominio(
+                    salidaConsolidada.Filas,
+                    string.Empty,
+                    IncentivosPorPuntosConsultarAgenciaTablaHelper.TextoConsolidado()));
+        }
+        else
+        {
+            foreach (var idLugar in idsLugarEnOrden)
+            {
+                var solicitudLugar = IncentivosPorPuntosConsultarAgenciaTablaHelper.ClonarPlantillaParaLugarOpcional(
+                    plantilla,
+                    idLugar.ToString());
+                var salidaLugar = await _consultarIncentivosPorAgenciaCasoDeUso
+                    .EjecutarAsync(solicitudLugar, cancellationToken)
+                    .ConfigureAwait(false);
+                filasCompletas.Add(
+                    IncentivosPorPuntosConsultarAgenciaTablaHelper.ConstruirFilaDesdeFilasDominio(
+                        salidaLugar.Filas,
+                        idLugar.ToString(),
+                        string.Empty));
+            }
+        }
+
+        var idCompaniaVentas = ResolverIdCompaniaVentasOpcional(request);
+        await IncentivosPorPuntosConsultarAgenciaTablaHelper
+            .CompletarEtiquetasLugarAsync(filasCompletas, idCompaniaVentas, _servicioUsuarios, cancellationToken)
+            .ConfigureAwait(false);
+
+        var (filasRespuesta, paginado) = IncentivosPorPuntosConsultarAgenciaTablaHelper.AplicarPaginacionFilasAgencia(
+            filasCompletas,
+            request.Pagina,
+            request.TamanoPagina);
+
+        var dto = new IncentivosPorPuntosConsultarRespuestaDto
+        {
+            Filas = filasRespuesta,
+            Paginado = paginado
+        };
+
+        return this.Respuesta(
+            RespuestaApi<IncentivosPorPuntosConsultarRespuestaDto>.Exito(
+                dto,
+                "Incentivos por puntos consultados exitosamente"));
     }
 
     private static Guid? ResolverIdCompaniaVentasOpcional(ConsultarIncentivosPorVentasRequest request)
@@ -241,11 +287,6 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
         }
         catch (Exception ex)
         {
-            if (ex is UnauthorizedAccessException uex)
-            {
-                return ManejarErrorAutorizacion(uex, "consultar tabla de incentivos por puntos");
-            }
-
             return ManejarErrorGeneral(ex, "consultar tabla de incentivos por puntos");
         }
     }

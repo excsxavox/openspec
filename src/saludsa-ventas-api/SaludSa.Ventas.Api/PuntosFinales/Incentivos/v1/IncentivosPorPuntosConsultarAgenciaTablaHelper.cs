@@ -9,11 +9,13 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 /// <summary>
 /// Mapea el cuerpo del reporte de incentivos a solicitud de agencia y construye filas por lugar a partir de la salida del caso de uso.
 /// </summary>
-internal static class IncentivosPorPuntosConsultarAgenciaTablaHelper
+internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
 {
     private const string TipoPeriodoDefectoDesdeReporte = "RANGO";
     private const string TextoAgenciaConsolidado = "Consolidado";
-    private static readonly Regex PatronCodigoInicialNombre = new(@"^\s*(\d+)", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    [GeneratedRegex(@"^\s*(\d+)", RegexOptions.CultureInvariant)]
+    private static partial Regex PatronCodigoInicialNombre();
 
     /// <summary>
     /// Construye la solicitud de agencia a partir del request de reporte; <c>codigoIncentivo</c> y listas de vendedores/gerentes del reporte no aplican a esta tubería (misma que <c>consultar-total</c>).
@@ -147,11 +149,7 @@ internal static class IncentivosPorPuntosConsultarAgenciaTablaHelper
     {
         ArgumentNullException.ThrowIfNull(filas);
         ArgumentNullException.ThrowIfNull(servicioUsuarios);
-        var ids = filas
-            .Select(f => Guid.TryParse(f.IdLugar, out var g) ? g : Guid.Empty)
-            .Where(g => g != Guid.Empty)
-            .Distinct()
-            .ToList();
+        var ids = ObtenerIdsLugarDistintosValidos(filas);
         if (ids.Count == 0)
         {
             return;
@@ -160,48 +158,83 @@ internal static class IncentivosPorPuntosConsultarAgenciaTablaHelper
         var hijos = await servicioUsuarios
             .ObtenerLugaresNombreEIdLugarPadreAsync(ids, idCompaniaVentas, cancellationToken)
             .ConfigureAwait(false);
-        var idsPadres = hijos.Values
+        var nombresPadres = await ObtenerNombresLugaresPadreAsync(
+                servicioUsuarios,
+                hijos,
+                idCompaniaVentas,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var fila in filas)
+        {
+            AplicarEtiquetasLugarSiCorresponde(fila, hijos, nombresPadres);
+        }
+    }
+
+    private static List<Guid> ObtenerIdsLugarDistintosValidos(
+        List<IncentivosPorPuntosConsultarAgenciaFilaDto> filas)
+    {
+        return filas
+            .Select(f => Guid.TryParse(f.IdLugar, out var g) ? g : Guid.Empty)
+            .Where(g => g != Guid.Empty)
+            .Distinct()
+            .ToList();
+    }
+
+    private static async Task<Dictionary<Guid, string>> ObtenerNombresLugaresPadreAsync(
+        IServicioUsuarios servicioUsuarios,
+        Dictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)> hijosPorIdLugar,
+        Guid? idCompaniaVentas,
+        CancellationToken cancellationToken)
+    {
+        var idsPadres = hijosPorIdLugar.Values
             .Select(t => t.IdLugarPadre)
             .Where(p => p.HasValue && p.Value != Guid.Empty)
             .Select(p => p!.Value)
             .Distinct()
             .ToList();
-        var nombresPadres = idsPadres.Count == 0
-            ? new Dictionary<Guid, string>()
-            : await servicioUsuarios
-                .ObtenerNombresLugaresAsync(idsPadres, idCompaniaVentas, cancellationToken)
-                .ConfigureAwait(false);
-
-        foreach (var fila in filas)
+        if (idsPadres.Count == 0)
         {
-            if (!Guid.TryParse(fila.IdLugar, out var idLugar) || idLugar == Guid.Empty)
-            {
-                continue;
-            }
+            return new Dictionary<Guid, string>();
+        }
 
-            if (!hijos.TryGetValue(idLugar, out var tuplaHijo))
-            {
-                continue;
-            }
+        return await servicioUsuarios
+            .ObtenerNombresLugaresAsync(idsPadres, idCompaniaVentas, cancellationToken)
+            .ConfigureAwait(false);
+    }
 
-            var nombreHijo = tuplaHijo.NombreLugar.Trim();
-            var codigo = ExtraerCodigoAgenciaDesdeNombre(nombreHijo);
-            if (!string.IsNullOrEmpty(codigo))
-            {
-                fila.CodigoAgencia = codigo;
-            }
+    private static void AplicarEtiquetasLugarSiCorresponde(
+        IncentivosPorPuntosConsultarAgenciaFilaDto fila,
+        Dictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)> hijosPorIdLugar,
+        IReadOnlyDictionary<Guid, string> nombresPadres)
+    {
+        if (!Guid.TryParse(fila.IdLugar, out var idLugar) || idLugar == Guid.Empty)
+        {
+            return;
+        }
 
-            if (tuplaHijo.IdLugarPadre is { } idPadre
-                && idPadre != Guid.Empty
-                && nombresPadres.TryGetValue(idPadre, out var nombrePadre)
-                && !string.IsNullOrWhiteSpace(nombrePadre))
-            {
-                fila.TextoAgencia = $"{nombrePadre.Trim()} / {nombreHijo}";
-            }
-            else
-            {
-                fila.TextoAgencia = nombreHijo;
-            }
+        if (!hijosPorIdLugar.TryGetValue(idLugar, out var tuplaHijo))
+        {
+            return;
+        }
+
+        var nombreHijo = tuplaHijo.NombreLugar.Trim();
+        var codigo = ExtraerCodigoAgenciaDesdeNombre(nombreHijo);
+        if (!string.IsNullOrEmpty(codigo))
+        {
+            fila.CodigoAgencia = codigo;
+        }
+
+        if (tuplaHijo.IdLugarPadre is { } idPadre
+            && idPadre != Guid.Empty
+            && nombresPadres.TryGetValue(idPadre, out var nombrePadre)
+            && !string.IsNullOrWhiteSpace(nombrePadre))
+        {
+            fila.TextoAgencia = $"{nombrePadre.Trim()} / {nombreHijo}";
+        }
+        else
+        {
+            fila.TextoAgencia = nombreHijo;
         }
     }
 
@@ -243,7 +276,7 @@ internal static class IncentivosPorPuntosConsultarAgenciaTablaHelper
 
     private static string? ExtraerCodigoAgenciaDesdeNombre(string nombre)
     {
-        var m = PatronCodigoInicialNombre.Match(nombre);
+        var m = PatronCodigoInicialNombre().Match(nombre);
         return m.Success ? m.Groups[1].Value : null;
     }
 }

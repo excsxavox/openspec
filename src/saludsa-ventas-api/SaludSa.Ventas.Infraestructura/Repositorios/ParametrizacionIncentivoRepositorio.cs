@@ -6,6 +6,7 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Modelos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Entidades;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
 namespace SaludSa.Ventas.Infraestructura.Repositorios;
@@ -304,37 +305,13 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
         DateOnly fechaFinRango,
         CancellationToken cancellationToken = default)
     {
-        var inicio = fechaInicioRango <= fechaFinRango ? fechaInicioRango : fechaFinRango;
-        var fin = fechaInicioRango <= fechaFinRango ? fechaFinRango : fechaInicioRango;
-        var claveMetaVentasPorEjecutivo = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaVentasPorEjecutivo;
-        var claveMetaNivel1 = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1;
-        var tipoPresupuesto = IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto;
-        var tipoPunto = IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPunto;
-        var claveMetaVentasUpper = claveMetaVentasPorEjecutivo.ToUpperInvariant();
-        var claveMetaNivel1Upper = claveMetaNivel1.ToUpperInvariant();
-        var tipoPresupuestoUpper = tipoPresupuesto.ToUpperInvariant();
-        var tipoPuntoUpper = tipoPunto.ToUpperInvariant();
+        var (inicio, fin) = OrdenarRangoPresupuestoMeta(fechaInicioRango, fechaFinRango);
+        var claves = ClavesPresupuestoMetaEjecutivo.DesdeConstantes();
 
         try
         {
-            var consulta = _contexto.IncentivoParametros.AsNoTracking()
-                .Where(p => p.IdCompania == idCompania
-                    && p.Activo
-                    && p.FechaEliminacion == null
-                    && p.VigenciaDesde <= fin
-                    && (p.VigenciaHasta == null || p.VigenciaHasta >= inicio)
-                    && p.Parametro != null
-                    && (
-                        (p.Parametro.Trim().ToUpper() == claveMetaVentasUpper
-                         && (
-                             (p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPresupuestoUpper)
-                             || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPresupuestoUpper)))
-                        || (p.Parametro.Trim().ToUpper() == claveMetaNivel1Upper
-                            && (
-                                (p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPresupuestoUpper)
-                                || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPresupuestoUpper)
-                                || (p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPuntoUpper)
-                                || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPuntoUpper)))))
+            var baseQuery = CrearConsultaBasePresupuestoMeta(_contexto, idCompania, inicio, fin);
+            var consulta = UnirPresupuestoMetaVentasYNivel1(baseQuery, claves)
                 .Select(p => new ParametroIncentivoDto
                 {
                     Id = p.IdIncentivoParametros,
@@ -367,6 +344,74 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
         }
     }
 
+    private readonly record struct ClavesPresupuestoMetaEjecutivo(
+        string MetaVentasPorEjecutivo,
+        string MetaPuntosGerenteNivel1,
+        string TipoPresupuesto,
+        string TipoPunto)
+    {
+        public static ClavesPresupuestoMetaEjecutivo DesdeConstantes() => new(
+            IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaVentasPorEjecutivo,
+            IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
+            IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto,
+            IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPunto);
+    }
+
+    private static (DateOnly Inicio, DateOnly Fin) OrdenarRangoPresupuestoMeta(DateOnly inicio, DateOnly fin) =>
+        inicio <= fin ? (inicio, fin) : (fin, inicio);
+
+    private static IQueryable<IncentivoParametros> CrearConsultaBasePresupuestoMeta(
+        VentasDbContext contexto,
+        Guid idCompania,
+        DateOnly inicio,
+        DateOnly fin) =>
+        contexto.IncentivoParametros.AsNoTracking()
+            .Where(p => p.IdCompania == idCompania
+                && p.Activo
+                && p.FechaEliminacion == null
+                && p.VigenciaDesde <= fin
+                && (p.VigenciaHasta == null || p.VigenciaHasta >= inicio)
+                && p.Parametro != null);
+
+    private static IQueryable<IncentivoParametros> DondeMetaVentasPorEjecutivoTipoPresupuesto(
+        IQueryable<IncentivoParametros> baseQuery,
+        ClavesPresupuestoMetaEjecutivo c) =>
+        baseQuery.Where(p =>
+            string.Equals(p.Parametro!.Trim(), c.MetaVentasPorEjecutivo, StringComparison.OrdinalIgnoreCase)
+            && ((p.Tipo != null
+                 && string.Equals(p.Tipo.Trim(), c.TipoPresupuesto, StringComparison.OrdinalIgnoreCase))
+                || (p.TipoParametro != null
+                    && string.Equals(
+                        p.TipoParametro.Trim(),
+                        c.TipoPresupuesto,
+                        StringComparison.OrdinalIgnoreCase))));
+
+    private static IQueryable<IncentivoParametros> DondeMetaGerenteNivel1PresupuestoOPunto(
+        IQueryable<IncentivoParametros> baseQuery,
+        ClavesPresupuestoMetaEjecutivo c) =>
+        baseQuery.Where(p =>
+            string.Equals(p.Parametro!.Trim(), c.MetaPuntosGerenteNivel1, StringComparison.OrdinalIgnoreCase)
+            && ((p.Tipo != null
+                 && string.Equals(p.Tipo.Trim(), c.TipoPresupuesto, StringComparison.OrdinalIgnoreCase))
+                || (p.TipoParametro != null
+                    && string.Equals(
+                        p.TipoParametro.Trim(),
+                        c.TipoPresupuesto,
+                        StringComparison.OrdinalIgnoreCase))
+                || (p.Tipo != null
+                    && string.Equals(p.Tipo.Trim(), c.TipoPunto, StringComparison.OrdinalIgnoreCase))
+                || (p.TipoParametro != null
+                    && string.Equals(
+                        p.TipoParametro.Trim(),
+                        c.TipoPunto,
+                        StringComparison.OrdinalIgnoreCase))));
+
+    private static IQueryable<IncentivoParametros> UnirPresupuestoMetaVentasYNivel1(
+        IQueryable<IncentivoParametros> baseQuery,
+        ClavesPresupuestoMetaEjecutivo c) =>
+        DondeMetaVentasPorEjecutivoTipoPresupuesto(baseQuery, c)
+            .Union(DondeMetaGerenteNivel1PresupuestoOPunto(baseQuery, c));
+
     /// <inheritdoc />
     public async Task<List<ParametroIncentivoDto>> ObtenerParametrosMetaCmpNumeroMetasVigenciaAbiertaPorCompaniaAsync(
         Guid idCompania,
@@ -374,8 +419,6 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
     {
         var tipoMeta = IncentivosPorAgenciaParametrizacionConstantes.TipoMetaIncentivoParametro;
         var parametroCmp = IncentivosPorAgenciaParametrizacionConstantes.ParametroCmpNumeroMetas;
-        var tipoMetaUpper = tipoMeta.ToUpperInvariant();
-        var parametroCmpUpper = parametroCmp.ToUpperInvariant();
 
         try
         {
@@ -387,8 +430,8 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     && p.VigenciaHasta == null
                     && p.Tipo != null
                     && p.Parametro != null
-                    && p.Tipo.Trim().ToUpper() == tipoMetaUpper
-                    && p.Parametro.Trim().ToUpper() == parametroCmpUpper)
+                    && string.Equals(p.Tipo.Trim(), tipoMeta, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(p.Parametro.Trim(), parametroCmp, StringComparison.OrdinalIgnoreCase))
                 .Select(p => new ParametroIncentivoDto
                 {
                     Id = p.IdIncentivoParametros,

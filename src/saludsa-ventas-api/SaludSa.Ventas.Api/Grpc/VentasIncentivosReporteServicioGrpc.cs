@@ -277,7 +277,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
             UnauthorizedAccessException u => new Status(StatusCode.PermissionDenied, u.Message),
             ValidacionDominioException v => new Status(StatusCode.InvalidArgument, v.Message),
             InvalidOperationException i => new Status(StatusCode.InvalidArgument, i.Message),
-            _ => new Status(StatusCode.Internal, "Error al obtener datos de exportación incentivos por agencia.")
+            _ => new Status(StatusCode.Internal, mensajeErrorInterno)
         });
     }
 }
