@@ -109,7 +109,7 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
         }
     }
 
-    private IActionResult? ValidarPaginacionPaginaYTamano(ConsultarIncentivosPorVentasRequest request)
+    private BadRequestObjectResult? ValidarPaginacionPaginaYTamano(ConsultarIncentivosPorVentasRequest request)
     {
         if (request.Pagina.HasValue != request.TamanoPagina.HasValue)
         {
@@ -145,7 +145,7 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
         }
     }
 
-    private IActionResult? ValidarGuidsLugarCuandoHayLista(
+    private BadRequestObjectResult? ValidarGuidsLugarCuandoHayLista(
         ConsultarIncentivosPorAgenciaRequest plantilla,
         List<Guid> idsLugarEnOrden)
     {

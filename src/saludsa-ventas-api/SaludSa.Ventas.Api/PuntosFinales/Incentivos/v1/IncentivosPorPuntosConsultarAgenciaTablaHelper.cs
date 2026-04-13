@@ -206,7 +206,7 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
     private static void AplicarEtiquetasLugarSiCorresponde(
         IncentivosPorPuntosConsultarAgenciaFilaDto fila,
         Dictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)> hijosPorIdLugar,
-        IReadOnlyDictionary<Guid, string> nombresPadres)
+        Dictionary<Guid, string> nombresPadres)
     {
         if (!Guid.TryParse(fila.IdLugar, out var idLugar) || idLugar == Guid.Empty)
         {
