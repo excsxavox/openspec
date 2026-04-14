@@ -85,4 +85,30 @@ public interface IParametrizacionIncentivoRepositorio
     Task<List<ParametroIncentivoDto>> ObtenerParametrosMetaCmpNumeroMetasVigenciaAbiertaPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lee <c>Incentivos.IncentivoParametros</c> en dos consultas alineadas a filtros manuales:
+    /// (1) <c>Tipo</c> como <c>LIKE '%meta%'</c>, <c>TipoParametro</c> <c>VALOR_MONETARIO</c>, <c>VigenciaHasta</c> nula;
+    /// (2) mismo <c>LIKE</c> en <c>Tipo</c>, <c>TipoParametro</c> <c>CANTIDAD</c>, <c>VigenciaHasta</c> nula.
+    /// Solo filas activas y no eliminadas. Siempre restringe por <c>IdCompania</c> (mismo GUID que envía el front en <c>idCompania</c>/<c>companiaId</c> de Ventas).
+    /// Devuelve grupos por <c>IdPerfil</c> con <c>TramosMeta</c>: cada tramo empareja <c>VALOR_MONETARIO</c> y <c>CANTIDAD</c> por el sufijo numérico de <c>Parametro</c> (sin sufijo = 0).
+    /// </summary>
+    /// <param name="idCompania">Compañía Nexsa (<c>Ventas.IdCompania</c>); obligatorio.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de grupos por perfil; vacía si no hay filas en ninguna consulta.</returns>
+    Task<List<IncentivoParametrosMetaPorPerfilGrupoDto>> ObtenerParametrosMetaValorMonetarioYCantidadVigenciaAbiertaAgrupadosPorIdPerfilAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene en una sola consulta las filas necesarias para la tarjeta «valor por producto (puntos)»:
+    /// <c>Tipo</c> como <c>LIKE '%agrupa%'</c> y, además, filas <c>Tipo=PUNTO</c> con <c>Parametro=CANTIDAD</c> y <c>TipoParametro</c> <c>NUMERO_PUNTOS</c> o <c>NUMERO_PUNTOS_UPGRADE</c>
+    /// para enlazar por <c>RelacionId</c> (varios ids en agrupación, uno en punto). Misma base que meta: activas, no eliminadas, <c>VigenciaHasta</c> nula, <c>IdCompania</c>.
+    /// </summary>
+    /// <param name="idCompania">Compañía Nexsa.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista para armar el catálogo con <c>IncentivosReferenciasCatalogoPuntosDesdeParametrosHelper</c> y filtro <c>TipoContieneAgrupa</c>.</returns>
+    Task<List<ParametroIncentivoDto>> ObtenerParametrosAgrupacionCatalogoYPuntosNumeroPuntosVigenciaAbiertaPorCompaniaAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken = default);
 }

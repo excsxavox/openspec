@@ -103,6 +103,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                     idCompania,
                     solicitud,
                     idsLista,
+                    ResolverIdVendedorFiltroPrecarga(solicitud),
                     cancellationToken)
                 .ConfigureAwait(false);
             return;
@@ -113,6 +114,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                 idCompania,
                 solicitud,
                 idsLista,
+                ResolverIdVendedorFiltroPrecarga(solicitud),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -131,8 +133,15 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                 idCompania,
                 solicitud,
                 idsLista,
+                ResolverIdVendedorFiltroPrecarga(solicitud),
                 cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    private static Guid? ResolverIdVendedorFiltroPrecarga(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        var u = solicitud.IdUsuarioVendedorConsulta;
+        return u is { } id && id != Guid.Empty ? id : null;
     }
 
     private async Task RellenarIdsVentasPrecargaCubConNumeroCertificadoAsync(
@@ -169,6 +178,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
         Guid idCompania,
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
         List<Guid> idsLugarFiltradosLista,
+        Guid? idVendedorFiltro,
         CancellationToken cancellationToken)
     {
         if (contexto.VentasPeriodoServicio == null)
@@ -185,7 +195,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                     solicitud.FechaInicio!.Value.Date,
                     solicitud.FechaFin!.Value.Date,
                     completarMesesVaciosEnRango: true,
-                    idVendedor: null,
+                    idVendedor: idVendedorFiltro,
                     cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
     }
@@ -195,6 +205,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
         Guid idCompania,
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
         List<Guid> idsLugarFiltradosLista,
+        Guid? idVendedorFiltro,
         CancellationToken cancellationToken)
     {
         if (contexto.VentasPeriodoServicio == null)
@@ -211,6 +222,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                     solicitud.FechaInicio!.Value.Date,
                     solicitud.FechaFin!.Value.Date,
                     completarMesesVaciosEnRango: true,
+                    idVendedor: idVendedorFiltro,
                     cancellationToken)
                 .ConfigureAwait(false);
     }

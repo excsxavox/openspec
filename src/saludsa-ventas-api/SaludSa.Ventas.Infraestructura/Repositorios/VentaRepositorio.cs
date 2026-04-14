@@ -864,10 +864,8 @@ public class VentaRepositorio : IVentaRepositorio
         else if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
         {
             var estadoBuscado = filtros.IdCatEstado.Trim().ToUpper();
-#pragma warning disable CA1862
             query = query.Where(v => v.IdCatEstado != null &&
                 v.IdCatEstado.ToUpper() == estadoBuscado);
-#pragma warning restore CA1862
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
@@ -945,6 +943,52 @@ public class VentaRepositorio : IVentaRepositorio
                     { ClaveLogMensaje, ex.Message }
                 });
             throw new ErrorOperacionException("Error al obtener venta por ID", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<List<Venta>> ObtenerActivasPorIdsSinTrackingAsync(
+        IReadOnlyList<Guid> idsVentas,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsVentas == null || idsVentas.Count == 0)
+        {
+            return new List<Venta>();
+        }
+
+        const int tamanoLote = 500;
+        try
+        {
+            var unicos = idsVentas.Where(id => id != Guid.Empty).Distinct().ToList();
+            if (unicos.Count == 0)
+            {
+                return new List<Venta>();
+            }
+
+            var acumulado = new List<Venta>(unicos.Count);
+            for (var i = 0; i < unicos.Count; i += tamanoLote)
+            {
+                var lote = unicos.Skip(i).Take(tamanoLote).ToList();
+                var filas = await _context.Ventas
+                    .AsNoTracking()
+                    .Where(v => v.Activo && lote.Contains(v.IdVentas))
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
+                acumulado.AddRange(filas);
+            }
+
+            return acumulado;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener ventas por lista de IDs",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw new ErrorOperacionException("Error al obtener ventas por lista de IDs", ex);
         }
     }
 
@@ -1874,6 +1918,7 @@ public class VentaRepositorio : IVentaRepositorio
                         venta.IdContratoAffinity!.Value,
                         venta.FechaVenta,
                         venta.IdPlan,
+                        venta.IdProducto,
                         venta.IdVendedor,
                         venta.IdCatEstado,
                         venta.IdVentasPadre,
@@ -1919,6 +1964,7 @@ public class VentaRepositorio : IVentaRepositorio
         IReadOnlyCollection<Guid>? idsLugar,
         DateTime fechaVentaDesde,
         DateTime fechaVentaHastaInclusive,
+        Guid? idVendedor = null,
         CancellationToken cancellationToken = default)
     {
         var (inicioInclusivo, finExclusivo) = VentaPrimeraCuotaCubRangoFechasHelper.NormalizarRangoPorFechaVentaInclusive(
@@ -1948,6 +1994,12 @@ public class VentaRepositorio : IVentaRepositorio
             {
                 var idsLugarSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
                 consultaVentas = consultaVentas.Where(v => idsLugarSet.Contains(v.IdLugar));
+            }
+
+            if (idVendedor.HasValue && idVendedor.Value != Guid.Empty)
+            {
+                var idV = idVendedor.Value;
+                consultaVentas = consultaVentas.Where(v => v.IdVendedor == idV);
             }
 
             var minimas = await consultaVentas
@@ -2068,6 +2120,6 @@ public class VentaRepositorio : IVentaRepositorio
             : "-";
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"{f.IdVentas}|contrato={f.IdContratoAffinity}|lugar={f.IdLugar}|fechaVenta={fechaVenta}|cmpFechaPagada={cmpPagada}|plan={f.IdPlan}|grupoProducto={f.IdGrupoProducto}|idEstadoPago={estadoPago}");
+            $"{f.IdVentas}|contrato={f.IdContratoAffinity}|lugar={f.IdLugar}|fechaVenta={fechaVenta}|cmpFechaPagada={cmpPagada}|plan={f.IdPlan}|producto={f.IdProducto}|grupoProducto={f.IdGrupoProducto}|idEstadoPago={estadoPago}");
     }
 }

@@ -214,7 +214,8 @@ public class IncentivosPorVentasControlador : VentasControladorBase
                 : new Dictionary<string, JsonElement>(origen.FiltrosDinamicos),
             Pagina = null,
             TamanoPagina = null,
-            ExcluirCubEnPrecargaIncentivosPorAgencia = true
+            ExcluirCubEnPrecargaIncentivosPorAgencia = true,
+            IdUsuarioVendedorConsulta = origen.IdUsuarioVendedorConsulta
         };
     }
 
