@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="SaludSa.Seguridad.Api.PruebasIntegracion" />
+    <InternalsVisibleTo Include="SaludSa.Seguridad.Api.PruebasUnitarias" />
   </ItemGroup>
 
   <ItemGroup>
