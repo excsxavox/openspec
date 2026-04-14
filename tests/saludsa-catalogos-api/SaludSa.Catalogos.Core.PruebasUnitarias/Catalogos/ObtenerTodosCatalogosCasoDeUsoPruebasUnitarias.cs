@@ -88,5 +88,11 @@ public class ObtenerTodosCatalogosCasoDeUsoPruebasUnitarias
         Assert.False(resultado.Exitoso);
         Assert.Equal(500, resultado.CodigoHttp);
         Assert.Equal("ERROR_INTERNO", resultado.CodigoError);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("obtener catálogos", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
     }
 }

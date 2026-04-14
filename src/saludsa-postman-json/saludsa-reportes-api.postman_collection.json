@@ -3607,6 +3607,60 @@
 				}
 			],
 			"description": "Exportación unificada de los tres reportes de liquidación en un solo Excel (tres hojas)."
+		},
+		{
+			"name": "Incentivos v2",
+			"description": "Exportación Excel de incentivos consumiendo datos vía gRPC desde el API de Ventas. Requiere `gRPC:VentasUrl` configurado en el servicio Reportes.",
+			"item": [
+				{
+					"name": "Resumen ventas mensual - Exportar Excel",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"RESUMEN MENSUAL INCENTIVOS POR VENTAS\",\n  \"nombreArchivo\": \"export.xlsx\",\n  \"filtros\": {\n    \"idCompania\": \"{{id_compania}}\",\n    \"fechaInicio\": \"2026-01-01T00:00:00\",\n    \"fechaFin\": \"2026-01-31T00:00:00\",\n    \"vendedores\": null,\n    \"gerentes\": null,\n    \"lugar\": null,\n    \"codigoPerfil\": \"CODIGO_PERFIL\",\n    \"codigoIncentivoParametros\": null\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v2/incentivos/resumen-ventas-mensual/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v2",
+								"incentivos",
+								"resumen-ventas-mensual",
+								"exportar"
+							]
+						},
+						"description": "**POST** `api/reportes/v2/incentivos/resumen-ventas-mensual/exportar`\n\nGenera el Excel del resumen mensual de incentivos por ventas. Los **filtros** deben coincidir con el body de `POST api/ventas/v1/resumen-incentivos-ventas/consultar` (sin paginación; el servidor ignora `pagina`/`tamanoPagina`).\n\n**Campos obligatorios en `filtros`:** `idCompania`, `fechaInicio`, `fechaFin`, `codigoPerfil` (mes calendario completo en Ventas).\n\n**Opcionales:** `vendedores`, `gerentes`, `lugar` (GUIDs), `codigoIncentivoParametros`. En la raíz: `sponsorId` o en `filtros` `sponsorId`/`sponsors` para logo en cabecera.\n\n**Respuesta:** `RespuestaApi` con `datos` (nombre archivo + contenido base64), igual que otros reportes v2 de incentivos.\n\n**Variables:** `{{baseUrl}}`, `{{token}}`, `{{id_compania}}` (GUID texto)."
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"event": [

@@ -5,6 +5,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -62,10 +63,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ObtenerFiltrosAsync(CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -108,10 +109,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarReventasAsync(request, fechaDesde, fechaHasta, 1, 25, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -137,10 +138,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarReventasParaExportarAsync(request, fechaDesde, fechaHasta, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -185,10 +186,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarReventasAsync(request, null, fechaHasta, 1, 25, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
     }
 
     [Fact]
@@ -207,10 +208,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarReventasAsync(request, fechaDesde, fechaHasta, 1, 25, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
     }
 
     #endregion
@@ -233,10 +234,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarCancelacionesCuota01Async(request, fechaDesde, fechaHasta, 1, 25, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -262,10 +263,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarCancelacionesCuota01ParaExportarAsync(request, fechaDesde, fechaHasta, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -315,10 +316,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarCancelacionesVendedorAsync(request, fechaDesde, fechaHasta, 1, 25, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -344,10 +345,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarCancelacionesVendedorParaExportarAsync(request, fechaDesde, fechaHasta, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -548,10 +549,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarDevolucionesAsync(request, fechaDesde, fechaHasta, 1, 25, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -581,10 +582,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarDevolucionesAsync(request, fechaDesde, fechaHasta, 1, 25, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
     }
 
     [Fact]
@@ -602,10 +603,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarDevolucionesAsync(request, null, fechaHasta, 1, 25, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
     }
 
     [Fact]
@@ -624,10 +625,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarDevolucionesAsync(request, fechaDesde, fechaHasta, 1, 10, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
     }
 
     [Fact]
@@ -646,10 +647,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarDevolucionesAsync(request, fechaDesde, fechaHasta, 2, 25, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
     }
 
     [Fact]
@@ -688,10 +689,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarDevolucionesParaExportarAsync(request, fechaDesde, fechaHasta, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
 
         _mockLogger.Verify(
             l => l.Error(
@@ -735,10 +736,10 @@ public class AlertasRepositorioPruebasUnitarias
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _repositorio.ConsultarDevolucionesParaExportarAsync(request, fechaDesde, fechaHasta, CancellationToken.None));
 
-        Assert.Equal(excepcion, ex);
+        Assert.Equal(excepcion, ex.InnerException);
     }
 
     #endregion
@@ -815,6 +816,37 @@ public class AlertasRepositorioPruebasUnitarias
             .UseInMemoryDatabase(nombreDb ?? Guid.NewGuid().ToString())
             .Options;
         return new ReportesDbContextParaPruebas(options);
+    }
+
+    /// <summary>
+    /// Inserta devoluciones en InMemory y devuelve opciones compartidas.
+    /// La exportación paralela por lotes dispone cada contexto; la fábrica debe devolver instancias nuevas.
+    /// </summary>
+    private static DbContextOptions<ReportesDbContext> CrearOpcionesSembrarDevoluciones(IEnumerable<AlertaDevolucion> datos)
+    {
+        var options = new DbContextOptionsBuilder<ReportesDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        using var ctx = new ReportesDbContextParaPruebas(options);
+        ctx.AlertasDevoluciones.AddRange(datos);
+        ctx.SaveChanges();
+        return options;
+    }
+
+    /// <summary>
+    /// Fábrica concreta (sin Moq) para exportación en paralelo: evita condiciones de carrera del mock ante <c>Parallel.ForEachAsync</c>.
+    /// </summary>
+    private sealed class FabricaDbContextDevolucionesPrueba : IFabricDbContextFactory<ReportesDbContext>
+    {
+        private readonly DbContextOptions<ReportesDbContext> _options;
+
+        public FabricaDbContextDevolucionesPrueba(DbContextOptions<ReportesDbContext> options) =>
+            _options = options;
+
+        public ReportesDbContext CreateDbContext() => new ReportesDbContextParaPruebas(_options);
+
+        public Task<ReportesDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<ReportesDbContext>(new ReportesDbContextParaPruebas(_options));
     }
 
     /// <summary>
@@ -1214,17 +1246,10 @@ public class AlertasRepositorioPruebasUnitarias
     public async Task ConsultarDevolucionesParaExportarAsync_ConDatosValidos_DeberiaRetornarTodosLosResultadosAgrupados()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var datos = CrearDatosPruebaDevoluciones();
-        dbContext.AlertasDevoluciones.AddRange(datos);
-        await dbContext.SaveChangesAsync();
-
-        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
-
-        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var options = CrearOpcionesSembrarDevoluciones(datos);
+        var fabrica = new FabricaDbContextDevolucionesPrueba(options);
+        var repositorio = new AlertasRepositorio(fabrica, _mockLogger.Object);
         var request = new ReporteAlertasDevolucionesExportarRequest(
             TipoReporte: TipoReporteAlertas.Devoluciones,
             FechaHasta: "13/02/2024",
@@ -1245,17 +1270,10 @@ public class AlertasRepositorioPruebasUnitarias
     public async Task ConsultarDevolucionesParaExportarAsync_ConFiltrosCombinados_DeberiaAplicarTodosLosFiltros()
     {
         // Arrange
-        var dbContext = CrearDbContextEnMemoria();
         var datos = CrearDatosPruebaDevoluciones();
-        dbContext.AlertasDevoluciones.AddRange(datos);
-        await dbContext.SaveChangesAsync();
-
-        var dbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        dbContextFactory
-            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dbContext);
-
-        var repositorio = new AlertasRepositorio(dbContextFactory.Object, _mockLogger.Object);
+        var options = CrearOpcionesSembrarDevoluciones(datos);
+        var fabrica = new FabricaDbContextDevolucionesPrueba(options);
+        var repositorio = new AlertasRepositorio(fabrica, _mockLogger.Object);
         var request = new ReporteAlertasDevolucionesExportarRequest(
             TipoReporte: TipoReporteAlertas.Devoluciones,
             FechaHasta: "13/02/2024",

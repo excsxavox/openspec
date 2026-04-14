@@ -5,6 +5,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.DTOs;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Core.PruebasUnitarias.RegistrarPropiedad;
 
@@ -70,6 +71,12 @@ public class RegistrarPropiedadCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado.Data);
         Assert.Equal(200L, resultado.Data.ContractId);
         Assert.Equal("CERT-PROP-001", resultado.Data.NumeroCertificado);
+        mockLogger.Verify(
+            l => l.Info(
+                It.Is<string>(m => m.Contains("Propiedad registrada exitosamente", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Dictionary<string, string>>(d =>
+                    d["ContractId"] == "200" && d["Certificado"] == "CERT-PROP-001")),
+            Times.Once);
     }
 
     [Fact]
@@ -110,6 +117,11 @@ public class RegistrarPropiedadCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.NotNull(resultado.MensajeError);
+        mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(m => m.Contains("registrar propiedad", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Dictionary<string, string>>(d => d.ContainsKey("Error"))),
+            Times.Once);
     }
 
     [Fact]
@@ -144,5 +156,12 @@ public class RegistrarPropiedadCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("Error interno", resultado.MensajeError ?? "");
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("registrar propiedad", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d =>
+                    d["Identificacion"] == request.Identificacion && d["Mensaje"] == "Mapper error")),
+            Times.Once);
     }
 }

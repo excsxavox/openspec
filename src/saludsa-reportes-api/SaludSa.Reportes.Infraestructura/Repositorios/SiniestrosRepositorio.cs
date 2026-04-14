@@ -26,6 +26,16 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     private const string MensajeErrorFechaHastaInvalida = "El campo 'FechaHasta' no pudo ser convertido a fecha válida.";
     private const string PatronLikeComodin = "%";
 
+    /// <summary>
+    /// Tamaño de lote para exportación en paralelo.
+    /// </summary>
+    private const int TamanoPaginaExportacionSiniestros = 2000;
+
+    /// <summary>
+    /// Grado máximo de paralelismo al materializar lotes de exportación.
+    /// </summary>
+    private const int GradoParalelismoMaximoExportacionSiniestros = 4;
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
@@ -73,8 +83,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
             var query = AplicarFiltrosSiniestros(context, filtros);
 
-            var queryOrdenada = query
-                .OrderByDescending(ds => ds.FechaIngresoReclamo ?? ds.FechaSiniestro ?? DateTime.MinValue)
+            var queryOrdenada = OrdenarQuerySiniestrosPorFechaReporte(query)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina);
 
@@ -102,22 +111,65 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         {
             var filtros = CrearFiltrosConfig(request);
 
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            List<DetalleSiniestro> resultados;
+            await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+            {
+                var query = AplicarFiltrosSiniestros(contextExport, filtros);
+                var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+                if (totalRegistros == 0)
+                    return new List<ReporteSiniestrosItemDto>();
 
-            var query = AplicarFiltrosSiniestros(context, filtros);
-            var queryOrdenada = query
-                .OrderByDescending(ds => ds.FechaIngresoReclamo ?? ds.FechaSiniestro ?? DateTime.MinValue);
+                resultados = await ExportarSiniestrosPorLotesParaleloAsync(filtros, totalRegistros, cancellationToken);
+            }
 
-            var resultados = await queryOrdenada.ToListAsync(cancellationToken);
-            var datos = _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
-
-            return datos;
+            return _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
         }
         catch (Exception ex)
         {
             LogErrorYRelanzar(MensajeErrorConsultarSiniestrosExportar, ex);
             throw new ErrorOperacionException(MensajeErrorConsultarSiniestrosExportar, ex);
         }
+    }
+
+    /// <summary>
+    /// Mismo orden que la consulta paginada/exportación monolítica (fecha de ingreso del reclamo o fecha de siniestro).
+    /// </summary>
+    private static IQueryable<DetalleSiniestro> OrdenarQuerySiniestrosPorFechaReporte(IQueryable<DetalleSiniestro> query) =>
+        query.OrderByDescending(ds => ds.FechaIngresoReclamo ?? ds.FechaSiniestro ?? DateTime.MinValue);
+
+    /// <summary>
+    /// Materializa la exportación en ventanas <c>OFFSET</c>/<c>FETCH</c> paralelas con un contexto por lote.
+    /// </summary>
+    private async Task<List<DetalleSiniestro>> ExportarSiniestrosPorLotesParaleloAsync(
+        FiltrosSiniestrosConfig filtros,
+        int totalRegistros,
+        CancellationToken cancellationToken)
+    {
+        var numeroPaginas = (totalRegistros + TamanoPaginaExportacionSiniestros - 1) / TamanoPaginaExportacionSiniestros;
+        var resultadosPorPagina = new List<DetalleSiniestro>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionSiniestros,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * TamanoPaginaExportacionSiniestros;
+                var cantidad = Math.Min(TamanoPaginaExportacionSiniestros, totalRegistros - inicio);
+
+                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                var queryPorVentana = OrdenarQuerySiniestrosPorFechaReporte(AplicarFiltrosSiniestros(contextPagina, filtros))
+                    .Skip(inicio)
+                    .Take(cantidad);
+
+                resultadosPorPagina[indicePagina] = await queryPorVentana.ToListAsync(ct);
+            });
+
+        return resultadosPorPagina.SelectMany(static pagina => pagina).ToList();
     }
 
     /// <summary>

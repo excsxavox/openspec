@@ -2,6 +2,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Aplicacion.CasosDeUso;
@@ -64,11 +65,7 @@ public class ConsultarTotalesCasoDeUso
 
             return new ReporteTotalConsultaResponse(datos, paginacion);
         }
-        catch (ArgumentException)
-        {
-            throw; // Re-lanzar excepciones de validación sin modificar
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not ArgumentException && ex is not OperationCanceledException)
         {
             var propsError = new Dictionary<string, string>
             {
@@ -84,7 +81,9 @@ public class ConsultarTotalesCasoDeUso
                 { "Mensaje", ex.Message }
             };
             _loggerEventGrid.Error("Error al consultar Reporte Total - ConsultarTotalesCasoDeUso", ex, propsError);
-            throw new InvalidOperationException($"Error al consultar Reporte Total. FechaDesde: {request?.FechaDesde}, FechaHasta: {request?.FechaHasta}, Página: {pagina}, TamañoPágina: {tamanoPagina}. Ver excepción interna para más detalles.", ex);
+            throw new ErrorOperacionException(
+                $"Error al consultar Reporte Total. FechaDesde: {request?.FechaDesde}, FechaHasta: {request?.FechaHasta}, Página: {pagina}, TamañoPágina: {tamanoPagina}. Ver excepción interna para más detalles.",
+                ex);
         }
     }
 }

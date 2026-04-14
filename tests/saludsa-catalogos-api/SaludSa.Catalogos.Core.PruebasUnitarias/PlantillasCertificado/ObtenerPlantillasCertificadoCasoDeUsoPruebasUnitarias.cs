@@ -36,6 +36,17 @@ public class ObtenerPlantillasCertificadoCasoDeUsoPruebasUnitarias
         Assert.True(resultado.Exitoso);
         Assert.NotNull(resultado.PlantillasHtml);
         Assert.Equal(2, resultado.PlantillasHtml.Count);
+        mockLogger.Verify(
+            l => l.Info(
+                It.Is<string>(m => m.Contains("Obteniendo plantillas", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Dictionary<string, string>>(d =>
+                    d["ClientTypeId"] == "1" && d["PlanId"] == "2" && d["PaymentTypeId"] == "3")),
+            Times.Once);
+        mockLogger.Verify(
+            l => l.Info(
+                It.Is<string>(m => m.Contains("obtenidas exitosamente", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Dictionary<string, string>>(d => d["Cantidad"] == "2")),
+            Times.Once);
     }
 
     [Fact]
@@ -53,6 +64,12 @@ public class ObtenerPlantillasCertificadoCasoDeUsoPruebasUnitarias
         Assert.False(resultado.Exitoso);
         Assert.NotNull(resultado.MensajeError);
         Assert.Contains("No se encontraron", resultado.MensajeError);
+        mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(m => m.Contains("No se encontraron plantillas", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Dictionary<string, string>>(d =>
+                    d["ClientTypeId"] == "1" && d["PlanId"] == "2" && d["PaymentTypeId"] == "3")),
+            Times.Once);
     }
 
     [Fact]
@@ -68,6 +85,11 @@ public class ObtenerPlantillasCertificadoCasoDeUsoPruebasUnitarias
         var resultado = await casoDeUso.EjecutarAsync(request);
 
         Assert.False(resultado.Exitoso);
+        mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(m => m.Contains("No se encontraron plantillas", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
     }
 
     [Fact]
@@ -83,6 +105,13 @@ public class ObtenerPlantillasCertificadoCasoDeUsoPruebasUnitarias
         var resultado = await casoDeUso.EjecutarAsync(request);
 
         Assert.False(resultado.Exitoso);
-        Assert.Contains("Error interno", resultado.MensajeError);
+        Assert.Contains("Affinity no disponible", resultado.MensajeError, StringComparison.Ordinal);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("plantillas de certificado", StringComparison.OrdinalIgnoreCase) && m.Contains("Affinity", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d =>
+                    d["ClientTypeId"] == "1" && d["PlanId"] == "2" && d["PaymentTypeId"] == "3")),
+            Times.Once);
     }
 }

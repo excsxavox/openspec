@@ -4,6 +4,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Core.PruebasUnitarias.Planes;
@@ -60,6 +61,11 @@ public class ObtenerPlanesCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("temporalmente no disponible", resultado.MensajeError, StringComparison.OrdinalIgnoreCase);
+        _mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(m => m.Contains("empresas", StringComparison.OrdinalIgnoreCase) && m.Contains("caché", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
     }
 
     [Fact]
@@ -75,6 +81,11 @@ public class ObtenerPlanesCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("No se encontraron planes", resultado.MensajeError, StringComparison.OrdinalIgnoreCase);
+        _mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(m => m.Contains("planes", StringComparison.OrdinalIgnoreCase) && m.Contains("caché", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Dictionary<string, string>>(d => d["IdSponsor"] == "9")),
+            Times.Once);
     }
 
     [Fact]
@@ -123,6 +134,12 @@ public class ObtenerPlanesCasoDeUsoPruebasUnitarias
         Assert.Single(resultado.Data.Planes);
         Assert.Equal(26, resultado.Data.Planes[0].Id);
         Assert.Equal("Plan Test", resultado.Data.Planes[0].Nombre);
+        _mockLogger.Verify(
+            l => l.Info(
+                It.Is<string>(m => m.Contains("Se encontraron planes", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Dictionary<string, string>>(d =>
+                    d["IdSponsor"] == "9" && d["CantidadPlanes"] == "1")),
+            Times.Once);
     }
 
     [Fact]
@@ -203,6 +220,12 @@ public class ObtenerPlanesCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("Error al validar sponsor", resultado.MensajeError);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("validar sponsor", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["SponsorId"] == "9")),
+            Times.Once);
     }
 
     [Fact]
@@ -220,6 +243,12 @@ public class ObtenerPlanesCasoDeUsoPruebasUnitarias
         Assert.Contains("Error interno", resultado.MensajeError);
         Assert.NotNull(resultado.Errores);
         Assert.Contains("Error de red", resultado.Errores[0]);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("obtener planes", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["IdSponsor"] == "9")),
+            Times.Once);
     }
 
     [Fact]
@@ -234,5 +263,16 @@ public class ObtenerPlanesCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
         Assert.False(resultado.Exitoso);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("filtrar planes", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<Exception>(),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
+        _mockLogger.Verify(
+            l => l.Info(
+                It.Is<string>(m => m.Contains("Se encontraron planes", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Dictionary<string, string>>(d => d["CantidadPlanes"] == "0" && d["IdSponsor"] == "9")),
+            Times.Once);
     }
 }

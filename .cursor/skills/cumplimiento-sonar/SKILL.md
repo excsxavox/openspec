@@ -583,6 +583,7 @@ public class UsuarioServicio
 
 ## Notas Importantes
 
+- **Skills complementarios** (misma carpeta `.cursor/skills/`): `constantes-cadenas-repetidas`, `json-serializer-options-reutilizar`, `datetime-kind-explicito`, `parametros-lista-concreto`, `metodos-estaticos-sin-estado`, `retorno-lista-concreto` — leerlos al generar código que encaje en esos patrones.
 - **Migraciones**: Las reglas de constantes NO se aplican a archivos de Migraciones (se generan automáticamente)
 - **Prioridad**: Si hay conflicto entre reglas, priorizar las reglas de logging y manejo de excepciones
 - **Revisión**: Siempre revisar el código generado contra este checklist antes de considerarlo completo

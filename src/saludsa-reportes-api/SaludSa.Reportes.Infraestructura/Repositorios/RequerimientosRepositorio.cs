@@ -21,6 +21,16 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     /// <summary>Valor del backend que indica no filtrar por estado (solo sponsor y fecha).</summary>
     private const string ESTADO_TODOS = "TODOS";
 
+    /// <summary>
+    /// Tamaño de lote para exportación en paralelo.
+    /// </summary>
+    private const int TamanoPaginaExportacionRequerimientos = 2000;
+
+    /// <summary>
+    /// Grado máximo de paralelismo al materializar lotes de exportación.
+    /// </summary>
+    private const int GradoParalelismoMaximoExportacionRequerimientos = 4;
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly IMapper _mapper;
 
@@ -80,8 +90,6 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         ReporteRequerimientosExportarRequest request,
         CancellationToken cancellationToken = default)
     {
-        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
         var filtros = new FiltrosRequerimientosConfig
         {
             FechaDesdeStr = request.FechaDesde,
@@ -93,15 +101,62 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
             TipoUsuario = request.TipoUsuario,
             FiltrosDinamicos = request.FiltrosDinamicos
         };
-        var queryBase = AplicarFiltrosRequerimientos(context, filtros);
 
-        var requerimientos = await queryBase
-            .OrderByDescending(r => r.FechaNotificacionRequerimiento)
-            .ToListAsync(cancellationToken);
+        List<DetalleRequerimiento> requerimientos;
+        await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            var queryBase = AplicarFiltrosRequerimientos(contextExport, filtros);
+            var totalRegistros = await queryBase.CountOptimizadoAsync(cancellationToken);
+            if (totalRegistros == 0)
+                return new List<ReporteRequerimientosItemDto>();
 
-        var datos = _mapper.Map<List<ReporteRequerimientosItemDto>>(requerimientos);
+            requerimientos = await ExportarRequerimientosPorLotesParaleloAsync(
+                filtros,
+                totalRegistros,
+                cancellationToken);
+        }
 
-        return datos;
+        return _mapper.Map<List<ReporteRequerimientosItemDto>>(requerimientos);
+    }
+
+    /// <summary>
+    /// Materializa la exportación en ventanas <c>OFFSET</c>/<c>FETCH</c> paralelas con un contexto por lote.
+    /// El orden coincide con la consulta paginada (<c>FechaNotificacionRequerimiento</c> descendente).
+    /// </summary>
+    /// <param name="filtros">Mismos filtros que el conteo previo.</param>
+    /// <param name="totalRegistros">Total ya calculado con la misma query base.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    private async Task<List<DetalleRequerimiento>> ExportarRequerimientosPorLotesParaleloAsync(
+        FiltrosRequerimientosConfig filtros,
+        int totalRegistros,
+        CancellationToken cancellationToken)
+    {
+        var numeroPaginas = (totalRegistros + TamanoPaginaExportacionRequerimientos - 1) / TamanoPaginaExportacionRequerimientos;
+        var resultadosPorPagina = new List<DetalleRequerimiento>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionRequerimientos,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * TamanoPaginaExportacionRequerimientos;
+                var cantidad = Math.Min(TamanoPaginaExportacionRequerimientos, totalRegistros - inicio);
+
+                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                var queryPorVentana = AplicarFiltrosRequerimientos(contextPagina, filtros)
+                    .OrderByDescending(r => r.FechaNotificacionRequerimiento)
+                    .Skip(inicio)
+                    .Take(cantidad);
+
+                resultadosPorPagina[indicePagina] = await queryPorVentana.ToListAsync(ct);
+            });
+
+        return resultadosPorPagina.SelectMany(static pagina => pagina).ToList();
     }
 
     /// <summary>

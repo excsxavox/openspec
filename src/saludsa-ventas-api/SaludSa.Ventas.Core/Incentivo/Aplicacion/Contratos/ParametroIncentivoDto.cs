@@ -26,6 +26,27 @@ public class ParametroIncentivoDto
     /// <summary>JSON opcional para cálculo extra</summary>
     public string? CalculoExtra { get; set; }
 
-    /// <summary>Identificador de la fila relacionada (GANANCIA apunta a META)</summary>
-    public Guid? RelacionId { get; set; }
+    /// <summary>Referencia opaca opcional (p. ej. id de plan legacy como texto)</summary>
+    public string? RelacionId { get; set; }
+
+    /// <summary>Valor mínimo opcional (p. ej. rango o porcentaje)</summary>
+    public string? ValorMinimo { get; set; }
+
+    /// <summary>Valor máximo opcional</summary>
+    public string? ValorMaximo { get; set; }
+
+    /// <summary>Códigos de perfil admitidos (p. ej. separados por comas)</summary>
+    public string? CodigoPerfil { get; set; }
+
+    /// <summary>Identificador de perfil Nexsa opcional</summary>
+    public Guid? IdPerfil { get; set; }
+
+    /// <summary>Identificador de compañía Nexsa opcional</summary>
+    public Guid? IdCompania { get; set; }
+
+    /// <summary>Inicio de vigencia del parámetro en BD.</summary>
+    public DateOnly VigenciaDesde { get; set; }
+
+    /// <summary>Fin de vigencia del parámetro; <c>null</c> indica vigencia abierta.</summary>
+    public DateOnly? VigenciaHasta { get; set; }
 }

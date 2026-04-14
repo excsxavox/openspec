@@ -1,5 +1,6 @@
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Aplicacion.CasosDeUso;
@@ -32,16 +33,17 @@ public class ObtenerFiltrosCuotasCobradasCasoDeUso
 
             return filtros;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
+            const string mensaje = "Error al obtener filtros";
             _loggerEventGrid.Error(
-                "Error al obtener filtros",
+                mensaje,
                 ex,
                 new Dictionary<string, string>
                 {
                     { "Mensaje", ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException(mensaje, ex);
         }
     }
 }

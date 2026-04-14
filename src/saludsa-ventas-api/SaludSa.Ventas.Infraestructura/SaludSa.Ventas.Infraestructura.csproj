@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- CA1862: en LINQ traducido por EF Core, string.Equals(..., StringComparison) suele no traducirse; se usa ToUpper/ToLower en la expresión. Ver GlobalSuppressions.cs. -->
+    <NoWarn>$(NoWarn);CA1862</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
