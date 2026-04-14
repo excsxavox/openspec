@@ -1,7 +1,6 @@
 using System.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Filtros;
@@ -28,7 +27,6 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [Tags("Incentivos")]
 public class IncentivosMisVentasControlador : VentasControladorBase
 {
-    private readonly ILogger<IncentivosMisVentasControlador> _loggerConsola;
     private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
     private readonly IConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso _consultarDetalleCobrosAgrupacionCasoDeUso;
     private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
@@ -39,14 +37,12 @@ public class IncentivosMisVentasControlador : VentasControladorBase
     /// </summary>
     public IncentivosMisVentasControlador(
         ILoggerPort loggerEventGrid,
-        ILogger<IncentivosMisVentasControlador> loggerConsola,
         IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso,
         IConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso consultarDetalleCobrosAgrupacionCasoDeUso,
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
         IProveedorContextoPerfilZonificacionVentaPort proveedorContextoPerfilZonificacionVenta)
         : base(loggerEventGrid)
     {
-        _loggerConsola = loggerConsola ?? throw new ArgumentNullException(nameof(loggerConsola));
         _consultarIncentivosPorAgenciaCasoDeUso = consultarIncentivosPorAgenciaCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarIncentivosPorAgenciaCasoDeUso));
         _consultarDetalleCobrosAgrupacionCasoDeUso = consultarDetalleCobrosAgrupacionCasoDeUso
@@ -82,13 +78,9 @@ public class IncentivosMisVentasControlador : VentasControladorBase
 
         try
         {
-            RegistrarEnConsolaEntradaConsultarMisVentas(solicitudAgencia);
-
             var salida = await _consultarIncentivosPorAgenciaCasoDeUso
                 .EjecutarAsync(solicitudAgencia, cancellationToken)
                 .ConfigureAwait(false);
-
-            RegistrarEnConsolaSalidaCasoDeUsoConsultarMisVentas(salida);
 
             var tramosComisionMeta = await ConstruirTramosComisionMetaMensualAsync(
                 solicitudAgencia,
@@ -114,13 +106,6 @@ public class IncentivosMisVentasControlador : VentasControladorBase
                     referenciasPuntosPorProducto,
                     lineasCobrosMesActual,
                     lineasCobrosMesesAnteriores));
-
-            RegistrarEnConsolaRespuestaConsultarMisVentas(
-                respuesta,
-                tramosComisionMeta.Count,
-                referenciasPuntosPorProducto.Count,
-                lineasCobrosMesActual.Count,
-                lineasCobrosMesesAnteriores.Count);
 
             var errorDetalle = await AdjuntarDetalleCobrosAgrupacionSiSolicitadoAsync(
                 opcionDetalle,
@@ -397,99 +382,5 @@ public class IncentivosMisVentasControlador : VentasControladorBase
         // Misma lógica que incentivos-por-puntos: ejecutivos desde Presupuesto (Incentivos) por lugar/mes para
         // MetaPuntosGerenteNivel1 × headcount agencia en «Meta agencia en PUNTOS», no el conteo CUB filtrado a un vendedor.
         request.UsarEjecutivosDesdePresupuestoIncentivos = true;
-    }
-
-    private void RegistrarEnConsolaEntradaConsultarMisVentas(ConsultarIncentivosPorAgenciaRequest solicitud)
-    {
-        var resolvioCompania = IntentarResolverIdCompaniaVentas(solicitud, out var idCompania);
-        var cantidadIdLugar = solicitud.IdLugar?.Count ?? 0;
-        var clavesFiltrosDinamicos = solicitud.FiltrosDinamicos?.Count ?? 0;
-        _loggerConsola.LogInformation(
-            "[incentivo-mis-ventas/consultar] Entrada: FechaInicio={FechaInicio:o} FechaFin={FechaFin:o} Periodo={Periodo} TipoPeriodo={TipoPeriodo} " +
-            "IdTenantEnc={IdTenantEnc} IdCompaniaEnc={IdCompaniaEnc} CompaniaResuelta={CompaniaResuelta} IdUsuarioVendedorEnc={IdVendedorEnc} " +
-            "Pagina={Pagina} TamanoPagina={TamanoPagina} CantidadIdLugar={CantidadIdLugar} ClavesFiltrosDinamicos={ClavesFiltrosDinamicos} " +
-            "ExcluirCubPrecarga={ExcluirCub} UsarEjecutivosPresupuesto={UsarPresupuesto}",
-            solicitud.FechaInicio,
-            solicitud.FechaFin,
-            solicitud.Periodo,
-            solicitud.TipoPeriodo ?? string.Empty,
-            EncurtarCadenaIdentificadorParaLog(solicitud.IdTenant),
-            EncurtarCadenaIdentificadorParaLog(solicitud.IdCompania ?? solicitud.CompaniaId),
-            resolvioCompania,
-            EncurtarGuidParaLog(solicitud.IdUsuarioVendedorConsulta),
-            solicitud.Pagina,
-            solicitud.TamanoPagina,
-            cantidadIdLugar,
-            clavesFiltrosDinamicos,
-            solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia,
-            solicitud.UsarEjecutivosDesdePresupuestoIncentivos);
-        if (resolvioCompania)
-        {
-            _loggerConsola.LogDebug("[incentivo-mis-ventas/consultar] IdCompania resuelto (prefijo): {Prefijo}", idCompania.ToString("N")[..8]);
-        }
-    }
-
-    private void RegistrarEnConsolaSalidaCasoDeUsoConsultarMisVentas(ConsultarIncentivosPorAgenciaConsultaSalidaDto salida)
-    {
-        var filasTotales = salida.Filas.Count;
-        var filasNoTotales = salida.Filas.Count(f => !f.EsFilaTotales);
-        var mesesCub = salida.VentasPrimeraCuotaCubPorPeriodo.Count;
-        var filasCub = salida.VentasPrimeraCuotaCubPorPeriodo.Sum(m => m.Filas.Count);
-        _loggerConsola.LogInformation(
-            "[incentivo-mis-ventas/consultar] Salida caso de uso: Filas={FilasTotales} FilasSinFilaTotales={FilasNoTotales} " +
-            "MesesPrimeraCuotaCub={MesesCub} FilasDetalleCub={FilasCub} DistribucionCubPorZona={Distribucion}",
-            filasTotales,
-            filasNoTotales,
-            mesesCub,
-            filasCub,
-            salida.DistribucionPrimeraCuotaCubPorZona.Count);
-    }
-
-    private void RegistrarEnConsolaRespuestaConsultarMisVentas(
-        IncentivosMisVentasConsultarRespuestaDto respuesta,
-        int cantidadTramosComision,
-        int cantidadReferenciasProducto,
-        int lineasCobrosMesActual,
-        int lineasCobrosMesesAnteriores)
-    {
-        var t = respuesta.TotalesPeriodo;
-        _loggerConsola.LogInformation(
-            "[incentivo-mis-ventas/consultar] Respuesta mapeada: ColumnasMes={Columnas} Secciones={Secciones} ConceptosCalculo={Conceptos} " +
-            "TramosComision={Tramos} RefsProducto={Refs} LineasCobrosMesActual={LineasAct} LineasCobrosMesesAnteriores={LineasAnt} " +
-            "TotalesPeriodo: Ventas={Ventas} PuntosCobrados={PuntosCob} PuntosDigitalizados={PuntosDig} PuntosNoDig={PuntosNoDig} Meta={Meta} Cumplimiento={Cumplimiento}",
-            respuesta.ColumnasMes.Count,
-            respuesta.Secciones.Count,
-            respuesta.ConceptosCalculo.Count,
-            cantidadTramosComision,
-            cantidadReferenciasProducto,
-            lineasCobrosMesActual,
-            lineasCobrosMesesAnteriores,
-            t?.VentasPeriodo ?? 0m,
-            t?.PuntosCobradosPeriodo ?? 0m,
-            t?.PuntosDigitalizadosPeriodo ?? 0m,
-            t?.PuntosNoDigitalizadosPeriodo ?? 0m,
-            t?.MetaPeriodo ?? 0m,
-            t?.Cumplimiento ?? "(null)");
-    }
-
-    private static string EncurtarCadenaIdentificadorParaLog(string? valor)
-    {
-        if (string.IsNullOrWhiteSpace(valor))
-        {
-            return "(vacío)";
-        }
-
-        var t = valor.Trim();
-        return t.Length <= 8 ? t : t[..8] + "…";
-    }
-
-    private static string EncurtarGuidParaLog(Guid? valor)
-    {
-        if (valor is null || valor.Value == Guid.Empty)
-        {
-            return "(vacío)";
-        }
-
-        return valor.Value.ToString("N")[..8] + "…";
     }
 }

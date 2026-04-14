@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -85,23 +84,18 @@ public class VentaRepositorio : IVentaRepositorio
 
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ILogger<VentaRepositorio> _loggerDiagnosticoUnionCubVentas;
 
     /// <summary>
-    /// Inicializa el repositorio con el contexto de base de datos, el logger de operaciones y el logger de consola para diagnóstico del join CUB–Ventas.
+    /// Inicializa el repositorio con el contexto de base de datos y el logger de operaciones.
     /// </summary>
     /// <param name="context">Contexto EF de Ventas.</param>
     /// <param name="loggerEventGrid">Logger de operaciones (Event Grid u homólogo).</param>
-    /// <param name="loggerDiagnosticoUnionCubVentas">Logger estándar para trazas de diagnóstico del join con <c>TEMP_HIS_CUB_PRIMER_CUOTA</c>.</param>
     public VentaRepositorio(
         VentasDbContext context,
-        ILoggerPort loggerEventGrid,
-        ILogger<VentaRepositorio> loggerDiagnosticoUnionCubVentas)
+        ILoggerPort loggerEventGrid)
     {
         _context = context;
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _loggerDiagnosticoUnionCubVentas = loggerDiagnosticoUnionCubVentas
-            ?? throw new ArgumentNullException(nameof(loggerDiagnosticoUnionCubVentas));
     }
 
     public async Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
@@ -1941,21 +1935,6 @@ public class VentaRepositorio : IVentaRepositorio
                 .ConfigureAwait(false);
 
             var filasPlanasSinDuplicadosPorVenta = DeduplicarFilasCubPorIdVentasPreferiendoFechaPagoMasReciente(filasPlanas);
-
-            var textoFiltroLugar = idsLugar == null || idsLugar.Count == 0
-                ? "0_sin_filtro_todos_lugares"
-                : idsLugar.Count.ToString(CultureInfo.InvariantCulture);
-            var filtroPorVendedor = idVendedor.HasValue && idVendedor.Value != Guid.Empty;
-            _loggerDiagnosticoUnionCubVentas.LogInformation(
-                "[ventas-repo-cub-join] Join TEMP_HIS_CUB_PRIMER_CUOTA con Ventas (tras dedup por IdVentas): " +
-                "TotalFilas={TotalFilas} IdCompania={IdCompania} FechaVentaDesdeInclusive={Desde:o} FechaVentaHastaExclusive={Hasta:o} " +
-                "IdsLugarFiltro={IdsLugarFiltro} FiltroPorIdVendedor={FiltroVendedor}",
-                filasPlanasSinDuplicadosPorVenta.Count,
-                idCompania,
-                inicioInclusivo,
-                finExclusivo,
-                textoFiltroLugar,
-                filtroPorVendedor);
 
             var agrupadasPorMes = VentaPrimeraCuotaCubPorRangoAgrupacionPorMesHelper.AgruparPorMesCalendarioFechaVenta(filasPlanasSinDuplicadosPorVenta);
 
