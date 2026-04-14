@@ -864,10 +864,8 @@ public class VentaRepositorio : IVentaRepositorio
         else if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
         {
             var estadoBuscado = filtros.IdCatEstado.Trim().ToUpper();
-#pragma warning disable CA1862
             query = query.Where(v => v.IdCatEstado != null &&
                 v.IdCatEstado.ToUpper() == estadoBuscado);
-#pragma warning restore CA1862
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -9,6 +10,7 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using EntidadCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
@@ -75,31 +77,103 @@ public sealed class ConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso
 
         if (!solicitudIncentivosPorAgencia.FechaFin.HasValue)
         {
-            return new DatosPaginados<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto>(
-                new List<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto>(),
-                new InformacionPaginacion(0, pagina, tamanoPagina, 0));
+            return CrearRespuestaDetalleVacia(pagina, tamanoPagina);
         }
 
         var idCompaniaVentas = await ResolverIdCompaniaVentasAsync(solicitudIncentivosPorAgencia, cancellationToken)
             .ConfigureAwait(false);
         if (idCompaniaVentas == Guid.Empty)
         {
-            return new DatosPaginados<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto>(
-                new List<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto>(),
-                new InformacionPaginacion(0, pagina, tamanoPagina, 0));
+            return CrearRespuestaDetalleVacia(pagina, tamanoPagina);
         }
 
-        var fechaFinDt = solicitudIncentivosPorAgencia.FechaFin!.Value.Date;
-        var fechaInicioDt = solicitudIncentivosPorAgencia.FechaInicio?.Date ?? fechaFinDt;
+        var (fechaInicioDt, fechaFinDt) = NormalizarRangoFechasConsulta(solicitudIncentivosPorAgencia);
+        var fechaVigencia = DateOnly.FromDateTime(fechaFinDt);
+        var fechaInicioRango = DateOnly.FromDateTime(fechaInicioDt);
+        var fechaFinRango = DateOnly.FromDateTime(fechaFinDt);
+
+        var (parametroAgrupacion, parametros) = await ObtenerParametroAgrupacionFusionadoAsync(
+                idCompaniaVentas,
+                fechaVigencia,
+                fechaInicioRango,
+                fechaFinRango,
+                idParametroAgrupacion,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var agrupadasPorMes = VentasPrimeraCuotaCubPeriodoFilasDominioDesdeRespuestaDtoHelper.MapearLista(
+            salidaIncentivosPorAgencia.VentasPrimeraCuotaCubPorPeriodo);
+
+        var idsOrdenados = IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper.ObtenerIdsVentasDetalleCobrosAgrupacionPorMes(
+            agrupadasPorMes,
+            anio,
+            mes,
+            parametroAgrupacion,
+            parametros,
+            detalleEsMesActual);
+
+        var paginacion = CalcularPaginacionIdsDetalle(idsOrdenados, pagina, tamanoPagina);
+        if (paginacion.IdsPagina.Count == 0)
+        {
+            return CrearRespuestaDetalleVacia(pagina, paginacion.Tamano, paginacion.Total, paginacion.TotalPaginas);
+        }
+
+        var enriquecimiento = await CargarEnriquecimientoDetalleCobrosAgrupacionAsync(
+                idCompaniaVentas,
+                paginacion.IdsPagina,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var filas = ConstruirFilasDetalleCobrosAgrupacion(paginacion.IdsPagina, enriquecimiento);
+
+        return new DatosPaginados<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto>(
+            filas,
+            new InformacionPaginacion(paginacion.Total, pagina, paginacion.Tamano, paginacion.TotalPaginas));
+    }
+
+    private sealed record PaginacionIdsDetalle(
+        List<Guid> IdsPagina,
+        int Total,
+        int Tamano,
+        int TotalPaginas);
+
+    private sealed record EnriquecimientoDetalleCobrosAgrupacion(
+        Dictionary<Guid, Venta> VentasPorId,
+        Dictionary<int, string> ProductosPorId,
+        Dictionary<Guid, string> NombresLugares,
+        Dictionary<Guid, EntidadCliente> ClientesPorId);
+
+    private static DatosPaginados<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto> CrearRespuestaDetalleVacia(
+        int pagina,
+        int tamanoPagina,
+        int total = 0,
+        int totalPaginas = 0) =>
+        new(
+            new List<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto>(),
+            new InformacionPaginacion(total, pagina, tamanoPagina, totalPaginas));
+
+    private static (DateTime FechaInicio, DateTime FechaFin) NormalizarRangoFechasConsulta(
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        var fechaFinDt = solicitud.FechaFin!.Value.Date;
+        var fechaInicioDt = solicitud.FechaInicio?.Date ?? fechaFinDt;
         if (fechaInicioDt > fechaFinDt)
         {
             (fechaInicioDt, fechaFinDt) = (fechaFinDt, fechaInicioDt);
         }
 
-        var fechaVigencia = DateOnly.FromDateTime(fechaFinDt);
-        var fechaInicioRango = DateOnly.FromDateTime(fechaInicioDt);
-        var fechaFinRango = DateOnly.FromDateTime(fechaFinDt);
+        return (fechaInicioDt, fechaFinDt);
+    }
 
+    private async Task<(ParametroIncentivoDto ParametroAgrupacion, List<ParametroIncentivoDto> Parametros)>
+        ObtenerParametroAgrupacionFusionadoAsync(
+            Guid idCompaniaVentas,
+            DateOnly fechaVigencia,
+            DateOnly fechaInicioRango,
+            DateOnly fechaFinRango,
+            Guid idParametroAgrupacion,
+            CancellationToken cancellationToken)
+    {
         var parametros = await _parametrizacionIncentivoRepositorio
             .ObtenerParametrosPorCodigoIncentivoAsync(
                 IncentivosPorAgenciaParametrizacionConstantes.CodigoIncentivo,
@@ -130,17 +204,14 @@ public sealed class ConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso
                 "No existe parametrización de agrupación vigente para el identificador indicado en el código de línea.");
         }
 
-        var agrupadasPorMes = VentasPrimeraCuotaCubPeriodoFilasDominioDesdeRespuestaDtoHelper.MapearLista(
-            salidaIncentivosPorAgencia.VentasPrimeraCuotaCubPorPeriodo);
+        return (parametroAgrupacion, parametros);
+    }
 
-        var idsOrdenados = IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper.ObtenerIdsVentasDetalleCobrosAgrupacionPorMes(
-            agrupadasPorMes,
-            anio,
-            mes,
-            parametroAgrupacion,
-            parametros,
-            detalleEsMesActual);
-
+    private static PaginacionIdsDetalle CalcularPaginacionIdsDetalle(
+        List<Guid> idsOrdenados,
+        int pagina,
+        int tamanoPagina)
+    {
         var total = idsOrdenados.Count;
         var tamano = Math.Min(tamanoPagina, TamanoPaginaDetalleMaximo);
         var totalPaginas = total <= 0 ? 0 : (int)Math.Ceiling(total / (double)tamano);
@@ -148,14 +219,14 @@ public sealed class ConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso
         var idsPagina = indiceBaseCero >= total
             ? new List<Guid>()
             : idsOrdenados.Skip(indiceBaseCero).Take(tamano).ToList();
+        return new PaginacionIdsDetalle(idsPagina, total, tamano, totalPaginas);
+    }
 
-        if (idsPagina.Count == 0)
-        {
-            return new DatosPaginados<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto>(
-                new List<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto>(),
-                new InformacionPaginacion(total, pagina, tamano, totalPaginas));
-        }
-
+    private async Task<EnriquecimientoDetalleCobrosAgrupacion> CargarEnriquecimientoDetalleCobrosAgrupacionAsync(
+        Guid idCompaniaVentas,
+        IReadOnlyList<Guid> idsPagina,
+        CancellationToken cancellationToken)
+    {
         var ventas = await _ventaRepositorio
             .ObtenerActivasPorIdsSinTrackingAsync(idsPagina, cancellationToken)
             .ConfigureAwait(false);
@@ -193,25 +264,32 @@ public sealed class ConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso
             .ConfigureAwait(false);
         var clientesDict = clientesLista.ToDictionary(c => c.IdClientes);
 
+        return new EnriquecimientoDetalleCobrosAgrupacion(ventasPorId, productosDict, nombresLugares, clientesDict);
+    }
+
+    private static List<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto> ConstruirFilasDetalleCobrosAgrupacion(
+        IReadOnlyList<Guid> idsPagina,
+        EnriquecimientoDetalleCobrosAgrupacion ctx)
+    {
         var filas = new List<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto>(idsPagina.Count);
         foreach (var idVenta in idsPagina)
         {
-            if (!ventasPorId.TryGetValue(idVenta, out var venta))
+            if (!ctx.VentasPorId.TryGetValue(idVenta, out var venta))
             {
                 continue;
             }
 
-            clientesDict.TryGetValue(venta.IdClienteTipoTitular, out var cliente);
+            ctx.ClientesPorId.TryGetValue(venta.IdClienteTipoTitular, out var cliente);
             var identificacion = cliente?.Interviniente?.NumeroIdentificacion?.Trim() ?? string.Empty;
             var nombre = ObtenerNombreTitularCliente(cliente) ?? string.Empty;
             var fechaVenta = venta.FechaVenta?.Date
                 ?? (venta.FechaCreacion != default && venta.FechaCreacion != DateTime.MinValue
                     ? venta.FechaCreacion.Date
                     : (DateTime?)null);
-            var agencia = nombresLugares.TryGetValue(venta.IdLugar, out var nl) && !string.IsNullOrWhiteSpace(nl)
+            var agencia = ctx.NombresLugares.TryGetValue(venta.IdLugar, out var nl) && !string.IsNullOrWhiteSpace(nl)
                 ? nl.Trim()
                 : string.Empty;
-            var producto = MappingHelper.ObtenerNombreProducto(venta.IdProducto, productosDict)?.Trim()
+            var producto = MappingHelper.ObtenerNombreProducto(venta.IdProducto, ctx.ProductosPorId)?.Trim()
                 ?? string.Empty;
 
             filas.Add(new IncentivosMisVentasCobrosAgrupacionDetalleFilaDto
@@ -224,9 +302,7 @@ public sealed class ConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso
             });
         }
 
-        return new DatosPaginados<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto>(
-            filas,
-            new InformacionPaginacion(total, pagina, tamano, totalPaginas));
+        return filas;
     }
 
     private static void ValidarPaginacion(int pagina, int tamanoPagina)

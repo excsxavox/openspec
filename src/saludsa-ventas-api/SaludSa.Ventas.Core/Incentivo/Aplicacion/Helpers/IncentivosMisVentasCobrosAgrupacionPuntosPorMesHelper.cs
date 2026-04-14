@@ -14,7 +14,7 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 /// </summary>
 public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
 {
-    private static readonly IReadOnlySet<Guid> SinFiltroCertificado = new HashSet<Guid>();
+    private static readonly HashSet<Guid> SinFiltroCertificado = new HashSet<Guid>();
 
     /// <summary>
     /// Construye líneas para UI: primero todas las de «mes actual», luego todas las de «meses anteriores».
@@ -31,41 +31,19 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
     {
         var vacioMesActual = new List<IncentivosMisVentasCobrosAgrupacionLineaCalculoDto>();
         var vacioMesAnt = new List<IncentivosMisVentasCobrosAgrupacionLineaCalculoDto>();
-        if (agrupadasPorMes == null
-            || agrupadasPorMes.Count == 0
-            || filasMensualesTabla == null
-            || filasMensualesTabla.Count == 0
-            || parametrosIncentivo == null
-            || parametrosIncentivo.Count == 0)
+        if (FaltanDatosParaConstruirLineasCobrosAgrupacion(agrupadasPorMes, filasMensualesTabla, parametrosIncentivo))
         {
             return (vacioMesActual, vacioMesAnt);
         }
 
-        var agrupaciones = parametrosIncentivo
-            .Where(p =>
-                string.Equals(
-                    p.Tipo,
-                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroIncentivoAgrupacion,
-                    StringComparison.OrdinalIgnoreCase))
-            .Where(p =>
-                string.Equals(
-                    p.TipoParametro,
-                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorGrupoProducto,
-                    StringComparison.OrdinalIgnoreCase)
-                || string.Equals(
-                    p.TipoParametro,
-                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorProducto,
-                    StringComparison.OrdinalIgnoreCase))
-            .OrderBy(p => EtiquetaAgrupacionParaOrden(p), StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
+        var agrupaciones = ObtenerAgrupacionesParametroOrdenadas(parametrosIncentivo);
         if (agrupaciones.Count == 0)
         {
             return (vacioMesActual, vacioMesAnt);
         }
 
         var mapasYMeta = ConstruirMapasYMeta(parametrosIncentivo);
-        var mesPorClave = agrupadasPorMes.ToDictionary(
+        var mesPorClave = agrupadasPorMes!.ToDictionary(
             m => ClaveAnioMes(m.PrimerDiaMesCalendario),
             m => m,
             EqualityComparer<(int, int)>.Default);
@@ -87,58 +65,129 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
             var cantidadesActual = new List<int>();
             var cantidadesAnt = new List<int>();
 
-            foreach (var filaTabla in filasMensualesTabla)
-            {
-                if (filaTabla.EsFilaTotales || filaTabla.ReferenciaPrimerDiaMesCalendario is not { } refMes)
-                {
-                    continue;
-                }
+            AcumularValoresPorFilasMensualesParaCriterio(
+                filasMensualesTabla,
+                mesPorClave,
+                criterio,
+                mapasYMeta,
+                valoresActual,
+                valoresAnt,
+                cantidadesActual,
+                cantidadesAnt);
 
-                var clave = (refMes.Year, refMes.Month);
-                if (!mesPorClave.TryGetValue(clave, out var grupoMes) || grupoMes.Filas.Count == 0)
-                {
-                    valoresActual.Add(0m);
-                    valoresAnt.Add(0m);
-                    cantidadesActual.Add(0);
-                    cantidadesAnt.Add(0);
-                    continue;
-                }
-
-                var periodo = CrearPeriodoVentasRealizadasDesdePrimerDiaMes(grupoMes.PrimerDiaMesCalendario);
-                var (sumPc, sumPcma, cntPc, cntPcma) = SumarPuntosYContarVentasDetallePorCriterio(
-                    grupoMes.Filas,
-                    periodo,
-                    criterio,
-                    mapasYMeta);
-
-                valoresActual.Add(sumPc);
-                valoresAnt.Add(sumPcma);
-                cantidadesActual.Add(cntPc);
-                cantidadesAnt.Add(cntPcma);
-            }
-
-            var nombre = EtiquetaConceptoAgrupacion(p);
-            var idN = p.Id.ToString("N", CultureInfo.InvariantCulture);
-            lineasActual.Add(new IncentivosMisVentasCobrosAgrupacionLineaCalculoDto
-            {
-                Codigo =
-                    $"{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.PrefijoCodigoLineaCobrosAgrupacion}{idN}{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.SufijoCodigoLineaMesActual}",
-                ConceptoCalculo = $"{nombre} agencia",
-                ValoresPorMes = valoresActual,
-                CantidadRegistrosDetallePorMes = cantidadesActual
-            });
-
-            lineasAnt.Add(new IncentivosMisVentasCobrosAgrupacionLineaCalculoDto
-            {
-                Codigo =
-                    $"{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.PrefijoCodigoLineaCobrosAgrupacion}{idN}{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.SufijoCodigoLineaMesesAnteriores}",
-                ConceptoCalculo = $"{nombre} meses anteriores agencia",
-                ValoresPorMes = valoresAnt,
-                CantidadRegistrosDetallePorMes = cantidadesAnt
-            });
+            AgregarLineasCalculadasParaParametroAgrupacion(
+                p,
+                valoresActual,
+                valoresAnt,
+                cantidadesActual,
+                cantidadesAnt,
+                lineasActual,
+                lineasAnt);
         }
 
         return (lineasActual, lineasAnt);
+    }
+
+    private static bool FaltanDatosParaConstruirLineasCobrosAgrupacion(
+        IReadOnlyList<VentasPrimeraCuotaCubPorMesLectura>? agrupadasPorMes,
+        IReadOnlyList<FilaTablaIncentivosPorAgenciaDto>? filasMensualesTabla,
+        IReadOnlyList<ParametroIncentivoDto>? parametrosIncentivo) =>
+        agrupadasPorMes == null
+        || agrupadasPorMes.Count == 0
+        || filasMensualesTabla == null
+        || filasMensualesTabla.Count == 0
+        || parametrosIncentivo == null
+        || parametrosIncentivo.Count == 0;
+
+    private static List<ParametroIncentivoDto> ObtenerAgrupacionesParametroOrdenadas(
+        IReadOnlyList<ParametroIncentivoDto> parametrosIncentivo) =>
+        parametrosIncentivo
+            .Where(p =>
+                string.Equals(
+                    p.Tipo,
+                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroIncentivoAgrupacion,
+                    StringComparison.OrdinalIgnoreCase))
+            .Where(p =>
+                string.Equals(
+                    p.TipoParametro,
+                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorGrupoProducto,
+                    StringComparison.OrdinalIgnoreCase)
+                || string.Equals(
+                    p.TipoParametro,
+                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorProducto,
+                    StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => EtiquetaAgrupacionParaOrden(p), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    private static void AcumularValoresPorFilasMensualesParaCriterio(
+        IReadOnlyList<FilaTablaIncentivosPorAgenciaDto> filasMensualesTabla,
+        Dictionary<(int, int), VentasPrimeraCuotaCubPorMesLectura> mesPorClave,
+        IncentivosPorAgenciaAgrupacionCriterioCub criterio,
+        MapasYMetaPuntos mapasYMeta,
+        List<decimal> valoresActual,
+        List<decimal> valoresAnt,
+        List<int> cantidadesActual,
+        List<int> cantidadesAnt)
+    {
+        foreach (var filaTabla in filasMensualesTabla)
+        {
+            if (filaTabla.EsFilaTotales || filaTabla.ReferenciaPrimerDiaMesCalendario is not { } refMes)
+            {
+                continue;
+            }
+
+            var clave = (refMes.Year, refMes.Month);
+            if (!mesPorClave.TryGetValue(clave, out var grupoMes) || grupoMes.Filas.Count == 0)
+            {
+                valoresActual.Add(0m);
+                valoresAnt.Add(0m);
+                cantidadesActual.Add(0);
+                cantidadesAnt.Add(0);
+                continue;
+            }
+
+            var periodo = CrearPeriodoVentasRealizadasDesdePrimerDiaMes(grupoMes.PrimerDiaMesCalendario);
+            var (sumPc, sumPcma, cntPc, cntPcma) = SumarPuntosYContarVentasDetallePorCriterio(
+                grupoMes.Filas,
+                periodo,
+                criterio,
+                mapasYMeta);
+
+            valoresActual.Add(sumPc);
+            valoresAnt.Add(sumPcma);
+            cantidadesActual.Add(cntPc);
+            cantidadesAnt.Add(cntPcma);
+        }
+    }
+
+    private static void AgregarLineasCalculadasParaParametroAgrupacion(
+        ParametroIncentivoDto p,
+        List<decimal> valoresActual,
+        List<decimal> valoresAnt,
+        List<int> cantidadesActual,
+        List<int> cantidadesAnt,
+        List<IncentivosMisVentasCobrosAgrupacionLineaCalculoDto> lineasActual,
+        List<IncentivosMisVentasCobrosAgrupacionLineaCalculoDto> lineasAnt)
+    {
+        var nombre = EtiquetaConceptoAgrupacion(p);
+        var idN = p.Id.ToString("N", CultureInfo.InvariantCulture);
+        lineasActual.Add(new IncentivosMisVentasCobrosAgrupacionLineaCalculoDto
+        {
+            Codigo =
+                $"{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.PrefijoCodigoLineaCobrosAgrupacion}{idN}{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.SufijoCodigoLineaMesActual}",
+            ConceptoCalculo = $"{nombre} agencia",
+            ValoresPorMes = valoresActual,
+            CantidadRegistrosDetallePorMes = cantidadesActual
+        });
+
+        lineasAnt.Add(new IncentivosMisVentasCobrosAgrupacionLineaCalculoDto
+        {
+            Codigo =
+                $"{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.PrefijoCodigoLineaCobrosAgrupacion}{idN}{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.SufijoCodigoLineaMesesAnteriores}",
+            ConceptoCalculo = $"{nombre} meses anteriores agencia",
+            ValoresPorMes = valoresAnt,
+            CantidadRegistrosDetallePorMes = cantidadesAnt
+        });
     }
 
     /// <summary>

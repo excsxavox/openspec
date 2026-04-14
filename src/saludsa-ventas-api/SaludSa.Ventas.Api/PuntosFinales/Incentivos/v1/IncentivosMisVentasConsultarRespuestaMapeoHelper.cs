@@ -13,6 +13,19 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 /// </summary>
 public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
 {
+    /// <summary>
+    /// Tarjetas superiores y líneas de cobros por agrupación que enriquecen la respuesta de <c>consultar</c>.
+    /// </summary>
+    /// <param name="TramosComisionMetaMensual">Tramos «comisión por cumplimiento de meta»; <c>null</c> se trata como vacío.</param>
+    /// <param name="ReferenciasPuntosPorProducto">Referencia «valor por producto (puntos)»; <c>null</c> se trata como vacío.</param>
+    /// <param name="LineasCobrosAgrupacionMesActual">Líneas cobros mes actual por agrupación.</param>
+    /// <param name="LineasCobrosAgrupacionMesesAnteriores">Líneas cobros meses anteriores por agrupación.</param>
+    public readonly record struct ParametrosEnriquecimientoConsultarRespuesta(
+        IReadOnlyList<IncentivosMisVentasTramoComisionMetaDto>? TramosComisionMetaMensual = null,
+        IReadOnlyList<IncentivosMisVentasProductoPuntosDto>? ReferenciasPuntosPorProducto = null,
+        IReadOnlyList<IncentivosMisVentasLineaMetricaDto>? LineasCobrosAgrupacionMesActual = null,
+        IReadOnlyList<IncentivosMisVentasLineaMetricaDto>? LineasCobrosAgrupacionMesesAnteriores = null);
+
     private const string CODIGO_SECCION_TABLA_PRINCIPAL = "TABLA_INCENTIVOS_PRINCIPAL";
     private const string CODIGO_SECCION_PUNTOS_POLIZAS = "PUNTOS_Y_POLIZAS";
     private const string CODIGO_SECCION_VENTAS_PROPIAS = "VENTAS_PROPIAS_PUNTOS";
@@ -38,6 +51,12 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
     private const string CODIGO_INCENTIVOS_ESTANDAR = "INCENTIVOS_ESTANDAR";
     private const string CODIGO_TOTAL_RECIBIR = "TOTAL_A_RECIBIR";
 
+    private const string FORMATO_VALORES_ENTERO = "entero";
+    private const string FORMATO_VALORES_DECIMAL = "decimal";
+    private const string FORMATO_VALORES_MONEDA = "moneda";
+    private const string FORMATO_VALORES_PORCENTAJE = "porcentaje";
+    private const string FORMATO_VALORES_ESTADO_CUMPLE = "estadoCumple";
+
     private static readonly CultureInfo CulturaEtiquetaMes = CultureInfo.GetCultureInfo("es-ES");
 
     /// <summary>
@@ -47,20 +66,14 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
     /// <param name="solicitud">Solicitud enviada (periodo, fechas, filtros).</param>
     /// <param name="ciudad">Etiqueta región desde <see cref="IncentivosPorVentasConsultaEtiquetasGeografiaHelper"/>.</param>
     /// <param name="departamento">Etiqueta zona/agencia desde el mismo helper.</param>
-    /// <param name="tramosComisionMetaMensual">Tarjeta «comisión por cumplimiento de meta» desde parametrización; vacío si no aplica.</param>
-    /// <param name="referenciasPuntosPorProducto">Tarjeta «valor por producto (puntos)»; vacío si no aplica.</param>
-    /// <param name="lineasCobrosAgrupacionMesActual">Líneas «cobros mes actual» por agrupación (tabla principal); vacío si no aplica.</param>
-    /// <param name="lineasCobrosAgrupacionMesesAnteriores">Líneas «cobros meses anteriores» por agrupación; vacío si no aplica.</param>
+    /// <param name="enriquecimiento">Tarjetas superiores y líneas de cobros por agrupación; por defecto listas vacías donde corresponda.</param>
     /// <returns>DTO listo para serializar en JSON.</returns>
     public static IncentivosMisVentasConsultarRespuestaDto Construir(
         ConsultarIncentivosPorAgenciaConsultaSalidaDto salida,
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
         string ciudad,
         string departamento,
-        IReadOnlyList<IncentivosMisVentasTramoComisionMetaDto>? tramosComisionMetaMensual = null,
-        IReadOnlyList<IncentivosMisVentasProductoPuntosDto>? referenciasPuntosPorProducto = null,
-        IReadOnlyList<IncentivosMisVentasLineaMetricaDto>? lineasCobrosAgrupacionMesActual = null,
-        IReadOnlyList<IncentivosMisVentasLineaMetricaDto>? lineasCobrosAgrupacionMesesAnteriores = null)
+        ParametrosEnriquecimientoConsultarRespuesta enriquecimiento = default)
     {
         ArgumentNullException.ThrowIfNull(salida);
         ArgumentNullException.ThrowIfNull(solicitud);
@@ -75,8 +88,8 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
         {
             ConstruirSeccionTablaPrincipal(
                 filasMensuales,
-                lineasCobrosAgrupacionMesActual,
-                lineasCobrosAgrupacionMesesAnteriores),
+                enriquecimiento.LineasCobrosAgrupacionMesActual,
+                enriquecimiento.LineasCobrosAgrupacionMesesAnteriores),
             ConstruirSeccionPuntosYPolizas(filasMensuales),
             ConstruirSeccionVentasPropiasPuntos(filasMensuales),
             ConstruirSeccionIncentivosEstandar(filasMensuales),
@@ -86,8 +99,8 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
         return new IncentivosMisVentasConsultarRespuestaDto
         {
             Cabecera = ConstruirCabecera(solicitud, ciudad, departamento),
-            TramosComisionMetaMensual = tramosComisionMetaMensual ?? Array.Empty<IncentivosMisVentasTramoComisionMetaDto>(),
-            ReferenciasPuntosPorProducto = referenciasPuntosPorProducto ?? Array.Empty<IncentivosMisVentasProductoPuntosDto>(),
+            TramosComisionMetaMensual = enriquecimiento.TramosComisionMetaMensual ?? Array.Empty<IncentivosMisVentasTramoComisionMetaDto>(),
+            ReferenciasPuntosPorProducto = enriquecimiento.ReferenciasPuntosPorProducto ?? Array.Empty<IncentivosMisVentasProductoPuntosDto>(),
             ColumnasMes = columnas,
             Secciones = secciones,
             ConceptosCalculo = ConstruirConceptosCalculoClaveValor(secciones, columnas),
@@ -161,7 +174,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
     }
 
     private static IncentivosMisVentasTotalesPeriodoDto? ConstruirTotalesPeriodo(
-        IReadOnlyList<FilaTablaIncentivosPorAgenciaDto> filas)
+        List<FilaTablaIncentivosPorAgenciaDto>? filas)
     {
         if (filas == null || filas.Count == 0)
         {
@@ -258,7 +271,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
             CrearLineaDecimal(
                 CODIGO_META_AGENCIA_PUNTOS,
                 "Meta agencia en PUNTOS",
-                "entero",
+                FORMATO_VALORES_ENTERO,
                 filasMensuales,
                 f => f.MetaPeriodo,
                 permiteDetalle: false)
@@ -288,21 +301,21 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
             CrearLineaDecimal(
                 CODIGO_VENTAS_AFINITY_MES,
                 "Ventas completadas con contrato Affinity (mes)",
-                "entero",
+                FORMATO_VALORES_ENTERO,
                 filasMensuales,
                 f => f.VentasPeriodo,
                 permiteDetalle: true),
             CrearLineaDecimal(
                 CODIGO_PUNTOS_COBRADOS,
                 "Puntos cobrados (período)",
-                "decimal",
+                FORMATO_VALORES_DECIMAL,
                 filasMensuales,
                 f => f.PuntosCobradosPeriodo,
                 permiteDetalle: true),
             CrearLineaDecimal(
                 CODIGO_EJECUTIVOS,
                 "Número de ejecutivos",
-                "entero",
+                FORMATO_VALORES_ENTERO,
                 filasMensuales,
                 f => f.NumeroEjecutivos,
                 permiteDetalle: false),
@@ -342,15 +355,15 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
             return null;
         }
 
+        var listasCeldasPorMes = fuentes.Select(linea => linea.CeldasPorMes).ToList();
         var n = filasMensuales.Count;
         var celdas = new List<IncentivosMisVentasCeldaMesDto>(n);
         for (var i = 0; i < n; i++)
         {
             decimal suma = 0;
-            foreach (var linea in fuentes)
+            foreach (var lista in listasCeldasPorMes)
             {
-                var lista = linea.CeldasPorMes;
-                if (lista == null || i >= lista.Count)
+                if (lista is null || i >= lista.Count)
                 {
                     continue;
                 }
@@ -365,7 +378,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
         {
             Codigo = CODIGO_TOTAL_PUNTOS_AGENCIA,
             ConceptoCalculo = "TOTAL PUNTOS AGENCIA",
-            FormatoValores = "entero",
+            FormatoValores = FORMATO_VALORES_ENTERO,
             EsAlerta = false,
             PermiteDetalle = false,
             CeldasPorMes = celdas
@@ -380,14 +393,14 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
             CrearLineaDecimal(
                 CODIGO_TOTAL_PUNTOS_DIGITALIZADAS,
                 "TOTAL PUNTOS PÓLIZAS DIGITALIZADAS",
-                "entero",
+                FORMATO_VALORES_ENTERO,
                 filasMensuales,
                 f => f.PuntosDigitalizadosPeriodo,
                 permiteDetalle: true),
             CrearLineaDecimal(
                 CODIGO_POLIZAS_NO_COBRADAS_PUNTOS,
                 "Pólizas no cobradas (puntos ejecutivo, si aplica un solo vendedor en la fila)",
-                "decimal",
+                FORMATO_VALORES_DECIMAL,
                 filasMensuales,
                 IntentarPuntosNoCobradosEjecutivoUnico,
                 permiteDetalle: false,
@@ -395,7 +408,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
             CrearLineaDecimal(
                 CODIGO_PUNTOS_NO_DIGITALIZADOS,
                 "Puntos no digitalizados (período)",
-                "decimal",
+                FORMATO_VALORES_DECIMAL,
                 filasMensuales,
                 f => f.PuntosNoDigitalizadosPeriodo,
                 permiteDetalle: false,
@@ -416,10 +429,10 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
     {
         var lineas = new List<IncentivosMisVentasLineaMetricaDto>
         {
-            CrearLineaDecimal(CODIGO_EP_PROPIAS_ACTUAL, "Cobros EP ventas propias mes actual", "entero", filasMensuales, _ => 0m, false),
-            CrearLineaDecimal(CODIGO_EP_PROPIAS_ANTERIORES, "Cobros EP ventas propias meses anteriores", "entero", filasMensuales, _ => 0m, false),
-            CrearLineaDecimal(CODIGO_HP_PROPIAS_ACTUAL, "Cobros HP ventas propias mes actual", "entero", filasMensuales, _ => 0m, false),
-            CrearLineaDecimal(CODIGO_HP_PROPIAS_ANTERIORES, "Cobros HP ventas propias meses anteriores", "entero", filasMensuales, _ => 0m, false)
+            CrearLineaDecimal(CODIGO_EP_PROPIAS_ACTUAL, "Cobros EP ventas propias mes actual", FORMATO_VALORES_ENTERO, filasMensuales, _ => 0m, false),
+            CrearLineaDecimal(CODIGO_EP_PROPIAS_ANTERIORES, "Cobros EP ventas propias meses anteriores", FORMATO_VALORES_ENTERO, filasMensuales, _ => 0m, false),
+            CrearLineaDecimal(CODIGO_HP_PROPIAS_ACTUAL, "Cobros HP ventas propias mes actual", FORMATO_VALORES_ENTERO, filasMensuales, _ => 0m, false),
+            CrearLineaDecimal(CODIGO_HP_PROPIAS_ANTERIORES, "Cobros HP ventas propias meses anteriores", FORMATO_VALORES_ENTERO, filasMensuales, _ => 0m, false)
         };
 
         return new IncentivosMisVentasSeccionTablaDto
@@ -447,7 +460,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
         {
             Codigo = CODIGO_INCENTIVOS_ESTANDAR,
             ConceptoCalculo = "INCENTIVOS ESTÁNDAR",
-            FormatoValores = "estadoCumple",
+            FormatoValores = FORMATO_VALORES_ESTADO_CUMPLE,
             EsAlerta = false,
             PermiteDetalle = false,
             CeldasPorMes = celdas
@@ -470,7 +483,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
             CrearLineaDecimal(
                 CODIGO_TOTAL_RECIBIR,
                 "TOTAL A RECIBIR",
-                "moneda",
+                FORMATO_VALORES_MONEDA,
                 filasMensuales,
                 _ => 0m,
                 permiteDetalle: false)
@@ -524,7 +537,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
         {
             Codigo = CODIGO_CUMPLIMIENTO,
             ConceptoCalculo = "Cumplimiento",
-            FormatoValores = "porcentaje",
+            FormatoValores = FORMATO_VALORES_PORCENTAJE,
             EsAlerta = false,
             PermiteDetalle = false,
             CeldasPorMes = celdas

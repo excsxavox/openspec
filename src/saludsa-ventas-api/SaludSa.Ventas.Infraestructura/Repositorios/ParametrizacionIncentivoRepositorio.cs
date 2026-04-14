@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -16,6 +17,9 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// </summary>
 public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepositorio
 {
+    private const string JustificacionSuppressCa1862ComparacionLinqEf =
+        "LINQ traducido por EF Core: string.Equals(..., StringComparison) no es traducible; se usa Trim().ToUpper().";
+
     private readonly VentasDbContext _contexto;
     private readonly ILoggerPort _loggerPort;
 
@@ -373,19 +377,23 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 && (p.VigenciaHasta == null || p.VigenciaHasta >= inicio)
                 && p.Parametro != null);
 
+    [SuppressMessage("Performance", "CA1862", Justification = JustificacionSuppressCa1862ComparacionLinqEf)]
     private static IQueryable<IncentivoParametros> DondeMetaVentasPorEjecutivoTipoPresupuesto(
         IQueryable<IncentivoParametros> baseQuery,
         ClavesPresupuestoMetaEjecutivo c)
     {
         var metaEjecutivoUpper = c.MetaVentasPorEjecutivo.Trim().ToUpperInvariant();
         var tipoPresupuestoUpper = c.TipoPresupuesto.Trim().ToUpperInvariant();
+#pragma warning disable CA1862 // LINQ a EF Core: string.Equals(..., StringComparison) no traducible.
         return baseQuery.Where(p =>
             p.Parametro != null
             && p.Parametro.Trim().ToUpper() == metaEjecutivoUpper
             && ((p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPresupuestoUpper)
                 || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPresupuestoUpper)));
+#pragma warning restore CA1862
     }
 
+    [SuppressMessage("Performance", "CA1862", Justification = JustificacionSuppressCa1862ComparacionLinqEf)]
     private static IQueryable<IncentivoParametros> DondeMetaGerenteNivel1PresupuestoOPunto(
         IQueryable<IncentivoParametros> baseQuery,
         ClavesPresupuestoMetaEjecutivo c)
@@ -393,6 +401,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
         var metaGerenteN1Upper = c.MetaPuntosGerenteNivel1.Trim().ToUpperInvariant();
         var tipoPresupuestoUpper = c.TipoPresupuesto.Trim().ToUpperInvariant();
         var tipoPuntoUpper = c.TipoPunto.Trim().ToUpperInvariant();
+#pragma warning disable CA1862 // LINQ a EF Core: string.Equals(..., StringComparison) no traducible.
         return baseQuery.Where(p =>
             p.Parametro != null
             && p.Parametro.Trim().ToUpper() == metaGerenteN1Upper
@@ -400,6 +409,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPresupuestoUpper)
                 || (p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPuntoUpper)
                 || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPuntoUpper)));
+#pragma warning restore CA1862
     }
 
     private static IQueryable<IncentivoParametros> UnirPresupuestoMetaVentasYNivel1(
@@ -409,6 +419,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
             .Union(DondeMetaGerenteNivel1PresupuestoOPunto(baseQuery, c));
 
     /// <inheritdoc />
+    [SuppressMessage("Performance", "CA1862", Justification = JustificacionSuppressCa1862ComparacionLinqEf)]
     public async Task<List<ParametroIncentivoDto>> ObtenerParametrosMetaCmpNumeroMetasVigenciaAbiertaPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
@@ -422,6 +433,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
 
         try
         {
+#pragma warning disable CA1862 // LINQ a EF Core: string.Equals(..., StringComparison) no traducible.
             var consulta = _contexto.IncentivoParametros.AsNoTracking()
                 .Where(p =>
                     p.IdCompania == idCompania
@@ -432,6 +444,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     && p.Parametro != null
                     && p.Tipo.Trim().ToUpper() == tipoMetaUpper
                     && p.Parametro.Trim().ToUpper() == parametroCmpUpper)
+#pragma warning restore CA1862
                 .Select(p => new ParametroIncentivoDto
                 {
                     Id = p.IdIncentivoParametros,
@@ -522,6 +535,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
     }
 
     /// <inheritdoc />
+    [SuppressMessage("Performance", "CA1862", Justification = JustificacionSuppressCa1862ComparacionLinqEf)]
     public async Task<List<ParametroIncentivoDto>>
         ObtenerParametrosAgrupacionCatalogoYPuntosNumeroPuntosVigenciaAbiertaPorCompaniaAsync(
             Guid idCompania,
@@ -539,6 +553,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
 
         try
         {
+#pragma warning disable CA1862 // LINQ a EF Core: string.Equals(..., StringComparison) no traducible.
             var consulta = _contexto.IncentivoParametros.AsNoTracking()
                 .Where(p =>
                     p.Activo
@@ -555,6 +570,7 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                             && (
                                 p.TipoParametro.Trim().ToUpper() == tipoNumeroPuntosUpper
                                 || p.TipoParametro.Trim().ToUpper() == tipoNumeroPuntosUpgradeUpper))));
+#pragma warning restore CA1862
 
             return await ProyectarAParametroIncentivoDto(consulta)
                 .ToListAsync(cancellationToken)

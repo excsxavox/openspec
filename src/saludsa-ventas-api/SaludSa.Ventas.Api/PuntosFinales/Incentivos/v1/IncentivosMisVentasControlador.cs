@@ -67,23 +67,13 @@ public class IncentivosMisVentasControlador : VentasControladorBase
         CancellationToken cancellationToken = default)
     {
         var solicitudAgencia = PrepararSolicitudIncentivosMisVentas(request, User);
-
-        if (solicitudAgencia.Pagina.HasValue != solicitudAgencia.TamanoPagina.HasValue)
+        var errorValidacion = ValidarConsultarMisVentas(solicitudAgencia, request);
+        if (errorValidacion != null)
         {
-            return BadRequest("Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.");
+            return errorValidacion;
         }
 
         var opcionDetalle = request?.DetalleCobrosAgrupacion;
-        if (opcionDetalle != null)
-        {
-            var tieneLinea = !string.IsNullOrWhiteSpace(opcionDetalle.CodigoLinea);
-            var tieneMes = !string.IsNullOrWhiteSpace(opcionDetalle.ClaveMes);
-            if (tieneLinea != tieneMes)
-            {
-                return BadRequest(
-                    "Para el detalle de cobros por agrupación deben enviarse juntos 'codigoLinea' y 'claveMes', u omitir el objeto 'detalleCobrosAgrupacion'.");
-            }
-        }
 
         try
         {
@@ -110,40 +100,21 @@ public class IncentivosMisVentasControlador : VentasControladorBase
                 solicitudAgencia,
                 ciudad,
                 departamento,
-                tramosComisionMeta,
-                referenciasPuntosPorProducto,
-                lineasCobrosMesActual,
-                lineasCobrosMesesAnteriores);
+                new IncentivosMisVentasConsultarRespuestaMapeoHelper.ParametrosEnriquecimientoConsultarRespuesta(
+                    tramosComisionMeta,
+                    referenciasPuntosPorProducto,
+                    lineasCobrosMesActual,
+                    lineasCobrosMesesAnteriores));
 
-            if (opcionDetalle != null
-                && !string.IsNullOrWhiteSpace(opcionDetalle.CodigoLinea)
-                && !string.IsNullOrWhiteSpace(opcionDetalle.ClaveMes))
+            var errorDetalle = await AdjuntarDetalleCobrosAgrupacionSiSolicitadoAsync(
+                opcionDetalle,
+                salida,
+                solicitudAgencia,
+                respuesta,
+                cancellationToken).ConfigureAwait(false);
+            if (errorDetalle != null)
             {
-                var paginaDetalle = opcionDetalle.PaginaDetalle >= 1 ? opcionDetalle.PaginaDetalle : 1;
-                var tamanoDetalle = opcionDetalle.TamanoPaginaDetalle >= 1 ? opcionDetalle.TamanoPaginaDetalle : 10;
-                var codigoLinea = opcionDetalle.CodigoLinea.Trim();
-                var claveMes = opcionDetalle.ClaveMes.Trim();
-                var datosDetalle = await _consultarDetalleCobrosAgrupacionCasoDeUso
-                    .EjecutarConSalidaIncentivosPorAgenciaAsync(
-                        salida,
-                        solicitudAgencia,
-                        codigoLinea,
-                        claveMes,
-                        paginaDetalle,
-                        tamanoDetalle,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                if (!IncentivosMisVentasConsultaAdjuntarDetalleCobrosAgrupacionHelper.IntentarAdjuntar(
-                        respuesta,
-                        codigoLinea,
-                        claveMes,
-                        datosDetalle))
-                {
-                    return BadRequest(
-                        "No se encontró la celda indicada: revise 'codigoLinea' y 'claveMes' respecto a la tabla principal.");
-                }
-
-                IncentivosMisVentasConsultarRespuestaMapeoHelper.SincronizarConceptosCalculoConSecciones(respuesta);
+                return errorDetalle;
             }
 
             return this.Respuesta(
@@ -151,27 +122,90 @@ public class IncentivosMisVentasControlador : VentasControladorBase
                     respuesta,
                     "Incentivos mis ventas consultados exitosamente"));
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "consultar incentivos mis ventas");
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
         catch (Exception ex)
         {
-            if (ex is UnauthorizedAccessException uex)
+            return ex switch
             {
-                return ManejarErrorAutorizacion(uex, "consultar incentivos mis ventas");
-            }
-
-            return ManejarErrorGeneral(ex, "consultar incentivos mis ventas");
+                UnauthorizedAccessException uex => ManejarErrorAutorizacion(uex, "consultar incentivos mis ventas"),
+                ArgumentException ae => BadRequest(ae.Message),
+                InvalidOperationException ioe => BadRequest(ioe.Message),
+                _ => ManejarErrorGeneral(ex, "consultar incentivos mis ventas")
+            };
         }
+    }
+
+    private IActionResult? ValidarConsultarMisVentas(
+        ConsultarIncentivosPorAgenciaRequest solicitudAgencia,
+        ConsultarIncentivosPorVentasRequest? request)
+    {
+        if (solicitudAgencia.Pagina.HasValue != solicitudAgencia.TamanoPagina.HasValue)
+        {
+            return BadRequest("Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.");
+        }
+
+        if (!EsDetalleCobrosAgrupacionOpcionalCoherente(request?.DetalleCobrosAgrupacion))
+        {
+            return BadRequest(
+                "Para el detalle de cobros por agrupación deben enviarse juntos 'codigoLinea' y 'claveMes', u omitir el objeto 'detalleCobrosAgrupacion'.");
+        }
+
+        return null;
+    }
+
+    private static bool EsDetalleCobrosAgrupacionOpcionalCoherente(
+        IncentivosMisVentasDetalleCobrosAgrupacionEnConsultaDto? detalle)
+    {
+        if (detalle == null)
+        {
+            return true;
+        }
+
+        var tieneLinea = !string.IsNullOrWhiteSpace(detalle.CodigoLinea);
+        var tieneMes = !string.IsNullOrWhiteSpace(detalle.ClaveMes);
+        return tieneLinea == tieneMes;
+    }
+
+    private async Task<IActionResult?> AdjuntarDetalleCobrosAgrupacionSiSolicitadoAsync(
+        IncentivosMisVentasDetalleCobrosAgrupacionEnConsultaDto? opcionDetalle,
+        ConsultarIncentivosPorAgenciaConsultaSalidaDto salida,
+        ConsultarIncentivosPorAgenciaRequest solicitudAgencia,
+        IncentivosMisVentasConsultarRespuestaDto respuesta,
+        CancellationToken cancellationToken)
+    {
+        if (opcionDetalle == null
+            || string.IsNullOrWhiteSpace(opcionDetalle.CodigoLinea)
+            || string.IsNullOrWhiteSpace(opcionDetalle.ClaveMes))
+        {
+            return null;
+        }
+
+        var paginaDetalle = opcionDetalle.PaginaDetalle >= 1 ? opcionDetalle.PaginaDetalle : 1;
+        var tamanoDetalle = opcionDetalle.TamanoPaginaDetalle >= 1 ? opcionDetalle.TamanoPaginaDetalle : 10;
+        var codigoLinea = opcionDetalle.CodigoLinea.Trim();
+        var claveMes = opcionDetalle.ClaveMes.Trim();
+        var datosDetalle = await _consultarDetalleCobrosAgrupacionCasoDeUso
+            .EjecutarConSalidaIncentivosPorAgenciaAsync(
+                salida,
+                solicitudAgencia,
+                codigoLinea,
+                claveMes,
+                paginaDetalle,
+                tamanoDetalle,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (!IncentivosMisVentasConsultaAdjuntarDetalleCobrosAgrupacionHelper.IntentarAdjuntar(
+                respuesta,
+                codigoLinea,
+                claveMes,
+                datosDetalle))
+        {
+            return BadRequest(
+                "No se encontró la celda indicada: revise 'codigoLinea' y 'claveMes' respecto a la tabla principal.");
+        }
+
+        IncentivosMisVentasConsultarRespuestaMapeoHelper.SincronizarConceptosCalculoConSecciones(respuesta);
+        return null;
     }
 
     private async Task<IReadOnlyList<IncentivosMisVentasTramoComisionMetaDto>> ConstruirTramosComisionMetaMensualAsync(

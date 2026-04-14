@@ -1,8 +1,7 @@
 using System.Text.Json.Serialization;
 using SaludSa.Compartido.Aplicacion.Contratos;
-using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
-namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Respuesta de <c>POST api/ventas/v1/incentivo-mis-ventas/consultar</c>: cabecera de reporte, reglas de comisión y puntos por producto (referencia),

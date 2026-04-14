@@ -1,4 +1,4 @@
-namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Opcional en el cuerpo de <c>POST .../incentivo-mis-ventas/consultar</c>: pide el detalle paginado de una celda de cobros por agrupación en la misma respuesta.
