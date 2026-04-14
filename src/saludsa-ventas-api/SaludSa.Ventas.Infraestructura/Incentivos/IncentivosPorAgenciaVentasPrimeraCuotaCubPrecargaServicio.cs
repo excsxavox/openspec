@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -16,31 +14,22 @@ namespace SaludSa.Ventas.Infraestructura.Incentivos;
 public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
     : IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
 {
-    private const string ClaveLogIdCompania = "IdCompania";
-
     private readonly IZonificacionVentaRepositorio _zonificacionVentaRepositorio;
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IVentaRepositorio _ventaRepositorio;
-    private readonly ILoggerPort _loggerEventGrid;
-    private readonly ILogger<IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio> _loggerCalculoConsola;
 
     /// <summary>
-    /// Inicializa el servicio con repositorio de zonificación, servicio de usuarios, repositorio de ventas y loggers.
+    /// Inicializa el servicio con repositorio de zonificación, servicio de usuarios y repositorio de ventas.
     /// </summary>
-    /// <param name="loggerCalculoConsola">Logger de consola para diagnosticar CUB, lugares y filtro por zona.</param>
     public IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio(
         IZonificacionVentaRepositorio zonificacionVentaRepositorio,
         IServicioUsuarios servicioUsuarios,
-        IVentaRepositorio ventaRepositorio,
-        ILoggerPort loggerEventGrid,
-        ILogger<IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio> loggerCalculoConsola)
+        IVentaRepositorio ventaRepositorio)
     {
         _zonificacionVentaRepositorio = zonificacionVentaRepositorio
             ?? throw new ArgumentNullException(nameof(zonificacionVentaRepositorio));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _loggerCalculoConsola = loggerCalculoConsola ?? throw new ArgumentNullException(nameof(loggerCalculoConsola));
     }
 
     /// <inheritdoc />
@@ -52,12 +41,6 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
         cancellationToken.ThrowIfCancellationRequested();
 
         var solicitud = contexto.Solicitud;
-        var idVendedorFiltroLog = ResolverIdVendedorFiltroPrecarga(solicitud);
-        _loggerCalculoConsola.LogInformation(
-            "[incentivos-precarga-cub] Inicio: FiltroVendedorEnPrecargaTieneValor={Tiene} PrefijoVendedor={Pref} ExcluirCub={Excluir}",
-            idVendedorFiltroLog.HasValue,
-            idVendedorFiltroLog.HasValue ? idVendedorFiltroLog.Value.ToString("N")[..8] + "…" : "(null)",
-            solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia);
         var (tieneCompania, idCompania, _) =
             await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
                 solicitud,
@@ -70,13 +53,6 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas = new List<VentasPrimeraCuotaCubPorMesLectura>();
             contexto.DistribucionPrimeraCuotaCubPorZona = new List<VentasPrimeraCuotaCubPorZonaConteoLectura>();
             contexto.IdsVentasPrecargaCubConNumeroCertificado = new HashSet<Guid>();
-            _loggerEventGrid.Info(
-                "Incentivos por agencia: no se resolvió IdCompania para ventas (idTenant, idAffinity o GUID compañía); precarga CUB vacía.",
-                new Dictionary<string, string>
-                {
-                    { "IdTenant", solicitud.IdTenant ?? string.Empty },
-                    { "IdAffinity", solicitud.IdAffinity ?? string.Empty }
-                });
             return;
         }
 
@@ -92,12 +68,6 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas = new List<VentasPrimeraCuotaCubPorMesLectura>();
             contexto.DistribucionPrimeraCuotaCubPorZona = new List<VentasPrimeraCuotaCubPorZonaConteoLectura>();
             contexto.IdsVentasPrecargaCubConNumeroCertificado = new HashSet<Guid>();
-            _loggerEventGrid.Info(
-                "Incentivos por agencia: idLugar explícitos no coinciden con zonificación activa; precarga CUB vacía.",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogIdCompania, idCompania.ToString() }
-                });
             return;
         }
 
@@ -105,17 +75,6 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
             ? null
             : (idsLugarFiltrados as List<Guid> ?? idsLugarFiltrados.ToList());
         contexto.IdsLugarAlcanceConsultaPresupuesto = idsParaVentas as IReadOnlyList<Guid>;
-        if (idsLugarFiltrados == null)
-        {
-            _loggerCalculoConsola.LogInformation(
-                "[incentivos-precarga-cub] Sin idLugar en solicitud: consultas de ventas sin filtro por IdLugar.");
-        }
-        else
-        {
-            _loggerCalculoConsola.LogInformation(
-                "[incentivos-precarga-cub] IdsLugar explícitos en zonificación activa: {Cantidad}",
-                idsLugarFiltrados.Count);
-        }
 
         if (solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia)
         {
@@ -143,13 +102,6 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                 cancellationToken)
             .ConfigureAwait(false);
 
-        var cubTrasCarga = contexto.VentasPrimeraCuotaCubPorMesAgrupadas;
-        var filasDetalleTrasCarga = cubTrasCarga?.Sum(m => m.Filas.Count) ?? 0;
-        _loggerCalculoConsola.LogInformation(
-            "[incentivos-precarga-cub] Tras carga CUB (antes filtro zona en solicitud): Meses={Meses} FilasDetalleCub={Filas}",
-            cubTrasCarga?.Count ?? 0,
-            filasDetalleTrasCarga);
-
         await AplicarFiltroZonaYDistribucionVentasCubEnContextoAsync(
                 contexto,
                 idCompania,
@@ -160,14 +112,6 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
         await RellenarIdsVentasPrecargaCubConNumeroCertificadoAsync(contexto, cancellationToken)
             .ConfigureAwait(false);
 
-        var cubTrasZona = contexto.VentasPrimeraCuotaCubPorMesAgrupadas;
-        var filasTrasZona = cubTrasZona?.Sum(m => m.Filas.Count) ?? 0;
-        _loggerCalculoConsola.LogInformation(
-            "[incentivos-precarga-cub] Tras filtro zona CUB (criterios solicitud): Meses={Meses} FilasDetalleCub={Filas} IdsVentasConCertificado={Cert}",
-            cubTrasZona?.Count ?? 0,
-            filasTrasZona,
-            contexto.IdsVentasPrecargaCubConNumeroCertificado?.Count ?? 0);
-
         await PrecargarMetricasVentasPeriodoContratoAffinityAsync(
                 contexto,
                 idCompania,
@@ -176,13 +120,6 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                 idVendedorFiltroPrecarga,
                 cancellationToken)
             .ConfigureAwait(false);
-
-        var met = contexto.MetricasVentasPeriodoContratoAffinityPorMes;
-        var sumCantMet = met?.Sum(m => m.Cantidad) ?? 0;
-        _loggerCalculoConsola.LogInformation(
-            "[incentivos-precarga-cub] Metricas ventas Affinity por mes: Meses={Meses} SumaCantidadVentasPorMes={Cant}",
-            met?.Count ?? 0,
-            sumCantMet);
     }
 
     private static Guid? ResolverIdVendedorFiltroPrecarga(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
