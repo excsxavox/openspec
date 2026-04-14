@@ -60,27 +60,21 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
                 continue;
             }
 
-            var valoresActual = new List<decimal>();
-            var valoresAnt = new List<decimal>();
-            var cantidadesActual = new List<int>();
-            var cantidadesAnt = new List<int>();
+            var acumuladores = new AcumuladoresValoresPorMesCobrosAgrupacion();
 
             AcumularValoresPorFilasMensualesParaCriterio(
                 filasMensualesTabla,
                 mesPorClave,
                 criterio,
                 mapasYMeta,
-                valoresActual,
-                valoresAnt,
-                cantidadesActual,
-                cantidadesAnt);
+                acumuladores);
 
             AgregarLineasCalculadasParaParametroAgrupacion(
                 p,
-                valoresActual,
-                valoresAnt,
-                cantidadesActual,
-                cantidadesAnt,
+                acumuladores.ValoresActual,
+                acumuladores.ValoresAnt,
+                acumuladores.CantidadesActual,
+                acumuladores.CantidadesAnt,
                 lineasActual,
                 lineasAnt);
         }
@@ -124,10 +118,7 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
         Dictionary<(int, int), VentasPrimeraCuotaCubPorMesLectura> mesPorClave,
         IncentivosPorAgenciaAgrupacionCriterioCub criterio,
         MapasYMetaPuntos mapasYMeta,
-        List<decimal> valoresActual,
-        List<decimal> valoresAnt,
-        List<int> cantidadesActual,
-        List<int> cantidadesAnt)
+        AcumuladoresValoresPorMesCobrosAgrupacion acumuladores)
     {
         foreach (var filaTabla in filasMensualesTabla)
         {
@@ -139,10 +130,10 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
             var clave = (refMes.Year, refMes.Month);
             if (!mesPorClave.TryGetValue(clave, out var grupoMes) || grupoMes.Filas.Count == 0)
             {
-                valoresActual.Add(0m);
-                valoresAnt.Add(0m);
-                cantidadesActual.Add(0);
-                cantidadesAnt.Add(0);
+                acumuladores.ValoresActual.Add(0m);
+                acumuladores.ValoresAnt.Add(0m);
+                acumuladores.CantidadesActual.Add(0);
+                acumuladores.CantidadesAnt.Add(0);
                 continue;
             }
 
@@ -153,11 +144,22 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
                 criterio,
                 mapasYMeta);
 
-            valoresActual.Add(sumPc);
-            valoresAnt.Add(sumPcma);
-            cantidadesActual.Add(cntPc);
-            cantidadesAnt.Add(cntPcma);
+            acumuladores.ValoresActual.Add(sumPc);
+            acumuladores.ValoresAnt.Add(sumPcma);
+            acumuladores.CantidadesActual.Add(cntPc);
+            acumuladores.CantidadesAnt.Add(cntPcma);
         }
+    }
+
+    /// <summary>
+    /// Listas mutables de puntos y conteos por mes (mes actual vs meses anteriores) para una agrupación.
+    /// </summary>
+    private sealed class AcumuladoresValoresPorMesCobrosAgrupacion
+    {
+        internal List<decimal> ValoresActual { get; } = new();
+        internal List<decimal> ValoresAnt { get; } = new();
+        internal List<int> CantidadesActual { get; } = new();
+        internal List<int> CantidadesAnt { get; } = new();
     }
 
     private static void AgregarLineasCalculadasParaParametroAgrupacion(

@@ -134,7 +134,7 @@ public class IncentivosMisVentasControlador : VentasControladorBase
         }
     }
 
-    private IActionResult? ValidarConsultarMisVentas(
+    private BadRequestObjectResult? ValidarConsultarMisVentas(
         ConsultarIncentivosPorAgenciaRequest solicitudAgencia,
         ConsultarIncentivosPorVentasRequest? request)
     {

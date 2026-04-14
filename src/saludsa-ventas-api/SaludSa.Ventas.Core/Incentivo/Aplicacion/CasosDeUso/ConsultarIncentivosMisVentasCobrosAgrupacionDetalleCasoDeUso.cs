@@ -268,7 +268,7 @@ public sealed class ConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso
     }
 
     private static List<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto> ConstruirFilasDetalleCobrosAgrupacion(
-        IReadOnlyList<Guid> idsPagina,
+        List<Guid> idsPagina,
         EnriquecimientoDetalleCobrosAgrupacion ctx)
     {
         var filas = new List<IncentivosMisVentasCobrosAgrupacionDetalleFilaDto>(idsPagina.Count);
