@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -29,6 +31,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private const string MensajeFechasRequeridas = "Las fechas de inicio y fin del rango son requeridas.";
     private const string MensajeFechaInicioMayorQueFin = "La fecha de inicio no puede ser posterior a la fecha de fin.";
 
+    private const string PrefijoLogMetaAgenciaPuntos = "[incentivos-meta-agencia-puntos] ";
+
     private readonly IEnumerable<IIncentivosPorAgenciaTablaManejador> _manejadoresTabla;
     private readonly IVentasPeriodoServicio _ventasPeriodoServicio;
     private readonly IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio _precargaVentasPrimeraCuotaCub;
@@ -36,6 +40,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IPresupuestoRepositorio _presupuestoRepositorio;
     private readonly IIncentivosPorAgenciaZonificacionNombrePerfilPuerto _zonificacionNombrePerfilPuerto;
+    private readonly ILogger<ConsultarIncentivosPorAgenciaCasoDeUso> _loggerCalculoConsola;
 
     /// <summary>
     /// Inicializa el caso de uso con los manejadores de tabla, el servicio de ventas por periodo (contexto para CUB)
@@ -48,6 +53,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     /// <param name="servicioUsuarios">Resolución de <c>IdCompania</c> alineada con la precarga.</param>
     /// <param name="presupuestoRepositorio">Lectura de <c>Incentivos.Presupuesto</c> para número de ejecutivos cuando la solicitud lo indica.</param>
     /// <param name="zonificacionNombrePerfilPuerto">Zonificación vendedor–lugar y nombre de perfil (gRPC) para «ventas realizadas» y <c>CMP_NUMERO_METAS</c>.</param>
+    /// <param name="loggerCalculoConsola">Registro hacia consola (ILogger) para diagnosticar sumas de ventas/puntos en el pipeline.</param>
     public ConsultarIncentivosPorAgenciaCasoDeUso(
         IEnumerable<IIncentivosPorAgenciaTablaManejador> manejadoresTabla,
         IVentasPeriodoServicio ventasPeriodoServicio,
@@ -55,7 +61,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
         IServicioUsuarios servicioUsuarios,
         IPresupuestoRepositorio presupuestoRepositorio,
-        IIncentivosPorAgenciaZonificacionNombrePerfilPuerto zonificacionNombrePerfilPuerto)
+        IIncentivosPorAgenciaZonificacionNombrePerfilPuerto zonificacionNombrePerfilPuerto,
+        ILogger<ConsultarIncentivosPorAgenciaCasoDeUso> loggerCalculoConsola)
     {
         _manejadoresTabla = manejadoresTabla ?? throw new ArgumentNullException(nameof(manejadoresTabla));
         _ventasPeriodoServicio = ventasPeriodoServicio ?? throw new ArgumentNullException(nameof(ventasPeriodoServicio));
@@ -67,6 +74,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         _presupuestoRepositorio = presupuestoRepositorio ?? throw new ArgumentNullException(nameof(presupuestoRepositorio));
         _zonificacionNombrePerfilPuerto = zonificacionNombrePerfilPuerto
             ?? throw new ArgumentNullException(nameof(zonificacionNombrePerfilPuerto));
+        _loggerCalculoConsola = loggerCalculoConsola ?? throw new ArgumentNullException(nameof(loggerCalculoConsola));
     }
 
     /// <inheritdoc />
@@ -100,6 +108,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             .PrecargarAsync(contexto, cancellationToken)
             .ConfigureAwait(false);
 
+        RegistrarEnConsolaContextoTrasPrecarga(contexto, solicitud);
+
         if (!solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia)
         {
             await AplicarFiltroVentasCubPorParametrosAgrupacionProductoSiAplicaAsync(
@@ -111,9 +121,17 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
 
         var metricasVentasPeriodo = contexto.MetricasVentasPeriodoContratoAffinityPorMes
             ?? contexto.VentasPrimeraCuotaCubPorMesAgrupadas;
+        var origenMetricasVentas = contexto.MetricasVentasPeriodoContratoAffinityPorMes != null
+            ? "MetricasContratoAffinity"
+            : "CubAgrupadas";
+        _loggerCalculoConsola.LogInformation(
+            "[incentivos-calculo] Fuente filas ventas periodo (Affinity por mes): {Origen} MesesEnFuente={Meses}",
+            origenMetricasVentas,
+            metricasVentasPeriodo?.Count ?? 0);
         IncentivosPorAgenciaTablaVentasPeriodoCubSincronizacionHelper.SincronizarVentasPeriodoDesdeMetricasMensuales(
             contexto.Filas,
             metricasVentasPeriodo);
+        RegistrarEnConsolaResumenFilasMensuales(contexto.Filas, "Tras sincronizar VentasPeriodo desde metricas mensuales");
 
         await AplicarEjecutivosDesdePresupuestoIncentivosSiSolicitudLoIndicaAsync(
                 contexto,
@@ -137,6 +155,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             contexto.Filas,
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
             contexto.IdsVentasPrecargaCubConNumeroCertificado);
+        RegistrarEnConsolaResumenFilasMensuales(contexto.Filas, "Tras sincronizar ventas digitalizadas desde precarga");
 
         if (!solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia)
         {
@@ -149,7 +168,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         else
         {
             AlinearCumplimientoConVentasPeriodoCuandoPrecargaSinCub(contexto.Filas);
+            _loggerCalculoConsola.LogInformation(
+                "[incentivos-calculo] Precarga sin CUB (ExcluirCubEnPrecarga=true): puntos internacional no aplican; cumplimiento alineado a ventas periodo.");
         }
+
+        RegistrarEnConsolaResumenFilasMensuales(contexto.Filas, "Antes de construir DTO salida (filas finales para API)");
+        RegistrarEnConsolaFilaTotalesSiExiste(contexto.Filas);
 
         var ventasCubDto = VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper.MapearLista(contexto.VentasPrimeraCuotaCubPorMesAgrupadas);
         var distribucionZonaDto = VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper.MapearDistribucionPorZona(
@@ -502,6 +526,11 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
 
         if (!tieneCompania || !solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
         {
+            _loggerCalculoConsola.LogInformation(
+                PrefijoLogMetaAgenciaPuntos + "Meta internacional (MetaPuntosGerenteNivel1): omitida — sin compañía o sin fechas. TieneCompania={Tiene} FechaInicio={Ini} FechaFin={Fin}",
+                tieneCompania,
+                solicitud.FechaInicio?.ToString("o", CultureInfo.InvariantCulture) ?? "(null)",
+                solicitud.FechaFin?.ToString("o", CultureInfo.InvariantCulture) ?? "(null)");
             return;
         }
 
@@ -520,10 +549,34 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
                 cancellationToken)
             .ConfigureAwait(false);
 
+        var nombreMeta = IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1;
+        var filasMetaEnPresupuesto = parametrosMetaEjecutivo
+            .Count(p => string.Equals(p.Parametro?.Trim(), nombreMeta, StringComparison.OrdinalIgnoreCase));
+        _loggerCalculoConsola.LogInformation(
+            PrefijoLogMetaAgenciaPuntos + "Consulta parametrización meta puntos: IdCompania={Compania} RangoDateOnly={Inicio:yyyy-MM-dd}..{Fin:yyyy-MM-dd} " +
+            "FilasPresupuestoMetaEjecutivo={CantPres} FilasConParametroMetaPuntosGerenteNivel1={CantMeta} FilasCodigoIncentivoPorAgencia={CantCod}",
+            idCompania,
+            inicio,
+            fin,
+            parametrosMetaEjecutivo.Count,
+            filasMetaEnPresupuesto,
+            parametrosCodigo?.Count ?? 0);
+
         IncentivosPorAgenciaTablaMetaPuntosGerenteInternacionalHelper.AplicarMetaPuntosGerenteNivel1PorMesRecalcularCumplimientoYTotales(
             contexto.Filas,
             parametrosMetaEjecutivo,
             parametrosCodigo);
+
+        var detallePorMes = string.Join(
+            " | ",
+            contexto.Filas
+                .Where(f => !f.EsFilaTotales && f.ReferenciaPrimerDiaMesCalendario.HasValue)
+                .OrderBy(f => f.ReferenciaPrimerDiaMesCalendario)
+                .Select(f =>
+                    $"{f.ReferenciaPrimerDiaMesCalendario:yyyy-MM}:Ejec={f.NumeroEjecutivos};Meta={f.MetaPeriodo.ToString(CultureInfo.InvariantCulture)};MetaEsPuntos={f.MetaPeriodoEsMetaEnPuntos}"));
+        _loggerCalculoConsola.LogInformation(
+            PrefijoLogMetaAgenciaPuntos + "Tras aplicar MetaPuntosGerenteNivel1×NumeroEjecutivos (fila «Meta agencia en PUNTOS»): {DetallePorMes}",
+            string.IsNullOrEmpty(detallePorMes) ? "(sin filas mensuales)" : detallePorMes);
     }
 
     /// <summary>
@@ -621,10 +674,19 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
                 _servicioUsuarios,
                 cancellationToken).ConfigureAwait(false);
 
-        if (!tieneCompania
-            || contexto.VentasPrimeraCuotaCubPorMesAgrupadas == null
+        if (!tieneCompania)
+        {
+            _loggerCalculoConsola.LogWarning(
+                "[incentivos-calculo] Sincronizar puntos cobrados (internacional): omitido — no se resolvió IdCompania para consulta ventas.");
+            return;
+        }
+
+        if (contexto.VentasPrimeraCuotaCubPorMesAgrupadas == null
             || contexto.VentasPrimeraCuotaCubPorMesAgrupadas.Count == 0)
         {
+            _loggerCalculoConsola.LogWarning(
+                "[incentivos-calculo] Sincronizar puntos cobrados (internacional): omitido — VentasPrimeraCuotaCubPorMesAgrupadas vacío " +
+                "(sin meses CUB tras precarga/filtros; el helper de puntos no corre y PuntosCobradosPeriodo puede quedar 0).");
             return;
         }
 
@@ -637,11 +699,24 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
                 cancellationToken)
             .ConfigureAwait(false);
 
+        var filasCub = contexto.VentasPrimeraCuotaCubPorMesAgrupadas.Sum(m => m.Filas.Count);
+        var idsCert = contexto.IdsVentasPrecargaCubConNumeroCertificado?.Count ?? 0;
+        _loggerCalculoConsola.LogInformation(
+            "[incentivos-calculo] Antes SincronizarPuntosCobradosPeriodo: ParametrosIncentivoPorAgencia={Parametros} " +
+            "CubMeses={Meses} FilasDetalleCub={FilasCub} IdsVentasConNumeroCertificado={Cert}",
+            parametros?.Count ?? 0,
+            contexto.VentasPrimeraCuotaCubPorMesAgrupadas.Count,
+            filasCub,
+            idsCert);
+        RegistrarEnConsolaResumenFilasMensuales(contexto.Filas, "Filas mensuales (puntos) justo antes del calculador CUB+parametros");
+
         IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacionHelper.SincronizarPuntosCobradosPeriodoDesdeVentasCubPorMes(
             contexto.Filas,
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
             parametros,
             contexto.IdsVentasPrecargaCubConNumeroCertificado);
+
+        RegistrarEnConsolaResumenFilasMensuales(contexto.Filas, "Tras SincronizarPuntosCobradosPeriodo (calculador rubros cobrados)");
     }
 
     private async Task AplicarEjecutivosDesdePresupuestoIncentivosSiSolicitudLoIndicaAsync(
@@ -651,14 +726,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     {
         if (!solicitud.UsarEjecutivosDesdePresupuestoIncentivos)
         {
+            _loggerCalculoConsola.LogInformation(
+                PrefijoLogMetaAgenciaPuntos + "Presupuesto Incentivos (NumeroVendedores por mes): omitido — UsarEjecutivosDesdePresupuestoIncentivos=false.");
             return;
         }
 
         var idsLugar = contexto.IdsLugarAlcanceConsultaPresupuesto;
-        if (idsLugar == null)
-        {
-            return;
-        }
 
         var (tieneCompania, idCompania, _) =
             await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
@@ -668,13 +741,18 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
 
         if (!tieneCompania || !solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
         {
+            _loggerCalculoConsola.LogInformation(
+                PrefijoLogMetaAgenciaPuntos + "Presupuesto Incentivos: omitido — sin compañía o sin fechas. TieneCompania={Tiene}",
+                tieneCompania);
             return;
         }
 
         IReadOnlyDictionary<(int Anio, int Mes), int> sumasPorMes;
-        if (idsLugar.Count == 0)
+        if (idsLugar != null && idsLugar.Count == 0)
         {
             sumasPorMes = new Dictionary<(int Anio, int Mes), int>();
+            _loggerCalculoConsola.LogWarning(
+                PrefijoLogMetaAgenciaPuntos + "Presupuesto Incentivos: lista explícita de IdLugar vacía — no se consulta BD; sumas por mes vacías.");
         }
         else
         {
@@ -687,6 +765,25 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
                     cancellationToken)
                 .ConfigureAwait(false);
         }
+
+        var modoFiltroLugar = idsLugar == null
+            ? "sin_filtro_todos_lugares"
+            : idsLugar.Count.ToString(CultureInfo.InvariantCulture);
+        var resumenMeses = string.Join(
+            ", ",
+            sumasPorMes
+                .OrderBy(kv => kv.Key.Anio)
+                .ThenBy(kv => kv.Key.Mes)
+                .Select(kv => $"{kv.Key.Anio}-{kv.Key.Mes:D2}={kv.Value}"));
+        _loggerCalculoConsola.LogInformation(
+            PrefijoLogMetaAgenciaPuntos + "Presupuesto SumarNumeroVendedoresActivosPorMesCalendarioAsync resultado: IdCompania={Compania} " +
+            "FiltroIdLugar={FiltroLugar} RangoSolicitudFechas={Desde:o}..{Hasta:o} MesesConDato={CantMeses} PorMesCalendario=[{Resumen}]",
+            idCompania,
+            modoFiltroLugar,
+            solicitud.FechaInicio!.Value,
+            solicitud.FechaFin!.Value,
+            sumasPorMes.Count,
+            string.IsNullOrEmpty(resumenMeses) ? "(vacío)" : resumenMeses);
 
         IncentivosPorAgenciaTablaNumeroEjecutivosPresupuestoSincronizacionHelper.SincronizarNumeroEjecutivosDesdePresupuestoPorMes(
             contexto.Filas,
@@ -893,5 +990,69 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     {
         return !string.IsNullOrWhiteSpace(texto)
                && texto.Trim().Equals("mensual", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void RegistrarEnConsolaContextoTrasPrecarga(
+        ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        var cub = contexto.VentasPrimeraCuotaCubPorMesAgrupadas;
+        var metricas = contexto.MetricasVentasPeriodoContratoAffinityPorMes;
+        var filasCub = cub?.Sum(m => m.Filas.Count) ?? 0;
+        var cantCert = contexto.IdsVentasPrecargaCubConNumeroCertificado?.Count ?? 0;
+        var idV = solicitud.IdUsuarioVendedorConsulta;
+        var tieneVendedor = idV is { } idVal && idVal != Guid.Empty;
+        _loggerCalculoConsola.LogInformation(
+            "[incentivos-calculo] Tras precarga: IdUsuarioVendedorConsultaTieneValor={TieneVendedor} PrefijoVendedor={Pref} " +
+            "ExcluirCubPrecarga={ExcluirCub} CantidadIdsLugarAlcancePresupuesto={CantLugares} " +
+            "CubMeses={MesesCub} FilasDetalleCub={FilasCub} VentasConNumeroCertificadoPrecarga={Cert} " +
+            "MetricasAffinityMeses={MesesMet}",
+            tieneVendedor,
+            tieneVendedor ? idV!.Value.ToString("N")[..8] + "…" : "(null)",
+            solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia,
+            contexto.IdsLugarAlcanceConsultaPresupuesto?.Count ?? -1,
+            cub?.Count ?? 0,
+            filasCub,
+            cantCert,
+            metricas?.Count ?? 0);
+    }
+
+    private void RegistrarEnConsolaResumenFilasMensuales(
+        List<FilaTablaIncentivosPorAgenciaDto> filas,
+        string etiqueta)
+    {
+        var mensuales = filas.Where(f => !f.EsFilaTotales).ToList();
+        var sumV = mensuales.Sum(x => x.VentasPeriodo);
+        var sumP = mensuales.Sum(x => x.PuntosCobradosPeriodo);
+        var sumPd = mensuales.Sum(x => x.PuntosDigitalizadosPeriodo);
+        var sumM = mensuales.Sum(x => x.MetaPeriodo);
+        _loggerCalculoConsola.LogInformation(
+            "[incentivos-calculo] {Etiqueta}: FilasMensuales={Cant} SumaVentasPeriodo={SumV} SumaPuntosCobrados={SumP} " +
+            "SumaPuntosDigitalizados={SumPd} SumaMeta={SumM}",
+            etiqueta,
+            mensuales.Count,
+            sumV,
+            sumP,
+            sumPd,
+            sumM);
+    }
+
+    private void RegistrarEnConsolaFilaTotalesSiExiste(List<FilaTablaIncentivosPorAgenciaDto> filas)
+    {
+        var t = filas.FirstOrDefault(f => f.EsFilaTotales);
+        if (t == null)
+        {
+            _loggerCalculoConsola.LogInformation("[incentivos-calculo] Fila TOTALES: no presente en la lista.");
+            return;
+        }
+
+        _loggerCalculoConsola.LogInformation(
+            "[incentivos-calculo] Fila TOTALES: VentasPeriodo={V} PuntosCobradosPeriodo={Pc} PuntosDig={Pd} PuntosNoDig={Pnd} Meta={M} Cumplimiento={Cumpl}",
+            t.VentasPeriodo,
+            t.PuntosCobradosPeriodo,
+            t.PuntosDigitalizadosPeriodo,
+            t.PuntosNoDigitalizadosPeriodo,
+            t.MetaPeriodo,
+            t.Cumplimiento);
     }
 }

@@ -1,6 +1,7 @@
 using System.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Filtros;
@@ -15,8 +16,9 @@ using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Puertos;
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
-/// API de incentivos «mis ventas»: mismos filtros geográficos y de periodo que <see cref="IncentivosPorVentasControlador"/>,
-/// con alcance restringido al vendedor del token (o al GUID en <c>filtrosDinamicos</c> si el front lo envía). Reutiliza <see cref="IConsultarIncentivosPorAgenciaCasoDeUso"/> con precarga CUB para el desglose por agrupación.
+/// API de incentivos «mis ventas»: mismos filtros geográficos y de periodo que <see cref="IncentivosPorVentasControlador"/>.
+/// Las ventas en precarga no se filtran por <c>Ventas.IdVendedor</c> salvo que el cliente envíe un GUID de vendedor en <c>filtrosDinamicos</c>
+/// (p. ej. <c>idUsuarioVendedor</c>). Reutiliza <see cref="IConsultarIncentivosPorAgenciaCasoDeUso"/> con precarga CUB para el desglose por agrupación.
 /// La fila «Meta agencia en PUNTOS» usa la misma tubería que <see cref="IncentivosPorPuntosControlador"/> (<c>UsarEjecutivosDesdePresupuestoIncentivos</c> + meta internacional <c>MetaPuntosGerenteNivel1</c>), manteniendo la meta a nivel agencia aunque las ventas vengan filtradas por vendedor.
 /// </summary>
 [ApiController]
@@ -26,6 +28,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [Tags("Incentivos")]
 public class IncentivosMisVentasControlador : VentasControladorBase
 {
+    private readonly ILogger<IncentivosMisVentasControlador> _loggerConsola;
     private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
     private readonly IConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso _consultarDetalleCobrosAgrupacionCasoDeUso;
     private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
@@ -36,12 +39,14 @@ public class IncentivosMisVentasControlador : VentasControladorBase
     /// </summary>
     public IncentivosMisVentasControlador(
         ILoggerPort loggerEventGrid,
+        ILogger<IncentivosMisVentasControlador> loggerConsola,
         IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso,
         IConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso consultarDetalleCobrosAgrupacionCasoDeUso,
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
         IProveedorContextoPerfilZonificacionVentaPort proveedorContextoPerfilZonificacionVenta)
         : base(loggerEventGrid)
     {
+        _loggerConsola = loggerConsola ?? throw new ArgumentNullException(nameof(loggerConsola));
         _consultarIncentivosPorAgenciaCasoDeUso = consultarIncentivosPorAgenciaCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarIncentivosPorAgenciaCasoDeUso));
         _consultarDetalleCobrosAgrupacionCasoDeUso = consultarDetalleCobrosAgrupacionCasoDeUso
@@ -53,8 +58,8 @@ public class IncentivosMisVentasControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Consulta incentivos del ejecutivo autenticado. Cuerpo: <see cref="ConsultarIncentivosPorVentasRequest"/>
-    /// (<c>idTenant</c>, <c>periodo</c>, filtros geográficos, fechas, etc.).
+    /// Consulta incentivos «mis ventas». Cuerpo: <see cref="ConsultarIncentivosPorVentasRequest"/>
+    /// (<c>idTenant</c>, <c>periodo</c>, filtros geográficos, fechas, etc.). Opcionalmente <c>filtrosDinamicos</c> con GUID de vendedor para acotar <c>Ventas.IdVendedor</c>.
     /// Opcional: <c>detalleCobrosAgrupacion</c> con <c>codigoLinea</c>, <c>claveMes</c> (<c>yyyy-MM</c>), <c>paginaDetalle</c> y <c>tamanoPaginaDetalle</c>
     /// devuelve en la misma respuesta las filas del modal en esa celda (<c>filasDetalleCobrosAgrupacion</c> + <c>paginado</c> en la celda).
     /// </summary>
@@ -66,7 +71,7 @@ public class IncentivosMisVentasControlador : VentasControladorBase
         [FromBody] ConsultarIncentivosPorVentasRequest? request,
         CancellationToken cancellationToken = default)
     {
-        var solicitudAgencia = PrepararSolicitudIncentivosMisVentas(request, User);
+        var solicitudAgencia = PrepararSolicitudIncentivosMisVentas(request, LoggerEventGrid);
         var errorValidacion = ValidarConsultarMisVentas(solicitudAgencia, request);
         if (errorValidacion != null)
         {
@@ -77,9 +82,13 @@ public class IncentivosMisVentasControlador : VentasControladorBase
 
         try
         {
+            RegistrarEnConsolaEntradaConsultarMisVentas(solicitudAgencia);
+
             var salida = await _consultarIncentivosPorAgenciaCasoDeUso
                 .EjecutarAsync(solicitudAgencia, cancellationToken)
                 .ConfigureAwait(false);
+
+            RegistrarEnConsolaSalidaCasoDeUsoConsultarMisVentas(salida);
 
             var tramosComisionMeta = await ConstruirTramosComisionMetaMensualAsync(
                 solicitudAgencia,
@@ -105,6 +114,13 @@ public class IncentivosMisVentasControlador : VentasControladorBase
                     referenciasPuntosPorProducto,
                     lineasCobrosMesActual,
                     lineasCobrosMesesAnteriores));
+
+            RegistrarEnConsolaRespuestaConsultarMisVentas(
+                respuesta,
+                tramosComisionMeta.Count,
+                referenciasPuntosPorProducto.Count,
+                lineasCobrosMesActual.Count,
+                lineasCobrosMesesAnteriores.Count);
 
             var errorDetalle = await AdjuntarDetalleCobrosAgrupacionSiSolicitadoAsync(
                 opcionDetalle,
@@ -347,23 +363,22 @@ public class IncentivosMisVentasControlador : VentasControladorBase
 
     private static ConsultarIncentivosPorAgenciaRequest PrepararSolicitudIncentivosMisVentas(
         ConsultarIncentivosPorVentasRequest? cuerpo,
-        System.Security.Claims.ClaimsPrincipal usuario)
+        ILoggerPort loggerEventGrid)
     {
+        ArgumentNullException.ThrowIfNull(loggerEventGrid);
         var baseVentas = cuerpo ?? new ConsultarIncentivosPorVentasRequest();
         var request = baseVentas.ToAgenciaRequest();
-        AplicarPreparacionComunIncentivosMisVentas(request, usuario);
+        AplicarPreparacionComunIncentivosMisVentas(request, loggerEventGrid);
         return request;
     }
 
     /// <summary>
-    /// Alinea la solicitud de agencia con el flujo «mis ventas»: usuario del token, filtros dinámicos, CUB y presupuesto.
+    /// Alinea la solicitud de agencia con el flujo «mis ventas»: filtros dinámicos (incl. vendedor opcional), CUB y presupuesto.
     /// </summary>
     private static void AplicarPreparacionComunIncentivosMisVentas(
         ConsultarIncentivosPorAgenciaRequest request,
-        System.Security.Claims.ClaimsPrincipal usuario)
+        ILoggerPort loggerEventGrid)
     {
-        request.IdUsuarioVendedorConsulta = usuario.ObtenerIdUsuario();
-
         if (string.IsNullOrEmpty(request.IdCompania))
         {
             request.IdCompania = request.CompaniaId;
@@ -375,10 +390,106 @@ public class IncentivosMisVentasControlador : VentasControladorBase
         }
 
         FiltrosIncentivosPorAgenciaHelper.AplicarFiltrosDinamicos(request);
-        IncentivosMisVentasFiltroVendedorConsultaDinamicoHelper.AplicarIdVendedorDesdeFiltrosDinamicosSiViene(request);
+        IncentivosMisVentasFiltroVendedorConsultaDinamicoHelper.AplicarIdVendedorDesdeFiltrosDinamicosSiViene(
+            request,
+            loggerEventGrid);
         request.ExcluirCubEnPrecargaIncentivosPorAgencia = false;
         // Misma lógica que incentivos-por-puntos: ejecutivos desde Presupuesto (Incentivos) por lugar/mes para
         // MetaPuntosGerenteNivel1 × headcount agencia en «Meta agencia en PUNTOS», no el conteo CUB filtrado a un vendedor.
         request.UsarEjecutivosDesdePresupuestoIncentivos = true;
+    }
+
+    private void RegistrarEnConsolaEntradaConsultarMisVentas(ConsultarIncentivosPorAgenciaRequest solicitud)
+    {
+        var resolvioCompania = IntentarResolverIdCompaniaVentas(solicitud, out var idCompania);
+        var cantidadIdLugar = solicitud.IdLugar?.Count ?? 0;
+        var clavesFiltrosDinamicos = solicitud.FiltrosDinamicos?.Count ?? 0;
+        _loggerConsola.LogInformation(
+            "[incentivo-mis-ventas/consultar] Entrada: FechaInicio={FechaInicio:o} FechaFin={FechaFin:o} Periodo={Periodo} TipoPeriodo={TipoPeriodo} " +
+            "IdTenantEnc={IdTenantEnc} IdCompaniaEnc={IdCompaniaEnc} CompaniaResuelta={CompaniaResuelta} IdUsuarioVendedorEnc={IdVendedorEnc} " +
+            "Pagina={Pagina} TamanoPagina={TamanoPagina} CantidadIdLugar={CantidadIdLugar} ClavesFiltrosDinamicos={ClavesFiltrosDinamicos} " +
+            "ExcluirCubPrecarga={ExcluirCub} UsarEjecutivosPresupuesto={UsarPresupuesto}",
+            solicitud.FechaInicio,
+            solicitud.FechaFin,
+            solicitud.Periodo,
+            solicitud.TipoPeriodo ?? string.Empty,
+            EncurtarCadenaIdentificadorParaLog(solicitud.IdTenant),
+            EncurtarCadenaIdentificadorParaLog(solicitud.IdCompania ?? solicitud.CompaniaId),
+            resolvioCompania,
+            EncurtarGuidParaLog(solicitud.IdUsuarioVendedorConsulta),
+            solicitud.Pagina,
+            solicitud.TamanoPagina,
+            cantidadIdLugar,
+            clavesFiltrosDinamicos,
+            solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia,
+            solicitud.UsarEjecutivosDesdePresupuestoIncentivos);
+        if (resolvioCompania)
+        {
+            _loggerConsola.LogDebug("[incentivo-mis-ventas/consultar] IdCompania resuelto (prefijo): {Prefijo}", idCompania.ToString("N")[..8]);
+        }
+    }
+
+    private void RegistrarEnConsolaSalidaCasoDeUsoConsultarMisVentas(ConsultarIncentivosPorAgenciaConsultaSalidaDto salida)
+    {
+        var filasTotales = salida.Filas.Count;
+        var filasNoTotales = salida.Filas.Count(f => !f.EsFilaTotales);
+        var mesesCub = salida.VentasPrimeraCuotaCubPorPeriodo.Count;
+        var filasCub = salida.VentasPrimeraCuotaCubPorPeriodo.Sum(m => m.Filas.Count);
+        _loggerConsola.LogInformation(
+            "[incentivo-mis-ventas/consultar] Salida caso de uso: Filas={FilasTotales} FilasSinFilaTotales={FilasNoTotales} " +
+            "MesesPrimeraCuotaCub={MesesCub} FilasDetalleCub={FilasCub} DistribucionCubPorZona={Distribucion}",
+            filasTotales,
+            filasNoTotales,
+            mesesCub,
+            filasCub,
+            salida.DistribucionPrimeraCuotaCubPorZona.Count);
+    }
+
+    private void RegistrarEnConsolaRespuestaConsultarMisVentas(
+        IncentivosMisVentasConsultarRespuestaDto respuesta,
+        int cantidadTramosComision,
+        int cantidadReferenciasProducto,
+        int lineasCobrosMesActual,
+        int lineasCobrosMesesAnteriores)
+    {
+        var t = respuesta.TotalesPeriodo;
+        _loggerConsola.LogInformation(
+            "[incentivo-mis-ventas/consultar] Respuesta mapeada: ColumnasMes={Columnas} Secciones={Secciones} ConceptosCalculo={Conceptos} " +
+            "TramosComision={Tramos} RefsProducto={Refs} LineasCobrosMesActual={LineasAct} LineasCobrosMesesAnteriores={LineasAnt} " +
+            "TotalesPeriodo: Ventas={Ventas} PuntosCobrados={PuntosCob} PuntosDigitalizados={PuntosDig} PuntosNoDig={PuntosNoDig} Meta={Meta} Cumplimiento={Cumplimiento}",
+            respuesta.ColumnasMes.Count,
+            respuesta.Secciones.Count,
+            respuesta.ConceptosCalculo.Count,
+            cantidadTramosComision,
+            cantidadReferenciasProducto,
+            lineasCobrosMesActual,
+            lineasCobrosMesesAnteriores,
+            t?.VentasPeriodo ?? 0m,
+            t?.PuntosCobradosPeriodo ?? 0m,
+            t?.PuntosDigitalizadosPeriodo ?? 0m,
+            t?.PuntosNoDigitalizadosPeriodo ?? 0m,
+            t?.MetaPeriodo ?? 0m,
+            t?.Cumplimiento ?? "(null)");
+    }
+
+    private static string EncurtarCadenaIdentificadorParaLog(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+        {
+            return "(vacío)";
+        }
+
+        var t = valor.Trim();
+        return t.Length <= 8 ? t : t[..8] + "…";
+    }
+
+    private static string EncurtarGuidParaLog(Guid? valor)
+    {
+        if (valor is null || valor.Value == Guid.Empty)
+        {
+            return "(vacío)";
+        }
+
+        return valor.Value.ToString("N")[..8] + "…";
     }
 }

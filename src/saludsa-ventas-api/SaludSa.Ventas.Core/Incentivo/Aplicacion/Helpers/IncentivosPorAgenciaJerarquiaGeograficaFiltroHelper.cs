@@ -3,7 +3,7 @@ using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 /// <summary>
-/// Coincidencia de criterios de región/zona contra rutas jerárquicas (mismo criterio que <c>ResolverIdsLugarSegunFiltrosAsync</c> en carga de incentivos por agencia).
+/// Coincidencia de criterios de región/zona contra rutas jerárquicas (filtrado en memoria de filas CUB tras la consulta de ventas en precarga de incentivos por agencia).
 /// </summary>
 public static class IncentivosPorAgenciaJerarquiaGeograficaFiltroHelper
 {

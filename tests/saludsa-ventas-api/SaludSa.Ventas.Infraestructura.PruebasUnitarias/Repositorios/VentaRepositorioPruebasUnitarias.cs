@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -15,6 +16,8 @@ namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Repositorios;
 /// </summary>
 public class VentaRepositorioPruebasUnitarias
 {
+    private static ILogger<VentaRepositorio> CrearLoggerConsolaFalso() => Mock.Of<ILogger<VentaRepositorio>>();
+
     private static VentasDbContext CrearContextoEnMemoria()
     {
         var options = new DbContextOptionsBuilder<VentasDbContext>()
@@ -85,7 +88,7 @@ public class VentaRepositorioPruebasUnitarias
         using var context = CrearContextoEnMemoria();
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new VentaRepositorio(context, null!));
+            new VentaRepositorio(context, null!, CrearLoggerConsolaFalso()));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
@@ -98,7 +101,7 @@ public class VentaRepositorioPruebasUnitarias
     public async Task ObtenerEstadoActualAsync_ConContextoNull_DeberiaRetornarNull()
     {
         var mockLogger = new Mock<ILoggerPort>();
-        var sut = new VentaRepositorio(null!, mockLogger.Object);
+        var sut = new VentaRepositorio(null!, mockLogger.Object, CrearLoggerConsolaFalso());
 
         var resultado = await sut.ObtenerEstadoActualAsync(Guid.NewGuid(), CancellationToken.None);
 
@@ -117,7 +120,7 @@ public class VentaRepositorioPruebasUnitarias
         await context.SaveChangesAsync();
 
         var mockLogger = new Mock<ILoggerPort>();
-        var sut = new VentaRepositorio(context, mockLogger.Object);
+        var sut = new VentaRepositorio(context, mockLogger.Object, CrearLoggerConsolaFalso());
 
         var resultado = await sut.ObtenerEstadoActualAsync(idVenta, CancellationToken.None);
 
@@ -132,7 +135,7 @@ public class VentaRepositorioPruebasUnitarias
     {
         using var context = CrearContextoEnMemoria();
         var mockLogger = new Mock<ILoggerPort>();
-        var sut = new VentaRepositorio(context, mockLogger.Object);
+        var sut = new VentaRepositorio(context, mockLogger.Object, CrearLoggerConsolaFalso());
 
         var resultado = await sut.ObtenerEstadoActualAsync(Guid.NewGuid(), CancellationToken.None);
 
@@ -149,7 +152,7 @@ public class VentaRepositorioPruebasUnitarias
         await context.DisposeAsync();
 
         var mockLogger = new Mock<ILoggerPort>();
-        var sut = new VentaRepositorio(context, mockLogger.Object);
+        var sut = new VentaRepositorio(context, mockLogger.Object, CrearLoggerConsolaFalso());
 
         var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             sut.ObtenerEstadoActualAsync(Guid.NewGuid(), CancellationToken.None));
@@ -172,7 +175,7 @@ public class VentaRepositorioPruebasUnitarias
     public async Task ActualizarEstadoAsync_ConContextoNull_DeberiaRetornarFalse()
     {
         var mockLogger = new Mock<ILoggerPort>();
-        var sut = new VentaRepositorio(null!, mockLogger.Object);
+        var sut = new VentaRepositorio(null!, mockLogger.Object, CrearLoggerConsolaFalso());
 
         var resultado = await sut.ActualizarEstadoAsync(
             Guid.NewGuid(),
@@ -193,7 +196,7 @@ public class VentaRepositorioPruebasUnitarias
         await context.SaveChangesAsync();
 
         var mockLogger = new Mock<ILoggerPort>();
-        var sut = new VentaRepositorio(context, mockLogger.Object);
+        var sut = new VentaRepositorio(context, mockLogger.Object, CrearLoggerConsolaFalso());
 
         var resultado = await sut.ActualizarEstadoAsync(
             idVenta,
@@ -210,7 +213,7 @@ public class VentaRepositorioPruebasUnitarias
     {
         using var context = CrearContextoEnMemoria();
         var mockLogger = new Mock<ILoggerPort>();
-        var sut = new VentaRepositorio(context, mockLogger.Object);
+        var sut = new VentaRepositorio(context, mockLogger.Object, CrearLoggerConsolaFalso());
 
         var resultado = await sut.ActualizarEstadoAsync(
             Guid.NewGuid(),

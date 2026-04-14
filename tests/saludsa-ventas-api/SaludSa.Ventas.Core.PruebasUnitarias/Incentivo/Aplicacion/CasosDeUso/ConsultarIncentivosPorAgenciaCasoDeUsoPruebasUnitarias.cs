@@ -57,7 +57,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
                 Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+                Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>())); 
 
         Assert.Equal("manejadoresTabla", ex.ParamName);
     }
@@ -73,7 +74,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
                 Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+                Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>())); 
 
         Assert.Equal("ventasPeriodoServicio", ex.ParamName);
     }
@@ -89,7 +91,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
                 Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+                Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>())); 
 
         Assert.Equal("precargaVentasPrimeraCuotaCub", ex.ParamName);
     }
@@ -105,7 +108,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 null!,
                 Mock.Of<IServicioUsuarios>(),
                 Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+                Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>())); 
 
         Assert.Equal("parametrizacionIncentivoRepositorio", ex.ParamName);
     }
@@ -121,7 +125,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 null!,
                 Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+                Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>())); 
 
         Assert.Equal("servicioUsuarios", ex.ParamName);
     }
@@ -137,7 +142,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
                 null!,
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+                Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>())); 
 
         Assert.Equal("presupuestoRepositorio", ex.ParamName);
     }
@@ -153,7 +159,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
                 Mock.Of<IPresupuestoRepositorio>(),
-                null!));
+                null!,
+                Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>()));
 
         Assert.Equal("zonificacionNombrePerfilPuerto", ex.ParamName);
     }
@@ -168,7 +175,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
 
         await Assert.ThrowsAsync<ArgumentNullException>(() => sut.EjecutarAsync(null!));
     }
@@ -183,7 +191,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.IdTenant = string.Empty;
         solicitud.IdAffinity = null;
@@ -206,7 +215,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.IdTenant = string.Empty;
         solicitud.IdAffinity = "42";
@@ -233,7 +243,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
 
         await sut.EjecutarAsync(CrearSolicitudBaseValida());
 
@@ -253,7 +264,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.IdTenant = string.Empty;
         solicitud.IdCompania = Guid.NewGuid().ToString();
@@ -276,7 +288,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.IdTenant = "  99  ";
         solicitud.IdAffinity = null;
@@ -298,7 +311,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Periodo = string.Empty;
         solicitud.TipoPeriodo = null;
@@ -319,7 +333,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Periodo = string.Empty;
         solicitud.TipoPeriodo = "MENSUAL";
@@ -341,7 +356,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Region = null;
         solicitud.Zona = null;
@@ -364,7 +380,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Region = null;
         solicitud.IdLugar = new List<string> { Guid.NewGuid().ToString() };
@@ -386,7 +403,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.FechaInicio = null;
         solicitud.FechaFin = new DateTime(2025, 1, 31);
@@ -406,7 +424,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.TipoPeriodo = null;
         solicitud.Periodo = "Trimestral";
@@ -429,7 +448,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Periodo = "mensual";
         solicitud.FechaFin = new DateTime(2025, 3, 15, 12, 0, 0, DateTimeKind.Utc);
@@ -470,7 +490,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
 
         await sut.EjecutarAsync(CrearSolicitudBaseValida());
 
@@ -496,7 +517,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var respuesta = await sut.EjecutarAsync(CrearSolicitudBaseValida());
 
         Assert.Null(respuesta.Paginado);
@@ -526,7 +548,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Pagina = 2;
         solicitud.TamanoPagina = 2;
@@ -561,7 +584,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Pagina = 0;
         solicitud.TamanoPagina = 1;
@@ -585,7 +609,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            Mock.Of<Microsoft.Extensions.Logging.ILogger<ConsultarIncentivosPorAgenciaCasoDeUso>>());
         using var cts = new CancellationTokenSource();
         cts.Cancel();
 
