@@ -5,7 +5,9 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
 /// Fusiona <see cref="ConsultarIncentivosPorAgenciaRequest.FiltrosDinamicos"/> en la solicitud cuando los campos explícitos vienen vacíos
-/// (mismo enfoque que digitalización y reportes). Incluye <c>idLugar</c> (GUIDs como en <c>Ventas.ZonificacionVenta.IdLugar</c>): claves <c>idLugar</c>, <c>id_lugar</c>, <c>lugar</c>; y <c>seleccionadoTodos</c> / <c>seleccionado_todos</c>.
+/// (mismo enfoque que digitalización y reportes). Incluye <c>idLugar</c> (GUIDs como en <c>Ventas.ZonificacionVenta.IdLugar</c>): claves
+/// <c>idLugar</c>, <c>id_lugar</c>, <c>idLugares</c>, <c>idsLugar</c>, <c>lugar</c>, <c>lugares</c>; y <c>seleccionadoTodos</c> / <c>seleccionado_todos</c>.
+/// Listas con solo blancos o, en <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IdLugar"/>, sin GUID válido, se tratan como vacías para poder fusionar desde dinámicos.
 /// </summary>
 public static class FiltrosIncentivosPorAgenciaHelper
 {
@@ -16,19 +18,21 @@ public static class FiltrosIncentivosPorAgenciaHelper
     {
         if (solicitud.FiltrosDinamicos == null || solicitud.FiltrosDinamicos.Count == 0)
         {
+            NormalizarIdLugarGuids(solicitud);
             return;
         }
 
         var ext = solicitud.FiltrosDinamicos;
 
-        FusionarListaSiVacia(solicitud, s => s.Region, (s, v) => s.Region = v, ext, "region");
-        FusionarListaSiVacia(solicitud, s => s.Zona, (s, v) => s.Zona = v, ext, "zona");
-        FusionarListaSiVacia(solicitud, s => s.Agencia, (s, v) => s.Agencia = v, ext, "agencia");
+        FusionarListaSiVacia(solicitud, s => s.Region, (s, v) => s.Region = v, ext, false, "region");
+        FusionarListaSiVacia(solicitud, s => s.Zona, (s, v) => s.Zona = v, ext, false, "zona");
+        FusionarListaSiVacia(solicitud, s => s.Agencia, (s, v) => s.Agencia = v, ext, false, "agencia");
         FusionarListaSiVacia(
             solicitud,
             s => s.SeleccionadoTodos,
             (s, v) => s.SeleccionadoTodos = v,
             ext,
+            false,
             "seleccionadoTodos",
             "seleccionado_todos");
         FusionarListaSiVacia(
@@ -36,9 +40,13 @@ public static class FiltrosIncentivosPorAgenciaHelper
             s => s.IdLugar,
             (s, v) => s.IdLugar = v,
             ext,
+            true,
             "idLugar",
             "id_lugar",
-            "lugar");
+            "idLugares",
+            "idsLugar",
+            "lugar",
+            "lugares");
 
         if (string.IsNullOrWhiteSpace(solicitud.TipoPeriodo)
             && TryGetElemento(ext, "tipoPeriodo", out var tipoPer)
@@ -53,6 +61,8 @@ public static class FiltrosIncentivosPorAgenciaHelper
         {
             solicitud.Periodo = ElementoACadena(per)!.Trim();
         }
+
+        NormalizarIdLugarGuids(solicitud);
     }
 
     private static void FusionarListaSiVacia(
@@ -60,9 +70,10 @@ public static class FiltrosIncentivosPorAgenciaHelper
         Func<ConsultarIncentivosPorAgenciaSolicitudDto, List<string>?> obtener,
         Action<ConsultarIncentivosPorAgenciaSolicitudDto, List<string>?> asignar,
         Dictionary<string, JsonElement> ext,
+        bool contenidoValidoEsSoloGuid,
         params string[] claves)
     {
-        if (!ListaVacia(obtener(solicitud)))
+        if (!ListaVaciaParaFusion(obtener(solicitud), contenidoValidoEsSoloGuid))
         {
             return;
         }
@@ -83,9 +94,44 @@ public static class FiltrosIncentivosPorAgenciaHelper
         }
     }
 
-    private static bool ListaVacia(List<string>? lista)
+    /// <summary>
+    /// Indica si la lista no aporta criterio para bloquear la fusión desde <c>FiltrosDinamicos</c>.
+    /// </summary>
+    private static bool ListaVaciaParaFusion(List<string>? lista, bool contenidoValidoEsSoloGuid)
     {
-        return lista == null || lista.Count == 0;
+        if (lista == null || lista.Count == 0)
+        {
+            return true;
+        }
+
+        if (!contenidoValidoEsSoloGuid)
+        {
+            return !lista.Any(s => !string.IsNullOrWhiteSpace(s));
+        }
+
+        return !lista.Any(s =>
+            !string.IsNullOrWhiteSpace(s)
+            && Guid.TryParse(s.AsSpan().Trim(), out var g)
+            && g != Guid.Empty);
+    }
+
+    private static void NormalizarIdLugarGuids(ConsultarIncentivosPorAgenciaSolicitudDto solicitud)
+    {
+        if (solicitud.IdLugar == null || solicitud.IdLugar.Count == 0)
+        {
+            return;
+        }
+
+        var guids = solicitud.IdLugar
+            .Select(s => s?.Trim())
+            .Where(s => !string.IsNullOrEmpty(s))
+            .Select(s => Guid.TryParse(s, out var g) && g != Guid.Empty ? g : (Guid?)null)
+            .Where(g => g.HasValue)
+            .Select(g => g!.Value.ToString("D", System.Globalization.CultureInfo.InvariantCulture))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        solicitud.IdLugar = guids.Count > 0 ? guids : null;
     }
 
     private static bool TryGetElemento(Dictionary<string, JsonElement> ext, string nombre, out JsonElement elemento)

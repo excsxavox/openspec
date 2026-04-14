@@ -154,6 +154,12 @@ public class ObtenerCatalogoDinamicoCasoDeUsoPruebasUnitarias
         Assert.False(resultado.Exitoso);
         Assert.Equal(404, resultado.CodigoHttp);
         Assert.Equal("SIN_RESULTADOS", resultado.CodigoError);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("catálogo desde Affinity", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["TipoCatalogo"] == "empresas")),
+            Times.Once);
     }
 
     [Fact]
@@ -266,6 +272,12 @@ public class ObtenerCatalogoDinamicoCasoDeUsoPruebasUnitarias
         Assert.False(resultado.Exitoso);
         Assert.Equal(500, resultado.CodigoHttp);
         Assert.Equal("ERROR_INTERNO", resultado.CodigoError);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("obtener catálogo", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["TipoCatalogo"] == "empresas")),
+            Times.Once);
     }
 
     /// <summary>

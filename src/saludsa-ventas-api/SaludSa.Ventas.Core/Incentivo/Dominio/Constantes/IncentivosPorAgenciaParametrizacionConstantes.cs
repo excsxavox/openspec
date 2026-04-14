@@ -9,8 +9,16 @@ public static class IncentivosPorAgenciaParametrizacionConstantes
     /// <summary>Código del incentivo en <c>Incentivos.Incentivo</c>.</summary>
     public const string CodigoIncentivo = "IncentivosPorAgencia";
 
-    /// <summary>Tipo de fila alineado al resto de parámetros de presupuesto del mismo incentivo.</summary>
+    /// <summary>
+    /// Código de tipo de fila de presupuesto en <c>Tipo</c> o <c>TipoParametro</c> (comparación insensible a mayúsculas; p. ej. <c>PRESUPUESTO</c> en BD).
+    /// </summary>
     public const string TipoParametroPresupuesto = "presupuesto";
+
+    /// <summary>
+    /// Valor de <c>Tipo</c> o <c>TipoParametro</c> en <c>IncentivoParametros</c> para filas de meta en puntos (p. ej. <c>PUNTO</c> en BD migrada).
+    /// Aplica solo a <see cref="ParametroMetaPuntosGerenteNivel1"/> en <c>ObtenerParametrosPresupuestoMetaPorEjecutivoPorCompaniaYRangoAsync</c>.
+    /// </summary>
+    public const string TipoParametroPunto = "PUNTO";
 
     /// <summary>
     /// Prefijo de <c>Parametro</c> en <c>IncentivoParametros</c> para puntos por producto resueltos vía catálogo de planes (Affinity).
@@ -46,4 +54,29 @@ public static class IncentivosPorAgenciaParametrizacionConstantes
     /// Valor de <c>TipoParametro</c> en <c>IncentivoParametros</c> para filas cuyo <c>Parametro</c> es <c>IdPlan</c> y el valor son puntos de upgrade (misma convención que el informe Internacional).
     /// </summary>
     public const string TipoParametroPuntosPlanUpgrade = "UPGRADE";
+
+    /// <summary>
+    /// Valor de <c>Tipo</c> en <c>IncentivoParametros</c> para metas numéricas (p. ej. <c>META</c> en BD).
+    /// </summary>
+    public const string TipoMetaIncentivoParametro = "META";
+
+    /// <summary>
+    /// Parámetro de meta de número de ventas por asesor (valor unitario × número de vendedores del presupuesto).
+    /// </summary>
+    public const string ParametroCmpNumeroMetas = "CMP_NUMERO_METAS";
+
+    /// <summary>
+    /// Valor de <c>Tipo</c> en <c>IncentivoParametros</c> para filas que acotan el universo de ventas por producto o grupo de producto (puntos y conteos CUB).
+    /// </summary>
+    public const string TipoParametroIncentivoAgrupacion = "AGRUPACION";
+
+    /// <summary>
+    /// <c>TipoParametro</c>: el campo <c>Parametro</c> es <c>IdGrupoProducto</c> en <c>Ventas</c>.
+    /// </summary>
+    public const string TipoParametroAgrupacionPorGrupoProducto = "AGRUPACION_POR_GRUPO_PRODUCTO";
+
+    /// <summary>
+    /// <c>TipoParametro</c>: el campo <c>Parametro</c> es <c>IdPlan</c> (producto) en <c>Ventas</c>.
+    /// </summary>
+    public const string TipoParametroAgrupacionPorProducto = "AGRUPACION_POR_PRODUCTO";
 }

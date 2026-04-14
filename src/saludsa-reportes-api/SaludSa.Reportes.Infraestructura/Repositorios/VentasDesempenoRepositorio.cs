@@ -108,9 +108,6 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     {
         try
         {
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-            context.Database.SetCommandTimeout(TimeSpan.FromSeconds(ExportacionCommandTimeoutSegundos));
-
             var consultaRequest = new ReporteVentasDesempenoConsultaRequest(
                 FechaHasta: request.FechaHasta,
                 FechaDesde: request.FechaDesde,
@@ -135,6 +132,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
             var (sql, parametros) = VentasDesempenoSqlBuilder.ConstruirConsultaExportacion(filtros);
 
+            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            context.Database.SetCommandTimeout(TimeSpan.FromSeconds(ExportacionCommandTimeoutSegundos));
             var filas = await EjecutarReaderVentasDesempenoAsync(
                 context, sql, parametros, ExportacionCommandTimeoutSegundos, cancellationToken);
 

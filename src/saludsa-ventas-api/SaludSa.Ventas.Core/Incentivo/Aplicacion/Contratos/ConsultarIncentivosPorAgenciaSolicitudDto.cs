@@ -4,7 +4,8 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Solicitud para consultar incentivos por agencia: periodo (<see cref="Periodo"/> o <see cref="TipoPeriodo"/>), fechas, sponsor y
-/// al menos un filtro geográfico: <see cref="IdLugar"/> (GUIDs) y/o <see cref="Region"/>, <see cref="Zona"/> y/o <see cref="Agencia"/> (combinables).
+/// filtros geográficos opcionales: <see cref="IdLugar"/> (GUIDs) y/o <see cref="Region"/>, <see cref="Zona"/> y/o <see cref="Agencia"/> (combinables).
+/// Si todos vienen vacíos, el alcance geográfico es el conjunto de lugares con zonificación activa de la compañía.
 /// </summary>
 public class ConsultarIncentivosPorAgenciaSolicitudDto
 {
@@ -14,7 +15,8 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
     public string IdTenant { get; set; } = string.Empty;
 
     /// <summary>
-    /// IdAffinity numérico del sponsor (CompaniaNegocio). El API lo resuelve a IdTenant/IdCompania mediante gRPC Usuarios (Companias / CompaniaNegocio).
+    /// IdAffinity numérico del sponsor (CompaniaNegocio) para APIs que lo exponen; el API lo resuelve vía gRPC Usuarios.
+    /// La API <c>incentivos-por-ventas</c> no incluye este campo en el contrato HTTP (usar <see cref="IdTenant"/> y/o <see cref="IdCompania"/>/<see cref="CompaniaId"/>).
     /// </summary>
     public string? IdAffinity { get; set; }
 
@@ -74,12 +76,13 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
     public DateTime? FechaFin { get; set; }
 
     /// <summary>
-    /// Identificador de la compañía (GUID como string). Opcional; puede alinearse con <see cref="CompaniaId"/>.
+    /// GUID de compañía tal como lo persiste <c>Ventas</c> (<c>Ventas.IdCompania</c>). Si viene informado y es un GUID válido,
+    /// el API lo usa directamente en consultas de ventas sin resolver por Usuarios. Opcional; puede alinearse con <see cref="CompaniaId"/>.
     /// </summary>
     public string? IdCompania { get; set; }
 
     /// <summary>
-    /// Identificador de la compañía (compatibilidad con otros clientes).
+    /// Mismo significado que <see cref="IdCompania"/> (compatibilidad con otros clientes): GUID persistido en <c>Ventas.IdCompania</c>, sin gRPC.
     /// </summary>
     public string CompaniaId { get; set; } = string.Empty;
 
@@ -92,4 +95,25 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
     /// Tamaño de página. Debe enviarse junto con <see cref="Pagina"/>.
     /// </summary>
     public int? TamanoPagina { get; set; }
+
+    /// <summary>
+    /// Si es <c>true</c>, el número de ejecutivos por mes se toma de la suma de <c>NumeroVendedores</c> en <c>Incentivos.Presupuesto</c>
+    /// filtrando por <c>IdCompania</c> y los lugares de la precarga. Uso interno (p. ej. <c>incentivos-por-puntos/consultar-total</c>); no se serializa en JSON.
+    /// </summary>
+    [JsonIgnore]
+    public bool UsarEjecutivosDesdePresupuestoIncentivos { get; set; }
+
+    /// <summary>
+    /// Si es <c>true</c>, la salida incluye <see cref="ConsultarIncentivosPorAgenciaConsultaSalidaDto.VentasRealizadasPorEjecutivo"/> (agregado por vendedor y lugar; flujo internacional con CUB).
+    /// </summary>
+    [JsonIgnore]
+    public bool IncluirDesgloseVentasRealizadasPorEjecutivo { get; set; }
+
+    /// <summary>
+    /// Si es <c>true</c>, la precarga de incentivos por agencia no consulta CUB ni documentos por certificado; solo resuelve lugares (zonificación + filtros)
+    /// y carga métricas de ventas completadas con contrato Affinity por mes. Uso interno: API <c>incentivos-por-ventas</c> (<c>consultar</c> y <c>consultar-total</c>).
+    /// La API <c>incentivos-por-puntos</c> no activa esta bandera (precarga con CUB). No se serializa en JSON.
+    /// </summary>
+    [JsonIgnore]
+    public bool ExcluirCubEnPrecargaIncentivosPorAgencia { get; set; }
 }

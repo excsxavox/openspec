@@ -43,7 +43,11 @@ public class ObtenerZonificacionesPorUsuarioCasoDeUso
                 Activo: z.Activo,
                 FechaCreacion: z.FechaCreacion,
                 FechaModificacion: z.FechaModificacion,
-                IdCompania: z.IdCompania)).ToList();
+                IdCompania: z.IdCompania,
+                IdPerfil: z.IdPerfil,
+                CodigoPerfil: z.CodigoPerfil,
+                FechaInicioCambio: z.FechaInicioCambio,
+                FechaFinCambio: z.FechaFinCambio)).ToList();
 
             return Resultado<List<ZonificacionVentaDto>>.Exito(dtos);
         }

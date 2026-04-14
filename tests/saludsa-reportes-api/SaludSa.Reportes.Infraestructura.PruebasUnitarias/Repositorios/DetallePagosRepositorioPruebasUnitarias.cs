@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Moq;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Data;
@@ -19,20 +20,23 @@ public class DetallePagosRepositorioPruebasUnitarias
     private readonly Mock<ILoggerPort> _mockLoggerPort;
     private readonly DetallePagosRepositorio _repositorio;
 
+    private static IConfiguration CrearConfiguracionPredeterminada() => new ConfigurationBuilder().Build();
+
     public DetallePagosRepositorioPruebasUnitarias()
     {
         _mockDbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         _mockLoggerPort = new Mock<ILoggerPort>();
         _repositorio = new DetallePagosRepositorio(
             _mockDbContextFactory.Object,
-            _mockLoggerPort.Object);
+            _mockLoggerPort.Object,
+            CrearConfiguracionPredeterminada());
     }
 
     [Fact]
     public void Constructor_ConDbContextFactoryNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new DetallePagosRepositorio(null!, _mockLoggerPort.Object));
+            new DetallePagosRepositorio(null!, _mockLoggerPort.Object, CrearConfiguracionPredeterminada()));
 
         Assert.Equal("dbContextFactory", ex.ParamName);
     }
@@ -41,9 +45,18 @@ public class DetallePagosRepositorioPruebasUnitarias
     public void Constructor_ConLoggerEventGridNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new DetallePagosRepositorio(_mockDbContextFactory.Object, null!));
+            new DetallePagosRepositorio(_mockDbContextFactory.Object, null!, CrearConfiguracionPredeterminada()));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConConfiguracionNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new DetallePagosRepositorio(_mockDbContextFactory.Object, _mockLoggerPort.Object, null!));
+
+        Assert.Equal("configuracion", ex.ParamName);
     }
 
     [Fact]

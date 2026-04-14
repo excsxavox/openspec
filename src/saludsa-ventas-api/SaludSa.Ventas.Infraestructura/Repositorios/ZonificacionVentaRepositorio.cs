@@ -187,6 +187,53 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         }
     }
 
+    /// <inheritdoc />
+    public async Task<ZonificacionVenta> CerrarVigenciaYRegistrarNuevaPorCambioEsquemaAsync(
+        ZonificacionVenta zonaActualConTracking,
+        CambioEsquemaZonificacionVentaParametros cambioEsquema,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var marcaTiempo = DateTime.UtcNow;
+            var fechaCambio = cambioEsquema.FechaCambioEsquemaUtc;
+            zonaActualConTracking.FechaFinCambio = fechaCambio;
+            zonaActualConTracking.Activo = false;
+            zonaActualConTracking.FechaModificacion = marcaTiempo;
+            zonaActualConTracking.UsuarioModificacion = cambioEsquema.UsuarioModificacion;
+
+            var nueva = new ZonificacionVenta
+            {
+                IdZonificacionVenta = Guid.NewGuid(),
+                IdLugar = cambioEsquema.NuevoIdLugar,
+                IdUsuario = cambioEsquema.NuevoIdUsuario,
+                Activo = true,
+                FechaCreacion = marcaTiempo,
+                FechaModificacion = marcaTiempo,
+                UsuarioCreacion = cambioEsquema.UsuarioModificacion,
+                UsuarioModificacion = cambioEsquema.UsuarioModificacion,
+                IdCompania = zonaActualConTracking.IdCompania,
+                IdPerfil = cambioEsquema.IdPerfil,
+                CodigoPerfil = cambioEsquema.CodigoPerfil,
+                FechaInicioCambio = fechaCambio,
+                FechaFinCambio = null
+            };
+
+            await _context.ZonificacionesVenta.AddAsync(nueva, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            return nueva;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al cerrar vigencia y registrar nueva zonificación por cambio de esquema",
+                ex);
+            throw new ErrorOperacionException(
+                "Error al cerrar vigencia y registrar nueva zonificación por cambio de esquema",
+                ex);
+        }
+    }
+
     public async Task<bool> EliminarAsync(
         Guid idZonificacionVenta,
         string usuarioEliminacion,

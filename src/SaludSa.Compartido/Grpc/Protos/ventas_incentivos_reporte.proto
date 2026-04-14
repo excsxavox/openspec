@@ -4,25 +4,33 @@ option csharp_namespace = "SaludSa.Compartido.Grpc.VentasIncentivosReporte";
 
 package saludsa.ventas.incentivos.reporte.v1;
 
-// Consulta el resumen de incentivos para exportación (sin paginación; dataset completo).
 service VentasIncentivosReporte {
-  rpc ConsultarResumenInternacionalParaExportacion (ConsultarResumenInternacionalExportacionSolicitud) returns (ConsultarResumenInternacionalExportacionRespuesta);
+  rpc ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivo (ObtenerDatosExportacionIncentivosPorAgenciaSolicitud) returns (ObtenerDatosExportacionIncentivosPorAgenciaRespuesta);
+  // Cuerpo JSON equivalente a POST api/ventas/v1/resumen-incentivos-ventas/consultar (sin paginación para exportación).
+  rpc ConsultarResumenIncentivosVentasMensualParaExportacion (ConsultarResumenIncentivosVentasMensualExportacionSolicitud) returns (ConsultarResumenIncentivosVentasMensualExportacionRespuesta);
 }
 
-message ConsultarResumenInternacionalExportacionSolicitud {
-  string compania_id = 1;
-  string codigo_incentivo = 2;
-  // ISO 8601 (ej. 2024-01-01T00:00:00Z); vacío = sin filtro
-  string fecha_inicio_iso = 3;
-  string fecha_fin_iso = 4;
-  string id_tenant = 5;
-  repeated string id_lugar = 6;
-  string codigo_perfil = 7;
-  repeated string vendedores = 8;
-  repeated string gerentes = 9;
+// Cuerpo JSON equivalente a POST api/ventas/v1/incentivos-por-agencia/consultar (incl. filtros dinámicos).
+message ObtenerDatosExportacionIncentivosPorAgenciaSolicitud {
+  string solicitud_consulta_json = 1;
 }
 
-message ConsultarResumenInternacionalExportacionRespuesta {
-  // Array JSON de objetos (misma forma que la API HTTP resumen-incentivos/consultar).
+message ObtenerDatosExportacionIncentivosPorAgenciaRespuesta {
   string datos_json = 1;
+  string filtros_json = 2;
+  string fecha_desde_iso = 3;
+  string fecha_hasta_iso = 4;
+  string sponsor_id = 5;
+}
+
+message ConsultarResumenIncentivosVentasMensualExportacionSolicitud {
+  string solicitud_consulta_json = 1;
+}
+
+message ConsultarResumenIncentivosVentasMensualExportacionRespuesta {
+  string datos_json = 1;
+  string filtros_json = 2;
+  string fecha_desde_iso = 3;
+  string fecha_hasta_iso = 4;
+  string sponsor_id = 5;
 }

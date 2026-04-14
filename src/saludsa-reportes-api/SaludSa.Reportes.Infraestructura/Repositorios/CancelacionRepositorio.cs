@@ -6,6 +6,8 @@ using Reportes.Aplicacion.Puertos;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -18,6 +20,18 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public class CancelacionRepositorio : ICancelacionRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+
+    /// <summary>
+    /// Tamaño de lote para exportación en paralelo.
+    /// </summary>
+    private const int TamanoPaginaExportacionCancelaciones = 2000;
+
+    /// <summary>
+    /// Grado máximo de paralelismo al materializar lotes de exportación.
+    /// </summary>
+    private const int GradoParalelismoMaximoExportacionCancelaciones = 4;
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
@@ -68,16 +82,17 @@ public class CancelacionRepositorio : ICancelacionRepositorio
 
             return (datos, totalRegistros);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
+            const string mensaje = "Error al consultar cancelaciones";
             _loggerEventGrid.Error(
-                "Error al consultar cancelaciones",
+                mensaje,
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException(mensaje, ex);
         }
     }
 
@@ -90,30 +105,79 @@ public class CancelacionRepositorio : ICancelacionRepositorio
     {
         try
         {
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
             var filtros = ConstruirFiltrosConsulta(request);
 
-            var query = CancelacionesQueryBuilder.ConstruirQuery(context, filtros);
+            List<CancelacionVistaRow> filas;
+            await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+            {
+                var query = CancelacionesQueryBuilder.ConstruirQuery(contextExport, filtros);
+                var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+                if (totalRegistros == 0)
+                    return new List<ReporteCancelacionesItemDto>();
 
-            var filas = await query.ToListAsync(cancellationToken);
+                filas = await ExportarCancelacionesPorLotesOffsetEnParaleloAsync(
+                    filtros,
+                    totalRegistros,
+                    cancellationToken);
+            }
 
             var datos = _mapper.Map<List<ReporteCancelacionesItemDto>>(filas);
             await CompletarPlanCuandoVacioAsync(datos, cancellationToken);
 
             return datos;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
+            const string mensaje = "Error al consultar cancelaciones para exportar";
             _loggerEventGrid.Error(
-                "Error al consultar cancelaciones para exportar",
+                mensaje,
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException(mensaje, ex);
         }
+    }
+
+    /// <summary>
+    /// Materializa la exportación por ventanas <c>OFFSET</c>/<c>FETCH</c> disjuntas con paralelismo acotado y un contexto por lote.
+    /// Se usa offset en lugar de lotes por <c>IdClientePlanProducto</c> porque en modo consolidado la unión puede devolver más de una fila por contrato.
+    /// </summary>
+    /// <param name="filtros">Mismos filtros que la consulta de exportación.</param>
+    /// <param name="totalRegistros">Total ya calculado con los mismos filtros.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Filas en el mismo orden que <see cref="CancelacionesQueryBuilder.ConstruirQuery"/> (<c>FechaRegistro</c> descendente).</returns>
+    private async Task<List<CancelacionVistaRow>> ExportarCancelacionesPorLotesOffsetEnParaleloAsync(
+        CancelacionesFiltrosConsulta filtros,
+        int totalRegistros,
+        CancellationToken cancellationToken)
+    {
+        var numeroPaginas = (totalRegistros + TamanoPaginaExportacionCancelaciones - 1) / TamanoPaginaExportacionCancelaciones;
+        var resultadosPorPagina = new List<CancelacionVistaRow>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = GradoParalelismoMaximoExportacionCancelaciones,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * TamanoPaginaExportacionCancelaciones;
+                var cantidad = Math.Min(TamanoPaginaExportacionCancelaciones, totalRegistros - inicio);
+
+                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                var queryPorVentana = CancelacionesQueryBuilder.ConstruirQuery(contextPagina, filtros)
+                    .Skip(inicio)
+                    .Take(cantidad);
+
+                resultadosPorPagina[indicePagina] = await queryPorVentana.ToListAsync(ct);
+            });
+
+        return resultadosPorPagina.SelectMany(static pagina => pagina).ToList();
     }
 
     /// <summary>

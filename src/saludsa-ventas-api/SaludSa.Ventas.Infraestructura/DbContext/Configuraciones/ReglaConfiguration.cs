@@ -36,6 +36,14 @@ public class ReglaConfiguration : IEntityTypeConfiguration<Regla>
                .HasMaxLength(500)
                .IsRequired(false);
 
+        builder.Property(r => r.FechaInicioVigencia)
+               .HasColumnType("date")
+               .IsRequired(false);
+
+        builder.Property(r => r.FechaFinVigencia)
+               .HasColumnType("date")
+               .IsRequired(false);
+
         builder.ConfigureAuditoria();
     }
 }

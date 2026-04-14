@@ -43,6 +43,25 @@ public class PrecargarCatalogosCasoDeUsoPruebasUnitarias
         mockAffinity.Verify(a => a.AutenticarAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task EjecutarAsync_ConFalloEnAutenticacion_DeberiaPropagarExcepcion()
+    {
+        var mockAffinity = new Mock<IServicioAffinityCliente>();
+        var mockCache = new Mock<IServicioCache>();
+        var mockLogger = new Mock<ILoggerPort>();
+        var cacheOptions = Options.Create(new CacheOptions { ExpiracionCatalogosHoras = 24, ExpiracionPlanesHoras = 1 });
+        var catalogosOptions = Options.Create(new AffinityEndpointsOptions { Catalogos = new Dictionary<string, CatalogoConfig>() });
+        mockAffinity.Setup(a => a.AutenticarAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new UnauthorizedAccessException("token inválido"));
+
+        var casoDeUso = new PrecargarCatalogosCasoDeUso(
+            mockAffinity.Object, mockCache.Object, mockLogger.Object, cacheOptions, catalogosOptions);
+
+        var ex = await Assert.ThrowsAsync<UnauthorizedAccessException>(() => casoDeUso.EjecutarAsync(new object()));
+        Assert.Contains("token", ex.Message, StringComparison.OrdinalIgnoreCase);
+        mockAffinity.Verify(a => a.AutenticarAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     /// <summary>
     /// Con un catálogo simple configurado, precarga vía Affinity y guarda en cache.
     /// Cubre PrecargarCatalogoSimpleAsync, rama existe y catalogosActualizados.Add.

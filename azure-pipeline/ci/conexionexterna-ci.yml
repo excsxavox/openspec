@@ -31,3 +31,4 @@ extends:
     projectPath: 'src/saludsa-conexion-externa-api'
     projectPattern: '*.Api.csproj'
     artifactName: 'conexionexterna'
+    

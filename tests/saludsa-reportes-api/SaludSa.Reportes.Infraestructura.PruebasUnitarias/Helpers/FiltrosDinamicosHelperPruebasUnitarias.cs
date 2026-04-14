@@ -28,7 +28,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("region");
 
         // Assert
-        Assert.Equal("region", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("region", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -38,7 +40,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("REGION");
 
         // Assert
-        Assert.Equal("region", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("region", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -48,7 +52,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("zona");
 
         // Assert
-        Assert.Equal("zona", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("zona", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -58,7 +64,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("agencia");
 
         // Assert
-        Assert.Equal("agencia", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("agencia", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -68,7 +76,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("sucursal");
 
         // Assert
-        Assert.Equal("sucursal", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("sucursal", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -78,7 +88,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("provincia");
 
         // Assert
-        Assert.Equal("provincia", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("provincia", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -88,7 +100,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("ciudad");
 
         // Assert
-        Assert.Equal("ciudad", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("ciudad", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -98,7 +112,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("desconocido");
 
         // Assert
-        Assert.Equal("desconocido", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("desconocido", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -132,7 +148,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
     {
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("zona/sucursal");
 
-        Assert.Equal("sucursal", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("sucursal", resultado.Item1);
+        Assert.Equal("zonaSucursal", resultado.Item2);
     }
 
     [Fact]
@@ -140,7 +158,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
     {
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("zona_sucursal");
 
-        Assert.Equal("sucursal", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("sucursal", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -148,7 +168,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
     {
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("zonasucursal");
 
-        Assert.Equal("sucursal", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("sucursal", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -156,7 +178,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
     {
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("  zona  ");
 
-        Assert.Equal("zona", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("zona", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -180,7 +204,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
     {
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("asesor");
 
-        Assert.Equal("asesor", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("asesor", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -188,7 +214,9 @@ public class FiltrosDinamicosHelperPruebasUnitarias
     {
         var resultado = FiltrosDinamicosHelper.MapearNombreFiltro("gproducto");
 
-        Assert.Equal("gproducto", resultado);
+        Assert.NotNull(resultado);
+        Assert.Equal("gproducto", resultado.Item1);
+        Assert.Null(resultado.Item2);
     }
 
     [Fact]
@@ -373,6 +401,20 @@ public class FiltrosDinamicosHelperPruebasUnitarias
         Assert.Equal(16, resultado.Count);
         Assert.Contains("\"zona\": \"11\"", resultado[0]);
         Assert.Contains("\"región\": \"11\"", resultado[8]);
+    }
+
+    [Fact]
+    public void ProcesarFiltroMultiplesValores_ConZonaSucursalSlash_DeberiaIncluirPatronesSucursalYZonaSucursal()
+    {
+        var jsonElement = JsonSerializer.SerializeToElement("42");
+        var filtro = new KeyValuePair<string, JsonElement>("zona/sucursal", jsonElement);
+
+        var resultado = FiltrosDinamicosHelper.ProcesarFiltroMultiplesValores(filtro, null);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(16, resultado.Count);
+        Assert.Contains("\"sucursal\": \"42\"", resultado[0]);
+        Assert.Contains("\"zonaSucursal\": \"42\"", resultado[8]);
     }
 
     [Fact]

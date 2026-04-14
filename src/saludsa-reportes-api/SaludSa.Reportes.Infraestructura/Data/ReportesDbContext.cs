@@ -114,6 +114,9 @@ public class ReportesDbContext : DbContext
     // Resultado del reporte componentes de tarifa y primas (solo FromSqlRaw)
     public DbSet<TarifaPlanProductoComponentesPrimasRow> TarifaPlanProductoComponentesPrimasResultado { get; set; }
 
+    // Claves de agrupación del mismo reporte (exportación por lotes; solo FromSqlRaw)
+    public DbSet<TarifaPlanProductoComponentesPrimasClaveRow> TarifaPlanProductoComponentesPrimasClavesExportacion { get; set; }
+
     // Resultado agregado cobros no realizados desglose (solo FromSqlRaw)
     public DbSet<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow> LiquidacionCobrosNoRealizadosDesgloseAgregado { get; set; }
 
@@ -150,7 +153,7 @@ public class ReportesDbContext : DbContext
     private const string NombreTablaDetalleSiniestros = "sl_rp_siniestros_2";
 
     /// <summary>
-    /// Conversor para columnas que Fabric devuelve como string (ej. NACIONALIDAD_TITULAR, ESTADO_DIGITALIZACION).
+    /// Conversor para columnas que Fabric devuelve como string (ej. ESTADO_DIGITALIZACION).
     /// Si el valor es numérico se parsea a short; si no, se retorna null.
     /// </summary>
     private static readonly ValueConverter<short?, string?> ConversorShortDesdeString = new(
@@ -290,11 +293,10 @@ public class ReportesDbContext : DbContext
                 .HasColumnName(ColumnaDescripcionJson)
                 .HasColumnType(TipoNvarcharMax);
 
-            // Fabric devuelve NACIONALIDAD_TITULAR y ESTADO_DIGITALIZACION como string; convertir a short? sin fallar
+            // NACIONALIDAD_TITULAR: texto en Fabric (nombre o código); se mapea tal cual para reportes/Excel.
             entity.Property(e => e.NacionalidadTitular)
                 .HasColumnName("NACIONALIDAD_TITULAR")
-                .HasColumnType("nvarchar(100)")
-                .HasConversion(ConversorShortDesdeString);
+                .HasColumnType("nvarchar(100)");
             entity.Property(e => e.EstadoDigitalizacion)
                 .HasColumnName("ESTADO_DIGITALIZACION")
                 .HasColumnType("nvarchar(100)")
@@ -311,11 +313,9 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.DescripcionJson)
                 .HasColumnName(ColumnaDescripcionJson)
                 .HasColumnType(TipoNvarcharMax);
-            // Fabric devuelve NACIONALIDAD_TITULAR como string (varchar); convertir a short? sin fallar
             entity.Property(e => e.NacionalidadTitular)
                 .HasColumnName("NACIONALIDAD_TITULAR")
-                .HasColumnType("nvarchar(8000)")
-                .HasConversion(ConversorShortDesdeString);
+                .HasColumnType("nvarchar(8000)");
         });
 
         modelBuilder.Entity<DimCliente>(entity =>
@@ -1232,6 +1232,11 @@ public class ReportesDbContext : DbContext
 
         // Resultado SQL del reporte tarifa plan producto / componentes primas (keyless)
         modelBuilder.Entity<TarifaPlanProductoComponentesPrimasRow>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<TarifaPlanProductoComponentesPrimasClaveRow>(entity =>
         {
             entity.HasNoKey();
         });

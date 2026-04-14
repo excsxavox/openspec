@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Compartido.Grpc.VentasIncentivosPuntos";
+
+package saludsa.ventas.incentivos.puntos.v1;
+
+// Exportación y consumo desde Reportes: mismo cuerpo que POST api/ventas/v1/incentivos-puntos/*/consultar (JSON camelCase).
+service VentasIncentivosPuntos {
+  rpc ConsultarResumenPorMesParaExportacion (IncentivosPuntosExportacionSolicitud) returns (IncentivosPuntosExportacionRespuesta);
+  rpc ConsultarDetalleListadoParaExportacion (IncentivosPuntosExportacionSolicitud) returns (IncentivosPuntosExportacionRespuesta);
+  rpc ConsultarDetallePorPersonaParaExportacion (IncentivosPuntosExportacionSolicitud) returns (IncentivosPuntosExportacionRespuesta);
+}
+
+message IncentivosPuntosExportacionSolicitud {
+  // Objeto JSON alineado con ConsultarIncentivosPuntosSolicitudDto (sin paginación para exportación).
+  string solicitud_json = 1;
+}
+
+message IncentivosPuntosExportacionRespuesta {
+  // Arreglo JSON de filas (misma forma que la API HTTP).
+  string datos_json = 1;
+}

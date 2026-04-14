@@ -29,15 +29,19 @@ public sealed class VentasIncentivosReporteGrpcClient : IVentasIncentivosReporte
     }
 
     /// <inheritdoc />
-    public async Task<ConsultarResumenInternacionalExportacionRespuesta> ConsultarResumenInternacionalParaExportacionAsync(
-        ConsultarResumenInternacionalExportacionSolicitud solicitud,
+    public async Task<ObtenerDatosExportacionIncentivosPorAgenciaRespuesta> ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivoAsync(
+        string solicitudConsultaJson,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default)
     {
         try
         {
             var deadline = DateTime.UtcNow.Add(PlazoMaximoConsultaVentasIncentivos);
-            return await _cliente.ConsultarResumenInternacionalParaExportacionAsync(
+            var solicitud = new ObtenerDatosExportacionIncentivosPorAgenciaSolicitud
+            {
+                SolicitudConsultaJson = solicitudConsultaJson ?? string.Empty
+            };
+            return await _cliente.ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivoAsync(
                 solicitud,
                 encabezadosOpcionales,
                 deadline: deadline,
@@ -45,8 +49,34 @@ public sealed class VentasIncentivosReporteGrpcClient : IVentasIncentivosReporte
         }
         catch (RpcException ex)
         {
-            _loggerEventGrid.Error("Error gRPC al consultar resumen de incentivos para exportación", ex);
-            throw new ErrorOperacionException("Error al consultar resumen de incentivos en Ventas (gRPC).", ex);
+            _loggerEventGrid.Error("Error gRPC al obtener datos de exportación incentivos por agencia (flujo ejecutivo)", ex);
+            throw new ErrorOperacionException("Error al obtener datos de incentivos por agencia en Ventas (gRPC).", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ConsultarResumenIncentivosVentasMensualExportacionRespuesta> ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var deadline = DateTime.UtcNow.Add(PlazoMaximoConsultaVentasIncentivos);
+            var solicitud = new ConsultarResumenIncentivosVentasMensualExportacionSolicitud
+            {
+                SolicitudConsultaJson = solicitudConsultaJson ?? string.Empty
+            };
+            return await _cliente.ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
+                solicitud,
+                encabezadosOpcionales,
+                deadline: deadline,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error("Error gRPC al consultar resumen incentivos ventas mensual para exportación", ex);
+            throw new ErrorOperacionException("Error al consultar resumen de incentivos por ventas en Ventas (gRPC).", ex);
         }
     }
 }

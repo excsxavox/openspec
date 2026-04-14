@@ -1,5 +1,6 @@
 using Moq;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
@@ -369,7 +370,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaRelanzarExcepcion()
+    public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaLanzarErrorOperacionConCausa()
     {
         var idCompania = Guid.NewGuid();
         var request = new ConsultarVentasRequest(IdCompania: idCompania);
@@ -391,10 +392,12 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             _mockParametrizacionIncentivoRepositorio.Object,
             _mockLogger.Object);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             casoDeUso.EjecutarAsync(request, idCompania, 1, 10));
 
-        Assert.Equal("Error de repositorio", ex.Message);
+        Assert.Equal("Error al consultar ventas con cliente", ex.Message);
+        var interna = Assert.IsType<InvalidOperationException>(ex.InnerException);
+        Assert.Equal("Error de repositorio", interna.Message);
     }
 
     [Fact]

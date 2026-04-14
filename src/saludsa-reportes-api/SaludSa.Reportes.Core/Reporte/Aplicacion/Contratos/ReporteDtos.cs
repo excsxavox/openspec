@@ -992,7 +992,7 @@ public class ReporteDetallePagosItemDto
     [property: ExcelColumn(Name = "IMPUESTO RETENIDO", Order = 9)]
     public decimal? ImpuestoRetenido { get; set; }
 
-    [property: ExcelColumn(Name = "PRIMA NETA", Order = 10)]
+    [property: ExcelColumn(Name = "PRIMA SIN RETENCIÓN", Order = 10)]
     public decimal? PrimaNeta { get; set; }
 
     [property: ExcelColumn(Name = "COBRO TARJETA", Order = 11)]
@@ -2230,7 +2230,7 @@ public class LiquidacionTotalesPrimaItemDto
 
 /// <summary>
 /// Ítem del Reporte de Liquidación Pagos Mensuales Primer Pago Desglose (sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose).
-/// Agrupado por ID_EMPRESA, ID_PRODUCTO, ID_GRUPO_PRODUCTO, ID_PLAN_PRODUCTO, ID_PLAN_DETALLE, MES, ANIO, MES_LETRAS.
+/// Agrupado por MES, ANIO y MES_LETRAS. Los identificadores de empresa, producto y plan no están en el SELECT agregado en Fabric y se devuelven como null en cada ítem.
 /// </summary>
 public class LiquidacionPagosMensualesPrimerPagoDesgloseItemDto
 {
