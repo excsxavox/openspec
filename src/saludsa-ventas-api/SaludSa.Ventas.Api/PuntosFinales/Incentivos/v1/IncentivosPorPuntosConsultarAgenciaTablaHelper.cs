@@ -1,7 +1,8 @@
+using System.Linq;
 using System.Text.RegularExpressions;
 using SaludSa.Compartido.Aplicacion.Contratos;
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
@@ -73,6 +74,58 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
             IncluirDesgloseVentasRealizadasPorEjecutivo = plantilla.IncluirDesgloseVentasRealizadasPorEjecutivo,
             ExcluirCubEnPrecargaIncentivosPorAgencia = plantilla.ExcluirCubEnPrecargaIncentivosPorAgencia
         };
+    }
+
+    /// <summary>
+    /// Filtra el desglose de ventas realizadas al <c>IdLugar</c> de la fila de agencia; si <paramref name="idLugarFila"/> está vacío, devuelve una copia de todo el listado (fila consolidada).
+    /// </summary>
+    public static List<IncentivoVentaRealizadaEjecutivoDto> FiltrarVentasRealizadasPorIdLugarFila(
+        List<IncentivoVentaRealizadaEjecutivoDto>? origen,
+        string idLugarFila)
+    {
+        if (origen == null || origen.Count == 0)
+        {
+            return new List<IncentivoVentaRealizadaEjecutivoDto>();
+        }
+
+        if (string.IsNullOrWhiteSpace(idLugarFila)
+            || !Guid.TryParse(idLugarFila.Trim(), out var idLugar)
+            || idLugar == Guid.Empty)
+        {
+            return origen.ToList();
+        }
+
+        return origen.Where(x => x.IdLugar == idLugar).ToList();
+    }
+
+    /// <summary>
+    /// Recolecta <c>IdLugar</c> distintos de las filas CUB por mes. Orden estable (GUID ascendente).
+    /// Permite armar una fila por agencia cuando el cliente no envía <c>idLugar</c> y la tabla debe verse como «Ventas realizadas» por sucursal.
+    /// </summary>
+    /// <remarks>
+    /// Agencias sin ventas CUB en el rango no aparecen aquí (no hay fila de venta que aporte <c>IdLugar</c>).
+    /// </remarks>
+    public static List<Guid> ObtenerIdsLugarOrdenadosDesdeVentasCubPorPeriodo(
+        List<VentasPrimeraCuotaCubMesRespuestaDto>? mesesCub)
+    {
+        if (mesesCub == null || mesesCub.Count == 0)
+        {
+            return new List<Guid>();
+        }
+
+        var vistos = new HashSet<Guid>();
+        foreach (var mes in mesesCub)
+        {
+            foreach (var fila in mes.Filas)
+            {
+                if (fila.IdLugar != Guid.Empty)
+                {
+                    vistos.Add(fila.IdLugar);
+                }
+            }
+        }
+
+        return vistos.OrderBy(x => x).ToList();
     }
 
     /// <summary>
