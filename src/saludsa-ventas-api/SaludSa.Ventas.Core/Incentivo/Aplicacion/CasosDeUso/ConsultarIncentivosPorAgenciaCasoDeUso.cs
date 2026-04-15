@@ -693,12 +693,20 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             sumasPorMes);
     }
 
+    /// <summary>
+    /// Aplica meta CMP «número de metas» solo en el flujo de precarga <strong>sin</strong> CUB (API por ventas). En precarga con CUB (por puntos) no interviene: la meta y el cumplimiento siguen meta en puntos y puntos cobrados.
+    /// </summary>
     private async Task AplicarMetaCmpNumeroMetasSiSolicitudLoIndicaAsync(
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
         List<FilaTablaIncentivosPorAgenciaDto> filas,
         CancellationToken cancellationToken)
     {
         if (!solicitud.UsarEjecutivosDesdePresupuestoIncentivos)
+        {
+            return;
+        }
+
+        if (!solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia)
         {
             return;
         }

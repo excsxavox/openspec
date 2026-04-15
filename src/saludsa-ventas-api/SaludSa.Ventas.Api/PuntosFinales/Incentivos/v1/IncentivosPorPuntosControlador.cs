@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -24,6 +25,10 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 public class IncentivosPorPuntosControlador : VentasControladorBase
 {
     private const string PREFIJO_TRAZA_INCENTIVOS_POR_PUNTOS_CONSULTAR = "[incentivos-por-puntos/consultar] ";
+
+    private const string PrefijoConsolaRendimiento = "[PERF incentivos-por-puntos/consultar] ";
+
+    private const string PrefijoConsolaConsultarTotal = "[PERF incentivos-por-puntos/consultar-total] ";
 
     private const string MensajeIdLugarSinGuidValido =
         "Si se envía idLugar, cada elemento debe ser un GUID válido de lugar.";
@@ -93,6 +98,7 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
         try
         {
             RegistrarTrazasPipelineConsultar(plantilla, idsLugarEnOrden, request);
+            var temporizadorAccion = Stopwatch.StartNew();
             var dto = await _consultaAgenciaTablaServicio
                 .ConstruirRespuestaConsultarSinPaginacionAsync(
                     plantilla,
@@ -100,6 +106,9 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
                     request,
                     cancellationToken)
                 .ConfigureAwait(false);
+            temporizadorAccion.Stop();
+            Console.WriteLine(
+                $"{PrefijoConsolaRendimiento}Controlador: servicio tabla + armado DTO respuesta: {temporizadorAccion.ElapsedMilliseconds} ms | Filas={dto.Filas.Count}");
             return this.Respuesta(
                 RespuestaApi<IncentivosPorPuntosConsultarRespuestaDto>.Exito(
                     dto,
@@ -244,9 +253,13 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
 
         try
         {
+            var temporizadorAccion = Stopwatch.StartNew();
             var respuesta = await _consultaAgenciaTablaServicio
                 .ConstruirRespuestaTotalAsync(solicitudSinPaginacion, cancellationToken)
                 .ConfigureAwait(false);
+            temporizadorAccion.Stop();
+            Console.WriteLine(
+                $"{PrefijoConsolaConsultarTotal}Controlador: ConstruirRespuestaTotalAsync terminó en {temporizadorAccion.ElapsedMilliseconds} ms | Filas={respuesta.Filas.Count}");
 
             return this.Respuesta(
                 RespuestaApi<IncentivosPorPuntosConsultarTotalRespuestaDto>.Exito(
