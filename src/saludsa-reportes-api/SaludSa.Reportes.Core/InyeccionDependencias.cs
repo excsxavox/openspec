@@ -1,5 +1,7 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Reportes.Aplicacion.CasosUso;
+using SaludSa.Compartido.Logging.Abstractions;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.CasosDeUso.Providers;
 using Reportes.Aplicacion.Puertos;
@@ -70,8 +72,11 @@ public static class InyeccionDependencias
         services.AddScoped<ReporteCasosDeUsoAdministrativos>();
         services.AddScoped<ReporteCasosDeUsoAgrupados>();
         
-        // Registrar servicios de exportación
-        services.AddScoped<ExportService>();
+        // Registrar servicios de exportación (ILoggerPort para métricas de duración y Event Grid)
+        services.AddScoped<ExportService>(sp => new ExportService(
+            sp,
+            sp.GetRequiredService<IConfiguration>(),
+            sp.GetService<ILoggerPort>()));
         services.AddScoped<IExportService>(sp => sp.GetRequiredService<ExportService>());
         services.AddScoped<ExportStrategyFactory>();
         
