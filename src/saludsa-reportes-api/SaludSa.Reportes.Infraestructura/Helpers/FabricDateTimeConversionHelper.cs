@@ -35,4 +35,11 @@ public static class FabricDateTimeConversionHelper
     /// </summary>
     public static string? DateTimeNullableAString(DateTime? value) =>
         value.HasValue ? value.Value.ToString("O", CultureInfo.InvariantCulture) : null;
+
+    /// <summary>
+    /// Solo día calendario <c>yyyy-MM-dd</c> (sin hora). Usado en <c>CMP_FECHA_PAGADA</c> del reporte Detalle de Pagos
+    /// para que parámetros SQL salgan como <c>nvarchar</c> tipo <c>N'2025-02-01'</c>, alineado a scripts manuales.
+    /// </summary>
+    public static string? DateTimeNullableACadenaSoloFechaCalendario(DateTime? value) =>
+        value.HasValue ? value.Value.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
 }

@@ -174,6 +174,14 @@ public class ReportesDbContext : DbContext
         v => FabricDateTimeConversionHelper.StringADateTimeNullable(v));
 
     /// <summary>
+    /// Igual que <see cref="ConversorDateTimeNullableDesdeString"/> al leer; al escribir/parameterizar usa solo <c>yyyy-MM-dd</c>
+    /// en <see cref="LiquidacionDetallePagoProducto.CmpFechaPagada"/> (reporte Detalle de Pagos).
+    /// </summary>
+    private static readonly ValueConverter<DateTime?, string?> ConversorCmpFechaPagadaDetallePagosFabric = new(
+        v => FabricDateTimeConversionHelper.DateTimeNullableACadenaSoloFechaCalendario(v),
+        v => FabricDateTimeConversionHelper.StringADateTimeNullable(v));
+
+    /// <summary>
     /// Conversor para columnas que en el modelo son <see cref="short"/> pero Fabric/SQL materializan como <see cref="int"/> (evita cast Int32 → Int16).
     /// </summary>
     private static readonly ValueConverter<short?, int?> ConversorShortNullableDesdeInt = new(
@@ -1137,12 +1145,13 @@ public class ReportesDbContext : DbContext
             entity.HasNoKey();
         });
 
-        // sl_rp_liquidacion_detalle_pago_producto: fechas pueden venir como varchar desde Fabric
+        // sl_rp_liquidacion_detalle_pago_producto: Fabric/SQL puede materializar fechas como cadena; el conversor evita fallos al leer.
+        // CmpFechaPagada: parámetros nvarchar solo fecha (N'yyyy-MM-dd'), como en DECLARE manuales del reporte Detalle de Pagos.
         modelBuilder.Entity<LiquidacionDetallePagoProducto>(entity =>
         {
             entity.ToTable("sl_rp_liquidacion_detalle_pago_producto");
             entity.HasNoKey();
-            entity.Property(e => e.CmpFechaPagada).HasConversion(ConversorDateTimeNullableDesdeString);
+            entity.Property(e => e.CmpFechaPagada).HasConversion(ConversorCmpFechaPagadaDetallePagosFabric);
             entity.Property(e => e.FechaVigencia).HasConversion(ConversorDateTimeNullableDesdeString);
             entity.Property(e => e.PrimerPago).HasConversion(ConversorDateTimeNullableDesdeString);
             entity.Property(e => e.IdSponsor).HasConversion(ConversorShortNullableDesdeInt);
