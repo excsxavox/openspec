@@ -89,6 +89,9 @@ public static class InyeccionDependencias
         services.AddScoped<ExcelReporteBuilder>();
         services.AddScoped<IReporteBuilder>(sp => sp.GetRequiredService<ExcelReporteBuilder>());
         services.AddScoped<ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServicio>();
+        services.AddScoped<ExportarIncentivoMisVentasDesdeVentasServicio>();
+        services.AddScoped<ExportarIncentivosPorPuntosConsultaYTotalDesdeVentasServicio>();
+        services.AddScoped<ExportarIncentivosPorVentasConsultaYTotalDesdeVentasServicio>();
 
         services.AddScoped<IExportarFacturacionDetalleLiquidacionServicio, ExportarFacturacionDetalleLiquidacionServicio>();
         services.AddScoped<IExportarResumenIncentivosPuntosServicio, ExportarResumenIncentivosPuntosServicio>();

@@ -79,4 +79,82 @@ public sealed class VentasIncentivosReporteGrpcClient : IVentasIncentivosReporte
             throw new ErrorOperacionException("Error al consultar resumen de incentivos por ventas en Ventas (gRPC).", ex);
         }
     }
+
+    /// <inheritdoc />
+    public async Task<ConsultarIncentivoMisVentasParaExportacionRespuesta> ConsultarIncentivoMisVentasParaExportacionAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var deadline = DateTime.UtcNow.Add(PlazoMaximoConsultaVentasIncentivos);
+            var solicitud = new ConsultarIncentivoMisVentasParaExportacionSolicitud
+            {
+                SolicitudConsultaJson = solicitudConsultaJson ?? string.Empty
+            };
+            return await _cliente.ConsultarIncentivoMisVentasParaExportacionAsync(
+                solicitud,
+                encabezadosOpcionales,
+                deadline: deadline,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error("Error gRPC al consultar incentivo mis ventas para exportación", ex);
+            throw new ErrorOperacionException("Error al consultar incentivo mis ventas en Ventas (gRPC).", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalRespuesta> ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var deadline = DateTime.UtcNow.Add(PlazoMaximoConsultaVentasIncentivos);
+            var solicitud = new ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalSolicitud
+            {
+                SolicitudConsultaJson = solicitudConsultaJson ?? string.Empty
+            };
+            return await _cliente.ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalAsync(
+                solicitud,
+                encabezadosOpcionales,
+                deadline: deadline,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error("Error gRPC al obtener datos exportación incentivos por puntos (consultar + total)", ex);
+            throw new ErrorOperacionException("Error al obtener incentivos por puntos en Ventas (gRPC).", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalRespuesta> ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var deadline = DateTime.UtcNow.Add(PlazoMaximoConsultaVentasIncentivos);
+            var solicitud = new ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalSolicitud
+            {
+                SolicitudConsultaJson = solicitudConsultaJson ?? string.Empty
+            };
+            return await _cliente.ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalAsync(
+                solicitud,
+                encabezadosOpcionales,
+                deadline: deadline,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error("Error gRPC al obtener datos exportación incentivos por ventas (consultar + total)", ex);
+            throw new ErrorOperacionException("Error al obtener incentivos por ventas en Ventas (gRPC).", ex);
+        }
+    }
 }

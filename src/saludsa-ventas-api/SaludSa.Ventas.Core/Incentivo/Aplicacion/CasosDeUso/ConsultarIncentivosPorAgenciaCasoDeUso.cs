@@ -134,8 +134,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             .ConfigureAwait(false);
 
         IncentivosPorAgenciaTablaVentasDigitalizadasSincronizacionHelper.SincronizarVentasDigitalizadasPeriodoDesdePrecarga(
-            contexto.Filas,
-            contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
+                contexto.Filas,
+                contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
             contexto.IdsVentasPrecargaCubConNumeroCertificado);
 
         if (!solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia)
