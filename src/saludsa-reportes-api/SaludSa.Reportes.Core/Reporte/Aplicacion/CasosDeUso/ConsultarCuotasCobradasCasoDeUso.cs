@@ -3,6 +3,7 @@ using Reportes.Aplicacion.Helpers;
 using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Aplicacion.CasosDeUso;
@@ -45,10 +46,11 @@ public class ConsultarCuotasCobradasCasoDeUso
 
             return respuesta;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
+            const string mensaje = "Error al consultar Cuotas Cobradas";
             _loggerEventGrid.Error(
-                "Error al consultar Cuotas Cobradas",
+                mensaje,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -56,7 +58,7 @@ public class ConsultarCuotasCobradasCasoDeUso
                     { "FechaHasta", request.FechaHasta ?? string.Empty },
                     { "Mensaje", ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException(mensaje, ex);
         }
     }
 

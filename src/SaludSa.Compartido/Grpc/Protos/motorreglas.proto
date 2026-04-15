@@ -14,7 +14,7 @@ service MotorReglasGrpc {
 message CalcularReglaIncentivoRequest {
   string body_json = 1;
   string x_stage_code = 2;  // Valor para el header x-stageCode en el API del Motor de Reglas
-  string x_plan = 3;        // Valor para el header x-plan en el API del Motor de Reglas
+  string x_plan = 3;        // Reservado; enviar vacío: el plan HTTP lo define MotorReglas en appsettings (Conexión Externa)
 }
 
 // Respuesta con resultado genérico en JSON (ej. { "incentivo": 123.45 } o más claves).

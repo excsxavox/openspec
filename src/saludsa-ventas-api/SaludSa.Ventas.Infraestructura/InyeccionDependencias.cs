@@ -2,6 +2,7 @@ using System.Net.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Grpc.Perfil;
 using SaludSa.Menu.Api.Grpc;
 using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
@@ -13,6 +14,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
+using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.GestionFichaCliente.Dominio.Repositorios;
@@ -28,6 +30,7 @@ using SaludSa.Ventas.Infraestructura.Incentivos;
 using SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Repositorios;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using Microsoft.EntityFrameworkCore;
@@ -60,7 +63,7 @@ public static class InyeccionDependencias
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de descargas de Reportes y el servicio de nombres de archivo (adaptador o stub según gRPC:ReportesUrl).
+    /// Registra clientes gRPC de Reportes (descargas) y servicios asociados.
     /// </summary>
     private static void RegistrarClienteGrpcReportes(IServiceCollection services, IConfiguration configuration)
     {
@@ -73,6 +76,33 @@ public static class InyeccionDependencias
         else
         {
             services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasStub>();
+        }
+    }
+
+    /// <summary>
+    /// Registra el cliente HTTP de la API Affinity según <c>Affinity:BaseUrl</c>.
+    /// </summary>
+    private static void RegistrarHttpClientAffinityApi(IServiceCollection services, IConfiguration configuration)
+    {
+        var affinityBaseUrl = configuration["Affinity:BaseUrl"];
+        if (!string.IsNullOrEmpty(affinityBaseUrl))
+        {
+            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
+            {
+                client.BaseAddress = NormalizarBaseUri(affinityBaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+        else
+        {
+            // En desarrollo, si Affinity no está configurado, registrar sin BaseAddress.
+            // La aplicación inicia; los endpoints que usen Affinity fallarán en tiempo de ejecución.
+            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
         }
     }
 
@@ -121,27 +151,7 @@ public static class InyeccionDependencias
 
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
-        var affinityBaseUrl = configuration["Affinity:BaseUrl"];
-        
-        if (!string.IsNullOrEmpty(affinityBaseUrl))
-        {
-            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
-            {
-                client.BaseAddress = NormalizarBaseUri(affinityBaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
-        else
-        {
-            // En desarrollo, si Affinity no está configurado, registrar sin BaseAddress
-            // Esto permitirá que la aplicación inicie, pero los endpoints que usen Affinity fallarán
-            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
-            {
-                client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
+        RegistrarHttpClientAffinityApi(services, configuration);
 
         // Cliente HTTP para consumir el microservicio de Catalogos (HTTP REST)
         // Usa la configuración: CatalogosApi:BaseUrl
@@ -244,12 +254,16 @@ public static class InyeccionDependencias
         services.Configure<ConfiguracionNuevaVentaBlobOpciones>(
             configuration.GetSection(ConfiguracionNuevaVentaBlobOpciones.SectionName));
         var origenConfig = configuration["ConfiguracionNuevaVenta:Origen"] ?? "Local";
-        if (string.Equals(origenConfig, "Blob", StringComparison.OrdinalIgnoreCase))
+        var menuGrpcUrl = configuration["gRPC:MenuUrl"];
+        var menuUrlConfigurada = !string.IsNullOrWhiteSpace(menuGrpcUrl);
+        if (string.Equals(origenConfig, "Blob", StringComparison.OrdinalIgnoreCase) && !menuUrlConfigurada)
         {
-            // Cuando Origen=Blob se usa la base de datos (ParametrizacionVentana vía Menu gRPC) para obtener la URL del JSON
-            var menuGrpcUrl = configuration["gRPC:MenuUrl"]
-                ?? throw new InvalidOperationException("Cuando ConfiguracionNuevaVenta:Origen=Blob se requiere gRPC:MenuUrl.");
-            var menuUri = new Uri(menuGrpcUrl);
+            throw new InvalidOperationException("Cuando ConfiguracionNuevaVenta:Origen=Blob se requiere gRPC:MenuUrl.");
+        }
+
+        if (menuUrlConfigurada)
+        {
+            var menuUri = new Uri(menuGrpcUrl!);
             services.AddGrpcClient<MenuGrpc.MenuGrpcClient>(options =>
             {
                 options.Address = menuUri;
@@ -263,6 +277,10 @@ public static class InyeccionDependencias
                     KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
                 };
             });
+        }
+
+        if (string.Equals(origenConfig, "Blob", StringComparison.OrdinalIgnoreCase))
+        {
             services.AddHttpClient();
             services.AddScoped<ILectorContenidoConfiguracion, LectorContenidoConfiguracionDesdeBase>();
         }
@@ -270,6 +288,12 @@ public static class InyeccionDependencias
         {
             services.AddScoped<ILectorContenidoConfiguracion, LectorContenidoConfiguracionLocal>();
         }
+
+        services.AddScoped<IProveedorContextoPerfilZonificacionVentaPort>(sp =>
+            new ProveedorContextoPerfilZonificacionVentaAdaptador(
+                sp.GetRequiredService<PerfilGrpc.PerfilGrpcClient>(),
+                sp.GetService<MenuGrpc.MenuGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
 
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
@@ -424,6 +448,7 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioVentasPendientes, ServicioVentasPendientes>();        
                 // Registrar repositorios
         services.AddScoped<IVentaRepositorio, VentaRepositorio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IVentasPeriodoServicio, Servicios.VentasPeriodoServicio>();
         services.AddScoped<IVentasRealizadasRepositorio, VentasRealizadasRepositorio>();
         services.AddScoped<IVentasPendientesRepositorio, VentasPendientesRepositorio>();
         services.AddScoped<IMetodoPagoRepositorio, MetodoPagoRepositorio>();
@@ -439,6 +464,7 @@ public static class InyeccionDependencias
 
         // Repositorios de Zonificación de Venta
         services.AddScoped<IZonificacionVentaRepositorio, Repositorios.ZonificacionVentaRepositorio>();
+        services.AddScoped<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto, IncentivosPorAgenciaZonificacionNombrePerfilAdaptador>();
 
         // Repositorios de Gestión Ficha Cliente
         services.AddScoped<IControlCalidadClienteRepositorio, Repositorios.ControlCalidadClienteRepositorio>();
@@ -459,21 +485,9 @@ public static class InyeccionDependencias
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
         services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
 
-        // Incentivos: parametrización y clientes HTTP (orquestador)
-        services.Configure<ResumenIncentivosFunctionOpciones>(
-            configuration.GetSection(ResumenIncentivosFunctionOpciones.Seccion));
+        // Incentivos: motor de reglas (gRPC) y parametrización en BDD
         services.Configure<CalcularIncentivoReglaClienteOpciones>(
             configuration.GetSection(CalcularIncentivoReglaClienteOpciones.Seccion));
-        var timeoutResumen = configuration.GetValue<int>("Incentivos:ResumenFunction:TimeoutSeconds", 90);
-        services.AddScoped<IConstruirVariablesGraphQL, ConstruirVariablesGraphQL>();
-        services.AddHttpClient<IGraphQLCliente, GraphQLCliente>(client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
-        });
-        services.AddHttpClient<IResumenIncentivosFunctionCliente, ResumenIncentivosFunctionCliente>(client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(timeoutResumen > 0 ? timeoutResumen : 90);
-        });
         var motorReglasGrpcUrl = (configuration["gRPC:ConexionExternaUrl"])?.Trim();
         if (string.IsNullOrWhiteSpace(motorReglasGrpcUrl))
             throw new InvalidOperationException(
@@ -481,11 +495,36 @@ public static class InyeccionDependencias
         services.AgregarClienteGrpcMotorReglas(motorReglasGrpcUrl.TrimEnd('/'));
         services.AddScoped<ICalcularIncentivoReglaCliente, CalcularIncentivoReglaCliente>();
         services.AddScoped<IParametrizacionIncentivoRepositorio, Repositorios.ParametrizacionIncentivoRepositorio>();
+        services.AddScoped<IPresupuestoRepositorio, PresupuestoRepositorio>();
+        services.AddScoped<Core.Incentivo.Aplicacion.Puertos.IIncentivosVentasRepositorio, Repositorios.Incentivos.IncentivosVentasRepositorio>();
+        services.AddScoped<IPresupuestoIncentivosConsultaRepositorio, Repositorios.PresupuestoIncentivosConsultaRepositorio>();
+        services.AddScoped<IIncentivosPuntosConsultaRepositorio>(sp =>
+            new IncentivosPuntosConsultaRepositorio(
+                new IncentivosPuntosConsultaRepositorioDependencias(
+                    sp.GetRequiredService<IZonificacionVentaRepositorio>(),
+                    sp.GetRequiredService<IParametrizacionIncentivoRepositorio>(),
+                    sp.GetRequiredService<IIncentivosVentasRepositorio>(),
+                    sp.GetRequiredService<IServicioUsuarios>(),
+                    sp.GetRequiredService<IServicioCatalogos>(),
+                    sp.GetRequiredService<ICalcularIncentivoReglaCliente>(),
+                    sp.GetRequiredService<SaludSa.Compartido.Aplicacion.Abstracciones.IObtenerNombrePerfilPorId>(),
+                    sp.GetRequiredService<IPresupuestoIncentivosConsultaRepositorio>()),
+                sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
+        services.AddScoped<IPresupuestoRepositorio, Repositorios.PresupuestoRepositorio>();
+        services.AddScoped<IObtenerAgregacionResumenIncentivosVentasMensualPort, ObtenerAgregacionResumenIncentivosVentasMensualAdaptador>();
+        services.AddScoped<IConsultarResumenIncentivosVentasMensualEnAmbitoAisladoCasoDeUso, ConsultarResumenIncentivosVentasMensualEnAmbitoAisladoEjecutor>();
+        services.AddScoped<IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio, IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio>();
 
-        // Incentivos por agencia: cadena de responsabilidad para construir la tabla (orden por IIncentivosPorAgenciaTablaManejador.Orden)
-        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorGenerarFilasMensualesIncentivosPorAgencia>();
-        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorCargaDatosFuenteIncentivosPorAgencia>();
-        services.AddScoped<IIncentivosPorAgenciaTablaManejador, ManejadorAgregarFilaTotalesIncentivosPorAgencia>();
+        // Incentivos por agencia: concretos de tabla (también resueltos por IEnumerable<IIncentivosPorAgenciaTablaManejador>)
+        services.AddScoped<ManejadorGenerarFilasMensualesIncentivosPorAgencia>();
+        services.AddScoped<ManejadorCargaDatosFuenteIncentivosPorAgencia>();
+        services.AddScoped<ManejadorAgregarFilaTotalesIncentivosPorAgencia>();
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador>(sp =>
+            sp.GetRequiredService<ManejadorGenerarFilasMensualesIncentivosPorAgencia>());
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador>(sp =>
+            sp.GetRequiredService<ManejadorCargaDatosFuenteIncentivosPorAgencia>());
+        services.AddScoped<IIncentivosPorAgenciaTablaManejador>(sp =>
+            sp.GetRequiredService<ManejadorAgregarFilaTotalesIncentivosPorAgencia>());
 
         // Registrar servicios de Digitalización
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();
@@ -499,7 +538,6 @@ public static class InyeccionDependencias
 
         // Servicio para exportar ventas a Excel
         services.AddScoped<IExportarVentasExcelServicio, ExportarVentasExcelServicio>();
-
         // Casos de uso orquestados (requieren DbContext directamente)
         // Casos de uso de Ventas (Certificado)
         services.AddScoped<Core.Certificado.Aplicacion.Ventas.CasosDeUso.GuardarVentaCompletaCasoDeUso>();

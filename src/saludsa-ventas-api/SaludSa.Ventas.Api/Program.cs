@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Infraestructura.Autorizacion;
+using SaludSa.Compartido.Infraestructura.Persistencia;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Compartido.Utilities.JsonConverters;
 using SaludSa.Ventas.Infraestructura;
@@ -158,8 +160,12 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new NullableDateTimeJsonConverter());
     });
 
-// gRPC
-builder.Services.AddGrpc();
+// gRPC (mensajes grandes: dataset completo para exportación desde Reportes)
+builder.Services.AddGrpc(options =>
+{
+    options.MaxReceiveMessageSize = 16 * 1024 * 1024;
+    options.MaxSendMessageSize = 16 * 1024 * 1024;
+});
 builder.Services.AddGrpcReflection();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -223,6 +229,8 @@ builder.Services.AddHttpClient();
 
 var app = builder.Build();
 
+await app.AplicarMigracionesEsquemaSiCorrespondeAsync<VentasDbContext>();
+
 // Opciones de JSON reutilizadas para la respuesta de error 500 (evitar crear instancia en cada serialización)
 var jsonOptionsErrorResponse = new JsonSerializerOptions
 {
@@ -281,6 +289,7 @@ app.UseAuthorization();
 // Mapear servicios gRPC (antes de MapControllers)
 app.MapGrpcService<SaludSa.Ventas.Api.Grpc.DigitalizacionServicioGrpc>();
 app.MapGrpcService<SaludSa.Ventas.Api.Grpc.VentasIncentivosReporteServicioGrpc>();
+app.MapGrpcService<SaludSa.Ventas.Api.Grpc.VentasIncentivosPuntosServicioGrpc>();
 
 app.MapControllers();
 

@@ -53,3 +53,7 @@ private static List<IReadOnlyDictionary<string, object?>> ConvertirArrayJsonALis
 ```
 
 El llamador que necesita `IReadOnlyList<T>` sigue recibiendo un tipo compatible, ya que `List<T>` implementa `IReadOnlyList<T>`.
+
+## Parámetros
+
+Para el criterio análogo en **argumentos** de métodos internos, ver el skill `parametros-lista-concreto`.

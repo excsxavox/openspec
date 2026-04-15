@@ -35,10 +35,9 @@ var host = new HostBuilder()
                 var credential = new DefaultAzureCredential();
                 config.AddAzureKeyVault(new Uri(vaultUri), credential);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // Key Vault opcional al arrancar; Table Storage puede venir de local.settings
-                Console.Error.WriteLine("Key Vault no disponible al arrancar: {0}", ex.Message);
             }
         }
     })

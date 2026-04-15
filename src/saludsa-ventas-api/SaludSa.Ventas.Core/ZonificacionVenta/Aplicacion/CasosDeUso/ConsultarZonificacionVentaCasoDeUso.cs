@@ -90,6 +90,10 @@ public class ConsultarZonificacionVentaCasoDeUso
             Activo: entidad.Activo,
             FechaCreacion: entidad.FechaCreacion,
             FechaModificacion: entidad.FechaModificacion,
-            IdCompania: entidad.IdCompania);
+            IdCompania: entidad.IdCompania,
+            IdPerfil: entidad.IdPerfil,
+            CodigoPerfil: entidad.CodigoPerfil,
+            FechaInicioCambio: entidad.FechaInicioCambio,
+            FechaFinCambio: entidad.FechaFinCambio);
     }
 }

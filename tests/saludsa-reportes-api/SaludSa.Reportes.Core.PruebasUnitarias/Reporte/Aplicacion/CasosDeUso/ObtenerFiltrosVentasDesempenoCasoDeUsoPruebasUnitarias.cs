@@ -2,6 +2,7 @@ using Moq;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.CasosUso;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
@@ -65,10 +66,10 @@ public class ObtenerFiltrosVentasDesempenoCasoDeUsoPruebasUnitarias
             .Setup(r => r.ObtenerFiltrosAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(
             () => _casoDeUso.EjecutarAsync());
 
-        Assert.Equal("Error de base de datos", ex.Message);
+        Assert.Equal(excepcion, ex.InnerException);
         _mockLogger.Verify(
             l => l.Error(
                 "Error al obtener filtros",

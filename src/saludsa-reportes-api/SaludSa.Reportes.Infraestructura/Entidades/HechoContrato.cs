@@ -84,10 +84,10 @@ public class HechoContrato
     public string? NombreTitular { get; set; }
 
     /// <summary>
-    /// Nacionalidad del titular (código smallint en BD)
+    /// Nacionalidad del titular (texto o código según el lakehouse; columna <c>NACIONALIDAD_TITULAR</c>).
     /// </summary>
     [Column("NACIONALIDAD_TITULAR")]
-    public short? NacionalidadTitular { get; set; }
+    public string? NacionalidadTitular { get; set; }
 
     [Column("IDENTIFICACION_CONTRATANTE")]
     public string? IdentificacionContratante { get; set; }

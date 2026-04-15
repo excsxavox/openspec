@@ -1,5 +1,6 @@
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 namespace SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPorAgencia;
 
@@ -9,7 +10,6 @@ namespace SaludSa.Ventas.Infraestructura.Incentivos.ManejadoresTablaIncentivosPo
 public class ManejadorAgregarFilaTotalesIncentivosPorAgencia : IIncentivosPorAgenciaTablaManejador
 {
     private const int OrdenEjecucion = 100;
-    private const string EtiquetaTotales = "TOTALES";
 
     /// <inheritdoc />
     public int Orden => OrdenEjecucion;
@@ -23,34 +23,7 @@ public class ManejadorAgregarFilaTotalesIncentivosPorAgencia : IIncentivosPorAge
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        var filasDatos = contexto.Filas.Where(f => !f.EsFilaTotales).ToList();
-        if (filasDatos.Count == 0)
-        {
-            return Task.CompletedTask;
-        }
-
-        contexto.Filas.RemoveAll(f => f.EsFilaTotales);
-
-        var sumaVentas = filasDatos.Sum(f => f.VentasPeriodo);
-        var sumaMeta = filasDatos.Sum(f => f.MetaPeriodo);
-        var sumaPuntosCobrados = filasDatos.Sum(f => f.PuntosCobradosPeriodo);
-        var sumaPuntosDigitalizados = filasDatos.Sum(f => f.PuntosDigitalizadosPeriodo);
-        var sumaEjecutivosMensual = filasDatos.Sum(f => f.NumeroEjecutivos);
-
-        var cumplimientoTotales = CumplimientoIncentivosPorAgenciaFormateador.Formatear(sumaVentas, sumaMeta);
-
-        contexto.Filas.Add(new FilaTablaIncentivosPorAgenciaDto
-        {
-            Mes = EtiquetaTotales,
-            NumeroEjecutivos = sumaEjecutivosMensual,
-            VentasPeriodo = sumaVentas,
-            MetaPeriodo = sumaMeta,
-            PuntosCobradosPeriodo = sumaPuntosCobrados,
-            PuntosDigitalizadosPeriodo = sumaPuntosDigitalizados,
-            Cumplimiento = cumplimientoTotales,
-            EsFilaTotales = true,
-            Ventas = null
-        });
+        IncentivosPorAgenciaTablaTotalesHelper.AgregarOReemplazarFilaTotales(contexto.Filas);
 
         return Task.CompletedTask;
     }

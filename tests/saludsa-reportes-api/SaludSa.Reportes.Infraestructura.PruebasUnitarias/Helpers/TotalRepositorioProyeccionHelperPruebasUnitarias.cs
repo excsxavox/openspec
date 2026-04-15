@@ -23,7 +23,6 @@ public class TotalRepositorioProyeccionHelperPruebasUnitarias
         Assert.Equal("CED", resultado.TipoIdentificacion);
         Assert.Equal("1234567890", resultado.Identificacion);
         Assert.Equal("Juan Pérez", resultado.NombresApellidos);
-        // NacionalidadTitular is converted to string using ToString(), so 1 becomes "1"
         Assert.Equal("1", resultado.Nacionalidad);
         Assert.Equal("CERT001", resultado.NumeroCertificado);
         Assert.Equal(10L, resultado.CuotasCobradas);
@@ -83,7 +82,6 @@ public class TotalRepositorioProyeccionHelperPruebasUnitarias
     {
         var joinResult = CrearJoinResultCompleto();
         joinResult.hechos.NacionalidadTitular = null;
-        joinResult.hechos.NacionalidadNombre = null;
 
         var resultado = TotalRepositorioProyeccionHelper.ProyectarJoinResultADatosMaterializados(joinResult);
 
@@ -91,23 +89,10 @@ public class TotalRepositorioProyeccionHelperPruebasUnitarias
     }
 
     [Fact]
-    public void ProyectarJoinResultADatosMaterializados_ConNacionalidadNombre_DeberiaPriorizarNombreSobreCodigo()
+    public void ProyectarJoinResultADatosMaterializados_ConNacionalidadTitular_DeberiaSerializarCodigoComoTexto()
     {
         var joinResult = CrearJoinResultCompleto();
-        joinResult.hechos.NacionalidadNombre = "ECUADOR";
-        joinResult.hechos.NacionalidadTitular = 593;
-
-        var resultado = TotalRepositorioProyeccionHelper.ProyectarJoinResultADatosMaterializados(joinResult);
-
-        Assert.Equal("ECUADOR", resultado.Nacionalidad);
-    }
-
-    [Fact]
-    public void ProyectarJoinResultADatosMaterializados_ConNacionalidadNombreNull_DeberiaUsarNacionalidadTitularComoFallback()
-    {
-        var joinResult = CrearJoinResultCompleto();
-        joinResult.hechos.NacionalidadNombre = null;
-        joinResult.hechos.NacionalidadTitular = 593;
+        joinResult.hechos.NacionalidadTitular = "593";
 
         var resultado = TotalRepositorioProyeccionHelper.ProyectarJoinResultADatosMaterializados(joinResult);
 
@@ -275,7 +260,7 @@ public class TotalRepositorioProyeccionHelperPruebasUnitarias
                 TipoIdentificacion = "CED",
                 IdentificacionTitular = "1234567890",
                 NombreTitular = "Juan Pérez",
-                NacionalidadTitular = 1, // EC
+                NacionalidadTitular = "1",
                 NumeroCertificado = "CERT001",
                 FormaPago = "Mensual",
                 IdSucursal = 1,

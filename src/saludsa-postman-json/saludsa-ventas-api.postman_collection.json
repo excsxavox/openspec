@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "ventas-api-collection",
 		"name": "SaludSa Ventas API",
-		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** - Crea venta completa con métodos de pago, documentos e inmuebles\n- **POST /api/ventas/v1/ventas-con-cliente** - Crea contratante, titular, facturación y opcionalmente una venta\n- **GET /api/ventas/v1/cliente-por-cedula** - Obtiene toda la información del cliente por número de identificación\n- **PUT /api/ventas/v1/ventas/{idVenta}** - Actualiza venta completa (parcial)\n- **POST /api/ventas/v1/ventas/renovar** - Renueva una venta (crea copia con IdVentasPadre)\n- **POST /api/ventas/v1/ventas/{idVenta}/metodos-pago** - Agrega un nuevo método de pago a una venta existente\n- **POST /api/ventas/v1/ventas/consultar** - Consulta ventas completas con filtros y paginación\n\n### 3. Intervinientes Orquestados\n- **POST /api/ventas/v1/intervinientes** - Crea interviniente completo con cliente y contactos\n- **PUT /api/ventas/v1/intervinientes/{idInterviniente}** - Actualiza interviniente completo (parcial)\n- **POST /api/ventas/v1/intervinientes/consultar** - Consulta intervinientes completos con filtros y paginación\n\n### 4. Clientes\n- **POST /api/ventas/v1/clientes/buscar** - Busca clientes por nombres/apellidos y número de identificación (búsqueda LIKE)\n\n### 5. Métodos de Pago por Cliente\n- **POST /api/ventas/v1/clientes/metodos-pago** - Crea método de pago para un cliente\n- **PUT /api/ventas/v1/clientes/metodos-pago/{idMetodosPago}** - Actualiza método de pago de cliente\n- **GET /api/ventas/v1/clientes/metodos-pago** - Consulta métodos de pago con filtros opcionales\n- **GET /api/ventas/v1/clientes/metodos-pago/por-cedula** - Obtiene métodos de pago por número de identificación\n\n### 6. Ventas Affinity (Registro directo en Affinity)\n- **POST /api/ventas/v1/registrar-persona** - Registra persona/venta en Affinity (POST /api/sales/person)\n- **POST /api/ventas/v1/registrar-propiedad** - Registra propiedad/venta en Affinity (POST /api/sales/property)\n\n### 7. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos vía gRPC\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n### 8. Certificados\n- **POST /api/ventas/v1/certificado/generar** - Genera certificado en formato HTML o PDF\n\n### 9. Documentos\n- **GET /api/ventas/v1/documentos/pdf?IdVentas={guid}** - Obtiene el PDF del documento asociado a la venta en Base64 (desde Ventas.Documentos.Repositorio)\n\n### 10. Zonificación de Venta\n- **POST /api/ventas/v1/zonificaciones-venta/consultar** - Consulta zonificaciones con filtros\n- **GET /api/ventas/v1/zonificaciones-venta/{id}** - Obtiene zonificación por ID\n- **GET /api/ventas/v1/zonificaciones-venta/usuario/{idUsuario}** - Obtiene zonificaciones por usuario\n- **POST /api/ventas/v1/zonificaciones-venta** - Crea nueva zonificación\n- **PUT /api/ventas/v1/zonificaciones-venta/{id}** - Actualiza zonificación\n- **DELETE /api/ventas/v1/zonificaciones-venta/{id}** - Elimina zonificación (lógico)\n\n### 11. Ficha Cliente\n- **GET /api/ventas/v1/ficha-cliente/clientes** - Obtiene listado paginado de clientes con información resumida (nombre, identificador, ubicación, rol, sponsor, iniciales)\n- **GET /api/ventas/v1/ficha-cliente/actividad-reciente** - Obtiene actividad reciente de un cliente\n\n### 12. Proxy\n- **GET /proxy** - Obtiene contenido desde una URL externa\n\n**Autenticación:**\nLos endpoints orquestados requieren autenticación JWT con el header `Authorization: Bearer {token}`.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`.\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
+		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** - Crea venta completa con métodos de pago, documentos e inmuebles\n- **POST /api/ventas/v1/ventas-con-cliente** - Crea contratante, titular, facturación y opcionalmente una venta\n- **GET /api/ventas/v1/cliente-por-cedula** - Obtiene toda la información del cliente por número de identificación\n- **PUT /api/ventas/v1/ventas/{idVenta}** - Actualiza venta completa (parcial)\n- **POST /api/ventas/v1/ventas/renovar** - Renueva una venta (crea copia con IdVentasPadre)\n- **POST /api/ventas/v1/ventas/{idVenta}/metodos-pago** - Agrega un nuevo método de pago a una venta existente\n- **POST /api/ventas/v1/ventas/consultar** - Consulta ventas completas con filtros y paginación\n\n### 3. Intervinientes Orquestados\n- **POST /api/ventas/v1/intervinientes** - Crea interviniente completo con cliente y contactos\n- **PUT /api/ventas/v1/intervinientes/{idInterviniente}** - Actualiza interviniente completo (parcial)\n- **POST /api/ventas/v1/intervinientes/consultar** - Consulta intervinientes completos con filtros y paginación\n\n### 4. Clientes\n- **POST /api/ventas/v1/clientes/buscar** - Busca clientes por nombres/apellidos y número de identificación (búsqueda LIKE)\n\n### 5. Métodos de Pago por Cliente\n- **POST /api/ventas/v1/clientes/metodos-pago** - Crea método de pago para un cliente\n- **PUT /api/ventas/v1/clientes/metodos-pago/{idMetodosPago}** - Actualiza método de pago de cliente\n- **GET /api/ventas/v1/clientes/metodos-pago** - Consulta métodos de pago con filtros opcionales\n- **GET /api/ventas/v1/clientes/metodos-pago/por-cedula** - Obtiene métodos de pago por número de identificación\n\n### 6. Ventas Affinity (Registro directo en Affinity)\n- **POST /api/ventas/v1/registrar-persona** - Registra persona/venta en Affinity (POST /api/sales/person)\n- **POST /api/ventas/v1/registrar-propiedad** - Registra propiedad/venta en Affinity (POST /api/sales/property)\n\n### 7. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos vía gRPC\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n### 8. Certificados\n- **POST /api/ventas/v1/certificado/generar** - Genera certificado en formato HTML o PDF\n\n### 9. Documentos\n- **GET /api/ventas/v1/documentos/pdf?IdVentas={guid}** - Obtiene el PDF del documento asociado a la venta en Base64 (desde Ventas.Documentos.Repositorio)\n\n### 10. Zonificación de Venta\n- **POST /api/ventas/v1/zonificaciones-venta/consultar** - Consulta zonificaciones con filtros\n- **GET /api/ventas/v1/zonificaciones-venta/{id}** - Obtiene zonificación por ID\n- **GET /api/ventas/v1/zonificaciones-venta/usuario/{idUsuario}** - Obtiene zonificaciones por usuario\n- **POST /api/ventas/v1/zonificaciones-venta** - Crea nueva zonificación\n- **PUT /api/ventas/v1/zonificaciones-venta/{id}** - Actualiza zonificación\n- **DELETE /api/ventas/v1/zonificaciones-venta/{id}** - Elimina zonificación (lógico)\n\n### 11. Ficha Cliente\n- **GET /api/ventas/v1/ficha-cliente/clientes** - Obtiene listado paginado de clientes con información resumida (nombre, identificador, ubicación, rol, sponsor, iniciales)\n- **GET /api/ventas/v1/ficha-cliente/actividad-reciente** - Obtiene actividad reciente de un cliente\n\n### 12. Incentivos — resumen por ventas (mensual)\n- **POST /api/ventas/v1/resumen-incentivos-ventas/consultar** - Resumen mensual desde ventas y zonificación (mes calendario completo, codigoPerfil obligatorio)\n\n### 13. Incentivos por puntos\n- **POST /api/ventas/v1/incentivos-puntos/resumen-por-mes/consultar** - Serie mensual de puntos (implementación inicial con datos de ejemplo)\n- **POST /api/ventas/v1/incentivos-puntos/detalle/consultar** - Detalle listado del período\n- **POST /api/ventas/v1/incentivos-puntos/detalle-por-persona/consultar** - Detalle por una sola persona\n\n### 14. Proxy\n- **GET /proxy** - Obtiene contenido desde una URL externa\n\n**Autenticación:**\nLos endpoints orquestados requieren autenticación JWT con el header `Authorization: Bearer {token}`.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`.\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -2418,6 +2418,201 @@
 							]
 						},
 						"description": "Obtiene el PDF del documento asociado a la venta desde la tabla Ventas.Documentos (campo Repositorio) y lo devuelve en Base64 para visualización en el frontend.\n\n**Endpoint:** `GET /api/ventas/v1/documentos/pdf?idVentas={guid}`\n\n**Respuesta exitosa (200):** JSON con formato RespuestaApi:\n- `datos.contenidoBase64`: contenido del PDF en Base64\n- `datos.nombreArchivo`: nombre del archivo\n\n**Errores:**\n- 400: IdVentas vacío o faltante\n- 404: No existe documento PDF asociado a la venta\n- 503: Documento existe pero no se pudo obtener el archivo\n- 500: Error interno"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Resumen incentivos por ventas (mensual)",
+			"description": "Resumen mensual de incentivos desde el modelo de ventas y zonificación (sin Hunter / Azure Function). Requiere codigoPerfil; fechas deben abarcar un mes calendario completo.",
+			"item": [
+				{
+					"name": "Consultar resumen mensual",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"{{id_compania}}\",\n  \"fechaInicio\": \"2026-01-01T00:00:00\",\n  \"fechaFin\": \"2026-01-31T00:00:00\",\n  \"vendedores\": null,\n  \"gerentes\": null,\n  \"lugar\": null,\n  \"codigoPerfil\": \"CODIGO_PERFIL\",\n  \"pagina\": null,\n  \"tamanoPagina\": null,\n  \"codigoIncentivoParametros\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/resumen-incentivos-ventas/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"resumen-incentivos-ventas",
+								"consultar"
+							]
+						},
+						"description": "**POST** `/api/ventas/v1/resumen-incentivos-ventas/consultar`\n\nBody JSON (camelCase). `codigoPerfil` obligatorio. Si envías paginación, incluye `pagina` y `tamanoPagina` juntos. `codigoIncentivoParametros` opcional (tabla parámetros de planes).\n\nVariables: `{{base_url}}`, `{{access_token}}`, `{{id_compania}}`."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Incentivos por puntos",
+			"description": "Consultas de incentivos por puntos en SaludSa.Ventas.Api (sin orquestador ni Azure Function). Body JSON camelCase; `companiaId` o `idCompania`. Si envías paginación, incluye `pagina` y `tamanoPagina` juntos. Respuesta `RespuestaApi` con listas tipadas.",
+			"item": [
+				{
+					"name": "Resumen por mes — consultar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"companiaId\": \"{{id_compania}}\",\n  \"fechaInicio\": \"2026-04-01T00:00:00\",\n  \"fechaFin\": \"2026-04-30T00:00:00\",\n  \"codigoPerfil\": \"VENDEDOR\",\n  \"idLugar\": null,\n  \"vendedores\": null,\n  \"gerentes\": null,\n  \"codigoIncentivoParametros\": null,\n  \"pagina\": null,\n  \"tamanoPagina\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/incentivos-puntos/resumen-por-mes/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"incentivos-puntos",
+								"resumen-por-mes",
+								"consultar"
+							]
+						},
+						"description": "**POST** `/api/ventas/v1/incentivos-puntos/resumen-por-mes/consultar`\n\nResumen de puntos por mes calendario. Implementación actual devuelve datos de ejemplo.\n\nVariables: `{{base_url}}`, `{{access_token}}`, `{{id_compania}}`."
+					},
+					"response": []
+				},
+				{
+					"name": "Detalle listado — consultar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"companiaId\": \"{{id_compania}}\",\n  \"fechaInicio\": \"2026-04-01T00:00:00\",\n  \"fechaFin\": \"2026-04-30T00:00:00\",\n  \"codigoPerfil\": \"VENDEDOR\",\n  \"idLugar\": null,\n  \"vendedores\": null,\n  \"gerentes\": null,\n  \"codigoIncentivoParametros\": null,\n  \"pagina\": null,\n  \"tamanoPagina\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/incentivos-puntos/detalle/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"incentivos-puntos",
+								"detalle",
+								"consultar"
+							]
+						},
+						"description": "**POST** `/api/ventas/v1/incentivos-puntos/detalle/consultar`\n\nDetalle listado del período para múltiples personas. Implementación actual devuelve datos de ejemplo (`IncentivosPuntosDetalleListadoFilaDto`)."
+					},
+					"response": []
+				},
+				{
+					"name": "Detalle por persona — consultar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"companiaId\": \"{{id_compania}}\",\n  \"fechaInicio\": \"2026-04-01T00:00:00\",\n  \"fechaFin\": \"2026-04-30T00:00:00\",\n  \"codigoPerfil\": \"VENDEDOR\",\n  \"idLugar\": null,\n  \"vendedores\": [ \"11111111-1111-1111-1111-111111111111\" ],\n  \"gerentes\": null,\n  \"codigoIncentivoParametros\": null,\n  \"pagina\": null,\n  \"tamanoPagina\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/incentivos-puntos/detalle-por-persona/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"incentivos-puntos",
+								"detalle-por-persona",
+								"consultar"
+							]
+						},
+						"description": "**POST** `/api/ventas/v1/incentivos-puntos/detalle-por-persona/consultar`\n\nDetalle para una sola persona (vendedor o gerente). Pendiente validación de negocio; body de ejemplo incluye un `vendedores` con GUID demo alineado al cascarón."
 					},
 					"response": []
 				}

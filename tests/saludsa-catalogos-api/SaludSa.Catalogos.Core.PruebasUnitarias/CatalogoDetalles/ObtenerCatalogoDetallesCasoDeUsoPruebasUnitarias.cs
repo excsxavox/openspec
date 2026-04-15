@@ -61,10 +61,15 @@ public class ObtenerCatalogoDetallesCasoDeUsoPruebasUnitarias
         Assert.Equal("COD01", resultado.Valor.Catalogo.Codigo);
         Assert.Equal(1, resultado.Valor.TotalDetalles);
         Assert.Single(resultado.Valor.Detalles);
+        mockLogger.Verify(
+            l => l.Info(
+                It.Is<string>(m => m.Contains("completo", StringComparison.OrdinalIgnoreCase)),
+                It.Is<Dictionary<string, string>>(d => d["Codigo"] == "COD01" && d["Total"] == "1")),
+            Times.Once);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConExcepcion_DeberiaRetornarFallo()
+    public async Task EjecutarAsync_ConExcepcion_DeberiaRetornarFalloYRegistrarError()
     {
         var mockCat = new Mock<ICatalogoRepositorio>();
         var mockDet = new Mock<ICatalogoDetalleRepositorio>();
@@ -76,6 +81,12 @@ public class ObtenerCatalogoDetallesCasoDeUsoPruebasUnitarias
         var resultado = await casoDeUso.EjecutarAsync("X", null);
 
         Assert.True(resultado.EsFallido);
-        Assert.Contains("Error", resultado.Error);
+        Assert.Contains("Error BD", resultado.Error, StringComparison.Ordinal);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("catálogo completo", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["Codigo"] == "X")),
+            Times.Once);
     }
 }

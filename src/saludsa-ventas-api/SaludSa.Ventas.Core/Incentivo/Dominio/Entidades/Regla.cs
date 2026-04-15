@@ -22,6 +22,12 @@ public class Regla : EntidadAuditable
     public string? XPlan { get; private set; }
 #pragma warning restore S1144
 
+    /// <summary>Inicio de vigencia de la regla (inclusive). Con <see cref="FechaFinVigencia"/> define qué regla aplica según el período.</summary>
+    public DateOnly? FechaInicioVigencia { get; private set; }
+
+    /// <summary>Fin de vigencia de la regla (inclusive); <c>null</c> indica vigencia abierta desde <see cref="FechaInicioVigencia"/>.</summary>
+    public DateOnly? FechaFinVigencia { get; private set; }
+
     // Constructor privado para Entity Framework
     private Regla() { }
 
@@ -31,12 +37,17 @@ public class Regla : EntidadAuditable
     /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
     /// <param name="parametrosEntrada">Parámetros de entrada opcionales</param>
     /// <param name="parametrosSalida">Parámetros de salida opcionales</param>
+    /// <param name="fechaInicioVigencia">Inicio de vigencia opcional</param>
+    /// <param name="fechaFinVigencia">Fin de vigencia opcional; <c>null</c> = vigencia abierta</param>
     public Regla(string usuarioAuditoria,
-        string? parametrosEntrada = null, string? parametrosSalida = null)
+        string? parametrosEntrada = null, string? parametrosSalida = null,
+        DateOnly? fechaInicioVigencia = null, DateOnly? fechaFinVigencia = null)
     {
-        IdRegla           = Guid.NewGuid();
-        ParametrosEntrada = parametrosEntrada;
-        ParametrosSalida  = parametrosSalida;
+        IdRegla              = Guid.NewGuid();
+        ParametrosEntrada    = parametrosEntrada;
+        ParametrosSalida     = parametrosSalida;
+        FechaInicioVigencia  = fechaInicioVigencia;
+        FechaFinVigencia     = fechaFinVigencia;
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -53,6 +64,16 @@ public class Regla : EntidadAuditable
         ParametrosEntrada = parametrosEntrada;
         ParametrosSalida  = parametrosSalida;
 
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Establece el rango de vigencia de la regla. Use <paramref name="fechaFinVigencia"/> <c>null</c> para vigencia abierta.
+    /// </summary>
+    public void EstablecerVigencia(DateOnly? fechaInicioVigencia, DateOnly? fechaFinVigencia, string usuarioAuditoria)
+    {
+        FechaInicioVigencia = fechaInicioVigencia;
+        FechaFinVigencia = fechaFinVigencia;
         MarcarModificacion(usuarioAuditoria);
     }
 
