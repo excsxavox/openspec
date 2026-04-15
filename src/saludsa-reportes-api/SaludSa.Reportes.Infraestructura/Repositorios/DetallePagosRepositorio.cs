@@ -23,10 +23,10 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public partial class DetallePagosRepositorio : IDetallePagosRepositorio
 {
-    /// <summary>Grado de paralelismo por defecto para lotes de exportación (Detalle Pagos y Detalle Pagos Grupales).</summary>
+    /// <summary>Grado de paralelismo por defecto para ventanas de fecha en exportación de Detalle Pagos y para grupales.</summary>
     private const int GradoParalelismoPredeterminadoExportacionDetallePagos = 8;
 
-    /// <summary>Tamaño de lote por defecto (filas por consulta paralela en exportación).</summary>
+    /// <summary>Tamaño de página por defecto para exportación de filas en Detalle Pagos Grupales (OFFSET/FETCH por ventana).</summary>
     private const int TamanoPaginaPredeterminadoExportacionDetallePagos = 2000;
 
     private const int GradoParalelismoMinimoExportacion = 1;
@@ -34,22 +34,25 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
     private const int TamanoPaginaExportacionMinimo = 500;
     private const int TamanoPaginaExportacionMaximo = 10000;
 
+    /// <summary>Cantidad de meses por lote de fechas en la exportación de Detalle de Pagos (solo reporte / <c>CMP_FECHA_PAGADA</c>).</summary>
+    private const int MesesPorLoteExportacionDetallePagos = 3;
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Máximo de lotes concurrentes en exportación y segunda hoja grupales (<see cref="Parallel.ForEachAsync"/>).
-    /// No afecta <see cref="ConsultarDetallePagosAsync"/> (una sola consulta Count + página).
+    /// Máximo de consultas concurrentes por ventana de fechas en exportación de Detalle Pagos (no grupales) y en exportación de filas grupales.
+    /// No afecta <see cref="ConsultarDetallePagosAsync"/> (consulta HTTP paginada).
     /// </summary>
     private readonly int _gradoParalelismoMaximoExportacionDetallePagos;
 
-    /// <summary>Cantidad de <c>ID_PAGO_CUOTA</c> (o ventana de filas grupales) por lote.</summary>
+    /// <summary>Cantidad de filas por ventana OFFSET/FETCH solo en exportación de Detalle Pagos Grupales (segunda hoja).</summary>
     private readonly int _tamanoPaginaExportacionDetallePagos;
 
     /// <summary>
     /// Inicializa el repositorio con la factoría de contexto, el logger y opciones de exportación desde configuración.
-    /// Claves opcionales: <c>Reportes:DetallePagos:GradoParalelismoMaximoExportacion</c> (1–32, predeterminado 8),
-    /// <c>Reportes:DetallePagos:TamanoPaginaExportacion</c> (500–10000, predeterminado 2000).
+    /// Claves opcionales: <c>Reportes:DetallePagos:GradoParalelismoMaximoExportacion</c> (1–32, predeterminado 8; ventanas de fecha en export Detalle Pagos y grupales),
+    /// <c>Reportes:DetallePagos:TamanoPaginaExportacion</c> (500–10000, predeterminado 2000; solo exportación paginada de filas en Detalle Pagos Grupales).
     /// </summary>
     public DetallePagosRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
@@ -133,42 +136,63 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
             var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusivaDetallePagos(fechaDesde, fechaHasta);
             var criterios = CrearCriteriosExportacionDetallePagos(request);
 
-            List<LiquidacionDetallePagoProducto> lista;
-            await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+            int totalRegistros;
+            await using (var contextCount = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
             {
-                var query = ConstruirQueryLiquidacion(contextExport, fechaDesde, fechaHastaExclusiva, criterios);
-                var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
-                if (totalRegistros == 0)
-                    return new List<ReporteDetallePagosItemDto>();
+                var queryCompleta = ConstruirQueryLiquidacion(contextCount, fechaDesde, fechaHastaExclusiva, criterios);
+                totalRegistros = await queryCompleta.CountAsync(cancellationToken);
+            }
 
-                var hayRegistrosSinIdPagoCuota = await query.AnyAsync(p => p.IdPagoCuota == null, cancellationToken);
+            if (totalRegistros == 0)
+                return new List<ReporteDetallePagosItemDto>();
 
-                var idsUnicos = (await query
-                    .Where(p => p.IdPagoCuota != null)
+            List<LiquidacionDetallePagoProducto> lista;
+
+            if (!fechaDesde.HasValue)
+            {
+                await using var contextUnico = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+                var query = ConstruirQueryLiquidacion(contextUnico, null, fechaHastaExclusiva, criterios);
+                lista = await query
                     .OrderByDescending(p => p.CmpFechaPagada)
-                    .Select(p => p.IdPagoCuota!.Value)
-                    .ToListAsync(cancellationToken)).Distinct().ToList();
+                    .ToListAsync(cancellationToken);
+            }
+            else
+            {
+                var ventanas = EnumerarVentanasFechasExportacionDetallePagos(
+                    fechaDesde.Value,
+                    fechaHastaExclusiva);
+                var resultadosPorVentana = new List<LiquidacionDetallePagoProducto>[ventanas.Count];
+                var opcionesParalelas = new ParallelOptions
+                {
+                    MaxDegreeOfParallelism = _gradoParalelismoMaximoExportacionDetallePagos,
+                    CancellationToken = cancellationToken
+                };
 
-                var datosPorLotes = idsUnicos.Count > 0
-                    ? await ExportarDetallePagosPorLotesEnParaleloAsync(
-                        fechaDesde,
-                        fechaHastaExclusiva,
-                        criterios,
-                        idsUnicos,
-                        cancellationToken)
-                    : new List<LiquidacionDetallePagoProducto>();
+                await Parallel.ForEachAsync(
+                    Enumerable.Range(0, ventanas.Count),
+                    opcionesParalelas,
+                    async (indice, ct) =>
+                    {
+                        var (inicioInclusive, finExclusivo) = ventanas[indice];
+                        await using var contextVentana = await _dbContextFactory.CreateDbContextAsync(ct);
+                        var queryVentana = ConstruirQueryLiquidacionPorRangoCmpFechaPagada(
+                            contextVentana,
+                            inicioInclusive,
+                            finExclusivo,
+                            criterios);
+                        var loteVentana = await queryVentana
+                            .OrderByDescending(p => p.CmpFechaPagada)
+                            .ToListAsync(ct);
+                        resultadosPorVentana[indice] = loteVentana;
+                    });
 
-                var sinId = hayRegistrosSinIdPagoCuota
-                    ? await ConsultarDetallePagosSinIdPagoCuotaParaExportarAsync(
-                        fechaDesde,
-                        fechaHastaExclusiva,
-                        criterios,
-                        cancellationToken)
-                    : new List<LiquidacionDetallePagoProducto>();
-
-                lista = datosPorLotes.Concat(sinId)
-                    .OrderByDescending(p => p.CmpFechaPagada)
-                    .ToList();
+                lista = new List<LiquidacionDetallePagoProducto>(totalRegistros);
+                for (var i = ventanas.Count - 1; i >= 0; i--)
+                {
+                    var lote = resultadosPorVentana[i];
+                    if (lote is { Count: > 0 })
+                        lista.AddRange(lote);
+                }
             }
 
             return lista.Select(MapearLiquidacionAItemDto).ToList();
@@ -212,12 +236,6 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
             if (totales == null)
                 totales = new ReporteDetallePagosTotalesAgregadosDto();
 
-            var usarRawSql = DebeUsarTotalesRawSql(filtros, request, seleccionadoTodos, productosEfectivos, planesEfectivos);
-            if (usarRawSql)
-                await AplicarTotalesDesdeRawSqlAsync(context, request, query, totales, fechaDesde, fechaHastaExclusiva, cancellationToken);
-            else
-                await CompletarImpuestosYPrimaTarjetasAsync(query, totales, cancellationToken);
-
             return totales;
         }
         catch (Exception ex)
@@ -228,17 +246,18 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
     }
 
     /// <summary>
-    /// Ejecuta la agregación LINQ (GroupBy + Select) equivalente al SQL de totales (TOT_PER_*, TOT_CTAS_*, TOT_TARJ_*, TOT_DEV_*).
+    /// Consulta traducible a SQL con la misma agregación que <see cref="ObtenerTotalesAgregadosDesdeQueryAsync"/>
+    /// (incluye suma de retenciones con <c>ROUND(..., 2)</c> y prima tarjeta como en el SELECT de totales de negocio).
     /// </summary>
-    private static async Task<ReporteDetallePagosTotalesAgregadosDto?> ObtenerTotalesAgregadosDesdeQueryAsync(
-        IQueryable<LiquidacionDetallePagoProducto> query,
-        CancellationToken cancellationToken)
+#pragma warning disable S3776 // Complejidad cognitiva alta permitida solo en este método por la naturaleza de la agregación requerida (múltiples condiciones y sumas).
+    private static IQueryable<ReporteDetallePagosTotalesAgregadosDto> CrearQueryableTotalesAgregadosLiquidacion(
+        IQueryable<LiquidacionDetallePagoProducto> query)
     {
         var cob = DetallePagosTotalesConstantes.EstadoPagoCobrado;
         var dev = DetallePagosTotalesConstantes.EstadoPagoDevolucion;
         var medioC = DetallePagosTotalesConstantes.MedioPagoCuenta;
         var medioT = DetallePagosTotalesConstantes.MedioPagoTarjeta;
-        return await query
+        return query
             .GroupBy(_ => 1)
             .Select(g => new ReporteDetallePagosTotalesAgregadosDto
             {
@@ -251,77 +270,29 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
                 TotalCobrosTarjetasValor = g.Where(p => p.IdEstadoDePago == cob && p.MedioDePago == medioT).Sum(p => p.CmpMonto) ?? 0m,
                 TotalImpuestosCantidad = g.Count(p => p.IdEstadoDePago == cob && p.MedioDePago == medioT
                     && p.CmpValorRetencion != null && p.CmpValorRetencion != 0m),
+                TotalImpuestosValor = g.Sum(p =>
+                    p.IdEstadoDePago == cob && p.MedioDePago == medioT && p.CmpValorRetencion.HasValue
+                        ? Math.Round(p.CmpValorRetencion.Value, 2)
+                        : 0m),
+                PrimaTotalTarjetasValor =
+                    (g.Where(p => p.IdEstadoDePago == cob && p.MedioDePago == medioT).Sum(p => p.CmpMonto) ?? 0m)
+                    - g.Sum(p =>
+                        p.IdEstadoDePago == cob && p.MedioDePago == medioT && p.CmpValorRetencion.HasValue
+                            ? Math.Round(p.CmpValorRetencion.Value, 2)
+                            : 0m),
                 TotalDevolucionesCantidad = g.Count(p => p.IdEstadoDePago == dev && p.IdPagoCuota != null),
-                TotalDevolucionesValor = -(g.Where(p => p.IdEstadoDePago == dev).Sum(p => p.CmpMonto) ?? 0m)
-            })
-            .SingleOrDefaultAsync(cancellationToken);
+                TotalDevolucionesValor = -Math.Abs(g.Where(p => p.IdEstadoDePago == dev).Sum(p => p.CmpMonto) ?? 0m)
+            });
     }
+#pragma warning restore CS0436
 
     /// <summary>
-    /// Determina si se deben obtener los totales mediante SQL crudo (sin filtros de zonificación ni grupo/producto/plan).
+    /// Ejecuta la agregación LINQ (GroupBy + Select) equivalente al SQL de totales (TOT_PER_*, TOT_CTAS_*, TOT_TARJ_*, TOT_DEV_*).
     /// </summary>
-    private static bool DebeUsarTotalesRawSql(
-        Dictionary<string, JsonElement>? filtros,
-        ReporteDetallePagosConsultaRequest request,
-        List<string> seleccionadoTodos,
-        List<string>? productosEfectivos,
-        List<string>? planesEfectivos)
-    {
-        var gruposProductoEfectivos = request.GruposProducto ?? ExtraerListaDesdeFiltro(request.FiltrosDinamicos, DetallePagosFiltroClavesConstantes.GrupoProducto, DetallePagosFiltroClavesConstantes.GruposProducto, DetallePagosFiltroClavesConstantes.GrupoProductos);
-        var tieneFiltroGrupo = !EstaEnSeleccionadoTodos(seleccionadoTodos, DetallePagosFiltroClavesConstantes.GrupoProducto, DetallePagosFiltroClavesConstantes.GruposProducto, DetallePagosFiltroClavesConstantes.GrupoProductos) && gruposProductoEfectivos != null && gruposProductoEfectivos.Count > 0;
-        var tieneFiltroProducto = !EstaEnSeleccionadoTodos(seleccionadoTodos, DetallePagosFiltroClavesConstantes.Producto, DetallePagosFiltroClavesConstantes.Productos) && productosEfectivos != null && productosEfectivos.Count > 0;
-        var tieneFiltroPlan = !EstaEnSeleccionadoTodos(seleccionadoTodos, DetallePagosFiltroClavesConstantes.Plan, DetallePagosFiltroClavesConstantes.Planes) && planesEfectivos != null && planesEfectivos.Count > 0;
-        var tieneFiltrosProductoGrupoPlan = tieneFiltroGrupo || tieneFiltroProducto || tieneFiltroPlan;
-        return (filtros == null || filtros.Count == 0) && !tieneFiltrosProductoGrupoPlan;
-    }
-
-    /// <summary>
-    /// Completa el DTO de totales con los valores obtenidos por SQL crudo (sin filtros de grupo/producto/plan).
-    /// </summary>
-    private static async Task AplicarTotalesDesdeRawSqlAsync(
-        ReportesDbContext context,
-        ReporteDetallePagosConsultaRequest request,
+    private static async Task<ReporteDetallePagosTotalesAgregadosDto?> ObtenerTotalesAgregadosDesdeQueryAsync(
         IQueryable<LiquidacionDetallePagoProducto> query,
-        ReporteDetallePagosTotalesAgregadosDto totales,
-        DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva,
-        CancellationToken cancellationToken)
-    {
-        var sponsorIds = ObtenerSponsorIdsParaQuery(request.Sponsors);
-        var totalesSql = await ObtenerTotalesCompletosRawSqlAsync(context, fechaDesde, fechaHastaExclusiva, sponsorIds, cancellationToken);
-        totales.TotalRegistros = await query.CountAsync(cancellationToken);
-        totales.TotalCobrosPeriodoCantidad = totalesSql.TotPerNumCob;
-        totales.TotalCobrosPeriodoValor = totalesSql.TotPerVal;
-        totales.TotalCobrosCuentasCantidad = totalesSql.TotCtasNumCob;
-        totales.TotalCobrosCuentasValor = totalesSql.TotCtasVal;
-        totales.TotalCobrosTarjetasCantidad = totalesSql.TotTarjNumCob;
-        totales.TotalCobrosTarjetasValor = totalesSql.TotTarjVal;
-        totales.TotalImpuestosValor = totalesSql.TotImpVal;
-        totales.TotalImpuestosCantidad = totalesSql.TotImpNumCob;
-        totales.PrimaTotalTarjetasValor = totalesSql.PrimTarTotVal;
-        totales.TotalDevolucionesCantidad = totalesSql.TotDevNumCob;
-        totales.TotalDevolucionesValor = totalesSql.TotDevVal;
-    }
-
-    /// <summary>
-    /// Completa impuestos y prima total tarjetas cuando se usan totales por LINQ (con filtros de grupo/producto/plan o zonificación).
-    /// </summary>
-    private static async Task CompletarImpuestosYPrimaTarjetasAsync(
-        IQueryable<LiquidacionDetallePagoProducto> query,
-        ReporteDetallePagosTotalesAgregadosDto totales,
-        CancellationToken cancellationToken)
-    {
-        var cob = DetallePagosTotalesConstantes.EstadoPagoCobrado;
-        var medioT = DetallePagosTotalesConstantes.MedioPagoTarjeta;
-        totales.TotalImpuestosValor = await query
-            .Where(p => p.IdEstadoDePago == cob && p.MedioDePago == medioT)
-            .SumAsync(
-                p => p.CmpValorRetencion.HasValue
-                    ? (decimal?)Math.Round(p.CmpValorRetencion.Value, 2)
-                    : null,
-                cancellationToken) ?? 0m;
-        totales.PrimaTotalTarjetasValor = totales.TotalCobrosTarjetasValor - totales.TotalImpuestosValor;
-    }
+        CancellationToken cancellationToken) =>
+        await CrearQueryableTotalesAgregadosLiquidacion(query).SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>
     /// Claves que corresponden a zonificación (ID_JSON). Grupo/producto/plan no se envían al helper de ID_JSON.
@@ -422,62 +393,6 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
     }
 
     /// <summary>
-    /// Filas sin <c>IdPagoCuota</c> para exportación (mismos filtros y orden por fecha pagada).
-    /// </summary>
-    private async Task<List<LiquidacionDetallePagoProducto>> ConsultarDetallePagosSinIdPagoCuotaParaExportarAsync(
-        DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva,
-        CriteriosQueryLiquidacionDetallePagos criterios,
-        CancellationToken cancellationToken)
-    {
-        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var query = ConstruirQueryLiquidacion(context, fechaDesde, fechaHastaExclusiva, criterios);
-        return await query
-            .Where(p => p.IdPagoCuota == null)
-            .OrderByDescending(p => p.CmpFechaPagada)
-            .ToListAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// Materializa la exportación en lotes por <c>ID_PAGO_CUOTA</c> con paralelismo acotado y un contexto por lote.
-    /// </summary>
-    private async Task<List<LiquidacionDetallePagoProducto>> ExportarDetallePagosPorLotesEnParaleloAsync(
-        DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva,
-        CriteriosQueryLiquidacionDetallePagos criterios,
-        List<int> idsPagoCuotaOrdenadosUnicos,
-        CancellationToken cancellationToken)
-    {
-        var tamanoPagina = _tamanoPaginaExportacionDetallePagos;
-        var numeroPaginas = (idsPagoCuotaOrdenadosUnicos.Count + tamanoPagina - 1) / tamanoPagina;
-        var resultadosPorPagina = new List<LiquidacionDetallePagoProducto>[numeroPaginas];
-        var opcionesParalelas = new ParallelOptions
-        {
-            MaxDegreeOfParallelism = _gradoParalelismoMaximoExportacionDetallePagos,
-            CancellationToken = cancellationToken
-        };
-
-        await Parallel.ForEachAsync(
-            Enumerable.Range(0, numeroPaginas),
-            opcionesParalelas,
-            async (indicePagina, ct) =>
-            {
-                var inicio = indicePagina * tamanoPagina;
-                var cantidad = Math.Min(tamanoPagina, idsPagoCuotaOrdenadosUnicos.Count - inicio);
-                var lote = idsPagoCuotaOrdenadosUnicos.GetRange(inicio, cantidad);
-
-                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
-                var queryBase = ConstruirQueryLiquidacion(contextPagina, fechaDesde, fechaHastaExclusiva, criterios);
-                var queryPorIds = queryBase
-                    .Where(p => p.IdPagoCuota != null && lote.Contains(p.IdPagoCuota.Value))
-                    .OrderByDescending(p => p.CmpFechaPagada);
-                resultadosPorPagina[indicePagina] = await queryPorIds.ToListAsync(ct);
-            });
-
-        return resultadosPorPagina.SelectMany(static p => p).ToList();
-    }
-
-    /// <summary>
     /// Criterios de filtro para <see cref="ConstruirQueryLiquidacion"/> (≤7 parámetros en la firma).
     /// </summary>
     private readonly struct CriteriosQueryLiquidacionDetallePagos
@@ -503,15 +418,51 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
         CriteriosQueryLiquidacionDetallePagos c)
     {
         var query = context.LiquidacionDetallePagoProducto.AsNoTracking().AsQueryable();
+        query = AplicarRangoCmpFechaPagadaLiquidacion(query, fechaDesde, fechaHastaExclusiva);
+        return AplicarCriteriosLiquidacionDetallePagosSinRangoFechas(query, c);
+    }
 
+    /// <summary>
+    /// Misma consulta que <see cref="ConstruirQueryLiquidacion"/> pero acotando <c>CMP_FECHA_PAGADA</c> a
+    /// <c>[inicioInclusive, finExclusivo)</c> (medio abierto, alineado al límite exclusivo del reporte).
+    /// Usado solo en exportación por lotes de fechas.
+    /// </summary>
+    private static IQueryable<LiquidacionDetallePagoProducto> ConstruirQueryLiquidacionPorRangoCmpFechaPagada(
+        ReportesDbContext context,
+        DateTime inicioInclusive,
+        DateTime finExclusivo,
+        CriteriosQueryLiquidacionDetallePagos c)
+    {
+        var query = context.LiquidacionDetallePagoProducto.AsNoTracking().AsQueryable();
+        query = AplicarRangoCmpFechaPagadaLiquidacion(query, inicioInclusive, finExclusivo);
+        return AplicarCriteriosLiquidacionDetallePagosSinRangoFechas(query, c);
+    }
+
+    /// <summary>
+    /// Restringe por <c>CMP_FECHA_PAGADA</c>: no nula, mayor o igual a <paramref name="fechaDesdeInclusive"/> si aplica, y estrictamente menor que <paramref name="fechaHastaExclusiva"/>.
+    /// </summary>
+    private static IQueryable<LiquidacionDetallePagoProducto> AplicarRangoCmpFechaPagadaLiquidacion(
+        IQueryable<LiquidacionDetallePagoProducto> query,
+        DateTime? fechaDesdeInclusive,
+        DateTime fechaHastaExclusiva)
+    {
         query = query.Where(p => p.CmpFechaPagada != null && p.CmpFechaPagada.Value < fechaHastaExclusiva);
-
-        if (fechaDesde.HasValue)
+        if (fechaDesdeInclusive.HasValue)
         {
             query = query.Where(p =>
-                p.CmpFechaPagada != null && p.CmpFechaPagada.Value >= fechaDesde.Value);
+                p.CmpFechaPagada != null && p.CmpFechaPagada.Value >= fechaDesdeInclusive.Value);
         }
 
+        return query;
+    }
+
+    /// <summary>
+    /// Sponsors, producto/plan y filtros dinámicos de zonificación (sin rango de <c>CMP_FECHA_PAGADA</c>).
+    /// </summary>
+    private static IQueryable<LiquidacionDetallePagoProducto> AplicarCriteriosLiquidacionDetallePagosSinRangoFechas(
+        IQueryable<LiquidacionDetallePagoProducto> query,
+        CriteriosQueryLiquidacionDetallePagos c)
+    {
         if (!EstaEnSeleccionadoTodos(c.SeleccionadoTodos, "sponsor", "sponsors"))
             query = AplicarFiltroSponsorsLiquidacion(query, c.Sponsors);
         var gruposProductoEfectivos = c.GruposProducto ?? ExtraerListaDesdeFiltro(c.FiltrosCompletosRequest, DetallePagosFiltroClavesConstantes.GrupoProducto, DetallePagosFiltroClavesConstantes.GruposProducto, DetallePagosFiltroClavesConstantes.GrupoProductos);
@@ -520,6 +471,30 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
         query = FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, c.FiltrosZonificacion, p => p.IdJson!, null, preferirLike: true);
 
         return query;
+    }
+
+    /// <summary>
+    /// Parte el intervalo <c>[inicioInclusive, finExclusivo)</c> en tramos consecutivos de hasta <see cref="MesesPorLoteExportacionDetallePagos"/> meses
+    /// (el último tramo puede ser más corto). No solapa tramos; el fin de uno es el inicio del siguiente.
+    /// </summary>
+    private static List<(DateTime InicioInclusive, DateTime FinExclusivo)> EnumerarVentanasFechasExportacionDetallePagos(
+        DateTime inicioInclusive,
+        DateTime finExclusivo)
+    {
+        var lista = new List<(DateTime, DateTime)>();
+        if (inicioInclusive >= finExclusivo)
+            return lista;
+
+        var ws = inicioInclusive;
+        while (ws < finExclusivo)
+        {
+            var candidatoFin = ws.AddMonths(MesesPorLoteExportacionDetallePagos);
+            var we = candidatoFin < finExclusivo ? candidatoFin : finExclusivo;
+            lista.Add((ws, we));
+            ws = we;
+        }
+
+        return lista;
     }
 
     /// <summary>
@@ -817,115 +792,6 @@ public partial class DetallePagosRepositorio : IDetallePagosRepositorio
             .Select(s => short.Parse(s!.Trim()))
             .Distinct()
             .ToList();
-    }
-
-    /// <summary>
-    /// Resultado del SELECT completo del script de referencia (mismas columnas y expresiones) para mapear al DTO.
-    /// </summary>
-    private sealed record TotalesDetallePagosSql(
-        int TotPerNumCob,
-        decimal TotPerVal,
-        int TotCtasNumCob,
-        decimal TotCtasVal,
-        int TotTarjNumCob,
-        decimal TotTarjVal,
-        decimal TotImpVal,
-        decimal PrimTarTotVal,
-        int TotDevNumCob,
-        decimal TotDevVal,
-        int TotImpNumCob);
-
-    /// <summary>
-    /// Constante con el SELECT de totales para el SQL crudo (TOT_PER_*, TOT_CTAS_*, TOT_TARJ_*, etc.).
-    /// </summary>
-    private static readonly string SelectTotalesDetallePagosCompleto =
-        "SELECT " +
-        "COUNT(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 6 THEN PAG.ID_PAGO_CUOTA END) AS TOT_PER_NUM_COB, " +
-        "ISNULL(SUM(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 6 THEN PAG.CMP_MONTO END), 0) AS TOT_PER_VAL, " +
-        "SUM(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 6 THEN CASE WHEN PAG.MEDIO_DE_PAGO = 'C' THEN 1 ELSE 0 END END) AS TOT_CTAS_NUM_COB, " +
-        "ISNULL(SUM(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 6 THEN CASE WHEN PAG.MEDIO_DE_PAGO = 'C' THEN PAG.CMP_MONTO ELSE 0 END END), 0) AS TOT_CTAS_VAL, " +
-        "SUM(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 6 THEN CASE WHEN PAG.MEDIO_DE_PAGO = 'T' THEN 1 ELSE 0 END END) AS TOT_TARJ_NUM_COB, " +
-        "ISNULL(SUM(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 6 THEN CASE WHEN PAG.MEDIO_DE_PAGO = 'T' THEN PAG.CMP_MONTO ELSE 0 END END), 0) AS TOT_TARJ_VAL, " +
-        "ISNULL(SUM(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 6 THEN CASE WHEN PAG.MEDIO_DE_PAGO = 'T' THEN ROUND(CAST(PAG.CMP_VALOR_RETENCION AS DECIMAL(18, 4)), 2) ELSE 0 END END), 0) AS TOT_IMP_VAL, " +
-        "ISNULL(SUM(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 6 THEN CASE WHEN PAG.MEDIO_DE_PAGO = 'T' THEN PAG.CMP_MONTO ELSE 0 END END), 0) " +
-        "- ISNULL(SUM(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 6 THEN CASE WHEN PAG.MEDIO_DE_PAGO = 'T' THEN ROUND(CAST(PAG.CMP_VALOR_RETENCION AS DECIMAL(18, 4)), 2) ELSE 0 END END), 0) AS PRIM_TAR_TOT_VAL, " +
-        "COUNT(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 64 THEN PAG.ID_PAGO_CUOTA END) AS TOT_DEV_NUM_COB, " +
-        "COALESCE(-SUM(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 64 THEN PAG.CMP_MONTO END), 0) AS TOT_DEV_VAL, " +
-        "COUNT(CASE WHEN PAG.ID_ESTADO_DE_PAGO = 6 AND PAG.MEDIO_DE_PAGO = 'T' AND PAG.CMP_VALOR_RETENCION IS NOT NULL AND PAG.CMP_VALOR_RETENCION <> 0 THEN 1 END) AS TOT_IMP_NUM_COB " +
-        "FROM sl_rp_liquidacion_detalle_pago_producto AS PAG WHERE PAG.CMP_FECHA_PAGADA IS NOT NULL AND ";
-
-    /// <summary>
-    /// Construye la sentencia SQL y el array de parámetros para el query de totales crudo (fechas + opcional ID_SPONSOR IN).
-    /// </summary>
-    private static (string Sql, object[] Parametros) ConstruirSqlYParametrosTotalesRawSql(
-        DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva,
-        List<short> sponsorIds,
-        bool tieneFiltroSponsor)
-    {
-        var indiceInicioSponsor = fechaDesde.HasValue ? 2 : 1;
-        var inClause = tieneFiltroSponsor
-            ? string.Join(", ", sponsorIds.Select((_, i) => "@p" + (i + indiceInicioSponsor)))
-            : string.Empty;
-        var sufijoSponsor = tieneFiltroSponsor ? " AND PAG.ID_SPONSOR IN (" + inClause + ")" : string.Empty;
-
-        if (fechaDesde.HasValue)
-        {
-            var sql = SelectTotalesDetallePagosCompleto + "PAG.CMP_FECHA_PAGADA >= @p0 AND PAG.CMP_FECHA_PAGADA < @p1" + sufijoSponsor;
-            var parametros = tieneFiltroSponsor
-                ? new object[] { fechaDesde.Value.Date, fechaHastaExclusiva.Date }.Concat(sponsorIds.Cast<object>()).ToArray()
-                : new object[] { fechaDesde.Value.Date, fechaHastaExclusiva.Date };
-            return (sql, parametros);
-        }
-
-        var sqlSoloHasta = SelectTotalesDetallePagosCompleto + "PAG.CMP_FECHA_PAGADA < @p0" + sufijoSponsor;
-        var parametrosSoloHasta = tieneFiltroSponsor
-            ? new object[] { fechaHastaExclusiva.Date }.Concat(sponsorIds.Cast<object>()).ToArray()
-            : new object[] { fechaHastaExclusiva.Date };
-        return (sqlSoloHasta, parametrosSoloHasta);
-    }
-
-    /// <summary>
-    /// Ejecuta en la base el SELECT completo del script de referencia (TOT_PER_*, TOT_CTAS_*, TOT_TARJ_*, TOT_IMP_*, PRIM_TAR_TOT_VAL, TOT_DEV_*)
-    /// con el mismo WHERE (fechas, ID_SPONSOR IN). Solo se usa cuando no hay filtros dinámicos para que los totales coincidan con Fabric.
-    /// </summary>
-    private static async Task<TotalesDetallePagosSql> ObtenerTotalesCompletosRawSqlAsync(
-        ReportesDbContext context,
-        DateTime? fechaDesde,
-        DateTime fechaHastaExclusiva,
-        List<short> sponsorIds,
-        CancellationToken cancellationToken)
-    {
-        sponsorIds ??= new List<short>();
-        var tieneFiltroSponsor = sponsorIds.Count > 0;
-        var (sql, parametros) = ConstruirSqlYParametrosTotalesRawSql(fechaDesde, fechaHastaExclusiva, sponsorIds, tieneFiltroSponsor);
-
-        var conn = context.Database.GetDbConnection();
-        if (conn.State != ConnectionState.Open)
-            await conn.OpenAsync(cancellationToken);
-        await using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        AgregarParametrosDetallePagos(cmd, parametros);
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        if (!await reader.ReadAsync(cancellationToken))
-            return new TotalesDetallePagosSql(0, 0m, 0, 0m, 0, 0m, 0m, 0m, 0, 0m, 0);
-
-        int ToInt(int ord) => reader.IsDBNull(ord) ? 0 : Convert.ToInt32(reader.GetValue(ord));
-        decimal ToDec(int ord) => reader.IsDBNull(ord) ? 0m : Convert.ToDecimal(reader.GetValue(ord));
-        return new TotalesDetallePagosSql(
-            ToInt(0), ToDec(1), ToInt(2), ToDec(3), ToInt(4), ToDec(5), ToDec(6), ToDec(7), ToInt(8), ToDec(9), ToInt(10));
-    }
-
-    private static void AgregarParametrosDetallePagos(DbCommand cmd, object[] parametros)
-    {
-        if (parametros == null) return;
-        for (var i = 0; i < parametros.Length; i++)
-        {
-            var p = cmd.CreateParameter();
-            p.ParameterName = "@p" + i;
-            p.Value = parametros[i] ?? DBNull.Value;
-            cmd.Parameters.Add(p);
-        }
     }
 
     private static short? MapearIdEstadoDePagoACorto(int? idEstadoDePago)

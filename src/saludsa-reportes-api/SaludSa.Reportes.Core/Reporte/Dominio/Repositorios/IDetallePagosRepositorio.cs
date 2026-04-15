@@ -28,7 +28,10 @@ public interface IDetallePagosRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Consulta todos los registros de detalle de pagos para exportación (sin límite).
+    /// Materializa todos los registros de detalle de pagos para exportación (flujo HTTP de exportar, no la consulta paginada):
+    /// conteo total y lectura completa por ventana de <c>CMP_FECHA_PAGADA</c> ordenada descendente (sin OFFSET/FETCH por ventana).
+    /// Sin <c>fechaDesde</c>, una sola consulta. Con <c>fechaDesde</c>, ventanas de tres meses en paralelo (grado máximo desde configuración),
+    /// un contexto por ventana, y fusión en orden global descendente.
     /// </summary>
     /// <param name="fechaDesde">Fecha desde para filtro por CMP_FECHA_PAGADA (opcional)</param>
     /// <param name="fechaHasta">Fecha hasta para filtro por CMP_FECHA_PAGADA</param>
