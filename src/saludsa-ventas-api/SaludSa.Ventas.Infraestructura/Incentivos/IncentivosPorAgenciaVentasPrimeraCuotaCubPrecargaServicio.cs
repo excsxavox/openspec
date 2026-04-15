@@ -1,4 +1,3 @@
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -15,27 +14,22 @@ namespace SaludSa.Ventas.Infraestructura.Incentivos;
 public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
     : IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
 {
-    private const string ClaveLogIdCompania = "IdCompania";
-
     private readonly IZonificacionVentaRepositorio _zonificacionVentaRepositorio;
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IVentaRepositorio _ventaRepositorio;
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Inicializa el servicio con repositorio de zonificación, servicio de usuarios, repositorio de ventas y logger.
+    /// Inicializa el servicio con repositorio de zonificación, servicio de usuarios y repositorio de ventas.
     /// </summary>
     public IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio(
         IZonificacionVentaRepositorio zonificacionVentaRepositorio,
         IServicioUsuarios servicioUsuarios,
-        IVentaRepositorio ventaRepositorio,
-        ILoggerPort loggerEventGrid)
+        IVentaRepositorio ventaRepositorio)
     {
         _zonificacionVentaRepositorio = zonificacionVentaRepositorio
             ?? throw new ArgumentNullException(nameof(zonificacionVentaRepositorio));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -59,13 +53,6 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas = new List<VentasPrimeraCuotaCubPorMesLectura>();
             contexto.DistribucionPrimeraCuotaCubPorZona = new List<VentasPrimeraCuotaCubPorZonaConteoLectura>();
             contexto.IdsVentasPrecargaCubConNumeroCertificado = new HashSet<Guid>();
-            _loggerEventGrid.Info(
-                "Incentivos por agencia: no se resolvió IdCompania para ventas (idTenant, idAffinity o GUID compañía); precarga CUB vacía.",
-                new Dictionary<string, string>
-                {
-                    { "IdTenant", solicitud.IdTenant ?? string.Empty },
-                    { "IdAffinity", solicitud.IdAffinity ?? string.Empty }
-                });
             return;
         }
 
@@ -75,23 +62,19 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (idsLugarFiltrados.Count == 0)
+        if (idsLugarFiltrados != null && idsLugarFiltrados.Count == 0)
         {
             contexto.IdsLugarAlcanceConsultaPresupuesto = Array.Empty<Guid>();
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas = new List<VentasPrimeraCuotaCubPorMesLectura>();
             contexto.DistribucionPrimeraCuotaCubPorZona = new List<VentasPrimeraCuotaCubPorZonaConteoLectura>();
             contexto.IdsVentasPrecargaCubConNumeroCertificado = new HashSet<Guid>();
-            _loggerEventGrid.Info(
-                "Incentivos por agencia: sin IdLugar tras filtros geográficos; precarga CUB vacía.",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogIdCompania, idCompania.ToString() }
-                });
             return;
         }
 
-        var idsLista = idsLugarFiltrados as List<Guid> ?? idsLugarFiltrados.ToList();
-        contexto.IdsLugarAlcanceConsultaPresupuesto = idsLista;
+        IReadOnlyCollection<Guid>? idsParaVentas = idsLugarFiltrados == null
+            ? null
+            : (idsLugarFiltrados as List<Guid> ?? idsLugarFiltrados.ToList());
+        contexto.IdsLugarAlcanceConsultaPresupuesto = idsParaVentas as IReadOnlyList<Guid>;
 
         if (solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia)
         {
@@ -102,19 +85,20 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                     contexto,
                     idCompania,
                     solicitud,
-                    idsLista,
+                    idsParaVentas,
                     ResolverIdVendedorFiltroPrecarga(solicitud),
                     cancellationToken)
                 .ConfigureAwait(false);
             return;
         }
 
+        var idVendedorFiltroPrecarga = ResolverIdVendedorFiltroPrecarga(solicitud);
         await PrecargarVentasPrimeraCuotaCubPorPeriodoEnContextoAsync(
                 contexto,
                 idCompania,
                 solicitud,
-                idsLista,
-                ResolverIdVendedorFiltroPrecarga(solicitud),
+                idsParaVentas,
+                idVendedorFiltroPrecarga,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -132,8 +116,8 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
                 contexto,
                 idCompania,
                 solicitud,
-                idsLista,
-                ResolverIdVendedorFiltroPrecarga(solicitud),
+                idsParaVentas,
+                idVendedorFiltroPrecarga,
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -177,7 +161,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
         ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
         Guid idCompania,
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
-        List<Guid> idsLugarFiltradosLista,
+        IReadOnlyCollection<Guid>? idsLugarFiltradosLista,
         Guid? idVendedorFiltro,
         CancellationToken cancellationToken)
     {
@@ -204,7 +188,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
         ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
         Guid idCompania,
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
-        List<Guid> idsLugarFiltradosLista,
+        IReadOnlyCollection<Guid>? idsLugarFiltradosLista,
         Guid? idVendedorFiltro,
         CancellationToken cancellationToken)
     {
@@ -276,11 +260,17 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
             .CalcularDistribucionConteoPorZona(filtradas, lugarIdZona, zonasConRuta);
     }
 
-    private async Task<IReadOnlyList<Guid>> ResolverIdsLugarSegunFiltrosAsync(
+    private async Task<IReadOnlyList<Guid>?> ResolverIdsLugarSegunFiltrosAsync(
         Guid idCompania,
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
         CancellationToken cancellationToken)
     {
+        var idsSolicitadosExplicitos = ParsearGuidsDesdeCadenas(solicitud.IdLugar);
+        if (idsSolicitadosExplicitos.Count == 0)
+        {
+            return null;
+        }
+
         var zonificaciones = await _zonificacionVentaRepositorio
             .ConsultarTodosAsync(
                 new ConsultarZonificacionVentaFiltros(IdCompania: idCompania, Activo: true),
@@ -298,72 +288,8 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
             return Array.Empty<Guid>();
         }
 
-        var idsSolicitadosExplicitos = ParsearGuidsDesdeCadenas(solicitud.IdLugar);
-        if (idsSolicitadosExplicitos.Count > 0)
-        {
-            var permitidos = idsLugaresConAsignacion.ToHashSet();
-            return idsSolicitadosExplicitos.Where(permitidos.Contains).ToList();
-        }
-
-        var lugarIdZona = await _servicioUsuarios
-            .ObtenerIdZonaPorIdsLugarAsync(idsLugaresConAsignacion, cancellationToken)
-            .ConfigureAwait(false);
-
-        var idsZonas = lugarIdZona.Values.Distinct().ToList();
-        var zonasConRuta = await _servicioUsuarios
-            .ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken)
-            .ConfigureAwait(false);
-
-        var criteriosRegion = await ResolverTextosJerarquiaDesdeListaAsync(solicitud.Region, cancellationToken)
-            .ConfigureAwait(false);
-        var criteriosZona = await ResolverTextosJerarquiaDesdeListaAsync(solicitud.Zona, cancellationToken)
-            .ConfigureAwait(false);
-
-        var porJerarquia = idsLugaresConAsignacion
-            .Where(id =>
-            {
-                if (!lugarIdZona.TryGetValue(id, out var idZona))
-                {
-                    return false;
-                }
-
-                if (!zonasConRuta.TryGetValue(idZona, out var datosZona))
-                {
-                    return false;
-                }
-
-                return IncentivosPorAgenciaJerarquiaGeograficaFiltroHelper.CoincideRutaJerarquiaConCriteriosRegionYZona(
-                    datosZona.RutaJerarquia ?? datosZona.Nombre,
-                    criteriosRegion,
-                    criteriosZona);
-            })
-            .ToHashSet();
-
-        if (porJerarquia.Count == 0)
-        {
-            return Array.Empty<Guid>();
-        }
-
-        var refinado = await ResolverLugaresDesdeListaAgenciaAsync(
-                idCompania,
-                solicitud.Agencia,
-                porJerarquia,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        if (refinado != null)
-        {
-            return refinado;
-        }
-
-        if (!ListaAgenciaEsSoloTodas(solicitud.Agencia))
-        {
-            _loggerEventGrid.Info(
-                "Agencia: valores no resueltos como GUID o IdAffinity; se aplican todos los lugares que coinciden con región y zona.",
-                new Dictionary<string, string>());
-        }
-
-        return porJerarquia.ToList();
+        var permitidos = idsLugaresConAsignacion.ToHashSet();
+        return idsSolicitadosExplicitos.Where(permitidos.Contains).ToList();
     }
 
     private async Task<List<string>> ResolverTextosJerarquiaDesdeListaAsync(
@@ -400,76 +326,6 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
         }
 
         return salida;
-    }
-
-    private async Task<List<Guid>> ObtenerRaicesLugarDesdeValoresAgenciaAsync(
-        IReadOnlyList<string> agencia,
-        CancellationToken cancellationToken)
-    {
-        var raices = new List<Guid>();
-        foreach (var item in agencia)
-        {
-            if (IncentivosPorAgenciaJerarquiaGeograficaFiltroHelper.EsValorFiltroTodas(item))
-            {
-                continue;
-            }
-
-            if (Guid.TryParse(item.AsSpan().Trim(), out var g) && g != Guid.Empty)
-            {
-                raices.Add(g);
-            }
-            else if (int.TryParse(item.AsSpan().Trim(), out var aff) && aff > 0)
-            {
-                var idL = await _servicioUsuarios
-                    .ObtenerIdLugarPorIdAffinityAsync(aff, cancellationToken)
-                    .ConfigureAwait(false);
-                if (idL.HasValue)
-                {
-                    raices.Add(idL.Value);
-                }
-            }
-        }
-
-        return raices;
-    }
-
-    private async Task<IReadOnlyList<Guid>?> ResolverLugaresDesdeListaAgenciaAsync(
-        Guid idCompania,
-        IReadOnlyList<string>? agencia,
-        HashSet<Guid> permitidos,
-        CancellationToken cancellationToken)
-    {
-        if (ListaAgenciaEsSoloTodas(agencia))
-        {
-            return null;
-        }
-
-        var raices = await ObtenerRaicesLugarDesdeValoresAgenciaAsync(agencia!, cancellationToken)
-            .ConfigureAwait(false);
-        if (raices.Count == 0)
-        {
-            return null;
-        }
-
-        var union = new HashSet<Guid>();
-        foreach (var raiz in raices.Distinct())
-        {
-            var expandidos = await _servicioUsuarios
-                .ObtenerIdsLugaresIncluyendoHijosAsync(raiz, idCompania, cancellationToken)
-                .ConfigureAwait(false);
-            foreach (var x in expandidos.Where(permitidos.Contains))
-            {
-                union.Add(x);
-            }
-        }
-
-        return union.ToList();
-    }
-
-    private static bool ListaAgenciaEsSoloTodas(IReadOnlyList<string>? agencia)
-    {
-        return agencia == null || agencia.Count == 0
-            || agencia.All(IncentivosPorAgenciaJerarquiaGeograficaFiltroHelper.EsValorFiltroTodas);
     }
 
     private static List<Guid> ParsearGuidsDesdeCadenas(List<string>? valores)

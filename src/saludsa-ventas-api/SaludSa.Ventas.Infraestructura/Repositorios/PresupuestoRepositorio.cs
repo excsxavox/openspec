@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Entidades;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
@@ -35,17 +36,11 @@ public sealed class PresupuestoRepositorio : IPresupuestoRepositorio
     /// <inheritdoc />
     public async Task<IReadOnlyDictionary<(int Anio, int Mes), int>> SumarNumeroVendedoresActivosPorMesCalendarioAsync(
         Guid idCompania,
-        IReadOnlyList<Guid> idsLugar,
+        IReadOnlyList<Guid>? idsLugar,
         DateTime fechaInicioRango,
         DateTime fechaFinRango,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(idsLugar);
-        if (idsLugar.Count == 0)
-        {
-            return new Dictionary<(int Anio, int Mes), int>();
-        }
-
         var inicioMes = new DateTime(
             fechaInicioRango.Year,
             fechaInicioRango.Month,
@@ -65,15 +60,22 @@ public sealed class PresupuestoRepositorio : IPresupuestoRepositorio
 
         try
         {
-            var filas = await _contexto.Presupuestos
+            IQueryable<Presupuesto> consulta = _contexto.Presupuestos
                 .AsNoTracking()
                 .Where(p =>
                     p.IdCompania == idCompania
-                    && idsLugar.Contains(p.IdLugar)
                     && p.Activo
                     && p.FechaEliminacion == null
                     && p.Mes >= inicioMes
-                    && p.Mes <= finMes)
+                    && p.Mes <= finMes);
+
+            if (idsLugar != null && idsLugar.Count > 0)
+            {
+                var idsSet = idsLugar as HashSet<Guid> ?? idsLugar.ToHashSet();
+                consulta = consulta.Where(p => idsSet.Contains(p.IdLugar));
+            }
+
+            var filas = await consulta
                 .GroupBy(p => new { p.Mes.Year, p.Mes.Month })
                 .Select(g => new { g.Key.Year, g.Key.Month, Total = g.Sum(x => x.NumeroVendedores) })
                 .ToListAsync(cancellationToken)
