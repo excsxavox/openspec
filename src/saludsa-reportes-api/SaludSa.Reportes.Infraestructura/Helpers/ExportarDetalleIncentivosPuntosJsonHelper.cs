@@ -135,33 +135,52 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
         return null;
     }
 
-    /// <summary>Arma la lista de filtros mostrados en la cabecera del Excel.</summary>
+    private const string TituloLegacyInternacional = "Internacional";
+
+    /// <summary>
+    /// Obtiene el título del Excel alineado con la pantalla de negocio: si el front envía el nombre histórico
+    /// <c>Internacional</c>, se usa el predeterminado (p. ej. <c>Resumen de Incentivos</c>).
+    /// </summary>
+    /// <param name="nombreReporte">Valor de <see cref="ExportarReporteRequest.NombreReporte"/>.</param>
+    /// <param name="tituloPredeterminado">Título cuando viene vacío o es solo el alias legacy.</param>
+    /// <returns>Texto a pasar a <c>AddHeader</c>.</returns>
+    public static string ResolverTituloReporteExcelIncentivosPuntos(string? nombreReporte, string tituloPredeterminado)
+    {
+        if (string.IsNullOrWhiteSpace(nombreReporte))
+            return tituloPredeterminado;
+        var t = nombreReporte.Trim();
+        if (string.Equals(t, TituloLegacyInternacional, StringComparison.OrdinalIgnoreCase))
+            return tituloPredeterminado;
+        return t;
+    }
+
+    /// <summary>Arma la lista de filtros mostrados en la cabecera del Excel (sin tenant ni período; perfil con texto ya resuelto cuando aplica).</summary>
     public static List<(string Etiqueta, string Valor)> ConstruirListaFiltrosCabecera(
         IncentivosPuntosExportacionCabeceraSolicitud solicitud,
-        DateTime? fechaInicio,
-        DateTime? fechaFin,
-        string? textoPersonasFiltro)
+        string? textoPerfilResueltoParaCabecera,
+        string? textoPersonasFiltroVendedores)
     {
         var lista = new List<(string Etiqueta, string Valor)>();
-        if (!string.IsNullOrWhiteSpace(solicitud.IdTenant))
-            lista.Add(("Tenant", solicitud.IdTenant));
         if (!string.IsNullOrWhiteSpace(solicitud.CodigoPerfil))
-            lista.Add(("Perfil (código)", solicitud.CodigoPerfil));
+        {
+            var textoPerfil = string.IsNullOrWhiteSpace(textoPerfilResueltoParaCabecera)
+                ? solicitud.CodigoPerfil
+                : textoPerfilResueltoParaCabecera;
+            lista.Add(("Perfil", textoPerfil));
+        }
+
         if (solicitud.IdLugar.Count > 0)
             lista.Add(("Lugares", string.Join(", ", solicitud.IdLugar)));
         if (solicitud.Vendedores.Count > 0)
         {
-            var texto = string.IsNullOrWhiteSpace(textoPersonasFiltro)
+            var texto = string.IsNullOrWhiteSpace(textoPersonasFiltroVendedores)
                 ? string.Join(", ", solicitud.Vendedores)
-                : textoPersonasFiltro;
+                : textoPersonasFiltroVendedores;
             lista.Add(("Vendedores", texto));
         }
 
         if (solicitud.Gerentes.Count > 0)
             lista.Add(("Gerentes", string.Join(", ", solicitud.Gerentes)));
-
-        if (fechaInicio.HasValue && fechaFin.HasValue)
-            lista.Add(("Período", $"{fechaInicio.Value:dd/MM/yyyy} - {fechaFin.Value:dd/MM/yyyy}"));
 
         return lista;
     }

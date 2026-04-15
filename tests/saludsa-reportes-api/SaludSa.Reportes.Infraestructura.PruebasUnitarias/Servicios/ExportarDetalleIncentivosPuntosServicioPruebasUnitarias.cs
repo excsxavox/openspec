@@ -19,6 +19,14 @@ namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 /// </summary>
 public class ExportarDetalleIncentivosPuntosServicioPruebasUnitarias
 {
+    private static IResolverTextoPerfilFiltrosCabeceraIncentivosServicio CrearMockResolverPerfilCabecera()
+    {
+        var mock = new Mock<IResolverTextoPerfilFiltrosCabeceraIncentivosServicio>();
+        mock.Setup(r => r.ResolverTextoParaCabeceraAsync(It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string? codigo, CancellationToken _) => codigo);
+        return mock.Object;
+    }
+
     private static ExportarDetalleIncentivosPuntosServicio CrearServicio(
         IVentasIncentivosPuntosGrpcClient grpc,
         ExcelReporteBuilder? excel = null,
@@ -34,6 +42,7 @@ public class ExportarDetalleIncentivosPuntosServicioPruebasUnitarias
             grpc,
             builder,
             mockSponsor,
+            CrearMockResolverPerfilCabecera(),
             mockLogger);
     }
 
@@ -56,7 +65,7 @@ public class ExportarDetalleIncentivosPuntosServicioPruebasUnitarias
         var mockLogger = new Mock<ILoggerPort>().Object;
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ExportarDetalleIncentivosPuntosServicio(mockGrpc, null!, mockSponsor, mockLogger));
+            new ExportarDetalleIncentivosPuntosServicio(mockGrpc, null!, mockSponsor, CrearMockResolverPerfilCabecera(), mockLogger));
 
         Assert.Equal("excelReporteBuilder", ex.ParamName);
     }
