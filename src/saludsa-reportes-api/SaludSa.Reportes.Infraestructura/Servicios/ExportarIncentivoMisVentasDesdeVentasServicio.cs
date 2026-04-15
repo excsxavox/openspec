@@ -236,6 +236,9 @@ public sealed partial class ExportarIncentivoMisVentasDesdeVentasServicio
         };
     }
 
+    /// <summary>
+    /// Aplana secciones ordenadas y sus líneas en filas de exportación, alineando celdas al número de columnas de mes.
+    /// </summary>
     private static List<IncentivoMisVentasConceptoFilaExportacion> AplanarDesdeSecciones(
         List<IncentivoMisVentasSeccionJson>? secciones,
         IReadOnlyList<IncentivoMisVentasColumnaMesJson> columnasMes)
@@ -245,33 +248,46 @@ public sealed partial class ExportarIncentivoMisVentasDesdeVentasServicio
             return [];
         }
 
-        var resultado = new List<IncentivoMisVentasConceptoFilaExportacion>();
-        foreach (var seccion in secciones.OrderBy(s => s.Orden))
+        var numeroColumnasMes = columnasMes.Count;
+        return secciones
+            .OrderBy(s => s.Orden)
+            .Where(s => s.Lineas != null)
+            .SelectMany(s => s.Lineas!)
+            .Select(linea => MapearLineaMetricaAConceptoFila(linea, numeroColumnasMes))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Construye una lista de celdas con la misma longitud que las columnas de mes (relleno con nulos si faltan valores).
+    /// </summary>
+    private static List<IncentivoMisVentasCeldaJson?> ConstruirCeldasAlineadasAMeses(
+        IReadOnlyList<IncentivoMisVentasCeldaJson>? celdasPorMes,
+        int numeroColumnasMes)
+    {
+        var listaCeldas = celdasPorMes ?? [];
+        var celdas = new List<IncentivoMisVentasCeldaJson?>(numeroColumnasMes);
+        for (var i = 0; i < numeroColumnasMes; i++)
         {
-            if (seccion.Lineas == null)
-            {
-                continue;
-            }
-
-            foreach (var linea in seccion.Lineas)
-            {
-                var celdas = new List<IncentivoMisVentasCeldaJson?>();
-                var listaCeldas = linea.CeldasPorMes ?? [];
-                for (var i = 0; i < columnasMes.Count; i++)
-                {
-                    celdas.Add(i < listaCeldas.Count ? listaCeldas[i] : null);
-                }
-
-                resultado.Add(new IncentivoMisVentasConceptoFilaExportacion
-                {
-                    ConceptoCalculo = linea.ConceptoCalculo ?? string.Empty,
-                    FormatoValores = string.IsNullOrWhiteSpace(linea.FormatoValores) ? "decimal" : linea.FormatoValores,
-                    CeldasOrdenadasPorMes = celdas
-                });
-            }
+            celdas.Add(i < listaCeldas.Count ? listaCeldas[i] : null);
         }
 
-        return resultado;
+        return celdas;
+    }
+
+    /// <summary>
+    /// Mapea una línea de métrica de sección a la fila de concepto usada al escribir el Excel.
+    /// </summary>
+    private static IncentivoMisVentasConceptoFilaExportacion MapearLineaMetricaAConceptoFila(
+        IncentivoMisVentasLineaMetricaJson linea,
+        int numeroColumnasMes)
+    {
+        var celdas = ConstruirCeldasAlineadasAMeses(linea.CeldasPorMes, numeroColumnasMes);
+        return new IncentivoMisVentasConceptoFilaExportacion
+        {
+            ConceptoCalculo = linea.ConceptoCalculo ?? string.Empty,
+            FormatoValores = string.IsNullOrWhiteSpace(linea.FormatoValores) ? "decimal" : linea.FormatoValores,
+            CeldasOrdenadasPorMes = celdas
+        };
     }
 
     private static int EscribirBloquesReferencia(
