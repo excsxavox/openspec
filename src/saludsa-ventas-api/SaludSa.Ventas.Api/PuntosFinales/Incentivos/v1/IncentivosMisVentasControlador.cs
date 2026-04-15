@@ -15,8 +15,9 @@ using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Puertos;
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
-/// API de incentivos «mis ventas»: mismos filtros geográficos y de periodo que <see cref="IncentivosPorVentasControlador"/>,
-/// con alcance restringido al vendedor del token (o al GUID en <c>filtrosDinamicos</c> si el front lo envía). Reutiliza <see cref="IConsultarIncentivosPorAgenciaCasoDeUso"/> con precarga CUB para el desglose por agrupación.
+/// API de incentivos «mis ventas»: mismos filtros geográficos y de periodo que <see cref="IncentivosPorVentasControlador"/>.
+/// Las ventas en precarga no se filtran por <c>Ventas.IdVendedor</c> salvo que el cliente envíe un GUID de vendedor en <c>filtrosDinamicos</c>
+/// (p. ej. <c>idUsuarioVendedor</c>). Reutiliza <see cref="IConsultarIncentivosPorAgenciaCasoDeUso"/> con precarga CUB para el desglose por agrupación.
 /// La fila «Meta agencia en PUNTOS» usa la misma tubería que <see cref="IncentivosPorPuntosControlador"/> (<c>UsarEjecutivosDesdePresupuestoIncentivos</c> + meta internacional <c>MetaPuntosGerenteNivel1</c>), manteniendo la meta a nivel agencia aunque las ventas vengan filtradas por vendedor.
 /// </summary>
 [ApiController]
@@ -53,8 +54,8 @@ public class IncentivosMisVentasControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Consulta incentivos del ejecutivo autenticado. Cuerpo: <see cref="ConsultarIncentivosPorVentasRequest"/>
-    /// (<c>idTenant</c>, <c>periodo</c>, filtros geográficos, fechas, etc.).
+    /// Consulta incentivos «mis ventas». Cuerpo: <see cref="ConsultarIncentivosPorVentasRequest"/>
+    /// (<c>idTenant</c>, <c>periodo</c>, filtros geográficos, fechas, etc.). Opcionalmente <c>filtrosDinamicos</c> con GUID de vendedor para acotar <c>Ventas.IdVendedor</c>.
     /// Opcional: <c>detalleCobrosAgrupacion</c> con <c>codigoLinea</c>, <c>claveMes</c> (<c>yyyy-MM</c>), <c>paginaDetalle</c> y <c>tamanoPaginaDetalle</c>
     /// devuelve en la misma respuesta las filas del modal en esa celda (<c>filasDetalleCobrosAgrupacion</c> + <c>paginado</c> en la celda).
     /// </summary>
@@ -66,7 +67,7 @@ public class IncentivosMisVentasControlador : VentasControladorBase
         [FromBody] ConsultarIncentivosPorVentasRequest? request,
         CancellationToken cancellationToken = default)
     {
-        var solicitudAgencia = PrepararSolicitudIncentivosMisVentas(request, User);
+        var solicitudAgencia = PrepararSolicitudIncentivosMisVentas(request, LoggerEventGrid);
         var errorValidacion = ValidarConsultarMisVentas(solicitudAgencia, request);
         if (errorValidacion != null)
         {
@@ -347,23 +348,22 @@ public class IncentivosMisVentasControlador : VentasControladorBase
 
     private static ConsultarIncentivosPorAgenciaRequest PrepararSolicitudIncentivosMisVentas(
         ConsultarIncentivosPorVentasRequest? cuerpo,
-        System.Security.Claims.ClaimsPrincipal usuario)
+        ILoggerPort loggerEventGrid)
     {
+        ArgumentNullException.ThrowIfNull(loggerEventGrid);
         var baseVentas = cuerpo ?? new ConsultarIncentivosPorVentasRequest();
         var request = baseVentas.ToAgenciaRequest();
-        AplicarPreparacionComunIncentivosMisVentas(request, usuario);
+        AplicarPreparacionComunIncentivosMisVentas(request, loggerEventGrid);
         return request;
     }
 
     /// <summary>
-    /// Alinea la solicitud de agencia con el flujo «mis ventas»: usuario del token, filtros dinámicos, CUB y presupuesto.
+    /// Alinea la solicitud de agencia con el flujo «mis ventas»: filtros dinámicos (incl. vendedor opcional), CUB y presupuesto.
     /// </summary>
     private static void AplicarPreparacionComunIncentivosMisVentas(
         ConsultarIncentivosPorAgenciaRequest request,
-        System.Security.Claims.ClaimsPrincipal usuario)
+        ILoggerPort loggerEventGrid)
     {
-        request.IdUsuarioVendedorConsulta = usuario.ObtenerIdUsuario();
-
         if (string.IsNullOrEmpty(request.IdCompania))
         {
             request.IdCompania = request.CompaniaId;
@@ -375,7 +375,9 @@ public class IncentivosMisVentasControlador : VentasControladorBase
         }
 
         FiltrosIncentivosPorAgenciaHelper.AplicarFiltrosDinamicos(request);
-        IncentivosMisVentasFiltroVendedorConsultaDinamicoHelper.AplicarIdVendedorDesdeFiltrosDinamicosSiViene(request);
+        IncentivosMisVentasFiltroVendedorConsultaDinamicoHelper.AplicarIdVendedorDesdeFiltrosDinamicosSiViene(
+            request,
+            loggerEventGrid);
         request.ExcluirCubEnPrecargaIncentivosPorAgencia = false;
         // Misma lógica que incentivos-por-puntos: ejecutivos desde Presupuesto (Incentivos) por lugar/mes para
         // MetaPuntosGerenteNivel1 × headcount agencia en «Meta agencia en PUNTOS», no el conteo CUB filtrado a un vendedor.

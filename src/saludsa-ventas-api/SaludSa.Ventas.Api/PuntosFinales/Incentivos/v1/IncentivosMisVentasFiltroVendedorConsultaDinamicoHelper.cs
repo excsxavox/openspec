@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
@@ -18,11 +19,16 @@ public static class IncentivosMisVentasFiltroVendedorConsultaDinamicoHelper
     };
 
     /// <summary>
-    /// Si hay un GUID válido en alguna clave conocida, asigna <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IdUsuarioVendedorConsulta"/> (sustituye el valor previo).
+    /// Si hay un GUID válido en alguna clave conocida, asigna <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IdUsuarioVendedorConsulta"/>.
     /// </summary>
-    public static void AplicarIdVendedorDesdeFiltrosDinamicosSiViene(ConsultarIncentivosPorAgenciaRequest solicitud)
+    /// <param name="solicitud">Solicitud con <c>filtrosDinamicos</c> opcionales.</param>
+    /// <param name="loggerPort">Logger para registrar fallos al interpretar <see cref="JsonElement"/> (p. ej. estado inválido del documento).</param>
+    public static void AplicarIdVendedorDesdeFiltrosDinamicosSiViene(
+        ConsultarIncentivosPorAgenciaRequest solicitud,
+        ILoggerPort loggerPort)
     {
         ArgumentNullException.ThrowIfNull(solicitud);
+        ArgumentNullException.ThrowIfNull(loggerPort);
         var ext = solicitud.FiltrosDinamicos;
         if (ext == null || ext.Count == 0)
         {
@@ -36,7 +42,7 @@ public static class IncentivosMisVentasFiltroVendedorConsultaDinamicoHelper
                 continue;
             }
 
-            if (IntentarLeerGuidDesdeJsonElement(el, out var id) && id != Guid.Empty)
+            if (IntentarLeerGuidDesdeJsonElement(el, loggerPort, out var id) && id != Guid.Empty)
             {
                 solicitud.IdUsuarioVendedorConsulta = id;
                 return;
@@ -44,7 +50,7 @@ public static class IncentivosMisVentasFiltroVendedorConsultaDinamicoHelper
         }
     }
 
-    private static bool IntentarLeerGuidDesdeJsonElement(JsonElement el, out Guid id)
+    private static bool IntentarLeerGuidDesdeJsonElement(JsonElement el, ILoggerPort loggerPort, out Guid id)
     {
         id = Guid.Empty;
         try
@@ -57,11 +63,14 @@ public static class IncentivosMisVentasFiltroVendedorConsultaDinamicoHelper
 
             if (el.ValueKind == JsonValueKind.Object && el.TryGetProperty("value", out var inner))
             {
-                return IntentarLeerGuidDesdeJsonElement(inner, out id);
+                return IntentarLeerGuidDesdeJsonElement(inner, loggerPort, out id);
             }
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
+            loggerPort.Error(
+                "Error al leer GUID de vendedor desde filtros dinámicos (JsonElement inválido u operación no permitida).",
+                ex);
             return false;
         }
 

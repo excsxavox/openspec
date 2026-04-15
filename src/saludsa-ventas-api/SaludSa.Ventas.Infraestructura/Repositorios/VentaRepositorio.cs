@@ -85,6 +85,11 @@ public class VentaRepositorio : IVentaRepositorio
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Inicializa el repositorio con el contexto de base de datos y el logger de operaciones.
+    /// </summary>
+    /// <param name="context">Contexto EF de Ventas.</param>
+    /// <param name="loggerEventGrid">Logger de operaciones (Event Grid u homólogo).</param>
     public VentaRepositorio(
         VentasDbContext context,
         ILoggerPort loggerEventGrid)

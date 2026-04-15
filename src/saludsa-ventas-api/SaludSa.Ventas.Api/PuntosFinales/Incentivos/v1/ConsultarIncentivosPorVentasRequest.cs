@@ -7,7 +7,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 /// <summary>
 /// Cuerpo JSON de <c>api/ventas/v1/incentivos-por-ventas</c> y de <c>api/ventas/v1/incentivo-mis-ventas</c>: mismos filtros que la consulta por agencia excepto
 /// <c>idAffinity</c> del sponsor (no forma parte del contrato; la resolución usa <c>idTenant</c> y/o <c>idCompania</c>/<c>companiaId</c>).
-/// En <c>incentivo-mis-ventas</c> el alcance de ventas lo fija el usuario del token (no un campo del JSON).
+/// En <c>incentivo-mis-ventas</c>, el filtro por <c>Ventas.IdVendedor</c> es opcional: solo aplica si se envía el GUID en <c>filtrosDinamicos</c> (p. ej. <c>idUsuarioVendedor</c>).
 /// </summary>
 public sealed class ConsultarIncentivosPorVentasRequest
 {
@@ -62,7 +62,7 @@ public sealed class ConsultarIncentivosPorVentasRequest
     /// Filtros dinámicos del motor de reportes (mismas claves que agencia: región, zona, lugar, etc.).
     /// En <c>incentivo-mis-ventas</c>, si se envía un GUID de vendedor en alguna de
     /// <c>idVendedor</c>, <c>id_vendedor</c>, <c>idUsuarioVendedor</c>, <c>id_usuario_vendedor</c>,
-    /// <c>idVendedorConsulta</c> o <c>id_vendedor_consulta</c>, sustituye al usuario del token para filtrar ventas.
+    /// <c>idVendedorConsulta</c> o <c>id_vendedor_consulta</c>, restringe precarga y desglose a ese <c>Ventas.IdVendedor</c>; si no se envía, no se filtra por vendedor.
     /// </summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
