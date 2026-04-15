@@ -8,8 +8,8 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 /// <summary>
 /// Criterio materializado de una fila <c>AGRUPACION</c>: <see cref="IdParametroCatalogo"/> es el id en <c>Parametro</c>
-/// (grupo o producto/plan según <see cref="EsPorGrupoProducto"/>); <see cref="IdsDesdeRelacionId"/> amplía la coincidencia
-/// con ids listados en <c>RelacionId</c> (se comparan con <c>IdPlan</c> e <c>IdGrupoProducto</c> de la fila CUB).
+/// (grupo o producto según <see cref="EsPorGrupoProducto"/>); <see cref="IdsDesdeRelacionId"/> amplía la coincidencia
+/// con ids en <c>RelacionId</c> (<c>IdGrupoProducto</c> o <c>IdProducto</c> de la fila CUB, según el tipo de agrupación).
 /// </summary>
 /// <param name="EsPorGrupoProducto"><c>true</c> si <c>TipoParametro</c> es agrupación por grupo de producto.</param>
 /// <param name="IdParametroCatalogo">Entero parseado de <c>Parametro</c>.</param>
@@ -22,7 +22,7 @@ public readonly record struct IncentivosPorAgenciaAgrupacionCriterioCub(
 /// <summary>
 /// Filtra el universo de ventas+CUB usado para puntos y conteos mensuales según filas <c>IncentivoParametros</c> con <c>Tipo</c> = <c>AGRUPACION</c>:
 /// <see cref="IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorGrupoProducto"/> (<c>Ventas.IdGrupoProducto</c>)
-/// o <see cref="IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorProducto"/> (<c>Ventas.IdPlan</c> / producto),
+/// o <see cref="IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorProducto"/> (<c>Ventas.IdProducto</c>),
 /// incluyendo ids declarados en <c>RelacionId</c> como lista separada por comas.
 /// </summary>
 public static class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper
@@ -84,6 +84,53 @@ public static class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper
         criterios = lista;
         return true;
     }
+
+    /// <summary>
+    /// Construye un criterio CUB desde una sola fila <c>Tipo=AGRUPACION</c> con <c>TipoParametro</c> producto o grupo.
+    /// </summary>
+    public static bool IntentarCrearCriterioCubDesdeParametroAgrupacion(
+        ParametroIncentivoDto p,
+        out IncentivosPorAgenciaAgrupacionCriterioCub criterio)
+    {
+        criterio = default;
+        if (!string.Equals(
+                p.Tipo,
+                IncentivosPorAgenciaParametrizacionConstantes.TipoParametroIncentivoAgrupacion,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (!IntentarParsearIdNumericoParametro(p.Parametro, out var idCatalogo))
+        {
+            return false;
+        }
+
+        var esGrupo = string.Equals(
+            p.TipoParametro,
+            IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorGrupoProducto,
+            StringComparison.OrdinalIgnoreCase);
+        var esProducto = string.Equals(
+            p.TipoParametro,
+            IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorProducto,
+            StringComparison.OrdinalIgnoreCase);
+        if (!esGrupo && !esProducto)
+        {
+            return false;
+        }
+
+        var desdeRelacion = IncentivoParametrosRelacionIdParser.ObtenerIdsNumericosRelacionId(p.RelacionId);
+        criterio = new IncentivosPorAgenciaAgrupacionCriterioCub(esGrupo, idCatalogo, desdeRelacion);
+        return true;
+    }
+
+    /// <summary>
+    /// Indica si la fila merge CUB cumple un único criterio de agrupación (puntos por producto/grupo).
+    /// </summary>
+    public static bool FilaCumpleCriterioAgrupacionCub(
+        VentaConPrimeraCuotaCubPorRangoLectura fila,
+        IncentivosPorAgenciaAgrupacionCriterioCub criterio) =>
+        FilaCumpleUnCriterio(fila, criterio);
 
     /// <summary>
     /// Indica si la fila de venta+CUB entra al universo según los criterios (OR entre filas de agrupación).
@@ -150,17 +197,16 @@ public static class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper
         IncentivosPorAgenciaAgrupacionCriterioCub c)
     {
         var rel = c.IdsDesdeRelacionId;
-        var enRelacion = rel.Count > 0
-                         && (rel.Contains(fila.IdPlan) || rel.Contains(fila.IdGrupoProducto));
-
         if (c.EsPorGrupoProducto)
         {
+            var enRelacion = rel.Count > 0 && rel.Contains(fila.IdGrupoProducto);
             var porGrupo = fila.IdGrupoProducto == c.IdParametroCatalogo;
             return porGrupo || enRelacion;
         }
 
-        var porPlanPrincipal = fila.IdPlan == c.IdParametroCatalogo;
-        return porPlanPrincipal || enRelacion;
+        var enRelacionProducto = rel.Count > 0 && rel.Contains(fila.IdProducto);
+        var porProducto = fila.IdProducto == c.IdParametroCatalogo;
+        return porProducto || enRelacionProducto;
     }
 
     private static bool IntentarParsearIdNumericoParametro(string? parametro, out int id)

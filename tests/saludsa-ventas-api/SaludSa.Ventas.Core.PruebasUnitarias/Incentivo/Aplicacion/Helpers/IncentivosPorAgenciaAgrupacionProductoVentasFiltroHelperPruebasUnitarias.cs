@@ -10,7 +10,7 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.Incentivo.Aplicacion.Helpers;
 /// </summary>
 public class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelperPruebasUnitarias
 {
-    private static VentaConPrimeraCuotaCubPorRangoLectura Fila(int idPlan, int idGrupo) =>
+    private static VentaConPrimeraCuotaCubPorRangoLectura Fila(int idPlan, int idProducto, int idGrupo) =>
         new(
             Guid.NewGuid(),
             Guid.NewGuid(),
@@ -18,6 +18,7 @@ public class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelperPruebasUnit
             1L,
             new DateTime(2026, 1, 10),
             idPlan,
+            idProducto,
             Guid.NewGuid(),
             "estado",
             null,
@@ -90,9 +91,9 @@ public class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelperPruebasUnit
             junio,
             new List<VentaConPrimeraCuotaCubPorRangoLectura>
             {
-                Fila(idPlan: 99, idGrupo: 1),
-                Fila(idPlan: 3, idGrupo: 9),
-                Fila(idPlan: 5, idGrupo: 46)
+                Fila(idPlan: 99, idProducto: 1, idGrupo: 1),
+                Fila(idPlan: 888, idProducto: 3, idGrupo: 9),
+                Fila(idPlan: 5, idProducto: 5, idGrupo: 46)
             },
             3,
             3);
@@ -113,15 +114,15 @@ public class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelperPruebasUnit
     }
 
     [Fact]
-    public void Filtrar_RelacionIdAmpliaPlanes_DeberiaIncluirFilaPorLista()
+    public void Filtrar_RelacionIdAmpliaProductos_DeberiaIncluirFilaPorLista()
     {
         var junio = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Unspecified);
         var mes = new VentasPrimeraCuotaCubPorMesLectura(
             junio,
             new List<VentaConPrimeraCuotaCubPorRangoLectura>
             {
-                Fila(idPlan: 88, idGrupo: 1),
-                Fila(idPlan: 99, idGrupo: 1)
+                Fila(idPlan: 88, idProducto: 1, idGrupo: 1),
+                Fila(idPlan: 999, idProducto: 99, idGrupo: 1)
             },
             2,
             2);
@@ -137,6 +138,6 @@ public class IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelperPruebasUnit
 
         Assert.Single(r);
         Assert.Single(r[0].Filas);
-        Assert.Equal(99, r[0].Filas[0].IdPlan);
+        Assert.Equal(99, r[0].Filas[0].IdProducto);
     }
 }

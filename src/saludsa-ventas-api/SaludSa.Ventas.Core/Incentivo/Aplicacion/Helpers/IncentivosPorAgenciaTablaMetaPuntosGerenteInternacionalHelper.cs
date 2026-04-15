@@ -14,6 +14,8 @@ public static class IncentivosPorAgenciaTablaMetaPuntosGerenteInternacionalHelpe
 {
     /// <summary>
     /// Por cada mes, resuelve el valor unitario de <c>MetaPuntosGerenteNivel1</c> y recalcula meta y cumplimiento; vuelve a armar <c>TOTALES</c>.
+    /// Si no hay parametrización de puntos nivel 1 (ni respaldo por código de incentivo), no modifica la fila:
+    /// conserva la meta previa (p. ej. <c>CMP_NUMERO_METAS</c> del asesor × ejecutivos desde presupuesto).
     /// </summary>
     /// <param name="filas">Filas mensuales (y eventual total previo).</param>
     /// <param name="parametrosPresupuestoMetaPorEjecutivo">
@@ -60,6 +62,12 @@ public static class IncentivosPorAgenciaTablaMetaPuntosGerenteInternacionalHelpe
             if (sumaUnitaria == 0 && metaUnitariaRespaldoGlobal.HasValue)
             {
                 sumaUnitaria = metaUnitariaRespaldoGlobal.Value;
+            }
+
+            // Sin MetaPuntosGerenteNivel1 vigente: no pisar meta ya calculada (p. ej. CMP_NUMERO_METAS × presupuesto).
+            if (sumaUnitaria == 0)
+            {
+                continue;
             }
 
             fila.MetaPeriodoEsMetaEnPuntos = true;

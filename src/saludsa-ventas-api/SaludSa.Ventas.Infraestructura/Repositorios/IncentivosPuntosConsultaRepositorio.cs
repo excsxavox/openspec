@@ -1598,49 +1598,14 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     /// Catálogo de referencias para detalle por puntos: solo filas <c>Tipo=AGRUPACION</c>;
     /// <see cref="ReferenciasCatalogoPuntosDto.Id"/> = <c>Parametro</c>, <see cref="ReferenciasCatalogoPuntosDto.Nombre"/> = <c>Valor</c>,
     /// <see cref="ReferenciasCatalogoPuntosDto.TipoParametro"/> = columna <c>TipoParametro</c> (si viene vacía, <c>Tipo</c>);
-    /// <see cref="ReferenciasCatalogoPuntosDto.Multiplicador"/> = primer <c>Valor</c> de fila <c>Tipo=PUNTO</c> y <c>TipoParametro=NUMERO_PUNTOS</c>
-    /// cuyo <c>RelacionId</c> coincide con un token del CSV en <c>RelacionId</c> de la agrupación (orden del CSV).
+    /// <see cref="ReferenciasCatalogoPuntosDto.Multiplicador"/> = primer <c>Valor</c> resoluble: tokens del CSV de la agrupación en orden;
+    /// por cada token, primero fila <c>PUNTO</c> con <c>Parametro=CANTIDAD</c>, <c>NUMERO_PUNTOS</c> y <c>RelacionId</c> igual al token; si no hay, misma regla con <c>NUMERO_PUNTOS_UPGRADE</c>.
     /// </summary>
     private static List<ReferenciasCatalogoPuntosDto> ConstruirReferenciasCatalogo(
-        IReadOnlyList<ParametroIncentivoDto> parametros)
-    {
-        var lista = new List<ReferenciasCatalogoPuntosDto>();
-        foreach (var p in parametros)
-        {
-            if (!string.Equals(
-                    p.Tipo,
-                    IncentivosPuntosParametrizacionConstantes.TipoParametroIncentivoAgrupacion,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (string.IsNullOrWhiteSpace(p.Parametro) && string.IsNullOrWhiteSpace(p.Valor))
-            {
-                continue;
-            }
-
-            var idParametro = (p.Parametro ?? string.Empty).Trim();
-            var nombreValor = (p.Valor ?? string.Empty).Trim();
-            var tipoParametro = string.IsNullOrWhiteSpace(p.TipoParametro)
-                ? (p.Tipo ?? string.Empty).Trim()
-                : p.TipoParametro.Trim();
-
-            var multiplicador = IncentivosPuntosReferenciasCatalogoMultiplicadorHelper.ResolverMultiplicadorDesdeRelacionIdsPuntos(
-                p.RelacionId,
-                parametros);
-
-            lista.Add(new ReferenciasCatalogoPuntosDto
-            {
-                Id = string.IsNullOrEmpty(idParametro) ? p.Id.ToString() : idParametro,
-                Nombre = nombreValor,
-                TipoParametro = tipoParametro,
-                Multiplicador = multiplicador
-            });
-        }
-
-        return lista;
-    }
+        IReadOnlyList<ParametroIncentivoDto> parametros) =>
+        IncentivosReferenciasCatalogoPuntosDesdeParametrosHelper.ConstruirLista(
+            parametros,
+            FiltroTipoFilaCatalogoAgrupacionPuntos.TipoCoincideAgrupacion);
 
     private static string FormatearEtiquetaMes(int anio, int mes)
     {

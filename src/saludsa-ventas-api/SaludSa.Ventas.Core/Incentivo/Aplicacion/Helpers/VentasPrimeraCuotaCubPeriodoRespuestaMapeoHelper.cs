@@ -56,6 +56,7 @@ public static class VentasPrimeraCuotaCubPeriodoRespuestaMapeoHelper
             IdContratoAffinity = fila.IdContratoAffinity,
             FechaVenta = fila.FechaVenta,
             IdPlan = fila.IdPlan,
+            IdProducto = fila.IdProducto,
             IdGrupoProducto = fila.IdGrupoProducto,
             IdVendedor = fila.IdVendedor,
             IdCatEstado = fila.IdCatEstado,

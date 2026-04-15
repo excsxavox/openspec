@@ -199,7 +199,22 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         }
 
         await EnriquecerAgregadosVentasRealizadasAsync(agregados, idCompania, cancellationToken).ConfigureAwait(false);
-        return agregados;
+        return FiltrarAgregadosVentasRealizadasPorUsuarioConsultaSiCorresponde(solicitud, agregados);
+    }
+
+    /// <summary>
+    /// Cuando la solicitud trae <see cref="ConsultarIncentivosPorAgenciaSolicitudDto.IdUsuarioVendedorConsulta"/>, deja solo filas de ese vendedor.
+    /// </summary>
+    private static List<IncentivoVentaRealizadaEjecutivoDto> FiltrarAgregadosVentasRealizadasPorUsuarioConsultaSiCorresponde(
+        ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
+        List<IncentivoVentaRealizadaEjecutivoDto> agregados)
+    {
+        if (solicitud.IdUsuarioVendedorConsulta is not { } idFiltro || idFiltro == Guid.Empty)
+        {
+            return agregados;
+        }
+
+        return agregados.Where(x => x.IdUsuarioVendedor == idFiltro).ToList();
     }
 
     /// <summary>
@@ -606,8 +621,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
                 _servicioUsuarios,
                 cancellationToken).ConfigureAwait(false);
 
-        if (!tieneCompania
-            || contexto.VentasPrimeraCuotaCubPorMesAgrupadas == null
+        if (!tieneCompania)
+        {
+            return;
+        }
+
+        if (contexto.VentasPrimeraCuotaCubPorMesAgrupadas == null
             || contexto.VentasPrimeraCuotaCubPorMesAgrupadas.Count == 0)
         {
             return;
@@ -640,10 +659,6 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         }
 
         var idsLugar = contexto.IdsLugarAlcanceConsultaPresupuesto;
-        if (idsLugar == null)
-        {
-            return;
-        }
 
         var (tieneCompania, idCompania, _) =
             await IncentivosPorAgenciaIdCompaniaConsultaResolutor.ResolverIdCompaniaParaConsultaVentasAsync(
@@ -657,7 +672,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         }
 
         IReadOnlyDictionary<(int Anio, int Mes), int> sumasPorMes;
-        if (idsLugar.Count == 0)
+        if (idsLugar != null && idsLugar.Count == 0)
         {
             sumasPorMes = new Dictionary<(int Anio, int Mes), int>();
         }
@@ -879,4 +894,5 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         return !string.IsNullOrWhiteSpace(texto)
                && texto.Trim().Equals("mensual", StringComparison.OrdinalIgnoreCase);
     }
+
 }

@@ -1,22 +1,24 @@
 using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Infraestructura.Repositorios;
 
 /// <summary>
 /// Implementación del repositorio de Liquidación Cobros No Realizados Desglose (<c>sl_rp_liquidacion_cobros_no_realizados_desgloce</c>).
-/// Consulta con SQL directo (<c>FromSqlRaw</c>): periodo en semántica de intervalo medioabierto
-/// <c>[fechaDesde, fechaHastaExclusiva)</c> (00:00 del día 1 del mes de <c>FechaHasta</c> hasta 00:00 del día siguiente al <c>min(último día del mes, hoy)</c>),
-/// alineado al resto de facturación (<c>CMP_FECHA_PAGADA</c> en otros reportes). Sin <c>CAST a date</c> en columnas para no perder filas por la hora.
-/// <c>CMP_FECHA_A_PAGAR</c> en el intervalo; <c>CMP_FECHA_PAGADA</c> nula o fuera del mismo intervalo; agregación por mes de <c>FECHA_VIGENCIA</c> y <c>MES_LETRAS</c>.
-/// Los filtros opcionales son condiciones <c>IN</c> con placeholders <c>{n}</c> de EF Core (parámetros enlazados), sin LINQ sobre la agregación.
+/// Consulta con SQL directo (<c>FromSqlRaw</c>): mismo criterio que el reporte con <c>CTE params</c> y
+/// <c>CMP_FECHA_A_PAGAR BETWEEN fecha_inicio AND fecha_fin</c> y
+/// <c>CMP_FECHA_PAGADA IS NULL OR CMP_FECHA_PAGADA NOT BETWEEN ...</c> (sin <c>CAST</c> en columnas; <c>{0}</c>/<c>{1}</c> sustituyen a <c>P.fecha_inicio</c>/<c>P.fecha_fin</c>).
+/// Rango: si viene <c>FechaDesde</c>, <c>BETWEEN FechaDesde AND FechaHasta</c> (días calendario, 00:00), como el <c>CTE params</c> en Fabric;
+/// si no, solo el mes de <c>FechaHasta</c> (día 1 hasta <c>min(último día del mes, hoy)</c>).
+/// Agregación por mes de <c>FECHA_VIGENCIA</c> y <c>MES_LETRAS</c> (equivalente al <c>GROUP BY</c> exterior sobre la subconsulta del reporte manual).
+/// Filtros opcionales: <c>IN</c> parametrizado (p. ej. <c>ID_EMPRESA</c> como en el ejemplo fijo del reporte).
 /// </summary>
 public class LiquidacionCobrosNoRealizadosDesgloceRepositorio : ILiquidacionCobrosNoRealizadosDesgloceRepositorio
 {
@@ -29,11 +31,10 @@ SELECT
     COUNT(DAT.ID_CLIENTE_PLAN_PRODUCTO) AS Cantidad
 FROM sl_rp_liquidacion_cobros_no_realizados_desgloce DAT
 WHERE
-    DAT.CMP_FECHA_A_PAGAR >= {0} AND DAT.CMP_FECHA_A_PAGAR < {1}
+    DAT.CMP_FECHA_A_PAGAR BETWEEN {0} AND {1}
     AND (
         DAT.CMP_FECHA_PAGADA IS NULL
-        OR DAT.CMP_FECHA_PAGADA >= {0}
-        OR DAT.CMP_FECHA_PAGADA < {1}
+        OR DAT.CMP_FECHA_PAGADA NOT BETWEEN {0} AND {1}
     )
     AND DAT.FECHA_VIGENCIA IS NOT NULL
     __FILTROS_DINAMICOS__
@@ -47,11 +48,10 @@ FROM (
     SELECT 1 AS X
     FROM sl_rp_liquidacion_cobros_no_realizados_desgloce DAT
     WHERE
-        DAT.CMP_FECHA_A_PAGAR >= {0} AND DAT.CMP_FECHA_A_PAGAR < {1}
+        DAT.CMP_FECHA_A_PAGAR BETWEEN {0} AND {1}
         AND (
             DAT.CMP_FECHA_PAGADA IS NULL
-            OR DAT.CMP_FECHA_PAGADA >= {0}
-            OR DAT.CMP_FECHA_PAGADA < {1}
+            OR DAT.CMP_FECHA_PAGADA NOT BETWEEN {0} AND {1}
         )
         AND DAT.FECHA_VIGENCIA IS NOT NULL
         __FILTROS_DINAMICOS__
@@ -83,7 +83,7 @@ FROM (
     {
         try
         {
-            var (fechaDesde, fechaHastaExclusiva) = ObtenerRangoPeriodoMes(request);
+            var (fechaInicio, fechaFinInclusive) = ObtenerRangoFechasConsulta(request);
             var (fragmentoSqlConteo, fragmentoSqlPaginado, parametrosFiltro) = ConstruirFiltrosParametrizados(request);
 #pragma warning disable S2077 // Formato SQL dinámico seguro: placeholders {n} los enlaza EF Core como parámetros; fechas, OFFSET/FETCH e IN reciben valores tipados; nombres de columna fijos en código (sin entrada de usuario en el texto SQL).
             var sqlBase = SqlAgregadoBase.Replace(MarcadorFiltrosDinamicos, fragmentoSqlPaginado, StringComparison.Ordinal);
@@ -95,12 +95,12 @@ OFFSET {2} ROWS FETCH NEXT {3} ROWS ONLY";
 
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var parametrosConteo = UnirParametrosConsulta(fechaDesde, fechaHastaExclusiva, parametrosFiltro, paginacion: null);
+            var parametrosConteo = UnirParametrosConsulta(fechaInicio, fechaFinInclusive, parametrosFiltro, paginacion: null);
             var totalRegistros = await context.Database
                 .SqlQueryRaw<int>(sqlCount, parametrosConteo) // NOSONAR
                 .FirstOrDefaultAsync(cancellationToken);
 
-            var parametrosPagina = UnirParametrosConsulta(fechaDesde, fechaHastaExclusiva, parametrosFiltro, (offset, tamanoPagina));
+            var parametrosPagina = UnirParametrosConsulta(fechaInicio, fechaFinInclusive, parametrosFiltro, (offset, tamanoPagina));
             var filas = await context.Set<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow>()
                 .FromSqlRaw(sqlPaginado, parametrosPagina) // NOSONAR
                 .AsNoTracking()
@@ -130,7 +130,7 @@ OFFSET {2} ROWS FETCH NEXT {3} ROWS ONLY";
                 request.Planes,
                 request.Sponsors,
                 request.GrupoProducto);
-            var (fechaDesde, fechaHastaExclusiva) = ObtenerRangoPeriodoMes(consultaRequest);
+            var (fechaInicio, fechaFinInclusive) = ObtenerRangoFechasConsulta(consultaRequest);
             var (fragmentoSql, _, parametrosFiltro) = ConstruirFiltrosParametrizados(consultaRequest);
 #pragma warning disable S2077 // Formato SQL dinámico seguro: placeholders {n} enlazados por EF Core; valores tipados; columnas fijas en código.
             var sqlBase = SqlAgregadoBase.Replace(MarcadorFiltrosDinamicos, fragmentoSql, StringComparison.Ordinal);
@@ -139,7 +139,7 @@ ORDER BY Id";
 
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var parametrosExportar = UnirParametrosConsulta(fechaDesde, fechaHastaExclusiva, parametrosFiltro, paginacion: null);
+            var parametrosExportar = UnirParametrosConsulta(fechaInicio, fechaFinInclusive, parametrosFiltro, paginacion: null);
             var filas = await context.Set<LiquidacionCobrosNoRealizadosDesgloseAgregadoRow>()
                 .FromSqlRaw(sqlOrdenado, parametrosExportar) // NOSONAR
                 .AsNoTracking()
@@ -156,23 +156,38 @@ ORDER BY Id";
     }
 
     /// <summary>
-    /// Periodo del mes de referencia (<see cref="LiquidacionTotalesCabeceraConsultaRequest.FechaHasta"/>) como
-    /// <c>[fechaDesde, fechaHastaExclusiva)</c>: inicio del mes 00:00 y límite superior exclusivo al 00:00 del día
-    /// siguiente al último día inclusive del periodo (último día del mes o hoy si el mes es el actual).
+    /// Límites para <c>BETWEEN</c> en columnas de fecha: con <see cref="LiquidacionTotalesCabeceraConsultaRequest.FechaDesde"/>
+    /// informado usa el par <c>(FechaDesde, FechaHasta)</c> en días calendario (véase <see cref="FechaHelper.ConvertirYValidarFechas"/>);
+    /// sin <c>FechaDesde</c> mantiene el criterio histórico solo con el mes de <c>FechaHasta</c>.
     /// </summary>
-    private static (DateTime FechaDesde, DateTime FechaHastaExclusiva) ObtenerRangoPeriodoMes(
+    private static (DateTime FechaInicio, DateTime FechaFinInclusive) ObtenerRangoFechasConsulta(
         LiquidacionTotalesCabeceraConsultaRequest request)
     {
-        var fechaHasta = Formato.StringToDateTime(request.FechaHasta)
-            ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
-        var fechaReferencia = request.FechaHasta.Trim().Length == 10 ? fechaHasta.Date : fechaHasta;
+        var (fechaDesdeOpt, fechaHastaDia) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
-        var fechaDesde = new DateTime(fechaReferencia.Year, fechaReferencia.Month, 1, 0, 0, 0, DateTimeKind.Unspecified);
-        var ultimoDiaDelMes = fechaDesde.AddMonths(1).AddDays(-1).Date;
+        if (fechaDesdeOpt.HasValue)
+        {
+            var d0 = fechaDesdeOpt.Value.Date;
+            var d1 = fechaHastaDia.Date;
+            var fechaInicio = new DateTime(d0.Year, d0.Month, d0.Day, 0, 0, 0, DateTimeKind.Unspecified);
+            var fechaFinInclusive = new DateTime(d1.Year, d1.Month, d1.Day, 0, 0, 0, DateTimeKind.Unspecified);
+            return (fechaInicio, fechaFinInclusive);
+        }
+
+        var fechaReferencia = fechaHastaDia.Date;
+        var fechaInicioMes = new DateTime(fechaReferencia.Year, fechaReferencia.Month, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        var ultimoDiaDelMes = fechaInicioMes.AddMonths(1).AddDays(-1).Date;
         var hoy = DateTime.Today;
         var ultimoDiaInclusive = ultimoDiaDelMes > hoy ? hoy : ultimoDiaDelMes;
-        var fechaHastaExclusiva = ultimoDiaInclusive.AddDays(1);
-        return (fechaDesde, fechaHastaExclusiva);
+        var fechaFinMes = new DateTime(
+            ultimoDiaInclusive.Year,
+            ultimoDiaInclusive.Month,
+            ultimoDiaInclusive.Day,
+            0,
+            0,
+            0,
+            DateTimeKind.Unspecified);
+        return (fechaInicioMes, fechaFinMes);
     }
 
     /// <summary>
@@ -228,12 +243,12 @@ ORDER BY Id";
     }
 
     private static object[] UnirParametrosConsulta(
-        DateTime fechaDesde,
-        DateTime fechaHastaExclusiva,
+        DateTime fechaInicio,
+        DateTime fechaFinInclusive,
         object[] parametrosFiltro,
         (int Offset, int TamanoPagina)? paginacion)
     {
-        var lista = new List<object> { fechaDesde, fechaHastaExclusiva };
+        var lista = new List<object> { fechaInicio, fechaFinInclusive };
         if (paginacion is { } p)
         {
             lista.Add(p.Offset);
