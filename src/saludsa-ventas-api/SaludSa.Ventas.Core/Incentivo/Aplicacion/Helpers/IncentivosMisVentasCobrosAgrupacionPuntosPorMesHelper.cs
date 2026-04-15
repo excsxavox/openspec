@@ -82,6 +82,80 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
         return (lineasActual, lineasAnt);
     }
 
+    /// <summary>
+    /// Calcula por año-mes la suma de <c>PuntosCobrados + PuntosCobradosMesesAnteriores</c> con la misma regla que
+    /// <see cref="ConstruirLineasCobrosPorAgrupacionMesActualYMesesAnteriores"/> (filtro CUB por cada <c>AGRUPACION</c> de producto o grupo
+    /// y <see cref="VentaRealizadaPuntosCalculadora"/> sin filtrar por certificado de digitalización), sumando el aporte de cada agrupación.
+    /// Equivale a la suma de las celdas mensuales de «TOTAL PUNTOS AGENCIA» en <c>incentivo-mis-ventas</c> cuando existen líneas de cobros por agrupación.
+    /// </summary>
+    /// <param name="agrupadasPorMes">Precarga CUB por mes (dominio).</param>
+    /// <param name="filasMensualesTabla">Filas mensuales de la tabla (sin <c>TOTALES</c>), preferiblemente orden cronológico.</param>
+    /// <param name="parametrosIncentivo">Parámetros del incentivo incluyendo <c>PUNTO</c> y <c>AGRUPACION</c>.</param>
+    /// <param name="sumaCobradosPorAnioMes">Suma cobrada por clave calendario; solo se escribe si el método devuelve <c>true</c>.</param>
+    /// <returns><c>false</c> si no hay datos, no hay parámetros o no hay filas <c>AGRUPACION</c> por producto/grupo válidas.</returns>
+    public static bool IntentarCalcularSumaMensualPuntosCobradosPorAgrupacionComoMisVentas(
+        IReadOnlyList<VentasPrimeraCuotaCubPorMesLectura>? agrupadasPorMes,
+        IReadOnlyList<FilaTablaIncentivosPorAgenciaDto> filasMensualesTabla,
+        IReadOnlyList<ParametroIncentivoDto>? parametrosIncentivo,
+        out Dictionary<(int Anio, int Mes), decimal> sumaCobradosPorAnioMes)
+    {
+        sumaCobradosPorAnioMes = new Dictionary<(int Anio, int Mes), decimal>();
+        if (FaltanDatosParaConstruirLineasCobrosAgrupacion(agrupadasPorMes, filasMensualesTabla, parametrosIncentivo))
+        {
+            return false;
+        }
+
+        var agrupaciones = ObtenerAgrupacionesParametroOrdenadas(parametrosIncentivo!);
+        if (agrupaciones.Count == 0)
+        {
+            return false;
+        }
+
+        var mapasYMeta = ConstruirMapasYMeta(parametrosIncentivo!);
+        var mesPorClave = agrupadasPorMes!.ToDictionary(
+            m => ClaveAnioMes(m.PrimerDiaMesCalendario),
+            m => m,
+            EqualityComparer<(int, int)>.Default);
+
+        foreach (var filaTabla in filasMensualesTabla)
+        {
+            if (filaTabla.EsFilaTotales || filaTabla.ReferenciaPrimerDiaMesCalendario is not { } refMes)
+            {
+                continue;
+            }
+
+            var clave = (refMes.Year, refMes.Month);
+            if (!mesPorClave.TryGetValue(clave, out var grupoMes) || grupoMes.Filas.Count == 0)
+            {
+                sumaCobradosPorAnioMes[clave] = 0m;
+                continue;
+            }
+
+            var periodo = CrearPeriodoVentasRealizadasDesdePrimerDiaMes(grupoMes.PrimerDiaMesCalendario);
+            decimal totalMes = 0;
+            foreach (var p in agrupaciones)
+            {
+                if (!IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper.IntentarCrearCriterioCubDesdeParametroAgrupacion(
+                        p,
+                        out var criterio))
+                {
+                    continue;
+                }
+
+                var (sumPc, sumPcma, _, _) = SumarPuntosYContarVentasDetallePorCriterio(
+                    grupoMes.Filas,
+                    periodo,
+                    criterio,
+                    mapasYMeta);
+                totalMes += sumPc + sumPcma;
+            }
+
+            sumaCobradosPorAnioMes[clave] = totalMes;
+        }
+
+        return true;
+    }
+
     private static bool FaltanDatosParaConstruirLineasCobrosAgrupacion(
         IReadOnlyList<VentasPrimeraCuotaCubPorMesLectura>? agrupadasPorMes,
         IReadOnlyList<FilaTablaIncentivosPorAgenciaDto>? filasMensualesTabla,

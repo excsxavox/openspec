@@ -632,7 +632,17 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             return;
         }
 
-        var fechaVigencia = DateOnly.FromDateTime(solicitud.FechaFin!.Value.Date);
+        var fechaFinDt = solicitud.FechaFin!.Value.Date;
+        var fechaInicioDt = solicitud.FechaInicio?.Date ?? fechaFinDt;
+        if (fechaInicioDt > fechaFinDt)
+        {
+            (fechaInicioDt, fechaFinDt) = (fechaFinDt, fechaInicioDt);
+        }
+
+        var fechaVigencia = DateOnly.FromDateTime(fechaFinDt);
+        var fechaInicioRango = DateOnly.FromDateTime(fechaInicioDt);
+        var fechaFinRango = DateOnly.FromDateTime(fechaFinDt);
+
         var parametros = await _parametrizacionIncentivoRepositorio
             .ObtenerParametrosPorCodigoIncentivoAsync(
                 IncentivosPorAgenciaParametrizacionConstantes.CodigoIncentivo,
@@ -640,6 +650,21 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
                 fechaVigencia,
                 cancellationToken)
             .ConfigureAwait(false);
+
+        var candidatosAgrupacion = await _parametrizacionIncentivoRepositorio
+            .ObtenerParametrosPorCompaniaTiposParametroYRangoVigenciaAsync(
+                idCompania,
+                new[]
+                {
+                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorProducto,
+                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorGrupoProducto
+                },
+                fechaInicioRango,
+                fechaFinRango,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        IncentivoParametrosListaFusionAgrupacionHelper.FusionarFilasAgrupacionSiFaltanEnLista(parametros, candidatosAgrupacion);
 
         IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacionHelper.SincronizarPuntosCobradosPeriodoDesdeVentasCubPorMes(
             contexto.Filas,
@@ -693,20 +718,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             sumasPorMes);
     }
 
-    /// <summary>
-    /// Aplica meta CMP «número de metas» solo en el flujo de precarga <strong>sin</strong> CUB (API por ventas). En precarga con CUB (por puntos) no interviene: la meta y el cumplimiento siguen meta en puntos y puntos cobrados.
-    /// </summary>
     private async Task AplicarMetaCmpNumeroMetasSiSolicitudLoIndicaAsync(
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
         List<FilaTablaIncentivosPorAgenciaDto> filas,
         CancellationToken cancellationToken)
     {
         if (!solicitud.UsarEjecutivosDesdePresupuestoIncentivos)
-        {
-            return;
-        }
-
-        if (!solicitud.ExcluirCubEnPrecargaIncentivosPorAgencia)
         {
             return;
         }

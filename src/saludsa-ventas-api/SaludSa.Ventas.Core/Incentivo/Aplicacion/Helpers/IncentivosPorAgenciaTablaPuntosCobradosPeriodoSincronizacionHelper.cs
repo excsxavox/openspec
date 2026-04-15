@@ -11,7 +11,10 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 /// Rellena por mes <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosCobradosPeriodo"/>,
 /// <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosDigitalizadosPeriodo"/> y
 /// <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosNoDigitalizadosPeriodo"/> a partir del merge ventas + CUB (precarga),
-/// con <see cref="VentaRealizadaPuntosCalculadora"/>. Las ventas con certificado se identifican por
+/// con <see cref="VentaRealizadaPuntosCalculadora"/>.
+/// Si existen parámetros <c>AGRUPACION</c> por producto o grupo, <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosCobradosPeriodo"/>
+/// sigue la misma suma que «cobros por agrupación» en <c>incentivo-mis-ventas</c> (filtro CUB por cada agrupación y calculadora sin filtro de certificado).
+/// En caso contrario, la columna cobrados suma todo el merge CUB del mes; las ventas con certificado para digitalizados se identifican por
 /// <c>NumeroCertificado</c> en documentos activos (mismo conjunto que la precarga).
 /// </summary>
 public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacionHelper
@@ -48,6 +51,23 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
             agrupadasPorMes,
             idsConNumeroCertificado,
             mapasYMeta);
+
+        var filasMensualesOrdenadas = filas
+            .Where(f => !f.EsFilaTotales)
+            .OrderBy(f => f.ReferenciaPrimerDiaMesCalendario ?? DateTime.MaxValue)
+            .ToList();
+
+        if (IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper.IntentarCalcularSumaMensualPuntosCobradosPorAgrupacionComoMisVentas(
+                agrupadasPorMes,
+                filasMensualesOrdenadas,
+                parametros,
+                out var sumaCobradosPorAgrupacion))
+        {
+            foreach (var kv in sumaCobradosPorAgrupacion)
+            {
+                sumasPorMes.Cobrados[kv.Key] = kv.Value;
+            }
+        }
 
         AplicarSumasMensualesAFilasTablaYRecalcularCumplimiento(filas, sumasPorMes);
         IncentivosPorAgenciaTablaTotalesHelper.AgregarOReemplazarFilaTotales(filas);
