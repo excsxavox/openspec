@@ -77,7 +77,7 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
     }
 
     /// <summary>
-    /// Filtra el desglose de ventas realizadas al <c>IdLugar</c> de la fila de agencia; si <paramref name="idLugarFila"/> está vacío, devuelve una copia de todo el listado (fila consolidada).
+    /// Filtra el desglose de ventas realizadas al <c>IdLugar</c> de la fila de agencia; si <paramref name="idLugarFila"/> está vacío, devuelve una copia de la lista completa (fila consolidada).
     /// </summary>
     public static List<IncentivoVentaRealizadaEjecutivoDto> FiltrarVentasRealizadasPorIdLugarFila(
         List<IncentivoVentaRealizadaEjecutivoDto>? origen,
@@ -113,19 +113,13 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
             return new List<Guid>();
         }
 
-        var vistos = new HashSet<Guid>();
-        foreach (var mes in mesesCub)
-        {
-            foreach (var fila in mes.Filas)
-            {
-                if (fila.IdLugar != Guid.Empty)
-                {
-                    vistos.Add(fila.IdLugar);
-                }
-            }
-        }
-
-        return vistos.OrderBy(x => x).ToList();
+        return mesesCub
+            .SelectMany(mes => mes.Filas)
+            .Select(fila => fila.IdLugar)
+            .Where(idLugar => idLugar != Guid.Empty)
+            .Distinct()
+            .OrderBy(idLugar => idLugar)
+            .ToList();
     }
 
     /// <summary>
