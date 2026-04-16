@@ -250,8 +250,8 @@ public sealed partial class ExportarIncentivoMisVentasDesdeVentasServicio
 
         var numeroColumnasMes = columnasMes.Count;
         return secciones
-            .OrderBy(s => s.Orden)
             .Where(s => s.Lineas != null)
+            .OrderBy(s => s.Orden)
             .SelectMany(s => s.Lineas!)
             .Select(linea => MapearLineaMetricaAConceptoFila(linea, numeroColumnasMes))
             .ToList();

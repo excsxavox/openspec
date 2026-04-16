@@ -5,6 +5,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Dependencias;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Repositorios;
 
@@ -24,6 +25,37 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
         "No hay manejadores de tabla registrados para construir incentivos por agencia.";
 
     private static IVentasPeriodoServicio CrearVentasPeriodoServicioFalso() => Mock.Of<IVentasPeriodoServicio>();
+
+    private static IncentivosPorAgenciaConsultaDependenciasTabla CrearDependenciasTabla() =>
+        new(
+            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
+            CrearVentasPeriodoServicioFalso(),
+            CrearPrecargaServicioFalso(),
+            Mock.Of<IParametrizacionIncentivoRepositorio>());
+
+    private static IncentivosPorAgenciaConsultaDependenciasTabla CrearDependenciasTabla(
+        IEnumerable<IIncentivosPorAgenciaTablaManejador> manejadoresTabla) =>
+        new(
+            manejadoresTabla,
+            CrearVentasPeriodoServicioFalso(),
+            CrearPrecargaServicioFalso(),
+            Mock.Of<IParametrizacionIncentivoRepositorio>());
+
+    private static IncentivosPorAgenciaConsultaDependenciasTabla CrearDependenciasTabla(
+        IEnumerable<IIncentivosPorAgenciaTablaManejador> manejadoresTabla,
+        IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio precargaVentasPrimeraCuotaCub) =>
+        new(
+            manejadoresTabla,
+            CrearVentasPeriodoServicioFalso(),
+            precargaVentasPrimeraCuotaCub,
+            Mock.Of<IParametrizacionIncentivoRepositorio>());
+
+    private static IncentivosPorAgenciaConsultaDependenciasServicios CrearDependenciasServicios() =>
+        new(
+            Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
+            Mock.Of<IPresupuestoRepositorio>(),
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
 
     private static IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio CrearPrecargaServicioFalso()
     {
@@ -51,14 +83,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                null!,
-                CrearVentasPeriodoServicioFalso(),
-                CrearPrecargaServicioFalso(),
-                Mock.Of<IParametrizacionIncentivoRepositorio>(),
-                Mock.Of<IServicioUsuarios>(),
-                Mock.Of<IServicioCatalogos>(),
-                Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                new IncentivosPorAgenciaConsultaDependenciasTabla(
+                    null!,
+                    CrearVentasPeriodoServicioFalso(),
+                    CrearPrecargaServicioFalso(),
+                    Mock.Of<IParametrizacionIncentivoRepositorio>()),
+                CrearDependenciasServicios()));
 
         Assert.Equal("manejadoresTabla", ex.ParamName);
     }
@@ -68,14 +98,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-                null!,
-                CrearPrecargaServicioFalso(),
-                Mock.Of<IParametrizacionIncentivoRepositorio>(),
-                Mock.Of<IServicioUsuarios>(),
-                Mock.Of<IServicioCatalogos>(),
-                Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                new IncentivosPorAgenciaConsultaDependenciasTabla(
+                    Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
+                    null!,
+                    CrearPrecargaServicioFalso(),
+                    Mock.Of<IParametrizacionIncentivoRepositorio>()),
+                CrearDependenciasServicios()));
 
         Assert.Equal("ventasPeriodoServicio", ex.ParamName);
     }
@@ -85,14 +113,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-                CrearVentasPeriodoServicioFalso(),
-                null!,
-                Mock.Of<IParametrizacionIncentivoRepositorio>(),
-                Mock.Of<IServicioUsuarios>(),
-                Mock.Of<IServicioCatalogos>(),
-                Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                new IncentivosPorAgenciaConsultaDependenciasTabla(
+                    Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
+                    CrearVentasPeriodoServicioFalso(),
+                    null!,
+                    Mock.Of<IParametrizacionIncentivoRepositorio>()),
+                CrearDependenciasServicios()));
 
         Assert.Equal("precargaVentasPrimeraCuotaCub", ex.ParamName);
     }
@@ -102,14 +128,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-                CrearVentasPeriodoServicioFalso(),
-                CrearPrecargaServicioFalso(),
-                null!,
-                Mock.Of<IServicioUsuarios>(),
-                Mock.Of<IServicioCatalogos>(),
-                Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                new IncentivosPorAgenciaConsultaDependenciasTabla(
+                    Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
+                    CrearVentasPeriodoServicioFalso(),
+                    CrearPrecargaServicioFalso(),
+                    null!),
+                CrearDependenciasServicios()));
 
         Assert.Equal("parametrizacionIncentivoRepositorio", ex.ParamName);
     }
@@ -119,14 +143,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-                CrearVentasPeriodoServicioFalso(),
-                CrearPrecargaServicioFalso(),
-                Mock.Of<IParametrizacionIncentivoRepositorio>(),
-                null!,
-                Mock.Of<IServicioCatalogos>(),
-                Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                CrearDependenciasTabla(),
+                new IncentivosPorAgenciaConsultaDependenciasServicios(
+                    null!,
+                    Mock.Of<IServicioCatalogos>(),
+                    Mock.Of<IPresupuestoRepositorio>(),
+                    Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())));
 
         Assert.Equal("servicioUsuarios", ex.ParamName);
     }
@@ -136,14 +158,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-                CrearVentasPeriodoServicioFalso(),
-                CrearPrecargaServicioFalso(),
-                Mock.Of<IParametrizacionIncentivoRepositorio>(),
-                Mock.Of<IServicioUsuarios>(),
-                null!,
-                Mock.Of<IPresupuestoRepositorio>(),
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>()));
+                CrearDependenciasTabla(),
+                new IncentivosPorAgenciaConsultaDependenciasServicios(
+                    Mock.Of<IServicioUsuarios>(),
+                    null!,
+                    Mock.Of<IPresupuestoRepositorio>(),
+                    Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())));
 
         Assert.Equal("servicioCatalogos", ex.ParamName);
     }
@@ -153,14 +173,12 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-                CrearVentasPeriodoServicioFalso(),
-                CrearPrecargaServicioFalso(),
-                Mock.Of<IParametrizacionIncentivoRepositorio>(),
-                Mock.Of<IServicioUsuarios>(),
-                Mock.Of<IServicioCatalogos>(),
-                null!,
-                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
+                CrearDependenciasTabla(),
+                new IncentivosPorAgenciaConsultaDependenciasServicios(
+                    Mock.Of<IServicioUsuarios>(),
+                    Mock.Of<IServicioCatalogos>(),
+                    null!,
+                    Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())));
 
         Assert.Equal("presupuestoRepositorio", ex.ParamName);
     }
@@ -170,30 +188,40 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarIncentivosPorAgenciaCasoDeUso(
-                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-                CrearVentasPeriodoServicioFalso(),
-                CrearPrecargaServicioFalso(),
-                Mock.Of<IParametrizacionIncentivoRepositorio>(),
-                Mock.Of<IServicioUsuarios>(),
-                Mock.Of<IServicioCatalogos>(),
-                Mock.Of<IPresupuestoRepositorio>(),
-                null!));
+                CrearDependenciasTabla(),
+                new IncentivosPorAgenciaConsultaDependenciasServicios(
+                    Mock.Of<IServicioUsuarios>(),
+                    Mock.Of<IServicioCatalogos>(),
+                    Mock.Of<IPresupuestoRepositorio>(),
+                    null!)));
 
         Assert.Equal("zonificacionNombrePerfilPuerto", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConDependenciasTablaNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarIncentivosPorAgenciaCasoDeUso(null!, CrearDependenciasServicios()));
+
+        Assert.Equal("dependenciasTabla", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConDependenciasServiciosNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarIncentivosPorAgenciaCasoDeUso(CrearDependenciasTabla(), null!));
+
+        Assert.Equal("dependenciasServicios", ex.ParamName);
     }
 
     [Fact]
     public async Task EjecutarAsync_ConSolicitudNull_DeberiaLanzarArgumentNullException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(),
+            CrearDependenciasServicios());
 
         await Assert.ThrowsAsync<ArgumentNullException>(() => sut.EjecutarAsync(null!));
     }
@@ -202,14 +230,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_SinIdentificadorSponsor_DeberiaLanzarInvalidOperationException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.IdTenant = string.Empty;
         solicitud.IdAffinity = null;
@@ -226,14 +248,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mock.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mock.Object }),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.IdTenant = string.Empty;
         solicitud.IdAffinity = "42";
@@ -254,14 +270,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             .Returns(Task.CompletedTask);
         var mockTabla = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mockTabla.Object },
-            CrearVentasPeriodoServicioFalso(),
-            mockPrecarga.Object,
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mockTabla.Object }, mockPrecarga.Object),
+            CrearDependenciasServicios());
 
         await sut.EjecutarAsync(CrearSolicitudBaseValida());
 
@@ -275,14 +285,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mock.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mock.Object }),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.IdTenant = string.Empty;
         solicitud.IdCompania = Guid.NewGuid().ToString();
@@ -299,14 +303,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mock.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mock.Object }),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.IdTenant = "  99  ";
         solicitud.IdAffinity = null;
@@ -322,14 +320,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_SinPeriodoNiTipoPeriodo_DeberiaLanzarInvalidOperationException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Periodo = string.Empty;
         solicitud.TipoPeriodo = null;
@@ -344,14 +336,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mock.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mock.Object }),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Periodo = string.Empty;
         solicitud.TipoPeriodo = "MENSUAL";
@@ -367,14 +353,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_SinManejadoresTabla_DeberiaLanzarInvalidOperationException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Region = null;
         solicitud.Zona = null;
@@ -391,14 +371,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mock.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mock.Object }),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Region = null;
         solicitud.IdLugar = new List<string> { Guid.NewGuid().ToString() };
@@ -414,14 +388,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_SinFechas_DeberiaLanzarInvalidOperationException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.FechaInicio = null;
         solicitud.FechaFin = new DateTime(2025, 1, 31);
@@ -435,14 +403,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_CuandoFechaInicioPosteriorAFechaFin_DeberiaLanzarInvalidOperationException()
     {
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.TipoPeriodo = null;
         solicitud.Periodo = "Trimestral";
@@ -459,14 +421,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mock.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mock.Object }),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Periodo = "mensual";
         solicitud.FechaFin = new DateTime(2025, 3, 15, 12, 0, 0, DateTimeKind.Utc);
@@ -501,14 +457,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             .Returns(Task.CompletedTask);
 
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mockSegundo.Object, mockPrimero.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mockSegundo.Object, mockPrimero.Object }),
+            CrearDependenciasServicios());
 
         await sut.EjecutarAsync(CrearSolicitudBaseValida());
 
@@ -528,14 +478,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             .Returns(Task.CompletedTask);
 
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mock.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mock.Object }),
+            CrearDependenciasServicios());
         var respuesta = await sut.EjecutarAsync(CrearSolicitudBaseValida());
 
         Assert.Null(respuesta.Paginado);
@@ -559,14 +503,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             .Returns(Task.CompletedTask);
 
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mock.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mock.Object }),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Pagina = 2;
         solicitud.TamanoPagina = 2;
@@ -595,14 +533,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             .Returns(Task.CompletedTask);
 
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mock.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mock.Object }),
+            CrearDependenciasServicios());
         var solicitud = CrearSolicitudBaseValida();
         solicitud.Pagina = 0;
         solicitud.TamanoPagina = 1;
@@ -620,14 +552,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
     {
         var mock = CrearManejadorTabla(0);
         var sut = new ConsultarIncentivosPorAgenciaCasoDeUso(
-            new[] { mock.Object },
-            CrearVentasPeriodoServicioFalso(),
-            CrearPrecargaServicioFalso(),
-            Mock.Of<IParametrizacionIncentivoRepositorio>(),
-            Mock.Of<IServicioUsuarios>(),
-            Mock.Of<IServicioCatalogos>(),
-            Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            CrearDependenciasTabla(new[] { mock.Object }),
+            CrearDependenciasServicios());
         using var cts = new CancellationTokenSource();
         cts.Cancel();
 

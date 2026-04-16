@@ -124,6 +124,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 primerDiaReglaMotor,
                 ultimoDiaReglaMotor);
 
+            var mapasCalculoUnitario =
+                VentaRealizadaPuntosMapasCalculoUnitario.DesdeContextoIncentivosPuntos(contexto);
             var acum = new Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>();
             foreach (var item in procesadas)
             {
@@ -138,13 +140,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 {
                     dig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
                         item.Venta,
-                        contexto.PuntosPorPlan,
-                        contexto.PuntosUpgradePorPlan,
-                        contexto.MetaPuntosNivel1,
-                        contexto.PuntosVentaNuevaPorGrupoProducto,
-                        contexto.PuntosUpgradePorGrupoProducto,
-                        contexto.PuntosVentaNuevaPorProducto,
-                        contexto.PuntosUpgradePorProducto);
+                        mapasCalculoUnitario);
                     reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
                         item.Venta,
                         mapasReglaMotor.PuntosPorIdProducto,
@@ -553,6 +549,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             IncentivosPuntosContextoParametros contexto,
             (Dictionary<int, decimal> PuntosPorIdProducto, Dictionary<int, decimal> PuntosUpgradePorIdProducto) mapasReglaMotor)
     {
+        var mapasCalculoUnitario =
+            VentaRealizadaPuntosMapasCalculoUnitario.DesdeContextoIncentivosPuntos(contexto);
         var acum = new Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>();
         foreach (var item in procesadas)
         {
@@ -567,13 +565,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             {
                 dig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
                     item.Venta,
-                    contexto.PuntosPorPlan,
-                    contexto.PuntosUpgradePorPlan,
-                    contexto.MetaPuntosNivel1,
-                    contexto.PuntosVentaNuevaPorGrupoProducto,
-                    contexto.PuntosUpgradePorGrupoProducto,
-                    contexto.PuntosVentaNuevaPorProducto,
-                    contexto.PuntosUpgradePorProducto);
+                    mapasCalculoUnitario);
                 reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
                     item.Venta,
                     mapasReglaMotor.PuntosPorIdProducto,
@@ -767,6 +759,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         var zonasPorUsuarioLugar = p.ZonasPorUsuarioLugar;
         var zonificaciones = p.Zonificaciones;
         var idCompania = p.IdCompania;
+        var mapasCalculoUnitario =
+            VentaRealizadaPuntosMapasCalculoUnitario.DesdeContextoIncentivosPuntos(contexto);
             var idVendedor = grupo.Key;
             var buckets = new Dictionary<Guid, IncentivosPuntosBucketAgrupacionAcumulado>();
             var lugaresVenta = new HashSet<Guid>();
@@ -784,13 +778,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 {
                     totalDig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
                         v,
-                        contexto.PuntosPorPlan,
-                        contexto.PuntosUpgradePorPlan,
-                        contexto.MetaPuntosNivel1,
-                        contexto.PuntosVentaNuevaPorGrupoProducto,
-                        contexto.PuntosUpgradePorGrupoProducto,
-                        contexto.PuntosVentaNuevaPorProducto,
-                        contexto.PuntosUpgradePorProducto);
+                        mapasCalculoUnitario);
                     totalReglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
                         v,
                         mapasReglaMotor.PuntosPorIdProducto,
@@ -804,7 +792,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     item.Dto,
                     item.Digitalizada,
                     item.PrimerDiaMes,
-                    contexto);
+                    mapasCalculoUnitario);
             }
 
             var detallePorPlan = buckets.Values
@@ -1510,7 +1498,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         VentaRealizadaPuntosDto dto,
         bool digitalizada,
         DateTime primerDiaMes,
-        IncentivosPuntosContextoParametros contexto)
+        VentaRealizadaPuntosMapasCalculoUnitario mapasCalculoUnitario)
     {
         var filaAgrup = catalogoAgrupacion.ResolverAgrupacionParaVenta(venta);
         if (filaAgrup == null)
@@ -1539,7 +1527,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         else
             AcumularCobradoVentaNuevaEnBucket(b, cobrado, dto, digitalizada);
 
-        SumarDigitalizadosPlanAlBucketSiAplica(b, venta, digitalizada, cobrado, contexto);
+        SumarDigitalizadosPlanAlBucketSiAplica(b, venta, digitalizada, cobrado, mapasCalculoUnitario);
     }
 
     private static void ActualizarIdGrupoProductoDesdeVentaSiAplica(
@@ -1593,19 +1581,13 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         Venta venta,
         bool digitalizada,
         decimal cobrado,
-        IncentivosPuntosContextoParametros contexto)
+        VentaRealizadaPuntosMapasCalculoUnitario mapasCalculoUnitario)
     {
         if (!digitalizada || cobrado <= 0m)
             return;
             b.TotalPuntosDigitalizadosPlan += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
                 venta,
-                contexto.PuntosPorPlan,
-                contexto.PuntosUpgradePorPlan,
-                contexto.MetaPuntosNivel1,
-                contexto.PuntosVentaNuevaPorGrupoProducto,
-                contexto.PuntosUpgradePorGrupoProducto,
-                contexto.PuntosVentaNuevaPorProducto,
-                contexto.PuntosUpgradePorProducto);
+                mapasCalculoUnitario);
     }
 
     /// <summary>

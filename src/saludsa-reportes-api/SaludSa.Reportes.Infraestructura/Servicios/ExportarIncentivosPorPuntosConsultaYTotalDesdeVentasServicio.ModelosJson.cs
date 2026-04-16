@@ -1,8 +1,10 @@
+#pragma warning disable S3235, S3459, S1144 // Modelos solo para deserialización System.Text.Json (payload desde Ventas); Sonar no sigue asignaciones por reflexión.
+
 namespace Reportes.Infraestructura.Servicios;
 
 /// <summary>
 /// Modelos JSON mínimos para deserializar las respuestas de Ventas (incentivos por puntos) en exportación.
-/// Propiedades con <c>init</c>: <see cref="System.Text.Json.JsonSerializer"/> las asigna en la materialización; no se mutan después.
+/// Propiedades con <c>set</c> público: <see cref="System.Text.Json.JsonSerializer"/> las asigna al materializar (evita falsos positivos de análisis estático con <c>init</c>).
 /// </summary>
 /// <remarks>
 /// La consulta «por agencia» se deserializa como lista o como fragmento <c>filas</c> del JSON; no existe envoltorio raíz dedicado en código.
@@ -11,73 +13,75 @@ public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentas
 {
     private sealed class FilaPorAgenciaPuntosJson
     {
-        public string? CodigoAgencia { get; init; }
+        public string? CodigoAgencia { get; set; }
 
-        public string? TextoAgencia { get; init; }
+        public string? TextoAgencia { get; set; }
 
-        public Dictionary<string, int>? NumeroVendedoresPorMes { get; init; }
+        public Dictionary<string, int>? NumeroVendedoresPorMes { get; set; }
 
-        public decimal MetaAgenciaEnElPeriodo { get; init; }
+        public decimal MetaAgenciaEnElPeriodo { get; set; }
 
-        public bool MetaDelPeriodoEsEnPuntos { get; init; }
+        public bool MetaDelPeriodoEsEnPuntos { get; set; }
 
-        public decimal NumeroVentasAgenciasDelPeriodo { get; init; }
+        public decimal NumeroVentasAgenciasDelPeriodo { get; set; }
 
-        public decimal PuntosCobradosEnElPeriodo { get; init; }
+        public decimal PuntosCobradosEnElPeriodo { get; set; }
 
-        public decimal PuntosNoDigitalizadosEnElPeriodo { get; init; }
+        public decimal PuntosNoDigitalizadosEnElPeriodo { get; set; }
 
-        public string? Cumplimiento { get; init; }
+        public string? Cumplimiento { get; set; }
 
-        public List<VentaEjecutivoPuntosJson>? VentasRealizadasPorEjecutivo { get; init; }
+        public List<VentaEjecutivoPuntosJson>? VentasRealizadasPorEjecutivo { get; set; }
     }
 
     private sealed class VentaEjecutivoPuntosJson
     {
-        public string? IdVendedor { get; init; }
+        public string? IdVendedor { get; set; }
 
-        public string? IdentificacionVendedor { get; init; }
+        public string? IdentificacionVendedor { get; set; }
 
-        public string? NombreVendedor { get; init; }
+        public string? NombreVendedor { get; set; }
 
-        public string? Perfil { get; init; }
+        public string? Perfil { get; set; }
 
-        public string? NombreAgencia { get; init; }
+        public string? NombreAgencia { get; set; }
 
-        public decimal PuntosVendidos { get; init; }
+        public decimal PuntosVendidos { get; set; }
 
-        public decimal PuntosNoCobrados { get; init; }
+        public decimal PuntosNoCobrados { get; set; }
 
-        public decimal PuntosCobrados { get; init; }
+        public decimal PuntosCobrados { get; set; }
 
-        public decimal PuntosCobradosMesesAnteriores { get; init; }
+        public decimal PuntosCobradosMesesAnteriores { get; set; }
 
-        public decimal PuntosNoDigitalizados { get; init; }
+        public decimal PuntosNoDigitalizados { get; set; }
     }
 
     private sealed class RaizTotalPuntosJson
     {
-        public List<FilaTotalPorMesPuntosJson>? Filas { get; init; }
+        public List<FilaTotalPorMesPuntosJson>? Filas { get; set; }
     }
 
     private sealed class FilaTotalPorMesPuntosJson
     {
-        public string? Mes { get; init; }
+        public string? Mes { get; set; }
 
-        public int NumeroEjecutivos { get; init; }
+        public int NumeroEjecutivos { get; set; }
 
-        public decimal MetaPeriodoPuntos { get; init; }
+        public decimal MetaPeriodoPuntos { get; set; }
 
-        public bool MetaPeriodoEsEnPuntos { get; init; }
+        public bool MetaPeriodoEsEnPuntos { get; set; }
 
-        public decimal NumeroVentasPeriodo { get; init; }
+        public decimal NumeroVentasPeriodo { get; set; }
 
-        public decimal PuntosCobradosPeriodo { get; init; }
+        public decimal PuntosCobradosPeriodo { get; set; }
 
-        public decimal PuntosDigitalizadosPeriodo { get; init; }
+        public decimal PuntosDigitalizadosPeriodo { get; set; }
 
-        public string? Cumplimiento { get; init; }
+        public string? Cumplimiento { get; set; }
 
-        public bool EsFilaTotales { get; init; }
+        public bool EsFilaTotales { get; set; }
     }
 }
+
+#pragma warning restore S3235, S3459, S1144

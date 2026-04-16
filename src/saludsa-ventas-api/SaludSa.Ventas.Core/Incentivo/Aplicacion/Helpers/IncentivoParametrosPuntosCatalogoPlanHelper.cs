@@ -42,62 +42,104 @@ public static class IncentivoParametrosPuntosCatalogoPlanHelper
             return;
         }
 
-        var filas = parametros
+        var filas = ObtenerFilasProductoNombradoOrdenadas(parametros);
+        if (filas.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var plan in planesPorIdPlan.Values)
+        {
+            AplicarPrimeraFilaCoincidenteParaPlan(
+                plan,
+                filas,
+                puntosVentaNuevaPorProducto,
+                puntosUpgradePorProducto,
+                puntosVentaNuevaPorGrupoProducto,
+                puntosUpgradePorGrupoProducto);
+        }
+    }
+
+    /// <summary>
+    /// Filas <c>ProductoPuntos_*</c> nombradas (no numéricas), ordenadas por especificidad.
+    /// </summary>
+    private static List<FilaParametroProductoNombrado> ObtenerFilasProductoNombradoOrdenadas(
+        IReadOnlyList<ParametroIncentivoDto> parametros) =>
+        parametros
             .Where(p =>
                 p.Parametro != null
                 && string.Equals(
                     p.Tipo,
                     IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto,
                     StringComparison.OrdinalIgnoreCase))
-            .Select(p => IntentarCrearFilaProductoNombrado(p))
+            .Select(IntentarCrearFilaProductoNombrado)
             .Where(x => x != null)
             .Cast<FilaParametroProductoNombrado>()
             .OrderBy(x => x.RangoEspecificidad)
             .ThenBy(x => x.SufijoOriginal, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        if (filas.Count == 0)
+    /// <summary>
+    /// Aplica la primera fila de parámetro que coincide con el plan (orden de especificidad) y deja de buscar para ese plan.
+    /// </summary>
+    private static void AplicarPrimeraFilaCoincidenteParaPlan(
+        PlanCompletoInfo plan,
+        IReadOnlyList<FilaParametroProductoNombrado> filas,
+        Dictionary<int, decimal> puntosVentaNuevaPorProducto,
+        Dictionary<int, decimal> puntosUpgradePorProducto,
+        Dictionary<int, decimal> puntosVentaNuevaPorGrupoProducto,
+        Dictionary<int, decimal> puntosUpgradePorGrupoProducto)
+    {
+        foreach (var fila in filas)
         {
+            if (!CoincideClaveSufijoConPlan(fila.ClaveNormalizada, plan))
+            {
+                continue;
+            }
+
+            AplicarPuntosDeFilaAPlan(
+                plan,
+                fila,
+                puntosVentaNuevaPorProducto,
+                puntosUpgradePorProducto,
+                puntosVentaNuevaPorGrupoProducto,
+                puntosUpgradePorGrupoProducto);
+            return;
+        }
+    }
+
+    private static void AplicarPuntosDeFilaAPlan(
+        PlanCompletoInfo plan,
+        FilaParametroProductoNombrado fila,
+        Dictionary<int, decimal> puntosVentaNuevaPorProducto,
+        Dictionary<int, decimal> puntosUpgradePorProducto,
+        Dictionary<int, decimal> puntosVentaNuevaPorGrupoProducto,
+        Dictionary<int, decimal> puntosUpgradePorGrupoProducto)
+    {
+        if (fila.EsUpgrade)
+        {
+            AsignarPuntosSiProductoValido(plan.ProductoId, fila.Puntos, puntosUpgradePorProducto);
+            AsignarPuntosSiGrupoValido(plan.GrupoProductoId, fila.Puntos, puntosUpgradePorGrupoProducto);
             return;
         }
 
-        foreach (var kvp in planesPorIdPlan)
+        AsignarPuntosSiProductoValido(plan.ProductoId, fila.Puntos, puntosVentaNuevaPorProducto);
+        AsignarPuntosSiGrupoValido(plan.GrupoProductoId, fila.Puntos, puntosVentaNuevaPorGrupoProducto);
+    }
+
+    private static void AsignarPuntosSiProductoValido(int productoId, decimal puntos, Dictionary<int, decimal> destino)
+    {
+        if (productoId > 0)
         {
-            var plan = kvp.Value;
-            foreach (var fila in filas)
-            {
-                if (!CoincideClaveSufijoConPlan(fila.ClaveNormalizada, plan))
-                {
-                    continue;
-                }
+            destino[productoId] = puntos;
+        }
+    }
 
-                if (fila.EsUpgrade)
-                {
-                    if (plan.ProductoId > 0)
-                    {
-                        puntosUpgradePorProducto[plan.ProductoId] = fila.Puntos;
-                    }
-
-                    if (plan.GrupoProductoId is > 0)
-                    {
-                        puntosUpgradePorGrupoProducto[plan.GrupoProductoId.Value] = fila.Puntos;
-                    }
-                }
-                else
-                {
-                    if (plan.ProductoId > 0)
-                    {
-                        puntosVentaNuevaPorProducto[plan.ProductoId] = fila.Puntos;
-                    }
-
-                    if (plan.GrupoProductoId is > 0)
-                    {
-                        puntosVentaNuevaPorGrupoProducto[plan.GrupoProductoId.Value] = fila.Puntos;
-                    }
-                }
-
-                break;
-            }
+    private static void AsignarPuntosSiGrupoValido(int? grupoProductoId, decimal puntos, Dictionary<int, decimal> destino)
+    {
+        if (grupoProductoId is > 0)
+        {
+            destino[grupoProductoId.Value] = puntos;
         }
     }
 

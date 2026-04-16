@@ -7,6 +7,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Dependencias;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
@@ -39,38 +40,24 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private readonly IIncentivosPorAgenciaZonificacionNombrePerfilPuerto _zonificacionNombrePerfilPuerto;
 
     /// <summary>
-    /// Inicializa el caso de uso con los manejadores de tabla, el servicio de ventas por periodo (contexto para CUB)
-    /// y la precarga de ventas + CUB.
+    /// Inicializa el caso de uso con dependencias agrupadas (tabla/CUB/parametrización y servicios externos).
     /// </summary>
-    /// <param name="manejadoresTabla">Eslabones de construcción de tabla registrados en infraestructura.</param>
-    /// <param name="ventasPeriodoServicio">Consulta ventas + primera cuota CUB agrupadas por mes.</param>
-    /// <param name="precargaVentasPrimeraCuotaCub">Resolución de compañía, lugares y relleno del contexto CUB.</param>
-    /// <param name="parametrizacionIncentivoRepositorio">Lectura de <c>IncentivoParametros</c> para metas y reglas de la tabla.</param>
-    /// <param name="servicioUsuarios">Resolución de <c>IdCompania</c> alineada con la precarga.</param>
-    /// <param name="servicioCatalogos">Catálogos Affinity (planes con <c>ProductoId</c> / <c>GrupoProductoId</c>) para puntos <c>ProductoPuntos_*</c>.</param>
-    /// <param name="presupuestoRepositorio">Lectura de <c>Incentivos.Presupuesto</c> para número de ejecutivos cuando la solicitud lo indica.</param>
-    /// <param name="zonificacionNombrePerfilPuerto">Zonificación vendedor–lugar y nombre de perfil (gRPC) para «ventas realizadas» y <c>CMP_NUMERO_METAS</c>.</param>
+    /// <param name="dependenciasTabla">Manejadores de tabla, ventas por período, precarga CUB y parametrización.</param>
+    /// <param name="dependenciasServicios">Usuarios, catálogos, presupuesto y puerto de zonificación/perfil.</param>
     public ConsultarIncentivosPorAgenciaCasoDeUso(
-        IEnumerable<IIncentivosPorAgenciaTablaManejador> manejadoresTabla,
-        IVentasPeriodoServicio ventasPeriodoServicio,
-        IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio precargaVentasPrimeraCuotaCub,
-        IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
-        IServicioUsuarios servicioUsuarios,
-        IServicioCatalogos servicioCatalogos,
-        IPresupuestoRepositorio presupuestoRepositorio,
-        IIncentivosPorAgenciaZonificacionNombrePerfilPuerto zonificacionNombrePerfilPuerto)
+        IncentivosPorAgenciaConsultaDependenciasTabla dependenciasTabla,
+        IncentivosPorAgenciaConsultaDependenciasServicios dependenciasServicios)
     {
-        _manejadoresTabla = manejadoresTabla ?? throw new ArgumentNullException(nameof(manejadoresTabla));
-        _ventasPeriodoServicio = ventasPeriodoServicio ?? throw new ArgumentNullException(nameof(ventasPeriodoServicio));
-        _precargaVentasPrimeraCuotaCub = precargaVentasPrimeraCuotaCub
-            ?? throw new ArgumentNullException(nameof(precargaVentasPrimeraCuotaCub));
-        _parametrizacionIncentivoRepositorio = parametrizacionIncentivoRepositorio
-            ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
-        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
-        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
-        _presupuestoRepositorio = presupuestoRepositorio ?? throw new ArgumentNullException(nameof(presupuestoRepositorio));
-        _zonificacionNombrePerfilPuerto = zonificacionNombrePerfilPuerto
-            ?? throw new ArgumentNullException(nameof(zonificacionNombrePerfilPuerto));
+        ArgumentNullException.ThrowIfNull(dependenciasTabla);
+        ArgumentNullException.ThrowIfNull(dependenciasServicios);
+        _manejadoresTabla = dependenciasTabla.ManejadoresTabla;
+        _ventasPeriodoServicio = dependenciasTabla.VentasPeriodoServicio;
+        _precargaVentasPrimeraCuotaCub = dependenciasTabla.PrecargaVentasPrimeraCuotaCub;
+        _parametrizacionIncentivoRepositorio = dependenciasTabla.ParametrizacionIncentivoRepositorio;
+        _servicioUsuarios = dependenciasServicios.ServicioUsuarios;
+        _servicioCatalogos = dependenciasServicios.ServicioCatalogos;
+        _presupuestoRepositorio = dependenciasServicios.PresupuestoRepositorio;
+        _zonificacionNombrePerfilPuerto = dependenciasServicios.ZonificacionNombrePerfilPuerto;
     }
 
     /// <inheritdoc />
