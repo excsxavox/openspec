@@ -1027,24 +1027,14 @@ public class TotalRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarTotalesAsync_ConFechaVentaYDimCliente_DeberiaMapearNacionalidadDesdeDimCliente()
+    public async Task ConsultarTotalesAsync_ConFechaVenta_DeberiaMapearNacionalidadDesdeNacionalidadTitular()
     {
-        // Arrange: El registro CERT001 tiene IdCliente=5001; DimCliente con IdCliente=5001 tiene Nacionalidad="ECUADOR"
+        // Arrange: CERT001 con NACIONALIDAD_TITULAR en hechos (sin sl_rp_dim_clientes).
         var nombreBd = Guid.NewGuid().ToString();
         var dbContext = CrearContextoInMemory(nombreBd);
         var datos = CrearDatosPruebaTotales();
+        datos.First(h => h.NumeroCertificado == "CERT001").NacionalidadTitular = "593";
         dbContext.HechosContratos.AddRange(datos);
-
-        var dimClientes = new List<DimCliente>
-        {
-            new()
-            {
-                IdCliente = 5001,
-                Nacionalidad = "ECUADOR",
-                NombresApellidos = "Juan Pérez"
-            }
-        };
-        dbContext.DimClientes.AddRange(dimClientes);
 
         var metricasPagos = CrearDatosPruebaMetricasPagos();
         dbContext.MetricasPagos.AddRange(metricasPagos);
@@ -1073,28 +1063,18 @@ public class TotalRepositorioPruebasUnitarias
         Assert.NotNull(resultado.Datos);
         Assert.Equal(1, resultado.TotalRegistros);
         Assert.Equal("CERT001", resultado.Datos[0].NumeroCertificado);
-        Assert.Equal("ECUADOR", resultado.Datos[0].Nacionalidad);
+        Assert.Equal("593", resultado.Datos[0].Nacionalidad);
     }
 
     [Fact]
-    public async Task ConsultarTotalesParaExportarAsync_ConFechaVentaYDimCliente_DeberiaMapearNacionalidadDesdeDimCliente()
+    public async Task ConsultarTotalesParaExportarAsync_ConFechaVenta_DeberiaMapearNacionalidadDesdeNacionalidadTitular()
     {
-        // Arrange: El registro CERT001 tiene IdCliente=5001; DimCliente con IdCliente=5001 tiene Nacionalidad="ECUADOR"
+        // Arrange: CERT001 con NACIONALIDAD_TITULAR en hechos (sin sl_rp_dim_clientes).
         var nombreBd = Guid.NewGuid().ToString();
         var dbContext = CrearContextoInMemory(nombreBd);
         var datos = CrearDatosPruebaTotales();
+        datos.First(h => h.NumeroCertificado == "CERT001").NacionalidadTitular = "593";
         dbContext.HechosContratos.AddRange(datos);
-
-        var dimClientes = new List<DimCliente>
-        {
-            new()
-            {
-                IdCliente = 5001,
-                Nacionalidad = "ECUADOR",
-                NombresApellidos = "Juan Pérez"
-            }
-        };
-        dbContext.DimClientes.AddRange(dimClientes);
 
         var metricasPagos = CrearDatosPruebaMetricasPagos();
         dbContext.MetricasPagos.AddRange(metricasPagos);
@@ -1123,7 +1103,7 @@ public class TotalRepositorioPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Single(resultado);
         Assert.Equal("CERT001", resultado[0].NumeroCertificado);
-        Assert.Equal("ECUADOR", resultado[0].Nacionalidad);
+        Assert.Equal("593", resultado[0].Nacionalidad);
     }
 
     #endregion

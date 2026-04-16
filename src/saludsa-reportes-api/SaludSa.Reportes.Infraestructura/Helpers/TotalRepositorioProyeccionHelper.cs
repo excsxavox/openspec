@@ -62,7 +62,7 @@ internal static class TotalRepositorioProyeccionHelper
 
     /// <summary>
     /// Proyecta un JoinResult a DatosMaterializados desde una expresión LINQ.
-    /// Esquema SPR_ASB_CONSULTA_SEGUROS_CONSOLIDADO: todos los datos provienen de hechos desnormalizados.
+    /// Esquema SPR_ASB_CONSULTA_SEGUROS_CONSOLIDADO: datos de hechos desnormalizados; nacionalidad = columna <c>NACIONALIDAD_TITULAR</c> (texto en lakehouse).
     /// Este método se usa dentro de expresiones LINQ que EF Core traduce a SQL.
     /// </summary>
     internal static DatosMaterializados ProyectarJoinResultADatosMaterializados(TotalRepositorio.JoinResult x)
@@ -74,7 +74,7 @@ internal static class TotalRepositorioProyeccionHelper
             TipoIdentificacion = x.hechos.TipoIdentificacion,
             Identificacion = x.hechos.IdentificacionTitular,
             NombresApellidos = x.hechos.NombreTitular,
-            Nacionalidad = x.hechos.NacionalidadNombre ?? x.hechos.NacionalidadTitular?.ToString(),
+            Nacionalidad = x.hechos.NacionalidadTitular,
 
             // Datos del vendedor (desde hechos desnormalizados)
             CedulaEjecutivo = x.hechos.IdentificacionVendedor,
@@ -136,6 +136,28 @@ internal static class TotalRepositorioProyeccionHelper
     internal static List<ReporteTotalItemDto> ConvertirDatosConJsonADtos(List<DatosMaterializados> datosConJson)
     {
         return datosConJson.Select(ConvertirADto).ToList();
+    }
+
+    /// <summary>
+    /// Una fila lógica por registro de hecho tras los <c>LEFT JOIN</c> a métricas.
+    /// La clave <b>no</b> usa <c>ID_CLIENTE_PLAN_PRODUCTO</c> (no es confiable como único).
+    /// </summary>
+    internal static List<DatosMaterializados> DeduplicarMaterializadosPorClaveFilaHecho(List<DatosMaterializados> datos)
+    {
+        if (datos == null || datos.Count == 0)
+            return new List<DatosMaterializados>();
+
+        return datos
+            .DistinctBy(static d => (
+                d.TipoIdentificacion,
+                d.Identificacion,
+                d.NumeroCertificado,
+                d.FechaCoberturaDesde,
+                d.CmpFechaVenta,
+                d.IdProducto,
+                d.IdPlanProducto,
+                d.IdSponsor))
+            .ToList();
     }
 
     /// <summary>

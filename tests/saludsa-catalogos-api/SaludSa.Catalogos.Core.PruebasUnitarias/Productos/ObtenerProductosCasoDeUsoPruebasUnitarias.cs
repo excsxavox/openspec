@@ -4,6 +4,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Core.PruebasUnitarias.Productos;
@@ -60,6 +61,11 @@ public class ObtenerProductosCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("temporalmente no disponible", resultado.MensajeError, StringComparison.OrdinalIgnoreCase);
+        _mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(m => m.Contains("empresas", StringComparison.OrdinalIgnoreCase) && m.Contains("caché", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
     }
 
     [Fact]
@@ -178,6 +184,12 @@ public class ObtenerProductosCasoDeUsoPruebasUnitarias
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("Error al validar sponsor", resultado.MensajeError);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("validar sponsor", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["SponsorId"] == "9")),
+            Times.Once);
     }
 
     [Fact]
@@ -195,5 +207,11 @@ public class ObtenerProductosCasoDeUsoPruebasUnitarias
         Assert.Contains("Error interno", resultado.MensajeError);
         Assert.NotNull(resultado.Errores);
         Assert.Contains("Error de red", resultado.Errores[0]);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("obtener productos", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["IdSponsor"] == "9")),
+            Times.Once);
     }
 }

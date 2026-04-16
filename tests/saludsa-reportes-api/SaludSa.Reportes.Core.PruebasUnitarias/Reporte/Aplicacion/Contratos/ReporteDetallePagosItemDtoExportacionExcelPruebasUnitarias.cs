@@ -33,7 +33,7 @@ public class ReporteDetallePagosItemDtoExportacionExcelPruebasUnitarias
             "FECHA EFECTIVA DE PAGO",
             "PRIMA TOTAL",
             "IMPUESTO RETENIDO",
-            "PRIMA NETA",
+            "PRIMA SIN RETENCIÓN",
             "COBRO TARJETA",
             "GRUPO PRODUCTO",
             "PRODUCTO",

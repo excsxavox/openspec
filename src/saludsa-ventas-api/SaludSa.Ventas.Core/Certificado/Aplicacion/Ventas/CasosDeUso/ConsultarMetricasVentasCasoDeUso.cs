@@ -1,4 +1,6 @@
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Contratos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -6,7 +8,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// <summary>
 /// Caso de uso para consultar las métricas de ventas del vendedor
 /// </summary>
-public class ConsultarMetricasVentasCasoDeUso
+public class ConsultarMetricasVentasCasoDeUso : IConsultarMetricasVentasCasoDeUso
 {
     private readonly IVentaRepositorio _repositorio;
     private readonly ILoggerPort _loggerEventGrid;

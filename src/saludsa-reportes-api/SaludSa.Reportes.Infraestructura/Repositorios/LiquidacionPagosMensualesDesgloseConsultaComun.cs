@@ -57,7 +57,8 @@ internal static class LiquidacionPagosMensualesDesgloseConsultaComun
             solicitudExportar.GrupoProducto);
 
     /// <summary>
-    /// Consulta agregada de liquidación pagos mensuales primer pago desglose (filtros + agrupación).
+    /// Consulta agregada de liquidación pagos mensuales primer pago desglose (filtros + agrupación por mes/año/mes en letras).
+    /// Equivale a GROUP BY MES, ANIO, MES_LETRAS y COUNT(ID_CLIENTE_PLAN_PRODUCTO) sobre la tabla filtrada.
     /// </summary>
     internal static IQueryable<LiquidacionPagosMensualesPrimerPagoDesgloseItemDto> ConstruirConsultaAgregadaPrimerPago(
         ReportesDbContext contexto,
@@ -65,7 +66,7 @@ internal static class LiquidacionPagosMensualesDesgloseConsultaComun
     {
         var consulta = contexto.LiquidacionPagosMensualesPrimerPagoDesglose.AsNoTracking().AsQueryable();
         consulta = AplicarFiltrosConsultaTotalesCabecera(consulta, solicitud);
-        return ProyectarPrimerPago(AgregarAgrupacionDesglosePagosMensuales(consulta));
+        return ProyectarPrimerPago(AgregarAgrupacionPrimerPagoPorMesAnioMesLetras(consulta));
     }
 
     /// <summary>
@@ -84,15 +85,14 @@ internal static class LiquidacionPagosMensualesDesgloseConsultaComun
     }
 
     /// <summary>
-    /// Orden estable para listados paginados y exportación (primer pago desglose).
+    /// Orden estable para listados paginados y exportación (primer pago desglose: por año, mes y etiqueta de mes).
     /// </summary>
     internal static IOrderedQueryable<LiquidacionPagosMensualesPrimerPagoDesgloseItemDto> OrdenarResultadoDesglose(
         IQueryable<LiquidacionPagosMensualesPrimerPagoDesgloseItemDto> consulta)
         => consulta
             .OrderBy(x => x.Anio)
             .ThenBy(x => x.Mes)
-            .ThenBy(x => x.IdEmpresa)
-            .ThenBy(x => x.IdPlanProducto);
+            .ThenBy(x => x.MesLetras);
 
     /// <summary>
     /// Orden estable para listados paginados y exportación (segundo pago desglose).
@@ -104,6 +104,29 @@ internal static class LiquidacionPagosMensualesDesgloseConsultaComun
             .ThenBy(x => x.Mes)
             .ThenBy(x => x.IdEmpresa)
             .ThenBy(x => x.IdPlanProducto);
+
+    /// <summary>
+    /// Agrupa el desglose de primer pago solo por MES, ANIO y MES_LETRAS (dimensiones de empresa/plan van solo en WHERE).
+    /// </summary>
+    private static IQueryable<LiquidacionPagosMensualesDesgloseFilaAgregada> AgregarAgrupacionPrimerPagoPorMesAnioMesLetras<TEntidad>(
+        IQueryable<TEntidad> consultaFiltrada)
+        where TEntidad : LiquidacionDesgloseFacturacionComun
+    {
+        return consultaFiltrada
+            .GroupBy(t => new { t.Mes, t.Anio, t.MesLetras })
+            .Select(g => new LiquidacionPagosMensualesDesgloseFilaAgregada
+            {
+                IdEmpresa = null,
+                IdProducto = null,
+                IdGrupoProducto = null,
+                IdPlanProducto = null,
+                IdPlanDetalle = null,
+                Mes = g.Key.Mes,
+                Anio = g.Key.Anio,
+                MesLetras = g.Key.MesLetras,
+                Cantidad = g.Count(x => x.IdClientePlanProducto != null)
+            });
+    }
 
     private static IQueryable<LiquidacionPagosMensualesDesgloseFilaAgregada> AgregarAgrupacionDesglosePagosMensuales<TEntidad>(
         IQueryable<TEntidad> consultaFiltrada)

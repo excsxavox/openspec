@@ -23,8 +23,9 @@ public class RequerimientosControladorPruebasUnitarias
 {
     private readonly Mock<IObtencionDatosEmpresaServicio> _mockObtencionGenerar;
     private readonly Mock<IConexionExternaGrpcClient> _mockConexionGenerar;
-    private readonly Mock<IRepositorioSolicitud> _mockRepoConsultar;
+    private readonly Mock<IRepositorioSolicitud> _mockRepositorioSolicitud;
     private readonly Mock<ILoggerPort> _mockLoggerConsultar;
+    private readonly Mock<ILoggerPort> _mockLoggerCrearSolicitud;
     private readonly Mock<IObtencionDatosEmpresaServicio> _mockObtencionProductos;
     private readonly Mock<IConexionExternaGrpcClient> _mockConexionProductos;
     private readonly Mock<ILoggerPort> _mockLoggerController;
@@ -34,8 +35,9 @@ public class RequerimientosControladorPruebasUnitarias
     {
         _mockObtencionGenerar = new Mock<IObtencionDatosEmpresaServicio>();
         _mockConexionGenerar = new Mock<IConexionExternaGrpcClient>();
-        _mockRepoConsultar = new Mock<IRepositorioSolicitud>();
+        _mockRepositorioSolicitud = new Mock<IRepositorioSolicitud>();
         _mockLoggerConsultar = new Mock<ILoggerPort>();
+        _mockLoggerCrearSolicitud = new Mock<ILoggerPort>();
         _mockObtencionProductos = new Mock<IObtencionDatosEmpresaServicio>();
         _mockConexionProductos = new Mock<IConexionExternaGrpcClient>();
         _mockLoggerController = new Mock<ILoggerPort>();
@@ -44,14 +46,18 @@ public class RequerimientosControladorPruebasUnitarias
             _mockObtencionGenerar.Object,
             _mockConexionGenerar.Object);
         var consultarCasoDeUso = new ConsultarRequerimientosCasoDeUso(
-            _mockRepoConsultar.Object,
+            _mockRepositorioSolicitud.Object,
             _mockLoggerConsultar.Object);
+        var crearSolicitudCasoDeUso = new CrearSolicitudCasoDeUso(
+            _mockRepositorioSolicitud.Object,
+            _mockLoggerCrearSolicitud.Object);
         var obtenerProductosCasoDeUso = new ObtenerProductosRequerimientoCasoDeUso(
             _mockObtencionProductos.Object,
             _mockConexionProductos.Object);
 
         _controlador = new RequerimientosControlador(
             generarCasoDeUso,
+            crearSolicitudCasoDeUso,
             consultarCasoDeUso,
             obtenerProductosCasoDeUso,
             _mockLoggerController.Object);
@@ -85,6 +91,7 @@ public class RequerimientosControladorPruebasUnitarias
     [Fact]
     public void Constructor_ConGenerarRequerimientoNull_DeberiaLanzarArgumentNullException()
     {
+        var crear = new CrearSolicitudCasoDeUso(Mock.Of<IRepositorioSolicitud>(), Mock.Of<ILoggerPort>());
         var consultar = new ConsultarRequerimientosCasoDeUso(Mock.Of<IRepositorioSolicitud>(), Mock.Of<ILoggerPort>());
         var obtenerProductos = new ObtenerProductosRequerimientoCasoDeUso(
             Mock.Of<IObtencionDatosEmpresaServicio>(),
@@ -92,10 +99,31 @@ public class RequerimientosControladorPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new RequerimientosControlador(
                 null!,
+                crear,
                 consultar,
                 obtenerProductos,
                 _mockLoggerController.Object));
         Assert.Equal("generarRequerimientoCasoDeUso", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConCrearSolicitudNull_DeberiaLanzarArgumentNullException()
+    {
+        var generar = new GenerarRequerimientoCasoDeUso(
+            Mock.Of<IObtencionDatosEmpresaServicio>(),
+            Mock.Of<IConexionExternaGrpcClient>());
+        var consultar = new ConsultarRequerimientosCasoDeUso(Mock.Of<IRepositorioSolicitud>(), Mock.Of<ILoggerPort>());
+        var obtenerProductos = new ObtenerProductosRequerimientoCasoDeUso(
+            Mock.Of<IObtencionDatosEmpresaServicio>(),
+            Mock.Of<IConexionExternaGrpcClient>());
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new RequerimientosControlador(
+                generar,
+                null!,
+                consultar,
+                obtenerProductos,
+                _mockLoggerController.Object));
+        Assert.Equal("crearSolicitudCasoDeUso", ex.ParamName);
     }
 
     [Fact]
@@ -104,12 +132,14 @@ public class RequerimientosControladorPruebasUnitarias
         var generar = new GenerarRequerimientoCasoDeUso(
             Mock.Of<IObtencionDatosEmpresaServicio>(),
             Mock.Of<IConexionExternaGrpcClient>());
+        var crear = new CrearSolicitudCasoDeUso(Mock.Of<IRepositorioSolicitud>(), Mock.Of<ILoggerPort>());
         var obtenerProductos = new ObtenerProductosRequerimientoCasoDeUso(
             Mock.Of<IObtencionDatosEmpresaServicio>(),
             Mock.Of<IConexionExternaGrpcClient>());
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new RequerimientosControlador(
                 generar,
+                crear,
                 null!,
                 obtenerProductos,
                 _mockLoggerController.Object));
@@ -122,10 +152,12 @@ public class RequerimientosControladorPruebasUnitarias
         var generar = new GenerarRequerimientoCasoDeUso(
             Mock.Of<IObtencionDatosEmpresaServicio>(),
             Mock.Of<IConexionExternaGrpcClient>());
+        var crear = new CrearSolicitudCasoDeUso(Mock.Of<IRepositorioSolicitud>(), Mock.Of<ILoggerPort>());
         var consultar = new ConsultarRequerimientosCasoDeUso(Mock.Of<IRepositorioSolicitud>(), Mock.Of<ILoggerPort>());
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new RequerimientosControlador(
                 generar,
+                crear,
                 consultar,
                 null!,
                 _mockLoggerController.Object));
@@ -138,12 +170,13 @@ public class RequerimientosControladorPruebasUnitarias
         var generar = new GenerarRequerimientoCasoDeUso(
             Mock.Of<IObtencionDatosEmpresaServicio>(),
             Mock.Of<IConexionExternaGrpcClient>());
+        var crear = new CrearSolicitudCasoDeUso(Mock.Of<IRepositorioSolicitud>(), Mock.Of<ILoggerPort>());
         var consultar = new ConsultarRequerimientosCasoDeUso(Mock.Of<IRepositorioSolicitud>(), Mock.Of<ILoggerPort>());
         var obtenerProductos = new ObtenerProductosRequerimientoCasoDeUso(
             Mock.Of<IObtencionDatosEmpresaServicio>(),
             Mock.Of<IConexionExternaGrpcClient>());
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new RequerimientosControlador(generar, consultar, obtenerProductos, null!));
+            new RequerimientosControlador(generar, crear, consultar, obtenerProductos, null!));
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
@@ -243,13 +276,70 @@ public class RequerimientosControladorPruebasUnitarias
 
     #endregion
 
+    #region CrearSolicitud
+
+    [Fact]
+    public async Task CrearSolicitud_Exito_DeberiaRetornar201()
+    {
+        EstablecerUsuarioConIdCompania(Guid.NewGuid());
+        var solicitud = CrearSolicitudValida();
+        _mockRepositorioSolicitud
+            .Setup(r => r.CrearAsync(It.IsAny<Solicitud>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Solicitud s, CancellationToken _) => s);
+
+        var resultado = await _controlador.CrearSolicitud(solicitud);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(201, objectResult.StatusCode);
+        var respuesta = Assert.IsType<RespuestaApi<SolicitudCreadaDto>>(objectResult.Value);
+        Assert.Equal(201, respuesta.Resultado.Codigo);
+        Assert.NotNull(respuesta.Data);
+        Assert.NotEqual(Guid.Empty, respuesta.Data!.IdSolicitud);
+        _mockRepositorioSolicitud.Verify(
+            r => r.CrearAsync(It.IsAny<Solicitud>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task CrearSolicitud_ValidacionDominio_DeberiaRetornar400()
+    {
+        EstablecerUsuarioConIdCompania(Guid.NewGuid());
+        var solicitud = CrearSolicitudValida() with { IdClientes = Guid.Empty };
+
+        var resultado = await _controlador.CrearSolicitud(solicitud);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        var respuesta = Assert.IsType<RespuestaApi>(badRequest.Value);
+        Assert.Equal(400, respuesta.Resultado.Codigo);
+        _mockRepositorioSolicitud.Verify(
+            r => r.CrearAsync(It.IsAny<Solicitud>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task CrearSolicitud_ExcepcionRepositorio_DeberiaRetornar500()
+    {
+        EstablecerUsuarioConIdCompania(Guid.NewGuid());
+        var solicitud = CrearSolicitudValida();
+        _mockRepositorioSolicitud
+            .Setup(r => r.CrearAsync(It.IsAny<Solicitud>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Fallo BD"));
+
+        var resultado = await _controlador.CrearSolicitud(solicitud);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    #endregion
+
     #region ConsultarRequerimientos
 
     [Fact]
     public async Task ConsultarRequerimientos_Exito_DeberiaRetornar200()
     {
         var request = new ConsultarRequerimientosRequest();
-        _mockRepoConsultar
+        _mockRepositorioSolicitud
             .Setup(x => x.ConsultarRequerimientosSinPaginacionAsync(It.IsAny<ConsultarRequerimientosRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Solicitud>());
 
@@ -263,7 +353,7 @@ public class RequerimientosControladorPruebasUnitarias
     public async Task ConsultarRequerimientos_UnauthorizedAccessException_DeberiaRetornar500()
     {
         var request = new ConsultarRequerimientosRequest();
-        _mockRepoConsultar
+        _mockRepositorioSolicitud
             .Setup(x => x.ConsultarRequerimientosSinPaginacionAsync(It.IsAny<ConsultarRequerimientosRequest>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new UnauthorizedAccessException("No autorizado"));
 
@@ -277,7 +367,7 @@ public class RequerimientosControladorPruebasUnitarias
     public async Task ConsultarRequerimientos_ExcepcionGeneral_DeberiaRetornar500()
     {
         var request = new ConsultarRequerimientosRequest();
-        _mockRepoConsultar
+        _mockRepositorioSolicitud
             .Setup(x => x.ConsultarRequerimientosSinPaginacionAsync(It.IsAny<ConsultarRequerimientosRequest>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new Exception("Error inesperado"));
 

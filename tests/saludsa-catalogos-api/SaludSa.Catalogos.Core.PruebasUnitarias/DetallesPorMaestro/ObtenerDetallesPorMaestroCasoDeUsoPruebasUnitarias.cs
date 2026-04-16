@@ -54,18 +54,25 @@ public class ObtenerDetallesPorMaestroCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConExcepcion_DeberiaRetornarFallo()
+    public async Task EjecutarAsync_ConExcepcion_DeberiaRetornarFalloYRegistrarError()
     {
+        var idCatalogos = Guid.NewGuid();
         var mockRepo = new Mock<ICatalogoDetalleRepositorio>();
         var mockMapper = new Mock<IMapper>();
         var mockLogger = new Mock<ILoggerPort>();
-        mockRepo.Setup(r => r.ObtenerActivosPorCatalogoAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+        mockRepo.Setup(r => r.ObtenerActivosPorCatalogoAsync(idCatalogos, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error repo"));
 
         var casoDeUso = new ObtenerDetallesPorMaestroCasoDeUso(mockRepo.Object, mockMapper.Object, mockLogger.Object);
-        var resultado = await casoDeUso.EjecutarAsync(Guid.NewGuid());
+        var resultado = await casoDeUso.EjecutarAsync(idCatalogos);
 
         Assert.True(resultado.EsFallido);
-        Assert.Contains("Error", resultado.Error ?? "");
+        Assert.Contains("Error repo", resultado.Error ?? "", StringComparison.Ordinal);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("detalles del catalogo", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["IdCatalogos"] == idCatalogos.ToString())),
+            Times.Once);
     }
 }

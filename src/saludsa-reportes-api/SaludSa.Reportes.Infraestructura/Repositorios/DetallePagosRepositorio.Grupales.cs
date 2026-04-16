@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
 
 namespace Reportes.Infraestructura.Repositorios;
@@ -91,27 +92,80 @@ public partial class DetallePagosRepositorio
     {
         try
         {
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
             var criterios = ConstruirCriteriosDesdeRequestGrupales(request);
-            var baseQuery = ConstruirQueryDetallePagosGrupales(context, fechaDesde, criterios);
+            List<ReporteDetallePagosGrupalesDetalleFilaDto> filas;
+            await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+            {
+                var baseQuery = ConstruirQueryDetallePagosGrupales(contextExport, fechaDesde, criterios);
+                var totalRegistros = await baseQuery.CountOptimizadoAsync(cancellationToken);
+                if (totalRegistros == 0)
+                    return new List<ReporteDetallePagosGrupalesDetalleFilaDto>();
 
-            return await baseQuery
-                .OrderBy(x => x.Identificacion)
-                .Select(x => new ReporteDetallePagosGrupalesDetalleFilaDto
-                {
-                    Producto = x.Producto,
-                    PlanProducto = x.PlanProducto,
-                    Identificacion = x.Identificacion,
-                    NombreCompleto = x.NombreCompleto,
-                    TotalTarifa = x.TotalTarifa
-                })
-                .ToListAsync(cancellationToken);
+                filas = await ExportarGrupalesFilasDetallePorLotesParaleloAsync(
+                    fechaDesde,
+                    criterios,
+                    totalRegistros,
+                    cancellationToken);
+            }
+
+            return filas;
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar filas de detalle de pagos grupales", ex);
             throw new ErrorOperacionException("Error al consultar filas de detalle de pagos grupales", ex);
         }
+    }
+
+    /// <summary>
+    /// Materializa el detalle grupal en ventanas <c>OFFSET</c>/<c>FETCH</c> paralelas con un contexto por lote.
+    /// <see cref="DetallePagosPorProducto"/> no expone identificador surrogate; el orden coincide con la consulta monolítica (<c>Identificacion</c>).
+    /// </summary>
+    /// <param name="fechaDesde">Fecha tope del criterio de vigencia/cancelación (misma que la consulta base).</param>
+    /// <param name="criterios">Filtros equivalentes a la consulta ya contada.</param>
+    /// <param name="totalRegistros">Total de filas con los mismos filtros.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    private async Task<List<ReporteDetallePagosGrupalesDetalleFilaDto>> ExportarGrupalesFilasDetallePorLotesParaleloAsync(
+        DateTime fechaDesde,
+        CriteriosQueryLiquidacionDetallePagos criterios,
+        int totalRegistros,
+        CancellationToken cancellationToken)
+    {
+        var tamanoPagina = _tamanoPaginaExportacionDetallePagos;
+        var numeroPaginas = (totalRegistros + tamanoPagina - 1) / tamanoPagina;
+        var resultadosPorPagina = new List<ReporteDetallePagosGrupalesDetalleFilaDto>[numeroPaginas];
+        var opcionesParalelas = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = _gradoParalelismoMaximoExportacionDetallePagos,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, numeroPaginas),
+            opcionesParalelas,
+            async (indicePagina, ct) =>
+            {
+                var inicio = indicePagina * tamanoPagina;
+                var cantidad = Math.Min(tamanoPagina, totalRegistros - inicio);
+
+                await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
+                var queryPorVentana = ConstruirQueryDetallePagosGrupales(contextPagina, fechaDesde, criterios)
+                    .OrderBy(x => x.Identificacion)
+                    .Skip(inicio)
+                    .Take(cantidad)
+                    .Select(x => new ReporteDetallePagosGrupalesDetalleFilaDto
+                    {
+                        Producto = x.Producto,
+                        PlanProducto = x.PlanProducto,
+                        Identificacion = x.Identificacion,
+                        NombreCompleto = x.NombreCompleto,
+                        TotalTarifa = x.TotalTarifa
+                    });
+
+                resultadosPorPagina[indicePagina] = await queryPorVentana.ToListAsync(ct);
+            });
+
+        return resultadosPorPagina.SelectMany(static pagina => pagina).ToList();
     }
 
     /// <summary>

@@ -713,7 +713,8 @@ public class ReporteCuotasCobradasItemDto
     [property: ExcelColumn(Name = "CUOTAS COBRADAS", Order = 3)]
     public long? CuotasCobradas { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA DESDE", Order = 4)]
+    /// <summary>Oculta en Excel: la columna visible &quot;FECHA DESDE&quot; usa <see cref="FechaPrimerPago"/>.</summary>
+    [property: ExcelColumn(Hidden = true)]
     public string? FechaCoberturaDesde { get; set; }
 
     [property: ExcelColumn(Name = "FECHA REAL ÚLTIMO PAGO", Order = 5)]
@@ -734,7 +735,8 @@ public class ReporteCuotasCobradasItemDto
     [property: ExcelColumn(Hidden = true)]
     public string? FechaCoberturaHasta { get; set; }
 
-    [property: ExcelColumn(Hidden = true)]
+    /// <summary>En Excel se exporta con el encabezado FECHA DESDE (misma columna que antes mostraba cobertura desde).</summary>
+    [property: ExcelColumn(Name = "FECHA DESDE", Order = 4)]
     public string? FechaPrimerPago { get; set; }
 
     [property: ExcelColumn(Hidden = true)]
@@ -992,7 +994,7 @@ public class ReporteDetallePagosItemDto
     [property: ExcelColumn(Name = "IMPUESTO RETENIDO", Order = 9)]
     public decimal? ImpuestoRetenido { get; set; }
 
-    [property: ExcelColumn(Name = "PRIMA NETA", Order = 10)]
+    [property: ExcelColumn(Name = "PRIMA SIN RETENCIÓN", Order = 10)]
     public decimal? PrimaNeta { get; set; }
 
     [property: ExcelColumn(Name = "COBRO TARJETA", Order = 11)]
@@ -2230,7 +2232,7 @@ public class LiquidacionTotalesPrimaItemDto
 
 /// <summary>
 /// Ítem del Reporte de Liquidación Pagos Mensuales Primer Pago Desglose (sl_rp_liquidacion_pagos_mensuales_primer_pago_desglose).
-/// Agrupado por ID_EMPRESA, ID_PRODUCTO, ID_GRUPO_PRODUCTO, ID_PLAN_PRODUCTO, ID_PLAN_DETALLE, MES, ANIO, MES_LETRAS.
+/// Agrupado por MES, ANIO y MES_LETRAS. Los identificadores de empresa, producto y plan no están en el SELECT agregado en Fabric y se devuelven como null en cada ítem.
 /// </summary>
 public class LiquidacionPagosMensualesPrimerPagoDesgloseItemDto
 {

@@ -45,4 +45,28 @@ public class ActualizarCatalogoCasoDeUsoPruebasUnitarias
         Assert.True(resultado.EsExitoso);
         Assert.Equal("V2", catalogo.Valor);
     }
+
+    [Fact]
+    public async Task EjecutarAsync_ConExcepcionAlPersistir_DeberiaRetornarFalloYRegistrarError()
+    {
+        var catalogo = new Entidades.Catalogo(null, "C", "V1", "user");
+        var mockRepo = new Mock<ICatalogoRepositorio>();
+        var mockLogger = new Mock<ILoggerPort>();
+        mockRepo.Setup(r => r.ObtenerPorIdAsync(catalogo.IdCatalogos, It.IsAny<CancellationToken>())).ReturnsAsync(catalogo);
+        mockRepo.Setup(r => r.ActualizarAsync(It.IsAny<Entidades.Catalogo>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("fallo persistencia"));
+        var casoDeUso = new ActualizarCatalogoCasoDeUso(mockRepo.Object, mockLogger.Object);
+        var dto = new ActualizarCatalogoDto { IdCatalogos = catalogo.IdCatalogos, Valor = "V2" };
+
+        var resultado = await casoDeUso.EjecutarAsync(dto, "user2");
+
+        Assert.True(resultado.EsFallido);
+        Assert.Contains("fallo persistencia", resultado.Error, StringComparison.Ordinal);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("actualizar catálogo", StringComparison.OrdinalIgnoreCase)),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d => d["Id"] == catalogo.IdCatalogos.ToString())),
+            Times.Once);
+    }
 }

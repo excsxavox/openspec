@@ -6,7 +6,7 @@
         <Configuration>
           <Format>cobertura,opencover</Format>
           <Exclude>[*.Tests]*,[*.PruebasUnitarias]*,[xunit.*]*,[Moq]*,[SaludSa.Compartido]*</Exclude>
-          <Include>[SaludSa.Catalogos.Core]*</Include>
+          <Include>[SaludSa.Catalogos.Core]*,[SaludSa.Catalogos.Infraestructura]*</Include>
           <ExcludeByFile>**/Migrations/**,**/Program.cs,**/Startup.cs,**/obj/**,**/InyeccionDependencias.cs,**/CatalogoCasosDeUsoAgrupados.cs,**/CatalogoServiciosInfraestructuraAgrupados.cs</ExcludeByFile>
           <ExcludeByAttribute>Obsolete,GeneratedCode,CompilerGenerated</ExcludeByAttribute>
         </Configuration>

@@ -8,7 +8,7 @@ public class ParametrizacionIncentivoDto
     /// <summary>Identificador del incentivo</summary>
     public Guid IdIncentivo { get; set; }
 
-    /// <summary>Ruta de la API/Function (ej. api/resumen-incentivos)</summary>
+    /// <summary>Ruta relativa de la API HTTP del incentivo, si aplica.</summary>
     public string ApiRuta { get; set; } = string.Empty;
 
     /// <summary>Tipo de API: query, mutation u otro</summary>
@@ -29,7 +29,10 @@ public class ParametrizacionIncentivoDto
     /// <summary>Valor para el header x-stageCode en el Motor de Reglas (desde Regla.XStageCode)</summary>
     public string? XStageCode { get; set; }
 
-    /// <summary>Valor para el header x-plan en el Motor de Reglas (desde Regla.XPlan)</summary>
+    /// <summary>
+    /// Código asociado a la regla (Regla.XPlan): p. ej. si contiene <c>COMISION_EJECUTIVO</c>, el resumen mensual por ventas usa el motor
+    /// solo en filas vendedor. No se reenvía como header x-plan al API del motor (plan por configuración en Conexión Externa).
+    /// </summary>
     public string? XPlan { get; set; }
 
     /// <summary>Mapeo entre parámetros de la API y parámetros de la regla</summary>

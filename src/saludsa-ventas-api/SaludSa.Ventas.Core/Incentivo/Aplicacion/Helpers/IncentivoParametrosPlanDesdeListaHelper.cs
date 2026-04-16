@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
@@ -16,8 +17,12 @@ public static class IncentivoParametrosPlanDesdeListaHelper
     /// </summary>
     /// <param name="parametros">Parámetros vigentes del incentivo.</param>
     /// <param name="planesPorIdPlan">Opcional; planes del sponsor (Affinity) para cruzar nombres de producto.</param>
-    /// <returns>Mapas venta nueva y upgrade.</returns>
-    public static (Dictionary<int, decimal> PuntosVentaNueva, Dictionary<int, decimal> PuntosUpgrade) ConstruirMapasPuntosPorPlanDesdeParametros(
+    /// <returns>Mapas venta nueva y upgrade por <c>IdPlan</c>, y por <c>IdGrupoProducto</c> cuando <c>Tipo=PUNTO</c> lo indica.</returns>
+    public static (
+        Dictionary<int, decimal> PuntosVentaNueva,
+        Dictionary<int, decimal> PuntosUpgrade,
+        Dictionary<int, decimal> PuntosVentaNuevaPorGrupoProducto,
+        Dictionary<int, decimal> PuntosUpgradePorGrupoProducto) ConstruirMapasPuntosPorPlanDesdeParametros(
         IReadOnlyList<ParametroIncentivoDto> parametros,
         IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan = null)
     {
@@ -31,7 +36,148 @@ public static class IncentivoParametrosPlanDesdeListaHelper
                 upgrade);
         }
 
-        return (ventaNueva, upgrade);
+        var ventaNuevaGrupo = new Dictionary<int, decimal>();
+        var upgradeGrupo = new Dictionary<int, decimal>();
+        AplicarFilasTipoPuntoRelacionId(parametros, ventaNueva, upgrade, ventaNuevaGrupo, upgradeGrupo);
+        return (ventaNueva, upgrade, ventaNuevaGrupo, upgradeGrupo);
+    }
+
+    private static void AplicarFilasTipoPuntoRelacionId(
+        IReadOnlyList<ParametroIncentivoDto> parametros,
+        Dictionary<int, decimal> porPlanNueva,
+        Dictionary<int, decimal> porPlanUpgrade,
+        Dictionary<int, decimal> porGrupoNueva,
+        Dictionary<int, decimal> porGrupoUpgrade)
+    {
+        if (parametros == null || parametros.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var p in parametros.OrderBy(x => x.VigenciaDesde))
+        {
+            AplicarUnaFilaTipoPuntoRelacionIdSiCorresponde(
+                p,
+                porPlanNueva,
+                porPlanUpgrade,
+                porGrupoNueva,
+                porGrupoUpgrade);
+        }
+    }
+
+    /// <summary>
+    /// Si la fila es <c>Tipo=PUNTO</c> con valor numérico e ids en <c>RelacionId</c>, escribe puntos en el mapa que corresponda a <c>TipoParametro</c>.
+    /// </summary>
+    private static void AplicarUnaFilaTipoPuntoRelacionIdSiCorresponde(
+        ParametroIncentivoDto p,
+        Dictionary<int, decimal> porPlanNueva,
+        Dictionary<int, decimal> porPlanUpgrade,
+        Dictionary<int, decimal> porGrupoNueva,
+        Dictionary<int, decimal> porGrupoUpgrade)
+    {
+        if (!EsTipoParametroIncentivoPunto(p))
+        {
+            return;
+        }
+
+        if (!IntentarParsePuntosDesdeValorParametro(p.Valor, out var puntos))
+        {
+            return;
+        }
+
+        var ids = IncentivoParametrosRelacionIdParser.ObtenerIdsNumericosRelacionId(p.RelacionId);
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        var destino = ResolverDiccionarioDestinoPorTipoParametroPunto(
+            p.TipoParametro,
+            porPlanNueva,
+            porPlanUpgrade,
+            porGrupoNueva,
+            porGrupoUpgrade);
+        if (destino == null)
+        {
+            return;
+        }
+
+        AsignarPuntosPorIdsEnDestino(destino, ids, puntos);
+    }
+
+    /// <summary>
+    /// Indica si <paramref name="p"/>.<c>Tipo</c> es el literal de filas <c>PUNTO</c> de incentivos por puntos.
+    /// </summary>
+    private static bool EsTipoParametroIncentivoPunto(ParametroIncentivoDto p)
+    {
+        return string.Equals(
+            p.Tipo,
+            IncentivosPuntosParametrizacionConstantes.TipoParametroIncentivoPunto,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Intenta interpretar <paramref name="valor"/> como decimal (invariante o <c>es-ES</c>).
+    /// </summary>
+    private static bool IntentarParsePuntosDesdeValorParametro(string? valor, out decimal puntos)
+    {
+        puntos = 0;
+        if (string.IsNullOrWhiteSpace(valor))
+        {
+            return false;
+        }
+
+        var textoValor = valor.Trim();
+        return decimal.TryParse(textoValor, NumberStyles.Number, CultureInfo.InvariantCulture, out puntos)
+            || decimal.TryParse(textoValor, NumberStyles.Number, CultureInfo.GetCultureInfo("es-ES"), out puntos);
+    }
+
+    /// <summary>
+    /// Elige el diccionario destino según <c>TipoParametro</c> de la fila <c>PUNTO</c>.
+    /// </summary>
+    private static Dictionary<int, decimal>? ResolverDiccionarioDestinoPorTipoParametroPunto(
+        string? tipoParametro,
+        Dictionary<int, decimal> porPlanNueva,
+        Dictionary<int, decimal> porPlanUpgrade,
+        Dictionary<int, decimal> porGrupoNueva,
+        Dictionary<int, decimal> porGrupoUpgrade)
+    {
+        var tp = tipoParametro?.Trim() ?? string.Empty;
+        if (string.Equals(tp, IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntos, StringComparison.OrdinalIgnoreCase))
+        {
+            return porPlanNueva;
+        }
+
+        if (string.Equals(tp, IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntosUpgrade, StringComparison.OrdinalIgnoreCase))
+        {
+            return porPlanUpgrade;
+        }
+
+        if (string.Equals(tp, IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntosPorGrupoProducto, StringComparison.OrdinalIgnoreCase))
+        {
+            return porGrupoNueva;
+        }
+
+        if (string.Equals(tp, IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntosUpgradePorGrupoProducto, StringComparison.OrdinalIgnoreCase))
+        {
+            return porGrupoUpgrade;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Asigna el mismo valor de puntos a cada id en el mapa destino.
+    /// </summary>
+    private static void AsignarPuntosPorIdsEnDestino(
+        Dictionary<int, decimal> destino,
+        IEnumerable<int> ids,
+        decimal puntos)
+    {
+        foreach (var id in ids)
+        {
+            destino[id] = puntos;
+        }
     }
 
     private static (Dictionary<int, decimal> PuntosVentaNueva, Dictionary<int, decimal> PuntosUpgrade)

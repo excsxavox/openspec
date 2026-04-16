@@ -59,6 +59,15 @@ public interface IServicioUsuarios
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene por cada id de lugar el nombre del lugar y el id de su lugar padre en la jerarquía recursiva de Usuarios.
+    /// Los lugares que fallen al consultar gRPC se omiten del diccionario.
+    /// </summary>
+    Task<Dictionary<Guid, (string NombreLugar, Guid? IdLugarPadre)>> ObtenerLugaresNombreEIdLugarPadreAsync(
+        IEnumerable<Guid> idsLugares,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene el identificador de zona jerárquica asociado a cada lugar (vía gRPC Usuarios). Los lugares que fallen se omiten del diccionario.
     /// </summary>
     /// <param name="idsLugares">Identificadores de lugar.</param>

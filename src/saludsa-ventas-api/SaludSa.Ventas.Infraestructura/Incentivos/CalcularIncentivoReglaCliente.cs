@@ -45,11 +45,11 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
 
         try
         {
-            var parametrosComoObjeto = ConstruirParametrosComoObjeto(solicitud.Parametros);
+            var parametrosPayload = ConstruirCuerpoParametrosMotor(solicitud);
             var payload = new
             {
                 parametrosRegla = solicitud.ParametrosRegla,
-                parametros = parametrosComoObjeto
+                parametros = parametrosPayload
             };
 
             var bodyJson = JsonSerializer.Serialize(payload, OpcionesJson);
@@ -57,7 +57,7 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
             {
                 BodyJson = bodyJson,
                 XStageCode = solicitud.XStageCode ?? string.Empty,
-                XPlan = solicitud.XPlan ?? string.Empty
+                XPlan = string.Empty
             };
 
             var response = await _motorReglasClient
@@ -66,10 +66,11 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
 
             if (!response.Exito)
             {
+                var mensajeErrorMotor = response.Mensaje ?? "Error sin mensaje del motor de reglas.";
                 _loggerPort.Error(
-                    "Motor de Reglas devolvió error: " + response.Mensaje,
-                    new InvalidOperationException(response.Mensaje));
-                throw new ErrorOperacionException(response.Mensaje);
+                    "Motor de Reglas devolvió error: " + mensajeErrorMotor,
+                    new InvalidOperationException(mensajeErrorMotor));
+                throw new ErrorOperacionException(mensajeErrorMotor);
             }
 
             var resultado = string.IsNullOrWhiteSpace(response.ResultadoJson)
@@ -88,6 +89,17 @@ public class CalcularIncentivoReglaCliente : ICalcularIncentivoReglaCliente
             _loggerPort.Error("Error inesperado al llamar al motor de reglas de incentivos", ex);
             throw new ErrorOperacionException("Error inesperado al calcular incentivo por regla", ex);
         }
+    }
+
+    private static object ConstruirCuerpoParametrosMotor(CalcularReglaRequest solicitud)
+    {
+        if (solicitud.ParametrosMotorObjeto is { Count: > 0 })
+            return solicitud.ParametrosMotorObjeto;
+
+        if (solicitud.ParametrosListaMotor is { Count: > 0 })
+            return solicitud.ParametrosListaMotor.ToList();
+
+        return ConstruirParametrosComoObjeto(solicitud.Parametros);
     }
 
     /// <summary>

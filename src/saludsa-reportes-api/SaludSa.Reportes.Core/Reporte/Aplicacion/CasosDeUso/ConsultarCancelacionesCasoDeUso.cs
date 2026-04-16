@@ -3,6 +3,7 @@ using Reportes.Aplicacion.Helpers;
 using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Aplicacion.CasosUso;
@@ -78,16 +79,17 @@ public class ConsultarCancelacionesCasoDeUso
 
             return respuestaRepositorio;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
+            const string mensaje = "Error al consultar cancelaciones";
             _loggerEventGrid.Error(
-                "Error al consultar cancelaciones",
+                mensaje,
                 ex,
                 new Dictionary<string, string>
                 {
                     { "Mensaje", ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException(mensaje, ex);
         }
     }
 }

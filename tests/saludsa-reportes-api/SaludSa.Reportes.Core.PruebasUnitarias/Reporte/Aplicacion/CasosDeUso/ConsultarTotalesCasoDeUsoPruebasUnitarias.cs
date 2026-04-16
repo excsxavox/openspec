@@ -2,6 +2,7 @@ using Moq;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
@@ -90,7 +91,7 @@ public class ConsultarTotalesCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaEnvolverEnInvalidOperationException()
+    public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaEnvolverEnErrorOperacionException()
     {
         var request = CrearRequestValido();
         var excepcion = new InvalidOperationException("Error de conexión");
@@ -103,7 +104,7 @@ public class ConsultarTotalesCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _casoDeUso.EjecutarAsync(request, 1, 25));
 
         Assert.Contains("Error al consultar Reporte Total", ex.Message);

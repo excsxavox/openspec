@@ -759,8 +759,9 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
 
 
     /// <summary>
-    /// Obtiene los IDs de ComponentesUI asignados al perfil activo de un usuario
-    /// Usado por Menu API para validar permisos
+    /// Obtiene los IDs de ComponentesUI asignados al perfil activo de un usuario.
+    /// Con <see cref="ObtenerComponentesUIUsuarioSolicitud.SoloAsignadosVisiblesEnPerfil"/> en false (predeterminado), incluye toda relación activa (compatibilidad con Menu API).
+    /// Con true, solo <c>PerfilComponenteUI</c> con <c>EsVisible</c> (p. ej. armado de <c>CodigoPerfil</c> en Ventas).
     /// </summary>
     /// <param name="request">Solicitud con el ID del usuario</param>
     /// <param name="context">Contexto de la llamada gRPC</param>
@@ -805,9 +806,14 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                 };
             }
 
-            // Filtrar solo los ComponentesUI activos
-            var idComponentesUI = perfil.PerfilComponentesUI
-                .Where(pc => pc.Activo)
+            // Activos en la relación; opcionalmente solo los visibles en el perfil (PerfilComponenteUI.EsVisible)
+            var relaciones = perfil.PerfilComponentesUI.Where(pc => pc.Activo);
+            if (request.SoloAsignadosVisiblesEnPerfil)
+            {
+                relaciones = relaciones.Where(pc => pc.EsVisible);
+            }
+
+            var idComponentesUI = relaciones
                 .Select(pc => pc.IdComponenteUI.ToString())
                 .ToList();
 
