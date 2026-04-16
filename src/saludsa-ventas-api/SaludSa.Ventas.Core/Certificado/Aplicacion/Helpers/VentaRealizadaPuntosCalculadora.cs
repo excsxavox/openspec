@@ -24,6 +24,8 @@ public readonly record struct PeriodoVentasRealizadas(DateTime Inicio, DateTime 
 /// <param name="VentaTieneDocumentoDigitalizado">Si la venta tiene al menos un documento con código de digitalización.</param>
 /// <param name="PuntosVentaNuevaPorGrupoProducto">Opcional; puntos por <c>IdGrupoProducto</c>.</param>
 /// <param name="PuntosUpgradePorGrupoProducto">Opcional; upgrade por <c>IdGrupoProducto</c>.</param>
+/// <param name="PuntosVentaNuevaPorProducto">Opcional; puntos por <c>IdProducto</c> (prioridad sobre plan y grupo en <see cref="VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan"/>).</param>
+/// <param name="PuntosUpgradePorProducto">Opcional; upgrade por <c>IdProducto</c>.</param>
 public sealed record VentaRealizadaPuntosCalculoParametros(
     PeriodoVentasRealizadas Periodo,
     IReadOnlyDictionary<int, decimal> PuntosVentaNueva,
@@ -32,7 +34,27 @@ public sealed record VentaRealizadaPuntosCalculoParametros(
     PrimeraCuotaPorContratoAffinityLectura? Cub,
     bool VentaTieneDocumentoDigitalizado,
     IReadOnlyDictionary<int, decimal>? PuntosVentaNuevaPorGrupoProducto = null,
-    IReadOnlyDictionary<int, decimal>? PuntosUpgradePorGrupoProducto = null);
+    IReadOnlyDictionary<int, decimal>? PuntosUpgradePorGrupoProducto = null,
+    IReadOnlyDictionary<int, decimal>? PuntosVentaNuevaPorProducto = null,
+    IReadOnlyDictionary<int, decimal>? PuntosUpgradePorProducto = null);
+
+/// <summary>
+/// Mapa de parametrización que definió los puntos unitarios (misma prioridad que <see cref="VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan"/>).
+/// </summary>
+public enum FuentePuntosUnitariosParametrizacion
+{
+    /// <summary>Mapa por <c>IdProducto</c> (venta nueva o upgrade según corresponda).</summary>
+    Producto,
+
+    /// <summary>Mapa por <c>IdGrupoProducto</c>.</summary>
+    GrupoProducto,
+
+    /// <summary>Mapa por <c>IdPlan</c>.</summary>
+    Plan,
+
+    /// <summary>Valor de respaldo desde meta nivel 1 o <c>1</c> por defecto.</summary>
+    MetaRespaldo
+}
 
 /// <summary>
 /// Calcula las métricas de puntos «ventas realizadas» por fila de venta y un período <c>[inicio, finExclusivo)</c>,
@@ -77,7 +99,9 @@ public static class VentaRealizadaPuntosCalculadora
             parametros.PuntosUpgrade,
             parametros.MetaPuntosNivel1Respaldo,
             parametros.PuntosVentaNuevaPorGrupoProducto,
-            parametros.PuntosUpgradePorGrupoProducto);
+            parametros.PuntosUpgradePorGrupoProducto,
+            parametros.PuntosVentaNuevaPorProducto,
+            parametros.PuntosUpgradePorProducto);
         var indicadores = CrearIndicadoresRubrosVentaRealizada(venta, parametros.Periodo, parametros.Cub);
         var (pv, pnc, pc, pcma) = CalcularRubrosPerimetro(indicadores, puntosUnitarios);
 
@@ -184,9 +208,34 @@ public static class VentaRealizadaPuntosCalculadora
     }
 
     /// <summary>
-    /// Puntos unitarios según plan (y respaldo por grupo de producto) y si la venta es upgrade.
+    /// Indica qué mapa aplicó la misma regla que <see cref="ObtenerPuntosUnitariosPlan"/> (sin calcular rubros de período).
     /// </summary>
-    /// <param name="puntosVentaNuevaPorGrupoProducto">Opcional; si no hay entrada por <c>IdPlan</c> se usa <c>IdGrupoProducto</c>.</param>
+    public static FuentePuntosUnitariosParametrizacion ClasificarFuentePuntosUnitarios(
+        Venta venta,
+        IReadOnlyDictionary<int, decimal> puntosVentaNueva,
+        IReadOnlyDictionary<int, decimal> puntosUpgrade,
+        decimal? metaPuntosNivel1Respaldo,
+        IReadOnlyDictionary<int, decimal>? puntosVentaNuevaPorGrupoProducto = null,
+        IReadOnlyDictionary<int, decimal>? puntosUpgradePorGrupoProducto = null,
+        IReadOnlyDictionary<int, decimal>? puntosVentaNuevaPorProducto = null,
+        IReadOnlyDictionary<int, decimal>? puntosUpgradePorProducto = null) =>
+        ResolverPuntosUnitariosPlanInterno(
+                venta,
+                puntosVentaNueva,
+                puntosUpgrade,
+                metaPuntosNivel1Respaldo,
+                puntosVentaNuevaPorGrupoProducto,
+                puntosUpgradePorGrupoProducto,
+                puntosVentaNuevaPorProducto,
+                puntosUpgradePorProducto)
+            .Fuente;
+
+    /// <summary>
+    /// Puntos unitarios según <c>IdProducto</c>, <c>IdGrupoProducto</c> e <c>IdPlan</c> (en ese orden) y si la venta es upgrade.
+    /// </summary>
+    /// <param name="puntosVentaNuevaPorProducto">Opcional; prioridad sobre grupo y plan para venta nueva.</param>
+    /// <param name="puntosUpgradePorProducto">Opcional; prioridad sobre grupo y plan para upgrade.</param>
+    /// <param name="puntosVentaNuevaPorGrupoProducto">Opcional; si no hay entrada por producto se usa <c>IdGrupoProducto</c>.</param>
     /// <param name="puntosUpgradePorGrupoProducto">Opcional; análogo para upgrade.</param>
     public static decimal ObtenerPuntosUnitariosPlan(
         Venta venta,
@@ -194,32 +243,72 @@ public static class VentaRealizadaPuntosCalculadora
         IReadOnlyDictionary<int, decimal> puntosUpgrade,
         decimal? metaPuntosNivel1Respaldo,
         IReadOnlyDictionary<int, decimal>? puntosVentaNuevaPorGrupoProducto = null,
-        IReadOnlyDictionary<int, decimal>? puntosUpgradePorGrupoProducto = null)
+        IReadOnlyDictionary<int, decimal>? puntosUpgradePorGrupoProducto = null,
+        IReadOnlyDictionary<int, decimal>? puntosVentaNuevaPorProducto = null,
+        IReadOnlyDictionary<int, decimal>? puntosUpgradePorProducto = null) =>
+        ResolverPuntosUnitariosPlanInterno(
+                venta,
+                puntosVentaNueva,
+                puntosUpgrade,
+                metaPuntosNivel1Respaldo,
+                puntosVentaNuevaPorGrupoProducto,
+                puntosUpgradePorGrupoProducto,
+                puntosVentaNuevaPorProducto,
+                puntosUpgradePorProducto)
+            .Puntos;
+
+    private static (decimal Puntos, FuentePuntosUnitariosParametrizacion Fuente) ResolverPuntosUnitariosPlanInterno(
+        Venta venta,
+        IReadOnlyDictionary<int, decimal> puntosVentaNueva,
+        IReadOnlyDictionary<int, decimal> puntosUpgrade,
+        decimal? metaPuntosNivel1Respaldo,
+        IReadOnlyDictionary<int, decimal>? puntosVentaNuevaPorGrupoProducto,
+        IReadOnlyDictionary<int, decimal>? puntosUpgradePorGrupoProducto,
+        IReadOnlyDictionary<int, decimal>? puntosVentaNuevaPorProducto,
+        IReadOnlyDictionary<int, decimal>? puntosUpgradePorProducto)
     {
         var esUpgrade = venta.IdVentasPadre.HasValue && venta.IdVentasPadre.Value != Guid.Empty;
         var defectoNueva = metaPuntosNivel1Respaldo ?? 1m;
         var defectoUpgrade = metaPuntosNivel1Respaldo ?? defectoNueva;
+        var porProductoNueva = puntosVentaNuevaPorProducto ?? MapaPuntosPorClaveVacio;
+        var porProductoUp = puntosUpgradePorProducto ?? MapaPuntosPorClaveVacio;
         var porGrupoNueva = puntosVentaNuevaPorGrupoProducto ?? MapaPuntosPorClaveVacio;
         var porGrupoUp = puntosUpgradePorGrupoProducto ?? MapaPuntosPorClaveVacio;
         if (esUpgrade)
         {
-            if (puntosUpgrade.TryGetValue(venta.IdPlan, out var pu))
+            if (venta.IdProducto > 0 && porProductoUp.TryGetValue(venta.IdProducto, out var pup))
             {
-                return pu;
+                return (pup, FuentePuntosUnitariosParametrizacion.Producto);
             }
 
-            return porGrupoUp.TryGetValue(venta.IdGrupoProducto, out var pug)
-                ? pug
-                : defectoUpgrade;
+            if (venta.IdGrupoProducto > 0 && porGrupoUp.TryGetValue(venta.IdGrupoProducto, out var pug))
+            {
+                return (pug, FuentePuntosUnitariosParametrizacion.GrupoProducto);
+            }
+
+            if (puntosUpgrade.TryGetValue(venta.IdPlan, out var pu))
+            {
+                return (pu, FuentePuntosUnitariosParametrizacion.Plan);
+            }
+
+            return (defectoUpgrade, FuentePuntosUnitariosParametrizacion.MetaRespaldo);
+        }
+
+        if (venta.IdProducto > 0 && porProductoNueva.TryGetValue(venta.IdProducto, out var pvp))
+        {
+            return (pvp, FuentePuntosUnitariosParametrizacion.Producto);
+        }
+
+        if (venta.IdGrupoProducto > 0 && porGrupoNueva.TryGetValue(venta.IdGrupoProducto, out var pvg))
+        {
+            return (pvg, FuentePuntosUnitariosParametrizacion.GrupoProducto);
         }
 
         if (puntosVentaNueva.TryGetValue(venta.IdPlan, out var pv))
         {
-            return pv;
+            return (pv, FuentePuntosUnitariosParametrizacion.Plan);
         }
 
-        return porGrupoNueva.TryGetValue(venta.IdGrupoProducto, out var pvg)
-            ? pvg
-            : defectoNueva;
+        return (defectoNueva, FuentePuntosUnitariosParametrizacion.MetaRespaldo);
     }
 }

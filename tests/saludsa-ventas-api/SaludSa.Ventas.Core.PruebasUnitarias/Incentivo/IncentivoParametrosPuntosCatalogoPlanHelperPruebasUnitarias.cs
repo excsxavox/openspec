@@ -20,27 +20,35 @@ public class IncentivoParametrosPuntosCatalogoPlanHelperPruebasUnitarias
             {
                 PlanId = 10,
                 PlanNombre = "FP Mensual",
+                ProductoId = 1001,
                 ProductoNombre = "X",
+                GrupoProductoId = 2001,
                 GrupoProductoNombre = "Familia Protegida Nómina"
             },
             [11] = new PlanCompletoInfo
             {
                 PlanId = 11,
                 PlanNombre = "FP Plus",
+                ProductoId = 1002,
                 GrupoProductoNombre = "Familia Protegida Plus"
             }
         };
-        var vn = new Dictionary<int, decimal>();
-        var up = new Dictionary<int, decimal>();
+        var pN = new Dictionary<int, decimal>();
+        var pU = new Dictionary<int, decimal>();
+        var gN = new Dictionary<int, decimal>();
+        var gU = new Dictionary<int, decimal>();
 
         IncentivoParametrosPuntosCatalogoPlanHelper.AplicarParametrosProductoNombradosConPlanesCatalogo(
             parametros,
             planes,
-            vn,
-            up);
+            pN,
+            pU,
+            gN,
+            gU);
 
-        Assert.Equal(3m, vn[10]);
-        Assert.False(vn.ContainsKey(11));
+        Assert.Equal(3m, pN[1001]);
+        Assert.Equal(3m, gN[2001]);
+        Assert.False(pN.ContainsKey(1002));
     }
 
     [Fact]
@@ -56,19 +64,26 @@ public class IncentivoParametrosPuntosCatalogoPlanHelperPruebasUnitarias
             [20] = new PlanCompletoInfo
             {
                 PlanId = 20,
+                ProductoId = 5001,
+                GrupoProductoId = 6001,
                 GrupoProductoNombre = "Familia Protegida Plus MENSUAL"
             }
         };
-        var vn = new Dictionary<int, decimal>();
-        var up = new Dictionary<int, decimal>();
+        var pN = new Dictionary<int, decimal>();
+        var pU = new Dictionary<int, decimal>();
+        var gN = new Dictionary<int, decimal>();
+        var gU = new Dictionary<int, decimal>();
 
         IncentivoParametrosPuntosCatalogoPlanHelper.AplicarParametrosProductoNombradosConPlanesCatalogo(
             parametros,
             planes,
-            vn,
-            up);
+            pN,
+            pU,
+            gN,
+            gU);
 
-        Assert.Equal(9m, vn[20]);
+        Assert.Equal(9m, pN[5001]);
+        Assert.Equal(9m, gN[6001]);
     }
 
     [Fact]
@@ -81,13 +96,21 @@ public class IncentivoParametrosPuntosCatalogoPlanHelperPruebasUnitarias
         };
         var planes = new Dictionary<int, PlanCompletoInfo>
         {
-            [1] = new PlanCompletoInfo { PlanId = 1, GrupoProductoNombre = "Hogar Protegido Básico" }
+            [1] = new PlanCompletoInfo
+            {
+                PlanId = 1,
+                ProductoId = 701,
+                GrupoProductoId = 801,
+                GrupoProductoNombre = "Hogar Protegido Básico"
+            }
         };
 
-        var (vn, up, _, _) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros, planes);
+        var (vn, up, gN, _, pN, _) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros, planes);
 
         Assert.Equal(5m, vn[99]);
-        Assert.Equal(2m, vn[1]);
+        Assert.False(vn.ContainsKey(1));
+        Assert.Equal(2m, pN[701]);
+        Assert.Equal(2m, gN[801]);
     }
 
     [Fact]
@@ -113,7 +136,7 @@ public class IncentivoParametrosPuntosCatalogoPlanHelperPruebasUnitarias
             }
         };
 
-        var (vn, up, gN, gU) =
+        var (vn, up, gN, gU, pN, pU) =
             IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros, null);
 
         Assert.Equal(4m, vn[10]);
@@ -121,6 +144,8 @@ public class IncentivoParametrosPuntosCatalogoPlanHelperPruebasUnitarias
         Assert.Equal(2m, gN[7]);
         Assert.Empty(up);
         Assert.Empty(gU);
+        Assert.Empty(pN);
+        Assert.Empty(pU);
     }
 
     private static ParametroIncentivoDto Presupuesto(string parametro, string valor) =>

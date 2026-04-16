@@ -56,6 +56,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 CrearPrecargaServicioFalso(),
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
+                Mock.Of<IServicioCatalogos>(),
                 Mock.Of<IPresupuestoRepositorio>(),
                 Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
@@ -72,6 +73,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 CrearPrecargaServicioFalso(),
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
+                Mock.Of<IServicioCatalogos>(),
                 Mock.Of<IPresupuestoRepositorio>(),
                 Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
@@ -88,6 +90,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 null!,
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
+                Mock.Of<IServicioCatalogos>(),
                 Mock.Of<IPresupuestoRepositorio>(),
                 Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
@@ -104,6 +107,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 CrearPrecargaServicioFalso(),
                 null!,
                 Mock.Of<IServicioUsuarios>(),
+                Mock.Of<IServicioCatalogos>(),
                 Mock.Of<IPresupuestoRepositorio>(),
                 Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
@@ -120,10 +124,28 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 CrearPrecargaServicioFalso(),
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 null!,
+                Mock.Of<IServicioCatalogos>(),
                 Mock.Of<IPresupuestoRepositorio>(),
                 Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
         Assert.Equal("servicioUsuarios", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConServicioCatalogosNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarIncentivosPorAgenciaCasoDeUso(
+                Array.Empty<IIncentivosPorAgenciaTablaManejador>(),
+                CrearVentasPeriodoServicioFalso(),
+                CrearPrecargaServicioFalso(),
+                Mock.Of<IParametrizacionIncentivoRepositorio>(),
+                Mock.Of<IServicioUsuarios>(),
+                null!,
+                Mock.Of<IPresupuestoRepositorio>(),
+                Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>()));
+
+        Assert.Equal("servicioCatalogos", ex.ParamName);
     }
 
     [Fact]
@@ -136,6 +158,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 CrearPrecargaServicioFalso(),
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
+                Mock.Of<IServicioCatalogos>(),
                 null!,
                 Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())); 
 
@@ -152,6 +175,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                 CrearPrecargaServicioFalso(),
                 Mock.Of<IParametrizacionIncentivoRepositorio>(),
                 Mock.Of<IServicioUsuarios>(),
+                Mock.Of<IServicioCatalogos>(),
                 Mock.Of<IPresupuestoRepositorio>(),
                 null!));
 
@@ -167,6 +191,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
 
@@ -182,6 +207,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -205,6 +231,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -232,6 +259,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             mockPrecarga.Object,
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
 
@@ -252,6 +280,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -275,6 +304,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -297,6 +327,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -318,6 +349,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -340,6 +372,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -363,6 +396,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -385,6 +419,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -405,6 +440,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -428,6 +464,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -469,6 +506,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
 
@@ -495,6 +533,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var respuesta = await sut.EjecutarAsync(CrearSolicitudBaseValida());
@@ -525,6 +564,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -560,6 +600,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         var solicitud = CrearSolicitudBaseValida();
@@ -584,6 +625,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             CrearPrecargaServicioFalso(),
             Mock.Of<IParametrizacionIncentivoRepositorio>(),
             Mock.Of<IServicioUsuarios>(),
+            Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
             Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
         using var cts = new CancellationTokenSource();

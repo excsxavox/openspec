@@ -1,7 +1,11 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 
@@ -12,15 +16,16 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 /// <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosDigitalizadosPeriodo"/> y
 /// <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosNoDigitalizadosPeriodo"/> a partir del merge ventas + CUB (precarga),
 /// con <see cref="VentaRealizadaPuntosCalculadora"/>.
-/// Si existen parámetros <c>AGRUPACION</c> por producto o grupo, <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosCobradosPeriodo"/>
-/// sigue la misma suma que «cobros por agrupación» en <c>incentivo-mis-ventas</c> (filtro CUB por cada agrupación y calculadora sin filtro de certificado).
-/// En caso contrario, la columna cobrados suma todo el merge CUB del mes; las ventas con certificado para digitalizados se identifican por
-/// <c>NumeroCertificado</c> en documentos activos (mismo conjunto que la precarga).
+/// <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosCobradosPeriodo"/> y <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosDigitalizadosPeriodo"/> suman
+/// <strong>una vez por venta</strong> (<c>IdVentas</c>) sobre las filas del merge CUB del mes en <paramref name="agrupadasPorMes"/> (el universo puede venir
+/// ya filtrado por zona y, si aplica en el caso de uso, por criterios <c>AGRUPACION</c> producto/grupo con OR). Digitalizados suman el mismo rubro cobrado
+/// solo en ventas con documento y <c>NumeroCertificado</c> en <paramref name="idsVentasConNumeroCertificadoEnDocumentos"/>.
 /// </summary>
 public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacionHelper
 {
     /// <summary>
-    /// Por cada mes: suma <c>PuntosCobrados</c> + <c>PuntosCobradosMesesAnteriores</c> de todas las filas del merge (columna cobrados).
+    /// Por cada mes: suma <c>PuntosCobrados</c> + <c>PuntosCobradosMesesAnteriores</c> recorriendo cada fila del merge CUB
+    /// (<strong>una vez por <c>IdVentas</c></strong>; columna cobrados).
     /// Para <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosDigitalizadosPeriodo"/>, aplica la misma suma de cobrados solo a ventas
     /// cuyo <c>IdVentas</c> está en <paramref name="idsVentasConNumeroCertificadoEnDocumentos"/> (join documentación tras CUB).
     /// Para <see cref="FilaTablaIncentivosPorAgenciaDto.PuntosNoDigitalizadosPeriodo"/>, suma el rubro <c>PuntosNoDigitalizados</c> del calculador en todas las filas del mes.
@@ -32,11 +37,13 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
     /// <param name="idsVentasConNumeroCertificadoEnDocumentos">
     /// <c>IdVentas</c> del universo CUB con documento activo y <c>NumeroCertificado</c> no nulo ni blanco.
     /// </param>
+    /// <param name="planesPorIdPlan">Opcional; catálogo Affinity para aplicar <c>ProductoPuntos_*</c> a mapas por producto/grupo.</param>
     public static void SincronizarPuntosCobradosPeriodoDesdeVentasCubPorMes(
         List<FilaTablaIncentivosPorAgenciaDto> filas,
         IReadOnlyList<VentasPrimeraCuotaCubPorMesLectura>? agrupadasPorMes,
         IReadOnlyList<ParametroIncentivoDto>? parametrosIncentivoPorAgencia,
-        IReadOnlySet<Guid>? idsVentasConNumeroCertificadoEnDocumentos)
+        IReadOnlySet<Guid>? idsVentasConNumeroCertificadoEnDocumentos,
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan = null)
     {
         ArgumentNullException.ThrowIfNull(filas);
         if (agrupadasPorMes == null || agrupadasPorMes.Count == 0)
@@ -45,29 +52,13 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
         }
 
         var parametros = parametrosIncentivoPorAgencia ?? Array.Empty<ParametroIncentivoDto>();
-        var mapasYMeta = ConstruirMapasYMetaRespaldoPuntosDesdeParametros(parametros);
+        var mapasYMeta = ConstruirMapasYMetaRespaldoPuntosDesdeParametros(parametros, planesPorIdPlan);
         var idsConNumeroCertificado = idsVentasConNumeroCertificadoEnDocumentos ?? new HashSet<Guid>();
         var sumasPorMes = AcumularSumasPuntosCobradosDigitalizadosYNoDigitalizadosPorMes(
             agrupadasPorMes,
             idsConNumeroCertificado,
-            mapasYMeta);
-
-        var filasMensualesOrdenadas = filas
-            .Where(f => !f.EsFilaTotales)
-            .OrderBy(f => f.ReferenciaPrimerDiaMesCalendario ?? DateTime.MaxValue)
-            .ToList();
-
-        if (IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper.IntentarCalcularSumaMensualPuntosCobradosPorAgrupacionComoMisVentas(
-                agrupadasPorMes,
-                filasMensualesOrdenadas,
-                parametros,
-                out var sumaCobradosPorAgrupacion))
-        {
-            foreach (var kv in sumaCobradosPorAgrupacion)
-            {
-                sumasPorMes.Cobrados[kv.Key] = kv.Value;
-            }
-        }
+            mapasYMeta,
+            planesPorIdPlan);
 
         AplicarSumasMensualesAFilasTablaYRecalcularCumplimiento(filas, sumasPorMes);
         IncentivosPorAgenciaTablaTotalesHelper.AgregarOReemplazarFilaTotales(filas);
@@ -81,6 +72,8 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
         Dictionary<int, decimal> MapaUpgrade,
         Dictionary<int, decimal> MapaGrupoNueva,
         Dictionary<int, decimal> MapaGrupoUpgrade,
+        Dictionary<int, decimal> MapaProductoNueva,
+        Dictionary<int, decimal> MapaProductoUpgrade,
         decimal? MetaRespaldo);
 
     /// <summary>
@@ -95,10 +88,11 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
     /// Construye mapas de puntos y meta nivel 1 desde la lista de parámetros.
     /// </summary>
     private static MapasYMetaPuntosCobradosPeriodo ConstruirMapasYMetaRespaldoPuntosDesdeParametros(
-        IReadOnlyList<ParametroIncentivoDto> parametros)
+        IReadOnlyList<ParametroIncentivoDto> parametros,
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan)
     {
-        var (mapaVentaNueva, mapaUpgrade, mapaGrupoNueva, mapaGrupoUpgrade) =
-            IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros);
+        var (mapaVentaNueva, mapaUpgrade, mapaGrupoNueva, mapaGrupoUpgrade, mapaProductoNueva, mapaProductoUpgrade) =
+            IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros, planesPorIdPlan);
         decimal? metaRespaldo = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
                 parametros,
                 IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
@@ -111,6 +105,8 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
             mapaUpgrade,
             mapaGrupoNueva,
             mapaGrupoUpgrade,
+            mapaProductoNueva,
+            mapaProductoUpgrade,
             metaRespaldo);
     }
 
@@ -120,7 +116,8 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
     private static SumasPuntosCobradosPorAnioMes AcumularSumasPuntosCobradosDigitalizadosYNoDigitalizadosPorMes(
         IReadOnlyList<VentasPrimeraCuotaCubPorMesLectura> agrupadasPorMes,
         IReadOnlySet<Guid> idsConNumeroCertificado,
-        MapasYMetaPuntosCobradosPeriodo mapasYMeta)
+        MapasYMetaPuntosCobradosPeriodo mapasYMeta,
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan)
     {
         var sumaCobrados = new Dictionary<(int Anio, int Mes), decimal>();
         var sumaDigitalizados = new Dictionary<(int Anio, int Mes), decimal>();
@@ -132,6 +129,7 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
                 grupoMes,
                 idsConNumeroCertificado,
                 mapasYMeta,
+                planesPorIdPlan,
                 sumaCobrados,
                 sumaDigitalizados,
                 sumaNoDigitalizados);
@@ -147,6 +145,7 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
         VentasPrimeraCuotaCubPorMesLectura grupoMes,
         IReadOnlySet<Guid> idsConNumeroCertificado,
         MapasYMetaPuntosCobradosPeriodo mapasYMeta,
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan,
         Dictionary<(int Anio, int Mes), decimal> sumaCobrados,
         Dictionary<(int Anio, int Mes), decimal> sumaDigitalizados,
         Dictionary<(int Anio, int Mes), decimal> sumaNoDigitalizados)
@@ -161,7 +160,8 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
             grupoMes.Filas,
             periodo,
             idsConNumeroCertificado,
-            mapasYMeta);
+            mapasYMeta,
+            planesPorIdPlan);
 
         var clave = (grupoMes.PrimerDiaMesCalendario.Year, grupoMes.PrimerDiaMesCalendario.Month);
         sumaCobrados[clave] = sumaMes;
@@ -193,7 +193,8 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
         List<VentaConPrimeraCuotaCubPorRangoLectura> filasJoin,
         PeriodoVentasRealizadas periodo,
         IReadOnlySet<Guid> idsConNumeroCertificado,
-        MapasYMetaPuntosCobradosPeriodo mapasYMeta)
+        MapasYMetaPuntosCobradosPeriodo mapasYMeta,
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan)
     {
         decimal sumaMes = 0;
         decimal sumaDigitalizadosMes = 0;
@@ -205,7 +206,8 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
                 filaJoin,
                 periodo,
                 idsConNumeroCertificado,
-                mapasYMeta);
+                mapasYMeta,
+                planesPorIdPlan);
             var cobradosEnPeriodo = detalle.PuntosCobrados + detalle.PuntosCobradosMesesAnteriores;
             sumaMes += cobradosEnPeriodo;
             sumaNoDigitalizadosMes += detalle.PuntosNoDigitalizados;
@@ -226,12 +228,13 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
         VentaConPrimeraCuotaCubPorRangoLectura filaJoin,
         PeriodoVentasRealizadas periodo,
         IReadOnlySet<Guid> idsConNumeroCertificado,
-        MapasYMetaPuntosCobradosPeriodo mapasYMeta)
+        MapasYMetaPuntosCobradosPeriodo mapasYMeta,
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan)
     {
-        var venta = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearVentaParaCalculoPuntos(filaJoin);
+        var venta = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearVentaParaCalculoPuntos(filaJoin, planesPorIdPlan);
         var cub = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearLecturaCubDesdeFilaJoin(filaJoin);
         var tieneNumeroCertificado = idsConNumeroCertificado.Contains(filaJoin.IdVentas);
-        return VentaRealizadaPuntosCalculadora.Calcular(
+        var detalle = VentaRealizadaPuntosCalculadora.Calcular(
             venta,
             new VentaRealizadaPuntosCalculoParametros(
                 periodo,
@@ -241,7 +244,10 @@ public static class IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacion
                 cub,
                 tieneNumeroCertificado,
                 mapasYMeta.MapaGrupoNueva,
-                mapasYMeta.MapaGrupoUpgrade));
+                mapasYMeta.MapaGrupoUpgrade,
+                mapasYMeta.MapaProductoNueva,
+                mapasYMeta.MapaProductoUpgrade));
+        return detalle;
     }
 
     /// <summary>

@@ -102,8 +102,9 @@ public interface IParametrizacionIncentivoRepositorio
 
     /// <summary>
     /// Obtiene en una sola consulta las filas necesarias para la tarjeta «valor por producto (puntos)»:
-    /// <c>Tipo</c> como <c>LIKE '%agrupa%'</c> y, además, filas <c>Tipo=PUNTO</c> con <c>Parametro=CANTIDAD</c> y <c>TipoParametro</c> <c>NUMERO_PUNTOS</c> o <c>NUMERO_PUNTOS_UPGRADE</c>
-    /// para enlazar por <c>RelacionId</c> (varios ids en agrupación, uno en punto). Misma base que meta: activas, no eliminadas, <c>VigenciaHasta</c> nula, <c>IdCompania</c>.
+    /// <c>Tipo</c> como <c>LIKE '%agrupa%'</c> (incluye <c>AGRUPACION</c> con <c>TipoParametro</c> <c>AGRUPACION_POR_PRODUCTO</c> / <c>AGRUPACION_POR_GRUPO_PRODUCTO</c> para segmentar por <c>IdProducto</c> o <c>IdGrupoProducto</c>)
+    /// y, además, filas <c>Tipo=PUNTO</c> con <c>Parametro=CANTIDAD</c> y <c>TipoParametro</c> <c>NUMERO_PUNTOS</c> o <c>NUMERO_PUNTOS_UPGRADE</c>
+    /// para enlazar por <c>RelacionId</c> (ids de plan en esas filas). Misma base que meta: activas, no eliminadas, <c>VigenciaHasta</c> nula, <c>IdCompania</c>.
     /// </summary>
     /// <param name="idCompania">Compañía Nexsa.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>

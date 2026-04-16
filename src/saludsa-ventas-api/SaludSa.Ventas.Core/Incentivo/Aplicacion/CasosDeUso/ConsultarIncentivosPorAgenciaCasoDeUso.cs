@@ -34,6 +34,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private readonly IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio _precargaVentasPrimeraCuotaCub;
     private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
     private readonly IServicioUsuarios _servicioUsuarios;
+    private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IPresupuestoRepositorio _presupuestoRepositorio;
     private readonly IIncentivosPorAgenciaZonificacionNombrePerfilPuerto _zonificacionNombrePerfilPuerto;
 
@@ -46,6 +47,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     /// <param name="precargaVentasPrimeraCuotaCub">Resolución de compañía, lugares y relleno del contexto CUB.</param>
     /// <param name="parametrizacionIncentivoRepositorio">Lectura de <c>IncentivoParametros</c> para metas y reglas de la tabla.</param>
     /// <param name="servicioUsuarios">Resolución de <c>IdCompania</c> alineada con la precarga.</param>
+    /// <param name="servicioCatalogos">Catálogos Affinity (planes con <c>ProductoId</c> / <c>GrupoProductoId</c>) para puntos <c>ProductoPuntos_*</c>.</param>
     /// <param name="presupuestoRepositorio">Lectura de <c>Incentivos.Presupuesto</c> para número de ejecutivos cuando la solicitud lo indica.</param>
     /// <param name="zonificacionNombrePerfilPuerto">Zonificación vendedor–lugar y nombre de perfil (gRPC) para «ventas realizadas» y <c>CMP_NUMERO_METAS</c>.</param>
     public ConsultarIncentivosPorAgenciaCasoDeUso(
@@ -54,6 +56,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio precargaVentasPrimeraCuotaCub,
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
         IServicioUsuarios servicioUsuarios,
+        IServicioCatalogos servicioCatalogos,
         IPresupuestoRepositorio presupuestoRepositorio,
         IIncentivosPorAgenciaZonificacionNombrePerfilPuerto zonificacionNombrePerfilPuerto)
     {
@@ -64,6 +67,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         _parametrizacionIncentivoRepositorio = parametrizacionIncentivoRepositorio
             ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _presupuestoRepositorio = presupuestoRepositorio ?? throw new ArgumentNullException(nameof(presupuestoRepositorio));
         _zonificacionNombrePerfilPuerto = zonificacionNombrePerfilPuerto
             ?? throw new ArgumentNullException(nameof(zonificacionNombrePerfilPuerto));
@@ -247,10 +251,13 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
                 cancellationToken)
             .ConfigureAwait(false);
 
+        var planesPorIdPlan = await ObtenerPlanesCompletosAffinityPorCompaniaAsync(idCompania, cancellationToken)
+            .ConfigureAwait(false);
         var agregados = IncentivosPorAgenciaVentasRealizadasPuntosAgregacionHelper.AgregarRubrosPuntosPorVendedorYLugar(
             agrupadas,
             parametros,
-            contexto.IdsVentasPrecargaCubConNumeroCertificado);
+            contexto.IdsVentasPrecargaCubConNumeroCertificado,
+            planesPorIdPlan);
 
         return (idCompania, agregados);
     }
@@ -610,6 +617,27 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             zonasConRuta);
     }
 
+    /// <summary>
+    /// Planes Affinity para cruzar parámetros <c>ProductoPuntos_*</c> con <c>ProductoId</c> y <c>GrupoProductoId</c> del catálogo.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<int, PlanCompletoInfo>?> ObtenerPlanesCompletosAffinityPorCompaniaAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        var (idAffinityNegocio, encontradoAffinity, _) = await _servicioUsuarios
+            .ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken)
+            .ConfigureAwait(false);
+        if (!encontradoAffinity || !idAffinityNegocio.HasValue || idAffinityNegocio.Value <= 0)
+        {
+            return null;
+        }
+
+        var planesDict = await _servicioCatalogos
+            .ObtenerPlanesCompletosAsync(idAffinityNegocio.Value, cancellationToken)
+            .ConfigureAwait(false);
+        return planesDict.Count > 0 ? planesDict : null;
+    }
+
     private async Task SincronizarPuntosCobradosPeriodoInternacionalSiAplicaAsync(
         ConsultaIncentivosPorAgenciaContextoConstruccion contexto,
         ConsultarIncentivosPorAgenciaSolicitudDto solicitud,
@@ -666,11 +694,24 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
 
         IncentivoParametrosListaFusionAgrupacionHelper.FusionarFilasAgrupacionSiFaltanEnLista(parametros, candidatosAgrupacion);
 
+        var catalogoYAgrupacionPuntosVigenciaAbierta =
+            await _parametrizacionIncentivoRepositorio
+                .ObtenerParametrosAgrupacionCatalogoYPuntosNumeroPuntosVigenciaAbiertaPorCompaniaAsync(
+                    idCompania,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        IncentivoParametrosListaFusionAgrupacionHelper.FusionarCandidatosParametrosPorIdSiFaltanEnLista(
+            parametros,
+            catalogoYAgrupacionPuntosVigenciaAbierta);
+
+        var planesPorIdPlan = await ObtenerPlanesCompletosAffinityPorCompaniaAsync(idCompania, cancellationToken)
+            .ConfigureAwait(false);
         IncentivosPorAgenciaTablaPuntosCobradosPeriodoSincronizacionHelper.SincronizarPuntosCobradosPeriodoDesdeVentasCubPorMes(
             contexto.Filas,
             contexto.VentasPrimeraCuotaCubPorMesAgrupadas,
             parametros,
-            contexto.IdsVentasPrecargaCubConNumeroCertificado);
+            contexto.IdsVentasPrecargaCubConNumeroCertificado,
+            planesPorIdPlan);
     }
 
     private async Task AplicarEjecutivosDesdePresupuestoIncentivosSiSolicitudLoIndicaAsync(

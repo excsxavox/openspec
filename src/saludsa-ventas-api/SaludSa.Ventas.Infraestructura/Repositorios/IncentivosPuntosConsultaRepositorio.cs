@@ -142,7 +142,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                         contexto.PuntosUpgradePorPlan,
                         contexto.MetaPuntosNivel1,
                         contexto.PuntosVentaNuevaPorGrupoProducto,
-                        contexto.PuntosUpgradePorGrupoProducto);
+                        contexto.PuntosUpgradePorGrupoProducto,
+                        contexto.PuntosVentaNuevaPorProducto,
+                        contexto.PuntosUpgradePorProducto);
                     reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
                         item.Venta,
                         mapasReglaMotor.PuntosPorIdProducto,
@@ -304,7 +306,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             }
         }
 
-        var (puntosPorPlan, puntosUpgradePorPlan, puntosPorGrupoNueva, puntosPorGrupoUpgrade) =
+        var (puntosPorPlan, puntosUpgradePorPlan, puntosPorGrupoNueva, puntosPorGrupoUpgrade, puntosPorProductoNueva, puntosPorProductoUpgrade) =
             IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(
                 parametrosLista,
                 planesCatalogo);
@@ -319,6 +321,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             puntosUpgradePorPlan,
             puntosPorGrupoNueva,
             puntosPorGrupoUpgrade,
+            puntosPorProductoNueva,
+            puntosPorProductoUpgrade,
             hayMeta ? metaNivel1 : (decimal?)null,
             planesCatalogo,
             parametrosLista,
@@ -565,7 +569,11 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     item.Venta,
                     contexto.PuntosPorPlan,
                     contexto.PuntosUpgradePorPlan,
-                    contexto.MetaPuntosNivel1);
+                    contexto.MetaPuntosNivel1,
+                    contexto.PuntosVentaNuevaPorGrupoProducto,
+                    contexto.PuntosUpgradePorGrupoProducto,
+                    contexto.PuntosVentaNuevaPorProducto,
+                    contexto.PuntosUpgradePorProducto);
                 reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
                     item.Venta,
                     mapasReglaMotor.PuntosPorIdProducto,
@@ -690,7 +698,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 cub,
                     esDigitalizada,
                     contexto.PuntosVentaNuevaPorGrupoProducto,
-                    contexto.PuntosUpgradePorGrupoProducto));
+                    contexto.PuntosUpgradePorGrupoProducto,
+                    contexto.PuntosVentaNuevaPorProducto,
+                    contexto.PuntosUpgradePorProducto));
 
             salida.Add(new IncentivosPuntosVentaProcesada(venta, dto, esDigitalizada, inicioMes));
         }
@@ -778,7 +788,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                         contexto.PuntosUpgradePorPlan,
                         contexto.MetaPuntosNivel1,
                         contexto.PuntosVentaNuevaPorGrupoProducto,
-                        contexto.PuntosUpgradePorGrupoProducto);
+                        contexto.PuntosUpgradePorGrupoProducto,
+                        contexto.PuntosVentaNuevaPorProducto,
+                        contexto.PuntosUpgradePorProducto);
                     totalReglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
                         v,
                         mapasReglaMotor.PuntosPorIdProducto,
@@ -1589,9 +1601,11 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 venta,
                 contexto.PuntosPorPlan,
                 contexto.PuntosUpgradePorPlan,
-            contexto.MetaPuntosNivel1,
+                contexto.MetaPuntosNivel1,
                 contexto.PuntosVentaNuevaPorGrupoProducto,
-                contexto.PuntosUpgradePorGrupoProducto);
+                contexto.PuntosUpgradePorGrupoProducto,
+                contexto.PuntosVentaNuevaPorProducto,
+                contexto.PuntosUpgradePorProducto);
     }
 
     /// <summary>

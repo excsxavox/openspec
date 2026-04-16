@@ -7,28 +7,36 @@ using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 /// <summary>
-/// Aplica parámetros <c>ProductoPuntos_*</c> de <c>IncentivoParametros</c> comparando con plan, producto y grupo del catálogo Affinity.
+/// Aplica parámetros <c>ProductoPuntos_*</c> de <c>IncentivoParametros</c> cruzando textos de plan/producto/grupo del catálogo Affinity
+/// y escribiendo en mapas por <see cref="PlanCompletoInfo.ProductoId"/> e <see cref="PlanCompletoInfo.GrupoProductoId"/> (no por <c>IdPlan</c>).
 /// </summary>
 public static class IncentivoParametrosPuntosCatalogoPlanHelper
 {
     /// <summary>
-    /// Completa los mapas IdPlan → puntos usando filas cuyo <c>Parametro</c> empieza por <see cref="IncentivosPorAgenciaParametrizacionConstantes.PrefijoParametroProductoPuntos"/>
-    /// y no es numérico; se cruza cada plan del catálogo con textos de producto/grupo/plan.
+    /// Completa mapas por <c>IdProducto</c> e <c>IdGrupoProducto</c> con filas cuyo <c>Parametro</c> empieza por
+    /// <see cref="IncentivosPorAgenciaParametrizacionConstantes.PrefijoParametroProductoPuntos"/> y no es numérico;
+    /// por cada plan del catálogo que coincide con la clave nombrada, asigna puntos al producto y/o grupo del plan cuando sus ids son mayores que cero.
     /// </summary>
     /// <param name="parametros">Parámetros del incentivo (misma lista que el armado numérico).</param>
     /// <param name="planesPorIdPlan">Planes del sponsor (gRPC catálogos).</param>
-    /// <param name="puntosVentaNueva">Mapa venta nueva; se actualiza por IdPlan cuando hay coincidencia.</param>
-    /// <param name="puntosUpgrade">Mapa upgrade; se actualiza si la fila es upgrade.</param>
+    /// <param name="puntosVentaNuevaPorProducto">Mapa venta nueva por <c>IdProducto</c>.</param>
+    /// <param name="puntosUpgradePorProducto">Mapa upgrade por <c>IdProducto</c>.</param>
+    /// <param name="puntosVentaNuevaPorGrupoProducto">Mapa venta nueva por <c>IdGrupoProducto</c>.</param>
+    /// <param name="puntosUpgradePorGrupoProducto">Mapa upgrade por <c>IdGrupoProducto</c>.</param>
     public static void AplicarParametrosProductoNombradosConPlanesCatalogo(
         IReadOnlyList<ParametroIncentivoDto> parametros,
         IReadOnlyDictionary<int, PlanCompletoInfo> planesPorIdPlan,
-        Dictionary<int, decimal> puntosVentaNueva,
-        Dictionary<int, decimal> puntosUpgrade)
+        Dictionary<int, decimal> puntosVentaNuevaPorProducto,
+        Dictionary<int, decimal> puntosUpgradePorProducto,
+        Dictionary<int, decimal> puntosVentaNuevaPorGrupoProducto,
+        Dictionary<int, decimal> puntosUpgradePorGrupoProducto)
     {
         ArgumentNullException.ThrowIfNull(parametros);
         ArgumentNullException.ThrowIfNull(planesPorIdPlan);
-        ArgumentNullException.ThrowIfNull(puntosVentaNueva);
-        ArgumentNullException.ThrowIfNull(puntosUpgrade);
+        ArgumentNullException.ThrowIfNull(puntosVentaNuevaPorProducto);
+        ArgumentNullException.ThrowIfNull(puntosUpgradePorProducto);
+        ArgumentNullException.ThrowIfNull(puntosVentaNuevaPorGrupoProducto);
+        ArgumentNullException.ThrowIfNull(puntosUpgradePorGrupoProducto);
         if (planesPorIdPlan.Count == 0)
         {
             return;
@@ -55,7 +63,6 @@ public static class IncentivoParametrosPuntosCatalogoPlanHelper
 
         foreach (var kvp in planesPorIdPlan)
         {
-            var idPlan = kvp.Key;
             var plan = kvp.Value;
             foreach (var fila in filas)
             {
@@ -66,11 +73,27 @@ public static class IncentivoParametrosPuntosCatalogoPlanHelper
 
                 if (fila.EsUpgrade)
                 {
-                    puntosUpgrade[idPlan] = fila.Puntos;
+                    if (plan.ProductoId > 0)
+                    {
+                        puntosUpgradePorProducto[plan.ProductoId] = fila.Puntos;
+                    }
+
+                    if (plan.GrupoProductoId is > 0)
+                    {
+                        puntosUpgradePorGrupoProducto[plan.GrupoProductoId.Value] = fila.Puntos;
+                    }
                 }
                 else
                 {
-                    puntosVentaNueva[idPlan] = fila.Puntos;
+                    if (plan.ProductoId > 0)
+                    {
+                        puntosVentaNuevaPorProducto[plan.ProductoId] = fila.Puntos;
+                    }
+
+                    if (plan.GrupoProductoId is > 0)
+                    {
+                        puntosVentaNuevaPorGrupoProducto[plan.GrupoProductoId.Value] = fila.Puntos;
+                    }
                 }
 
                 break;
