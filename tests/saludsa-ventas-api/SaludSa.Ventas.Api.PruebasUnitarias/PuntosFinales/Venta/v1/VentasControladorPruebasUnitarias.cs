@@ -640,7 +640,12 @@ public class VentasControladorPruebasUnitarias
             .ReturnsAsync(respuestaConDatos);
         var mockExportar = new Mock<IExportarVentasExcelServicio>();
         mockExportar
-            .Setup(x => x.GenerarExcelAsync(It.IsAny<IEnumerable<VentaConClienteDto>>(), It.IsAny<Dictionary<string, string>?>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(x => x.GenerarExcelAsync(
+                It.IsAny<IEnumerable<VentaConClienteDto>>(),
+                It.IsAny<IReadOnlyDictionary<string, string>?>(),
+                It.IsAny<string>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(stream);
         var mockCompletas = new Mock<IConsultarVentasCompletasCasoDeUso>();
         var mockNombreArchivo = new Mock<IGenerarNombreArchivoDescargasServicio>();

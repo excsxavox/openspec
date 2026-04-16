@@ -130,9 +130,6 @@ public class VentasRealizadasControlador : VentasControladorBase
 
             var filtrosAplicados = ConstruirFiltrosAplicadosExportarRealizadas(fechaVentaDesde, fechaVentaHasta);
 
-            // Generar Excel con diseño alineado a reportes (colores, autofiltros, filtros aplicados)
-            var excelStream = await _exportarVentasExcelServicio.GenerarExcelAsync(ventas, filtrosAplicados, "Reporte Ventas Realizadas", cancellationToken);
-
             var nombreSponsor = "General";
             if (idCompania.HasValue)
             {
@@ -142,6 +139,14 @@ public class VentasRealizadasControlador : VentasControladorBase
                     nombreSponsor = resultadoNombre.Valor;
                 }
             }
+
+            // Generar Excel con diseño alineado a reportes (colores, autofiltros, filtros aplicados)
+            var excelStream = await _exportarVentasExcelServicio.GenerarExcelAsync(
+                ventas,
+                filtrosAplicados,
+                "Reporte Ventas Realizadas",
+                nombreSponsor,
+                cancellationToken);
 
             var usuario = User.Identity?.Name ?? "sistema";
             var nombreArchivo = await _generarNombreArchivoDescargasServicio.GenerarNombreArchivoYRegistrarAsync(

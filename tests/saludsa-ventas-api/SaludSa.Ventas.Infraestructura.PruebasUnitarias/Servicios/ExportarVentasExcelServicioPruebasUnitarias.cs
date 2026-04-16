@@ -10,8 +10,9 @@ namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Servicios;
 public class ExportarVentasExcelServicioPruebasUnitarias
 {
     private const int ColumnaInicioContenido = 2;
-    private const int FilaEncabezadosSinFiltros = 5;
-    private const int FilaDatosSinFiltros = 6;
+    /// <summary>Fila de encabezados de tabla tras título (2), subtítulo (3), fila logo (4) y espaciador (5).</summary>
+    private const int FilaEncabezadosSinFiltros = 6;
+    private const int FilaDatosSinFiltros = 7;
 
     [Fact]
     public async Task GenerarExcelAsync_ConListaVacia_DeberiaGenerarExcelConHeaderYEncabezadosEstandar()
@@ -29,6 +30,7 @@ public class ExportarVentasExcelServicioPruebasUnitarias
         Assert.NotNull(worksheet);
 
         Assert.Equal("Reporte de Ventas", worksheet.Cell(2, ColumnaInicioContenido).GetString());
+        Assert.Equal("General", worksheet.Cell(3, ColumnaInicioContenido).GetString());
 
         var encabezados = new[] { "Grupo de producto", "Producto", "Plan", "Fecha", "Sucursal", "ID Vendedor", "Nombre Vendedor", "ID Cliente", "Nombre Cliente" };
         for (var i = 0; i < encabezados.Length; i++)
@@ -50,17 +52,16 @@ public class ExportarVentasExcelServicioPruebasUnitarias
         var worksheet = workbook.Worksheet("Ventas");
         Assert.NotNull(worksheet);
 
-        // Encabezados layout completadas (sin Empresa; Estado, Tipo de Venta, Monto Pago al final)
-        Assert.Equal("Sucursal", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido).GetString());
-        Assert.Equal("Nombre Asegurado", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 7).GetString());
-        Assert.Equal("Estado", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 8).GetString());
+        // Encabezados layout completadas (13 columnas; Estado, Tipo de Venta y Monto Pago al final)
+        Assert.Equal("Grupo de producto", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido).GetString());
+        Assert.Equal("Nombre Asegurado", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 8).GetString());
         Assert.Equal("Tipo de Venta", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 9).GetString());
-        Assert.Equal("Monto Pago", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 10).GetString());
+        Assert.Equal("Estado", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 11).GetString());
+        Assert.Equal("Monto Pago", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 12).GetString());
 
-        // Datos fila 6
-        Assert.Equal("Completado", worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 8).GetString());
         Assert.Equal("Nueva", worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 9).GetString());
-        Assert.Equal(1250.50m, worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 10).GetValue<decimal>());
+        Assert.Equal("Completado", worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 11).GetString());
+        Assert.Equal(1250.50m, worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 12).GetValue<decimal>());
     }
 
     [Fact]
@@ -97,7 +98,7 @@ public class ExportarVentasExcelServicioPruebasUnitarias
 
         using var workbook = new XLWorkbook(stream);
         var worksheet = workbook.Worksheet("Ventas");
-        var celdaMonto = worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 10);
+        var celdaMonto = worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 12);
         Assert.True(celdaMonto.IsEmpty());
     }
 
@@ -112,7 +113,7 @@ public class ExportarVentasExcelServicioPruebasUnitarias
 
         using var workbook = new XLWorkbook(stream);
         var worksheet = workbook.Worksheet("Ventas");
-        Assert.Equal(string.Empty, worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 8).GetString());
+        Assert.Equal(string.Empty, worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 11).GetString());
         Assert.Equal(string.Empty, worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 9).GetString());
     }
 
@@ -130,8 +131,8 @@ public class ExportarVentasExcelServicioPruebasUnitarias
 
         using var workbook = new XLWorkbook(stream);
         var worksheet = workbook.Worksheet("Ventas");
-        Assert.Equal("Estado1", worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 8).GetString());
-        Assert.Equal("Estado2", worksheet.Cell(FilaDatosSinFiltros + 1, ColumnaInicioContenido + 8).GetString());
+        Assert.Equal("Estado1", worksheet.Cell(FilaDatosSinFiltros, ColumnaInicioContenido + 11).GetString());
+        Assert.Equal("Estado2", worksheet.Cell(FilaDatosSinFiltros + 1, ColumnaInicioContenido + 11).GetString());
     }
 
     [Fact]
@@ -148,7 +149,7 @@ public class ExportarVentasExcelServicioPruebasUnitarias
 
         using var workbook = new XLWorkbook(stream);
         var worksheet = workbook.Worksheet("Ventas");
-        // Al haber mezcla, usa layout estándar (12 columnas)
+        // Al haber mezcla, usa layout estándar (9 columnas)
         Assert.Equal("Grupo de producto", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido).GetString());
     }
 
@@ -183,12 +184,11 @@ public class ExportarVentasExcelServicioPruebasUnitarias
 
         using var workbook = new XLWorkbook(stream);
         var worksheet = workbook.Worksheet("Ventas");
-        // Header título fila 2, logo fila 3 (col C), filtros desde fila 4 (col B) — sin texto "Filtros aplicados"
+        // Cabecera: título 2, subtítulo 3, período 4 (desde filtros de fecha), fila logo 5; sección filtros: solo Estado (fechas excluidas por duplicado)
         Assert.Equal("Reporte de Ventas", worksheet.Cell(2, ColumnaInicioContenido).GetString());
-        Assert.Equal("ESTADO:", worksheet.Cell(4, ColumnaInicioContenido).GetString());
-        Assert.Equal("COMPLETADO", worksheet.Cell(4, ColumnaInicioContenido + 1).GetString());
-        Assert.Equal("FECHA VENTA DESDE:", worksheet.Cell(5, ColumnaInicioContenido).GetString());
-        Assert.Equal("18/02/2025", worksheet.Cell(5, ColumnaInicioContenido + 1).GetString());
+        Assert.Equal("Periodo: Desde 18/02/2025", worksheet.Cell(4, ColumnaInicioContenido).GetString());
+        Assert.Equal("ESTADO:", worksheet.Cell(6, ColumnaInicioContenido).GetString());
+        Assert.Equal("COMPLETADO", worksheet.Cell(6, ColumnaInicioContenido + 1).GetString());
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class ExportarVentasExcelServicioPruebasUnitarias
         var cts = new CancellationTokenSource();
         var venta = CrearVentaCompletada(estado: "OK", tipoDeVenta: "Test", montoPago: 100m);
 
-        var stream = await servicio.GenerarExcelAsync(new[] { venta }, null, null, cts.Token);
+        var stream = await servicio.GenerarExcelAsync(new[] { venta }, null, null, null, cts.Token);
 
         Assert.NotNull(stream);
     }
