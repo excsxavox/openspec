@@ -13,26 +13,16 @@ namespace Reportes.Api.PuntosFinales.Incentivos.v1;
 [Authorize]
 [ApiController]
 [Route("api/reportes/v1/incentivos-por-puntos")]
-public sealed class IncentivosPorPuntosExportacionControlador : ControllerBase
+public sealed class IncentivosPorPuntosExportacionControlador
+    : IncentivosConsultaYTotalExportacionControladorBase<ExportarIncentivosPorPuntosConsultaYTotalDesdeVentasServicio>
 {
-    private readonly IVentasIncentivosReporteGrpcClient _clienteVentas;
-    private readonly ExportarIncentivosPorPuntosConsultaYTotalDesdeVentasServicio _exportarExcel;
-    private readonly ILoggerPort _loggerEventGrid;
-
-    /// <summary>
-    /// Inicializa el controlador de exportación.
-    /// </summary>
-    /// <param name="clienteVentas">Cliente gRPC hacia Ventas.</param>
-    /// <param name="exportarExcel">Servicio que arma el Excel.</param>
-    /// <param name="loggerEventGrid">Logger.</param>
+    /// <inheritdoc />
     public IncentivosPorPuntosExportacionControlador(
         IVentasIncentivosReporteGrpcClient clienteVentas,
         ExportarIncentivosPorPuntosConsultaYTotalDesdeVentasServicio exportarExcel,
         ILoggerPort loggerEventGrid)
+        : base(clienteVentas, exportarExcel, loggerEventGrid)
     {
-        _clienteVentas = clienteVentas ?? throw new ArgumentNullException(nameof(clienteVentas));
-        _exportarExcel = exportarExcel ?? throw new ArgumentNullException(nameof(exportarExcel));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -56,11 +46,11 @@ public sealed class IncentivosPorPuntosExportacionControlador : ControllerBase
         var solicitudJson = IncentivosExportacionControladorHelper.NormalizarSolicitudJson(body);
         return IncentivosExportacionControladorHelper.EjecutarExportacionExcelConsultaYTotalAsync(
             this,
-            _loggerEventGrid,
+            LoggerEventGrid,
             Request,
             async (metadata, ct) =>
             {
-                var d = await _clienteVentas
+                var d = await ClienteVentas
                     .ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalAsync(solicitudJson, metadata, ct)
                     .ConfigureAwait(false);
                 return new IncentivosExportacionControladorHelper.ExportacionIncentivosConsultaYTotalBundle(
@@ -71,7 +61,7 @@ public sealed class IncentivosPorPuntosExportacionControlador : ControllerBase
                     d.FechaHastaIso,
                     d.SponsorId);
             },
-            _exportarExcel.ExportarAsync,
+            ServicioExcel.ExportarAsync,
             "IncentivosPorPuntos",
             "Error al exportar incentivos por puntos",
             cancellationToken);
