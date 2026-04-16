@@ -20,13 +20,14 @@ namespace Reportes.Infraestructura.Servicios;
 /// </summary>
 public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIncentivosPuntosServicio
 {
-    private const string TituloReportePredeterminado = "RESUMEN INCENTIVOS POR PUNTOS";
+    private const string TituloReportePredeterminado = "Resumen de Incentivos";
     private const string CodigoIncentivoPredeterminado = "ResumenIncentivosPuntos";
     private const string MensajeCompaniaIdRequerido = "En filtros debe enviarse 'companiaId' (o 'idCompania').";
 
     private readonly IVentasIncentivosPuntosGrpcClient _ventasIncentivosPuntosGrpc;
     private readonly ExcelReporteBuilder _excelBuilder;
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
+    private readonly IResolverTextoPerfilFiltrosCabeceraIncentivosServicio _resolverTextoPerfilCabecera;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly ILoggerPort _logger;
 
@@ -37,12 +38,23 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
         string? TextoVendedoresParaCabecera);
 
     /// <summary>
+    /// Fechas de informe, datos de sponsor y texto de perfil para la cabecera del Excel (reduce aridad del generador).
+    /// </summary>
+    private sealed record CabeceraExcelResumenIncentivos(
+        DateTime? FechaInicio,
+        DateTime? FechaFin,
+        string? NombreSponsor,
+        byte[]? LogoSponsor,
+        string? TextoPerfilResueltoParaCabecera);
+
+    /// <summary>
     /// Inicializa el servicio de exportación.
     /// </summary>
     public ExportarResumenIncentivosPuntosServicio(
         IVentasIncentivosPuntosGrpcClient ventasIncentivosPuntosGrpc,
         ExcelReporteBuilder excelReporteBuilder,
         IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsorParaReporte,
+        IResolverTextoPerfilFiltrosCabeceraIncentivosServicio resolverTextoPerfilCabecera,
         ILoggerPort logger,
         IHttpContextAccessor? httpContextAccessor = null)
     {
@@ -51,6 +63,8 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
         _excelBuilder = excelReporteBuilder ?? throw new ArgumentNullException(nameof(excelReporteBuilder));
         _obtenerDatosSponsor = obtenerDatosSponsorParaReporte
             ?? throw new ArgumentNullException(nameof(obtenerDatosSponsorParaReporte));
+        _resolverTextoPerfilCabecera = resolverTextoPerfilCabecera
+            ?? throw new ArgumentNullException(nameof(resolverTextoPerfilCabecera));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _httpContextAccessor = httpContextAccessor;
     }
@@ -85,14 +99,24 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
             fechaFin,
             solicitudCabecera);
 
+        string? textoPerfilCabecera = null;
+        if (!string.IsNullOrWhiteSpace(solicitudCabecera.CodigoPerfil))
+        {
+            textoPerfilCabecera = await _resolverTextoPerfilCabecera
+                .ResolverTextoParaCabeceraAsync(solicitudCabecera.CodigoPerfil, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         return GenerarLibroExcelResumenPuntos(
             request,
             solicitudCabecera,
-            fechaInicio,
-            fechaFin,
-            nombreSponsor,
-            logoSponsor,
-            contextoPivot);
+            contextoPivot,
+            new CabeceraExcelResumenIncentivos(
+                fechaInicio,
+                fechaFin,
+                nombreSponsor,
+                logoSponsor,
+                textoPerfilCabecera));
     }
 
     /// <summary>
@@ -216,11 +240,8 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
     private (byte[] ArchivoBytes, int TotalRegistros) GenerarLibroExcelResumenPuntos(
         ExportarReporteRequest request,
         IncentivosPuntosExportacionCabeceraSolicitud solicitudCabecera,
-        DateTime? fechaInicio,
-        DateTime? fechaFin,
-        string? nombreSponsor,
-        byte[]? logoSponsor,
-        ContextoPivotResumenIncentivos contextoPivot)
+        ContextoPivotResumenIncentivos contextoPivot,
+        CabeceraExcelResumenIncentivos cabecera)
     {
         var nombreColumnas = ResumenIncentivosPuntosExcelBuilder.CalcularNumeroColumnasAnchoCabecera(contextoPivot.Meses.Count);
 
@@ -230,20 +251,19 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
             _excelBuilder.ConfigurarColumnaLogoIzquierdoCabecera(true);
             _excelBuilder.ConfigurarLogosInsetUnaColumnaRecuadro(true);
 
-            var titulo = string.IsNullOrWhiteSpace(request.NombreReporte)
-                ? TituloReportePredeterminado
-                : request.NombreReporte.Trim();
+            var titulo = ExportarDetalleIncentivosPuntosJsonHelper.ResolverTituloReporteExcelIncentivosPuntos(
+                request.NombreReporte,
+                TituloReportePredeterminado);
 
-            _excelBuilder.AddHeader(titulo, fechaInicio, fechaFin);
-            if (logoSponsor is { Length: > 0 })
-                _excelBuilder.AddLogo(logoSponsor);
-            if (!string.IsNullOrWhiteSpace(nombreSponsor))
-                _excelBuilder.AddSponsorNombre(nombreSponsor);
+            _excelBuilder.AddHeader(titulo, cabecera.FechaInicio, cabecera.FechaFin);
+            if (cabecera.LogoSponsor is { Length: > 0 })
+                _excelBuilder.AddLogo(cabecera.LogoSponsor);
+            if (!string.IsNullOrWhiteSpace(cabecera.NombreSponsor))
+                _excelBuilder.AddSponsorNombre(cabecera.NombreSponsor);
 
             var filtrosZonificacion = ExportarDetalleIncentivosPuntosJsonHelper.ConstruirListaFiltrosCabecera(
                 solicitudCabecera,
-                fechaInicio,
-                fechaFin,
+                cabecera.TextoPerfilResueltoParaCabecera,
                 contextoPivot.TextoVendedoresParaCabecera);
             _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, filtrosZonificacion);
 
