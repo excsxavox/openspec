@@ -198,7 +198,7 @@ public class ExportarVentasExcelServicioPruebasUnitarias
         var cts = new CancellationTokenSource();
         var venta = CrearVentaCompletada(estado: "OK", tipoDeVenta: "Test", montoPago: 100m);
 
-        var stream = await servicio.GenerarExcelAsync(new[] { venta }, null, null, cts.Token);
+        var stream = await servicio.GenerarExcelAsync(new[] { venta }, null, null,null, cts.Token);
 
         Assert.NotNull(stream);
     }
