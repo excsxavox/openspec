@@ -149,10 +149,15 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
             ? new Dictionary<string, JsonElement>(request.FiltrosDinamicos)
             : new Dictionary<string, JsonElement>();
 
+        // Quitar "asesor" de FiltrosDinamicos siempre: solo aplica a ID_VENDEDOR; si quedara, se filtraría mal por ID_JSON.
         List<string>? asesor = null;
-        if (filtrosDinamicos.TryGetValue(ClaveFiltroAsesor, out var asesorElement) && !seleccionados.Contains(ClaveFiltroAsesor))
+        if (filtrosDinamicos.TryGetValue(ClaveFiltroAsesor, out var asesorElement))
         {
-            asesor = ExtraerListaDesdeJsonElement(asesorElement);
+            if (!seleccionados.Contains(ClaveFiltroAsesor))
+            {
+                asesor = ExtraerListaDesdeJsonElement(asesorElement);
+            }
+
             filtrosDinamicos.Remove(ClaveFiltroAsesor);
         }
 
