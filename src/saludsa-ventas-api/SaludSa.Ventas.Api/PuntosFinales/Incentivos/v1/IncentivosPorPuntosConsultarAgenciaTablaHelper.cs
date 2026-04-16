@@ -50,7 +50,8 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
     }
 
     /// <summary>
-    /// Clona la plantilla ya preparada para puntos, opcionalmente fijando un único lugar y anulando filtros geográficos alternativos.
+    /// Clona la plantilla ya preparada para puntos, opcionalmente fijando un único <c>IdLugar</c> para la invocación al caso de uso.
+    /// Mantiene <c>Region</c>, <c>Zona</c>, <c>Agencia</c> y <c>SeleccionadoTodos</c> de la plantilla (no se anulan al iterar por lugar).
     /// </summary>
     public static ConsultarIncentivosPorAgenciaRequest ClonarPlantillaParaLugarOpcional(
         ConsultarIncentivosPorAgenciaRequest plantilla,
@@ -65,10 +66,10 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
             Periodo = plantilla.Periodo,
             TipoPeriodo = plantilla.TipoPeriodo,
             IdLugar = filtrarSoloLugar ? new List<string> { idLugarUnico! } : plantilla.IdLugar?.ToList(),
-            Region = filtrarSoloLugar ? null : plantilla.Region?.ToList(),
-            Zona = filtrarSoloLugar ? null : plantilla.Zona?.ToList(),
-            Agencia = filtrarSoloLugar ? null : plantilla.Agencia?.ToList(),
-            SeleccionadoTodos = filtrarSoloLugar ? null : plantilla.SeleccionadoTodos?.ToList(),
+            Region = plantilla.Region?.ToList(),
+            Zona = plantilla.Zona?.ToList(),
+            Agencia = plantilla.Agencia?.ToList(),
+            SeleccionadoTodos = plantilla.SeleccionadoTodos?.ToList(),
             FechaInicio = plantilla.FechaInicio,
             FechaFin = plantilla.FechaFin,
             IdCompania = plantilla.IdCompania,
@@ -322,6 +323,20 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
         var totalPaginas = total <= 0 ? 0 : (int)Math.Ceiling(total / (double)tamano);
         var paginado = new InformacionPaginacion(total, pagina.Value, tamano, totalPaginas);
         return (slice, paginado);
+    }
+
+    /// <summary>
+    /// Construye metadatos de paginación cuando el cliente no envía <c>pagina</c>/<c>tamanoPagina</c>: una sola página con todas las filas de agencia.
+    /// </summary>
+    /// <param name="totalFilasAgencia">Cantidad de filas de agencia en la respuesta.</param>
+    public static InformacionPaginacion CrearPaginadoUnaSolaPaginaTodasLasFilas(int totalFilasAgencia)
+    {
+        if (totalFilasAgencia <= 0)
+        {
+            return new InformacionPaginacion(0, 1, 1, 0);
+        }
+
+        return new InformacionPaginacion(totalFilasAgencia, 1, totalFilasAgencia, 1);
     }
 
     /// <summary>

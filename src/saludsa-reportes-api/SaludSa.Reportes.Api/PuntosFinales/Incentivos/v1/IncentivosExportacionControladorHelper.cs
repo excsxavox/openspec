@@ -62,6 +62,62 @@ internal static class IncentivosExportacionControladorHelper
         string.IsNullOrWhiteSpace(sponsorId) ? null : sponsorId;
 
     /// <summary>
+    /// Payload devuelto por Ventas (gRPC) para exportar Excel con hojas <c>consultar</c> y <c>consultar-total</c>.
+    /// </summary>
+    internal readonly record struct ExportacionIncentivosConsultaYTotalBundle(
+        string DatosConsultarJson,
+        string DatosTotalJson,
+        string FiltrosJson,
+        string? FechaDesdeIso,
+        string? FechaHastaIso,
+        string? SponsorId);
+
+    /// <summary>
+    /// Orquesta la obtención de datos vía gRPC, la generación del <c>.xlsx</c> y la respuesta <see cref="FileResult"/>.
+    /// </summary>
+    /// <param name="controlador">Controlador que devuelve el archivo.</param>
+    /// <param name="loggerEventGrid">Logger para errores de operación.</param>
+    /// <param name="request">Petición HTTP (para <c>Authorization</c> hacia gRPC).</param>
+    /// <param name="obtenerDatosDesdeVentasGrpc">Invocación al cliente gRPC que rellena el bundle.</param>
+    /// <param name="exportarExcelAsync">Servicio de infraestructura que arma el libro.</param>
+    /// <param name="prefijoNombreArchivoSinExtension">Prefijo del nombre de archivo (p. ej. <c>IncentivosPorPuntos</c>).</param>
+    /// <param name="mensajeErrorOperacionLog">Mensaje para registro con <see cref="ILoggerPort"/> si falla la exportación.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    internal static async Task<IActionResult> EjecutarExportacionExcelConsultaYTotalAsync(
+        ControllerBase controlador,
+        ILoggerPort loggerEventGrid,
+        HttpRequest request,
+        Func<Metadata?, CancellationToken, Task<ExportacionIncentivosConsultaYTotalBundle>> obtenerDatosDesdeVentasGrpc,
+        Func<string, string, string, DateTime?, DateTime?, string?, CancellationToken, Task<byte[]>> exportarExcelAsync,
+        string prefijoNombreArchivoSinExtension,
+        string mensajeErrorOperacionLog,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var metadata = CrearMetadataAutorizacion(request);
+            var datos = await obtenerDatosDesdeVentasGrpc(metadata, cancellationToken).ConfigureAwait(false);
+            var (fechaDesde, fechaHasta) = ParsearRangoFechasDesdeIso(datos.FechaDesdeIso, datos.FechaHastaIso);
+            var sponsorId = NormalizarSponsorId(datos.SponsorId);
+            var bytes = await exportarExcelAsync(
+                    datos.DatosConsultarJson,
+                    datos.DatosTotalJson,
+                    datos.FiltrosJson,
+                    fechaDesde,
+                    fechaHasta,
+                    sponsorId,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var nombreArchivo = $"{prefijoNombreArchivoSinExtension}_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx";
+            return controlador.File(bytes, ContentTypeExcel, nombreArchivo);
+        }
+        catch (ErrorOperacionException ex)
+        {
+            return ResolverExportacionError(controlador, loggerEventGrid, ex, mensajeErrorOperacionLog);
+        }
+    }
+
+    /// <summary>
     /// Mapea <see cref="ErrorOperacionException"/> (incluido envoltorio de <see cref="RpcException"/>) a respuesta HTTP.
     /// </summary>
     internal static IActionResult ResolverExportacionError(

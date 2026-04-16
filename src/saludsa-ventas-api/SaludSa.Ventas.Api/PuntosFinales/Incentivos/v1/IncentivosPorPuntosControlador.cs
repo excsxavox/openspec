@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -24,12 +23,6 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [Tags("Incentivos")]
 public class IncentivosPorPuntosControlador : VentasControladorBase
 {
-    private const string PREFIJO_TRAZA_INCENTIVOS_POR_PUNTOS_CONSULTAR = "[incentivos-por-puntos/consultar] ";
-
-    private const string PrefijoConsolaRendimiento = "[PERF incentivos-por-puntos/consultar] ";
-
-    private const string PrefijoConsolaConsultarTotal = "[PERF incentivos-por-puntos/consultar-total] ";
-
     private const string MensajeIdLugarSinGuidValido =
         "Si se envía idLugar, cada elemento debe ser un GUID válido de lugar.";
 
@@ -56,7 +49,7 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
     /// <summary>
     /// Consulta incentivos por puntos con la misma tubería que <see cref="ConsultarTotal"/> (presupuesto, CUB, metas) y respuesta por agencia:
     /// vendedores por mes y totales del período. <c>codigoIncentivo</c>, <c>vendedores</c>, <c>gerentes</c> y <c>codigoPerfil</c> del cuerpo de reporte no aplican a esta ruta.
-    /// Si se envía uno de <c>pagina</c>/<c>tamanoPagina</c>, deben enviarse ambos (paginación sobre filas de agencia).
+    /// Si se envía uno de <c>pagina</c>/<c>tamanoPagina</c>, deben enviarse ambos (paginación sobre filas de agencia); la respuesta incluye siempre <c>paginado</c> (con una sola página que abarca todas las filas si no se pagina).
     /// Sin <c>idLugar</c>, las filas se derivan de los <c>IdLugar</c> presentes en la precarga CUB del periodo (una fila por agencia con venta CUB).
     /// Cada fila incluye <c>ventasRealizadasPorEjecutivo</c> (misma forma que «Ventas realizadas») filtrada a ese <c>idLugar</c>; la zona figura en <c>textoAgencia</c> (jerarquía padre/hijo).
     /// </summary>
@@ -97,8 +90,6 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
 
         try
         {
-            RegistrarTrazasPipelineConsultar(plantilla, idsLugarEnOrden, request);
-            var temporizadorAccion = Stopwatch.StartNew();
             var dto = await _consultaAgenciaTablaServicio
                 .ConstruirRespuestaConsultarSinPaginacionAsync(
                     plantilla,
@@ -106,9 +97,6 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
                     request,
                     cancellationToken)
                 .ConfigureAwait(false);
-            temporizadorAccion.Stop();
-            Console.WriteLine(
-                $"{PrefijoConsolaRendimiento}Controlador: servicio tabla + armado DTO respuesta: {temporizadorAccion.ElapsedMilliseconds} ms | Filas={dto.Filas.Count}");
             return this.Respuesta(
                 RespuestaApi<IncentivosPorPuntosConsultarRespuestaDto>.Exito(
                     dto,
@@ -176,50 +164,6 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
         return null;
     }
 
-    private void RegistrarTrazasPipelineConsultar(
-        ConsultarIncentivosPorAgenciaRequest plantilla,
-        List<Guid> idsLugarEnOrden,
-        ConsultarIncentivosPorVentasRequest request)
-    {
-        var propiedades = new Dictionary<string, string>
-        {
-            ["FechaInicio"] = plantilla.FechaInicio?.ToString("o") ?? string.Empty,
-            ["FechaFin"] = plantilla.FechaFin?.ToString("o") ?? string.Empty,
-            ["Periodo"] = plantilla.Periodo ?? string.Empty,
-            ["TipoPeriodo"] = plantilla.TipoPeriodo ?? string.Empty,
-            ["IdTenant"] = TruncarParaTrazas(plantilla.IdTenant),
-            ["IdAffinity"] = plantilla.IdAffinity ?? string.Empty,
-            ["IdCompania"] = TruncarParaTrazas(plantilla.IdCompania ?? plantilla.CompaniaId),
-            ["CantIdLugarSolicitud"] = (plantilla.IdLugar?.Count ?? 0).ToString(),
-            ["IdsLugarResueltos"] = idsLugarEnOrden.Count.ToString(),
-            ["ModoEjecucionCasoUso"] = idsLugarEnOrden.Count == 0
-                ? "sin_idLugar_explora_y_si_hay_cub_una_fila_por_lugar"
-                : "por_lugar_lista_explicita",
-            ["UsarEjecutivosDesdePresupuestoIncentivos"] = plantilla.UsarEjecutivosDesdePresupuestoIncentivos.ToString(),
-            ["ExcluirCubEnPrecargaIncentivosPorAgencia"] = plantilla.ExcluirCubEnPrecargaIncentivosPorAgencia.ToString(),
-            ["IncluirDesgloseVentasRealizadasPorEjecutivo"] = plantilla.IncluirDesgloseVentasRealizadasPorEjecutivo.ToString(),
-            ["Pagina"] = request.Pagina?.ToString() ?? string.Empty,
-            ["TamanoPagina"] = request.TamanoPagina?.ToString() ?? string.Empty,
-            ["PiezasUsadas"] =
-                "IConsultarIncentivosPorAgenciaCasoDeUso.EjecutarAsync; IncentivosPorPuntosConsultarAgenciaTablaHelper; IServicioUsuarios (etiquetas lugar)"
-        };
-
-        const string tituloEntrada = "Entrada del pipeline tras preparación.";
-        LoggerEventGrid.Info(
-            PREFIJO_TRAZA_INCENTIVOS_POR_PUNTOS_CONSULTAR + tituloEntrada,
-            propiedades);
-    }
-
-    private static string TruncarParaTrazas(string? texto, int longitudMaxima = 72)
-    {
-        if (string.IsNullOrEmpty(texto))
-        {
-            return string.Empty;
-        }
-
-        return texto.Length <= longitudMaxima ? texto : texto[..longitudMaxima];
-    }
-
     /// <summary>
     /// Devuelve la tabla de incentivos por puntos por mes y la fila <c>TOTALES</c> (mismo cuerpo y reglas que <see cref="IncentivosPorAgenciaControlador.Consultar"/>).
     /// El número de ejecutivos por mes proviene de <c>Incentivos.Presupuesto</c> (suma de <c>NumeroVendedores</c> por <c>IdCompania</c> y alcance de lugares de la solicitud).
@@ -253,13 +197,9 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
 
         try
         {
-            var temporizadorAccion = Stopwatch.StartNew();
             var respuesta = await _consultaAgenciaTablaServicio
                 .ConstruirRespuestaTotalAsync(solicitudSinPaginacion, cancellationToken)
                 .ConfigureAwait(false);
-            temporizadorAccion.Stop();
-            Console.WriteLine(
-                $"{PrefijoConsolaConsultarTotal}Controlador: ConstruirRespuestaTotalAsync terminó en {temporizadorAccion.ElapsedMilliseconds} ms | Filas={respuesta.Filas.Count}");
 
             return this.Respuesta(
                 RespuestaApi<IncentivosPorPuntosConsultarTotalRespuestaDto>.Exito(

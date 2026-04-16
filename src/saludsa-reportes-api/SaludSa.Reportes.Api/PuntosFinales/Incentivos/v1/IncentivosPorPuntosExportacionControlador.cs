@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Infraestructura.Servicios;
-using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -50,45 +49,31 @@ public sealed class IncentivosPorPuntosExportacionControlador : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ExportarExcel(
+    public Task<IActionResult> ExportarExcel(
         [FromBody] JsonElement? body,
         CancellationToken cancellationToken = default)
     {
         var solicitudJson = IncentivosExportacionControladorHelper.NormalizarSolicitudJson(body);
-
-        try
-        {
-            var metadata = IncentivosExportacionControladorHelper.CrearMetadataAutorizacion(Request);
-            var datos = await _clienteVentas
-                .ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalAsync(solicitudJson, metadata, cancellationToken)
-                .ConfigureAwait(false);
-
-            var (fechaDesde, fechaHasta) = IncentivosExportacionControladorHelper.ParsearRangoFechasDesdeIso(
-                datos.FechaDesdeIso,
-                datos.FechaHastaIso);
-
-            var sponsorId = IncentivosExportacionControladorHelper.NormalizarSponsorId(datos.SponsorId);
-            var bytes = await _exportarExcel
-                .ExportarAsync(
-                    datos.DatosConsultarJson,
-                    datos.DatosTotalJson,
-                    datos.FiltrosJson,
-                    fechaDesde,
-                    fechaHasta,
-                    sponsorId,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            var nombreArchivo = $"IncentivosPorPuntos_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx";
-            return File(bytes, IncentivosExportacionControladorHelper.ContentTypeExcel, nombreArchivo);
-        }
-        catch (ErrorOperacionException ex)
-        {
-            return IncentivosExportacionControladorHelper.ResolverExportacionError(
-                this,
-                _loggerEventGrid,
-                ex,
-                "Error al exportar incentivos por puntos");
-        }
+        return IncentivosExportacionControladorHelper.EjecutarExportacionExcelConsultaYTotalAsync(
+            this,
+            _loggerEventGrid,
+            Request,
+            async (metadata, ct) =>
+            {
+                var d = await _clienteVentas
+                    .ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalAsync(solicitudJson, metadata, ct)
+                    .ConfigureAwait(false);
+                return new IncentivosExportacionControladorHelper.ExportacionIncentivosConsultaYTotalBundle(
+                    d.DatosConsultarJson,
+                    d.DatosTotalJson,
+                    d.FiltrosJson,
+                    d.FechaDesdeIso,
+                    d.FechaHastaIso,
+                    d.SponsorId);
+            },
+            _exportarExcel.ExportarAsync,
+            "IncentivosPorPuntos",
+            "Error al exportar incentivos por puntos",
+            cancellationToken);
     }
 }

@@ -10,7 +10,7 @@ namespace SaludSa.Ventas.Api.Servicios.Incentivos;
 public interface IIncentivosPorPuntosConsultaAgenciaTablaServicio
 {
     /// <summary>
-    /// Arma la respuesta de <c>POST incentivos-por-puntos/consultar</c> sin paginar filas de agencia.
+    /// Arma la respuesta de <c>POST incentivos-por-puntos/consultar</c> con filas de agencia y <c>paginado</c> (rebanado opcional vía <c>pagina</c>/<c>tamanoPagina</c> del cuerpo).
     /// </summary>
     Task<IncentivosPorPuntosConsultarRespuestaDto> ConstruirRespuestaConsultarSinPaginacionAsync(
         ConsultarIncentivosPorAgenciaRequest plantilla,
