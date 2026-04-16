@@ -38,6 +38,16 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
         string? TextoVendedoresParaCabecera);
 
     /// <summary>
+    /// Fechas de informe, datos de sponsor y texto de perfil para la cabecera del Excel (reduce aridad del generador).
+    /// </summary>
+    private sealed record CabeceraExcelResumenIncentivos(
+        DateTime? FechaInicio,
+        DateTime? FechaFin,
+        string? NombreSponsor,
+        byte[]? LogoSponsor,
+        string? TextoPerfilResueltoParaCabecera);
+
+    /// <summary>
     /// Inicializa el servicio de exportación.
     /// </summary>
     public ExportarResumenIncentivosPuntosServicio(
@@ -100,12 +110,13 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
         return GenerarLibroExcelResumenPuntos(
             request,
             solicitudCabecera,
-            fechaInicio,
-            fechaFin,
-            nombreSponsor,
-            logoSponsor,
             contextoPivot,
-            textoPerfilCabecera);
+            new CabeceraExcelResumenIncentivos(
+                fechaInicio,
+                fechaFin,
+                nombreSponsor,
+                logoSponsor,
+                textoPerfilCabecera));
     }
 
     /// <summary>
@@ -229,12 +240,8 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
     private (byte[] ArchivoBytes, int TotalRegistros) GenerarLibroExcelResumenPuntos(
         ExportarReporteRequest request,
         IncentivosPuntosExportacionCabeceraSolicitud solicitudCabecera,
-        DateTime? fechaInicio,
-        DateTime? fechaFin,
-        string? nombreSponsor,
-        byte[]? logoSponsor,
         ContextoPivotResumenIncentivos contextoPivot,
-        string? textoPerfilResueltoParaCabecera)
+        CabeceraExcelResumenIncentivos cabecera)
     {
         var nombreColumnas = ResumenIncentivosPuntosExcelBuilder.CalcularNumeroColumnasAnchoCabecera(contextoPivot.Meses.Count);
 
@@ -248,15 +255,15 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
                 request.NombreReporte,
                 TituloReportePredeterminado);
 
-            _excelBuilder.AddHeader(titulo, fechaInicio, fechaFin);
-            if (logoSponsor is { Length: > 0 })
-                _excelBuilder.AddLogo(logoSponsor);
-            if (!string.IsNullOrWhiteSpace(nombreSponsor))
-                _excelBuilder.AddSponsorNombre(nombreSponsor);
+            _excelBuilder.AddHeader(titulo, cabecera.FechaInicio, cabecera.FechaFin);
+            if (cabecera.LogoSponsor is { Length: > 0 })
+                _excelBuilder.AddLogo(cabecera.LogoSponsor);
+            if (!string.IsNullOrWhiteSpace(cabecera.NombreSponsor))
+                _excelBuilder.AddSponsorNombre(cabecera.NombreSponsor);
 
             var filtrosZonificacion = ExportarDetalleIncentivosPuntosJsonHelper.ConstruirListaFiltrosCabecera(
                 solicitudCabecera,
-                textoPerfilResueltoParaCabecera,
+                cabecera.TextoPerfilResueltoParaCabecera,
                 contextoPivot.TextoVendedoresParaCabecera);
             _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, filtrosZonificacion);
 
