@@ -327,19 +327,11 @@ public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentas
 
     private static List<string> ObtenerClavesMesOrdenadas(IReadOnlyList<FilaPorAgenciaPuntosJson> filas)
     {
-        var conjunto = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var fila in filas)
-        {
-            if (fila.NumeroVendedoresPorMes == null)
-            {
-                continue;
-            }
-
-            foreach (var kv in fila.NumeroVendedoresPorMes)
-            {
-                conjunto.Add(kv.Key);
-            }
-        }
+        var conjunto = filas
+            .Select(fila => fila.NumeroVendedoresPorMes)
+            .Where(dict => dict is not null)
+            .SelectMany(dict => dict!.Keys)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return conjunto.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
     }
