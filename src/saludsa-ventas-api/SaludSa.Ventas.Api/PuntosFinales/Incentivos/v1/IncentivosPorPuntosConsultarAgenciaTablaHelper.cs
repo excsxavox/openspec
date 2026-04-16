@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
@@ -31,13 +33,19 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
             Periodo = string.Empty,
             TipoPeriodo = TipoPeriodoDefectoDesdeReporte,
             IdLugar = origen.IdLugar?.ToList(),
+            Region = origen.Region?.ToList(),
+            Zona = origen.Zona?.ToList(),
+            Agencia = origen.Agencia?.ToList(),
+            SeleccionadoTodos = origen.SeleccionadoTodos?.ToList(),
             FechaInicio = origen.FechaInicio,
             FechaFin = origen.FechaFin,
             IdCompania = origen.IdCompania,
             CompaniaId = origen.CompaniaId ?? string.Empty,
             Pagina = null,
             TamanoPagina = null,
-            FiltrosDinamicos = null
+            FiltrosDinamicos = origen.FiltrosDinamicos == null
+                ? null
+                : new Dictionary<string, JsonElement>(origen.FiltrosDinamicos)
         };
     }
 

@@ -1,5 +1,7 @@
 namespace Reportes.Infraestructura.Servicios;
 
+#pragma warning disable S1144 // Modelos solo para deserialización System.Text.Json (payload desde Ventas); Sonar no sigue asignaciones por reflexión.
+
 /// <summary>
 /// Modelos JSON mínimos para deserializar las respuestas de Ventas (incentivos por ventas) en exportación.
 /// Propiedades con <c>init</c>: <see cref="System.Text.Json.JsonSerializer"/> las asigna en la materialización; no se mutan después.
@@ -42,4 +44,6 @@ public sealed partial class ExportarIncentivosPorVentasConsultaYTotalDesdeVentas
 
         public string? Cumplimiento { get; init; }
     }
+
+#pragma warning restore S1144
 }

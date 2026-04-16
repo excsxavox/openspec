@@ -35,6 +35,12 @@ public sealed class VentasIncentivosReporteServicioGrpc
     private const string MensajeExportacionRequiereFlujoEjecutivo =
         "La exportación Excel del flujo ejecutivo requiere la misma solicitud que la vista resumen por agencia/sucursal: use resumen por sucursal (sin modo detalle por vendedor).";
 
+    private const string DetalleRpcSolicitudConsultaJsonNoValido =
+        "solicitud_consulta_json no es JSON válido.";
+
+    private const string MensajeRpcSolicitudConsultaJsonRequerido =
+        "solicitud_consulta_json es requerido.";
+
     private static readonly JsonSerializerOptions OpcionesJson = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -106,7 +112,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
                 ex,
                 "gRPC incentivos por agencia (flujo ejecutivo)",
                 "Error al obtener datos de exportación incentivos por agencia.",
-                "solicitud_consulta_json no es JSON válido.");
+                DetalleRpcSolicitudConsultaJsonNoValido);
         }
     }
 
@@ -157,7 +163,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
                 ex,
                 "gRPC resumen incentivos ventas mensual",
                 "Error al consultar resumen de incentivos por ventas mensual.",
-                "solicitud_consulta_json no es JSON válido.");
+                DetalleRpcSolicitudConsultaJsonNoValido);
         }
     }
 
@@ -170,7 +176,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
         {
             if (string.IsNullOrWhiteSpace(request.SolicitudConsultaJson))
             {
-                throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json es requerido."));
+                throw new RpcException(new Status(StatusCode.InvalidArgument, MensajeRpcSolicitudConsultaJsonRequerido));
             }
 
             var cuerpo = JsonSerializer.Deserialize<ConsultarIncentivosPorVentasRequest>(
@@ -217,7 +223,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
                 ex,
                 "gRPC incentivo mis ventas exportación",
                 "Error al consultar incentivo mis ventas para exportación.",
-                "solicitud_consulta_json no es JSON válido.");
+                DetalleRpcSolicitudConsultaJsonNoValido);
         }
     }
 
@@ -230,7 +236,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
         {
             if (string.IsNullOrWhiteSpace(request.SolicitudConsultaJson))
             {
-                throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json es requerido."));
+                throw new RpcException(new Status(StatusCode.InvalidArgument, MensajeRpcSolicitudConsultaJsonRequerido));
             }
 
             var cuerpo = JsonSerializer.Deserialize<ConsultarIncentivosPorVentasRequest>(
@@ -242,7 +248,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
             SincronizarIdCompaniaYCompaniaIdVentas(cuerpo);
 
             var solicitudAgencia = IncentivosPorPuntosConsultarAgenciaTablaHelper.MapearReporteIncentivosAAgencia(cuerpo);
-            SincronizarIdCompaniaYCompaniaIdAgencia(solicitudAgencia);
+            NormalizarIdentificadoresCompaniaEnSolicitud(solicitudAgencia);
 
             var plantillaConsultar = IncentivosPorPuntosSolicitudConsultaPreparacionHelper
                 .PrepararSolicitudConsultaIncentivosPorPuntosIgualQueConsultarTotal(solicitudAgencia);
@@ -300,7 +306,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
                 ex,
                 "gRPC incentivos por puntos consulta y total exportación",
                 "Error al obtener datos de exportación incentivos por puntos (consultar + consultar-total).",
-                "solicitud_consulta_json no es JSON válido.");
+                DetalleRpcSolicitudConsultaJsonNoValido);
         }
     }
 
@@ -313,7 +319,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
         {
             if (string.IsNullOrWhiteSpace(request.SolicitudConsultaJson))
             {
-                throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json es requerido."));
+                throw new RpcException(new Status(StatusCode.InvalidArgument, MensajeRpcSolicitudConsultaJsonRequerido));
             }
 
             var cuerpo = JsonSerializer.Deserialize<ConsultarIncentivosPorVentasRequest>(
@@ -375,24 +381,11 @@ public sealed class VentasIncentivosReporteServicioGrpc
                 ex,
                 "gRPC incentivos por ventas consulta y total exportación",
                 "Error al obtener datos de exportación incentivos por ventas (consultar + consultar-total).",
-                "solicitud_consulta_json no es JSON válido.");
+                DetalleRpcSolicitudConsultaJsonNoValido);
         }
     }
 
     private static void SincronizarIdCompaniaYCompaniaIdVentas(ConsultarIncentivosPorVentasRequest solicitud)
-    {
-        if (string.IsNullOrEmpty(solicitud.IdCompania))
-        {
-            solicitud.IdCompania = solicitud.CompaniaId;
-        }
-
-        if (string.IsNullOrEmpty(solicitud.CompaniaId) && !string.IsNullOrEmpty(solicitud.IdCompania))
-        {
-            solicitud.CompaniaId = solicitud.IdCompania;
-        }
-    }
-
-    private static void SincronizarIdCompaniaYCompaniaIdAgencia(ConsultarIncentivosPorAgenciaRequest solicitud)
     {
         if (string.IsNullOrEmpty(solicitud.IdCompania))
         {
@@ -415,7 +408,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
     {
         if (string.IsNullOrWhiteSpace(solicitudConsultaJson))
         {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json es requerido."));
+            throw new RpcException(new Status(StatusCode.InvalidArgument, MensajeRpcSolicitudConsultaJsonRequerido));
         }
 
         return JsonSerializer.Deserialize<ConsultarResumenIncentivosVentasMensualRequest>(
@@ -433,7 +426,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
     {
         if (string.IsNullOrWhiteSpace(solicitudConsultaJson))
         {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json es requerido."));
+            throw new RpcException(new Status(StatusCode.InvalidArgument, MensajeRpcSolicitudConsultaJsonRequerido));
         }
 
         return JsonSerializer.Deserialize<ConsultarIncentivosPorAgenciaRequest>(

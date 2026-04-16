@@ -289,14 +289,14 @@ public sealed class IncentivosPorPuntosConsultaAgenciaTablaServicio : IIncentivo
     }
 
     private void RegistrarTrazasSalidaConsultar(
-        int invocacionesCasoUso,
+        int invocacionesCasoDeUso,
         int filasAgenciaCompletas,
         int filasTrasPaginar,
         bool hayPaginado)
     {
         var propiedades = new Dictionary<string, string>
         {
-            ["InvocacionesCasoDeUso"] = invocacionesCasoUso.ToString(CultureInfo.InvariantCulture),
+            ["InvocacionesCasoDeUso"] = invocacionesCasoDeUso.ToString(CultureInfo.InvariantCulture),
             ["FilasAgenciaAntesPaginar"] = filasAgenciaCompletas.ToString(CultureInfo.InvariantCulture),
             ["FilasEnRespuesta"] = filasTrasPaginar.ToString(CultureInfo.InvariantCulture),
             ["HayPaginado"] = hayPaginado.ToString()
