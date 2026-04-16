@@ -405,15 +405,20 @@ public class VentasControlador : VentasControladorBase
                 ? "Reporte Ventas Realizadas"
                 : "Reporte Ventas Pendientes";
 
-            // Generar Excel con diseño alineado a reportes (colores, autofiltros, filtros aplicados)
-            var excelStream = await _exportarVentasExcelServicio.GenerarExcelAsync(ventas, filtrosAplicados, tituloReporte, cancellationToken);
-
             var nombreSponsor = "General";
             var resultadoNombre = await _servicioCompania.ObtenerNombreCompaniaAsync(idCompania, cancellationToken);
             if (resultadoNombre.EsExitoso && !string.IsNullOrWhiteSpace(resultadoNombre.Valor))
             {
                 nombreSponsor = resultadoNombre.Valor;
             }
+
+            // Generar Excel con diseño alineado a reportes (colores, autofiltros, filtros aplicados)
+            var excelStream = await _exportarVentasExcelServicio.GenerarExcelAsync(
+                ventas,
+                filtrosAplicados,
+                tituloReporte,
+                nombreSponsor,
+                cancellationToken);
 
             var usuario = User.Identity?.Name ?? "sistema";
             var nombreArchivo = await _generarNombreArchivoDescargasServicio.GenerarNombreArchivoYRegistrarAsync(
