@@ -1,8 +1,11 @@
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
 /// Fila de salida de <c>POST .../incentivos-por-puntos/consultar</c>, alineada a la tabla por agencia:
-/// número de vendedores por mes (claves como <c>ENE - 2025</c>) y totales del período (meta, ventas, puntos, cumplimiento).
+/// número de vendedores por mes (claves como <c>ENE - 2025</c>), totales del período y, por cada <c>idLugar</c>,
+/// el detalle «ventas realizadas» por vendedor (puntos vendidos, cobrados, no digitalizados, etc.).
 /// </summary>
 public sealed class IncentivosPorPuntosConsultarAgenciaFilaDto
 {
@@ -35,4 +38,10 @@ public sealed class IncentivosPorPuntosConsultarAgenciaFilaDto
 
     /// <summary>Cumplimiento formateado (misma regla que <c>consultar-total</c>).</summary>
     public string Cumplimiento { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Filas alineadas a la grilla «Ventas realizadas» para este <see cref="IdLugar"/> (identificación, nombre, perfil, agencia con vigencia, rubros de puntos).
+    /// En fila consolidada sin <c>idLugar</c> incluye todos los ejecutivos del alcance; cada elemento trae su <see cref="IncentivoVentaRealizadaEjecutivoDto.IdLugar"/>.
+    /// </summary>
+    public List<IncentivoVentaRealizadaEjecutivoDto> VentasRealizadasPorEjecutivo { get; set; } = new();
 }

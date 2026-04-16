@@ -4,7 +4,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
 /// Respuesta de <c>POST .../incentivos-por-puntos/consultar</c>: misma tubería que <c>consultar-total</c> (presupuesto, CUB, metas),
-/// con una fila por <c>idLugar</c> o una sola fila consolidada si no se envían lugares.
+/// con una fila por <c>idLugar</c> (o detección vía CUB) y, en cada fila, <c>ventasRealizadasPorEjecutivo</c> por ese lugar.
 /// </summary>
 public sealed class IncentivosPorPuntosConsultarRespuestaDto
 {

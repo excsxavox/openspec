@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -13,7 +14,8 @@ using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
-/// API de consulta de incentivos por puntos: <see cref="Consultar"/> usa el mismo caso de uso que <see cref="ConsultarTotal"/> con DTO de salida por agencia (fila por <c>idLugar</c> o consolidado).
+/// API de consulta de incentivos por puntos: <see cref="Consultar"/> usa el mismo caso de uso que <see cref="ConsultarTotal"/> con DTO de salida por agencia.
+/// Sin <c>idLugar</c>, si hay ventas CUB en el periodo se devuelve una fila por cada <c>IdLugar</c> hallado en esa precarga; si no hay CUB, una sola fila <c>Consolidado</c>.
 /// <see cref="ConsultarTotal"/> devuelve la tabla por mes y fila <c>TOTALES</c>; la tubería incluye precarga CUB (primera cuota), a diferencia de <see cref="IncentivosPorVentasControlador"/> que la excluye.
 /// </summary>
 [ApiController]
@@ -23,6 +25,8 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [Tags("Incentivos")]
 public class IncentivosPorPuntosControlador : VentasControladorBase
 {
+    private const string PREFIJO_TRAZA_INCENTIVOS_POR_PUNTOS_CONSULTAR = "[incentivos-por-puntos/consultar] ";
+
     private const string MensajeIdLugarSinGuidValido =
         "Si se envía idLugar, cada elemento debe ser un GUID válido de lugar.";
 
@@ -53,6 +57,8 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
     /// Consulta incentivos por puntos con la misma tubería que <see cref="ConsultarTotal"/> (presupuesto, CUB, metas) y respuesta por agencia:
     /// vendedores por mes y totales del período. <c>codigoIncentivo</c>, <c>vendedores</c>, <c>gerentes</c> y <c>codigoPerfil</c> del cuerpo de reporte no aplican a esta ruta.
     /// Si se envía uno de <c>pagina</c>/<c>tamanoPagina</c>, deben enviarse ambos (paginación sobre filas de agencia).
+    /// Sin <c>idLugar</c>, las filas se derivan de los <c>IdLugar</c> presentes en la precarga CUB del periodo (una fila por agencia con venta CUB).
+    /// Cada fila incluye <c>ventasRealizadasPorEjecutivo</c> (misma forma que «Ventas realizadas») filtrada a ese <c>idLugar</c>; la zona figura en <c>textoAgencia</c> (jerarquía padre/hijo).
     /// </summary>
     /// <param name="request">Fechas, compañía, tenant, lista de lugares y opcionalmente paginación.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
@@ -79,6 +85,7 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
         SincronizarIdCompaniaYCompaniaId(solicitudAgencia);
 
         var plantilla = PrepararSolicitudConsultaIncentivosPorPuntosIgualQueConsultarTotal(solicitudAgencia);
+        plantilla.IncluirDesgloseVentasRealizadasPorEjecutivo = true;
         var idsLugarEnOrden = IncentivosPorPuntosConsultarAgenciaTablaHelper.ObtenerIdsLugarValidosEnOrden(plantilla);
 
         var errorLugares = ValidarGuidsLugarCuandoHayLista(plantilla, idsLugarEnOrden);
@@ -89,6 +96,7 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
 
         try
         {
+            RegistrarTrazasPipelineConsultar(plantilla, idsLugarEnOrden, request);
             return await ConstruirRespuestaConsultarIncentivosPorPuntosAsync(
                 plantilla,
                 idsLugarEnOrden,
@@ -164,33 +172,63 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
         CancellationToken cancellationToken)
     {
         var filasCompletas = new List<IncentivosPorPuntosConsultarAgenciaFilaDto>();
+        var invocacionesCasoUso = 0;
         if (idsLugarEnOrden.Count == 0)
         {
-            var salidaConsolidada = await _consultarIncentivosPorAgenciaCasoDeUso
+            var salidaExploracion = await _consultarIncentivosPorAgenciaCasoDeUso
                 .EjecutarAsync(plantilla, cancellationToken)
                 .ConfigureAwait(false);
-            filasCompletas.Add(
-                IncentivosPorPuntosConsultarAgenciaTablaHelper.ConstruirFilaDesdeFilasDominio(
-                    salidaConsolidada.Filas,
+            var idsDesdeCub = IncentivosPorPuntosConsultarAgenciaTablaHelper
+                .ObtenerIdsLugarOrdenadosDesdeVentasCubPorPeriodo(
+                    salidaExploracion.VentasPrimeraCuotaCubPorPeriodo);
+            if (idsDesdeCub.Count == 0)
+            {
+                invocacionesCasoUso = 1;
+                var filaConsolidada = IncentivosPorPuntosConsultarAgenciaTablaHelper.ConstruirFilaDesdeFilasDominio(
+                    salidaExploracion.Filas,
                     string.Empty,
-                    IncentivosPorPuntosConsultarAgenciaTablaHelper.TextoConsolidado()));
+                    IncentivosPorPuntosConsultarAgenciaTablaHelper.TextoConsolidado());
+                filaConsolidada.VentasRealizadasPorEjecutivo =
+                    IncentivosPorPuntosConsultarAgenciaTablaHelper.FiltrarVentasRealizadasPorIdLugarFila(
+                        salidaExploracion.VentasRealizadasPorEjecutivo,
+                        string.Empty);
+                filasCompletas.Add(filaConsolidada);
+                RegistrarTrazasTrasCasoDeUso(
+                    "consolidado",
+                    salidaExploracion.Filas.Count,
+                    salidaExploracion.VentasPrimeraCuotaCubPorPeriodo.Count,
+                    salidaExploracion.DistribucionPrimeraCuotaCubPorZona.Count);
+            }
+            else
+            {
+                var totalFilasPorLugares = await AgregarFilasPorCadaIdLugarAsync(
+                        plantilla,
+                        idsDesdeCub,
+                        filasCompletas,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                invocacionesCasoUso = 1 + idsDesdeCub.Count;
+                RegistrarTrazasTrasCasoDeUso(
+                    "por_lugar_auto_cub",
+                    salidaExploracion.Filas.Count + totalFilasPorLugares,
+                    salidaExploracion.VentasPrimeraCuotaCubPorPeriodo.Count,
+                    salidaExploracion.DistribucionPrimeraCuotaCubPorZona.Count);
+            }
         }
         else
         {
-            foreach (var idLugar in idsLugarEnOrden)
-            {
-                var solicitudLugar = IncentivosPorPuntosConsultarAgenciaTablaHelper.ClonarPlantillaParaLugarOpcional(
+            invocacionesCasoUso = idsLugarEnOrden.Count;
+            var totalFilasTablaDominio = await AgregarFilasPorCadaIdLugarAsync(
                     plantilla,
-                    idLugar.ToString());
-                var salidaLugar = await _consultarIncentivosPorAgenciaCasoDeUso
-                    .EjecutarAsync(solicitudLugar, cancellationToken)
-                    .ConfigureAwait(false);
-                filasCompletas.Add(
-                    IncentivosPorPuntosConsultarAgenciaTablaHelper.ConstruirFilaDesdeFilasDominio(
-                        salidaLugar.Filas,
-                        idLugar.ToString(),
-                        string.Empty));
-            }
+                    idsLugarEnOrden,
+                    filasCompletas,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            RegistrarTrazasTrasCasoDeUso(
+                "por_lugar",
+                totalFilasTablaDominio,
+                null,
+                null);
         }
 
         var idCompaniaVentas = ResolverIdCompaniaVentasOpcional(request);
@@ -203,6 +241,12 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
             request.Pagina,
             request.TamanoPagina);
 
+        RegistrarTrazasSalidaConsultar(
+            invocacionesCasoUso,
+            filasCompletas.Count,
+            filasRespuesta.Count,
+            paginado != null);
+
         var dto = new IncentivosPorPuntosConsultarRespuestaDto
         {
             Filas = filasRespuesta,
@@ -213,6 +257,128 @@ public class IncentivosPorPuntosControlador : VentasControladorBase
             RespuestaApi<IncentivosPorPuntosConsultarRespuestaDto>.Exito(
                 dto,
                 "Incentivos por puntos consultados exitosamente"));
+    }
+
+    private async Task<int> AgregarFilasPorCadaIdLugarAsync(
+        ConsultarIncentivosPorAgenciaRequest plantilla,
+        List<Guid> idsLugar,
+        List<IncentivosPorPuntosConsultarAgenciaFilaDto> filasCompletas,
+        CancellationToken cancellationToken)
+    {
+        var totalFilasTablaDominio = 0;
+        foreach (var idLugar in idsLugar)
+        {
+            var solicitudLugar = IncentivosPorPuntosConsultarAgenciaTablaHelper.ClonarPlantillaParaLugarOpcional(
+                plantilla,
+                idLugar.ToString());
+            var salidaLugar = await _consultarIncentivosPorAgenciaCasoDeUso
+                .EjecutarAsync(solicitudLugar, cancellationToken)
+                .ConfigureAwait(false);
+            totalFilasTablaDominio += salidaLugar.Filas.Count;
+            var filaAgencia = IncentivosPorPuntosConsultarAgenciaTablaHelper.ConstruirFilaDesdeFilasDominio(
+                salidaLugar.Filas,
+                idLugar.ToString(),
+                string.Empty);
+            filaAgencia.VentasRealizadasPorEjecutivo =
+                IncentivosPorPuntosConsultarAgenciaTablaHelper.FiltrarVentasRealizadasPorIdLugarFila(
+                    salidaLugar.VentasRealizadasPorEjecutivo,
+                    idLugar.ToString());
+            filasCompletas.Add(filaAgencia);
+        }
+
+        return totalFilasTablaDominio;
+    }
+
+    private void RegistrarTrazasPipelineConsultar(
+        ConsultarIncentivosPorAgenciaRequest plantilla,
+        List<Guid> idsLugarEnOrden,
+        ConsultarIncentivosPorVentasRequest request)
+    {
+        var propiedades = new Dictionary<string, string>
+        {
+            ["FechaInicio"] = plantilla.FechaInicio?.ToString("o") ?? string.Empty,
+            ["FechaFin"] = plantilla.FechaFin?.ToString("o") ?? string.Empty,
+            ["Periodo"] = plantilla.Periodo ?? string.Empty,
+            ["TipoPeriodo"] = plantilla.TipoPeriodo ?? string.Empty,
+            ["IdTenant"] = TruncarParaTrazas(plantilla.IdTenant),
+            ["IdAffinity"] = plantilla.IdAffinity ?? string.Empty,
+            ["IdCompania"] = TruncarParaTrazas(plantilla.IdCompania ?? plantilla.CompaniaId),
+            ["CantIdLugarSolicitud"] = (plantilla.IdLugar?.Count ?? 0).ToString(),
+            ["IdsLugarResueltos"] = idsLugarEnOrden.Count.ToString(),
+            ["ModoEjecucionCasoUso"] = idsLugarEnOrden.Count == 0
+                ? "sin_idLugar_explora_y_si_hay_cub_una_fila_por_lugar"
+                : "por_lugar_lista_explicita",
+            ["UsarEjecutivosDesdePresupuestoIncentivos"] = plantilla.UsarEjecutivosDesdePresupuestoIncentivos.ToString(),
+            ["ExcluirCubEnPrecargaIncentivosPorAgencia"] = plantilla.ExcluirCubEnPrecargaIncentivosPorAgencia.ToString(),
+            ["IncluirDesgloseVentasRealizadasPorEjecutivo"] = plantilla.IncluirDesgloseVentasRealizadasPorEjecutivo.ToString(),
+            ["Pagina"] = request.Pagina?.ToString() ?? string.Empty,
+            ["TamanoPagina"] = request.TamanoPagina?.ToString() ?? string.Empty,
+            ["PiezasUsadas"] =
+                "IConsultarIncentivosPorAgenciaCasoDeUso.EjecutarAsync; IncentivosPorPuntosConsultarAgenciaTablaHelper; IServicioUsuarios (etiquetas lugar)"
+        };
+
+        const string tituloEntrada = "Entrada del pipeline tras preparación.";
+        LoggerEventGrid.Info(
+            PREFIJO_TRAZA_INCENTIVOS_POR_PUNTOS_CONSULTAR + tituloEntrada,
+            propiedades);
+    }
+
+    private void RegistrarTrazasTrasCasoDeUso(
+        string modo,
+        int cantidadFilasTablaDominio,
+        int? cantidadCubPorPeriodo,
+        int? cantidadDistribucionCubPorZona)
+    {
+        var propiedades = new Dictionary<string, string>
+        {
+            ["Modo"] = modo,
+            ["FilasTablaDominio"] = cantidadFilasTablaDominio.ToString()
+        };
+
+        if (cantidadCubPorPeriodo.HasValue)
+        {
+            propiedades["VentasPrimeraCuotaCubPorPeriodo"] = cantidadCubPorPeriodo.Value.ToString();
+        }
+
+        if (cantidadDistribucionCubPorZona.HasValue)
+        {
+            propiedades["DistribucionPrimeraCuotaCubPorZona"] = cantidadDistribucionCubPorZona.Value.ToString();
+        }
+
+        const string tituloCasoUso = "Tras EjecutarAsync del caso de uso.";
+        LoggerEventGrid.Info(
+            PREFIJO_TRAZA_INCENTIVOS_POR_PUNTOS_CONSULTAR + tituloCasoUso,
+            propiedades);
+    }
+
+    private void RegistrarTrazasSalidaConsultar(
+        int invocacionesCasoUso,
+        int filasAgenciaCompletas,
+        int filasTrasPaginar,
+        bool hayPaginado)
+    {
+        var propiedades = new Dictionary<string, string>
+        {
+            ["InvocacionesCasoDeUso"] = invocacionesCasoUso.ToString(),
+            ["FilasAgenciaAntesPaginar"] = filasAgenciaCompletas.ToString(),
+            ["FilasEnRespuesta"] = filasTrasPaginar.ToString(),
+            ["HayPaginado"] = hayPaginado.ToString()
+        };
+
+        const string tituloSalida = "Salida antes de serializar respuesta HTTP.";
+        LoggerEventGrid.Info(
+            PREFIJO_TRAZA_INCENTIVOS_POR_PUNTOS_CONSULTAR + tituloSalida,
+            propiedades);
+    }
+
+    private static string TruncarParaTrazas(string? texto, int longitudMaxima = 72)
+    {
+        if (string.IsNullOrEmpty(texto))
+        {
+            return string.Empty;
+        }
+
+        return texto.Length <= longitudMaxima ? texto : texto[..longitudMaxima];
     }
 
     private static Guid? ResolverIdCompaniaVentasOpcional(ConsultarIncentivosPorVentasRequest request)
