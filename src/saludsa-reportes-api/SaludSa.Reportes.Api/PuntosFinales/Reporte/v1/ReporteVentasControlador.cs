@@ -522,6 +522,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// </summary>
     private static ExportarReporteRequest ConstruirExportarReporteRequest(JsonElement body)
     {
+        var perfiles = DeserializarPerfilesDesdeBody(body);
         if (body.TryGetProperty("filtros", out var filtrosElement) && filtrosElement.ValueKind == JsonValueKind.Object)
         {
             var campos = ExtraerCamposExportarRequest(body);
@@ -531,8 +532,8 @@ public class ReporteVentasControlador : ReporteBaseControlador
                 campos.NombreArchivo,
                 filtrosElement,
                 campos.SponsorId,
-                campos.ColumnMappings
-            );
+                campos.ColumnMappings,
+                perfiles);
         }
 
         var filtrosJsonElement = ConstruirFiltrosJsonElement(body);
@@ -544,8 +545,27 @@ public class ReporteVentasControlador : ReporteBaseControlador
             campos2.NombreArchivo,
             filtrosJsonElement,
             campos2.SponsorId,
-            campos2.ColumnMappings
-        );
+            campos2.ColumnMappings,
+            perfiles);
+    }
+
+    /// <summary>
+    /// Deserializa la propiedad raíz <c>perfiles</c> si existe (exportaciones de incentivos).
+    /// </summary>
+    private static IReadOnlyList<PerfilIncentivoExportacionEntrada>? DeserializarPerfilesDesdeBody(JsonElement body)
+    {
+        if (!body.TryGetProperty("perfiles", out var arr) || arr.ValueKind != JsonValueKind.Array)
+            return null;
+
+        try
+        {
+            var lista = JsonSerializer.Deserialize<List<PerfilIncentivoExportacionEntrada>>(arr.GetRawText(), JsonSerializerOptions);
+            return lista;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static (ExportType TipoExportacion, string NombreReporte, string NombreArchivo, string? SponsorId, Dictionary<string, string>? ColumnMappings) ExtraerCamposExportarRequest(JsonElement body)

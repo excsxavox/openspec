@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Grpc.Core;
+using SaludSa.Compartido.Aplicacion.Incentivos;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -127,6 +128,16 @@ public sealed class VentasIncentivosReporteServicioGrpc
             solicitudHttp.Pagina = null;
             solicitudHttp.TamanoPagina = null;
 
+            if (request.Perfiles.Count == 0)
+            {
+                throw new RpcException(new Status(
+                    StatusCode.InvalidArgument,
+                    IncentivosExportacionPerfilesValidador.MensajeContratoPerfilesRequerido));
+            }
+
+            var entradasPerfilesGrpc = IncentivosExportacionPerfilesGrpcEntradaFabrica.DesdeGrpcReporte(request.Perfiles);
+            IncentivosExportacionPerfilesGrpcValidador.AsegurarValidosOThrowRpc(entradasPerfilesGrpc);
+
             var solicitudDto = new ConsultarResumenIncentivosVentasMensualSolicitudDto
             {
                 IdCompania = solicitudHttp.IdCompania,
@@ -138,7 +149,8 @@ public sealed class VentasIncentivosReporteServicioGrpc
                 CodigoPerfil = solicitudHttp.CodigoPerfil,
                 Pagina = null,
                 TamanoPagina = null,
-                CodigoIncentivoParametros = solicitudHttp.CodigoIncentivoParametros
+                CodigoIncentivoParametros = solicitudHttp.CodigoIncentivoParametros,
+                Perfiles = entradasPerfilesGrpc
             };
 
             var resultado = await _consultarResumenIncentivosVentasPorPeriodoCasoDeUso

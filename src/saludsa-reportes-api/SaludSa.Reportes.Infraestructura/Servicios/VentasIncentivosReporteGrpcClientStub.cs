@@ -1,4 +1,5 @@
 using Grpc.Core;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 
@@ -21,6 +22,7 @@ public sealed class VentasIncentivosReporteGrpcClientStub : IVentasIncentivosRep
     /// <inheritdoc />
     public Task<ConsultarResumenIncentivosVentasMensualExportacionRespuesta> ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
         string solicitudConsultaJson,
+        IReadOnlyList<PerfilIncentivoExportacionEntrada> perfiles,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default) =>
         throw new NotSupportedException(Mensaje);

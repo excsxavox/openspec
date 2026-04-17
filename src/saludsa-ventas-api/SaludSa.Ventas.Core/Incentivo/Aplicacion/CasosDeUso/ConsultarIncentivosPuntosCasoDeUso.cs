@@ -251,7 +251,8 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
             Pagina = origen.Pagina,
             TamanoPagina = origen.TamanoPagina,
             PaginarResumenPorVendedor = origen.PaginarResumenPorVendedor,
-            AgruparDetalleListadoPorVendedor = origen.AgruparDetalleListadoPorVendedor
+            AgruparDetalleListadoPorVendedor = origen.AgruparDetalleListadoPorVendedor,
+            Perfiles = origen.Perfiles?.ToList()
         };
     }
 

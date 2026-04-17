@@ -29,8 +29,14 @@ message ObtenerDatosExportacionIncentivosPorAgenciaRespuesta {
   string sponsor_id = 5;
 }
 
+message PerfilIncentivoExportacion {
+  string id_perfil = 1;
+  string codigo_perfil = 2;
+}
+
 message ConsultarResumenIncentivosVentasMensualExportacionSolicitud {
   string solicitud_consulta_json = 1;
+  repeated PerfilIncentivoExportacion perfiles = 2;
 }
 
 message ConsultarResumenIncentivosVentasMensualExportacionRespuesta {

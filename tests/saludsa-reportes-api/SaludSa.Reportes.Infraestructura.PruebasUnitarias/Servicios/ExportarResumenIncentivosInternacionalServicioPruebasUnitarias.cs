@@ -1,6 +1,7 @@
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
 using Moq;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Exportacion.Excel;
@@ -18,6 +19,16 @@ namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 /// </summary>
 public class ExportarResumenIncentivosPuntosServicioPruebasUnitarias
 {
+    private static readonly IReadOnlyList<PerfilIncentivoExportacionEntrada> PerfilesPruebaExportacion =
+        new List<PerfilIncentivoExportacionEntrada>
+        {
+            new()
+            {
+                IdPerfil = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+                CodigoPerfil = "VENDEDOR"
+            }
+        };
+
     private static IResolverTextoPerfilFiltrosCabeceraIncentivosServicio CrearMockResolverPerfilCabecera()
     {
         var mock = new Mock<IResolverTextoPerfilFiltrosCabeceraIncentivosServicio>();
@@ -55,7 +66,14 @@ public class ExportarResumenIncentivosPuntosServicioPruebasUnitarias
             ["fechaInicio"] = "2024-01-01",
             ["fechaFin"] = "2024-01-31"
         });
-        return new ExportarReporteRequest(ExportType.Excel, "Resumen", "rpt.xlsx", filtros);
+        return new ExportarReporteRequest(
+            ExportType.Excel,
+            "Resumen",
+            "rpt.xlsx",
+            filtros,
+            null,
+            null,
+            PerfilesPruebaExportacion);
     }
 
     [Fact]

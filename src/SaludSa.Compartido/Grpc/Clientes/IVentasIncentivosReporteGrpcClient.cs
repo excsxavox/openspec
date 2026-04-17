@@ -1,4 +1,5 @@
 using Grpc.Core;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 
 namespace SaludSa.Compartido.Grpc.Clientes;
@@ -24,10 +25,12 @@ public interface IVentasIncentivosReporteGrpcClient
     /// En el servidor Ventas se ejecuta el mismo orquestador por periodo que el HTTP (1, 3 o 12 meses); el nombre del RPC conserva «Mensual» por compatibilidad del contrato gRPC.
     /// </summary>
     /// <param name="solicitudConsultaJson">Cuerpo JSON igual que <c>POST .../resumen-incentivos-ventas/consultar</c> en Ventas.</param>
+    /// <param name="perfiles">Perfiles Nexsa y códigos de rol (misma semántica que el body HTTP de exportación).</param>
     /// <param name="encabezadosOpcionales">Metadatos (p. ej. Authorization).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     Task<ConsultarResumenIncentivosVentasMensualExportacionRespuesta> ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
         string solicitudConsultaJson,
+        IReadOnlyList<PerfilIncentivoExportacionEntrada> perfiles,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default);
 

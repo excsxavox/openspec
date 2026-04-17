@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Incentivos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -58,6 +59,9 @@ public class IncentivosPuntosControlador : VentasControladorBase
 
         NormalizarCompania(request);
 
+        if (ObtenerErrorValidacionPerfiles(request) is { } errorPerfilesResumen)
+            return BadRequest(errorPerfilesResumen);
+
         try
         {
             var resultado = await _consultarIncentivosPuntosCasoDeUso
@@ -107,6 +111,9 @@ public class IncentivosPuntosControlador : VentasControladorBase
 
         NormalizarCompania(request);
 
+        if (ObtenerErrorValidacionPerfiles(request) is { } errorPerfilesListado)
+            return BadRequest(errorPerfilesListado);
+
         try
         {
             var resultado = await _consultarIncentivosPuntosCasoDeUso
@@ -153,6 +160,9 @@ public class IncentivosPuntosControlador : VentasControladorBase
 
         NormalizarCompania(request);
 
+        if (ObtenerErrorValidacionPerfiles(request) is { } errorPerfilesPersona)
+            return BadRequest(errorPerfilesPersona);
+
         try
         {
             var resultado = await _consultarIncentivosPuntosCasoDeUso
@@ -178,6 +188,9 @@ public class IncentivosPuntosControlador : VentasControladorBase
             return ManejarErrorGeneral(ex, "consultar detalle por persona incentivos por puntos");
         }
     }
+
+    private static string? ObtenerErrorValidacionPerfiles(ConsultarIncentivosPuntosSolicitudDto request) =>
+        IncentivosExportacionPerfilesValidador.ObtenerMensajeErrorSiInvalido(request.Perfiles);
 
     private static void NormalizarCompania(ConsultarIncentivosPuntosSolicitudDto request)
     {
