@@ -1,4 +1,4 @@
-namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Respuesta de <c>POST .../incentivos-por-puntos/consultar-total</c>: tabla por meses y fila <c>TOTALES</c>;

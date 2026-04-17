@@ -1,5 +1,4 @@
 using SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
-using SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 namespace SaludSa.Ventas.Api.Servicios.Incentivos;
