@@ -11,6 +11,8 @@ namespace Reportes.Infraestructura.Helpers;
 /// </summary>
 public static class ExportarDetalleIncentivosPuntosJsonHelper
 {
+    private const string TextoFiltroCabeceraLugaresTodos = "Todos";
+
     /// <summary>
     /// Crea un <see cref="JsonDocument"/> por cada fragmento JSON y devuelve los <see cref="JsonElement"/> raíz; los documentos deben disponerse en un <c>finally</c> del llamador.
     /// </summary>
@@ -154,11 +156,16 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
         return t;
     }
 
-    /// <summary>Arma la lista de filtros mostrados en la cabecera del Excel (sin tenant ni período; perfil con texto ya resuelto cuando aplica).</summary>
+    /// <summary>Arma la lista de filtros mostrados en la cabecera del Excel (sin tenant ni período; perfil y lugares con texto ya resuelto cuando aplica).</summary>
+    /// <param name="solicitud">Filtros de la solicitud de exportación (IDs de lugar, perfil, listas).</param>
+    /// <param name="textoPerfilResueltoParaCabecera">Nombre legible del perfil; si es null se usa el código.</param>
+    /// <param name="textoPersonasFiltroVendedores">Nombres de vendedores; si es null se concatenan los identificadores.</param>
+    /// <param name="textoLugaresResueltoParaCabecera">Nombres de lugar separados por coma cuando hay <c>idLugar</c>; si es null o vacío se muestran los identificadores. Si la lista de lugares está vacía, en cabecera se muestra el texto <c>Todos</c>.</param>
     public static List<(string Etiqueta, string Valor)> ConstruirListaFiltrosCabecera(
         IncentivosPuntosExportacionCabeceraSolicitud solicitud,
         string? textoPerfilResueltoParaCabecera,
-        string? textoPersonasFiltroVendedores)
+        string? textoPersonasFiltroVendedores,
+        string? textoLugaresResueltoParaCabecera = null)
     {
         var lista = new List<(string Etiqueta, string Valor)>();
         if (!string.IsNullOrWhiteSpace(solicitud.CodigoPerfil))
@@ -170,7 +177,14 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
         }
 
         if (solicitud.IdLugar.Count > 0)
-            lista.Add(("Lugares", string.Join(", ", solicitud.IdLugar)));
+        {
+            var textoLugares = string.IsNullOrWhiteSpace(textoLugaresResueltoParaCabecera)
+                ? string.Join(", ", solicitud.IdLugar)
+                : textoLugaresResueltoParaCabecera;
+            lista.Add(("Lugares", textoLugares));
+        }
+        else
+            lista.Add(("Lugares", TextoFiltroCabeceraLugaresTodos));
         if (solicitud.Vendedores.Count > 0)
         {
             var texto = string.IsNullOrWhiteSpace(textoPersonasFiltroVendedores)

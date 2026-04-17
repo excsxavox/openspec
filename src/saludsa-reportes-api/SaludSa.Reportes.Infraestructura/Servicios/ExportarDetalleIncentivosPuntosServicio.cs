@@ -24,17 +24,20 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
     private readonly ExcelReporteBuilder _excelBuilder;
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
     private readonly IResolverTextoPerfilFiltrosCabeceraIncentivosServicio _resolverTextoPerfilCabecera;
+    private readonly IUsuariosGrpcClient _usuariosGrpc;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly ILoggerPort _logger;
 
     /// <summary>
     /// Inicializa el servicio de exportación de detalle por puntos.
     /// </summary>
+    /// <param name="usuariosGrpc">Cliente gRPC de Usuarios (nombres de lugar en cabecera del Excel).</param>
     public ExportarDetalleIncentivosPuntosServicio(
         IVentasIncentivosPuntosGrpcClient ventasIncentivosPuntosGrpc,
         ExcelReporteBuilder excelReporteBuilder,
         IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsorParaReporte,
         IResolverTextoPerfilFiltrosCabeceraIncentivosServicio resolverTextoPerfilCabecera,
+        IUsuariosGrpcClient usuariosGrpc,
         ILoggerPort logger,
         IHttpContextAccessor? httpContextAccessor = null)
     {
@@ -45,6 +48,7 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
             ?? throw new ArgumentNullException(nameof(obtenerDatosSponsorParaReporte));
         _resolverTextoPerfilCabecera = resolverTextoPerfilCabecera
             ?? throw new ArgumentNullException(nameof(resolverTextoPerfilCabecera));
+        _usuariosGrpc = usuariosGrpc ?? throw new ArgumentNullException(nameof(usuariosGrpc));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _httpContextAccessor = httpContextAccessor;
     }
@@ -225,6 +229,14 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
                 .ConfigureAwait(false);
         }
 
+        string? textoLugaresCabecera = null;
+        if (cabecera.SolicitudListado.IdLugar.Count > 0)
+        {
+            textoLugaresCabecera = await IncentivosPuntosCabeceraLugaresResolver
+                .ResolverTextoLugaresParaCabeceraAsync(_usuariosGrpc, cabecera.SolicitudListado.IdLugar, _logger, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         try
         {
             return EscribirLibroExcelDetallePuntos(
@@ -237,7 +249,8 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
                     nombreSponsor,
                     nombreColumnas,
                     textoVendedoresParaCabecera,
-                    textoPerfilCabecera));
+                    textoPerfilCabecera,
+                    textoLugaresCabecera));
         }
         catch (Exception ex) when (ex is not ArgumentException and not ErrorOperacionException)
         {
@@ -280,7 +293,8 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         var filtrosCabecera = ExportarDetalleIncentivosPuntosJsonHelper.ConstruirListaFiltrosCabecera(
             cabecera.SolicitudListado,
             contextoCabecera.TextoPerfilParaCabecera,
-            contextoCabecera.TextoVendedoresParaCabecera);
+            contextoCabecera.TextoVendedoresParaCabecera,
+            contextoCabecera.TextoLugaresParaCabecera);
         _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, filtrosCabecera);
 
         var filaCuerpo = _excelBuilder.PrepararCabeceraEstandarSinTabla(contextoCabecera.NumeroColumnasAnchoCabecera);
@@ -336,5 +350,6 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         string? NombreSponsor,
         int NumeroColumnasAnchoCabecera,
         string? TextoVendedoresParaCabecera,
-        string? TextoPerfilParaCabecera);
+        string? TextoPerfilParaCabecera,
+        string? TextoLugaresParaCabecera);
 }
