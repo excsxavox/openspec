@@ -42,9 +42,8 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
 
     /// <summary>Color azul cabecera para títulos (igual que reportes).</summary>
     private static readonly XLColor ColorCabeceraReporte = XLColor.FromHtml("#00338D");
-    /// <summary>
-    /// Color celeste para fechas de cabecera de reporte de ventas realizadas
-    /// </summary>
+
+    /// <summary>Color celeste para fechas en la línea de período (etiqueta "Periodo:" usa <see cref="ColorCabeceraReporte"/>).</summary>
     private static readonly XLColor ColorPeriodoReporte = XLColor.FromHtml("#4472C4");
 
     /// <summary>Color blanco para texto en encabezados.</summary>
@@ -88,8 +87,8 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         var subtitulo = string.IsNullOrWhiteSpace(subtituloReporte)
             ? SubtituloSponsorPorDefecto
             : subtituloReporte.Trim();
-        var periodoTexto = ConstruirTextoPeriodo(filtrosAplicados);
-        var filaActual = EscribirCabeceraReporte(worksheet, ultimaColumna, titulo, subtitulo, periodoTexto);
+        var periodoPartes = ConstruirPartesTextoPeriodo(filtrosAplicados);
+        var filaActual = EscribirCabeceraReporte(worksheet, ultimaColumna, titulo, subtitulo, periodoPartes);
 
         var (filaCabeceraFin, filaDespuesCabecera) = AplicarSeccionFiltros(worksheet, filaActual, filtrosAplicados, ultimaColumna);
         filaActual = filaDespuesCabecera;
@@ -135,7 +134,7 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
             return (new[]
             {
                 "Grupo de producto","Producto", "Plan", "Fecha", "Sucursal", "ID Vendedor", "Nombre Vendedor",
-                "ID Asegurado", "Nombre Asegurado", "Tipo de Venta","Tipo de Cuenta", "Estado", "Monto Pago"
+                "ID Cliente", "Nombre Cliente", "Tipo de Venta","Tipo de Cuenta", "Estado", "Monto Pago"
             }, true);
         }
 
@@ -154,7 +153,7 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         int ultimaColumna,
         string titulo,
         string subtitulo,
-        string? periodoTexto)
+        (string Etiqueta, string Fechas)? periodoPartes)
     {
         var filaActual = FilaCabeceraInicio;
 
@@ -188,14 +187,13 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         var filaSponsor = filaActual;
 
         filaActual++;
-        if (!string.IsNullOrWhiteSpace(periodoTexto))
+        if (periodoPartes.HasValue)
         {
             var periodoCell = worksheet.Cell(filaActual, ExcelEstilosReportesHelper.ColumnaInicioContenido);
-            periodoCell.Value = periodoTexto;
-            periodoCell.Style.Font.FontName = FuenteCalibri;
-            periodoCell.Style.Font.FontSize = 11;
-            periodoCell.Style.Font.Bold = true;
-            periodoCell.Style.Font.FontColor = ColorPeriodoReporte;
+            var (etiquetaPeriodo, fechasPeriodo) = periodoPartes.Value;
+            periodoCell.GetRichText()
+                .AddText(etiquetaPeriodo).SetFontColor(ColorCabeceraReporte).SetBold().SetFontSize(11).SetFontName(FuenteCalibri)
+                .AddText(fechasPeriodo).SetFontColor(ColorPeriodoReporte).SetBold().SetFontSize(11).SetFontName(FuenteCalibri);
             periodoCell.Style.Fill.BackgroundColor = ColorBlanco;
             periodoCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
             periodoCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
@@ -212,7 +210,10 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         return filaActual;
     }
 
-    private static string? ConstruirTextoPeriodo(IReadOnlyDictionary<string, string>? filtrosAplicados)
+    /// <summary>
+    /// Devuelve etiqueta "Periodo: " (mismo color que el título) y el texto de fechas (color celeste) para formato enriquecido en Excel.
+    /// </summary>
+    private static (string Etiqueta, string Fechas)? ConstruirPartesTextoPeriodo(IReadOnlyDictionary<string, string>? filtrosAplicados)
     {
         if (filtrosAplicados == null || filtrosAplicados.Count == 0)
         {
@@ -227,17 +228,19 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
             return null;
         }
 
+        const string etiqueta = "Periodo: ";
+
         if (!string.IsNullOrWhiteSpace(fechaDesde) && !string.IsNullOrWhiteSpace(fechaHasta))
         {
-            return $"Periodo: {fechaDesde} - {fechaHasta}";
+            return (etiqueta, $"{fechaDesde} - {fechaHasta}");
         }
 
         if (!string.IsNullOrWhiteSpace(fechaDesde))
         {
-            return $"Periodo: Desde {fechaDesde}";
+            return (etiqueta, $"Desde {fechaDesde}");
         }
 
-        return $"Periodo: Hasta {fechaHasta}";
+        return (etiqueta, $"Hasta {fechaHasta}");
     }
 
     /// <summary>
