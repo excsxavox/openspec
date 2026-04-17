@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 
@@ -17,11 +19,13 @@ public static class IncentivosPorAgenciaVentasRealizadasPuntosAgregacionHelper
     /// <param name="agrupadasPorMes">Precarga CUB por mes.</param>
     /// <param name="parametrosIncentivoPorAgencia">Parámetros del incentivo <c>IncentivosPorAgencia</c>.</param>
     /// <param name="idsVentasConNumeroCertificadoEnDocumentos">Ventas con <c>NumeroCertificado</c> en documento activo.</param>
+    /// <param name="planesPorIdPlan">Opcional; catálogo Affinity para <c>ProductoPuntos_*</c> en mapas por producto/grupo.</param>
     /// <returns>Filas agregadas sin datos de usuario ni nombre de lugar (se completan después).</returns>
     public static List<IncentivoVentaRealizadaEjecutivoDto> AgregarRubrosPuntosPorVendedorYLugar(
         IReadOnlyList<VentasPrimeraCuotaCubPorMesLectura>? agrupadasPorMes,
         IReadOnlyList<ParametroIncentivoDto>? parametrosIncentivoPorAgencia,
-        IReadOnlySet<Guid>? idsVentasConNumeroCertificadoEnDocumentos)
+        IReadOnlySet<Guid>? idsVentasConNumeroCertificadoEnDocumentos,
+        IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan = null)
     {
         if (agrupadasPorMes == null || agrupadasPorMes.Count == 0)
         {
@@ -29,8 +33,8 @@ public static class IncentivosPorAgenciaVentasRealizadasPuntosAgregacionHelper
         }
 
         var parametros = parametrosIncentivoPorAgencia ?? Array.Empty<ParametroIncentivoDto>();
-        var (mapaVentaNueva, mapaUpgrade, mapaGrupoNueva, mapaGrupoUpgrade) =
-            IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros);
+        var (mapaVentaNueva, mapaUpgrade, mapaGrupoNueva, mapaGrupoUpgrade, mapaProductoNueva, mapaProductoUpgrade) =
+            IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros, planesPorIdPlan);
         decimal? metaRespaldo = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
                 parametros,
                 IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
@@ -61,7 +65,7 @@ public static class IncentivosPorAgenciaVentasRealizadasPuntosAgregacionHelper
 
             foreach (var filaJoin in grupoMes.Filas)
             {
-                var venta = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearVentaParaCalculoPuntos(filaJoin);
+                var venta = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearVentaParaCalculoPuntos(filaJoin, planesPorIdPlan);
                 var cub = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearLecturaCubDesdeFilaJoin(filaJoin);
                 var tieneNumeroCertificado = idsConNumeroCertificado.Contains(filaJoin.IdVentas);
                 var detalle = VentaRealizadaPuntosCalculadora.Calcular(
@@ -74,7 +78,9 @@ public static class IncentivosPorAgenciaVentasRealizadasPuntosAgregacionHelper
                         cub,
                         tieneNumeroCertificado,
                         mapaGrupoNueva,
-                        mapaGrupoUpgrade));
+                        mapaGrupoUpgrade,
+                        mapaProductoNueva,
+                        mapaProductoUpgrade));
 
                 var clave = (filaJoin.IdVendedor, filaJoin.IdLugar);
                 if (!acumulado.TryGetValue(clave, out var prev))

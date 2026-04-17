@@ -15,6 +15,7 @@ using SaludSa.Compartido.Utilities.JsonConverters;
 using SaludSa.Ventas.Infraestructura;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Core;
+using SaludSa.Ventas.Api.Servicios.Incentivos;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -210,6 +211,8 @@ ConfigurarDbContext(builder);
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoVentas();
 builder.Services.AgregarInfraestructuraVentas(builder.Configuration);
+builder.Services.AddScoped<IConsultarIncentivoMisVentasRespuestaOrquestadorServicio, ConsultarIncentivoMisVentasRespuestaOrquestadorServicio>();
+builder.Services.AddScoped<IIncentivosPorPuntosConsultaAgenciaTablaServicio, IncentivosPorPuntosConsultaAgenciaTablaServicio>();
 
 // Logging y Auditoría con Event Grid
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Ventas.Api";

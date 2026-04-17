@@ -5,6 +5,8 @@ using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+using SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
+using SaludSa.Ventas.Api.Servicios.Incentivos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
@@ -16,6 +18,15 @@ namespace SaludSa.Ventas.Api.Grpc;
 /// El RPC <c>ConsultarResumenIncentivosVentasMensualParaExportacion</c> delega en
 /// <see cref="IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso"/> (periodos de 1, 3 o 12 meses calendario), alineado con
 /// <c>POST api/ventas/v1/resumen-incentivos-ventas/consultar</c>.
+/// El RPC <c>ConsultarIncentivoMisVentasParaExportacion</c> usa
+/// <see cref="IConsultarIncentivoMisVentasRespuestaOrquestadorServicio"/> (misma respuesta que
+/// <c>POST api/ventas/v1/incentivo-mis-ventas/consultar</c> sin paginación ni detalle de cobros por celda).
+/// El RPC <c>ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotal</c> usa
+/// <see cref="IIncentivosPorPuntosConsultaAgenciaTablaServicio"/> (misma data que
+/// <c>POST .../incentivos-por-puntos/consultar</c> y <c>.../consultar-total</c> sin paginación en consultar).
+/// El RPC <c>ObtenerDatosExportacionIncentivosPorVentasConsultaYTotal</c> usa
+/// <see cref="IConsultarIncentivosPorAgenciaCasoDeUso"/> con precarga sin CUB (misma data que
+/// <c>POST .../incentivos-por-ventas/consultar</c> y <c>.../consultar-total</c> sin paginación en consultar).
 /// Sin <c>[Authorize]</c>: consumo previsto desde API Reportes en red interna (mismo criterio que otros gRPC de integración).
 /// </summary>
 public sealed class VentasIncentivosReporteServicioGrpc
@@ -23,6 +34,12 @@ public sealed class VentasIncentivosReporteServicioGrpc
 {
     private const string MensajeExportacionRequiereFlujoEjecutivo =
         "La exportación Excel del flujo ejecutivo requiere la misma solicitud que la vista resumen por agencia/sucursal: use resumen por sucursal (sin modo detalle por vendedor).";
+
+    private const string DetalleRpcSolicitudConsultaJsonNoValido =
+        "solicitud_consulta_json no es JSON válido.";
+
+    private const string MensajeRpcSolicitudConsultaJsonRequerido =
+        "solicitud_consulta_json es requerido.";
 
     private static readonly JsonSerializerOptions OpcionesJson = new()
     {
@@ -40,8 +57,15 @@ public sealed class VentasIncentivosReporteServicioGrpc
         PropertyNameCaseInsensitive = true
     };
 
+    private static readonly JsonSerializerOptions OpcionesJsonMisVentasSolicitud = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
     private readonly IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso _consultarResumenIncentivosVentasPorPeriodoCasoDeUso;
+    private readonly IConsultarIncentivoMisVentasRespuestaOrquestadorServicio _orquestadorIncentivoMisVentas;
+    private readonly IIncentivosPorPuntosConsultaAgenciaTablaServicio _incentivosPorPuntosConsultaAgenciaTablaServicio;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -50,12 +74,18 @@ public sealed class VentasIncentivosReporteServicioGrpc
     public VentasIncentivosReporteServicioGrpc(
         IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso,
         IConsultarResumenIncentivosVentasPorPeriodoCasoDeUso consultarResumenIncentivosVentasPorPeriodoCasoDeUso,
+        IConsultarIncentivoMisVentasRespuestaOrquestadorServicio orquestadorIncentivoMisVentas,
+        IIncentivosPorPuntosConsultaAgenciaTablaServicio incentivosPorPuntosConsultaAgenciaTablaServicio,
         ILoggerPort loggerEventGrid)
     {
         _consultarIncentivosPorAgenciaCasoDeUso = consultarIncentivosPorAgenciaCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarIncentivosPorAgenciaCasoDeUso));
         _consultarResumenIncentivosVentasPorPeriodoCasoDeUso = consultarResumenIncentivosVentasPorPeriodoCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarResumenIncentivosVentasPorPeriodoCasoDeUso));
+        _orquestadorIncentivoMisVentas = orquestadorIncentivoMisVentas
+            ?? throw new ArgumentNullException(nameof(orquestadorIncentivoMisVentas));
+        _incentivosPorPuntosConsultaAgenciaTablaServicio = incentivosPorPuntosConsultaAgenciaTablaServicio
+            ?? throw new ArgumentNullException(nameof(incentivosPorPuntosConsultaAgenciaTablaServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -82,7 +112,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
                 ex,
                 "gRPC incentivos por agencia (flujo ejecutivo)",
                 "Error al obtener datos de exportación incentivos por agencia.",
-                "solicitud_consulta_json no es JSON válido.");
+                DetalleRpcSolicitudConsultaJsonNoValido);
         }
     }
 
@@ -133,7 +163,238 @@ public sealed class VentasIncentivosReporteServicioGrpc
                 ex,
                 "gRPC resumen incentivos ventas mensual",
                 "Error al consultar resumen de incentivos por ventas mensual.",
-                "solicitud_consulta_json no es JSON válido.");
+                DetalleRpcSolicitudConsultaJsonNoValido);
+        }
+    }
+
+    /// <inheritdoc />
+    public override async Task<ConsultarIncentivoMisVentasParaExportacionRespuesta> ConsultarIncentivoMisVentasParaExportacion(
+        ConsultarIncentivoMisVentasParaExportacionSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.SolicitudConsultaJson))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, MensajeRpcSolicitudConsultaJsonRequerido));
+            }
+
+            var cuerpo = JsonSerializer.Deserialize<ConsultarIncentivosPorVentasRequest>(
+                request.SolicitudConsultaJson,
+                OpcionesJsonMisVentasSolicitud) ?? new ConsultarIncentivosPorVentasRequest();
+
+            var solicitudAgencia = IncentivosMisVentasSolicitudPreparacionHelper.PrepararSolicitudAgencia(
+                cuerpo,
+                _loggerEventGrid);
+            solicitudAgencia.Pagina = null;
+            solicitudAgencia.TamanoPagina = null;
+
+            var resultado = await _orquestadorIncentivoMisVentas
+                .EjecutarAsync(solicitudAgencia, context.CancellationToken)
+                .ConfigureAwait(false);
+
+            var filtros = IncentivosPorAgenciaFiltrosExportacionHelper.Construir(solicitudAgencia);
+            var sponsorIdCabecera = !string.IsNullOrWhiteSpace(solicitudAgencia.IdTenant)
+                ? solicitudAgencia.IdTenant
+                : solicitudAgencia.CompaniaId;
+
+            var respuesta = new ConsultarIncentivoMisVentasParaExportacionRespuesta
+            {
+                DatosJson = JsonSerializer.Serialize(resultado.Respuesta, OpcionesJson),
+                FiltrosJson = JsonSerializer.Serialize(filtros),
+                SponsorId = sponsorIdCabecera ?? string.Empty
+            };
+
+            if (solicitudAgencia.FechaInicio.HasValue)
+            {
+                respuesta.FechaDesdeIso = solicitudAgencia.FechaInicio.Value.ToString("O", CultureInfo.InvariantCulture);
+            }
+
+            if (solicitudAgencia.FechaFin.HasValue)
+            {
+                respuesta.FechaHastaIso = solicitudAgencia.FechaFin.Value.ToString("O", CultureInfo.InvariantCulture);
+            }
+
+            return respuesta;
+        }
+        catch (Exception ex)
+        {
+            throw CrearRpcExceptionDesdeExcepcion(
+                ex,
+                "gRPC incentivo mis ventas exportación",
+                "Error al consultar incentivo mis ventas para exportación.",
+                DetalleRpcSolicitudConsultaJsonNoValido);
+        }
+    }
+
+    /// <inheritdoc />
+    public override async Task<ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalRespuesta> ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotal(
+        ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.SolicitudConsultaJson))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, MensajeRpcSolicitudConsultaJsonRequerido));
+            }
+
+            var cuerpo = JsonSerializer.Deserialize<ConsultarIncentivosPorVentasRequest>(
+                request.SolicitudConsultaJson,
+                OpcionesJsonMisVentasSolicitud) ?? new ConsultarIncentivosPorVentasRequest();
+
+            cuerpo.Pagina = null;
+            cuerpo.TamanoPagina = null;
+            SincronizarIdCompaniaYCompaniaIdVentas(cuerpo);
+
+            var solicitudAgencia = IncentivosPorPuntosConsultarAgenciaTablaHelper.MapearReporteIncentivosAAgencia(cuerpo);
+            NormalizarIdentificadoresCompaniaEnSolicitud(solicitudAgencia);
+
+            var plantillaConsultar = IncentivosPorPuntosSolicitudConsultaPreparacionHelper
+                .PrepararSolicitudConsultaIncentivosPorPuntosIgualQueConsultarTotal(solicitudAgencia);
+            plantillaConsultar.IncluirDesgloseVentasRealizadasPorEjecutivo = true;
+            var idsLugarEnOrden = IncentivosPorPuntosConsultarAgenciaTablaHelper.ObtenerIdsLugarValidosEnOrden(plantillaConsultar);
+            if ((plantillaConsultar.IdLugar?.Count ?? 0) > 0 && idsLugarEnOrden.Count == 0)
+            {
+                throw new RpcException(new Status(
+                    StatusCode.InvalidArgument,
+                    "Si se envía idLugar, cada elemento debe ser un GUID válido de lugar."));
+            }
+
+            var dtoConsultar = await _incentivosPorPuntosConsultaAgenciaTablaServicio
+                .ConstruirRespuestaConsultarSinPaginacionAsync(
+                    plantillaConsultar,
+                    idsLugarEnOrden,
+                    cuerpo,
+                    context.CancellationToken)
+                .ConfigureAwait(false);
+
+            var plantillaTotal = IncentivosPorPuntosSolicitudConsultaPreparacionHelper
+                .PrepararSolicitudConsultaIncentivosPorPuntosIgualQueConsultarTotal(solicitudAgencia);
+            var dtoTotal = await _incentivosPorPuntosConsultaAgenciaTablaServicio
+                .ConstruirRespuestaTotalAsync(plantillaTotal, context.CancellationToken)
+                .ConfigureAwait(false);
+
+            var filtros = IncentivosPorAgenciaFiltrosExportacionHelper.Construir(plantillaTotal);
+            var sponsorIdCabecera = !string.IsNullOrWhiteSpace(plantillaTotal.IdTenant)
+                ? plantillaTotal.IdTenant
+                : plantillaTotal.CompaniaId;
+
+            var respuesta = new ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalRespuesta
+            {
+                DatosConsultarJson = JsonSerializer.Serialize(dtoConsultar, OpcionesJson),
+                DatosTotalJson = JsonSerializer.Serialize(dtoTotal, OpcionesJson),
+                FiltrosJson = JsonSerializer.Serialize(filtros),
+                SponsorId = sponsorIdCabecera ?? string.Empty
+            };
+
+            if (plantillaTotal.FechaInicio.HasValue)
+            {
+                respuesta.FechaDesdeIso = plantillaTotal.FechaInicio.Value.ToString("O", CultureInfo.InvariantCulture);
+            }
+
+            if (plantillaTotal.FechaFin.HasValue)
+            {
+                respuesta.FechaHastaIso = plantillaTotal.FechaFin.Value.ToString("O", CultureInfo.InvariantCulture);
+            }
+
+            return respuesta;
+        }
+        catch (Exception ex)
+        {
+            throw CrearRpcExceptionDesdeExcepcion(
+                ex,
+                "gRPC incentivos por puntos consulta y total exportación",
+                "Error al obtener datos de exportación incentivos por puntos (consultar + consultar-total).",
+                DetalleRpcSolicitudConsultaJsonNoValido);
+        }
+    }
+
+    /// <inheritdoc />
+    public override async Task<ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalRespuesta> ObtenerDatosExportacionIncentivosPorVentasConsultaYTotal(
+        ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.SolicitudConsultaJson))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, MensajeRpcSolicitudConsultaJsonRequerido));
+            }
+
+            var cuerpo = JsonSerializer.Deserialize<ConsultarIncentivosPorVentasRequest>(
+                request.SolicitudConsultaJson,
+                OpcionesJsonMisVentasSolicitud) ?? new ConsultarIncentivosPorVentasRequest();
+
+            cuerpo.Pagina = null;
+            cuerpo.TamanoPagina = null;
+
+            var solicitudAgencia = IncentivosPorVentasConsultaExportacionHelper.PrepararSolicitudParaConsulta(cuerpo);
+
+            var salidaConsultar = await _consultarIncentivosPorAgenciaCasoDeUso
+                .EjecutarAsync(solicitudAgencia, context.CancellationToken)
+                .ConfigureAwait(false);
+
+            var dtoConsultar = IncentivosPorVentasConsultaExportacionHelper.MapearConsultarPorVentasRespuesta(
+                salidaConsultar,
+                solicitudAgencia);
+            dtoConsultar.Paginado = null;
+
+            var solicitudSinPaginacion = IncentivosPorVentasConsultaExportacionHelper.ClonarSolicitudSinPaginacion(solicitudAgencia);
+            var salidaTotal = await _consultarIncentivosPorAgenciaCasoDeUso
+                .EjecutarAsync(solicitudSinPaginacion, context.CancellationToken)
+                .ConfigureAwait(false);
+
+            var filaTotales = IncentivosPorVentasConsultaExportacionHelper.ObtenerFilaTotales(salidaTotal.Filas);
+            var dtoTotal = filaTotales != null
+                ? IncentivosPorVentasConsultarTotalRespuestaDto.DesdeFilaTotales(filaTotales)
+                : new IncentivosPorVentasConsultarTotalRespuestaDto { Cumplimiento = "0%" };
+
+            var filtros = IncentivosPorAgenciaFiltrosExportacionHelper.Construir(solicitudSinPaginacion);
+            var sponsorIdCabecera = !string.IsNullOrWhiteSpace(solicitudSinPaginacion.IdTenant)
+                ? solicitudSinPaginacion.IdTenant
+                : solicitudSinPaginacion.CompaniaId;
+
+            var respuesta = new ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalRespuesta
+            {
+                DatosConsultarJson = JsonSerializer.Serialize(dtoConsultar, OpcionesJson),
+                DatosTotalJson = JsonSerializer.Serialize(dtoTotal, OpcionesJson),
+                FiltrosJson = JsonSerializer.Serialize(filtros),
+                SponsorId = sponsorIdCabecera ?? string.Empty
+            };
+
+            if (solicitudSinPaginacion.FechaInicio.HasValue)
+            {
+                respuesta.FechaDesdeIso = solicitudSinPaginacion.FechaInicio.Value.ToString("O", CultureInfo.InvariantCulture);
+            }
+
+            if (solicitudSinPaginacion.FechaFin.HasValue)
+            {
+                respuesta.FechaHastaIso = solicitudSinPaginacion.FechaFin.Value.ToString("O", CultureInfo.InvariantCulture);
+            }
+
+            return respuesta;
+        }
+        catch (Exception ex)
+        {
+            throw CrearRpcExceptionDesdeExcepcion(
+                ex,
+                "gRPC incentivos por ventas consulta y total exportación",
+                "Error al obtener datos de exportación incentivos por ventas (consultar + consultar-total).",
+                DetalleRpcSolicitudConsultaJsonNoValido);
+        }
+    }
+
+    private static void SincronizarIdCompaniaYCompaniaIdVentas(ConsultarIncentivosPorVentasRequest solicitud)
+    {
+        if (string.IsNullOrEmpty(solicitud.IdCompania))
+        {
+            solicitud.IdCompania = solicitud.CompaniaId;
+        }
+
+        if (string.IsNullOrEmpty(solicitud.CompaniaId) && !string.IsNullOrEmpty(solicitud.IdCompania))
+        {
+            solicitud.CompaniaId = solicitud.IdCompania;
         }
     }
 
@@ -147,7 +408,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
     {
         if (string.IsNullOrWhiteSpace(solicitudConsultaJson))
         {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json es requerido."));
+            throw new RpcException(new Status(StatusCode.InvalidArgument, MensajeRpcSolicitudConsultaJsonRequerido));
         }
 
         return JsonSerializer.Deserialize<ConsultarResumenIncentivosVentasMensualRequest>(
@@ -165,7 +426,7 @@ public sealed class VentasIncentivosReporteServicioGrpc
     {
         if (string.IsNullOrWhiteSpace(solicitudConsultaJson))
         {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "solicitud_consulta_json es requerido."));
+            throw new RpcException(new Status(StatusCode.InvalidArgument, MensajeRpcSolicitudConsultaJsonRequerido));
         }
 
         return JsonSerializer.Deserialize<ConsultarIncentivosPorAgenciaRequest>(
