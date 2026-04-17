@@ -1,4 +1,3 @@
-using System.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -7,10 +6,8 @@ using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
-using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
+using SaludSa.Ventas.Api.Servicios.Incentivos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
-using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
-using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
@@ -27,30 +24,22 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [Tags("Incentivos")]
 public class IncentivosMisVentasControlador : VentasControladorBase
 {
-    private readonly IConsultarIncentivosPorAgenciaCasoDeUso _consultarIncentivosPorAgenciaCasoDeUso;
+    private readonly IConsultarIncentivoMisVentasRespuestaOrquestadorServicio _orquestadorRespuestaMisVentas;
     private readonly IConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso _consultarDetalleCobrosAgrupacionCasoDeUso;
-    private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
-    private readonly IProveedorContextoPerfilZonificacionVentaPort _proveedorContextoPerfilZonificacionVenta;
 
     /// <summary>
-    /// Inicializa el controlador con el caso de uso compartido de consulta de incentivos por agencia.
+    /// Inicializa el controlador con el orquestador de respuesta y el caso de uso opcional de detalle por celda.
     /// </summary>
     public IncentivosMisVentasControlador(
         ILoggerPort loggerEventGrid,
-        IConsultarIncentivosPorAgenciaCasoDeUso consultarIncentivosPorAgenciaCasoDeUso,
-        IConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso consultarDetalleCobrosAgrupacionCasoDeUso,
-        IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
-        IProveedorContextoPerfilZonificacionVentaPort proveedorContextoPerfilZonificacionVenta)
+        IConsultarIncentivoMisVentasRespuestaOrquestadorServicio orquestadorRespuestaMisVentas,
+        IConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso consultarDetalleCobrosAgrupacionCasoDeUso)
         : base(loggerEventGrid)
     {
-        _consultarIncentivosPorAgenciaCasoDeUso = consultarIncentivosPorAgenciaCasoDeUso
-            ?? throw new ArgumentNullException(nameof(consultarIncentivosPorAgenciaCasoDeUso));
+        _orquestadorRespuestaMisVentas = orquestadorRespuestaMisVentas
+            ?? throw new ArgumentNullException(nameof(orquestadorRespuestaMisVentas));
         _consultarDetalleCobrosAgrupacionCasoDeUso = consultarDetalleCobrosAgrupacionCasoDeUso
             ?? throw new ArgumentNullException(nameof(consultarDetalleCobrosAgrupacionCasoDeUso));
-        _parametrizacionIncentivoRepositorio = parametrizacionIncentivoRepositorio
-            ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
-        _proveedorContextoPerfilZonificacionVenta = proveedorContextoPerfilZonificacionVenta
-            ?? throw new ArgumentNullException(nameof(proveedorContextoPerfilZonificacionVenta));
     }
 
     /// <summary>
@@ -67,7 +56,7 @@ public class IncentivosMisVentasControlador : VentasControladorBase
         [FromBody] ConsultarIncentivosPorVentasRequest? request,
         CancellationToken cancellationToken = default)
     {
-        var solicitudAgencia = PrepararSolicitudIncentivosMisVentas(request, LoggerEventGrid);
+        var solicitudAgencia = IncentivosMisVentasSolicitudPreparacionHelper.PrepararSolicitudAgencia(request, LoggerEventGrid);
         var errorValidacion = ValidarConsultarMisVentas(solicitudAgencia, request);
         if (errorValidacion != null)
         {
@@ -78,40 +67,15 @@ public class IncentivosMisVentasControlador : VentasControladorBase
 
         try
         {
-            var salida = await _consultarIncentivosPorAgenciaCasoDeUso
+            var resultadoOrquestacion = await _orquestadorRespuestaMisVentas
                 .EjecutarAsync(solicitudAgencia, cancellationToken)
                 .ConfigureAwait(false);
 
-            var tramosComisionMeta = await ConstruirTramosComisionMetaMensualAsync(
-                solicitudAgencia,
-                cancellationToken).ConfigureAwait(false);
-
-            var referenciasPuntosPorProducto = await ConstruirReferenciasPuntosPorProductoAsync(
-                solicitudAgencia,
-                cancellationToken).ConfigureAwait(false);
-
-            var (ciudad, departamento) = IncentivosPorVentasConsultaEtiquetasGeografiaHelper
-                .ResolverCiudadYDepartamentoDesdeSolicitud(solicitudAgencia);
-            var (lineasCobrosMesActual, lineasCobrosMesesAnteriores) = await ConstruirLineasCobrosPorAgrupacionAsync(
-                salida,
-                solicitudAgencia,
-                cancellationToken).ConfigureAwait(false);
-            var respuesta = IncentivosMisVentasConsultarRespuestaMapeoHelper.Construir(
-                salida,
-                solicitudAgencia,
-                ciudad,
-                departamento,
-                new IncentivosMisVentasConsultarRespuestaMapeoHelper.ParametrosEnriquecimientoConsultarRespuesta(
-                    tramosComisionMeta,
-                    referenciasPuntosPorProducto,
-                    lineasCobrosMesActual,
-                    lineasCobrosMesesAnteriores));
-
             var errorDetalle = await AdjuntarDetalleCobrosAgrupacionSiSolicitadoAsync(
                 opcionDetalle,
-                salida,
+                resultadoOrquestacion.SalidaIncentivosPorAgencia,
                 solicitudAgencia,
-                respuesta,
+                resultadoOrquestacion.Respuesta,
                 cancellationToken).ConfigureAwait(false);
             if (errorDetalle != null)
             {
@@ -120,7 +84,7 @@ public class IncentivosMisVentasControlador : VentasControladorBase
 
             return this.Respuesta(
                 RespuestaApi<IncentivosMisVentasConsultarRespuestaDto>.Exito(
-                    respuesta,
+                    resultadoOrquestacion.Respuesta,
                     "Incentivos mis ventas consultados exitosamente"));
         }
         catch (Exception ex)
@@ -209,178 +173,4 @@ public class IncentivosMisVentasControlador : VentasControladorBase
         return null;
     }
 
-    private async Task<IReadOnlyList<IncentivosMisVentasTramoComisionMetaDto>> ConstruirTramosComisionMetaMensualAsync(
-        ConsultarIncentivosPorAgenciaRequest solicitud,
-        CancellationToken cancellationToken)
-    {
-        if (!IntentarResolverIdCompaniaVentas(solicitud, out var idCompania))
-        {
-            return Array.Empty<IncentivosMisVentasTramoComisionMetaDto>();
-        }
-
-        Guid? idPerfilUsuario = null;
-        if (solicitud.IdUsuarioVendedorConsulta is { } idUsuario && idUsuario != Guid.Empty)
-        {
-            var contexto = await _proveedorContextoPerfilZonificacionVenta
-                .ObtenerParaUsuarioAsync(idUsuario, cancellationToken)
-                .ConfigureAwait(false);
-            idPerfilUsuario = contexto.IdPerfil;
-        }
-
-        var grupos = await _parametrizacionIncentivoRepositorio
-            .ObtenerParametrosMetaValorMonetarioYCantidadVigenciaAbiertaAgrupadosPorIdPerfilAsync(
-                idCompania,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        var grupo = IncentivosMisVentasTramosComisionMetaDesdeParametrosHelper.SeleccionarGrupoPorIdPerfil(
-            grupos,
-            idPerfilUsuario);
-
-        if (grupo == null)
-        {
-            return Array.Empty<IncentivosMisVentasTramoComisionMetaDto>();
-        }
-
-        return IncentivosMisVentasTramosComisionMetaDesdeParametrosHelper.MapearDesdeTramosPareados(grupo.TramosMeta);
-    }
-
-    private async Task<(IReadOnlyList<IncentivosMisVentasLineaMetricaDto> MesActual, IReadOnlyList<IncentivosMisVentasLineaMetricaDto> MesesAnteriores)>
-        ConstruirLineasCobrosPorAgrupacionAsync(
-            ConsultarIncentivosPorAgenciaConsultaSalidaDto salida,
-            ConsultarIncentivosPorAgenciaRequest solicitud,
-            CancellationToken cancellationToken)
-    {
-        if (!IntentarResolverIdCompaniaVentas(solicitud, out var idCompania) || !solicitud.FechaFin.HasValue)
-        {
-            return (Array.Empty<IncentivosMisVentasLineaMetricaDto>(), Array.Empty<IncentivosMisVentasLineaMetricaDto>());
-        }
-
-        var fechaFinDt = solicitud.FechaFin!.Value.Date;
-        var fechaInicioDt = solicitud.FechaInicio?.Date ?? fechaFinDt;
-        if (fechaInicioDt > fechaFinDt)
-        {
-            (fechaInicioDt, fechaFinDt) = (fechaFinDt, fechaInicioDt);
-        }
-
-        var fechaVigencia = DateOnly.FromDateTime(fechaFinDt);
-        var fechaInicioRango = DateOnly.FromDateTime(fechaInicioDt);
-        var fechaFinRango = DateOnly.FromDateTime(fechaFinDt);
-
-        var parametros = await _parametrizacionIncentivoRepositorio
-            .ObtenerParametrosPorCodigoIncentivoAsync(
-                IncentivosPorAgenciaParametrizacionConstantes.CodigoIncentivo,
-                idCompania,
-                fechaVigencia,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        var candidatosAgrupacion = await _parametrizacionIncentivoRepositorio
-            .ObtenerParametrosPorCompaniaTiposParametroYRangoVigenciaAsync(
-                idCompania,
-                new[]
-                {
-                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorProducto,
-                    IncentivosPorAgenciaParametrizacionConstantes.TipoParametroAgrupacionPorGrupoProducto
-                },
-                fechaInicioRango,
-                fechaFinRango,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        IncentivoParametrosListaFusionAgrupacionHelper.FusionarFilasAgrupacionSiFaltanEnLista(parametros, candidatosAgrupacion);
-
-        var agrupadasPorMes = VentasPrimeraCuotaCubPeriodoFilasDominioDesdeRespuestaDtoHelper.MapearLista(salida.VentasPrimeraCuotaCubPorPeriodo);
-        var filasMensualesTabla = salida.Filas
-            .Where(f => !f.EsFilaTotales)
-            .OrderBy(f => f.ReferenciaPrimerDiaMesCalendario ?? DateTime.MaxValue)
-            .ToList();
-
-        var (lineasAct, lineasAnt) = IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
-            .ConstruirLineasCobrosPorAgrupacionMesActualYMesesAnteriores(agrupadasPorMes, filasMensualesTabla, parametros);
-
-        return (
-            IncentivosMisVentasCobrosAgrupacionLineasApiMapeoHelper.MapearALineasMetricas(lineasAct),
-            IncentivosMisVentasCobrosAgrupacionLineasApiMapeoHelper.MapearALineasMetricas(lineasAnt));
-    }
-
-    private async Task<IReadOnlyList<IncentivosMisVentasProductoPuntosDto>> ConstruirReferenciasPuntosPorProductoAsync(
-        ConsultarIncentivosPorAgenciaRequest solicitud,
-        CancellationToken cancellationToken)
-    {
-        if (!IntentarResolverIdCompaniaVentas(solicitud, out var idCompania))
-        {
-            return Array.Empty<IncentivosMisVentasProductoPuntosDto>();
-        }
-
-        var parametros = await _parametrizacionIncentivoRepositorio
-            .ObtenerParametrosAgrupacionCatalogoYPuntosNumeroPuntosVigenciaAbiertaPorCompaniaAsync(
-                idCompania,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        var catalogo = IncentivosReferenciasCatalogoPuntosDesdeParametrosHelper.ConstruirLista(
-            parametros,
-            FiltroTipoFilaCatalogoAgrupacionPuntos.TipoContieneAgrupa);
-
-        return IncentivosMisVentasReferenciasPuntosPorProductoDesdeCatalogoHelper.MapearDesdeReferenciasCatalogo(catalogo);
-    }
-
-    private static bool IntentarResolverIdCompaniaVentas(
-        ConsultarIncentivosPorAgenciaRequest solicitud,
-        out Guid idCompania)
-    {
-        idCompania = Guid.Empty;
-        if (Guid.TryParse(solicitud.IdCompania, out var g1) && g1 != Guid.Empty)
-        {
-            idCompania = g1;
-            return true;
-        }
-
-        if (Guid.TryParse(solicitud.CompaniaId, out var g2) && g2 != Guid.Empty)
-        {
-            idCompania = g2;
-            return true;
-        }
-
-        return false;
-    }
-
-    private static ConsultarIncentivosPorAgenciaRequest PrepararSolicitudIncentivosMisVentas(
-        ConsultarIncentivosPorVentasRequest? cuerpo,
-        ILoggerPort loggerEventGrid)
-    {
-        ArgumentNullException.ThrowIfNull(loggerEventGrid);
-        var baseVentas = cuerpo ?? new ConsultarIncentivosPorVentasRequest();
-        var request = baseVentas.ToAgenciaRequest();
-        AplicarPreparacionComunIncentivosMisVentas(request, loggerEventGrid);
-        return request;
-    }
-
-    /// <summary>
-    /// Alinea la solicitud de agencia con el flujo «mis ventas»: filtros dinámicos (incl. vendedor opcional), CUB y presupuesto.
-    /// </summary>
-    private static void AplicarPreparacionComunIncentivosMisVentas(
-        ConsultarIncentivosPorAgenciaRequest request,
-        ILoggerPort loggerEventGrid)
-    {
-        if (string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.IdCompania = request.CompaniaId;
-        }
-
-        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.CompaniaId = request.IdCompania;
-        }
-
-        FiltrosIncentivosPorAgenciaHelper.AplicarFiltrosDinamicos(request);
-        IncentivosMisVentasFiltroVendedorConsultaDinamicoHelper.AplicarIdVendedorDesdeFiltrosDinamicosSiViene(
-            request,
-            loggerEventGrid);
-        request.ExcluirCubEnPrecargaIncentivosPorAgencia = false;
-        // Misma lógica que incentivos-por-puntos: ejecutivos desde Presupuesto (Incentivos) por lugar/mes para
-        // MetaPuntosGerenteNivel1 × headcount agencia en «Meta agencia en PUNTOS», no el conteo CUB filtrado a un vendedor.
-        request.UsarEjecutivosDesdePresupuestoIncentivos = true;
-    }
 }

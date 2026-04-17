@@ -66,6 +66,16 @@ public class ExcelReporteBuilder : IReporteBuilder
     private const int LogoAnchoPx = 190;
     /// <summary>Margen en píxeles entre borde de celda e imagen del logo.</summary>
     private const int MargenLogoPx = 3;
+    /// <summary>Margen extra (px) al ampliar la columna del logo sponsor en cabecera inset (incentivos).</summary>
+    private const int MargenExtraAnchoMinimoLogoDerechoCabeceraInsetPx = 8;
+    /// <summary>Columnas vacías a cada lado del bloque de contenido dentro del marco de cabecera inset (incentivos).</summary>
+    private const int ColumnasPaddingExteriorBordeCabeceraInset = 1;
+    /// <summary>Filas vacías arriba y abajo del bloque de cabecera inset para el borde exterior.</summary>
+    private const int FilasPaddingExteriorBordeCabeceraInset = 1;
+    /// <summary>Ancho mínimo (unidades Excel) de columnas solo usadas como margen del borde inset.</summary>
+    private const double AnchoMinimoColumnaPaddingBordeCabeceraInset = 4.5;
+    /// <summary>Alto (pt) de filas usadas solo como margen vertical del borde inset.</summary>
+    private const double AlturaFilaPaddingBordeCabeceraInsetPt = 18;
     /// <summary>Margen extra (px) al forzar ancho mínimo de la columna del logo derecho en grupales.</summary>
     private const int MargenExtraAnchoMinimoLogoDerechoGrupalesPx = 24;
     /// <summary>Columna Excel E (índice 1-based) para anclar el logo derecho en grupales cuando la tabla alcanza al menos esa columna.</summary>
@@ -218,8 +228,9 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Ancla los logos con margen interior respecto al borde del encabezado: Nexsa en la primera columna del
-    /// recuadro + 1 y logo del sponsor en la penúltima columna del ancho fusionado. Restaurar a <c>false</c> en <c>finally</c> si el builder es compartido.
+    /// Ancla los logos con margen interior respecto al borde del encabezado: Nexsa en la misma columna que
+    /// <see cref="ConfigurarColumnaLogoIzquierdoCabecera"/> (p. ej. inicio de contenido alineado con “Perfil:”)
+    /// y logo del sponsor en la penúltima columna del ancho fusionado. Restaurar a <c>false</c> en <c>finally</c> si el builder es compartido.
     /// </summary>
     /// <param name="inset">Si es true, aplica el inset; no aplica a modo Detalle Pagos Grupales.</param>
     internal void ConfigurarLogosInsetUnaColumnaRecuadro(bool inset)
@@ -880,8 +891,6 @@ public class ExcelReporteBuilder : IReporteBuilder
             using var logoStream = new MemoryStream(pngBytes);
 
             var columnaLogoIzq = _encabezadoDetallePagosGrupales ? _columnaInicioContenido : _columnaAnclaLogoIzquierdoCabecera;
-            if (!_encabezadoDetallePagosGrupales && _insetLogosUnaColumnaRecuadro)
-                columnaLogoIzq = _columnaInicioContenido + 1;
 
             var picture = _worksheet.AddPicture(logoStream)
                 .MoveTo(_worksheet.Cell(fila, columnaLogoIzq))
@@ -929,11 +938,15 @@ public class ExcelReporteBuilder : IReporteBuilder
 
             var margenEmu = MargenLogoPx * PixelesAEmu;
             picture.Top = picture.Top + margenEmu;
-            if (alinearDerechaEnCelda)
+            var alinearDerecha = alinearDerechaEnCelda ||
+                (_insetLogosUnaColumnaRecuadro && !_encabezadoDetallePagosGrupales);
+            if (alinearDerecha)
             {
-                // Alinear el borde derecho del logo con el borde derecho de la columna (tras asegurar ancho mínimo).
+                // Alinear el borde derecho del logo con el borde derecho de la columna (cabecera inset / detalle pagos grupales).
                 var anchoColumnaPx = ObtenerAnchoColumnaEnPixeles(columna);
-                var desplazamientoIzquierdaPx = anchoColumnaPx - anchoLogo - MargenLogoPx;
+                var desplazamientoIzquierdaPx = Math.Max(
+                    MargenLogoPx,
+                    anchoColumnaPx - anchoLogo - MargenLogoPx);
                 picture.Left = picture.Left + (desplazamientoIzquierdaPx * PixelesAEmu);
             }
             else
@@ -988,6 +1001,25 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// Aumenta el ancho de la columna en unidades Excel hasta que el ancho en píxeles aproximado cubra el logo redimensionado y márgenes.
     /// </summary>
     /// <param name="numeroColumna">Índice de columna (1-based).</param>
+    /// <summary>
+    /// Ensancha la columna ancla del logo sponsor hasta cubrir el ancho estándar del logo (cabecera inset de incentivos).
+    /// El borde del encabezado no cambia; solo la columna para que el logo de 190 px quepa sin salirse.
+    /// </summary>
+    private void AsegurarAnchoMinimoColumnaParaLogoDerechoCabeceraInset(int numeroColumna)
+    {
+        const int maxIteraciones = 150;
+        const double incrementoAncho = 0.5;
+        var minPx = LogoAnchoPx + (MargenLogoPx * 2) + MargenExtraAnchoMinimoLogoDerechoCabeceraInsetPx;
+        var columna = _worksheet.Column(numeroColumna);
+        var iteracion = 0;
+        while (ObtenerAnchoColumnaEnPixeles(numeroColumna) < minPx && iteracion < maxIteraciones)
+        {
+            var actual = columna.Width;
+            columna.Width = (actual <= 0 ? 8.43 : actual) + incrementoAncho;
+            iteracion++;
+        }
+    }
+
     private void AsegurarAnchoMinimoColumnaParaLogoDerechoGrupales(int numeroColumna)
     {
         const int maxIteraciones = 150;
@@ -1090,13 +1122,46 @@ public class ExcelReporteBuilder : IReporteBuilder
         // Calcular la última columna del header (desde columna B hasta la última columna de la tabla)
         var primeraColumna = _columnaInicioContenido;
         var ultimaColumna = _columnaInicioContenido + columnas - 1;
+        var filaInicioBorde = FilaCabeceraInicio;
+        var filaFinBorde = _filaCabeceraFin;
+
+        if (_insetLogosUnaColumnaRecuadro && !_encabezadoDetallePagosGrupales)
+        {
+            primeraColumna = Math.Max(1, primeraColumna - ColumnasPaddingExteriorBordeCabeceraInset);
+            ultimaColumna += ColumnasPaddingExteriorBordeCabeceraInset;
+            filaInicioBorde = Math.Max(1, filaInicioBorde - FilasPaddingExteriorBordeCabeceraInset);
+            filaFinBorde += FilasPaddingExteriorBordeCabeceraInset;
+        }
 
         // Crear rango del header (desde fila 2 hasta la última fila de filtros, calculado dinámicamente)
-        var rangoHeader = _worksheet.Range(FilaCabeceraInicio, primeraColumna, _filaCabeceraFin, ultimaColumna);
-        
+        var rangoHeader = _worksheet.Range(filaInicioBorde, primeraColumna, filaFinBorde, ultimaColumna);
+
         // Aplicar borde exterior al rango completo
         rangoHeader.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
         rangoHeader.Style.Border.OutsideBorderColor = XLColor.Black;
+
+        if (_insetLogosUnaColumnaRecuadro && !_encabezadoDetallePagosGrupales)
+        {
+            for (var f = filaInicioBorde; f <= filaFinBorde; f++)
+            {
+                if (f < FilaCabeceraInicio || f > _filaCabeceraFin)
+                    _worksheet.Row(f).Height = Math.Max(_worksheet.Row(f).Height, AlturaFilaPaddingBordeCabeceraInsetPt);
+            }
+
+            var primeraColContenido = _columnaInicioContenido;
+            var ultimaColContenido = _columnaInicioContenido + columnas - 1;
+            for (var c = primeraColumna; c < primeraColContenido; c++)
+                AsegurarAnchoMinimoColumnaPaddingBordeInset(c);
+            for (var c = ultimaColContenido + 1; c <= ultimaColumna; c++)
+                AsegurarAnchoMinimoColumnaPaddingBordeInset(c);
+        }
+    }
+
+    private void AsegurarAnchoMinimoColumnaPaddingBordeInset(int numeroColumna)
+    {
+        var col = _worksheet.Column(numeroColumna);
+        if (col.Width < AnchoMinimoColumnaPaddingBordeCabeceraInset)
+            col.Width = AnchoMinimoColumnaPaddingBordeCabeceraInset;
     }
 
     /// <summary>
@@ -1207,6 +1272,9 @@ public class ExcelReporteBuilder : IReporteBuilder
         {
             columnaLogoDerecho = Math.Max(_columnaInicioContenido, ultimaColumna - 1);
         }
+
+        if (_insetLogosUnaColumnaRecuadro && !_encabezadoDetallePagosGrupales)
+            AsegurarAnchoMinimoColumnaParaLogoDerechoCabeceraInset(columnaLogoDerecho);
 
         AgregarLogoDerechoEnCelda(filaLogo, columnaLogoDerecho, alinearDerechaEnCelda: false);
 

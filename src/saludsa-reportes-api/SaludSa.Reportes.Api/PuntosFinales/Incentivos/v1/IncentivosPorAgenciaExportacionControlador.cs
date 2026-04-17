@@ -1,6 +1,4 @@
-using System.Globalization;
 using System.Text.Json;
-using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Infraestructura.Servicios;
@@ -18,8 +16,6 @@ namespace Reportes.Api.PuntosFinales.Incentivos.v1;
 [Route("api/reportes/v1/incentivos-por-agencia")]
 public class IncentivosPorAgenciaExportacionControlador : ControllerBase
 {
-    private const string ContentTypeExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
     private readonly IVentasIncentivosReporteGrpcClient _clienteVentas;
     private readonly ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServicio _exportarExcel;
     private readonly ILoggerPort _loggerEventGrid;
@@ -58,32 +54,20 @@ public class IncentivosPorAgenciaExportacionControlador : ControllerBase
         [FromBody] JsonElement? body,
         CancellationToken cancellationToken = default)
     {
-        var solicitudJson = body is { ValueKind: not JsonValueKind.Undefined and not JsonValueKind.Null }
-            ? body.Value.GetRawText()
-            : "{}";
+        var solicitudJson = IncentivosExportacionControladorHelper.NormalizarSolicitudJson(body);
 
         try
         {
-            var metadata = CrearMetadataAutorizacion(Request);
+            var metadata = IncentivosExportacionControladorHelper.CrearMetadataAutorizacion(Request);
             var datos = await _clienteVentas
                 .ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivoAsync(solicitudJson, metadata, cancellationToken)
                 .ConfigureAwait(false);
 
-            DateTime? fechaDesde = null;
-            DateTime? fechaHasta = null;
-            if (!string.IsNullOrWhiteSpace(datos.FechaDesdeIso)
-                && DateTime.TryParse(datos.FechaDesdeIso, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var fd))
-            {
-                fechaDesde = fd;
-            }
+            var (fechaDesde, fechaHasta) = IncentivosExportacionControladorHelper.ParsearRangoFechasDesdeIso(
+                datos.FechaDesdeIso,
+                datos.FechaHastaIso);
 
-            if (!string.IsNullOrWhiteSpace(datos.FechaHastaIso)
-                && DateTime.TryParse(datos.FechaHastaIso, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var fh))
-            {
-                fechaHasta = fh;
-            }
-
-            var sponsorId = string.IsNullOrWhiteSpace(datos.SponsorId) ? null : datos.SponsorId;
+            var sponsorId = IncentivosExportacionControladorHelper.NormalizarSponsorId(datos.SponsorId);
             var bytes = await _exportarExcel
                 .ExportarAsync(
                     datos.DatosJson,
@@ -95,35 +79,15 @@ public class IncentivosPorAgenciaExportacionControlador : ControllerBase
                 .ConfigureAwait(false);
 
             var nombreArchivo = $"IncentivosPorAgencia_FlujoEjecutivo_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx";
-            return File(bytes, ContentTypeExcel, nombreArchivo);
-        }
-        catch (ErrorOperacionException ex) when (ex.InnerException is RpcException rex)
-        {
-            return MapearRpcAAccion(rex);
+            return File(bytes, IncentivosExportacionControladorHelper.ContentTypeExcel, nombreArchivo);
         }
         catch (ErrorOperacionException ex)
         {
-            _loggerEventGrid.Error("Error al exportar incentivos por agencia (flujo ejecutivo)", ex);
-            return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+            return IncentivosExportacionControladorHelper.ResolverExportacionError(
+                this,
+                _loggerEventGrid,
+                ex,
+                "Error al exportar incentivos por agencia (flujo ejecutivo)");
         }
-    }
-
-    private static Metadata? CrearMetadataAutorizacion(HttpRequest request)
-    {
-        var auth = request.Headers.Authorization.ToString();
-        return string.IsNullOrWhiteSpace(auth)
-            ? null
-            : new Metadata { { "Authorization", auth } };
-    }
-
-    private IActionResult MapearRpcAAccion(RpcException rex)
-    {
-        return rex.StatusCode switch
-        {
-            global::Grpc.Core.StatusCode.InvalidArgument => BadRequest(rex.Status.Detail),
-            global::Grpc.Core.StatusCode.PermissionDenied => Forbid(),
-            global::Grpc.Core.StatusCode.Unauthenticated => Unauthorized(),
-            _ => StatusCode(StatusCodes.Status502BadGateway, rex.Status.Detail)
-        };
     }
 }

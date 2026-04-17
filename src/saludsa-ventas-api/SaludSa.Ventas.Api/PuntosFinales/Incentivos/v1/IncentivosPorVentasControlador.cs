@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -6,7 +5,6 @@ using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
-using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
@@ -57,7 +55,7 @@ public class IncentivosPorVentasControlador : VentasControladorBase
         [FromBody] ConsultarIncentivosPorVentasRequest? request,
         CancellationToken cancellationToken = default)
     {
-        var solicitudAgencia = PrepararSolicitudIncentivosPorVentas(request);
+        var solicitudAgencia = IncentivosPorVentasConsultaExportacionHelper.PrepararSolicitudParaConsulta(request);
 
         if (solicitudAgencia.Pagina.HasValue != solicitudAgencia.TamanoPagina.HasValue)
         {
@@ -70,7 +68,9 @@ public class IncentivosPorVentasControlador : VentasControladorBase
                 .EjecutarAsync(solicitudAgencia, cancellationToken)
                 .ConfigureAwait(false);
 
-            var respuesta = MapearConsultarPorVentasRespuesta(salida, solicitudAgencia);
+            var respuesta = IncentivosPorVentasConsultaExportacionHelper.MapearConsultarPorVentasRespuesta(
+                salida,
+                solicitudAgencia);
 
             return this.Respuesta(
                 RespuestaApi<IncentivosPorVentasConsultarRespuestaDto>.Exito(
@@ -112,8 +112,8 @@ public class IncentivosPorVentasControlador : VentasControladorBase
         [FromBody] ConsultarIncentivosPorVentasRequest? request,
         CancellationToken cancellationToken = default)
     {
-        var solicitudAgencia = PrepararSolicitudIncentivosPorVentas(request);
-        var solicitudSinPaginacion = ClonarSolicitudSinPaginacion(solicitudAgencia);
+        var solicitudAgencia = IncentivosPorVentasConsultaExportacionHelper.PrepararSolicitudParaConsulta(request);
+        var solicitudSinPaginacion = IncentivosPorVentasConsultaExportacionHelper.ClonarSolicitudSinPaginacion(solicitudAgencia);
 
         try
         {
@@ -121,7 +121,7 @@ public class IncentivosPorVentasControlador : VentasControladorBase
                 .EjecutarAsync(solicitudSinPaginacion, cancellationToken)
                 .ConfigureAwait(false);
 
-            var filaTotales = ObtenerFilaTotales(salida.Filas);
+            var filaTotales = IncentivosPorVentasConsultaExportacionHelper.ObtenerFilaTotales(salida.Filas);
             var dto = filaTotales != null
                 ? IncentivosPorVentasConsultarTotalRespuestaDto.DesdeFilaTotales(filaTotales)
                 : new IncentivosPorVentasConsultarTotalRespuestaDto { Cumplimiento = "0%" };
@@ -150,96 +150,4 @@ public class IncentivosPorVentasControlador : VentasControladorBase
         }
     }
 
-    private static IncentivosPorVentasConsultarRespuestaDto MapearConsultarPorVentasRespuesta(
-        ConsultarIncentivosPorAgenciaConsultaSalidaDto salida,
-        ConsultarIncentivosPorAgenciaRequest solicitud)
-    {
-        ArgumentNullException.ThrowIfNull(salida);
-        ArgumentNullException.ThrowIfNull(solicitud);
-
-        var (ciudad, departamento) = IncentivosPorVentasConsultaEtiquetasGeografiaHelper.ResolverCiudadYDepartamentoDesdeSolicitud(solicitud);
-        var filasUi = salida.Filas
-            .Select(IncentivosPorVentasConsultaFilaDto.DesdeFilaDominio)
-            .ToList();
-        return new IncentivosPorVentasConsultarRespuestaDto
-        {
-            Ciudad = ciudad,
-            Departamento = departamento,
-            Filas = filasUi,
-            Paginado = salida.Paginado
-        };
-    }
-
-    /// <summary>
-    /// Normaliza compañía, fusiona filtros dinámicos y marca precarga sin CUB. No asigna <c>IdAffinity</c> (contrato de ventas sin ese campo).
-    /// </summary>
-    private static ConsultarIncentivosPorAgenciaRequest PrepararSolicitudIncentivosPorVentas(
-        ConsultarIncentivosPorVentasRequest? cuerpo)
-    {
-        var request = (cuerpo ?? new ConsultarIncentivosPorVentasRequest()).ToAgenciaRequest();
-
-        if (string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.IdCompania = request.CompaniaId;
-        }
-
-        if (string.IsNullOrEmpty(request.CompaniaId) && !string.IsNullOrEmpty(request.IdCompania))
-        {
-            request.CompaniaId = request.IdCompania;
-        }
-
-        FiltrosIncentivosPorAgenciaHelper.AplicarFiltrosDinamicos(request);
-        request.ExcluirCubEnPrecargaIncentivosPorAgencia = true;
-        return request;
-    }
-
-    private static ConsultarIncentivosPorAgenciaRequest ClonarSolicitudSinPaginacion(ConsultarIncentivosPorAgenciaRequest origen)
-    {
-        return new ConsultarIncentivosPorAgenciaRequest
-        {
-            IdTenant = origen.IdTenant,
-            Periodo = origen.Periodo,
-            TipoPeriodo = origen.TipoPeriodo,
-            IdLugar = origen.IdLugar?.ToList(),
-            Region = origen.Region?.ToList(),
-            Zona = origen.Zona?.ToList(),
-            Agencia = origen.Agencia?.ToList(),
-            SeleccionadoTodos = origen.SeleccionadoTodos?.ToList(),
-            FechaInicio = origen.FechaInicio,
-            FechaFin = origen.FechaFin,
-            IdCompania = origen.IdCompania,
-            CompaniaId = origen.CompaniaId,
-            FiltrosDinamicos = origen.FiltrosDinamicos == null
-                ? null
-                : new Dictionary<string, JsonElement>(origen.FiltrosDinamicos),
-            Pagina = null,
-            TamanoPagina = null,
-            ExcluirCubEnPrecargaIncentivosPorAgencia = true,
-            IdUsuarioVendedorConsulta = origen.IdUsuarioVendedorConsulta
-        };
-    }
-
-    private static FilaTablaIncentivosPorAgenciaDto? ObtenerFilaTotales(List<FilaTablaIncentivosPorAgenciaDto> filas)
-    {
-        if (filas == null || filas.Count == 0)
-        {
-            return null;
-        }
-
-        var directa = filas.FirstOrDefault(f => f.EsFilaTotales);
-        if (directa != null)
-        {
-            return directa;
-        }
-
-        var mensuales = filas.Where(f => !f.EsFilaTotales).ToList();
-        if (mensuales.Count == 0)
-        {
-            return null;
-        }
-
-        var copia = new List<FilaTablaIncentivosPorAgenciaDto>(mensuales);
-        IncentivosPorAgenciaTablaTotalesHelper.AgregarOReemplazarFilaTotales(copia);
-        return copia.FirstOrDefault(f => f.EsFilaTotales);
-    }
 }

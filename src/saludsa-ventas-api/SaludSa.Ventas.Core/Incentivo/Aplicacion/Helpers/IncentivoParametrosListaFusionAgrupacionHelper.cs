@@ -41,4 +41,33 @@ public static class IncentivoParametrosListaFusionAgrupacionHelper
             idsPresentes.Add(p.Id);
         }
     }
+
+    /// <summary>
+    /// Añade candidatos cuyo <c>Id</c> aún no está en <paramref name="parametrosLista"/> (p. ej. filas <c>Tipo=PUNTO</c> con <c>Parametro=CANTIDAD</c>
+    /// que no vienen en <c>ObtenerParametrosPorCodigoIncentivoAsync</c> por no estar vinculadas en <c>IncentivoParametroIncentivo</c>).
+    /// </summary>
+    /// <param name="parametrosLista">Lista mutada in-place.</param>
+    /// <param name="candidatos">Origen típico: <c>ObtenerParametrosAgrupacionCatalogoYPuntosNumeroPuntosVigenciaAbiertaPorCompaniaAsync</c>.</param>
+    public static void FusionarCandidatosParametrosPorIdSiFaltanEnLista(
+        List<ParametroIncentivoDto> parametrosLista,
+        IReadOnlyList<ParametroIncentivoDto>? candidatos)
+    {
+        ArgumentNullException.ThrowIfNull(parametrosLista);
+        if (candidatos == null || candidatos.Count == 0)
+        {
+            return;
+        }
+
+        var idsPresentes = new HashSet<Guid>(parametrosLista.Select(p => p.Id));
+        foreach (var p in candidatos)
+        {
+            if (idsPresentes.Contains(p.Id))
+            {
+                continue;
+            }
+
+            parametrosLista.Add(p);
+            idsPresentes.Add(p.Id);
+        }
+    }
 }
