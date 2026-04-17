@@ -85,7 +85,8 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
         if (!TieneIdCompaniaEnFiltros(request.Filtros))
             throw new ArgumentException(MensajeIdCompaniaRequerido, nameof(request));
 
-        IncentivosExportacionPerfilesValidador.AsegurarValidosOThrow(request.Perfiles);
+        var perfilesEfectivos = ExportarReportePerfilesIncentivosResolver.ObtenerPerfilesEfectivos(request);
+        IncentivosExportacionPerfilesValidador.AsegurarValidosOThrow(perfilesEfectivos);
 
         var solicitudJson = request.Filtros.GetRawText();
         var metadata = CrearMetadataAuthorizationOpcional();
@@ -102,7 +103,7 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
             respuesta = await _ventasGrpc
                 .ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
                     solicitudJson,
-                    request.Perfiles!,
+                    perfilesEfectivos!,
                     metadata,
                     cancellationToken)
                 .ConfigureAwait(false);

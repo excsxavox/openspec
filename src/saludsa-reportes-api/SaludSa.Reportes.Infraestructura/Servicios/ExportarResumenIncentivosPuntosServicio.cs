@@ -8,6 +8,7 @@ using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Exportacion.Excel;
 using Reportes.Infraestructura.Helpers;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Incentivos;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
@@ -83,11 +84,12 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
         if (string.IsNullOrWhiteSpace(solicitudCabecera.CompaniaId))
             throw new ArgumentException(MensajeCompaniaIdRequerido, nameof(request));
 
-        IncentivosExportacionPerfilesValidador.AsegurarValidosOThrow(request.Perfiles);
+        var perfilesEfectivos = ExportarReportePerfilesIncentivosResolver.ObtenerPerfilesEfectivos(request);
+        IncentivosExportacionPerfilesValidador.AsegurarValidosOThrow(perfilesEfectivos);
 
         var solicitudJson = VentasIncentivosExportacionSolicitudFabrica.CrearSolicitudIncentivosPuntosJsonDesdeFiltros(filtros);
         var solicitudGrpc = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
-        IncentivosExportacionPerfilesGrpcMapeador.AsignarAPuntos(request.Perfiles!, solicitudGrpc);
+        IncentivosExportacionPerfilesGrpcMapeador.AsignarAPuntos(perfilesEfectivos!, solicitudGrpc);
         var metadata = CrearMetadataAuthorizationOpcional();
         var sponsorId = ExportarDetalleIncentivosPuntosJsonHelper.ObtenerSponsorIdParaCabecera(request);
 

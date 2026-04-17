@@ -65,14 +65,15 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         if (string.IsNullOrWhiteSpace(solicitudListado.CompaniaId))
             throw new ArgumentException(MensajeCompaniaIdRequerido, nameof(request));
 
-        IncentivosExportacionPerfilesValidador.AsegurarValidosOThrow(request.Perfiles);
-        var perfiles = request.Perfiles!;
+        var perfiles = ExportarReportePerfilesIncentivosResolver.ObtenerPerfilesEfectivos(request);
+        IncentivosExportacionPerfilesValidador.AsegurarValidosOThrow(perfiles);
+        var perfilesValidados = perfiles!;
 
         var metadata = CrearMetadataAuthorizationOpcional();
         var sponsorId = ExportarDetalleIncentivosPuntosJsonHelper.ObtenerSponsorIdParaCabecera(request);
         var usarGerentesParaDetalle = VentasIncentivosExportacionSolicitudFabrica.DebeUsarGerentesParaDetallePorPersona(solicitudListado);
 
-        var jsonListado = await ObtenerJsonListadoDesdeVentasAsync(filtros, perfiles, metadata, cancellationToken)
+        var jsonListado = await ObtenerJsonListadoDesdeVentasAsync(filtros, perfilesValidados, metadata, cancellationToken)
             .ConfigureAwait(false);
 
         using var documentoListado = JsonDocument.Parse(jsonListado);
@@ -81,7 +82,7 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
 
         var detallesJsonPorIndice = await ObtenerJsonDetallePorFilaEnParaleloAsync(
                 filtros,
-                perfiles,
+                perfilesValidados,
                 elementosListado,
                 usarGerentesParaDetalle,
                 metadata,
