@@ -167,7 +167,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 .ThenBy(x => x.IdVendedor)
                 .ToList();
 
-            await PoblarPerfilYLugaresResumenMesAsync(lista, procesadas, idCompania, cancellationToken)
+            await PoblarPerfilYLugaresResumenMesAsync(lista, procesadas, idCompania, solicitud, cancellationToken)
                 .ConfigureAwait(false);
 
             await AsignarComisionVendedorMotorResumenMesAsync(
@@ -212,7 +212,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 .ConfigureAwait(false);
             var zonificacionesParaFilas = await CargarZonificacionesFiltradasAsync(
                     idCompania,
-                    codigoPerfil: null,
+                    codigoPerfilFiltroIgualdad: null,
+                    solicitudParaFiltroIdPerfil: solicitud,
                     cancellationToken)
                 .ConfigureAwait(false);
             var filtroVendedores = ConstruirFiltroVendedores(solicitud);
@@ -471,7 +472,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
         var todas = await _zonificacionVentaRepositorio
             .ConsultarTodosAsync(
-                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania, Activo: true),
+                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -518,21 +519,33 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
     private async Task<List<ZonificacionVentaEntidad>> CargarZonificacionesFiltradasAsync(
         Guid idCompania,
-        string? codigoPerfil,
+        string? codigoPerfilFiltroIgualdad,
+        ConsultarIncentivosPuntosSolicitudDto? solicitudParaFiltroIdPerfil,
         CancellationToken cancellationToken)
     {
         var todas = await _zonificacionVentaRepositorio
             .ConsultarTodosAsync(
-                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania, Activo: true),
+                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania),
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (string.IsNullOrWhiteSpace(codigoPerfil))
+        var idsPermitidos = IncentivosVentasPerfilesZonificacionHelper.ObtenerIdsPerfilZonificacionDesdePerfilesYPorRaiz(
+            solicitudParaFiltroIdPerfil?.Perfiles,
+            solicitudParaFiltroIdPerfil?.CodigoPerfil);
+
+        if (idsPermitidos is { Count: > 0 })
+        {
+            return todas
+                .Where(z => z.IdPerfil.HasValue && idsPermitidos.Contains(z.IdPerfil.Value))
+                .ToList();
+        }
+
+        if (string.IsNullOrWhiteSpace(codigoPerfilFiltroIgualdad))
         {
             return todas;
         }
 
-        var codigo = codigoPerfil.Trim();
+        var codigo = codigoPerfilFiltroIgualdad.Trim();
         return todas
             .Where(z =>
                 z.CodigoPerfil != null
@@ -726,7 +739,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             primerDiaMesInforme,
             ultimoDiaMesInforme);
 
-        var zonasPorUsuarioLugar = ConstruirZonasPorUsuarioLugarMasReciente(zonificaciones);
+        var zonasPorUsuarioLugar = ConstruirZonasPorUsuarioLugarMasReciente(zonificaciones, idCompania);
 
         var parametrosFila = new ParametrosConstruccionFilaDetalleListado(
             referenciasCatalogo,
@@ -823,7 +836,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 idCompania,
                 primerDiaMesGrupo,
                 finMesExclGrupo,
-                zonificaciones);
+                ZonificacionesMismaCompania(zonificaciones, idCompania));
 
         return new IncentivosPuntosDetalleListadoFilaDto
             {
@@ -848,6 +861,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         List<IncentivosPuntosResumenMesFilaDto> filas,
         IReadOnlyList<IncentivosPuntosVentaProcesada> procesadas,
         Guid idCompania,
+        ConsultarIncentivosPuntosSolicitudDto solicitud,
         CancellationToken cancellationToken)
     {
         if (filas.Count == 0)
@@ -875,11 +889,13 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
         var zonificaciones = await CargarZonificacionesFiltradasAsync(
                 idCompania,
-                codigoPerfil: null,
+                codigoPerfilFiltroIgualdad: null,
+                solicitudParaFiltroIdPerfil: solicitud,
                 cancellationToken)
             .ConfigureAwait(false);
 
-        var zonasPorUsuarioLugar = ConstruirZonasPorUsuarioLugarMasReciente(zonificaciones);
+        var zonasPorUsuarioLugar = ConstruirZonasPorUsuarioLugarMasReciente(zonificaciones, idCompania);
+        var zonificacionesCompania = ZonificacionesMismaCompania(zonificaciones, idCompania);
 
         foreach (var fila in filas)
         {
@@ -897,7 +913,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 idCompania,
                 inicioMes,
                 finExcl,
-                zonificaciones);
+                zonificacionesCompania);
 
             var claveFila = (fila.Anio, fila.Mes, fila.IdVendedor);
             if (lugaresPorClave.TryGetValue(claveFila, out var lugares) && lugares.Count > 0)
@@ -925,12 +941,22 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     }
 
     /// <summary>
-    /// Por cada par (usuario, lugar), la fila de zonificación activa con <see cref="ZonificacionVentaEntidad.FechaInicioCambio"/> más reciente.
+    /// Filtra por compañía y devuelve solo filas de <see cref="ZonificacionVentaEntidad"/> con ese <c>IdCompania</c>.
+    /// </summary>
+    private static List<ZonificacionVentaEntidad> ZonificacionesMismaCompania(
+        IReadOnlyList<ZonificacionVentaEntidad> zonificaciones,
+        Guid idCompania) =>
+        zonificaciones.Where(z => z.IdCompania == idCompania).ToList();
+
+    /// <summary>
+    /// Por cada par (usuario, lugar), la fila de zonificación con <see cref="ZonificacionVentaEntidad.FechaInicioCambio"/> más reciente
+    /// (solo filas de la compañía indicada).
     /// </summary>
     private static Dictionary<(Guid IdUsuario, Guid IdLugar), ZonificacionVentaEntidad> ConstruirZonasPorUsuarioLugarMasReciente(
-        IReadOnlyList<ZonificacionVentaEntidad> zonificaciones) =>
+        IReadOnlyList<ZonificacionVentaEntidad> zonificaciones,
+        Guid idCompania) =>
         zonificaciones
-            .Where(z => z.Activo)
+            .Where(z => z.IdCompania == idCompania)
             .GroupBy(z => (z.IdUsuario, z.IdLugar))
             .ToDictionary(
                 g => g.Key,
@@ -1286,9 +1312,11 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
         var zonificacionesMotor = await CargarZonificacionesFiltradasAsync(
                 idCompania,
-                codigoPerfil: null,
+                codigoPerfilFiltroIgualdad: null,
+                solicitudParaFiltroIdPerfil: solicitud,
                 cancellationToken)
             .ConfigureAwait(false);
+        var zonificacionesMotorCompania = ZonificacionesMismaCompania(zonificacionesMotor, idCompania);
 
         foreach (var fila in filas)
         {
@@ -1301,7 +1329,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             var (totalPuntosParaMotor, numeroVendedores) = await CalcularTotalPuntosMotorYNumeroVendedoresResumenMesFilaAsync(
                     fila,
                     filas,
-                    zonificacionesMotor,
+                    zonificacionesMotorCompania,
                     periodo,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -1318,7 +1346,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 idCompania,
                 inicioMes,
                 finExcl,
-                zonificacionesMotor);
+                zonificacionesMotorCompania);
             if (!idPerfil.HasValue)
             {
                 continue;
@@ -1359,9 +1387,11 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
         var zonificacionesMotor = await CargarZonificacionesFiltradasAsync(
                 idCompania,
-                codigoPerfil: null,
+                codigoPerfilFiltroIgualdad: null,
+                solicitudParaFiltroIdPerfil: solicitud,
                 cancellationToken)
             .ConfigureAwait(false);
+        var zonificacionesMotorCompania = ZonificacionesMismaCompania(zonificacionesMotor, idCompania);
 
         var periodo = new ComisionMotorPeriodoCalculo(idCompania, inicioMes, finExcl, primerDia);
         foreach (var fila in filas)
@@ -1369,7 +1399,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             var (totalPuntosParaMotor, numeroVendedores) = await CalcularTotalPuntosMotorYNumeroVendedoresDetalleListadoFilaAsync(
                     fila,
                     filas,
-                    zonificacionesMotor,
+                    zonificacionesMotorCompania,
                     periodo,
                     cancellationToken)
                 .ConfigureAwait(false);

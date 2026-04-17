@@ -34,9 +34,12 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
     {
         try
         {
-            var query = _context.ZonificacionesVenta
-                .AsNoTracking()
-                .Where(z => z.Activo);
+            var query = _context.ZonificacionesVenta.AsNoTracking();
+            if (filtros.IdCompania.HasValue)
+            {
+                var idComp = filtros.IdCompania.Value;
+                query = query.Where(z => z.IdCompania == idComp);
+            }
 
             query = AplicarFiltros(query, filtros);
 
@@ -69,9 +72,12 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
     {
         try
         {
-            var query = _context.ZonificacionesVenta
-                .AsNoTracking()
-                .Where(z => z.Activo);
+            var query = _context.ZonificacionesVenta.AsNoTracking();
+            if (filtros.IdCompania.HasValue)
+            {
+                var idComp = filtros.IdCompania.Value;
+                query = query.Where(z => z.IdCompania == idComp);
+            }
 
             query = AplicarFiltros(query, filtros);
 
@@ -278,7 +284,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         {
             return await _context.ZonificacionesVenta
                 .AsNoTracking()
-                .Where(z => z.IdUsuario == idUsuario && z.IdCompania == idCompania && z.Activo)
+                .Where(z => z.IdUsuario == idUsuario && z.IdCompania == idCompania)
                 .OrderByDescending(z => z.FechaCreacion)
                 .ToListAsync(cancellationToken);
         }
@@ -304,7 +310,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         {
             return await _context.ZonificacionesVenta
                 .AsNoTracking()
-                .Where(z => z.IdLugar == idLugar && z.IdCompania == idCompania && z.Activo)
+                .Where(z => z.IdLugar == idLugar && z.IdCompania == idCompania)
                 .OrderByDescending(z => z.FechaCreacion)
                 .ToListAsync(cancellationToken);
         }
@@ -387,7 +393,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
 
             return await _context.ZonificacionesVenta
                 .AsNoTracking()
-                .Where(z => z.Activo && z.IdCompania == idCompania)
+                .Where(z => z.IdCompania == idCompania)
                 .Where(z => z.IdUsuario != Guid.Empty)
                 .Where(z => idsSet.Contains(z.IdLugar))
                 .Where(z =>

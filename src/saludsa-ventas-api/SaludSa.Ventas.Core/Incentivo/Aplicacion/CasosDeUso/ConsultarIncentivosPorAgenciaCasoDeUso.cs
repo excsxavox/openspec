@@ -369,14 +369,14 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     }
 
     /// <summary>
-    /// Elige la fila de zonificación activa más reciente para el lugar indicado.
+    /// Elige la fila de zonificación más reciente para el lugar indicado (sin filtrar por <c>Activo</c>).
     /// </summary>
     private static ZonificacionVentaEntidad? SeleccionarZonificacionActivaPorLugar(
         IEnumerable<ZonificacionVentaEntidad> zonas,
         Guid idLugar)
     {
         return zonas
-            .Where(x => x.Activo && x.IdLugar == idLugar)
+            .Where(x => x.IdLugar == idLugar)
             .OrderByDescending(x => x.FechaInicioCambio ?? x.FechaCreacion)
             .FirstOrDefault();
     }

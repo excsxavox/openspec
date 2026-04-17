@@ -80,8 +80,8 @@ public static class IncentivosExportacionPerfilesValidador
         if (idx <= 0 || idx >= codigo.Length - 1)
             return false;
 
-        var baseRol = codigo[..idx];
-        var sufijo = codigo[(idx + 1)..];
+        var baseRol = codigo[..idx].Trim();
+        var sufijo = codigo[(idx + 1)..].Trim();
         if (!sufijo.Equals(CodigoComisiona, StringComparison.Ordinal))
             return false;
 

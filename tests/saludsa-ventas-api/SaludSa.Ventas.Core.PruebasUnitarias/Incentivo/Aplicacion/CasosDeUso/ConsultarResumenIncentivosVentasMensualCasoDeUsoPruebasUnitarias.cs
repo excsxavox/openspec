@@ -1,5 +1,6 @@
 using Moq;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
@@ -33,7 +34,15 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
             IdCompania = Guid.NewGuid().ToString(),
             CodigoPerfil = "PERFIL-1",
             FechaInicio = new DateTime(2024, 3, 1, 0, 0, 0, DateTimeKind.Utc),
-            FechaFin = new DateTime(2024, 3, 31, 0, 0, 0, DateTimeKind.Utc)
+            FechaFin = new DateTime(2024, 3, 31, 0, 0, 0, DateTimeKind.Utc),
+            Perfiles =
+            [
+                new PerfilIncentivoExportacionEntrada
+                {
+                    IdPerfil = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+                    CodigoPerfil = "VENDEDOR"
+                }
+            ]
         };
 
     /// <summary>
@@ -123,6 +132,26 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConSolicitudNull_DeberiaLanzarArgumentNullException()
     {
         await Assert.ThrowsAsync<ArgumentNullException>(() => CrearCasoDeUso().EjecutarAsync(null!));
+    }
+
+    /// <summary>
+    /// Si el informe pide GERENTE y no hay perfil gerente en la lista, se rechaza la solicitud.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_CodigoGerenteSinPerfilGerente_DeberiaLanzarValidacionDominioException()
+    {
+        var solicitud = CrearSolicitudMarzo2024();
+        solicitud.CodigoPerfil = "GERENTE";
+        solicitud.Perfiles =
+        [
+            new PerfilIncentivoExportacionEntrada
+            {
+                IdPerfil = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+                CodigoPerfil = "VENDEDOR"
+            }
+        ];
+
+        await Assert.ThrowsAsync<ValidacionDominioException>(() => CrearCasoDeUso().EjecutarAsync(solicitud));
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Incentivos;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
@@ -53,6 +54,14 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
 
         if (!Guid.TryParse(solicitud.IdCompania, out var idCompania) || idCompania == Guid.Empty)
             throw new ValidacionDominioException("El identificador de compañía debe ser un GUID válido.");
+
+        IncentivosExportacionPerfilesValidador.AsegurarValidosOThrow(solicitud.Perfiles);
+        var perfilesValidados = solicitud.Perfiles!;
+        var mensajeFlujo = IncentivosVentasPerfilesZonificacionHelper.ObtenerMensajeErrorSiNingunPerfilParaFlujosActivos(
+            perfilesValidados,
+            solicitud.CodigoPerfil.Trim());
+        if (mensajeFlujo is not null)
+            throw new ValidacionDominioException(mensajeFlujo);
 
         var fechaFinExclusiva = solicitud.FechaFin.Date.AddDays(1);
         IReadOnlyList<Guid>? lugaresExpandidos = null;
@@ -112,7 +121,8 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
             IdsGerentes = solicitud.Gerentes,
             IdsLugaresExpandidos = lugaresExpandidos,
             IdPlanTitularSolo = idPlanTitularSolo,
-            IdPlanTitularFamilia = idPlanTitularFamilia
+            IdPlanTitularFamilia = idPlanTitularFamilia,
+            Perfiles = perfilesValidados
         };
 
         var agregadas = await _agregacionPort

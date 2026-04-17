@@ -34,11 +34,11 @@ public static class IncentivosVentasZonificacionHelper
     }
 
     /// <summary>
-    /// Determina si la fila está vigente en la fecha (excluye eliminados e inactivos).
+    /// Determina si la fila está vigente en la fecha (excluye eliminados lógicos; no usa el flag <c>Activo</c>).
     /// </summary>
     public static bool FilaVigenteEnFecha(Zv.ZonificacionVenta z, DateTime fechaUtc)
     {
-        if (!z.Activo || z.FechaEliminacion.HasValue)
+        if (z.FechaEliminacion.HasValue)
             return false;
 
         var inicio = z.FechaInicioCambio ?? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Unspecified);
@@ -207,7 +207,7 @@ public static class IncentivosVentasZonificacionHelper
         {
             if (z.IdCompania != idCompania || !lugaresSet.Contains(z.IdLugar))
                 continue;
-            if (!z.Activo || z.FechaEliminacion.HasValue)
+            if (z.FechaEliminacion.HasValue)
                 continue;
             if (!IntervaloReporteSolapaFila(fechaInicioReporte, fechaFinReporteExclusivo, z))
                 continue;
@@ -239,7 +239,7 @@ public static class IncentivosVentasZonificacionHelper
         {
             if (z.IdCompania != idCompania || !lugaresSet.Contains(z.IdLugar))
                 continue;
-            if (!z.Activo || z.FechaEliminacion.HasValue)
+            if (z.FechaEliminacion.HasValue)
                 continue;
             if (!CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilGerente))
                 continue;
@@ -286,7 +286,7 @@ public static class IncentivosVentasZonificacionHelper
 
     /// <summary>
     /// Lugares donde el usuario tiene rol GERENTE en <see cref="Zv.ZonificacionVenta"/> (campo <c>CodigoPerfil</c>
-    /// contiene <see cref="CodigoPerfilGerente"/>), activo, no eliminado, y solapando el período del informe.
+    /// contiene <see cref="CodigoPerfilGerente"/>), no eliminado, y solapando el período del informe (sin filtrar por <c>Activo</c>).
     /// </summary>
     public static HashSet<Guid> ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
         IReadOnlyList<Zv.ZonificacionVenta> zonas,
@@ -298,7 +298,7 @@ public static class IncentivosVentasZonificacionHelper
         var lugaresGerente = new HashSet<Guid>();
         foreach (var z in zonas)
         {
-            if (z.IdCompania != idCompania || z.IdUsuario != idGerente || !z.Activo || z.FechaEliminacion.HasValue)
+            if (z.IdCompania != idCompania || z.IdUsuario != idGerente || z.FechaEliminacion.HasValue)
                 continue;
             if (!CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilGerente))
                 continue;
@@ -311,8 +311,8 @@ public static class IncentivosVentasZonificacionHelper
     }
 
     /// <summary>
-    /// Indica si el usuario es gerente de agencia en el período: existe zonificación activa con
-    /// <c>CodigoPerfil</c> que contiene GERENTE y vigencia que solapa el informe.
+    /// Indica si el usuario es gerente de agencia en el período: existe zonificación con
+    /// <c>CodigoPerfil</c> que contiene GERENTE y vigencia que solapa el informe (sin filtrar por <c>Activo</c>).
     /// </summary>
     public static bool UsuarioEsGerenteEnPeriodoSegunZonificacion(
         IReadOnlyList<Zv.ZonificacionVenta> zonas,
@@ -339,7 +339,7 @@ public static class IncentivosVentasZonificacionHelper
         var comisionados = new HashSet<Guid>();
         foreach (var z in zonas)
         {
-            if (z.IdCompania != idCompania || z.IdUsuario == idGerente || !z.Activo || z.FechaEliminacion.HasValue)
+            if (z.IdCompania != idCompania || z.IdUsuario == idGerente || z.FechaEliminacion.HasValue)
                 continue;
             if (!lugaresGerente.Contains(z.IdLugar))
                 continue;
@@ -364,7 +364,7 @@ public static class IncentivosVentasZonificacionHelper
         var equipo = new HashSet<Guid>();
         foreach (var z in zonas)
         {
-            if (z.IdCompania != idCompania || z.IdUsuario == idGerente || !z.Activo || z.FechaEliminacion.HasValue)
+            if (z.IdCompania != idCompania || z.IdUsuario == idGerente || z.FechaEliminacion.HasValue)
                 continue;
             if (!lugaresGerente.Contains(z.IdLugar))
                 continue;
@@ -412,7 +412,7 @@ public static class IncentivosVentasZonificacionHelper
         var tieneComisiona = false;
         foreach (var z in zonas)
         {
-            if (z.IdCompania != idCompania || z.IdUsuario != idUsuario || !z.Activo || z.FechaEliminacion.HasValue)
+            if (z.IdCompania != idCompania || z.IdUsuario != idUsuario || z.FechaEliminacion.HasValue)
                 continue;
             if (!IntervaloReporteSolapaFila(fechaInicioReporte, fechaFinReporteExclusivo, z))
                 continue;
@@ -443,7 +443,7 @@ public static class IncentivosVentasZonificacionHelper
             return null;
 
         return zonas
-            .Where(static z => z.Activo && !z.FechaEliminacion.HasValue)
+            .Where(static z => !z.FechaEliminacion.HasValue)
             .Where(z => z.IdCompania == idCompania && z.IdUsuario == idUsuario)
             .Where(z => z.IdPerfil.HasValue && z.IdPerfil.Value != Guid.Empty)
             .Where(z => IntervaloReporteSolapaFila(fechaInicioReporte, fechaFinReporteExclusivo, z))

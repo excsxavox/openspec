@@ -273,7 +273,7 @@ public sealed class IncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio
 
         var zonificaciones = await _zonificacionVentaRepositorio
             .ConsultarTodosAsync(
-                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania, Activo: true),
+                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania),
                 cancellationToken)
             .ConfigureAwait(false);
 
