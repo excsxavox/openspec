@@ -13,6 +13,7 @@ namespace Reportes.Infraestructura.Servicios;
 /// Genera un Excel ejecutivo (cabecera, logo, filtros) con dos hojas: datos de <c>incentivos-por-puntos/consultar</c> y de <c>consultar-total</c>.
 /// </summary>
 public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentasServicio
+    : IExportadorExcelIncentivosConsultaYTotal
 {
     private const string NombreHojaConsultar = "Consultar por agencia";
     private const string NombreHojaTotal = "Resumen por mes";
