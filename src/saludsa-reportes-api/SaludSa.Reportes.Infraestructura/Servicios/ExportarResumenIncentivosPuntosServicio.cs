@@ -28,6 +28,7 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
     private readonly ExcelReporteBuilder _excelBuilder;
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
     private readonly IResolverTextoPerfilFiltrosCabeceraIncentivosServicio _resolverTextoPerfilCabecera;
+    private readonly IUsuariosGrpcClient _usuariosGrpc;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly ILoggerPort _logger;
 
@@ -45,16 +46,19 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
         DateTime? FechaFin,
         string? NombreSponsor,
         byte[]? LogoSponsor,
-        string? TextoPerfilResueltoParaCabecera);
+        string? TextoPerfilResueltoParaCabecera,
+        string? TextoLugaresResueltoParaCabecera);
 
     /// <summary>
     /// Inicializa el servicio de exportación.
     /// </summary>
+    /// <param name="usuariosGrpc">Cliente gRPC de Usuarios (nombres de lugar en cabecera del Excel).</param>
     public ExportarResumenIncentivosPuntosServicio(
         IVentasIncentivosPuntosGrpcClient ventasIncentivosPuntosGrpc,
         ExcelReporteBuilder excelReporteBuilder,
         IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsorParaReporte,
         IResolverTextoPerfilFiltrosCabeceraIncentivosServicio resolverTextoPerfilCabecera,
+        IUsuariosGrpcClient usuariosGrpc,
         ILoggerPort logger,
         IHttpContextAccessor? httpContextAccessor = null)
     {
@@ -65,6 +69,7 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
             ?? throw new ArgumentNullException(nameof(obtenerDatosSponsorParaReporte));
         _resolverTextoPerfilCabecera = resolverTextoPerfilCabecera
             ?? throw new ArgumentNullException(nameof(resolverTextoPerfilCabecera));
+        _usuariosGrpc = usuariosGrpc ?? throw new ArgumentNullException(nameof(usuariosGrpc));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _httpContextAccessor = httpContextAccessor;
     }
@@ -107,6 +112,14 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
                 .ConfigureAwait(false);
         }
 
+        string? textoLugaresCabecera = null;
+        if (solicitudCabecera.IdLugar.Count > 0)
+        {
+            textoLugaresCabecera = await IncentivosPuntosCabeceraLugaresResolver
+                .ResolverTextoLugaresParaCabeceraAsync(_usuariosGrpc, solicitudCabecera.IdLugar, _logger, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         return GenerarLibroExcelResumenPuntos(
             request,
             solicitudCabecera,
@@ -116,7 +129,8 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
                 fechaFin,
                 nombreSponsor,
                 logoSponsor,
-                textoPerfilCabecera));
+                textoPerfilCabecera,
+                textoLugaresCabecera));
     }
 
     /// <summary>
@@ -264,7 +278,8 @@ public sealed class ExportarResumenIncentivosPuntosServicio : IExportarResumenIn
             var filtrosZonificacion = ExportarDetalleIncentivosPuntosJsonHelper.ConstruirListaFiltrosCabecera(
                 solicitudCabecera,
                 cabecera.TextoPerfilResueltoParaCabecera,
-                contextoPivot.TextoVendedoresParaCabecera);
+                contextoPivot.TextoVendedoresParaCabecera,
+                cabecera.TextoLugaresResueltoParaCabecera);
             _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, filtrosZonificacion);
 
             var filaCuerpo = _excelBuilder.PrepararCabeceraEstandarSinTabla(nombreColumnas);
