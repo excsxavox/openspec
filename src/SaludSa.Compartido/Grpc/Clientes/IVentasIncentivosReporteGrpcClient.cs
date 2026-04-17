@@ -30,4 +30,37 @@ public interface IVentasIncentivosReporteGrpcClient
         string solicitudConsultaJson,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene en Ventas los datos para exportar el Excel de incentivo mis ventas (sin paginación ni detalle por celda).
+    /// </summary>
+    /// <param name="solicitudConsultaJson">Cuerpo JSON igual que <c>POST /api/ventas/v1/incentivo-mis-ventas/consultar</c> en Ventas.</param>
+    /// <param name="encabezadosOpcionales">Metadatos (p. ej. Authorization).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    Task<ConsultarIncentivoMisVentasParaExportacionRespuesta> ConsultarIncentivoMisVentasParaExportacionAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene en Ventas los datos para un solo Excel de exportación: respuesta de <c>incentivos-por-puntos/consultar</c> (sin paginación) y de <c>consultar-total</c>.
+    /// </summary>
+    /// <param name="solicitudConsultaJson">Cuerpo JSON igual que <c>POST /api/ventas/v1/incentivos-por-puntos/consultar</c> en Ventas.</param>
+    /// <param name="encabezadosOpcionales">Metadatos (p. ej. Authorization).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    Task<ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalRespuesta> ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene en Ventas los datos para un solo Excel de exportación: respuesta de <c>incentivos-por-ventas/consultar</c> (sin paginación) y de <c>consultar-total</c>.
+    /// </summary>
+    /// <param name="solicitudConsultaJson">Cuerpo JSON igual que <c>POST /api/ventas/v1/incentivos-por-ventas/consultar</c> en Ventas.</param>
+    /// <param name="encabezadosOpcionales">Metadatos (p. ej. Authorization).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    Task<ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalRespuesta> ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default);
 }

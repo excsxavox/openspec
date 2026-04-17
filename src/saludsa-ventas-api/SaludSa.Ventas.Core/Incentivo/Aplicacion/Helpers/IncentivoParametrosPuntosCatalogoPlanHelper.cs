@@ -7,74 +7,139 @@ using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 /// <summary>
-/// Aplica parámetros <c>ProductoPuntos_*</c> de <c>IncentivoParametros</c> comparando con plan, producto y grupo del catálogo Affinity.
+/// Aplica parámetros <c>ProductoPuntos_*</c> de <c>IncentivoParametros</c> cruzando textos de plan/producto/grupo del catálogo Affinity
+/// y escribiendo en mapas por <see cref="PlanCompletoInfo.ProductoId"/> e <see cref="PlanCompletoInfo.GrupoProductoId"/> (no por <c>IdPlan</c>).
 /// </summary>
 public static class IncentivoParametrosPuntosCatalogoPlanHelper
 {
     /// <summary>
-    /// Completa los mapas IdPlan → puntos usando filas cuyo <c>Parametro</c> empieza por <see cref="IncentivosPorAgenciaParametrizacionConstantes.PrefijoParametroProductoPuntos"/>
-    /// y no es numérico; se cruza cada plan del catálogo con textos de producto/grupo/plan.
+    /// Completa mapas por <c>IdProducto</c> e <c>IdGrupoProducto</c> con filas cuyo <c>Parametro</c> empieza por
+    /// <see cref="IncentivosPorAgenciaParametrizacionConstantes.PrefijoParametroProductoPuntos"/> y no es numérico;
+    /// por cada plan del catálogo que coincide con la clave nombrada, asigna puntos al producto y/o grupo del plan cuando sus ids son mayores que cero.
     /// </summary>
     /// <param name="parametros">Parámetros del incentivo (misma lista que el armado numérico).</param>
     /// <param name="planesPorIdPlan">Planes del sponsor (gRPC catálogos).</param>
-    /// <param name="puntosVentaNueva">Mapa venta nueva; se actualiza por IdPlan cuando hay coincidencia.</param>
-    /// <param name="puntosUpgrade">Mapa upgrade; se actualiza si la fila es upgrade.</param>
+    /// <param name="puntosVentaNuevaPorProducto">Mapa venta nueva por <c>IdProducto</c>.</param>
+    /// <param name="puntosUpgradePorProducto">Mapa upgrade por <c>IdProducto</c>.</param>
+    /// <param name="puntosVentaNuevaPorGrupoProducto">Mapa venta nueva por <c>IdGrupoProducto</c>.</param>
+    /// <param name="puntosUpgradePorGrupoProducto">Mapa upgrade por <c>IdGrupoProducto</c>.</param>
     public static void AplicarParametrosProductoNombradosConPlanesCatalogo(
         IReadOnlyList<ParametroIncentivoDto> parametros,
         IReadOnlyDictionary<int, PlanCompletoInfo> planesPorIdPlan,
-        Dictionary<int, decimal> puntosVentaNueva,
-        Dictionary<int, decimal> puntosUpgrade)
+        Dictionary<int, decimal> puntosVentaNuevaPorProducto,
+        Dictionary<int, decimal> puntosUpgradePorProducto,
+        Dictionary<int, decimal> puntosVentaNuevaPorGrupoProducto,
+        Dictionary<int, decimal> puntosUpgradePorGrupoProducto)
     {
         ArgumentNullException.ThrowIfNull(parametros);
         ArgumentNullException.ThrowIfNull(planesPorIdPlan);
-        ArgumentNullException.ThrowIfNull(puntosVentaNueva);
-        ArgumentNullException.ThrowIfNull(puntosUpgrade);
+        ArgumentNullException.ThrowIfNull(puntosVentaNuevaPorProducto);
+        ArgumentNullException.ThrowIfNull(puntosUpgradePorProducto);
+        ArgumentNullException.ThrowIfNull(puntosVentaNuevaPorGrupoProducto);
+        ArgumentNullException.ThrowIfNull(puntosUpgradePorGrupoProducto);
         if (planesPorIdPlan.Count == 0)
         {
             return;
         }
 
-        var filas = parametros
+        var filas = ObtenerFilasProductoNombradoOrdenadas(parametros);
+        if (filas.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var plan in planesPorIdPlan.Values)
+        {
+            AplicarPrimeraFilaCoincidenteParaPlan(
+                plan,
+                filas,
+                puntosVentaNuevaPorProducto,
+                puntosUpgradePorProducto,
+                puntosVentaNuevaPorGrupoProducto,
+                puntosUpgradePorGrupoProducto);
+        }
+    }
+
+    /// <summary>
+    /// Filas <c>ProductoPuntos_*</c> nombradas (no numéricas), ordenadas por especificidad.
+    /// </summary>
+    private static List<FilaParametroProductoNombrado> ObtenerFilasProductoNombradoOrdenadas(
+        IReadOnlyList<ParametroIncentivoDto> parametros) =>
+        parametros
             .Where(p =>
                 p.Parametro != null
                 && string.Equals(
                     p.Tipo,
                     IncentivosPorAgenciaParametrizacionConstantes.TipoParametroPresupuesto,
                     StringComparison.OrdinalIgnoreCase))
-            .Select(p => IntentarCrearFilaProductoNombrado(p))
+            .Select(IntentarCrearFilaProductoNombrado)
             .Where(x => x != null)
             .Cast<FilaParametroProductoNombrado>()
             .OrderBy(x => x.RangoEspecificidad)
             .ThenBy(x => x.SufijoOriginal, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        if (filas.Count == 0)
+    /// <summary>
+    /// Aplica la primera fila de parámetro que coincide con el plan (orden de especificidad) y deja de buscar para ese plan.
+    /// </summary>
+    private static void AplicarPrimeraFilaCoincidenteParaPlan(
+        PlanCompletoInfo plan,
+        IReadOnlyList<FilaParametroProductoNombrado> filas,
+        Dictionary<int, decimal> puntosVentaNuevaPorProducto,
+        Dictionary<int, decimal> puntosUpgradePorProducto,
+        Dictionary<int, decimal> puntosVentaNuevaPorGrupoProducto,
+        Dictionary<int, decimal> puntosUpgradePorGrupoProducto)
+    {
+        foreach (var fila in filas)
         {
+            if (!CoincideClaveSufijoConPlan(fila.ClaveNormalizada, plan))
+            {
+                continue;
+            }
+
+            AplicarPuntosDeFilaAPlan(
+                plan,
+                fila,
+                puntosVentaNuevaPorProducto,
+                puntosUpgradePorProducto,
+                puntosVentaNuevaPorGrupoProducto,
+                puntosUpgradePorGrupoProducto);
+            return;
+        }
+    }
+
+    private static void AplicarPuntosDeFilaAPlan(
+        PlanCompletoInfo plan,
+        FilaParametroProductoNombrado fila,
+        Dictionary<int, decimal> puntosVentaNuevaPorProducto,
+        Dictionary<int, decimal> puntosUpgradePorProducto,
+        Dictionary<int, decimal> puntosVentaNuevaPorGrupoProducto,
+        Dictionary<int, decimal> puntosUpgradePorGrupoProducto)
+    {
+        if (fila.EsUpgrade)
+        {
+            AsignarPuntosSiProductoValido(plan.ProductoId, fila.Puntos, puntosUpgradePorProducto);
+            AsignarPuntosSiGrupoValido(plan.GrupoProductoId, fila.Puntos, puntosUpgradePorGrupoProducto);
             return;
         }
 
-        foreach (var kvp in planesPorIdPlan)
+        AsignarPuntosSiProductoValido(plan.ProductoId, fila.Puntos, puntosVentaNuevaPorProducto);
+        AsignarPuntosSiGrupoValido(plan.GrupoProductoId, fila.Puntos, puntosVentaNuevaPorGrupoProducto);
+    }
+
+    private static void AsignarPuntosSiProductoValido(int productoId, decimal puntos, Dictionary<int, decimal> destino)
+    {
+        if (productoId > 0)
         {
-            var idPlan = kvp.Key;
-            var plan = kvp.Value;
-            foreach (var fila in filas)
-            {
-                if (!CoincideClaveSufijoConPlan(fila.ClaveNormalizada, plan))
-                {
-                    continue;
-                }
+            destino[productoId] = puntos;
+        }
+    }
 
-                if (fila.EsUpgrade)
-                {
-                    puntosUpgrade[idPlan] = fila.Puntos;
-                }
-                else
-                {
-                    puntosVentaNueva[idPlan] = fila.Puntos;
-                }
-
-                break;
-            }
+    private static void AsignarPuntosSiGrupoValido(int? grupoProductoId, decimal puntos, Dictionary<int, decimal> destino)
+    {
+        if (grupoProductoId is > 0)
+        {
+            destino[grupoProductoId.Value] = puntos;
         }
     }
 

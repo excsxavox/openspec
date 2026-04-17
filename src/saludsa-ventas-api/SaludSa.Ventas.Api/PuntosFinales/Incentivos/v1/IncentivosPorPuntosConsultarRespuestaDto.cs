@@ -11,6 +11,9 @@ public sealed class IncentivosPorPuntosConsultarRespuestaDto
     /// <summary>Filas de la tabla por agencia.</summary>
     public List<IncentivosPorPuntosConsultarAgenciaFilaDto> Filas { get; set; } = new();
 
-    /// <summary>Presente cuando el cuerpo incluye <c>pagina</c> y <c>tamanoPagina</c> (paginación sobre filas de agencia).</summary>
+    /// <summary>
+    /// Metadatos de paginación sobre filas de agencia: con <c>pagina</c> y <c>tamanoPagina</c> en el cuerpo refleja el rebanado;
+    /// sin ellos, una sola página que incluye todas las filas (<c>TamanoPagina</c> = <c>TotalRegistros</c>).
+    /// </summary>
     public InformacionPaginacion? Paginado { get; set; }
 }

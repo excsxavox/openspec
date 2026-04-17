@@ -28,8 +28,12 @@ using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Proveedores.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Proveedores.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Dependencias;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Incentivo.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core;
 
@@ -199,6 +203,18 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerFichaClienteCallCenterCasoDeUso, ObtenerFichaClienteCallCenterCasoDeUso>();
 
         // Casos de uso de Incentivos (reporte internacional vía incentivos por puntos en BDD)
+        services.AddScoped<IncentivosPorAgenciaConsultaDependenciasTabla>(sp =>
+            new IncentivosPorAgenciaConsultaDependenciasTabla(
+                sp.GetServices<IIncentivosPorAgenciaTablaManejador>(),
+                sp.GetRequiredService<IVentasPeriodoServicio>(),
+                sp.GetRequiredService<IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio>(),
+                sp.GetRequiredService<IParametrizacionIncentivoRepositorio>()));
+        services.AddScoped<IncentivosPorAgenciaConsultaDependenciasServicios>(sp =>
+            new IncentivosPorAgenciaConsultaDependenciasServicios(
+                sp.GetRequiredService<IServicioUsuarios>(),
+                sp.GetRequiredService<IServicioCatalogos>(),
+                sp.GetRequiredService<IPresupuestoRepositorio>(),
+                sp.GetRequiredService<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>()));
         services.AddScoped<IConsultarIncentivosPorAgenciaCasoDeUso, ConsultarIncentivosPorAgenciaCasoDeUso>();
         services.AddScoped<IConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso, ConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso>();
         services.AddScoped<IConsultarResumenIncentivosVentasMensualCasoDeUso, ConsultarResumenIncentivosVentasMensualCasoDeUso>();

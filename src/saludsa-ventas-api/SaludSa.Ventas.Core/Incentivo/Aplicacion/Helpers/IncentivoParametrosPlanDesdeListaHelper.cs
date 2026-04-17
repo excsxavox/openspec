@@ -12,34 +12,48 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 public static class IncentivoParametrosPlanDesdeListaHelper
 {
     /// <summary>
-    /// Construye mapas IdPlan → puntos desde filas presupuesto: <c>Parametro</c> numérico (IdPlan) y, si hay catálogo,
-    /// filas <c>ProductoPuntos_*</c> resueltas contra <see cref="PlanCompletoInfo"/>.
+    /// Construye mapas de puntos desde filas presupuesto: <c>Parametro</c> numérico (IdPlan) y, si hay catálogo,
+    /// filas <c>ProductoPuntos_*</c> resueltas contra <see cref="PlanCompletoInfo"/> en mapas por <c>IdProducto</c> e <c>IdGrupoProducto</c>
+    /// (ver <see cref="IncentivoParametrosPuntosCatalogoPlanHelper.AplicarParametrosProductoNombradosConPlanesCatalogo"/>).
     /// </summary>
     /// <param name="parametros">Parámetros vigentes del incentivo.</param>
     /// <param name="planesPorIdPlan">Opcional; planes del sponsor (Affinity) para cruzar nombres de producto.</param>
-    /// <returns>Mapas venta nueva y upgrade por <c>IdPlan</c>, y por <c>IdGrupoProducto</c> cuando <c>Tipo=PUNTO</c> lo indica.</returns>
+    /// <returns>Mapas venta nueva y upgrade por <c>IdPlan</c>, por <c>IdGrupoProducto</c> y por <c>IdProducto</c> cuando <c>Tipo=PUNTO</c> lo indica.</returns>
     public static (
         Dictionary<int, decimal> PuntosVentaNueva,
         Dictionary<int, decimal> PuntosUpgrade,
         Dictionary<int, decimal> PuntosVentaNuevaPorGrupoProducto,
-        Dictionary<int, decimal> PuntosUpgradePorGrupoProducto) ConstruirMapasPuntosPorPlanDesdeParametros(
+        Dictionary<int, decimal> PuntosUpgradePorGrupoProducto,
+        Dictionary<int, decimal> PuntosVentaNuevaPorProducto,
+        Dictionary<int, decimal> PuntosUpgradePorProducto) ConstruirMapasPuntosPorPlanDesdeParametros(
         IReadOnlyList<ParametroIncentivoDto> parametros,
         IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan = null)
     {
         var (ventaNueva, upgrade) = ConstruirMapasPuntosNumericosPorPlanDesdeParametros(parametros);
+        var ventaNuevaGrupo = new Dictionary<int, decimal>();
+        var upgradeGrupo = new Dictionary<int, decimal>();
+        var ventaNuevaProducto = new Dictionary<int, decimal>();
+        var upgradeProducto = new Dictionary<int, decimal>();
         if (planesPorIdPlan != null && planesPorIdPlan.Count > 0)
         {
             IncentivoParametrosPuntosCatalogoPlanHelper.AplicarParametrosProductoNombradosConPlanesCatalogo(
                 parametros,
                 planesPorIdPlan,
-                ventaNueva,
-                upgrade);
+                ventaNuevaProducto,
+                upgradeProducto,
+                ventaNuevaGrupo,
+                upgradeGrupo);
         }
 
-        var ventaNuevaGrupo = new Dictionary<int, decimal>();
-        var upgradeGrupo = new Dictionary<int, decimal>();
-        AplicarFilasTipoPuntoRelacionId(parametros, ventaNueva, upgrade, ventaNuevaGrupo, upgradeGrupo);
-        return (ventaNueva, upgrade, ventaNuevaGrupo, upgradeGrupo);
+        AplicarFilasTipoPuntoRelacionId(
+            parametros,
+            ventaNueva,
+            upgrade,
+            ventaNuevaGrupo,
+            upgradeGrupo,
+            ventaNuevaProducto,
+            upgradeProducto);
+        return (ventaNueva, upgrade, ventaNuevaGrupo, upgradeGrupo, ventaNuevaProducto, upgradeProducto);
     }
 
     private static void AplicarFilasTipoPuntoRelacionId(
@@ -47,7 +61,9 @@ public static class IncentivoParametrosPlanDesdeListaHelper
         Dictionary<int, decimal> porPlanNueva,
         Dictionary<int, decimal> porPlanUpgrade,
         Dictionary<int, decimal> porGrupoNueva,
-        Dictionary<int, decimal> porGrupoUpgrade)
+        Dictionary<int, decimal> porGrupoUpgrade,
+        Dictionary<int, decimal> porProductoNueva,
+        Dictionary<int, decimal> porProductoUpgrade)
     {
         if (parametros == null || parametros.Count == 0)
         {
@@ -61,7 +77,9 @@ public static class IncentivoParametrosPlanDesdeListaHelper
                 porPlanNueva,
                 porPlanUpgrade,
                 porGrupoNueva,
-                porGrupoUpgrade);
+                porGrupoUpgrade,
+                porProductoNueva,
+                porProductoUpgrade);
         }
     }
 
@@ -73,7 +91,9 @@ public static class IncentivoParametrosPlanDesdeListaHelper
         Dictionary<int, decimal> porPlanNueva,
         Dictionary<int, decimal> porPlanUpgrade,
         Dictionary<int, decimal> porGrupoNueva,
-        Dictionary<int, decimal> porGrupoUpgrade)
+        Dictionary<int, decimal> porGrupoUpgrade,
+        Dictionary<int, decimal> porProductoNueva,
+        Dictionary<int, decimal> porProductoUpgrade)
     {
         if (!EsTipoParametroIncentivoPunto(p))
         {
@@ -96,7 +116,9 @@ public static class IncentivoParametrosPlanDesdeListaHelper
             porPlanNueva,
             porPlanUpgrade,
             porGrupoNueva,
-            porGrupoUpgrade);
+            porGrupoUpgrade,
+            porProductoNueva,
+            porProductoUpgrade);
         if (destino == null)
         {
             return;
@@ -140,7 +162,9 @@ public static class IncentivoParametrosPlanDesdeListaHelper
         Dictionary<int, decimal> porPlanNueva,
         Dictionary<int, decimal> porPlanUpgrade,
         Dictionary<int, decimal> porGrupoNueva,
-        Dictionary<int, decimal> porGrupoUpgrade)
+        Dictionary<int, decimal> porGrupoUpgrade,
+        Dictionary<int, decimal> porProductoNueva,
+        Dictionary<int, decimal> porProductoUpgrade)
     {
         var tp = tipoParametro?.Trim() ?? string.Empty;
         if (string.Equals(tp, IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntos, StringComparison.OrdinalIgnoreCase))
@@ -161,6 +185,16 @@ public static class IncentivoParametrosPlanDesdeListaHelper
         if (string.Equals(tp, IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntosUpgradePorGrupoProducto, StringComparison.OrdinalIgnoreCase))
         {
             return porGrupoUpgrade;
+        }
+
+        if (string.Equals(tp, IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntosPorProducto, StringComparison.OrdinalIgnoreCase))
+        {
+            return porProductoNueva;
+        }
+
+        if (string.Equals(tp, IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntosUpgradePorProducto, StringComparison.OrdinalIgnoreCase))
+        {
+            return porProductoUpgrade;
         }
 
         return null;

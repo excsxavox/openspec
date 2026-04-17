@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -14,8 +15,6 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 /// </summary>
 public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
 {
-    private static readonly HashSet<Guid> SinFiltroCertificado = new HashSet<Guid>();
-
     /// <summary>
     /// Construye líneas para UI: primero todas las de «mes actual», luego todas las de «meses anteriores».
     /// </summary>
@@ -138,11 +137,13 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
             }
 
             var periodo = CrearPeriodoVentasRealizadasDesdePrimerDiaMes(grupoMes.PrimerDiaMesCalendario);
-            var (sumPc, sumPcma, cntPc, cntPcma) = SumarPuntosYContarVentasDetallePorCriterio(
+            var (sumPc, sumPcma, cntPc, cntPcma, _) = SumarPuntosYContarVentasDetallePorCriterio(
                 grupoMes.Filas,
                 periodo,
                 criterio,
-                mapasYMeta);
+                mapasYMeta,
+                null,
+                null);
 
             acumuladores.ValoresActual.Add(sumPc);
             acumuladores.ValoresAnt.Add(sumPcma);
@@ -249,7 +250,7 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
                 continue;
             }
 
-            var dto = CalcularPuntosVentaRealizada(filaJoin, periodo, mapasYMeta);
+            var dto = CalcularPuntosVentaRealizada(filaJoin, periodo, mapasYMeta, null);
             if (detalleEsMesActual)
             {
                 if (dto.PuntosCobrados != 0m)
@@ -290,11 +291,13 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
         Dictionary<int, decimal> MapaUpgrade,
         Dictionary<int, decimal> MapaGrupoNueva,
         Dictionary<int, decimal> MapaGrupoUpgrade,
+        Dictionary<int, decimal> MapaProductoNueva,
+        Dictionary<int, decimal> MapaProductoUpgrade,
         decimal? MetaRespaldo);
 
     private static MapasYMetaPuntos ConstruirMapasYMeta(IReadOnlyList<ParametroIncentivoDto> parametros)
     {
-        var (mapaVentaNueva, mapaUpgrade, mapaGrupoNueva, mapaGrupoUpgrade) =
+        var (mapaVentaNueva, mapaUpgrade, mapaGrupoNueva, mapaGrupoUpgrade, mapaProductoNueva, mapaProductoUpgrade) =
             IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(parametros);
         decimal? metaRespaldo = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
                 parametros,
@@ -308,6 +311,8 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
             mapaUpgrade,
             mapaGrupoNueva,
             mapaGrupoUpgrade,
+            mapaProductoNueva,
+            mapaProductoUpgrade,
             metaRespaldo);
     }
 
@@ -325,16 +330,20 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
         return new PeriodoVentasRealizadas(inicioPeriodo, finExclusivoPeriodo);
     }
 
-    private static (decimal SumPc, decimal SumPcma, int CntPc, int CntPcma) SumarPuntosYContarVentasDetallePorCriterio(
-        List<VentaConPrimeraCuotaCubPorRangoLectura> filasJoin,
-        PeriodoVentasRealizadas periodo,
-        IncentivosPorAgenciaAgrupacionCriterioCub criterio,
-        MapasYMetaPuntos mapasYMeta)
+    private static (decimal SumPc, decimal SumPcma, int CntPc, int CntPcma, decimal SumCobradosEnPeriodoSiDigitalizado)
+        SumarPuntosYContarVentasDetallePorCriterio(
+            List<VentaConPrimeraCuotaCubPorRangoLectura> filasJoin,
+            PeriodoVentasRealizadas periodo,
+            IncentivosPorAgenciaAgrupacionCriterioCub criterio,
+            MapasYMetaPuntos mapasYMeta,
+            IReadOnlySet<Guid>? idsConNumeroCertificadoParaRubroCalculadora,
+            IReadOnlySet<Guid>? idsVentasParaAcumularCobradosComoDigitalizado)
     {
         decimal sumPc = 0;
         decimal sumPcma = 0;
         var cntPc = 0;
         var cntPcma = 0;
+        decimal sumCobradosDigit = 0;
         foreach (var filaJoin in filasJoin)
         {
             if (!IncentivosPorAgenciaAgrupacionProductoVentasFiltroHelper.FilaCumpleCriterioAgrupacionCub(
@@ -344,7 +353,11 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
                 continue;
             }
 
-            var dto = CalcularPuntosVentaRealizada(filaJoin, periodo, mapasYMeta);
+            var dto = CalcularPuntosVentaRealizada(
+                filaJoin,
+                periodo,
+                mapasYMeta,
+                idsConNumeroCertificadoParaRubroCalculadora);
             sumPc += dto.PuntosCobrados;
             sumPcma += dto.PuntosCobradosMesesAnteriores;
             if (dto.PuntosCobrados != 0m)
@@ -356,19 +369,26 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
             {
                 cntPcma++;
             }
+
+            if (idsVentasParaAcumularCobradosComoDigitalizado != null
+                && idsVentasParaAcumularCobradosComoDigitalizado.Contains(filaJoin.IdVentas))
+            {
+                sumCobradosDigit += dto.PuntosCobrados + dto.PuntosCobradosMesesAnteriores;
+            }
         }
 
-        return (sumPc, sumPcma, cntPc, cntPcma);
+        return (sumPc, sumPcma, cntPc, cntPcma, sumCobradosDigit);
     }
 
     private static VentaRealizadaPuntosDto CalcularPuntosVentaRealizada(
         VentaConPrimeraCuotaCubPorRangoLectura filaJoin,
         PeriodoVentasRealizadas periodo,
-        MapasYMetaPuntos mapasYMeta)
+        MapasYMetaPuntos mapasYMeta,
+        IReadOnlySet<Guid>? idsConNumeroCertificadoParaRubroCalculadora)
     {
         var venta = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearVentaParaCalculoPuntos(filaJoin);
         var cub = VentaPrimeraCuotaCubPorRangoMapeoHelper.CrearLecturaCubDesdeFilaJoin(filaJoin);
-        var tieneNumeroCertificado = SinFiltroCertificado.Contains(filaJoin.IdVentas);
+        var tieneNumeroCertificado = idsConNumeroCertificadoParaRubroCalculadora?.Contains(filaJoin.IdVentas) ?? false;
         return VentaRealizadaPuntosCalculadora.Calcular(
             venta,
             new VentaRealizadaPuntosCalculoParametros(
@@ -379,6 +399,8 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
                 cub,
                 tieneNumeroCertificado,
                 mapasYMeta.MapaGrupoNueva,
-                mapasYMeta.MapaGrupoUpgrade));
+                mapasYMeta.MapaGrupoUpgrade,
+                mapasYMeta.MapaProductoNueva,
+                mapasYMeta.MapaProductoUpgrade));
     }
 }
