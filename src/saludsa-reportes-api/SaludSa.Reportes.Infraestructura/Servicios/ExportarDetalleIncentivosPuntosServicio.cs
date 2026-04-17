@@ -17,12 +17,13 @@ namespace Reportes.Infraestructura.Servicios;
 /// </summary>
 public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIncentivosPuntosServicio
 {
-    private const string TituloReportePredeterminado = "DETALLE INCENTIVOS POR PUNTOS";
+    private const string TituloReportePredeterminado = "Detalle de Incentivos";
     private const string MensajeCompaniaIdRequerido = "En filtros debe enviarse 'companiaId' (o 'idCompania').";
 
     private readonly IVentasIncentivosPuntosGrpcClient _ventasIncentivosPuntosGrpc;
     private readonly ExcelReporteBuilder _excelBuilder;
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
+    private readonly IResolverTextoPerfilFiltrosCabeceraIncentivosServicio _resolverTextoPerfilCabecera;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly ILoggerPort _logger;
 
@@ -33,6 +34,7 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         IVentasIncentivosPuntosGrpcClient ventasIncentivosPuntosGrpc,
         ExcelReporteBuilder excelReporteBuilder,
         IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsorParaReporte,
+        IResolverTextoPerfilFiltrosCabeceraIncentivosServicio resolverTextoPerfilCabecera,
         ILoggerPort logger,
         IHttpContextAccessor? httpContextAccessor = null)
     {
@@ -41,6 +43,8 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         _excelBuilder = excelReporteBuilder ?? throw new ArgumentNullException(nameof(excelReporteBuilder));
         _obtenerDatosSponsor = obtenerDatosSponsorParaReporte
             ?? throw new ArgumentNullException(nameof(obtenerDatosSponsorParaReporte));
+        _resolverTextoPerfilCabecera = resolverTextoPerfilCabecera
+            ?? throw new ArgumentNullException(nameof(resolverTextoPerfilCabecera));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _httpContextAccessor = httpContextAccessor;
     }
@@ -213,6 +217,14 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
                 tabla.ElementosListado,
                 cabecera.SolicitudListado.Vendedores);
 
+        string? textoPerfilCabecera = null;
+        if (!string.IsNullOrWhiteSpace(cabecera.SolicitudListado.CodigoPerfil))
+        {
+            textoPerfilCabecera = await _resolverTextoPerfilCabecera
+                .ResolverTextoParaCabeceraAsync(cabecera.SolicitudListado.CodigoPerfil, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         try
         {
             return EscribirLibroExcelDetallePuntos(
@@ -224,7 +236,8 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
                     logoSponsor,
                     nombreSponsor,
                     nombreColumnas,
-                    textoVendedoresParaCabecera));
+                    textoVendedoresParaCabecera,
+                    textoPerfilCabecera));
         }
         catch (Exception ex) when (ex is not ArgumentException and not ErrorOperacionException)
         {
@@ -254,9 +267,9 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
     {
         AplicarConfiguracionExcelParaDetallePuntos();
 
-        var titulo = string.IsNullOrWhiteSpace(cabecera.Request.NombreReporte)
-            ? TituloReportePredeterminado
-            : cabecera.Request.NombreReporte.Trim();
+        var titulo = ExportarDetalleIncentivosPuntosJsonHelper.ResolverTituloReporteExcelIncentivosPuntos(
+            cabecera.Request.NombreReporte,
+            TituloReportePredeterminado);
 
         _excelBuilder.AddHeader(titulo, contextoCabecera.FechaInicio, contextoCabecera.FechaFin);
         if (contextoCabecera.LogoSponsor is { Length: > 0 })
@@ -266,8 +279,7 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
 
         var filtrosCabecera = ExportarDetalleIncentivosPuntosJsonHelper.ConstruirListaFiltrosCabecera(
             cabecera.SolicitudListado,
-            contextoCabecera.FechaInicio,
-            contextoCabecera.FechaFin,
+            contextoCabecera.TextoPerfilParaCabecera,
             contextoCabecera.TextoVendedoresParaCabecera);
         _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, filtrosCabecera);
 
@@ -323,5 +335,6 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         byte[]? LogoSponsor,
         string? NombreSponsor,
         int NumeroColumnasAnchoCabecera,
-        string? TextoVendedoresParaCabecera);
+        string? TextoVendedoresParaCabecera,
+        string? TextoPerfilParaCabecera);
 }
