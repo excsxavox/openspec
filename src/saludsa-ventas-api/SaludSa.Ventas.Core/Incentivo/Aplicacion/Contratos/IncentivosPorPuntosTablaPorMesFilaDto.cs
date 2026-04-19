@@ -1,9 +1,7 @@
-using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
-
-namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
-/// Una fila de la tabla de incentivos por puntos por mes (o la fila <c>TOTALES>), alineada a la UI (MES, ejecutivos, meta, ventas, puntos, cumplimiento).
+/// Una fila de la tabla de incentivos por puntos por mes (o la fila <c>TOTALES</c>), alineada a la UI (MES, ejecutivos, meta, ventas, puntos, cumplimiento).
 /// </summary>
 public class IncentivosPorPuntosTablaPorMesFilaDto
 {

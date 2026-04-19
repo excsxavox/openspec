@@ -8,6 +8,7 @@ using Reportes.Infraestructura.Exportacion.Excel;
 using Reportes.Infraestructura.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Grpc.VentasIncentivosPuntos;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Text;
@@ -38,10 +39,20 @@ public class ExportarDetalleIncentivosPuntosServicioPruebasUnitarias
         return mock.Object;
     }
 
+    private static IUsuariosGrpcClient CrearMockUsuariosGrpc()
+    {
+        var mock = new Mock<IUsuariosGrpcClient>();
+        mock.Setup(u => u.ObtenerLugarPorIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) =>
+                new LugarRespuestaDto(id, Guid.Empty, Guid.Empty, null, string.Empty, "Lugar " + id.ToString("N")[..8], true, null));
+        return mock.Object;
+    }
+
     private static ExportarDetalleIncentivosPuntosServicio CrearServicio(
         IVentasIncentivosPuntosGrpcClient grpc,
         ExcelReporteBuilder? excel = null,
-        ILoggerPort? logger = null)
+        ILoggerPort? logger = null,
+        IUsuariosGrpcClient? usuariosGrpc = null)
     {
         var mockBlob = new Mock<IBlobStorageGrpcClient>();
         var mockConfig = new Mock<IConfiguration>();
@@ -49,11 +60,13 @@ public class ExportarDetalleIncentivosPuntosServicioPruebasUnitarias
         var builder = excel ?? new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
         var mockSponsor = new Mock<IObtenerDatosSponsorParaReporteServicio>().Object;
         var mockLogger = logger ?? new Mock<ILoggerPort>().Object;
+        var mockUsuarios = usuariosGrpc ?? CrearMockUsuariosGrpc();
         return new ExportarDetalleIncentivosPuntosServicio(
             grpc,
             builder,
             mockSponsor,
             CrearMockResolverPerfilCabecera(),
+            mockUsuarios,
             mockLogger);
     }
 
@@ -81,9 +94,10 @@ public class ExportarDetalleIncentivosPuntosServicioPruebasUnitarias
         var mockGrpc = new Mock<IVentasIncentivosPuntosGrpcClient>().Object;
         var mockSponsor = new Mock<IObtenerDatosSponsorParaReporteServicio>().Object;
         var mockLogger = new Mock<ILoggerPort>().Object;
+        var mockUsuarios = CrearMockUsuariosGrpc();
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ExportarDetalleIncentivosPuntosServicio(mockGrpc, null!, mockSponsor, CrearMockResolverPerfilCabecera(), mockLogger));
+            new ExportarDetalleIncentivosPuntosServicio(mockGrpc, null!, mockSponsor, CrearMockResolverPerfilCabecera(), mockUsuarios, mockLogger));
 
         Assert.Equal("excelReporteBuilder", ex.ParamName);
     }

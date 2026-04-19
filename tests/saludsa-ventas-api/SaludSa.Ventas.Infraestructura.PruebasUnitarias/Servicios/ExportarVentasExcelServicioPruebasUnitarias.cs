@@ -52,9 +52,9 @@ public class ExportarVentasExcelServicioPruebasUnitarias
         var worksheet = workbook.Worksheet("Ventas");
         Assert.NotNull(worksheet);
 
-        // Encabezados layout completadas (13 columnas; Estado, Tipo de Venta y Monto Pago al final)
+        // Encabezados layout completadas (13 columnas; Tipo de Venta, Tipo de Cuenta, Estado y Monto Pago al final)
         Assert.Equal("Grupo de producto", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido).GetString());
-        Assert.Equal("Nombre Asegurado", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 8).GetString());
+        Assert.Equal("Nombre Cliente", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 8).GetString());
         Assert.Equal("Tipo de Venta", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 9).GetString());
         Assert.Equal("Estado", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 11).GetString());
         Assert.Equal("Monto Pago", worksheet.Cell(FilaEncabezadosSinFiltros, ColumnaInicioContenido + 12).GetString());

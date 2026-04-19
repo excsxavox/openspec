@@ -1,7 +1,6 @@
 using System.Text.Json.Serialization;
-using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
-namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Una fila de la tabla «Ventas realizadas» expuesta por <c>incentivos-por-ventas/consultar</c> (cabeceras ciudad/departamento van en el padre).

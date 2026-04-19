@@ -1,10 +1,8 @@
-using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
-
-namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Totales agregados de la tabla de incentivos (fila <c>TOTALES</c>): mismos conceptos que la UI (mes, ejecutivos, meta en puntos, ventas del período, cumplimiento).
-/// Expuesto por <see cref="IncentivosPorVentasControlador.ConsultarTotal"/> sin listas de detalle; el cálculo no usa CUB (solo ventas Affinity y alcance por zonificación).
+/// Expuesto por <c>POST .../incentivos-por-ventas/consultar-total</c> sin listas de detalle; el cálculo no usa CUB (solo ventas Affinity y alcance por zonificación).
 /// </summary>
 public class IncentivosPorVentasConsultarTotalRespuestaDto
 {

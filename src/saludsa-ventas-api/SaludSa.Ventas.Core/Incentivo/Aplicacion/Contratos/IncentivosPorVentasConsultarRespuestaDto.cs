@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using SaludSa.Compartido.Aplicacion.Contratos;
 
-namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Respuesta de <c>POST api/ventas/v1/incentivos-por-ventas/consultar</c>: misma tubería que <c>consultar-total</c> (precarga sin CUB, ventas Affinity y zonificación),
