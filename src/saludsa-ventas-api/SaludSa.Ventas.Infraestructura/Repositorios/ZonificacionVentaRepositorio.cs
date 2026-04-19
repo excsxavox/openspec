@@ -446,6 +446,18 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         if (filtros.FechaCreacionHasta.HasValue)
             query = query.Where(z => z.FechaCreacion <= filtros.FechaCreacionHasta.Value);
 
+        if (filtros.IdsPerfilIncluidos is { Count: > 0 })
+        {
+            var idsPerfil = filtros.IdsPerfilIncluidos
+                .Where(id => id != Guid.Empty)
+                .Distinct()
+                .ToList();
+            if (idsPerfil.Count > 0)
+            {
+                query = query.Where(z => z.IdPerfil != null && idsPerfil.Contains(z.IdPerfil.Value));
+            }
+        }
+
         return query;
     }
 }

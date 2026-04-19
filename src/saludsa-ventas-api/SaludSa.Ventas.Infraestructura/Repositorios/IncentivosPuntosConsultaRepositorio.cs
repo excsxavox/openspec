@@ -470,10 +470,15 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         // Sin IdLugar en request: derivar de zonificación vigente en el mes consultado.
         var (inicioMes, finExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
 
+        var idsPerfilZona = IncentivosVentasPerfilesZonificacionHelper.ObtenerIdsPerfilZonificacionDesdePerfilesYPorRaiz(
+            solicitud.Perfiles,
+            solicitud.CodigoPerfil);
+        var filtroZona = idsPerfilZona is { Count: > 0 }
+            ? new ConsultarZonificacionVentaFiltros(IdCompania: idCompania, IdsPerfilIncluidos: idsPerfilZona.ToList())
+            : new ConsultarZonificacionVentaFiltros(IdCompania: idCompania);
+
         var todas = await _zonificacionVentaRepositorio
-            .ConsultarTodosAsync(
-                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania),
-                cancellationToken)
+            .ConsultarTodosAsync(filtroZona, cancellationToken)
             .ConfigureAwait(false);
 
         return todas
@@ -523,22 +528,26 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         ConsultarIncentivosPuntosSolicitudDto? solicitudParaFiltroIdPerfil,
         CancellationToken cancellationToken)
     {
-        var todas = await _zonificacionVentaRepositorio
-            .ConsultarTodosAsync(
-                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania),
-                cancellationToken)
-            .ConfigureAwait(false);
-
         var idsPermitidos = IncentivosVentasPerfilesZonificacionHelper.ObtenerIdsPerfilZonificacionDesdePerfilesYPorRaiz(
             solicitudParaFiltroIdPerfil?.Perfiles,
             solicitudParaFiltroIdPerfil?.CodigoPerfil);
 
         if (idsPermitidos is { Count: > 0 })
         {
-            return todas
-                .Where(z => z.IdPerfil.HasValue && idsPermitidos.Contains(z.IdPerfil.Value))
-                .ToList();
+            return await _zonificacionVentaRepositorio
+                .ConsultarTodosAsync(
+                    new ConsultarZonificacionVentaFiltros(
+                        IdCompania: idCompania,
+                        IdsPerfilIncluidos: idsPermitidos.ToList()),
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
+
+        var todas = await _zonificacionVentaRepositorio
+            .ConsultarTodosAsync(
+                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania),
+                cancellationToken)
+            .ConfigureAwait(false);
 
         if (string.IsNullOrWhiteSpace(codigoPerfilFiltroIgualdad))
         {
