@@ -1,6 +1,4 @@
-using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
-
-namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Fila de salida de <c>POST .../incentivos-por-puntos/consultar</c>, alineada a la tabla por agencia:

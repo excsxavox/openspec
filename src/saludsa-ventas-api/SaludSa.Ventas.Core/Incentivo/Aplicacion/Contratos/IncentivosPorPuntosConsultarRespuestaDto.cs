@@ -1,6 +1,6 @@
 using SaludSa.Compartido.Aplicacion.Contratos;
 
-namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
+namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Respuesta de <c>POST .../incentivos-por-puntos/consultar</c>: misma tubería que <c>consultar-total</c> (presupuesto, CUB, metas),
