@@ -16,7 +16,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IObtenerAgregacionResumenIncentivosVentasMensualPort> _mockAgregacion = new();
     private readonly Mock<IServicioUsuarios> _mockUsuarios = new();
-    private readonly Mock<IObtenerNombrePerfilPorId> _mockNombrePerfil = new();
+    private readonly Mock<IObtenerNombresPerfilesPorIds> _mockNombresPerfiles = new();
     private readonly Mock<IParametrizacionIncentivoRepositorio> _mockParametrizacion = new();
     private readonly Mock<ICalcularIncentivoReglaCliente> _mockMotorReglas = new();
 
@@ -24,7 +24,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
         new(
             _mockAgregacion.Object,
             _mockUsuarios.Object,
-            _mockNombrePerfil.Object,
+            _mockNombresPerfiles.Object,
             _mockParametrizacion.Object,
             _mockMotorReglas.Object);
 
@@ -55,7 +55,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
             new ConsultarResumenIncentivosVentasMensualCasoDeUso(
                 null!,
                 _mockUsuarios.Object,
-                _mockNombrePerfil.Object,
+                _mockNombresPerfiles.Object,
                 _mockParametrizacion.Object,
                 _mockMotorReglas.Object));
         Assert.Equal("agregacionPort", ex.ParamName);
@@ -71,17 +71,17 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
             new ConsultarResumenIncentivosVentasMensualCasoDeUso(
                 _mockAgregacion.Object,
                 null!,
-                _mockNombrePerfil.Object,
+                _mockNombresPerfiles.Object,
                 _mockParametrizacion.Object,
                 _mockMotorReglas.Object));
         Assert.Equal("servicioUsuarios", ex.ParamName);
     }
 
     /// <summary>
-    /// El constructor rechaza obtención de nombre de perfil nula.
+    /// El constructor rechaza obtención batch de nombres de perfil nula.
     /// </summary>
     [Fact]
-    public void Constructor_ConObtenerNombrePerfilNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConObtenerNombresPerfilesPorIdsNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarResumenIncentivosVentasMensualCasoDeUso(
@@ -90,7 +90,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
                 null!,
                 _mockParametrizacion.Object,
                 _mockMotorReglas.Object));
-        Assert.Equal("obtenerNombrePerfilPorId", ex.ParamName);
+        Assert.Equal("obtenerNombresPerfilesPorIds", ex.ParamName);
     }
 
     /// <summary>
@@ -103,7 +103,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
             new ConsultarResumenIncentivosVentasMensualCasoDeUso(
                 _mockAgregacion.Object,
                 _mockUsuarios.Object,
-                _mockNombrePerfil.Object,
+                _mockNombresPerfiles.Object,
                 null!,
                 _mockMotorReglas.Object));
         Assert.Equal("parametrizacionIncentivoRepositorio", ex.ParamName);
@@ -119,7 +119,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
             new ConsultarResumenIncentivosVentasMensualCasoDeUso(
                 _mockAgregacion.Object,
                 _mockUsuarios.Object,
-                _mockNombrePerfil.Object,
+                _mockNombresPerfiles.Object,
                 _mockParametrizacion.Object,
                 null!));
         Assert.Equal("calcularIncentivoReglaCliente", ex.ParamName);

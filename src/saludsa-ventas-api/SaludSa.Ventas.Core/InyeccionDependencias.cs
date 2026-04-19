@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
@@ -214,7 +215,8 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<IServicioUsuarios>(),
                 sp.GetRequiredService<IServicioCatalogos>(),
                 sp.GetRequiredService<IPresupuestoRepositorio>(),
-                sp.GetRequiredService<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>()));
+                sp.GetRequiredService<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+                sp.GetRequiredService<IObtenerNombresPerfilesPorIds>()));
         services.AddScoped<IConsultarIncentivosPorAgenciaCasoDeUso, ConsultarIncentivosPorAgenciaCasoDeUso>();
         services.AddScoped<IConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso, ConsultarIncentivosMisVentasCobrosAgrupacionDetalleCasoDeUso>();
         services.AddScoped<IConsultarResumenIncentivosVentasMensualCasoDeUso, ConsultarResumenIncentivosVentasMensualCasoDeUso>();

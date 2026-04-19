@@ -17,7 +17,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
 {
     private readonly IObtenerAgregacionResumenIncentivosVentasMensualPort _agregacionPort;
     private readonly IServicioUsuarios _servicioUsuarios;
-    private readonly IObtenerNombrePerfilPorId _obtenerNombrePerfilPorId;
+    private readonly IObtenerNombresPerfilesPorIds _obtenerNombresPerfilesPorIds;
     private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
     private readonly ICalcularIncentivoReglaCliente _calcularIncentivoReglaCliente;
 
@@ -27,13 +27,14 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
     public ConsultarResumenIncentivosVentasMensualCasoDeUso(
         IObtenerAgregacionResumenIncentivosVentasMensualPort agregacionPort,
         IServicioUsuarios servicioUsuarios,
-        IObtenerNombrePerfilPorId obtenerNombrePerfilPorId,
+        IObtenerNombresPerfilesPorIds obtenerNombresPerfilesPorIds,
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
         ICalcularIncentivoReglaCliente calcularIncentivoReglaCliente)
     {
         _agregacionPort = agregacionPort ?? throw new ArgumentNullException(nameof(agregacionPort));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
-        _obtenerNombrePerfilPorId = obtenerNombrePerfilPorId ?? throw new ArgumentNullException(nameof(obtenerNombrePerfilPorId));
+        _obtenerNombresPerfilesPorIds = obtenerNombresPerfilesPorIds
+            ?? throw new ArgumentNullException(nameof(obtenerNombresPerfilesPorIds));
         _parametrizacionIncentivoRepositorio = parametrizacionIncentivoRepositorio
             ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
         _calcularIncentivoReglaCliente = calcularIncentivoReglaCliente
@@ -372,19 +373,22 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
         List<ResumenIncentivosVentasMensualFilaAgregadaDto> filasOrdenadas,
         CancellationToken cancellationToken)
     {
-        var nombresPerfil = new Dictionary<Guid, string?>();
-        foreach (var idPerfil in filasOrdenadas
-                     .Select(a => a.IdPerfilNexsa)
-                     .Where(x => x.HasValue && x.Value != Guid.Empty)
-                     .Select(x => x!.Value)
-                     .Distinct())
+        var ids = filasOrdenadas
+            .Select(a => a.IdPerfilNexsa)
+            .Where(x => x.HasValue && x.Value != Guid.Empty)
+            .Select(x => x!.Value)
+            .Distinct()
+            .ToList();
+        if (ids.Count == 0)
         {
-            nombresPerfil[idPerfil] = await _obtenerNombrePerfilPorId
-                .ObtenerNombrePerfilAsync(idPerfil, cancellationToken)
-                .ConfigureAwait(false);
+            return new Dictionary<Guid, string?>();
         }
 
-        return nombresPerfil;
+        var mapa = await _obtenerNombresPerfilesPorIds
+            .ObtenerNombresPerfilesAsync(ids, cancellationToken)
+            .ConfigureAwait(false);
+
+        return mapa.ToDictionary(kv => kv.Key, kv => kv.Value);
     }
 
     private static List<ResumenIncentivosVentasMensualFilaDto> ConstruirFilasDtoResultado(

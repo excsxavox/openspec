@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Moq;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -50,12 +51,20 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
             precargaVentasPrimeraCuotaCub,
             Mock.Of<IParametrizacionIncentivoRepositorio>());
 
-    private static IncentivosPorAgenciaConsultaDependenciasServicios CrearDependenciasServicios() =>
-        new(
+    private static IncentivosPorAgenciaConsultaDependenciasServicios CrearDependenciasServicios()
+    {
+        var mockNombresPerfiles = new Mock<IObtenerNombresPerfilesPorIds>();
+        mockNombresPerfiles
+            .Setup(x => x.ObtenerNombresPerfilesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string?>());
+
+        return new IncentivosPorAgenciaConsultaDependenciasServicios(
             Mock.Of<IServicioUsuarios>(),
             Mock.Of<IServicioCatalogos>(),
             Mock.Of<IPresupuestoRepositorio>(),
-            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>());
+            Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+            mockNombresPerfiles.Object);
+    }
 
     private static IIncentivosPorAgenciaVentasPrimeraCuotaCubPrecargaServicio CrearPrecargaServicioFalso()
     {
@@ -148,7 +157,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                     null!,
                     Mock.Of<IServicioCatalogos>(),
                     Mock.Of<IPresupuestoRepositorio>(),
-                    Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())));
+                    Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+                    Mock.Of<IObtenerNombresPerfilesPorIds>())));
 
         Assert.Equal("servicioUsuarios", ex.ParamName);
     }
@@ -163,7 +173,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                     Mock.Of<IServicioUsuarios>(),
                     null!,
                     Mock.Of<IPresupuestoRepositorio>(),
-                    Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())));
+                    Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+                    Mock.Of<IObtenerNombresPerfilesPorIds>())));
 
         Assert.Equal("servicioCatalogos", ex.ParamName);
     }
@@ -178,7 +189,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                     Mock.Of<IServicioUsuarios>(),
                     Mock.Of<IServicioCatalogos>(),
                     null!,
-                    Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>())));
+                    Mock.Of<IIncentivosPorAgenciaZonificacionNombrePerfilPuerto>(),
+                    Mock.Of<IObtenerNombresPerfilesPorIds>())));
 
         Assert.Equal("presupuestoRepositorio", ex.ParamName);
     }
@@ -193,7 +205,8 @@ public class ConsultarIncentivosPorAgenciaCasoDeUsoPruebasUnitarias
                     Mock.Of<IServicioUsuarios>(),
                     Mock.Of<IServicioCatalogos>(),
                     Mock.Of<IPresupuestoRepositorio>(),
-                    null!)));
+                    null!,
+                    Mock.Of<IObtenerNombresPerfilesPorIds>())));
 
         Assert.Equal("zonificacionNombrePerfilPuerto", ex.ParamName);
     }

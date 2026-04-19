@@ -38,7 +38,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ICalcularIncentivoReglaCliente _calcularIncentivoReglaCliente;
-    private readonly IObtenerNombrePerfilPorId _obtenerNombrePerfilPorId;
+    private readonly IObtenerNombresPerfilesPorIds _obtenerNombresPerfilesPorIds;
     private readonly IPresupuestoIncentivosConsultaRepositorio _presupuestoIncentivosConsulta;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -74,10 +74,10 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
                 $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.CalcularIncentivoReglaCliente)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
-        _obtenerNombrePerfilPorId = dependencias.ObtenerNombrePerfilPorId
+        _obtenerNombresPerfilesPorIds = dependencias.ObtenerNombresPerfilesPorIds
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
-                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ObtenerNombrePerfilPorId)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ObtenerNombresPerfilesPorIds)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
         _presupuestoIncentivosConsulta = dependencias.PresupuestoIncentivosConsulta
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
@@ -1030,18 +1030,13 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             ? _servicioUsuarios.ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken)
             : Task.FromResult(new Dictionary<Guid, string>());
 
-        var tareasPerfil = idsPerfiles
-            .Select(async id =>
-            {
-                var nombre = await _obtenerNombrePerfilPorId
-                    .ObtenerNombrePerfilAsync(id, cancellationToken)
-                    .ConfigureAwait(false);
-                return (id, nombre);
-            });
-        var resultadosPerfil = await Task.WhenAll(tareasPerfil).ConfigureAwait(false);
-        var nombresPerfilPorId = resultadosPerfil.ToDictionary(x => x.id, x => x.nombre);
+        var perfilesTask = idsPerfiles.Count > 0
+            ? _obtenerNombresPerfilesPorIds.ObtenerNombresPerfilesAsync(idsPerfiles.ToList(), cancellationToken)
+            : Task.FromResult<IReadOnlyDictionary<Guid, string?>>(new Dictionary<Guid, string?>());
 
-        await Task.WhenAll(usuariosTask, lugaresTask).ConfigureAwait(false);
+        await Task.WhenAll(usuariosTask, lugaresTask, perfilesTask).ConfigureAwait(false);
+        var nombresPerfilPorId = (await perfilesTask.ConfigureAwait(false))
+            .ToDictionary(kv => kv.Key, kv => kv.Value);
         var usuarios = await usuariosTask.ConfigureAwait(false);
         var lugares = await lugaresTask.ConfigureAwait(false);
         return (usuarios, lugares, nombresPerfilPorId);

@@ -38,6 +38,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IPresupuestoRepositorio _presupuestoRepositorio;
     private readonly IIncentivosPorAgenciaZonificacionNombrePerfilPuerto _zonificacionNombrePerfilPuerto;
+    private readonly IObtenerNombresPerfilesPorIds _obtenerNombresPerfilesPorIds;
 
     /// <summary>
     /// Inicializa el caso de uso con dependencias agrupadas (tabla/CUB/parametrización y servicios externos).
@@ -58,6 +59,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         _servicioCatalogos = dependenciasServicios.ServicioCatalogos;
         _presupuestoRepositorio = dependenciasServicios.PresupuestoRepositorio;
         _zonificacionNombrePerfilPuerto = dependenciasServicios.ZonificacionNombrePerfilPuerto;
+        _obtenerNombresPerfilesPorIds = dependenciasServicios.ObtenerNombresPerfilesPorIds;
     }
 
     /// <inheritdoc />
@@ -356,16 +358,17 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
         HashSet<Guid> idsPerfilParaNombre,
         CancellationToken cancellationToken)
     {
-        var nombrePerfilCache = new Dictionary<Guid, string?>();
-        foreach (var idPerfil in idsPerfilParaNombre)
+        if (idsPerfilParaNombre.Count == 0)
         {
-            var nombre = await _zonificacionNombrePerfilPuerto
-                .ObtenerNombrePerfilAsync(idPerfil, cancellationToken)
-                .ConfigureAwait(false);
-            nombrePerfilCache[idPerfil] = nombre;
+            return new Dictionary<Guid, string?>();
         }
 
-        return nombrePerfilCache;
+        var lista = idsPerfilParaNombre.ToList();
+        var mapa = await _obtenerNombresPerfilesPorIds
+            .ObtenerNombresPerfilesAsync(lista, cancellationToken)
+            .ConfigureAwait(false);
+
+        return mapa.ToDictionary(kv => kv.Key, kv => kv.Value);
     }
 
     /// <summary>
@@ -782,7 +785,7 @@ public class ConsultarIncentivosPorAgenciaCasoDeUso : IConsultarIncentivosPorAge
             .Select(id => id!.Value);
 
         var idPerfilAsesor = await IncentivosPorAgenciaTablaMetaCmpNumeroMetasHelper
-            .ResolverIdPerfilAsesorPorNombreAsync(idsPerfil, _zonificacionNombrePerfilPuerto, cancellationToken)
+            .ResolverIdPerfilAsesorPorNombreAsync(idsPerfil, _obtenerNombresPerfilesPorIds, cancellationToken)
             .ConfigureAwait(false);
 
         var parametrosAsesor = IncentivosPorAgenciaTablaMetaCmpNumeroMetasHelper.FiltrarParametrosPerfilAsesor(
