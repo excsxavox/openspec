@@ -105,7 +105,7 @@ public static class IncentivosVentasResumenFiltrosHelper
     }
 
     /// <summary>
-    /// Gerente y miembros del equipo en el período.
+    /// Gerente y vendedores del equipo en el período (zonificación: mismo lugar que la gerencia, solape de fechas y <c>CodigoPerfil</c> con VENDEDOR).
     /// </summary>
     public static GerenteEquipoIncentivosVentasDto ConstruirFiltroGerenteIncentivosVentasDesdeZonificacion(
         IReadOnlyList<Zv.ZonificacionVenta> zonas,

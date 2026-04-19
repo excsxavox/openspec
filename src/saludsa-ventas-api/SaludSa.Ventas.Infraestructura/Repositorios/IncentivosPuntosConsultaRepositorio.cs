@@ -103,6 +103,26 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 return new List<IncentivosPuntosResumenMesFilaDto>();
             }
 
+            var (inicioMesInforme, finMesInformeExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
+            var idsPerfilFiltro = IncentivosVentasPerfilesZonificacionHelper.ObtenerIdsPerfilZonificacionDesdePerfilesYPorRaiz(
+                solicitud.Perfiles,
+                solicitud.CodigoPerfil);
+            HashSet<(Guid IdUsuario, Guid IdLugar)>? paresUsuarioLugarZonaEnMes = null;
+            if (idsPerfilFiltro is { Count: > 0 })
+            {
+                var zonasParaFiltroVentas = await CargarZonificacionesFiltradasAsync(
+                        idCompania,
+                        codigoPerfilFiltroIgualdad: null,
+                        solicitudParaFiltroIdPerfil: solicitud,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                paresUsuarioLugarZonaEnMes = ConstruirParesUsuarioLugarZonificacionSolapanMes(
+                    zonasParaFiltroVentas,
+                    idCompania,
+                    inicioMesInforme,
+                    finMesInformeExcl);
+            }
+
             var contexto = await CargarContextoParametrosAsync(idCompania, solicitud, cancellationToken)
                 .ConfigureAwait(false);
             var filtroVendedores = ConstruirFiltroVendedores(solicitud);
@@ -112,10 +132,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     solicitud,
                     contexto,
                     filtroVendedores,
+                    paresUsuarioLugarZonaEnMes,
                     cancellationToken)
                 .ConfigureAwait(false);
-
-            var (inicioMesInforme, finMesInformeExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
             var primerDiaReglaMotor = DateOnly.FromDateTime(inicioMesInforme);
             var ultimoDiaReglaMotor = DateOnly.FromDateTime(finMesInformeExcl.AddDays(-1));
             var mapasReglaMotor = IncentivosPuntosReglaTotalPuntosHelper.ConstruirMapasPuntosPorProducto(
@@ -170,6 +189,13 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             await PoblarPerfilYLugaresResumenMesAsync(lista, procesadas, idCompania, solicitud, cancellationToken)
                 .ConfigureAwait(false);
 
+            if (idsPerfilFiltro is { Count: > 0 })
+            {
+                lista.RemoveAll(f =>
+                    f.IdPerfil is not { } idP
+                    || !idsPerfilFiltro.Contains(idP));
+            }
+
             await AsignarComisionVendedorMotorResumenMesAsync(
                     lista,
                     idCompania,
@@ -216,6 +242,20 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     solicitudParaFiltroIdPerfil: solicitud,
                     cancellationToken)
                 .ConfigureAwait(false);
+            var (inicioMesDetalle, finMesDetalleExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
+            var idsPerfilDetalle = IncentivosVentasPerfilesZonificacionHelper.ObtenerIdsPerfilZonificacionDesdePerfilesYPorRaiz(
+                solicitud.Perfiles,
+                solicitud.CodigoPerfil);
+            HashSet<(Guid IdUsuario, Guid IdLugar)>? paresUsuarioLugarDetalle = null;
+            if (idsPerfilDetalle is { Count: > 0 })
+            {
+                paresUsuarioLugarDetalle = ConstruirParesUsuarioLugarZonificacionSolapanMes(
+                    zonificacionesParaFilas,
+                    idCompania,
+                    inicioMesDetalle,
+                    finMesDetalleExcl);
+            }
+
             var filtroVendedores = ConstruirFiltroVendedores(solicitud);
             var procesadas = await RecolectarVentasProcesadasAsync(
                     idCompania,
@@ -223,6 +263,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     solicitud,
                     contexto,
                     filtroVendedores,
+                    paresUsuarioLugarDetalle,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -460,33 +501,88 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         ConsultarIncentivosPuntosSolicitudDto solicitud,
         CancellationToken cancellationToken)
     {
-        // Si el cliente envía IdLugar explícito, usar solo esos.
         var solicitados = ParsearGuidsDesdeCadenas(solicitud.IdLugar);
+        var (inicioMes, finExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
+        var idsPerfilZona = IncentivosVentasPerfilesZonificacionHelper.ObtenerIdsPerfilZonificacionDesdePerfilesYPorRaiz(
+            solicitud.Perfiles,
+            solicitud.CodigoPerfil);
+
+        if (idsPerfilZona is { Count: > 0 })
+        {
+            var filtroZona = new ConsultarZonificacionVentaFiltros(
+                IdCompania: idCompania,
+                IdsPerfilIncluidos: idsPerfilZona.ToList());
+            var zonas = await _zonificacionVentaRepositorio
+                .ConsultarTodosAsync(filtroZona, cancellationToken)
+                .ConfigureAwait(false);
+            var lugaresPermitidosEnMes = zonas
+                .Where(z => IncentivosVentasZonificacionHelper.IntervaloReporteSolapaFila(inicioMes, finExcl, z))
+                .Select(z => z.IdLugar)
+                .Where(id => id != Guid.Empty)
+                .Distinct()
+                .ToList();
+            if (solicitados.Count == 0)
+            {
+                return lugaresPermitidosEnMes;
+            }
+
+            var permitidos = lugaresPermitidosEnMes.ToHashSet();
+            return solicitados.Where(id => permitidos.Contains(id)).Distinct().ToList();
+        }
+
         if (solicitados.Count > 0)
         {
             return solicitados;
         }
 
-        // Sin IdLugar en request: derivar de zonificación vigente en el mes consultado.
-        var (inicioMes, finExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
-
-        var idsPerfilZona = IncentivosVentasPerfilesZonificacionHelper.ObtenerIdsPerfilZonificacionDesdePerfilesYPorRaiz(
-            solicitud.Perfiles,
-            solicitud.CodigoPerfil);
-        var filtroZona = idsPerfilZona is { Count: > 0 }
-            ? new ConsultarZonificacionVentaFiltros(IdCompania: idCompania, IdsPerfilIncluidos: idsPerfilZona.ToList())
-            : new ConsultarZonificacionVentaFiltros(IdCompania: idCompania);
-
-        var todas = await _zonificacionVentaRepositorio
-            .ConsultarTodosAsync(filtroZona, cancellationToken)
+        var todasSinFiltroPerfil = await _zonificacionVentaRepositorio
+            .ConsultarTodosAsync(new ConsultarZonificacionVentaFiltros(IdCompania: idCompania), cancellationToken)
             .ConfigureAwait(false);
 
-        return todas
+        return todasSinFiltroPerfil
             .Where(z => IncentivosVentasZonificacionHelper.IntervaloReporteSolapaFila(inicioMes, finExcl, z))
             .Select(z => z.IdLugar)
             .Where(id => id != Guid.Empty)
             .Distinct()
             .ToList();
+    }
+
+    /// <summary>
+    /// Pares (usuario, lugar) con fila de zonificación que solapa el mes y tiene <c>IdPerfil</c> informado.
+    /// </summary>
+    private static HashSet<(Guid IdUsuario, Guid IdLugar)> ConstruirParesUsuarioLugarZonificacionSolapanMes(
+        IReadOnlyList<ZonificacionVentaEntidad> zonificaciones,
+        Guid idCompania,
+        DateTime inicioMes,
+        DateTime finExcl)
+    {
+        var set = new HashSet<(Guid IdUsuario, Guid IdLugar)>();
+        foreach (var z in zonificaciones)
+        {
+            if (z.IdCompania != idCompania)
+            {
+                continue;
+            }
+
+            if (z.IdUsuario == Guid.Empty || z.IdLugar == Guid.Empty)
+            {
+                continue;
+            }
+
+            if (!z.IdPerfil.HasValue || z.IdPerfil.Value == Guid.Empty)
+            {
+                continue;
+            }
+
+            if (!IncentivosVentasZonificacionHelper.IntervaloReporteSolapaFila(inicioMes, finExcl, z))
+            {
+                continue;
+            }
+
+            set.Add((z.IdUsuario, z.IdLugar));
+        }
+
+        return set;
     }
 
     private static List<Guid> ParsearGuidsDesdeCadenas(List<string>? valores)
@@ -606,6 +702,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         ConsultarIncentivosPuntosSolicitudDto solicitud,
         IncentivosPuntosContextoParametros contexto,
         HashSet<Guid>? filtroVendedores,
+        HashSet<(Guid IdUsuario, Guid IdLugar)>? paresUsuarioLugarZonificacionPermitidosEnMes,
         CancellationToken cancellationToken)
     {
         var salidaVacia = new List<IncentivosPuntosVentaProcesada>();
@@ -645,6 +742,19 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         ventas = AplicarFiltroVendedoresYCatalogoAgrupacion(ventas, filtroVendedores, catalogoAgrupacion);
         if (ventas.Count == 0)
             return salidaVacia;
+
+        if (paresUsuarioLugarZonificacionPermitidosEnMes is { Count: > 0 })
+        {
+            ventas = ventas
+                .Where(v =>
+                    v.IdLugar != Guid.Empty
+                    && paresUsuarioLugarZonificacionPermitidosEnMes.Contains((v.IdVendedor, v.IdLugar)))
+                .ToList();
+            if (ventas.Count == 0)
+            {
+                return salidaVacia;
+            }
+        }
 
         // PASO 4: Ventas digitalizadas en el mes.
         var idsVentasLista = ventas.Select(v => v.IdVentas).ToList();

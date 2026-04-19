@@ -50,58 +50,11 @@ public sealed class ObtenerNombresPerfilesPorIdsGrpc : IObtenerNombresPerfilesPo
                 .ObtenerNombresPorIdsAsync(solicitud, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
-            var desdeServidor = new Dictionary<Guid, string?>();
-            foreach (var entrada in respuesta.Entradas)
-            {
-                if (!Guid.TryParse(entrada.IdPerfil, out var id))
-                {
-                    continue;
-                }
-
-                desdeServidor[id] = string.IsNullOrWhiteSpace(entrada.NombrePerfil)
-                    ? null
-                    : entrada.NombrePerfil.Trim();
-            }
-
-            var resultado = new Dictionary<Guid, string?>(distintos.Count);
-            foreach (var id in distintos)
-            {
-                resultado[id] = desdeServidor.TryGetValue(id, out var nombre) ? nombre : null;
-            }
-
-            return resultado;
+            return ConstruirResultadoDesdeRespuesta(respuesta, distintos);
         }
         catch (RpcException ex)
         {
-            if (ex.StatusCode == StatusCode.NotFound)
-            {
-                _loggerEventGrid.Debug(
-                    "No se encontraron perfiles en lote (gRPC NotFound).",
-                    new Dictionary<string, string> { { ClaveCantidadIds, distintos.Count.ToString() } });
-                return MapaConValoresNulos(distintos);
-            }
-
-            if (ex.StatusCode == StatusCode.DeadlineExceeded || ex.StatusCode == StatusCode.Cancelled)
-            {
-                _loggerEventGrid.Debug(
-                    "Timeout o cancelación al obtener nombres de perfil en lote.",
-                    new Dictionary<string, string>
-                    {
-                        { ClaveCantidadIds, distintos.Count.ToString() },
-                        { "StatusCode", ex.StatusCode.ToString() }
-                    });
-                return MapaConValoresNulos(distintos);
-            }
-
-            _loggerEventGrid.Error(
-                "Error gRPC al obtener nombres de perfil en lote.",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveCantidadIds, distintos.Count.ToString() },
-                    { "TipoExcepcion", ex.GetType().Name }
-                });
-            return MapaConValoresNulos(distintos);
+            return ManejarRpcExceptionObtenerNombres(ex, distintos);
         }
         catch (OperationCanceledException)
         {
@@ -122,6 +75,65 @@ public sealed class ObtenerNombresPerfilesPorIdsGrpc : IObtenerNombresPerfilesPo
                 });
             return MapaConValoresNulos(distintos);
         }
+    }
+
+    private Dictionary<Guid, string?> ManejarRpcExceptionObtenerNombres(RpcException ex, List<Guid> distintos)
+    {
+        if (ex.StatusCode == StatusCode.NotFound)
+        {
+            _loggerEventGrid.Debug(
+                "No se encontraron perfiles en lote (gRPC NotFound).",
+                new Dictionary<string, string> { { ClaveCantidadIds, distintos.Count.ToString() } });
+            return MapaConValoresNulos(distintos);
+        }
+
+        if (ex.StatusCode == StatusCode.DeadlineExceeded || ex.StatusCode == StatusCode.Cancelled)
+        {
+            _loggerEventGrid.Debug(
+                "Timeout o cancelación al obtener nombres de perfil en lote.",
+                new Dictionary<string, string>
+                {
+                    { ClaveCantidadIds, distintos.Count.ToString() },
+                    { "StatusCode", ex.StatusCode.ToString() }
+                });
+            return MapaConValoresNulos(distintos);
+        }
+
+        _loggerEventGrid.Error(
+            "Error gRPC al obtener nombres de perfil en lote.",
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClaveCantidadIds, distintos.Count.ToString() },
+                { "TipoExcepcion", ex.GetType().Name }
+            });
+        return MapaConValoresNulos(distintos);
+    }
+
+    private static Dictionary<Guid, string?> ConstruirResultadoDesdeRespuesta(
+        ObtenerNombresPerfilesPorIdsRespuesta respuesta,
+        List<Guid> distintos)
+    {
+        var desdeServidor = new Dictionary<Guid, string?>();
+        foreach (var entrada in respuesta.Entradas)
+        {
+            if (!Guid.TryParse(entrada.IdPerfil, out var id))
+            {
+                continue;
+            }
+
+            desdeServidor[id] = string.IsNullOrWhiteSpace(entrada.NombrePerfil)
+                ? null
+                : entrada.NombrePerfil.Trim();
+        }
+
+        var resultado = new Dictionary<Guid, string?>(distintos.Count);
+        foreach (var id in distintos)
+        {
+            resultado[id] = desdeServidor.TryGetValue(id, out var nombre) ? nombre : null;
+        }
+
+        return resultado;
     }
 
     private static Dictionary<Guid, string?> MapaConValoresNulos(List<Guid> distintos)

@@ -93,7 +93,7 @@ public sealed class ResolverTextoPerfilFiltrosCabeceraIncentivosServicio : IReso
             }));
 
     private async Task<string> ResolverPorTokenAsync(
-        IReadOnlyList<string> tokens,
+        List<string> tokens,
         CancellationToken cancellationToken)
     {
         var partes = new List<string>(tokens.Count);

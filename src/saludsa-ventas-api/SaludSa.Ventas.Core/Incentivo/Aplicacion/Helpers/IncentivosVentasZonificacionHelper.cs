@@ -353,7 +353,12 @@ public static class IncentivosVentasZonificacionHelper
         return comisionados;
     }
 
-    private static HashSet<Guid> AcumularEquipoComisionaOVendedorEnLugaresEnPeriodo(
+    /// <summary>
+    /// Usuarios con rol <see cref="CodigoPerfilVendedor"/> en <c>ZonificacionVenta</c>: mismo <c>IdLugar</c> que uno de
+    /// <paramref name="lugaresGerente"/>, solape de <paramref name="fechaInicioReporte"/>–<paramref name="fechaFinReporteExclusivo"/>
+    /// y sin el propio gerente.
+    /// </summary>
+    private static HashSet<Guid> AcumularVendedoresPorCodigoEnLugaresGerenteEnPeriodo(
         IReadOnlyList<Zv.ZonificacionVenta> zonas,
         Guid idCompania,
         Guid idGerente,
@@ -370,17 +375,17 @@ public static class IncentivosVentasZonificacionHelper
                 continue;
             if (!IntervaloReporteSolapaFila(fechaInicioReporte, fechaFinReporteExclusivo, z))
                 continue;
-            var tieneComisiona = CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilComisiona);
-            var tieneVendedor = CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilVendedor);
-            if (tieneComisiona || tieneVendedor)
-                equipo.Add(z.IdUsuario);
+            if (!CodigoContienePerfil(z.CodigoPerfil, CodigoPerfilVendedor))
+                continue;
+            equipo.Add(z.IdUsuario);
         }
 
         return equipo;
     }
 
     /// <summary>
-    /// COMISIONA o VENDEDOR en lugares de gerencia del gerente.
+    /// Vendedores del gerente: filas de <c>ZonificacionVenta</c> en los lugares donde el gerente tiene rol GERENTE,
+    /// con vigencia que solapa el periodo y <c>CodigoPerfil</c> que incluye <see cref="CodigoPerfilVendedor"/>.
     /// </summary>
     public static HashSet<Guid> ObtenerEquipoGerenteIncentivosVentas(
         IReadOnlyList<Zv.ZonificacionVenta> zonas,
@@ -394,7 +399,7 @@ public static class IncentivosVentasZonificacionHelper
         if (lugaresGerente.Count == 0)
             return new HashSet<Guid>();
 
-        return AcumularEquipoComisionaOVendedorEnLugaresEnPeriodo(
+        return AcumularVendedoresPorCodigoEnLugaresGerenteEnPeriodo(
             zonas, idCompania, idGerente, lugaresGerente, fechaInicioReporte, fechaFinReporteExclusivo);
     }
 
