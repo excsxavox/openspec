@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
@@ -15,6 +16,14 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 /// </summary>
 public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
 {
+    private const string NombreAgrupacionFamiliaProtegidaPlus = "Familia Protegida Plus";
+    private const string EtiquetaUiCobrosFamiliaProtegidaPlus = "Cobros FPP";
+    private const string EtiquetaUiCobrosFamiliaProtegida = "Cobros FP";
+    private const string NombreAgrupacionEmpresaProtegida = "EMPRESA PROTEGIDA";
+    private const string EtiquetaUiCobrosEmpresaProtegida = "Cobros EP";
+    private const string NombreAgrupacionHogarProtegido = "HOGAR PROTEGIDO";
+    private const string EtiquetaUiCobrosHogarProtegido = "Cobros HP";
+
     /// <summary>
     /// Construye líneas para UI: primero todas las de «mes actual», luego todas las de «meses anteriores».
     /// </summary>
@@ -173,12 +182,13 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
         List<IncentivosMisVentasCobrosAgrupacionLineaCalculoDto> lineasAnt)
     {
         var nombre = EtiquetaConceptoAgrupacion(p);
+        var etiquetaUi = EtiquetaConceptoCobrosAgrupacionParaUi(nombre);
         var idN = p.Id.ToString("N", CultureInfo.InvariantCulture);
         lineasActual.Add(new IncentivosMisVentasCobrosAgrupacionLineaCalculoDto
         {
             Codigo =
                 $"{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.PrefijoCodigoLineaCobrosAgrupacion}{idN}{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.SufijoCodigoLineaMesActual}",
-            ConceptoCalculo = $"{nombre} agencia",
+            ConceptoCalculo = $"{etiquetaUi} agencia",
             ValoresPorMes = valoresActual,
             CantidadRegistrosDetallePorMes = cantidadesActual
         });
@@ -187,7 +197,7 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
         {
             Codigo =
                 $"{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.PrefijoCodigoLineaCobrosAgrupacion}{idN}{IncentivosMisVentasCobrosAgrupacionCodigosConstantes.SufijoCodigoLineaMesesAnteriores}",
-            ConceptoCalculo = $"{nombre} meses anteriores agencia",
+            ConceptoCalculo = $"{etiquetaUi} meses anteriores agencia",
             ValoresPorMes = valoresAnt,
             CantidadRegistrosDetallePorMes = cantidadesAnt
         });
@@ -281,6 +291,38 @@ public static class IncentivosMisVentasCobrosAgrupacionPuntosPorMesHelper
     {
         var t = EtiquetaAgrupacionParaOrden(p);
         return string.IsNullOrEmpty(t) ? "Agrupación" : t;
+    }
+
+    /// <summary>
+    /// Ajusta el texto mostrado en <c>conceptoCalculo</c> de las líneas de cobros por agrupación (p. ej. FP / FPP / EP / HP; sufijos <c> agencia</c> y <c> meses anteriores agencia</c>).
+    /// </summary>
+    private static string EtiquetaConceptoCobrosAgrupacionParaUi(string nombreEtiquetaParametro)
+    {
+        var normalizado = nombreEtiquetaParametro.Trim();
+        if (string.Equals(normalizado, NombreAgrupacionFamiliaProtegidaPlus, StringComparison.OrdinalIgnoreCase))
+        {
+            return EtiquetaUiCobrosFamiliaProtegidaPlus;
+        }
+
+        if (string.Equals(
+                normalizado,
+                GrupoProductoCatalogoConstantes.TextoParcialNombreGrupoFamiliaProtegida,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return EtiquetaUiCobrosFamiliaProtegida;
+        }
+
+        if (string.Equals(normalizado, NombreAgrupacionEmpresaProtegida, StringComparison.OrdinalIgnoreCase))
+        {
+            return EtiquetaUiCobrosEmpresaProtegida;
+        }
+
+        if (string.Equals(normalizado, NombreAgrupacionHogarProtegido, StringComparison.OrdinalIgnoreCase))
+        {
+            return EtiquetaUiCobrosHogarProtegido;
+        }
+
+        return nombreEtiquetaParametro;
     }
 
     private static (int, int) ClaveAnioMes(DateTime primerDiaMesCalendario) =>

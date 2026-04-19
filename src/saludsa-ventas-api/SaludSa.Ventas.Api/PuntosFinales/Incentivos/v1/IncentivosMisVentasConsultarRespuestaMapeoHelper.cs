@@ -300,14 +300,14 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
         {
             CrearLineaDecimal(
                 CODIGO_VENTAS_AFINITY_MES,
-                "Ventas completadas con contrato Affinity (mes)",
+                "Ventas completadas con contrato Affinity",
                 FORMATO_VALORES_ENTERO,
                 filasMensuales,
                 f => f.VentasPeriodo,
                 permiteDetalle: true),
             CrearLineaDecimal(
                 CODIGO_PUNTOS_COBRADOS,
-                "Puntos cobrados (período)",
+                "Puntos cobrados",
                 FORMATO_VALORES_DECIMAL,
                 filasMensuales,
                 f => f.PuntosCobradosPeriodo,
@@ -399,7 +399,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
                 permiteDetalle: true),
             CrearLineaDecimal(
                 CODIGO_POLIZAS_NO_COBRADAS_PUNTOS,
-                "Pólizas no cobradas (puntos ejecutivo, si aplica un solo vendedor en la fila)",
+                "Pólizas no cobradas",
                 FORMATO_VALORES_DECIMAL,
                 filasMensuales,
                 IntentarPuntosNoCobradosEjecutivoUnico,
@@ -407,7 +407,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
                 esAlerta: true),
             CrearLineaDecimal(
                 CODIGO_PUNTOS_NO_DIGITALIZADOS,
-                "Puntos no digitalizados (período)",
+                "Pólizas no digitalizadas",
                 FORMATO_VALORES_DECIMAL,
                 filasMensuales,
                 f => f.PuntosNoDigitalizadosPeriodo,
@@ -418,7 +418,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
         return new IncentivosMisVentasSeccionTablaDto
         {
             Codigo = CODIGO_SECCION_PUNTOS_POLIZAS,
-            Titulo = "Pólizas y puntos",
+            Titulo = "PÓLIZAS Y PUNTOS",
             Orden = 2,
             Lineas = lineas
         };
@@ -469,7 +469,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
         return new IncentivosMisVentasSeccionTablaDto
         {
             Codigo = CODIGO_SECCION_INCENTIVOS_ESTANDAR,
-            Titulo = "Incentivos estándar",
+            Titulo = "INCENTIVOS ESTÁNDAR",
             Orden = 4,
             Lineas = new List<IncentivosMisVentasLineaMetricaDto> { linea }
         };
