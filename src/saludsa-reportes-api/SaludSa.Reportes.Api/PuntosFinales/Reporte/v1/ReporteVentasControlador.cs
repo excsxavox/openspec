@@ -552,7 +552,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// <summary>
     /// Deserializa la propiedad raíz <c>perfiles</c> si existe (exportaciones de incentivos).
     /// </summary>
-    private static IReadOnlyList<PerfilIncentivoExportacionEntrada>? DeserializarPerfilesDesdeBody(JsonElement body)
+    private static List<PerfilIncentivoExportacionEntrada>? DeserializarPerfilesDesdeBody(JsonElement body)
     {
         if (!body.TryGetProperty("perfiles", out var arr) || arr.ValueKind != JsonValueKind.Array)
             return null;

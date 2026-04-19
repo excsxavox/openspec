@@ -228,38 +228,62 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
                 (z.FechaInicioCambio == null || z.FechaInicioCambio < filtro.FechaFinReporteExclusiva)
                 && (z.FechaFinCambio == null || z.FechaFinCambio > filtro.FechaInicioReporte));
 
-        if (idsLugaresParam is { Count: > 0 })
-        {
-            var idsLugar = idsLugaresParam.Where(x => x != Guid.Empty).Distinct().ToList();
-            if (idsLugar.Count > 0)
-                query = query.Where(z => idsLugar.Contains(z.IdLugar));
-        }
+        query = AplicarFiltroLugaresZonificacion(query, idsLugaresParam);
+        query = AplicarFiltroUsuariosZonificacion(query, idsUsuariosParam);
+        query = AplicarFiltroPerfilZonificacion(query, filtro);
 
-        if (idsUsuariosParam is { Count: > 0 })
-        {
-            var idsUsuario = idsUsuariosParam.Where(x => x != Guid.Empty).Distinct().ToList();
-            if (idsUsuario.Count > 0)
-                query = query.Where(z => idsUsuario.Contains(z.IdUsuario));
-        }
+        return await query.ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
 
+    private static IQueryable<Zv.ZonificacionVenta> AplicarFiltroLugaresZonificacion(
+        IQueryable<Zv.ZonificacionVenta> query,
+        IReadOnlyList<Guid>? idsLugaresParam)
+    {
+        if (idsLugaresParam is not { Count: > 0 })
+            return query;
+
+        var idsLugar = idsLugaresParam.Where(x => x != Guid.Empty).Distinct().ToList();
+        if (idsLugar.Count == 0)
+            return query;
+
+        return query.Where(z => idsLugar.Contains(z.IdLugar));
+    }
+
+    private static IQueryable<Zv.ZonificacionVenta> AplicarFiltroUsuariosZonificacion(
+        IQueryable<Zv.ZonificacionVenta> query,
+        IReadOnlyList<Guid>? idsUsuariosParam)
+    {
+        if (idsUsuariosParam is not { Count: > 0 })
+            return query;
+
+        var idsUsuario = idsUsuariosParam.Where(x => x != Guid.Empty).Distinct().ToList();
+        if (idsUsuario.Count == 0)
+            return query;
+
+        return query.Where(z => idsUsuario.Contains(z.IdUsuario));
+    }
+
+    private static IQueryable<Zv.ZonificacionVenta> AplicarFiltroPerfilZonificacion(
+        IQueryable<Zv.ZonificacionVenta> query,
+        ResumenIncentivosVentasFiltroConsultaDto filtro)
+    {
         if (filtro.IdsPerfilZonificacionPermitidos is { Count: > 0 })
         {
             var ids = filtro.IdsPerfilZonificacionPermitidos;
-            query = query.Where(z => z.IdPerfil != null && ids.Contains(z.IdPerfil.Value));
-        }
-        else if (IncentivosVentasZonificacionHelper.DebeFiltrarPorCodigoPerfilEnConsultaZonificacion(filtro.CodigoPerfil))
-        {
-            var codGerente = IncentivosVentasZonificacionHelper.CodigoPerfilGerente;
-            var codComisiona = IncentivosVentasZonificacionHelper.CodigoPerfilComisiona;
-            var codVendedor = IncentivosVentasZonificacionHelper.CodigoPerfilVendedor;
-            query = query.Where(z =>
-                z.CodigoPerfil != null
-                && (z.CodigoPerfil.Contains(codGerente)
-                    || z.CodigoPerfil.Contains(codComisiona)
-                    || z.CodigoPerfil.Contains(codVendedor)));
+            return query.Where(z => z.IdPerfil != null && ids.Contains(z.IdPerfil.Value));
         }
 
-        return await query.ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (!IncentivosVentasZonificacionHelper.DebeFiltrarPorCodigoPerfilEnConsultaZonificacion(filtro.CodigoPerfil))
+            return query;
+
+        var codGerente = IncentivosVentasZonificacionHelper.CodigoPerfilGerente;
+        var codComisiona = IncentivosVentasZonificacionHelper.CodigoPerfilComisiona;
+        var codVendedor = IncentivosVentasZonificacionHelper.CodigoPerfilVendedor;
+        return query.Where(z =>
+            z.CodigoPerfil != null
+            && (z.CodigoPerfil.Contains(codGerente)
+                || z.CodigoPerfil.Contains(codComisiona)
+                || z.CodigoPerfil.Contains(codVendedor)));
     }
 
     private List<ResumenIncentivosVentasMensualFilaAgregadaDto> ConstruirFilasPorVendedor(

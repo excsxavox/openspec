@@ -45,14 +45,10 @@ public static class IncentivosVentasPerfilesZonificacionHelper
     public static HashSet<Guid> ObtenerIdsPerfilDesdePerfiles(IReadOnlyList<PerfilIncentivoExportacionEntrada> sublista)
     {
         ArgumentNullException.ThrowIfNull(sublista);
-        var set = new HashSet<Guid>();
-        foreach (var p in sublista)
-        {
-            if (p.IdPerfil != Guid.Empty)
-                set.Add(p.IdPerfil);
-        }
-
-        return set;
+        return sublista
+            .Where(p => p.IdPerfil != Guid.Empty)
+            .Select(p => p.IdPerfil)
+            .ToHashSet();
     }
 
     /// <summary>
