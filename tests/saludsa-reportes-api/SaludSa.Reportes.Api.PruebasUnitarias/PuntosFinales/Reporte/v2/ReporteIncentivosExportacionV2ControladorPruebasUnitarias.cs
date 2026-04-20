@@ -10,6 +10,7 @@ using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Aplicacion.Servicios;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Text;
 using System.Text.Json;
@@ -21,6 +22,16 @@ namespace SaludSa.Reportes.Api.PruebasUnitarias.PuntosFinales.Reporte.v2;
 /// </summary>
 public class ReporteIncentivosExportacionV2ControladorPruebasUnitarias
 {
+    private static readonly IReadOnlyList<PerfilIncentivoExportacionEntrada> PerfilesPruebaExportacion =
+        new List<PerfilIncentivoExportacionEntrada>
+        {
+            new()
+            {
+                IdPerfil = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+                CodigoPerfil = "VENDEDOR"
+            }
+        };
+
     private static ReporteIncentivosExportacionV2Controlador CrearControlador(
         IExportarResumenIncentivosPuntosServicio resumen,
         IExportarDetalleIncentivosPuntosServicio detalle)
@@ -105,7 +116,14 @@ public class ReporteIncentivosExportacionV2ControladorPruebasUnitarias
         var mockDetalle = new Mock<IExportarDetalleIncentivosPuntosServicio>();
         var controlador = CrearControlador(mockResumen.Object, mockDetalle.Object);
         var filtros = JsonSerializer.SerializeToElement(new Dictionary<string, object?> { ["companiaId"] = "1" });
-        var request = new ExportarReporteRequest(ExportType.Excel, "r", "", filtros);
+        var request = new ExportarReporteRequest(
+            ExportType.Excel,
+            "r",
+            "",
+            filtros,
+            null,
+            null,
+            PerfilesPruebaExportacion);
 
         var resultado = await controlador.ExportarResumenIncentivosPuntos(request, CancellationToken.None);
 

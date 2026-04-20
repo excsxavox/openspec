@@ -11,8 +11,8 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 public static class IncentivosPuntosComisionVendedorMotorHelper
 {
     /// <summary>
-    /// Obtiene el <c>IdPerfil</c> más reciente (por <c>FechaInicioCambio</c> en zonificación) entre filas activas
-    /// del usuario que solapan el intervalo del informe.
+    /// Obtiene el <c>IdPerfil</c> más reciente (por <c>FechaInicioCambio</c> en zonificación) entre filas
+    /// del usuario que solapan el intervalo del informe (sin filtrar por <c>Activo</c> ni <c>FechaEliminacion</c>).
     /// </summary>
     public static Guid? ResolverIdPerfilUsuarioEnPeriodo(
         Guid idUsuario,
@@ -24,7 +24,7 @@ public static class IncentivosPuntosComisionVendedorMotorHelper
         ZonificacionVentaEntidad? elegida = null;
         foreach (var z in zonas)
         {
-            if (z.IdCompania != idCompania || z.IdUsuario != idUsuario || !z.Activo || z.FechaEliminacion.HasValue)
+            if (z.IdCompania != idCompania || z.IdUsuario != idUsuario)
                 continue;
             if (!z.IdPerfil.HasValue || z.IdPerfil.Value == Guid.Empty)
                 continue;

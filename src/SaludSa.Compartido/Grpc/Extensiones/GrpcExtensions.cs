@@ -545,6 +545,7 @@ public static class GrpcExtensions
             ConfigurarCanalGrpc(options, grpcUrl, TimeSpan.FromSeconds(10));
         });
 
+        services.AddScoped<IObtenerNombresPerfilesPorIds, ObtenerNombresPerfilesPorIdsGrpc>();
         services.AddScoped<IObtenerNombrePerfilPorUsuario, ObtenerNombrePerfilPorUsuarioGrpc>();
         services.AddScoped<IObtenerNombrePerfilPorId, ObtenerNombrePerfilPorIdGrpc>();
 

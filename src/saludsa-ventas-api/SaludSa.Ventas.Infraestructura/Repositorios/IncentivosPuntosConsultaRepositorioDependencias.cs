@@ -14,7 +14,7 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// <param name="ServicioUsuarios">Servicio de usuarios (gRPC).</param>
 /// <param name="ServicioCatalogos">Servicio de catálogos.</param>
 /// <param name="CalcularIncentivoReglaCliente">Cliente del motor de reglas de incentivos.</param>
-/// <param name="ObtenerNombrePerfilPorId">Resolución de nombre de perfil por identificador.</param>
+/// <param name="ObtenerNombresPerfilesPorIds">Resolución batch de nombres de perfil por identificador.</param>
 /// <param name="PresupuestoIncentivosConsulta">Consulta de presupuesto de incentivos.</param>
 public sealed record IncentivosPuntosConsultaRepositorioDependencias(
     IZonificacionVentaRepositorio ZonificacionVentaRepositorio,
@@ -23,5 +23,5 @@ public sealed record IncentivosPuntosConsultaRepositorioDependencias(
     IServicioUsuarios ServicioUsuarios,
     IServicioCatalogos ServicioCatalogos,
     ICalcularIncentivoReglaCliente CalcularIncentivoReglaCliente,
-    IObtenerNombrePerfilPorId ObtenerNombrePerfilPorId,
+    IObtenerNombresPerfilesPorIds ObtenerNombresPerfilesPorIds,
     IPresupuestoIncentivosConsultaRepositorio PresupuestoIncentivosConsulta);

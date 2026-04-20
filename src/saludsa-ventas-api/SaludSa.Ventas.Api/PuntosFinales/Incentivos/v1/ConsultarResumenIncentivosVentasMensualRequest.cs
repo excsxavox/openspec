@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using SaludSa.Compartido.Aplicacion.Contratos;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 
@@ -58,4 +59,10 @@ public class ConsultarResumenIncentivosVentasMensualRequest
     /// Obtiene o establece el código de incentivo para leer parámetros de planes; opcional.
     /// </summary>
     public string? CodigoIncentivoParametros { get; set; }
+
+    /// <summary>
+    /// Obtiene o establece los perfiles Nexsa y códigos de rol (contrato incentivos).
+    /// </summary>
+    [JsonPropertyName("perfiles")]
+    public List<PerfilIncentivoExportacionEntrada>? Perfiles { get; set; }
 }

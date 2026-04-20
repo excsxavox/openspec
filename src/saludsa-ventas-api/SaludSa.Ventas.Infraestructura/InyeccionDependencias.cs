@@ -507,7 +507,7 @@ public static class InyeccionDependencias
                     sp.GetRequiredService<IServicioUsuarios>(),
                     sp.GetRequiredService<IServicioCatalogos>(),
                     sp.GetRequiredService<ICalcularIncentivoReglaCliente>(),
-                    sp.GetRequiredService<SaludSa.Compartido.Aplicacion.Abstracciones.IObtenerNombrePerfilPorId>(),
+                    sp.GetRequiredService<SaludSa.Compartido.Aplicacion.Abstracciones.IObtenerNombresPerfilesPorIds>(),
                     sp.GetRequiredService<IPresupuestoIncentivosConsultaRepositorio>()),
                 sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<IPresupuestoRepositorio, Repositorios.PresupuestoRepositorio>();

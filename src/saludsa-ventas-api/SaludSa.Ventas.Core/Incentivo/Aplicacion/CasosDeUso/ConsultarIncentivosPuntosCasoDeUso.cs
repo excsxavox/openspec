@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Incentivos;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
@@ -142,6 +143,8 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
         if (tramos.Count == 0)
             return new List<T>();
 
+        ValidarPerfilesContratoYFlujos(solicitud);
+
         if (tramos.Count == 1)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -224,6 +227,17 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
         }
     }
 
+    private static void ValidarPerfilesContratoYFlujos(ConsultarIncentivosPuntosSolicitudDto solicitud)
+    {
+        IncentivosExportacionPerfilesValidador.AsegurarValidosOThrow(solicitud.Perfiles);
+        var perfList = solicitud.Perfiles!;
+        var mensaje = IncentivosVentasPerfilesZonificacionHelper.ObtenerMensajeErrorSiNingunPerfilParaFlujosActivos(
+            perfList,
+            solicitud.CodigoPerfil);
+        if (mensaje is not null)
+            throw new ValidacionDominioException(mensaje);
+    }
+
     private static void ValidarFechasInicioFinObligatorias(ConsultarIncentivosPuntosSolicitudDto solicitud)
     {
         if (!solicitud.FechaInicio.HasValue || !solicitud.FechaFin.HasValue)
@@ -251,7 +265,8 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
             Pagina = origen.Pagina,
             TamanoPagina = origen.TamanoPagina,
             PaginarResumenPorVendedor = origen.PaginarResumenPorVendedor,
-            AgruparDetalleListadoPorVendedor = origen.AgruparDetalleListadoPorVendedor
+            AgruparDetalleListadoPorVendedor = origen.AgruparDetalleListadoPorVendedor,
+            Perfiles = origen.Perfiles?.ToList()
         };
     }
 

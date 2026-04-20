@@ -5,8 +5,11 @@ using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Exportacion.Excel;
 using Reportes.Infraestructura.Helpers;
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Incentivos;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Incentivos;
 using SaludSa.Compartido.Grpc.VentasIncentivosPuntos;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -66,11 +69,15 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         if (string.IsNullOrWhiteSpace(solicitudListado.CompaniaId))
             throw new ArgumentException(MensajeCompaniaIdRequerido, nameof(request));
 
+        var perfiles = ExportarReportePerfilesIncentivosResolver.ObtenerPerfilesEfectivos(request);
+        IncentivosExportacionPerfilesValidador.AsegurarValidosOThrow(perfiles);
+        var perfilesValidados = perfiles!;
+
         var metadata = CrearMetadataAuthorizationOpcional();
         var sponsorId = ExportarDetalleIncentivosPuntosJsonHelper.ObtenerSponsorIdParaCabecera(request);
         var usarGerentesParaDetalle = VentasIncentivosExportacionSolicitudFabrica.DebeUsarGerentesParaDetallePorPersona(solicitudListado);
 
-        var jsonListado = await ObtenerJsonListadoDesdeVentasAsync(filtros, metadata, cancellationToken)
+        var jsonListado = await ObtenerJsonListadoDesdeVentasAsync(filtros, perfilesValidados, metadata, cancellationToken)
             .ConfigureAwait(false);
 
         using var documentoListado = JsonDocument.Parse(jsonListado);
@@ -79,6 +86,7 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
 
         var detallesJsonPorIndice = await ObtenerJsonDetallePorFilaEnParaleloAsync(
                 filtros,
+                perfilesValidados,
                 elementosListado,
                 usarGerentesParaDetalle,
                 metadata,
@@ -125,6 +133,7 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
     /// </summary>
     private async Task<string> ObtenerJsonListadoDesdeVentasAsync(
         JsonElement filtros,
+        IReadOnlyList<PerfilIncentivoExportacionEntrada> perfiles,
         Metadata? metadata,
         CancellationToken cancellationToken)
     {
@@ -132,6 +141,7 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         {
             var solicitudJson = VentasIncentivosExportacionSolicitudFabrica.CrearSolicitudIncentivosPuntosJsonDesdeFiltros(filtros);
             var grpc = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
+            IncentivosExportacionPerfilesGrpcMapeador.AsignarAPuntos(perfiles, grpc);
             var respuestaListado = await _ventasIncentivosPuntosGrpc
                 .ConsultarDetalleListadoParaExportacionAsync(grpc, metadata, cancellationToken)
                 .ConfigureAwait(false);
@@ -149,6 +159,7 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
     /// </summary>
     private async Task<string?[]> ObtenerJsonDetallePorFilaEnParaleloAsync(
         JsonElement filtros,
+        IReadOnlyList<PerfilIncentivoExportacionEntrada> perfiles,
         List<JsonElement> elementosListado,
         bool usarGerentesParaDetalle,
         Metadata? metadata,
@@ -177,6 +188,7 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
                             idPersona,
                             usarGerentesParaDetalle);
                         var grpcDetalle = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
+                        IncentivosExportacionPerfilesGrpcMapeador.AsignarAPuntos(perfiles, grpcDetalle);
 
                         var respuestaDetalle = await _ventasIncentivosPuntosGrpc
                             .ConsultarDetallePorPersonaParaExportacionAsync(grpcDetalle, metadata, ct)

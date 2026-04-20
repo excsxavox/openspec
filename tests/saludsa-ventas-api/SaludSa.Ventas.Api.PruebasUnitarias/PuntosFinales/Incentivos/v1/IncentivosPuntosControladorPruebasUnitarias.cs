@@ -15,6 +15,15 @@ namespace SaludSa.Ventas.Api.PruebasUnitarias.PuntosFinales.Incentivos.v1;
 /// </summary>
 public class IncentivosPuntosControladorPruebasUnitarias
 {
+    private static readonly List<PerfilIncentivoExportacionEntrada> PerfilesValidosPrueba = new()
+    {
+        new()
+        {
+            IdPerfil = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+            CodigoPerfil = "VENDEDOR"
+        }
+    };
+
     private static readonly DateTime InicioMes = new(2024, 5, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime FinMes = new(2024, 5, 31, 0, 0, 0, DateTimeKind.Utc);
 
@@ -51,7 +60,9 @@ public class IncentivosPuntosControladorPruebasUnitarias
             .ReturnsAsync(respuesta);
         var controlador = CrearControlador(mock.Object);
 
-        var resultado = await controlador.ConsultarResumenPorMes(null, CancellationToken.None);
+        var resultado = await controlador.ConsultarResumenPorMes(
+            new ConsultarIncentivosPuntosSolicitudDto { Perfiles = PerfilesValidosPrueba },
+            CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(resultado);
         mock.Verify(x => x.ConsultarResumenPorMesAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -95,7 +106,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
         {
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         var resultado = await controlador.ConsultarResumenPorMes(request, CancellationToken.None);
@@ -118,7 +130,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
             CompaniaId = string.Empty,
             IdCompania = idCompania,
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         await controlador.ConsultarResumenPorMes(request, CancellationToken.None);
@@ -139,7 +152,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
         {
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         var resultado = await controlador.ConsultarResumenPorMes(request, CancellationToken.None);
@@ -160,7 +174,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
         {
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         var resultado = await controlador.ConsultarResumenPorMes(request, CancellationToken.None);
@@ -183,7 +198,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
         {
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         var resultado = await controlador.ConsultarResumenPorMes(request, CancellationToken.None);
@@ -204,7 +220,9 @@ public class IncentivosPuntosControladorPruebasUnitarias
             .ReturnsAsync(respuesta);
         var controlador = CrearControlador(mock.Object);
 
-        var resultado = await controlador.ConsultarDetalleListado(null, CancellationToken.None);
+        var resultado = await controlador.ConsultarDetalleListado(
+            new ConsultarIncentivosPuntosSolicitudDto { Perfiles = PerfilesValidosPrueba },
+            CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(resultado);
         mock.Verify(x => x.ConsultarDetalleListadoAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -222,7 +240,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
         {
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         var resultado = await controlador.ConsultarDetalleListado(request, CancellationToken.None);
@@ -258,7 +277,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
         {
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         var resultado = await controlador.ConsultarDetalleListado(request, CancellationToken.None);
@@ -281,7 +301,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
             CompaniaId = string.Empty,
             IdCompania = id,
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         await controlador.ConsultarDetalleListado(request, CancellationToken.None);
@@ -302,7 +323,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
         {
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         var resultado = await controlador.ConsultarDetalleListado(request, CancellationToken.None);
@@ -319,7 +341,9 @@ public class IncentivosPuntosControladorPruebasUnitarias
             .ReturnsAsync(respuesta);
         var controlador = CrearControlador(mock.Object);
 
-        var resultado = await controlador.ConsultarDetallePorPersona(null, CancellationToken.None);
+        var resultado = await controlador.ConsultarDetallePorPersona(
+            new ConsultarIncentivosPuntosSolicitudDto { Perfiles = PerfilesValidosPrueba },
+            CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(resultado);
         mock.Verify(x => x.ConsultarDetallePorPersonaAsync(It.IsAny<ConsultarIncentivosPuntosSolicitudDto>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -336,7 +360,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
         {
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         var resultado = await controlador.ConsultarDetallePorPersona(request, CancellationToken.None);
@@ -356,7 +381,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
         {
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         var resultado = await controlador.ConsultarDetallePorPersona(request, CancellationToken.None);
@@ -391,6 +417,7 @@ public class IncentivosPuntosControladorPruebasUnitarias
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba,
             Vendedores = new List<string> { Guid.NewGuid().ToString() }
         };
 
@@ -414,7 +441,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
             CompaniaId = compania,
             IdCompania = null,
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         await controlador.ConsultarDetalleListado(request, CancellationToken.None);
@@ -439,6 +467,7 @@ public class IncentivosPuntosControladorPruebasUnitarias
             IdCompania = null,
             FechaInicio = InicioMes,
             FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba,
             Gerentes = new List<string> { Guid.NewGuid().ToString() }
         };
 
@@ -461,7 +490,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
         {
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         var resultado = await controlador.ConsultarDetalleListado(request, CancellationToken.None);
@@ -481,7 +511,8 @@ public class IncentivosPuntosControladorPruebasUnitarias
         {
             CompaniaId = Guid.NewGuid().ToString(),
             FechaInicio = InicioMes,
-            FechaFin = FinMes
+            FechaFin = FinMes,
+            Perfiles = PerfilesValidosPrueba
         };
 
         var resultado = await controlador.ConsultarDetallePorPersona(request, CancellationToken.None);

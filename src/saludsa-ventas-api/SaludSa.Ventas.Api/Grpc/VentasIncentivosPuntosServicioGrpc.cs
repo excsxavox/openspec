@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Text.Json;
 using Grpc.Core;
+using SaludSa.Compartido.Aplicacion.Incentivos;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.VentasIncentivosPuntos;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -50,6 +51,7 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         ServerCallContext context)
     {
         var dto = DeserializarSolicitudOrThrow(request);
+        AplicarPerfilesDesdeGrpcOThrow(request, dto);
         dto.Pagina = null;
         dto.TamanoPagina = null;
         dto.PaginarResumenPorVendedor = false;
@@ -76,6 +78,7 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         ServerCallContext context)
     {
         var dto = DeserializarSolicitudOrThrow(request);
+        AplicarPerfilesDesdeGrpcOThrow(request, dto);
         dto.Pagina = null;
         dto.TamanoPagina = null;
         dto.AgruparDetalleListadoPorVendedor = false;
@@ -102,6 +105,7 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         ServerCallContext context)
     {
         var dto = DeserializarSolicitudOrThrow(request);
+        AplicarPerfilesDesdeGrpcOThrow(request, dto);
         dto.Pagina = null;
         dto.TamanoPagina = null;
         dto.AgruparDetalleListadoPorVendedor = false;
@@ -146,6 +150,22 @@ public sealed class VentasIncentivosPuntosServicioGrpc
             : datosJson[..LimiteCaracteresMuestraJsonDiagnostico] + "...";
         _loggerEventGrid.Debug(
             $"gRPC VentasIncentivosPuntos muestra datos_json truncada (operación={nombreOperacionGrpc}): {muestra}");
+    }
+
+    private static void AplicarPerfilesDesdeGrpcOThrow(
+        IncentivosPuntosExportacionSolicitud request,
+        ConsultarIncentivosPuntosSolicitudDto dto)
+    {
+        if (request.Perfiles.Count == 0)
+        {
+            throw new RpcException(new Status(
+                StatusCode.InvalidArgument,
+                IncentivosExportacionPerfilesValidador.MensajeContratoPerfilesRequerido));
+        }
+
+        var entradas = IncentivosExportacionPerfilesGrpcEntradaFabrica.DesdeGrpcPuntos(request.Perfiles);
+        IncentivosExportacionPerfilesGrpcValidador.AsegurarValidosOThrowRpc(entradas);
+        dto.Perfiles = entradas;
     }
 
     private ConsultarIncentivosPuntosSolicitudDto DeserializarSolicitudOrThrow(IncentivosPuntosExportacionSolicitud request)

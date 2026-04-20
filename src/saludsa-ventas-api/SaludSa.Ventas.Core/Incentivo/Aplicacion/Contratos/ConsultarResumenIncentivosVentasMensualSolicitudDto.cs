@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using SaludSa.Compartido.Aplicacion.Contratos;
+
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
@@ -34,4 +37,8 @@ public class ConsultarResumenIncentivosVentasMensualSolicitudDto
 
     /// <summary>Código de incentivo para leer parámetros de planes; si es null se usa el valor por defecto del dominio.</summary>
     public string? CodigoIncentivoParametros { get; set; }
+
+    /// <summary>Perfiles Nexsa y códigos de rol (contrato incentivos).</summary>
+    [JsonPropertyName("perfiles")]
+    public List<PerfilIncentivoExportacionEntrada>? Perfiles { get; set; }
 }

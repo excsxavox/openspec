@@ -10,4 +10,5 @@ public sealed record ResumenIncentivosVentasFiltroConsultaDto(
     string? CodigoPerfil,
     IReadOnlyList<Guid>? IdsLugares,
     IReadOnlyList<Guid>? IdsVendedores,
-    IReadOnlyList<Guid>? IdsGerentes);
+    IReadOnlyList<Guid>? IdsGerentes,
+    IReadOnlySet<Guid>? IdsPerfilZonificacionPermitidos = null);

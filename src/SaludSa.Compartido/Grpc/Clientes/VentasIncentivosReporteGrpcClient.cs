@@ -1,5 +1,7 @@
 using Grpc.Core;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Grpc.Incentivos;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 using SaludSa.Compartido.Logging.Abstractions;
 using ClienteVentasIncentivosReporte = global::SaludSa.Compartido.Grpc.VentasIncentivosReporte.VentasIncentivosReporte.VentasIncentivosReporteClient;
@@ -57,6 +59,7 @@ public sealed class VentasIncentivosReporteGrpcClient : IVentasIncentivosReporte
     /// <inheritdoc />
     public async Task<ConsultarResumenIncentivosVentasMensualExportacionRespuesta> ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
         string solicitudConsultaJson,
+        IReadOnlyList<PerfilIncentivoExportacionEntrada> perfiles,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default)
     {
@@ -67,6 +70,7 @@ public sealed class VentasIncentivosReporteGrpcClient : IVentasIncentivosReporte
             {
                 SolicitudConsultaJson = solicitudConsultaJson ?? string.Empty
             };
+            IncentivosExportacionPerfilesGrpcMapeador.AsignarAReporte(perfiles, solicitud);
             return await _cliente.ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
                 solicitud,
                 encabezadosOpcionales,

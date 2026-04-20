@@ -1,5 +1,6 @@
 using Moq;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
@@ -15,7 +16,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IObtenerAgregacionResumenIncentivosVentasMensualPort> _mockAgregacion = new();
     private readonly Mock<IServicioUsuarios> _mockUsuarios = new();
-    private readonly Mock<IObtenerNombrePerfilPorId> _mockNombrePerfil = new();
+    private readonly Mock<IObtenerNombresPerfilesPorIds> _mockNombresPerfiles = new();
     private readonly Mock<IParametrizacionIncentivoRepositorio> _mockParametrizacion = new();
     private readonly Mock<ICalcularIncentivoReglaCliente> _mockMotorReglas = new();
 
@@ -23,7 +24,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
         new(
             _mockAgregacion.Object,
             _mockUsuarios.Object,
-            _mockNombrePerfil.Object,
+            _mockNombresPerfiles.Object,
             _mockParametrizacion.Object,
             _mockMotorReglas.Object);
 
@@ -33,7 +34,15 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
             IdCompania = Guid.NewGuid().ToString(),
             CodigoPerfil = "PERFIL-1",
             FechaInicio = new DateTime(2024, 3, 1, 0, 0, 0, DateTimeKind.Utc),
-            FechaFin = new DateTime(2024, 3, 31, 0, 0, 0, DateTimeKind.Utc)
+            FechaFin = new DateTime(2024, 3, 31, 0, 0, 0, DateTimeKind.Utc),
+            Perfiles =
+            [
+                new PerfilIncentivoExportacionEntrada
+                {
+                    IdPerfil = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+                    CodigoPerfil = "VENDEDOR"
+                }
+            ]
         };
 
     /// <summary>
@@ -46,7 +55,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
             new ConsultarResumenIncentivosVentasMensualCasoDeUso(
                 null!,
                 _mockUsuarios.Object,
-                _mockNombrePerfil.Object,
+                _mockNombresPerfiles.Object,
                 _mockParametrizacion.Object,
                 _mockMotorReglas.Object));
         Assert.Equal("agregacionPort", ex.ParamName);
@@ -62,17 +71,17 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
             new ConsultarResumenIncentivosVentasMensualCasoDeUso(
                 _mockAgregacion.Object,
                 null!,
-                _mockNombrePerfil.Object,
+                _mockNombresPerfiles.Object,
                 _mockParametrizacion.Object,
                 _mockMotorReglas.Object));
         Assert.Equal("servicioUsuarios", ex.ParamName);
     }
 
     /// <summary>
-    /// El constructor rechaza obtención de nombre de perfil nula.
+    /// El constructor rechaza obtención batch de nombres de perfil nula.
     /// </summary>
     [Fact]
-    public void Constructor_ConObtenerNombrePerfilNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConObtenerNombresPerfilesPorIdsNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarResumenIncentivosVentasMensualCasoDeUso(
@@ -81,7 +90,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
                 null!,
                 _mockParametrizacion.Object,
                 _mockMotorReglas.Object));
-        Assert.Equal("obtenerNombrePerfilPorId", ex.ParamName);
+        Assert.Equal("obtenerNombresPerfilesPorIds", ex.ParamName);
     }
 
     /// <summary>
@@ -94,7 +103,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
             new ConsultarResumenIncentivosVentasMensualCasoDeUso(
                 _mockAgregacion.Object,
                 _mockUsuarios.Object,
-                _mockNombrePerfil.Object,
+                _mockNombresPerfiles.Object,
                 null!,
                 _mockMotorReglas.Object));
         Assert.Equal("parametrizacionIncentivoRepositorio", ex.ParamName);
@@ -110,7 +119,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
             new ConsultarResumenIncentivosVentasMensualCasoDeUso(
                 _mockAgregacion.Object,
                 _mockUsuarios.Object,
-                _mockNombrePerfil.Object,
+                _mockNombresPerfiles.Object,
                 _mockParametrizacion.Object,
                 null!));
         Assert.Equal("calcularIncentivoReglaCliente", ex.ParamName);
@@ -123,6 +132,26 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConSolicitudNull_DeberiaLanzarArgumentNullException()
     {
         await Assert.ThrowsAsync<ArgumentNullException>(() => CrearCasoDeUso().EjecutarAsync(null!));
+    }
+
+    /// <summary>
+    /// Si el informe pide GERENTE y no hay perfil gerente en la lista, se rechaza la solicitud.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_CodigoGerenteSinPerfilGerente_DeberiaLanzarValidacionDominioException()
+    {
+        var solicitud = CrearSolicitudMarzo2024();
+        solicitud.CodigoPerfil = "GERENTE";
+        solicitud.Perfiles =
+        [
+            new PerfilIncentivoExportacionEntrada
+            {
+                IdPerfil = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+                CodigoPerfil = "VENDEDOR"
+            }
+        ];
+
+        await Assert.ThrowsAsync<ValidacionDominioException>(() => CrearCasoDeUso().EjecutarAsync(solicitud));
     }
 
     /// <summary>
