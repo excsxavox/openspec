@@ -48,14 +48,13 @@ public abstract class IncentivosConsultaYTotalExportacionControladorBase<TServic
     }
 
     /// <summary>
-    /// Exporta a Excel (dos hojas) usando los datos de <c>consultar</c> y <c>consultar-total</c> obtenidos en Ventas vía gRPC.
+    /// Exporta a Excel usando los datos de <c>consultar</c> y <c>consultar-total</c> obtenidos en Ventas vía gRPC.
     /// </summary>
     /// <param name="body">Filtros de consulta en JSON (mismo cuerpo que la API de Ventas).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Archivo <c>.xlsx</c>.</returns>
     [HttpPost("exportar/excel")]
     [Consumes("application/json")]
-    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

@@ -45,7 +45,6 @@ public class IncentivosPorAgenciaExportacionControlador : ControllerBase
     /// <returns>Archivo <c>.xlsx</c> con dos hojas.</returns>
     [HttpPost("exportar/flujo-ejecutivo/excel")]
     [Consumes("application/json")]
-    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

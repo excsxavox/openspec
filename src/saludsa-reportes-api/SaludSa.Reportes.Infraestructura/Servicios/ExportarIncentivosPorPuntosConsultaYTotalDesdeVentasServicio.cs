@@ -3,26 +3,28 @@ using System.Text.Json;
 using ClosedXML.Excel;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Exportacion.Excel;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Infraestructura.Servicios;
 
 /// <summary>
-/// Genera un Excel ejecutivo (cabecera, logo, filtros) con dos hojas: datos de <c>incentivos-por-puntos/consultar</c> y de <c>consultar-total</c>.
+/// Genera un Excel ejecutivo en una sola hoja alineado a la vista web: «Tabla de Incentivos» (consultar-total) y «Ventas realizadas» (consultar),
+/// reutilizando <see cref="ExcelReporteBuilder"/> (cabecera corporativa, merges y filtros) sin modificar su código interno.
 /// </summary>
 public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentasServicio
     : IExportadorExcelIncentivosConsultaYTotal
 {
-    private const string NombreHojaConsultar = "Consultar por agencia";
-    private const string NombreHojaTotal = "Resumen por mes";
-    private const string TituloHojaConsultar = "Incentivos por puntos — por agencia";
-    private const string TituloHojaTotal = "Incentivos por puntos — resumen por mes";
-    private const string TituloBloqueEjecutivos = "Ventas realizadas por ejecutivo";
-    private const string PrefijoEncabezadoVendedoresMes = "N° vendedores ";
+    private const string NombreHojaIncentivosPorPuntos = "Incentivos por puntos";
+    private const string TituloDocumentoExcel = "Incentivos por puntos";
+    private const string TituloSeccionTablaIncentivos = "Tabla de Incentivos";
+    private const string TituloSeccionVentasRealizadas = "Ventas realizadas";
     private const string FormatoDecimal = "#,##0.00";
     private const string MensajeErrorExportar = "Error al exportar incentivos por puntos en Reportes.";
+    private const double AnchoMinimoColumnaTrasAjuste = 12.0;
 
     private static readonly JsonSerializerOptions OpcionesJsonDeserializacion = new()
     {
@@ -31,6 +33,8 @@ public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentas
 
     private readonly ExcelReporteBuilder _excelBuilder;
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
+    private readonly IUsuariosGrpcClient _usuariosGrpc;
+    private readonly IResolverNombresFiltrosServicio _resolverNombresFiltros;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -38,19 +42,25 @@ public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentas
     /// </summary>
     /// <param name="excelBuilder">Constructor de Excel compartido.</param>
     /// <param name="obtenerDatosSponsor">Resolución de nombre y logo del sponsor.</param>
+    /// <param name="usuariosGrpc">Cliente gRPC Usuarios para resolver zonificación de lugares en cabecera.</param>
+    /// <param name="resolverNombresFiltros">Resolución de IdAffinity de región/zona/agencia a nombres en cabecera.</param>
     /// <param name="loggerEventGrid">Logger.</param>
     public ExportarIncentivosPorPuntosConsultaYTotalDesdeVentasServicio(
         ExcelReporteBuilder excelBuilder,
         IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsor,
+        IUsuariosGrpcClient usuariosGrpc,
+        IResolverNombresFiltrosServicio resolverNombresFiltros,
         ILoggerPort loggerEventGrid)
     {
         _excelBuilder = excelBuilder ?? throw new ArgumentNullException(nameof(excelBuilder));
         _obtenerDatosSponsor = obtenerDatosSponsor ?? throw new ArgumentNullException(nameof(obtenerDatosSponsor));
+        _usuariosGrpc = usuariosGrpc ?? throw new ArgumentNullException(nameof(usuariosGrpc));
+        _resolverNombresFiltros = resolverNombresFiltros ?? throw new ArgumentNullException(nameof(resolverNombresFiltros));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
-    /// Construye el libro Excel con dos hojas a partir de los JSON devueltos por Ventas vía gRPC.
+    /// Construye el libro Excel con una hoja a partir de los JSON devueltos por Ventas vía gRPC.
     /// </summary>
     /// <param name="datosConsultarJson">JSON de la respuesta <c>consultar</c> (sin paginación).</param>
     /// <param name="datosTotalJson">JSON de la respuesta <c>consultar-total</c>.</param>
@@ -71,17 +81,24 @@ public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentas
     {
         try
         {
-            ConfigurarLayout();
+            AplicarLayoutExportacionIncentivosPorPuntos();
             var filasConsultar = DeserializarFilasConsultar(datosConsultarJson);
             var filasTotal = DeserializarFilasTotal(datosTotalJson);
-            var filtros = DeserializarFiltros(filtrosJson);
+            var filtrosVentas = DeserializarFiltros(filtrosJson);
+            var filtrosCabecera = await IncentivosExportacionCabeceraFiltrosVentasTransformador
+                .PrepararFiltrosCabeceraAsync(
+                    filtrosVentas,
+                    _usuariosGrpc,
+                    _resolverNombresFiltros,
+                    _loggerEventGrid,
+                    cancellationToken)
+                .ConfigureAwait(false);
             var clavesMes = ObtenerClavesMesOrdenadas(filasConsultar);
             var (nombreSponsor, logoSponsor) = await ObtenerNombreYLogoSponsorSiAplicaAsync(sponsorId, cancellationToken)
                 .ConfigureAwait(false);
             var encabezado = new ContextoEncabezadoHojaExportacion(fechaDesde, fechaHasta, nombreSponsor, logoSponsor);
 
-            EscribirHojaConsultar(filasConsultar, filtros, clavesMes, encabezado);
-            EscribirHojaTotal(filasTotal, filtros, encabezado);
+            EscribirHojaUnicaDosSecciones(filasTotal, filasConsultar, filtrosCabecera, clavesMes, encabezado);
             return _excelBuilder.Build();
         }
         catch (Exception ex)
@@ -96,18 +113,19 @@ public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentas
         }
         finally
         {
-            RestaurarLayout();
+            RestaurarLayoutExportacionIncentivosPorPuntos();
         }
     }
 
-    private void EscribirHojaConsultar(
-        IReadOnlyList<FilaPorAgenciaPuntosJson> filas,
+    private void EscribirHojaUnicaDosSecciones(
+        IReadOnlyList<FilaTotalPorMesPuntosJson> filasTotal,
+        IReadOnlyList<FilaPorAgenciaPuntosJson> filasConsultar,
         IReadOnlyDictionary<string, string> filtros,
         IReadOnlyList<string> clavesMes,
         ContextoEncabezadoHojaExportacion encabezado)
     {
-        _excelBuilder.RenombrarHojaActiva(NombreHojaConsultar);
-        _excelBuilder.AddHeader(TituloHojaConsultar, encabezado.FechaDesde, encabezado.FechaHasta);
+        _excelBuilder.RenombrarHojaActiva(NombreHojaIncentivosPorPuntos);
+        _excelBuilder.AddHeader(TituloDocumentoExcel, encabezado.FechaDesde, encabezado.FechaHasta);
         if (encabezado.LogoSponsor is { Length: > 0 })
         {
             _excelBuilder.AddLogo(encabezado.LogoSponsor);
@@ -120,85 +138,28 @@ public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentas
 
         _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, ConstruirFiltrosVerticales(filtros));
 
-        var encabezadosAgencia = ConstruirEncabezadosTablaAgencia(clavesMes);
-        var numColumnasAgencia = encabezadosAgencia.Length;
-        var filaInicioAgencia = _excelBuilder.PrepararCabeceraEstandarSinTabla(numColumnasAgencia);
+        var encabezadosIncentivos = EncabezadosTablaIncentivosResumen();
+        var encabezadosVentas = ConstruirEncabezadosTablaVentasRealizadas(clavesMes);
+        var anchoCabecera = Math.Max(encabezadosIncentivos.Length, encabezadosVentas.Length);
+
+        var filaInicioContenido = _excelBuilder.PrepararCabeceraEstandarSinTabla(anchoCabecera);
         var hoja = _excelBuilder.ObtenerHojaActivaParaContenidoAdicional();
         var colInicio = _excelBuilder.ObtenerColumnaInicioContenidoExportacion();
-        EscribirEncabezados(hoja, filaInicioAgencia, colInicio, encabezadosAgencia);
-        var fila = filaInicioAgencia + 1;
-        foreach (var item in filas)
+
+        var fila = filaInicioContenido;
+        EscribirTituloSeccion(hoja, fila, colInicio, TituloSeccionTablaIncentivos);
+        fila++;
+
+        EscribirEncabezados(hoja, fila, colInicio, encabezadosIncentivos);
+        var filaEncIncentivos = fila;
+        fila++;
+        foreach (var item in filasTotal)
         {
-            EscribirFilaAgencia(hoja, fila, colInicio, item, clavesMes);
-            AplicarBordesFila(hoja, fila, colInicio, numColumnasAgencia);
-            fila++;
-        }
-
-        if (filas.Count > 0)
-        {
-            hoja.Range(filaInicioAgencia, colInicio, fila - 1, colInicio + numColumnasAgencia - 1).SetAutoFilter();
-        }
-
-        var filaBloqueEjecutivos = fila + 2;
-        hoja.Cell(filaBloqueEjecutivos, colInicio).Value = TituloBloqueEjecutivos;
-        hoja.Cell(filaBloqueEjecutivos, colInicio).Style.Font.Bold = true;
-        hoja.Cell(filaBloqueEjecutivos, colInicio).Style.Font.FontSize = 12;
-
-        const int columnasEjecutivos = 11;
-        var filaEncEjecutivos = filaBloqueEjecutivos + 1;
-        var encabezadosEjecutivos = EncabezadosTablaEjecutivos();
-        EscribirEncabezados(hoja, filaEncEjecutivos, colInicio, encabezadosEjecutivos);
-        var filaDatosEj = filaEncEjecutivos + 1;
-        foreach (var agencia in filas)
-        {
-            var textoAgencia = agencia.TextoAgencia ?? string.Empty;
-            foreach (var ej in agencia.VentasRealizadasPorEjecutivo ?? [])
-            {
-                EscribirFilaEjecutivo(hoja, filaDatosEj, colInicio, textoAgencia, ej);
-                AplicarBordesFila(hoja, filaDatosEj, colInicio, columnasEjecutivos);
-                filaDatosEj++;
-            }
-        }
-
-        if (filas.Sum(f => f.VentasRealizadasPorEjecutivo?.Count ?? 0) > 0)
-        {
-            hoja.Range(filaEncEjecutivos, colInicio, filaDatosEj - 1, colInicio + columnasEjecutivos - 1).SetAutoFilter();
-        }
-    }
-
-    private void EscribirHojaTotal(
-        IReadOnlyList<FilaTotalPorMesPuntosJson> filas,
-        IReadOnlyDictionary<string, string> filtros,
-        ContextoEncabezadoHojaExportacion encabezado)
-    {
-        _excelBuilder.AgregarNuevaHoja(NombreHojaTotal);
-        _excelBuilder.AddHeader(TituloHojaTotal, encabezado.FechaDesde, encabezado.FechaHasta);
-        if (encabezado.LogoSponsor is { Length: > 0 })
-        {
-            _excelBuilder.AddLogo(encabezado.LogoSponsor);
-        }
-
-        if (!string.IsNullOrWhiteSpace(encabezado.NombreSponsor))
-        {
-            _excelBuilder.AddSponsorNombre(encabezado.NombreSponsor);
-        }
-
-        _excelBuilder.SetFiltrosProductosYZonificacion(null, null, null, ConstruirFiltrosVerticales(filtros));
-
-        var encabezados = EncabezadosTablaTotal();
-        var numColumnas = encabezados.Length;
-        var filaInicio = _excelBuilder.PrepararCabeceraEstandarSinTabla(numColumnas);
-        var hoja = _excelBuilder.ObtenerHojaActivaParaContenidoAdicional();
-        var colInicio = _excelBuilder.ObtenerColumnaInicioContenidoExportacion();
-        EscribirEncabezados(hoja, filaInicio, colInicio, encabezados);
-        var fila = filaInicio + 1;
-        foreach (var item in filas)
-        {
-            EscribirFilaTotal(hoja, fila, colInicio, item);
-            AplicarBordesFila(hoja, fila, colInicio, numColumnas);
+            EscribirFilaIncentivosResumen(hoja, fila, colInicio, item);
+            AplicarBordesFila(hoja, fila, colInicio, encabezadosIncentivos.Length);
             if (item.EsFilaTotales)
             {
-                for (var c = 0; c < numColumnas; c++)
+                for (var c = 0; c < encabezadosIncentivos.Length; c++)
                 {
                     hoja.Cell(fila, colInicio + c).Style.Font.Bold = true;
                 }
@@ -207,63 +168,78 @@ public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentas
             fila++;
         }
 
-        if (filas.Count > 0)
+        if (filasTotal.Count > 0)
         {
-            hoja.Range(filaInicio, colInicio, fila - 1, colInicio + numColumnas - 1).SetAutoFilter();
+            hoja.Range(filaEncIncentivos, colInicio, fila - 1, colInicio + encabezadosIncentivos.Length - 1).SetAutoFilter();
         }
+
+        fila += 2;
+
+        EscribirTituloSeccion(hoja, fila, colInicio, TituloSeccionVentasRealizadas);
+        fila++;
+
+        EscribirEncabezados(hoja, fila, colInicio, encabezadosVentas);
+        var filaEncVentas = fila;
+        fila++;
+        foreach (var item in filasConsultar)
+        {
+            EscribirFilaVentasRealizadas(hoja, fila, colInicio, item, clavesMes);
+            AplicarBordesFila(hoja, fila, colInicio, encabezadosVentas.Length);
+            fila++;
+        }
+
+        if (filasConsultar.Count > 0)
+        {
+            hoja.Range(filaEncVentas, colInicio, fila - 1, colInicio + encabezadosVentas.Length - 1).SetAutoFilter();
+        }
+
+        AjustarAnchosColumnasHoja(hoja, filaInicioContenido, colInicio, encabezadosIncentivos.Length, encabezadosVentas.Length);
     }
 
-    private static string[] ConstruirEncabezadosTablaAgencia(IReadOnlyList<string> clavesMes)
-    {
-        var lista = new List<string>
-        {
-            "Código agencia",
-            "Agencia",
-            "Meta período",
-            "Meta en puntos",
-            "Ventas período",
-            "Puntos cobrados",
-            "Puntos no digitalizados",
-            "Cumplimiento"
-        };
+    /// <summary>
+    /// Encabezados alineados a la grilla «Tabla de Incentivos» de la UI (totales por mes).
+    /// </summary>
+    private static string[] EncabezadosTablaIncentivosResumen() =>
+    [
+        "MES",
+        "N° EJECUTIVOS",
+        "META PERÍODO",
+        "VENTAS PERÍODO",
+        "PUNTOS COBRADOS EN EL PERÍODO"
+    ];
 
+    private static string[] ConstruirEncabezadosTablaVentasRealizadas(IReadOnlyList<string> clavesMes)
+    {
+        var lista = new List<string> { "Código Agencia", "AGENCIA" };
         foreach (var mes in clavesMes)
         {
-            lista.Add(PrefijoEncabezadoVendedoresMes + mes);
+            lista.Add(FormatearMesComoEncabezado(mes));
         }
 
         return lista.ToArray();
     }
 
-    private static string[] EncabezadosTablaEjecutivos() =>
-    [
-        "Agencia (fila)",
-        "Id vendedor",
-        "Identificación",
-        "Nombre vendedor",
-        "Perfil",
-        "Agencia (ejecutivo)",
-        "Puntos vendidos",
-        "Puntos no cobrados",
-        "Puntos cobrados",
-        "Puntos cobrados meses anteriores",
-        "Puntos no digitalizados"
-    ];
+    private static string FormatearMesComoEncabezado(string claveMes)
+    {
+        if (string.IsNullOrWhiteSpace(claveMes))
+        {
+            return string.Empty;
+        }
 
-    private static string[] EncabezadosTablaTotal() =>
-    [
-        "Mes",
-        "N° ejecutivos",
-        "Meta período",
-        "Meta en puntos",
-        "Ventas período",
-        "Puntos cobrados",
-        "Puntos digitalizados",
-        "Cumplimiento",
-        "Fila totales"
-    ];
+        var t = claveMes.Trim();
+        return t.ToUpperInvariant();
+    }
 
-    private static void EscribirFilaAgencia(
+    private static void EscribirFilaIncentivosResumen(IXLWorksheet hoja, int fila, int colInicio, FilaTotalPorMesPuntosJson dto)
+    {
+        hoja.Cell(fila, colInicio).Value = dto.Mes ?? string.Empty;
+        hoja.Cell(fila, colInicio + 1).Value = dto.NumeroEjecutivos;
+        EscribirDecimal(hoja, fila, colInicio + 2, dto.MetaPeriodoPuntos);
+        EscribirDecimal(hoja, fila, colInicio + 3, dto.NumeroVentasPeriodo);
+        EscribirDecimal(hoja, fila, colInicio + 4, dto.PuntosCobradosPeriodo);
+    }
+
+    private static void EscribirFilaVentasRealizadas(
         IXLWorksheet hoja,
         int fila,
         int colInicio,
@@ -272,13 +248,7 @@ public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentas
     {
         hoja.Cell(fila, colInicio).Value = dto.CodigoAgencia ?? string.Empty;
         hoja.Cell(fila, colInicio + 1).Value = dto.TextoAgencia ?? string.Empty;
-        EscribirDecimal(hoja, fila, colInicio + 2, dto.MetaAgenciaEnElPeriodo);
-        hoja.Cell(fila, colInicio + 3).Value = dto.MetaDelPeriodoEsEnPuntos ? "Sí" : "No";
-        EscribirDecimal(hoja, fila, colInicio + 4, dto.NumeroVentasAgenciasDelPeriodo);
-        EscribirDecimal(hoja, fila, colInicio + 5, dto.PuntosCobradosEnElPeriodo);
-        EscribirDecimal(hoja, fila, colInicio + 6, dto.PuntosNoDigitalizadosEnElPeriodo);
-        hoja.Cell(fila, colInicio + 7).Value = dto.Cumplimiento ?? string.Empty;
-        var col = colInicio + 8;
+        var col = colInicio + 2;
         foreach (var mes in clavesMes)
         {
             var n = 0;
@@ -293,37 +263,40 @@ public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentas
         }
     }
 
-    private static void EscribirFilaEjecutivo(
-        IXLWorksheet hoja,
-        int fila,
-        int colInicio,
-        string textoAgenciaFila,
-        VentaEjecutivoPuntosJson ej)
+    private static void EscribirTituloSeccion(IXLWorksheet hoja, int fila, int colInicio, string texto)
     {
-        hoja.Cell(fila, colInicio).Value = textoAgenciaFila;
-        hoja.Cell(fila, colInicio + 1).Value = ej.IdVendedor ?? string.Empty;
-        hoja.Cell(fila, colInicio + 2).Value = ej.IdentificacionVendedor ?? string.Empty;
-        hoja.Cell(fila, colInicio + 3).Value = ej.NombreVendedor ?? string.Empty;
-        hoja.Cell(fila, colInicio + 4).Value = ej.Perfil ?? string.Empty;
-        hoja.Cell(fila, colInicio + 5).Value = ej.NombreAgencia ?? string.Empty;
-        EscribirDecimal(hoja, fila, colInicio + 6, ej.PuntosVendidos);
-        EscribirDecimal(hoja, fila, colInicio + 7, ej.PuntosNoCobrados);
-        EscribirDecimal(hoja, fila, colInicio + 8, ej.PuntosCobrados);
-        EscribirDecimal(hoja, fila, colInicio + 9, ej.PuntosCobradosMesesAnteriores);
-        EscribirDecimal(hoja, fila, colInicio + 10, ej.PuntosNoDigitalizados);
+        var celda = hoja.Cell(fila, colInicio);
+        celda.Value = texto;
+        celda.Style.Font.FontName = "Roboto";
+        celda.Style.Font.FontSize = 14;
+        celda.Style.Font.Bold = true;
+        celda.Style.Font.FontColor = XLColor.FromHtml("#00338D");
     }
 
-    private static void EscribirFilaTotal(IXLWorksheet hoja, int fila, int colInicio, FilaTotalPorMesPuntosJson dto)
+    private static void AjustarAnchosColumnasHoja(
+        IXLWorksheet hoja,
+        int filaInicioContenido,
+        int colInicio,
+        int columnasIncentivos,
+        int columnasVentas)
     {
-        hoja.Cell(fila, colInicio).Value = dto.Mes ?? string.Empty;
-        hoja.Cell(fila, colInicio + 1).Value = dto.NumeroEjecutivos;
-        EscribirDecimal(hoja, fila, colInicio + 2, dto.MetaPeriodoPuntos);
-        hoja.Cell(fila, colInicio + 3).Value = dto.MetaPeriodoEsEnPuntos ? "Sí" : "No";
-        EscribirDecimal(hoja, fila, colInicio + 4, dto.NumeroVentasPeriodo);
-        EscribirDecimal(hoja, fila, colInicio + 5, dto.PuntosCobradosPeriodo);
-        EscribirDecimal(hoja, fila, colInicio + 6, dto.PuntosDigitalizadosPeriodo);
-        hoja.Cell(fila, colInicio + 7).Value = dto.Cumplimiento ?? string.Empty;
-        hoja.Cell(fila, colInicio + 8).Value = dto.EsFilaTotales ? "Sí" : "No";
+        var ultimaFila = hoja.LastRowUsed()?.RowNumber();
+        if (ultimaFila is null || ultimaFila < filaInicioContenido)
+        {
+            return;
+        }
+
+        var maxColumnas = Math.Max(columnasIncentivos, columnasVentas);
+        for (var offset = 0; offset < maxColumnas; offset++)
+        {
+            var col = colInicio + offset;
+            var columna = hoja.Column(col);
+            columna.AdjustToContents(filaInicioContenido, ultimaFila.Value);
+            if (columna.Width < AnchoMinimoColumnaTrasAjuste)
+            {
+                columna.Width = AnchoMinimoColumnaTrasAjuste;
+            }
+        }
     }
 
     private static List<string> ObtenerClavesMesOrdenadas(IReadOnlyList<FilaPorAgenciaPuntosJson> filas)
@@ -483,14 +456,18 @@ public sealed partial class ExportarIncentivosPorPuntosConsultaYTotalDesdeVentas
         cell.Style.NumberFormat.Format = FormatoDecimal;
     }
 
-    private void ConfigurarLayout()
+    /// <summary>
+    /// Misma convención que otros exports de incentivos: contenido desde columna B, logo Nexsa alineado e inset de cabecera.
+    /// Restaurar en <c>finally</c> porque el builder es scoped compartido.
+    /// </summary>
+    private void AplicarLayoutExportacionIncentivosPorPuntos()
     {
-        _excelBuilder.ConfigurarColumnaInicioContenidoExportacion(3);
+        _excelBuilder.ConfigurarColumnaInicioContenidoExportacion(2);
         _excelBuilder.ConfigurarColumnaLogoIzquierdoCabecera(true);
         _excelBuilder.ConfigurarLogosInsetUnaColumnaRecuadro(true);
     }
 
-    private void RestaurarLayout()
+    private void RestaurarLayoutExportacionIncentivosPorPuntos()
     {
         _excelBuilder.ConfigurarLogosInsetUnaColumnaRecuadro(false);
         _excelBuilder.ConfigurarColumnaLogoIzquierdoCabecera(false);

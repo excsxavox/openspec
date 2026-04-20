@@ -16,6 +16,12 @@ public sealed class VentasIncentivosReporteGrpcClient : IVentasIncentivosReporte
     /// <summary>Plazo máximo por RPC; evita esperas indefinidas si la URL de Ventas no responde.</summary>
     private static readonly TimeSpan PlazoMaximoConsultaVentasIncentivos = TimeSpan.FromMinutes(3);
 
+    /// <summary>
+    /// Plazo para RPC que arma datos de exportación Excel (consultar + consultar-total en una sola llamada);
+    /// puede superar el de consultas ligeras por el volumen de datos y dos pasadas de negocio.
+    /// </summary>
+    private static readonly TimeSpan PlazoMaximoExportacionConsultaYTotalVentasIncentivos = TimeSpan.FromMinutes(10);
+
     private readonly ClienteVentasIncentivosReporte _cliente;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -118,7 +124,7 @@ public sealed class VentasIncentivosReporteGrpcClient : IVentasIncentivosReporte
     {
         try
         {
-            var deadline = DateTime.UtcNow.Add(PlazoMaximoConsultaVentasIncentivos);
+            var deadline = DateTime.UtcNow.Add(PlazoMaximoExportacionConsultaYTotalVentasIncentivos);
             var solicitud = new ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalSolicitud
             {
                 SolicitudConsultaJson = solicitudConsultaJson ?? string.Empty
@@ -144,7 +150,7 @@ public sealed class VentasIncentivosReporteGrpcClient : IVentasIncentivosReporte
     {
         try
         {
-            var deadline = DateTime.UtcNow.Add(PlazoMaximoConsultaVentasIncentivos);
+            var deadline = DateTime.UtcNow.Add(PlazoMaximoExportacionConsultaYTotalVentasIncentivos);
             var solicitud = new ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalSolicitud
             {
                 SolicitudConsultaJson = solicitudConsultaJson ?? string.Empty

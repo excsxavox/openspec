@@ -3,14 +3,17 @@ using System.Text.Json;
 using ClosedXML.Excel;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Exportacion.Excel;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Infraestructura.Servicios;
 
 /// <summary>
-/// Genera un Excel ejecutivo (cabecera, logo, filtros) con dos hojas: datos de <c>incentivos-por-ventas/consultar</c> y de <c>consultar-total</c>.
+/// Genera un Excel ejecutivo (cabecera desde columna B, logo, filtros sin <c>Id tenant</c>, <c>Id lugar</c> como zonificación)
+/// con dos hojas: datos de <c>incentivos-por-ventas/consultar</c> y de <c>consultar-total</c>.
 /// </summary>
 public sealed partial class ExportarIncentivosPorVentasConsultaYTotalDesdeVentasServicio
     : IExportadorExcelIncentivosConsultaYTotal
@@ -29,6 +32,8 @@ public sealed partial class ExportarIncentivosPorVentasConsultaYTotalDesdeVentas
 
     private readonly ExcelReporteBuilder _excelBuilder;
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
+    private readonly IUsuariosGrpcClient _usuariosGrpc;
+    private readonly IResolverNombresFiltrosServicio _resolverNombresFiltros;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -36,14 +41,20 @@ public sealed partial class ExportarIncentivosPorVentasConsultaYTotalDesdeVentas
     /// </summary>
     /// <param name="excelBuilder">Constructor de Excel compartido.</param>
     /// <param name="obtenerDatosSponsor">Resolución de nombre y logo del sponsor.</param>
+    /// <param name="usuariosGrpc">Cliente gRPC Usuarios para resolver zonificación de lugares en cabecera.</param>
+    /// <param name="resolverNombresFiltros">Resolución de IdAffinity de región/zona/agencia a nombres en cabecera.</param>
     /// <param name="loggerEventGrid">Logger.</param>
     public ExportarIncentivosPorVentasConsultaYTotalDesdeVentasServicio(
         ExcelReporteBuilder excelBuilder,
         IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsor,
+        IUsuariosGrpcClient usuariosGrpc,
+        IResolverNombresFiltrosServicio resolverNombresFiltros,
         ILoggerPort loggerEventGrid)
     {
         _excelBuilder = excelBuilder ?? throw new ArgumentNullException(nameof(excelBuilder));
         _obtenerDatosSponsor = obtenerDatosSponsor ?? throw new ArgumentNullException(nameof(obtenerDatosSponsor));
+        _usuariosGrpc = usuariosGrpc ?? throw new ArgumentNullException(nameof(usuariosGrpc));
+        _resolverNombresFiltros = resolverNombresFiltros ?? throw new ArgumentNullException(nameof(resolverNombresFiltros));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -72,8 +83,16 @@ public sealed partial class ExportarIncentivosPorVentasConsultaYTotalDesdeVentas
             ConfigurarLayout();
             var (ciudad, departamento, filasConsultar) = DeserializarConsultar(datosConsultarJson);
             var total = DeserializarTotal(datosTotalJson);
-            var filtrosBase = DeserializarFiltros(filtrosJson);
-            var filtrosConGeografia = CombinarFiltrosConCabeceraGeografia(filtrosBase, ciudad, departamento);
+            var filtrosVentas = DeserializarFiltros(filtrosJson);
+            var filtrosCabecera = await IncentivosExportacionCabeceraFiltrosVentasTransformador
+                .PrepararFiltrosCabeceraAsync(
+                    filtrosVentas,
+                    _usuariosGrpc,
+                    _resolverNombresFiltros,
+                    _loggerEventGrid,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var filtrosConGeografia = CombinarFiltrosConCabeceraGeografia(filtrosCabecera, ciudad, departamento);
             var (nombreSponsor, logoSponsor) = await ObtenerNombreYLogoSponsorSiAplicaAsync(sponsorId, cancellationToken)
                 .ConfigureAwait(false);
             var encabezado = new ContextoEncabezadoHojaExportacion(fechaDesde, fechaHasta, nombreSponsor, logoSponsor);
@@ -356,7 +375,7 @@ public sealed partial class ExportarIncentivosPorVentasConsultaYTotalDesdeVentas
 
     private void ConfigurarLayout()
     {
-        _excelBuilder.ConfigurarColumnaInicioContenidoExportacion(3);
+        _excelBuilder.ConfigurarColumnaInicioContenidoExportacion(2);
         _excelBuilder.ConfigurarColumnaLogoIzquierdoCabecera(true);
         _excelBuilder.ConfigurarLogosInsetUnaColumnaRecuadro(true);
     }

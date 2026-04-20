@@ -129,6 +129,16 @@ internal static class IncentivosExportacionControladorHelper
             global::Grpc.Core.StatusCode.InvalidArgument => controlador.BadRequest(rex.Status.Detail),
             global::Grpc.Core.StatusCode.PermissionDenied => controlador.Forbid(),
             global::Grpc.Core.StatusCode.Unauthenticated => controlador.Unauthorized(),
+            global::Grpc.Core.StatusCode.DeadlineExceeded => controlador.StatusCode(
+                StatusCodes.Status504GatewayTimeout,
+                string.IsNullOrEmpty(rex.Status.Detail)
+                    ? "Tiempo de espera agotado al obtener datos en Ventas (gRPC)."
+                    : rex.Status.Detail),
+            global::Grpc.Core.StatusCode.Cancelled => controlador.StatusCode(
+                StatusCodes.Status502BadGateway,
+                string.IsNullOrEmpty(rex.Status.Detail)
+                    ? "La solicitud a Ventas fue cancelada antes de completar la exportación."
+                    : rex.Status.Detail),
             _ => controlador.StatusCode(StatusCodes.Status502BadGateway, rex.Status.Detail)
         };
     }

@@ -49,7 +49,6 @@ public class IncentivoMisVentasExportacionControlador : ControllerBase
     /// <returns>Archivo <c>.xlsx</c>.</returns>
     [HttpPost("exportar/excel")]
     [Consumes("application/json")]
-    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
