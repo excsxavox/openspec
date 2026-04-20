@@ -112,13 +112,14 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 solicitud.CodigoPerfil);
             var (paresUsuarioLugarZonaEnMes, zonificacionesAgregadoGerente) =
                 await ResolverParesZonaYZonificacionesGerenteResumenMesAsync(
-                        idCompania,
-                        solicitud,
-                        idsLugar,
-                        inicioMesInforme,
-                        finMesInformeExcl,
-                        idsPerfilFiltro,
-                        debeAgregarEquipoGerente,
+                        new ParametrosResolverZonificacionResumenMes(
+                            idCompania,
+                            solicitud,
+                            idsLugar,
+                            inicioMesInforme,
+                            finMesInformeExcl,
+                            idsPerfilFiltro,
+                            debeAgregarEquipoGerente),
                         cancellationToken)
                     .ConfigureAwait(false);
 
@@ -167,16 +168,19 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             var lista = ConstruirListaOrdenadaResumenMesDesdeAcumulacion(acum);
 
             await PostProcesarListaResumenMesAsync(
-                    lista,
-                    procesadas,
-                    idCompania,
-                    solicitud,
-                    contexto,
-                    debeAgregarEquipoGerente,
-                    idsGerentesAlcanceInforme,
-                    zonificacionesAgregadoGerente,
-                    idsPerfilFiltro,
-                    inicioMesInforme,
+                    new PostProcesarListaResumenMesParametros(
+                        new PostProcesarListaResumenMesContexto(
+                            lista,
+                            procesadas,
+                            idCompania,
+                            solicitud,
+                            contexto,
+                            inicioMesInforme),
+                        new PostProcesarListaResumenMesFiltrosGerente(
+                            debeAgregarEquipoGerente,
+                            idsGerentesAlcanceInforme,
+                            zonificacionesAgregadoGerente,
+                            idsPerfilFiltro)),
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -195,15 +199,18 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     private async Task<(
         HashSet<(Guid IdUsuario, Guid IdLugar)>? ParesUsuarioLugarZonaEnMes,
         IReadOnlyList<ZonificacionVentaEntidad>? ZonificacionesAgregadoGerente)> ResolverParesZonaYZonificacionesGerenteResumenMesAsync(
-        Guid idCompania,
-        ConsultarIncentivosPuntosSolicitudDto solicitud,
-        List<Guid> idsLugar,
-        DateTime inicioMesInforme,
-        DateTime finMesInformeExcl,
-        HashSet<Guid>? idsPerfilFiltro,
-        bool debeAgregarEquipoGerente,
+        ParametrosResolverZonificacionResumenMes parametros,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(parametros);
+        var idCompania = parametros.IdCompania;
+        var solicitud = parametros.Solicitud;
+        var idsLugar = parametros.IdsLugar;
+        var inicioMesInforme = parametros.InicioMesInforme;
+        var finMesInformeExcl = parametros.FinMesInformeExcl;
+        var idsPerfilFiltro = parametros.IdsPerfilFiltro;
+        var debeAgregarEquipoGerente = parametros.DebeAgregarEquipoGerente;
+
         HashSet<(Guid IdUsuario, Guid IdLugar)>? paresUsuarioLugarZonaEnMes = null;
         IReadOnlyList<ZonificacionVentaEntidad>? zonificacionesAgregadoGerente = null;
         if (idsPerfilFiltro is { Count: > 0 })
@@ -391,18 +398,21 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     /// Completa perfil, lugares, filtros de alcance, comisión motor y datos de persona en el resumen mensual.
     /// </summary>
     private async Task PostProcesarListaResumenMesAsync(
-        List<IncentivosPuntosResumenMesFilaDto> lista,
-        List<IncentivosPuntosVentaProcesada> procesadas,
-        Guid idCompania,
-        ConsultarIncentivosPuntosSolicitudDto solicitud,
-        IncentivosPuntosContextoParametros contexto,
-        bool debeAgregarEquipoGerente,
-        List<Guid> idsGerentesAlcanceInforme,
-        IReadOnlyList<ZonificacionVentaEntidad>? zonificacionesAgregadoGerente,
-        HashSet<Guid>? idsPerfilFiltro,
-        DateTime inicioMesInforme,
+        PostProcesarListaResumenMesParametros parametros,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(parametros);
+        var lista = parametros.ContextoLista.Lista;
+        var procesadas = parametros.ContextoLista.Procesadas;
+        var idCompania = parametros.ContextoLista.IdCompania;
+        var solicitud = parametros.ContextoLista.Solicitud;
+        var contexto = parametros.ContextoLista.Contexto;
+        var inicioMesInforme = parametros.ContextoLista.InicioMesInforme;
+        var debeAgregarEquipoGerente = parametros.FiltrosGerente.DebeAgregarEquipoGerente;
+        var idsGerentesAlcanceInforme = parametros.FiltrosGerente.IdsGerentesAlcanceInforme;
+        var zonificacionesAgregadoGerente = parametros.FiltrosGerente.ZonificacionesAgregadoGerente;
+        var idsPerfilFiltro = parametros.FiltrosGerente.IdsPerfilFiltro;
+
         if (debeAgregarEquipoGerente && idsGerentesAlcanceInforme.Count > 0)
         {
             AsegurarFilasResumenMesPorGerenteSinVentasProcesadas(
