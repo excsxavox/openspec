@@ -1,10 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Configuracion;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Infraestructura.Incentivos;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Incentivo.Aplicacion.CasosDeUso;
 
@@ -39,14 +43,29 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var provider = services.BuildServiceProvider();
         return new ConsultarIncentivosPuntosCasoDeUso(
             repositorio,
-            provider.GetRequiredService<IServiceScopeFactory>());
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            new IncentivosPuntosRespuestaCacheNula(),
+            CrearOpcionesCacheDeshabilitado(),
+            Mock.Of<ILoggerPort>());
+    }
+
+    private static IOptionsSnapshot<IncentivosPuntosCacheOpciones> CrearOpcionesCacheDeshabilitado()
+    {
+        var mock = new Mock<IOptionsSnapshot<IncentivosPuntosCacheOpciones>>();
+        mock.Setup(o => o.Value).Returns(new IncentivosPuntosCacheOpciones { Habilitado = false });
+        return mock.Object;
     }
 
     [Fact]
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarIncentivosPuntosCasoDeUso(null!, Mock.Of<IServiceScopeFactory>()));
+            new ConsultarIncentivosPuntosCasoDeUso(
+                null!,
+                Mock.Of<IServiceScopeFactory>(),
+                Mock.Of<IIncentivosPuntosRespuestaCachePuerto>(),
+                CrearOpcionesCacheDeshabilitado(),
+                Mock.Of<ILoggerPort>()));
         Assert.Equal("incentivosPuntosConsultaRepositorio", ex.ParamName);
     }
 
@@ -54,8 +73,52 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
     public void Constructor_ConServiceScopeFactoryNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarIncentivosPuntosCasoDeUso(Mock.Of<IIncentivosPuntosConsultaRepositorio>(), null!));
+            new ConsultarIncentivosPuntosCasoDeUso(
+                Mock.Of<IIncentivosPuntosConsultaRepositorio>(),
+                null!,
+                Mock.Of<IIncentivosPuntosRespuestaCachePuerto>(),
+                CrearOpcionesCacheDeshabilitado(),
+                Mock.Of<ILoggerPort>()));
         Assert.Equal("serviceScopeFactory", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConRespuestaCachePuertoNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarIncentivosPuntosCasoDeUso(
+                Mock.Of<IIncentivosPuntosConsultaRepositorio>(),
+                Mock.Of<IServiceScopeFactory>(),
+                null!,
+                CrearOpcionesCacheDeshabilitado(),
+                Mock.Of<ILoggerPort>()));
+        Assert.Equal("incentivosPuntosRespuestaCachePuerto", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConOpcionesCacheNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarIncentivosPuntosCasoDeUso(
+                Mock.Of<IIncentivosPuntosConsultaRepositorio>(),
+                Mock.Of<IServiceScopeFactory>(),
+                Mock.Of<IIncentivosPuntosRespuestaCachePuerto>(),
+                null!,
+                Mock.Of<ILoggerPort>()));
+        Assert.Equal("opcionesCacheIncentivosPuntos", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarIncentivosPuntosCasoDeUso(
+                Mock.Of<IIncentivosPuntosConsultaRepositorio>(),
+                Mock.Of<IServiceScopeFactory>(),
+                Mock.Of<IIncentivosPuntosRespuestaCachePuerto>(),
+                CrearOpcionesCacheDeshabilitado(),
+                null!));
+        Assert.Equal("logger", ex.ParamName);
     }
 
     [Fact]
