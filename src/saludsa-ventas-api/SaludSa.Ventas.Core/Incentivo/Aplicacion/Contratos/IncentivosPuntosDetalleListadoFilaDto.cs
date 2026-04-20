@@ -23,8 +23,17 @@ public class IncentivosPuntosDetalleListadoFilaDto
     /// <summary>Vigencia por lugar alineada con <see cref="IdLugaresConcatenados"/>.</summary>
     public List<IncentivoPuntosLugarVigenciaDto> LugaresConVigenciaZonificacion { get; set; } = new();
 
-    /// <summary>Detalle por plan o grupo de producto.</summary>
+    /// <summary>
+    /// Detalle por plan o grupo de producto. En informe gerente con agregación (equipo bajo gerente),
+    /// solo incluye ventas donde el autor de la venta es la persona de la fila (gerente).
+    /// </summary>
     public List<IncentivosPuntosDetallePlanDto> DetallePorPlan { get; set; } = new();
+
+    /// <summary>
+    /// Desglose por agrupación de catálogo (misma forma que <see cref="DetallePorPlan"/>), fusionando ventas en lugares
+    /// donde la persona es gerente en el período; solo informe gerente sin flujo vendedor en la raíz del código de perfil.
+    /// </summary>
+    public List<IncentivosPuntosDetallePlanDto> DetallePorAgencia { get; set; } = new();
 
     /// <summary>Referencias de catálogo para la fila.</summary>
     public List<ReferenciasCatalogoPuntosDto> ReferenciasCatalogo { get; set; } = new();

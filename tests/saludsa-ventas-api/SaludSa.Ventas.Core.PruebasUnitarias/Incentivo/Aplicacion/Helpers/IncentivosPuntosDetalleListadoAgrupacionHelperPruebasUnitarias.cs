@@ -189,4 +189,53 @@ public sealed class IncentivosPuntosDetalleListadoAgrupacionHelperPruebasUnitari
         Assert.Equal(6, p.PuntosGanadosPlan);
         Assert.Equal(3, p.TotalPuntosDigitalizadosPlan);
     }
+
+    [Fact]
+    public void AgruparPorIdVendedorPreservandoOrden_FusionaDetallePorAgenciaPorMismoParametroAgrupacion()
+    {
+        var idV = Guid.Parse("00000000-0000-0000-0000-0000000000cc");
+        var idAgr = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+
+        var filas = new List<IncentivosPuntosDetalleListadoFilaDto>
+        {
+            new()
+            {
+                IdVendedor = idV,
+                TotalPuntosGanados = 4,
+                DetallePorAgencia =
+                [
+                    new IncentivosPuntosDetallePlanDto
+                    {
+                        IdParametroAgrupacion = idAgr,
+                        VentasNuevasCobradas = 1,
+                        PuntosGanadosPlan = 4
+                    }
+                ]
+            },
+            new()
+            {
+                IdVendedor = idV,
+                TotalPuntosGanados = 6,
+                DetallePorAgencia =
+                [
+                    new IncentivosPuntosDetallePlanDto
+                    {
+                        IdParametroAgrupacion = idAgr,
+                        VentasNuevasCobradas = 3,
+                        PuntosGanadosPlan = 6
+                    }
+                ]
+            }
+        };
+
+        var resultado = IncentivosPuntosDetalleListadoAgrupacionHelper.AgruparPorIdVendedorPreservandoOrden(filas);
+
+        Assert.Single(resultado);
+        Assert.Single(resultado[0].DetallePorAgencia);
+        Assert.Equal(idAgr, resultado[0].DetallePorAgencia[0].IdParametroAgrupacion);
+        Assert.Equal(4, resultado[0].DetallePorAgencia[0].VentasNuevasCobradas);
+        Assert.Equal(10, resultado[0].DetallePorAgencia[0].PuntosGanadosPlan);
+        Assert.Equal(10, resultado[0].TotalPuntosGanados);
+    }
+
 }

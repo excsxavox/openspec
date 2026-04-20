@@ -51,6 +51,8 @@ internal static class IncentivosPuntosDetalleListadoAgrupacionHelper
         }
 
         var detallePorPlanAgrupado = AgruparDetallePorPlanPorParametroAgrupacion(planes);
+        var agenciasTodas = grupo.SelectMany(f => f.DetallePorAgencia ?? []).ToList();
+        var detallePorAgenciaFusionado = AgruparDetallePorPlanPorParametroAgrupacion(agenciasTodas);
 
         var (idPerfilUnico, idsPerfilConcat) = CombinarPerfiles(grupo);
 
@@ -62,6 +64,7 @@ internal static class IncentivosPuntosDetalleListadoAgrupacionHelper
             IdLugaresConcatenados = ConcatenarCsvTokensDeduplicado(grupo.Select(g => g.IdLugaresConcatenados)),
             LugaresConVigenciaZonificacion = lugares,
             DetallePorPlan = detallePorPlanAgrupado,
+            DetallePorAgencia = detallePorAgenciaFusionado,
             ReferenciasCatalogo = CopiarListaReferencias(primera.ReferenciasCatalogo),
             TotalPuntosGanados = grupo.Sum(g => g.TotalPuntosGanados),
             TotalPuntosDigitalizados = grupo.Sum(g => g.TotalPuntosDigitalizados),
@@ -77,11 +80,6 @@ internal static class IncentivosPuntosDetalleListadoAgrupacionHelper
         };
     }
 
-    /// <summary>
-    /// Agrupa ítems de <see cref="IncentivosPuntosDetallePlanDto"/> por <see cref="IncentivosPuntosDetallePlanDto.IdParametroAgrupacion"/>
-    /// cuando tiene valor; si es <see langword="null"/>, la clave es plan + grupo + producto + bandera de agregación para no fusionar filas distintas.
-    /// Metadatos descriptivos de la primera aparición; contadores y puntos se suman.
-    /// </summary>
     private static List<IncentivosPuntosDetallePlanDto> AgruparDetallePorPlanPorParametroAgrupacion(
         List<IncentivosPuntosDetallePlanDto> planesEnOrden)
     {
