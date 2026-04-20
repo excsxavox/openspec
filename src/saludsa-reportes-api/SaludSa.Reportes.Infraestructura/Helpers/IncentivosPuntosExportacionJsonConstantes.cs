@@ -40,7 +40,7 @@ internal static class IncentivosPuntosExportacionJsonConstantes
     {
         internal const string Datos = "datos";
         internal const string DetallePorPlan = "detallePorPlan";
-        internal const string DetallePorPlanVentasLugaresGerencia = "detallePorPlanVentasLugaresGerencia";
+        internal const string DetallePorAgencia = "detallePorAgencia";
 
         /// <summary>
         /// Nombres del arreglo de referencias de catálogo en el JSON de Ventas. El API .NET expone <c>referenciasCatalogo</c>;

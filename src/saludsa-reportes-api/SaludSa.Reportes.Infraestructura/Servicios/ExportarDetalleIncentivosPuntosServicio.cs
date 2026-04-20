@@ -16,7 +16,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 namespace Reportes.Infraestructura.Servicios;
 
 /// <summary>
-/// Exporta el detalle de incentivos por puntos vía gRPC <c>VentasIncentivosPuntos</c> (listado y detalle por persona), misma carga que las APIs HTTP.
+/// Exporta el detalle de incentivos por puntos vía gRPC <c>VentasIncentivosPuntos</c> usando solo el listado (filas agrupadas por persona en Ventas), misma base que las APIs HTTP.
 /// </summary>
 public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIncentivosPuntosServicio
 {
@@ -84,48 +84,31 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         var elementosListado = ExportarDetalleIncentivosPuntosJsonHelper.ExtraerElementosArregloDatos(documentoListado.RootElement);
         var totalRegistros = elementosListado.Count;
 
-        var detallesJsonPorIndice = await ObtenerJsonDetallePorFilaEnParaleloAsync(
-                filtros,
-                perfilesValidados,
-                elementosListado,
-                usarGerentesParaDetalle,
-                metadata,
+        var detallesPorIndice = new JsonElement?[elementosListado.Count];
+        for (var i = 0; i < elementosListado.Count; i++)
+            detallesPorIndice[i] = elementosListado[i];
+
+        var columnasGrupo = ExportarDetalleIncentivosPuntosJsonHelper.ResolverYExpandirColumnasCatalogo(
+            detallesPorIndice,
+            usarGerentesParaDetalle);
+        var filasExcel = ExportarDetalleIncentivosPuntosJsonHelper.ConstruirFilasExcel(
+            elementosListado,
+            detallesPorIndice,
+            columnasGrupo);
+
+        return await GenerarLibroExcelDetallePuntosAsync(
+                new ParametrosCabeceraLibroExcelDetallePuntos(
+                    request,
+                    filtros,
+                    solicitudListado,
+                    sponsorId),
+                new ParametrosTablaLibroExcelDetallePuntos(
+                    elementosListado,
+                    columnasGrupo,
+                    filasExcel,
+                    totalRegistros),
                 cancellationToken)
             .ConfigureAwait(false);
-
-        var documentosDetalle = new List<JsonDocument>();
-        try
-        {
-            var detallesPorIndice = ExportarDetalleIncentivosPuntosJsonHelper.MaterializarElementosDetalleDesdeTextoJson(
-                detallesJsonPorIndice,
-                documentosDetalle);
-            var columnasGrupo = ExportarDetalleIncentivosPuntosJsonHelper.ResolverYExpandirColumnasCatalogo(
-                detallesPorIndice,
-                usarGerentesParaDetalle);
-            var filasExcel = ExportarDetalleIncentivosPuntosJsonHelper.ConstruirFilasExcel(
-                elementosListado,
-                detallesPorIndice,
-                columnasGrupo);
-
-            return await GenerarLibroExcelDetallePuntosAsync(
-                    new ParametrosCabeceraLibroExcelDetallePuntos(
-                        request,
-                        filtros,
-                        solicitudListado,
-                        sponsorId),
-                    new ParametrosTablaLibroExcelDetallePuntos(
-                        elementosListado,
-                        columnasGrupo,
-                        filasExcel,
-                        totalRegistros),
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
-        finally
-        {
-            foreach (var doc in documentosDetalle)
-                doc.Dispose();
-        }
     }
 
     /// <summary>
@@ -152,64 +135,6 @@ public sealed class ExportarDetalleIncentivosPuntosServicio : IExportarDetalleIn
         {
             throw CrearErrorOperacionClienteGrpcNoDisponible(ex);
         }
-    }
-
-    /// <summary>
-    /// Por cada fila del listado consulta el detalle por persona y guarda el texto JSON del primer elemento (sin retener <see cref="JsonElement"/> ligados a documentos dispuestos).
-    /// </summary>
-    private async Task<string?[]> ObtenerJsonDetallePorFilaEnParaleloAsync(
-        JsonElement filtros,
-        IReadOnlyList<PerfilIncentivoExportacionEntrada> perfiles,
-        List<JsonElement> elementosListado,
-        bool usarGerentesParaDetalle,
-        Metadata? metadata,
-        CancellationToken cancellationToken)
-    {
-        var totalRegistros = elementosListado.Count;
-        var salida = new string?[totalRegistros];
-        if (totalRegistros == 0)
-            return salida;
-
-        const int paralelismoDetalle = 4;
-
-        try
-        {
-            await Parallel.ForEachAsync(
-                    Enumerable.Range(0, totalRegistros),
-                    new ParallelOptions { MaxDegreeOfParallelism = paralelismoDetalle, CancellationToken = cancellationToken },
-                    async (indice, ct) =>
-                    {
-                        var idPersona = ExportarDetalleIncentivosPuntosJsonHelper.ObtenerIdPersonaListado(elementosListado[indice]);
-                        if (string.IsNullOrWhiteSpace(idPersona))
-                            return;
-
-                        var solicitudJson = VentasIncentivosExportacionSolicitudFabrica.CrearSolicitudIncentivosPuntosJsonParaDetallePorPersona(
-                            filtros,
-                            idPersona,
-                            usarGerentesParaDetalle);
-                        var grpcDetalle = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
-                        IncentivosExportacionPerfilesGrpcMapeador.AsignarAPuntos(perfiles, grpcDetalle);
-
-                        var respuestaDetalle = await _ventasIncentivosPuntosGrpc
-                            .ConsultarDetallePorPersonaParaExportacionAsync(grpcDetalle, metadata, ct)
-                            .ConfigureAwait(false);
-                        var jsonDetalle = string.IsNullOrWhiteSpace(respuestaDetalle.DatosJson)
-                            ? "[]"
-                            : respuestaDetalle.DatosJson;
-
-                        using var docDetalle = JsonDocument.Parse(jsonDetalle);
-                        var items = ExportarDetalleIncentivosPuntosJsonHelper.ExtraerElementosArregloDatos(docDetalle.RootElement);
-                        if (items.Count > 0)
-                            salida[indice] = items[0].GetRawText();
-                    })
-                .ConfigureAwait(false);
-        }
-        catch (NotSupportedException ex)
-        {
-            throw CrearErrorOperacionClienteGrpcNoDisponible(ex);
-        }
-
-        return salida;
     }
 
     /// <summary>
