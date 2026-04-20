@@ -42,13 +42,16 @@ public static class IncentivosVentasResumenFiltrosHelper
 
         if (filtro.IdsLugares is { Count: > 0 })
         {
-            return IncentivosVentasZonificacionHelper.ObtenerIdsUsuarioPorLugaresYPerfilInforme(
+            var porZonificacion = IncentivosVentasZonificacionHelper.ObtenerIdsUsuarioPorLugaresYPerfilInforme(
                 zonas,
                 filtro.IdCompania,
                 filtro.FechaInicioReporte,
                 filtro.FechaFinReporteExclusiva,
                 filtro.IdsLugares,
                 filtro.CodigoPerfil);
+            // Si la carga de zonificación no devolvió filas alineadas al contrato (p. ej. IdPerfil en BD distinto al de perfiles),
+            // un HashSet vacío haría que la consulta de ventas no devolviera ninguna fila. null = no restringir por vendedor.
+            return porZonificacion.Count > 0 ? porZonificacion : null;
         }
 
         return null;

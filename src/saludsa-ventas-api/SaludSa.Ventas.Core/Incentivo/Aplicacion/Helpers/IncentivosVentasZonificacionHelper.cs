@@ -34,6 +34,14 @@ public static class IncentivosVentasZonificacionHelper
     }
 
     /// <summary>
+    /// Indica si el código de perfil de la fila de zonificación describe rol de incentivos (gerente, comisión o vendedor).
+    /// </summary>
+    public static bool CodigoPerfilIndicaRolIncentivoVentas(string? codigoPerfil) =>
+        CodigoContienePerfil(codigoPerfil, CodigoPerfilGerente)
+        || CodigoContienePerfil(codigoPerfil, CodigoPerfilComisiona)
+        || CodigoContienePerfil(codigoPerfil, CodigoPerfilVendedor);
+
+    /// <summary>
     /// Determina si la fila está vigente en la fecha (excluye eliminados lógicos; no usa el flag <c>Activo</c>).
     /// </summary>
     public static bool FilaVigenteEnFecha(Zv.ZonificacionVenta z, DateTime fechaUtc)

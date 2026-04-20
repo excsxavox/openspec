@@ -177,8 +177,10 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
             contexto.IdsPerfilZonificacionPermitidos);
 
         var zonas = await CargarZonificacionActivaAsync(filtro, cancellationToken).ConfigureAwait(false);
+
+        var idsVendedoresBase = IncentivosVentasResumenFiltrosHelper.ResolverIdsVendedoresConsulta(filtro, zonas);
         var idsVendedoresSet = IncentivosVentasResumenFiltrosHelper.AmpliarIdsParaConsultaIncentivosVentas(
-            IncentivosVentasResumenFiltrosHelper.ResolverIdsVendedoresConsulta(filtro, zonas),
+            idsVendedoresBase,
             filtro,
             zonas);
 
@@ -205,8 +207,11 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
         if (IncentivosVentasResumenFiltrosHelper.EsPerfilGerenteInforme(contexto.CodigoPerfil))
         {
             var idsGerentes = IncentivosVentasResumenFiltrosHelper.ResolverIdsGerentesParaResumenIncentivosVentas(filtro, zonas);
+
             if (idsGerentes.Count > 0)
+            {
                 return ConstruirFilasPorGerente(datos, contexto, zonas, idsGerentes, idSolo, idFam);
+            }
         }
 
         return ConstruirFilasPorVendedor(datos, contexto, zonas, idSolo, idFam);
@@ -270,7 +275,22 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
         if (filtro.IdsPerfilZonificacionPermitidos is { Count: > 0 })
         {
             var ids = filtro.IdsPerfilZonificacionPermitidos;
-            return query.Where(z => z.IdPerfil != null && ids.Contains(z.IdPerfil.Value));
+            var codGerenteZ = IncentivosVentasZonificacionHelper.CodigoPerfilGerente;
+            var codComisionaZ = IncentivosVentasZonificacionHelper.CodigoPerfilComisiona;
+            var codVendedorZ = IncentivosVentasZonificacionHelper.CodigoPerfilVendedor;
+            return query.Where(z =>
+                (z.IdPerfil != null && ids.Contains(z.IdPerfil.Value))
+                || (z.IdPerfil == null
+                    && z.CodigoPerfil != null
+                    && (z.CodigoPerfil.Contains(codGerenteZ)
+                        || z.CodigoPerfil.Contains(codComisionaZ)
+                        || z.CodigoPerfil.Contains(codVendedorZ)))
+                || (z.IdPerfil != null
+                    && !ids.Contains(z.IdPerfil.Value)
+                    && z.CodigoPerfil != null
+                    && (z.CodigoPerfil.Contains(codGerenteZ)
+                        || z.CodigoPerfil.Contains(codComisionaZ)
+                        || z.CodigoPerfil.Contains(codVendedorZ))));
         }
 
         if (!IncentivosVentasZonificacionHelper.DebeFiltrarPorCodigoPerfilEnConsultaZonificacion(filtro.CodigoPerfil))
@@ -392,6 +412,18 @@ public class ObtenerAgregacionResumenIncentivosVentasMensualAdaptador : IObtener
             var ventasTitularFamilia = porVendedorPlan.Where(x => x.IdPlan == idPlanTitularFamilia).Sum(x => x.Cantidad);
             var totalVentas = porVendedorPlan.Sum(x => x.Cantidad);
             var lugares = datosG.Select(d => d.IdLugar).Where(x => x != Guid.Empty).Distinct().OrderBy(x => x).ToList();
+            if (lugares.Count == 0)
+            {
+                lugares = IncentivosVentasZonificacionHelper.ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
+                        zonas,
+                        contexto.IdCompania,
+                        idGerente,
+                        contexto.FechaInicioReporte,
+                        contexto.FechaFinReporteExclusiva)
+                    .OrderBy(x => x)
+                    .ToList();
+            }
+
             var equipo = IncentivosVentasResumenFiltrosHelper.ConstruirFiltroGerenteIncentivosVentasDesdeZonificacion(
                 zonas, filtro, idGerente);
 

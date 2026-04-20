@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using SaludSa.Ventas.Core.ZonificacionVenta.Entidades;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -454,7 +455,16 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                 .ToList();
             if (idsPerfil.Count > 0)
             {
-                query = query.Where(z => z.IdPerfil != null && idsPerfil.Contains(z.IdPerfil.Value));
+                var codGerente = IncentivosVentasZonificacionHelper.CodigoPerfilGerente;
+                var codComisiona = IncentivosVentasZonificacionHelper.CodigoPerfilComisiona;
+                var codVendedor = IncentivosVentasZonificacionHelper.CodigoPerfilVendedor;
+                query = query.Where(z =>
+                    (z.IdPerfil != null && idsPerfil.Contains(z.IdPerfil.Value))
+                    || (z.IdPerfil == null
+                        && z.CodigoPerfil != null
+                        && (z.CodigoPerfil.Contains(codGerente)
+                            || z.CodigoPerfil.Contains(codComisiona)
+                            || z.CodigoPerfil.Contains(codVendedor))));
             }
         }
 

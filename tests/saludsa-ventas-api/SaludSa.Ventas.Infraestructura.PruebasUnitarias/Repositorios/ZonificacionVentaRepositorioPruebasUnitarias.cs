@@ -22,7 +22,7 @@ public sealed class ZonificacionVentaRepositorioPruebasUnitarias
         return new VentasDbContext(options);
     }
 
-    private static ZonificacionVenta CrearZona(Guid idCompania, Guid? idPerfil)
+    private static ZonificacionVenta CrearZona(Guid idCompania, Guid? idPerfil, string codigoPerfil = "VENDEDOR")
     {
         var ahora = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc);
         return new ZonificacionVenta
@@ -37,12 +37,13 @@ public sealed class ZonificacionVentaRepositorioPruebasUnitarias
             UsuarioCreacion = "test",
             UsuarioModificacion = "test",
             IdPerfil = idPerfil,
-            CodigoPerfil = "VENDEDOR"
+            CodigoPerfil = codigoPerfil
         };
     }
 
     /// <summary>
-    /// Cuando <see cref="ConsultarZonificacionVentaFiltros.IdsPerfilIncluidos"/> tiene valores, EF debe restringir por <c>IdPerfil</c>.
+    /// Cuando <see cref="ConsultarZonificacionVentaFiltros.IdsPerfilIncluidos"/> tiene valores, EF debe restringir por <c>IdPerfil</c>
+    /// o incluir filas migradas con <c>IdPerfil</c> nulo si <c>CodigoPerfil</c> contiene GERENTE/COMISIONA/VENDEDOR.
     /// </summary>
     [Fact]
     public async Task ConsultarTodosAsync_ConIdsPerfilIncluidos_DeberiaDevolverSoloCoincidencias()
@@ -55,7 +56,7 @@ public sealed class ZonificacionVentaRepositorioPruebasUnitarias
         ctx.ZonificacionesVenta.AddRange(
             CrearZona(idCompania, idPerfilA),
             CrearZona(idCompania, idPerfilB),
-            CrearZona(idCompania, null));
+            CrearZona(idCompania, null, codigoPerfil: "ROL_SIN_INCENTIVOS"));
         await ctx.SaveChangesAsync();
 
         var logger = new Mock<ILoggerPort>();

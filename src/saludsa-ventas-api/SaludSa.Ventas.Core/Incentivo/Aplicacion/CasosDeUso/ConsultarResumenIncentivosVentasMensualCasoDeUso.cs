@@ -70,7 +70,9 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
         {
             lugaresExpandidos = await ResolverLugaresExpandidosAsync(solicitud, idCompania, cancellationToken).ConfigureAwait(false);
             if (lugaresExpandidos == null || lugaresExpandidos.Count == 0)
+            {
                 return RespuestaSinDatos(solicitud);
+            }
         }
 
         var codigoIncentivo = string.IsNullOrWhiteSpace(solicitud.CodigoIncentivoParametros)
