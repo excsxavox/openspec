@@ -72,7 +72,7 @@ public sealed record IncentivosPuntosListaMesHuella(
         return texto.Trim();
     }
 
-    private static List<string>? OrdenarCadenas(IReadOnlyList<string>? valores)
+    private static List<string>? OrdenarCadenas(List<string>? valores)
     {
         if (valores == null || valores.Count == 0)
         {
@@ -88,7 +88,7 @@ public sealed record IncentivosPuntosListaMesHuella(
     }
 
     private static List<IncentivosPuntosListaMesHuellaPerfil>? ConstruirHuellaPerfiles(
-        IReadOnlyList<PerfilIncentivoExportacionEntrada>? perfiles)
+        List<PerfilIncentivoExportacionEntrada>? perfiles)
     {
         if (perfiles == null || perfiles.Count == 0)
         {
