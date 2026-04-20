@@ -54,9 +54,11 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
     }
 
     /// <summary>
-    /// Exporta a Excel el resumen de incentivos por puntos (sin paginación; mismo criterio que Ventas <c>resumen-incentivos/consultar</c>).
+    /// Exporta a Excel el resumen de incentivos por puntos (sin paginación; mismo criterio que Ventas <c>api/ventas/v1/incentivos-puntos/resumen-por-mes/consultar</c> vía gRPC).
+    /// Incluye la ruta alias <c>resumen-internacional/exportar</c> por compatibilidad con clientes y documentación histórica.
     /// </summary>
     [HttpPost("resumen-puntos/exportar")]
+    [HttpPost("resumen-internacional/exportar")]
     [Tags("Incentivos - Resumen por puntos")]
     [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
@@ -175,8 +177,10 @@ public class ReporteIncentivosExportacionV2Controlador : ReporteBaseControlador
 
     /// <summary>
     /// Exporta a Excel el detalle de incentivos por puntos (listado + detalle por persona; mismas formas de request que el resumen).
+    /// Incluye la ruta alias <c>detalle-internacional/exportar</c> por compatibilidad con clientes y documentación histórica.
     /// </summary>
     [HttpPost("detalle-puntos/exportar")]
+    [HttpPost("detalle-internacional/exportar")]
     [Tags("Incentivos - Detalle por puntos")]
     [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
