@@ -517,6 +517,11 @@ public sealed class VentasIncentivosReporteServicioGrpc
             return rpc;
         }
 
+        if (ex is OperationCanceledException)
+        {
+            return new RpcException(new Status(StatusCode.Cancelled, "Operación cancelada."));
+        }
+
         if (ex is JsonException jsonEx && !string.IsNullOrEmpty(mensajeJsonInvalido))
         {
             _loggerEventGrid.Error($"{etiquetaLog}: JSON de solicitud inválido", jsonEx);

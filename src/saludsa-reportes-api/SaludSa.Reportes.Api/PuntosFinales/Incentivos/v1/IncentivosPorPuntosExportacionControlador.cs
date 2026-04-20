@@ -7,7 +7,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 namespace Reportes.Api.PuntosFinales.Incentivos.v1;
 
 /// <summary>
-/// Exportación Excel ejecutiva de incentivos por puntos: combina en un libro la data de <c>consultar</c> y <c>consultar-total</c> de Ventas (vía gRPC).
+/// Exportación Excel de incentivos por puntos: una hoja con «Tabla de Incentivos» (consultar-total) y «Ventas realizadas» (consultar), datos desde Ventas vía gRPC.
 /// </summary>
 [Route("api/reportes/v1/incentivos-por-puntos")]
 public sealed class IncentivosPorPuntosExportacionControlador

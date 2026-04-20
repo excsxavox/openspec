@@ -1127,7 +1127,11 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         if (_insetLogosUnaColumnaRecuadro && !_encabezadoDetallePagosGrupales)
         {
-            primeraColumna = Math.Max(1, primeraColumna - ColumnasPaddingExteriorBordeCabeceraInset);
+            // No retroceder por debajo de la primera columna de contenido: si el reporte empieza en B,
+            // el marco debe empezar en B (no en A por el padding exterior).
+            primeraColumna = Math.Max(
+                _columnaInicioContenido,
+                primeraColumna - ColumnasPaddingExteriorBordeCabeceraInset);
             ultimaColumna += ColumnasPaddingExteriorBordeCabeceraInset;
             filaInicioBorde = Math.Max(1, filaInicioBorde - FilasPaddingExteriorBordeCabeceraInset);
             filaFinBorde += FilasPaddingExteriorBordeCabeceraInset;

@@ -52,6 +52,9 @@ public class ResolverNombresFiltrosServicioPruebasUnitarias
         _mockUsuariosGrpcClient.Verify(
             c => c.ObtenerNombreLugarPorIdAffinityAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _mockUsuariosGrpcClient.Verify(
+            c => c.ObtenerNombreZonaPorIdAffinityAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
@@ -79,6 +82,9 @@ public class ResolverNombresFiltrosServicioPruebasUnitarias
         Assert.Equal("123", resultado["otraClave"]);
         _mockUsuariosGrpcClient.Verify(
             c => c.ObtenerNombreLugarPorIdAffinityAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        _mockUsuariosGrpcClient.Verify(
+            c => c.ObtenerNombreZonaPorIdAffinityAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -125,7 +131,7 @@ public class ResolverNombresFiltrosServicioPruebasUnitarias
         };
 
         _mockUsuariosGrpcClient
-            .Setup(c => c.ObtenerNombreLugarPorIdAffinityAsync(456, It.IsAny<CancellationToken>()))
+            .Setup(c => c.ObtenerNombreZonaPorIdAffinityAsync(456, It.IsAny<CancellationToken>()))
             .ReturnsAsync((string?)null);
 
         var resultado = await _servicio.ResolverNombresZonificacionAsync(filtros, CancellationToken.None);
@@ -144,10 +150,10 @@ public class ResolverNombresFiltrosServicioPruebasUnitarias
         };
 
         _mockUsuariosGrpcClient
-            .Setup(c => c.ObtenerNombreLugarPorIdAffinityAsync(100, It.IsAny<CancellationToken>()))
+            .Setup(c => c.ObtenerNombreZonaPorIdAffinityAsync(100, It.IsAny<CancellationToken>()))
             .ReturnsAsync("Zona 1");
         _mockUsuariosGrpcClient
-            .Setup(c => c.ObtenerNombreLugarPorIdAffinityAsync(200, It.IsAny<CancellationToken>()))
+            .Setup(c => c.ObtenerNombreZonaPorIdAffinityAsync(200, It.IsAny<CancellationToken>()))
             .ReturnsAsync("Zona 2");
 
         var resultado = await _servicio.ResolverNombresZonificacionAsync(filtros, CancellationToken.None);
@@ -173,6 +179,9 @@ public class ResolverNombresFiltrosServicioPruebasUnitarias
         _mockUsuariosGrpcClient.Verify(
             c => c.ObtenerNombreLugarPorIdAffinityAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _mockUsuariosGrpcClient.Verify(
+            c => c.ObtenerNombreZonaPorIdAffinityAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
@@ -184,7 +193,7 @@ public class ResolverNombresFiltrosServicioPruebasUnitarias
         };
 
         _mockUsuariosGrpcClient
-            .Setup(c => c.ObtenerNombreLugarPorIdAffinityAsync(144, It.IsAny<CancellationToken>()))
+            .Setup(c => c.ObtenerNombreZonaPorIdAffinityAsync(144, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error gRPC"));
 
         var resultado = await _servicio.ResolverNombresZonificacionAsync(filtros, CancellationToken.None);
@@ -206,10 +215,10 @@ public class ResolverNombresFiltrosServicioPruebasUnitarias
         };
 
         _mockUsuariosGrpcClient
-            .Setup(c => c.ObtenerNombreLugarPorIdAffinityAsync(144, It.IsAny<CancellationToken>()))
+            .Setup(c => c.ObtenerNombreZonaPorIdAffinityAsync(144, It.IsAny<CancellationToken>()))
             .ReturnsAsync("Región Costa");
         _mockUsuariosGrpcClient
-            .Setup(c => c.ObtenerNombreLugarPorIdAffinityAsync(193, It.IsAny<CancellationToken>()))
+            .Setup(c => c.ObtenerNombreZonaPorIdAffinityAsync(193, It.IsAny<CancellationToken>()))
             .ReturnsAsync("Norte Este");
         _mockUsuariosGrpcClient
             .Setup(c => c.ObtenerNombreLugarPorIdAffinityAsync(657, It.IsAny<CancellationToken>()))
