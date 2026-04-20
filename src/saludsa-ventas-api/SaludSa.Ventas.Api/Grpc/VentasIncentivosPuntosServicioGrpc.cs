@@ -81,7 +81,8 @@ public sealed class VentasIncentivosPuntosServicioGrpc
         AplicarPerfilesDesdeGrpcOThrow(request, dto);
         dto.Pagina = null;
         dto.TamanoPagina = null;
-        dto.AgruparDetalleListadoPorVendedor = false;
+        // Misma fusión por vendedor/gerente que el listado HTTP y que el antiguo detalle por persona en Reportes (un JSON por persona en el período).
+        dto.AgruparDetalleListadoPorVendedor = true;
         NormalizarCompania(dto);
 
         try

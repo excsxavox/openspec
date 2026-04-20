@@ -6,7 +6,7 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Constantes;
 public static class IncentivosPuntosCacheConstantes
 {
     /// <summary>Prefijo de clave Redis para listas por tramo mensual (antes de paginar / agrupar entre meses).</summary>
-    public const string PrefijoClaveRedisListaMes = "nexsa:ventas:incentivos-puntos:lista-mes:v1";
+    public const string PrefijoClaveRedisListaMes = "nexsa:ventas:incentivos-puntos:lista-mes:v2";
 
     /// <summary>Sufijo de operación (lista mensual desde <c>ObtenerResumenPorMesAsync</c>).</summary>
     public const string SufijoResumenPorMes = "resumen-por-mes";

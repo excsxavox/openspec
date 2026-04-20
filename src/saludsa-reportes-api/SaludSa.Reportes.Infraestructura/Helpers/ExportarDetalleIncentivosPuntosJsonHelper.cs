@@ -34,7 +34,7 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
         return resultado;
     }
 
-    /// <summary>Devuelve el identificador de persona del listado para solicitar el detalle.</summary>
+    /// <summary>Devuelve el identificador de persona del listado (<c>idVendedor</c>).</summary>
     public static string? ObtenerIdPersonaListado(JsonElement filaListado) =>
         ObtenerCadena(filaListado, IncentivosPuntosExportacionJsonConstantes.VendedorYListado.IdVendedor);
 
@@ -616,7 +616,7 @@ public static class ExportarDetalleIncentivosPuntosJsonHelper
             return MetricasGrupoVacias();
 
         var nombreArregloPlanes = columna.EsDetalleVentasLugaresGerencia
-            ? IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.DetallePorPlanVentasLugaresGerencia
+            ? IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.DetallePorAgencia
             : IncentivosPuntosExportacionJsonConstantes.PropiedadesRaizYCatalogo.DetallePorPlan;
 
         if (!TryGetPropertyInsensitive(root, nombreArregloPlanes, out var planes) ||

@@ -186,7 +186,10 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
         await servicio.ConsultarDetalleListadoParaExportacion(request, CrearServerCallContext());
 
         mockCaso.Verify(x => x.ConsultarDetalleListadoAsync(
-            It.Is<ConsultarIncentivosPuntosSolicitudDto>(s => s.Pagina == null && s.TamanoPagina == null),
+            It.Is<ConsultarIncentivosPuntosSolicitudDto>(s =>
+                s.Pagina == null
+                && s.TamanoPagina == null
+                && s.AgruparDetalleListadoPorVendedor),
             It.IsAny<CancellationToken>()),
             Times.Once);
     }

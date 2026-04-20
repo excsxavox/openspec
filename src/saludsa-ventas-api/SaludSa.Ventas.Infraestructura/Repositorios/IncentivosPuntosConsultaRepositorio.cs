@@ -568,12 +568,16 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 };
             }
 
+            var construirSlicesInformeGerente = debeAgregarEquipoGerenteDetalle
+                && zonificacionesParaFilas.Count > 0
+                && idsGerentesAlcanceDetalle.Count > 0;
             var filas = ConstruirFilasListadoDesdeVentasProcesadas(
                 procesadas,
                 contexto,
                 zonificacionesParaFilas,
                 idCompania,
-                idVendedorParaAgrupacion);
+                idVendedorParaAgrupacion,
+                construirSlicesInformeGerente);
             if (debeAgregarEquipoGerenteDetalle && idsGerentesAlcanceDetalle.Count > 0)
             {
                 AsegurarFilasDetalleListadoGerentesSinVentasProcesadas(filas, idsGerentesAlcanceDetalle, contexto);
@@ -621,6 +625,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             {
                 IdVendedor = f.IdVendedor,
                 DetallePorPlan = f.DetallePorPlan.ToList(),
+                DetallePorAgencia = f.DetallePorAgencia.ToList(),
                 ReferenciasCatalogo = f.ReferenciasCatalogo.ToList(),
                 TotalPuntosGanados = f.TotalPuntosGanados,
                 TotalPuntosDigitalizados = f.TotalPuntosDigitalizados,
@@ -1193,7 +1198,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         IncentivosPuntosContextoParametros contexto,
         List<ZonificacionVentaEntidad> zonificaciones,
         Guid idCompania,
-        Func<IncentivosPuntosVentaProcesada, Guid>? idVendedorParaAgrupacion = null)
+        Func<IncentivosPuntosVentaProcesada, Guid>? idVendedorParaAgrupacion = null,
+        bool construirSlicesInformeGerente = false)
     {
         var referenciasCatalogo = ConstruirReferenciasCatalogo(contexto.ParametrosLista);
         if (procesadas.Count == 0)
@@ -1229,7 +1235,10 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             ? procesadas.GroupBy(p => p.Venta.IdVendedor)
             : procesadas.GroupBy(idVendedorParaAgrupacion);
         var filas = porVendedor
-            .Select(grupo => ConstruirFilaDetalleListadoParaGrupoVendedor(grupo, parametrosFila))
+            .Select(grupo => ConstruirFilaDetalleListadoParaGrupoVendedor(
+                grupo,
+                parametrosFila,
+                construirSlicesInformeGerente))
             .OrderBy(f => f.IdVendedor)
             .ToList();
 
@@ -1237,11 +1246,68 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     }
 
     /// <summary>
+    /// Desglose por agrupación para informe gerente: ámbito agencias (lugares donde es gerente). Propias del gerente en
+    /// <c>detallePorPlan</c> se construyen aparte.
+    /// </summary>
+    private static List<IncentivosPuntosDetallePlanDto> ConstruirDetalleAgenciaInformeGerenteSiAplica(
+        IGrouping<Guid, IncentivosPuntosVentaProcesada> grupo,
+        ParametrosConstruccionFilaDetalleListado p,
+        bool construirSlicesInformeGerente)
+    {
+        if (!construirSlicesInformeGerente)
+        {
+            return [];
+        }
+
+        var idCompania = p.IdCompania;
+        var idGerente = grupo.Key;
+        var zonas = p.Zonificaciones;
+        var primerDiaMesGrupo = grupo.First().PrimerDiaMes;
+        var finMesExclGrupo = primerDiaMesGrupo.AddMonths(1);
+
+        var lugaresGerente = IncentivosVentasZonificacionHelper.ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
+            zonas, idCompania, idGerente, primerDiaMesGrupo, finMesExclGrupo);
+
+        return ConstruirDetallePlanDesdeSubconjunto(
+            grupo.Where(x => lugaresGerente.Contains(x.Venta.IdLugar)),
+            p);
+    }
+
+    private static List<IncentivosPuntosDetallePlanDto> ConstruirDetallePlanDesdeSubconjunto(
+        IEnumerable<IncentivosPuntosVentaProcesada> items,
+        ParametrosConstruccionFilaDetalleListado p)
+    {
+        var catalogoAgrupacion = p.CatalogoAgrupacion;
+        var contexto = p.Contexto;
+        var mapasCalculoUnitario =
+            VentaRealizadaPuntosMapasCalculoUnitario.DesdeContextoIncentivosPuntos(contexto);
+        var buckets = new Dictionary<Guid, IncentivosPuntosBucketAgrupacionAcumulado>();
+        foreach (var item in items)
+        {
+            AcumularEnBucketAgrupacion(
+                catalogoAgrupacion,
+                buckets,
+                item.Venta,
+                item.Dto,
+                item.Digitalizada,
+                item.PrimerDiaMes,
+                mapasCalculoUnitario);
+        }
+
+        return buckets.Values
+            .Select(b => b.ToDto())
+            .OrderBy(d => d.NombreProductoParametrizado ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(d => d.IdParametroAgrupacion)
+            .ToList();
+    }
+
+    /// <summary>
     /// Agrega totales y buckets de agrupación para un vendedor y arma la fila de detalle listado.
     /// </summary>
     private static IncentivosPuntosDetalleListadoFilaDto ConstruirFilaDetalleListadoParaGrupoVendedor(
         IGrouping<Guid, IncentivosPuntosVentaProcesada> grupo,
-        ParametrosConstruccionFilaDetalleListado p)
+        ParametrosConstruccionFilaDetalleListado p,
+        bool construirSlicesInformeGerente)
     {
         var referenciasCatalogo = p.ReferenciasCatalogo;
         var contexto = p.Contexto;
@@ -1252,30 +1318,32 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         var idCompania = p.IdCompania;
         var mapasCalculoUnitario =
             VentaRealizadaPuntosMapasCalculoUnitario.DesdeContextoIncentivosPuntos(contexto);
-            var idVendedor = grupo.Key;
-            var buckets = new Dictionary<Guid, IncentivosPuntosBucketAgrupacionAcumulado>();
-            var lugaresVenta = new HashSet<Guid>();
-            decimal totalGanados = 0;
-            decimal totalDig = 0;
-            decimal totalReglaMotor = 0;
+        var idVendedor = grupo.Key;
+        var buckets = new Dictionary<Guid, IncentivosPuntosBucketAgrupacionAcumulado>();
+        var lugaresVenta = new HashSet<Guid>();
+        decimal totalGanados = 0;
+        decimal totalDig = 0;
+        decimal totalReglaMotor = 0;
 
-            foreach (var item in grupo)
+        foreach (var item in grupo)
+        {
+            var v = item.Venta;
+            lugaresVenta.Add(v.IdLugar);
+            var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
+            totalGanados += cobrado;
+            if (item.Digitalizada && cobrado > 0m)
             {
-                var v = item.Venta;
-                lugaresVenta.Add(v.IdLugar);
-                var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
-                totalGanados += cobrado;
-                if (item.Digitalizada && cobrado > 0m)
-                {
-                    totalDig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
-                        v,
-                        mapasCalculoUnitario);
-                    totalReglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
-                        v,
-                        mapasReglaMotor.PuntosPorIdProducto,
-                        mapasReglaMotor.PuntosUpgradePorIdProducto);
-                }
+                totalDig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
+                    v,
+                    mapasCalculoUnitario);
+                totalReglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
+                    v,
+                    mapasReglaMotor.PuntosPorIdProducto,
+                    mapasReglaMotor.PuntosUpgradePorIdProducto);
+            }
 
+            if (!construirSlicesInformeGerente)
+            {
                 AcumularEnBucketAgrupacion(
                     catalogoAgrupacion,
                     buckets,
@@ -1285,49 +1353,58 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     item.PrimerDiaMes,
                     mapasCalculoUnitario);
             }
+        }
 
-            var detallePorPlan = buckets.Values
+        var detallePorPlan = construirSlicesInformeGerente
+            ? ConstruirDetallePlanDesdeSubconjunto(
+                grupo.Where(x => x.Venta.IdVendedor == idVendedor),
+                p)
+            : buckets.Values
                 .Select(b => b.ToDto())
                 .OrderBy(d => d.NombreProductoParametrizado ?? string.Empty, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(d => d.IdParametroAgrupacion)
                 .ToList();
 
-            var idLugaresOrdenados = lugaresVenta.OrderBy(x => x).ToList();
-            var idLugaresConcatenados = string.Join(",", idLugaresOrdenados.Select(x => x.ToString()));
-            var lugaresVigencia = idLugaresOrdenados
-                .Select(idL =>
+        var idLugaresOrdenados = lugaresVenta.OrderBy(x => x).ToList();
+        var idLugaresConcatenados = string.Join(",", idLugaresOrdenados.Select(x => x.ToString()));
+        var lugaresVigencia = idLugaresOrdenados
+            .Select(idL =>
+            {
+                zonasPorUsuarioLugar.TryGetValue((idVendedor, idL), out var z);
+                return new IncentivoPuntosLugarVigenciaDto
                 {
-                    zonasPorUsuarioLugar.TryGetValue((idVendedor, idL), out var z);
-                    return new IncentivoPuntosLugarVigenciaDto
-                    {
-                        IdLugar = idL,
-                        FechaInicioCambio = z?.FechaInicioCambio,
-                        FechaFinCambio = z?.FechaFinCambio
-                    };
-                })
-                .ToList();
+                    IdLugar = idL,
+                    FechaInicioCambio = z?.FechaInicioCambio,
+                    FechaFinCambio = z?.FechaFinCambio
+                };
+            })
+            .ToList();
 
-            var primerDiaMesGrupo = grupo.First().PrimerDiaMes;
-            var finMesExclGrupo = primerDiaMesGrupo.AddMonths(1);
-            var idPerfil = IncentivosPuntosComisionVendedorMotorHelper.ResolverIdPerfilUsuarioEnPeriodo(
-                idVendedor,
-                idCompania,
-                primerDiaMesGrupo,
-                finMesExclGrupo,
-                ZonificacionesMismaCompania(zonificaciones, idCompania));
+        var primerDiaMesGrupo = grupo.First().PrimerDiaMes;
+        var finMesExclGrupo = primerDiaMesGrupo.AddMonths(1);
+        var idPerfil = IncentivosPuntosComisionVendedorMotorHelper.ResolverIdPerfilUsuarioEnPeriodo(
+            idVendedor,
+            idCompania,
+            primerDiaMesGrupo,
+            finMesExclGrupo,
+            ZonificacionesMismaCompania(zonificaciones, idCompania));
+
+        var detallePorAgencia =
+            ConstruirDetalleAgenciaInformeGerenteSiAplica(grupo, p, construirSlicesInformeGerente);
 
         return new IncentivosPuntosDetalleListadoFilaDto
-            {
-                IdVendedor = idVendedor,
-                IdPerfil = idPerfil,
-                IdLugaresConcatenados = idLugaresConcatenados,
-                LugaresConVigenciaZonificacion = lugaresVigencia,
-                DetallePorPlan = detallePorPlan,
-                ReferenciasCatalogo = referenciasCatalogo.ToList(),
-                TotalPuntosGanados = totalGanados,
-                TotalPuntosDigitalizados = totalDig,
-                TotalPuntosReglaMotor = totalReglaMotor,
-                NumeroVendedores = 0
+        {
+            IdVendedor = idVendedor,
+            IdPerfil = idPerfil,
+            IdLugaresConcatenados = idLugaresConcatenados,
+            LugaresConVigenciaZonificacion = lugaresVigencia,
+            DetallePorPlan = detallePorPlan,
+            DetallePorAgencia = detallePorAgencia,
+            ReferenciasCatalogo = referenciasCatalogo.ToList(),
+            TotalPuntosGanados = totalGanados,
+            TotalPuntosDigitalizados = totalDig,
+            TotalPuntosReglaMotor = totalReglaMotor,
+            NumeroVendedores = 0
         };
     }
 

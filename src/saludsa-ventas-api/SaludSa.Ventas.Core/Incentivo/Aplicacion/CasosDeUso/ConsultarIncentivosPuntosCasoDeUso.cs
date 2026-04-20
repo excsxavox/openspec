@@ -330,6 +330,7 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
         {
             IdVendedor = fila.IdVendedor,
             DetallePorPlan = fila.DetallePorPlan.ToList(),
+            DetallePorAgencia = fila.DetallePorAgencia.ToList(),
             ReferenciasCatalogo = fila.ReferenciasCatalogo.ToList(),
             TotalPuntosGanados = fila.TotalPuntosGanados,
             TotalPuntosDigitalizados = fila.TotalPuntosDigitalizados,

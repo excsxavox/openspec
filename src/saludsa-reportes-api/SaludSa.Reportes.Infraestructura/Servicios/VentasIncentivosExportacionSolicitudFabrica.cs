@@ -37,6 +37,9 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
 
     private const string JSON_PROPIEDAD_GERENTES = "gerentes";
 
+    /// <summary>Subcadena en <see cref="IncentivosPuntosExportacionCabeceraSolicitud.CodigoPerfil"/> que activa el Excel con bloques VENTAS GERENTE / VENTAS AGENCIA.</summary>
+    private const string SubcadenaCodigoPerfilGerenteExportExcel = "GERENTE";
+
     private const string JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS = "codigoIncentivoParametros";
     private const string JSON_PROPIEDAD_CODIGO_INCENTIVO_PARAMETROS_SNAKE = "codigo_incentivo_parametros";
 
@@ -117,27 +120,18 @@ internal static class VentasIncentivosExportacionSolicitudFabrica
     }
 
     /// <summary>
-    /// Indica si el detalle por persona debe invocarse con <c>gerentes</c> en lugar de <c>vendedores</c> (informe gerente sin lista de vendedores).
+    /// Indica si el Excel de detalle debe expandir columnas en modo gerente (bloques VENTAS GERENTE / VENTAS AGENCIA):
+    /// cuando <see cref="IncentivosPuntosExportacionCabeceraSolicitud.CodigoPerfil"/> incluye la subcadena configurada (<c>GERENTE</c>), sin depender de listas <c>gerentes</c>/<c>vendedores</c>.
     /// </summary>
     public static bool DebeUsarGerentesParaDetallePorPersona(IncentivosPuntosExportacionCabeceraSolicitud solicitudListado) =>
-        solicitudListado.Gerentes.Count > 0 && solicitudListado.Vendedores.Count == 0;
+        !string.IsNullOrWhiteSpace(solicitudListado.CodigoPerfil)
+        && solicitudListado.CodigoPerfil.Contains(SubcadenaCodigoPerfilGerenteExportExcel, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Serializa el cuerpo JSON para <c>POST .../incentivos-puntos/.../consultar</c> (exportación vía gRPC Ventas).
     /// </summary>
     public static string CrearSolicitudIncentivosPuntosJsonDesdeFiltros(JsonElement filtros) =>
         CrearSolicitudIncentivosPuntosJsonInterno(filtros, null, null);
-
-    /// <summary>
-    /// Igual que <see cref="CrearSolicitudIncentivosPuntosJsonDesdeFiltros"/> pero fija un único vendedor o gerente (detalle por persona).
-    /// </summary>
-    public static string CrearSolicitudIncentivosPuntosJsonParaDetallePorPersona(
-        JsonElement filtros,
-        string idPersona,
-        bool usarGerente) =>
-        usarGerente
-            ? CrearSolicitudIncentivosPuntosJsonInterno(filtros, null, new List<string> { idPersona })
-            : CrearSolicitudIncentivosPuntosJsonInterno(filtros, new List<string> { idPersona }, null);
 
     private static string CrearSolicitudIncentivosPuntosJsonInterno(
         JsonElement filtros,
