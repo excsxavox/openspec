@@ -5,7 +5,7 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Respuesta de <c>POST api/ventas/v1/incentivo-mis-ventas/consultar</c>: cabecera de reporte, reglas de comisión y puntos por producto (referencia),
-/// resumen de totales del periodo, y tabla pivotada por meses (columnas) y conceptos (filas agrupadas en secciones), alineado a la pantalla «Tabla de Incentivos» del ejecutivo.
+/// y tabla pivotada por meses (columnas) y conceptos (filas agrupadas en secciones), alineado a la pantalla «Tabla de Incentivos» del ejecutivo.
 /// </summary>
 public sealed class IncentivosMisVentasConsultarRespuestaDto
 {
@@ -48,9 +48,10 @@ public sealed class IncentivosMisVentasConsultarRespuestaDto
         Array.Empty<IncentivosMisVentasConceptoCalculoClaveValorDto>();
 
     /// <summary>
-    /// Agregado del periodo (fila <c>TOTALES</c>); sustituye al antiguo <c>POST .../consultar-total</c>. <c>null</c> si no hay filas mensuales que permitan calcularlo.
+    /// Agregado del periodo (fila <c>TOTALES</c>). En <c>incentivo-mis-ventas/consultar</c> no se expone: siempre <c>null</c>.
     /// </summary>
     [JsonPropertyName("totalesPeriodo")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IncentivosMisVentasTotalesPeriodoDto? TotalesPeriodo { get; set; }
 
     /// <summary>Metadatos de paginación cuando la solicitud incluye página y tamaño; <c>null</c> si no aplica.</summary>
