@@ -1,7 +1,13 @@
+using System.Collections.Generic;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Incentivos;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Configuracion;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Constantes;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
@@ -14,6 +20,7 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
 /// En detalle listado, si <see cref="ConsultarIncentivosPuntosSolicitudDto.AgruparDetalleListadoPorVendedor"/> es verdadero, se agrupa por vendedor tras unir meses.
 /// Detalle por persona consulta listado por tramos mensuales y agrupa por vendedor (mismo criterio que exportación Reportes).
 /// Varios meses en un mismo request consultan el repositorio en paralelo (máx. 4 a la vez), cada uno con su propio ámbito de DI para no compartir DbContext.
+/// Opcionalmente cachea por tramo mensual la lista que devuelve el repositorio antes de ordenar/paginar.
 /// </summary>
 public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPuntosCasoDeUso
 {
@@ -22,20 +29,37 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
     /// </summary>
     private const int MaxGradoParalelismoConsultasMesIncentivosPuntos = 4;
 
+    private static readonly JsonSerializerOptions OpcionesListaMesJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly IIncentivosPuntosConsultaRepositorio _incentivosPuntosConsultaRepositorio;
     private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly IIncentivosPuntosRespuestaCachePuerto _incentivosPuntosRespuestaCachePuerto;
+    private readonly IOptionsSnapshot<IncentivosPuntosCacheOpciones> _opcionesCacheIncentivosPuntos;
+    private readonly ILoggerPort _logger;
 
     /// <summary>
-    /// Inicializa el caso de uso con el repositorio del request actual y la fábrica de ámbitos para consultas paralelas por mes.
+    /// Inicializa el caso de uso con el repositorio, la fábrica de ámbitos para consultas paralelas por mes y la caché opcional por lista mensual.
     /// </summary>
     public ConsultarIncentivosPuntosCasoDeUso(
         IIncentivosPuntosConsultaRepositorio incentivosPuntosConsultaRepositorio,
-        IServiceScopeFactory serviceScopeFactory)
+        IServiceScopeFactory serviceScopeFactory,
+        IIncentivosPuntosRespuestaCachePuerto incentivosPuntosRespuestaCachePuerto,
+        IOptionsSnapshot<IncentivosPuntosCacheOpciones> opcionesCacheIncentivosPuntos,
+        ILoggerPort logger)
     {
         _incentivosPuntosConsultaRepositorio = incentivosPuntosConsultaRepositorio
             ?? throw new ArgumentNullException(nameof(incentivosPuntosConsultaRepositorio));
         _serviceScopeFactory = serviceScopeFactory
             ?? throw new ArgumentNullException(nameof(serviceScopeFactory));
+        _incentivosPuntosRespuestaCachePuerto = incentivosPuntosRespuestaCachePuerto
+            ?? throw new ArgumentNullException(nameof(incentivosPuntosRespuestaCachePuerto));
+        _opcionesCacheIncentivosPuntos = opcionesCacheIncentivosPuntos
+            ?? throw new ArgumentNullException(nameof(opcionesCacheIncentivosPuntos));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <inheritdoc />
@@ -55,6 +79,7 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
                 tramos,
                 solicitud,
                 forzarSinAgruparDetalleListadoEnCopiaMensual: false,
+                IncentivosPuntosCacheConstantes.SufijoResumenPorMes,
                 static (repo, sol, ct) => repo.ObtenerResumenPorMesAsync(sol, ct),
                 cancellationToken)
             .ConfigureAwait(false);
@@ -87,6 +112,7 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
                 tramos,
                 solicitud,
                 forzarSinAgruparDetalleListadoEnCopiaMensual: false,
+                IncentivosPuntosCacheConstantes.SufijoDetalleListado,
                 static (repo, sol, ct) => repo.ObtenerDetalleListadoAsync(sol, ct),
                 cancellationToken)
             .ConfigureAwait(false);
@@ -116,6 +142,7 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
                 tramos,
                 solicitud,
                 forzarSinAgruparDetalleListadoEnCopiaMensual: true,
+                IncentivosPuntosCacheConstantes.SufijoDetalleListado,
                 static (repo, sol, ct) => repo.ObtenerDetalleListadoAsync(sol, ct),
                 cancellationToken)
             .ConfigureAwait(false);
@@ -137,6 +164,7 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
         List<(DateTime Inicio, DateTime Fin)> tramos,
         ConsultarIncentivosPuntosSolicitudDto solicitud,
         bool forzarSinAgruparDetalleListadoEnCopiaMensual,
+        string sufijoListaMesParaCache,
         Func<IIncentivosPuntosConsultaRepositorio, ConsultarIncentivosPuntosSolicitudDto, CancellationToken, Task<List<T>>> consultarMesAsync,
         CancellationToken cancellationToken)
     {
@@ -154,7 +182,12 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
                 iniMes,
                 finMes,
                 forzarSinAgruparDetalleListadoEnCopiaMensual);
-            return await consultarMesAsync(_incentivosPuntosConsultaRepositorio, solicitudMes, cancellationToken)
+            return await EjecutarConsultaMesConCacheOpcionalAsync(
+                    sufijoListaMesParaCache,
+                    solicitudMes,
+                    _incentivosPuntosConsultaRepositorio,
+                    consultarMesAsync,
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -176,12 +209,120 @@ public sealed class ConsultarIncentivosPuntosCasoDeUso : IConsultarIncentivosPun
                         iniMes,
                         finMes,
                         forzarSinAgruparDetalleListadoEnCopiaMensual);
-                    bloques[indice] = await consultarMesAsync(repo, solicitudMes, ct).ConfigureAwait(false);
+                    bloques[indice] = await EjecutarConsultaMesConCacheOpcionalAsync(
+                            sufijoListaMesParaCache,
+                            solicitudMes,
+                            repo,
+                            consultarMesAsync,
+                            ct)
+                        .ConfigureAwait(false);
                 })
             .ConfigureAwait(false);
 
         return bloques.SelectMany(b => b).ToList();
     }
+
+    private async Task<List<T>> EjecutarConsultaMesConCacheOpcionalAsync<T>(
+        string sufijoListaMesParaCache,
+        ConsultarIncentivosPuntosSolicitudDto solicitudMes,
+        IIncentivosPuntosConsultaRepositorio repo,
+        Func<IIncentivosPuntosConsultaRepositorio, ConsultarIncentivosPuntosSolicitudDto, CancellationToken, Task<List<T>>> consultarMesAsync,
+        CancellationToken cancellationToken)
+    {
+        var opciones = _opcionesCacheIncentivosPuntos.Value;
+        if (!opciones.Habilitado)
+        {
+            return await consultarMesAsync(repo, solicitudMes, cancellationToken).ConfigureAwait(false);
+        }
+
+        var clave = IncentivosPuntosConsultaCacheClaveHelper.ConstruirClaveListaPorMes(sufijoListaMesParaCache, solicitudMes);
+
+        var jsonEnCache = await ObtenerCadenaRedisListaMesORegistrarErrorAsync(clave, cancellationToken)
+            .ConfigureAwait(false);
+        if (!string.IsNullOrEmpty(jsonEnCache))
+        {
+            var listaDesdeCache = DeserializarListaMesDesdeJsonORegistrarError<T>(jsonEnCache, clave);
+            if (listaDesdeCache != null)
+            {
+                return listaDesdeCache;
+            }
+        }
+
+        var resultado = await consultarMesAsync(repo, solicitudMes, cancellationToken).ConfigureAwait(false);
+
+        await PersistirListaMesEnRedisORegistrarErrorAsync(
+                clave,
+                resultado,
+                opciones.ObtenerTiempoVidaCache(),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return resultado;
+    }
+
+    private async Task<string?> ObtenerCadenaRedisListaMesORegistrarErrorAsync(
+        string clave,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _incentivosPuntosRespuestaCachePuerto
+                .ObtenerCadenaAsync(clave, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error al leer caché de lista mensual de incentivos por puntos; se consulta sin caché.",
+                ex,
+                CrearDiccionarioLogClaveRedisListaMes(clave));
+            return null;
+        }
+    }
+
+    private List<T>? DeserializarListaMesDesdeJsonORegistrarError<T>(string json, string clave)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<List<T>>(json, OpcionesListaMesJson);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error al deserializar caché de lista mensual de incentivos por puntos; se consulta sin caché.",
+                ex,
+                CrearDiccionarioLogClaveRedisListaMes(clave));
+            return null;
+        }
+    }
+
+    private async Task PersistirListaMesEnRedisORegistrarErrorAsync<T>(
+        string clave,
+        List<T> resultado,
+        TimeSpan tiempoDeVida,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var jsonSalida = JsonSerializer.Serialize(resultado, OpcionesListaMesJson);
+            await _incentivosPuntosRespuestaCachePuerto
+                .GuardarCadenaAsync(clave, jsonSalida, tiempoDeVida, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error al guardar caché de lista mensual de incentivos por puntos; se devuelve el resultado sin persistir.",
+                ex,
+                CrearDiccionarioLogClaveRedisListaMes(clave));
+        }
+    }
+
+    private static Dictionary<string, string> CrearDiccionarioLogClaveRedisListaMes(string clave) =>
+        new()
+        {
+            { IncentivosPuntosCacheConstantes.NombrePropiedadLogClave, clave }
+        };
 
     private static IncentivosPuntosDetallePorPersonaDto MapearListadoFilaADetallePorPersona(
         IncentivosPuntosDetalleListadoFilaDto fila) =>
