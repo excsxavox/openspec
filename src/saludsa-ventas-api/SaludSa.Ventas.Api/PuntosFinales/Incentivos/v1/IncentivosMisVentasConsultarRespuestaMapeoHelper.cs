@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
-using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Incentivo.Dominio.Constantes;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
@@ -34,11 +33,6 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
 
     private const string CODIGO_META_AGENCIA_PUNTOS = "META_AGENCIA_PUNTOS";
     private const string CODIGO_TOTAL_PUNTOS_AGENCIA = "TOTAL_PUNTOS_AGENCIA";
-    private const string CODIGO_VENTAS_AFINITY_MES = "VENTAS_COMPLETADAS_AFINITY_MES";
-    private const string CODIGO_PUNTOS_COBRADOS = "PUNTOS_COBRADOS_PERIODO";
-    private const string CODIGO_EJECUTIVOS = "NUMERO_EJECUTIVOS";
-    private const string CODIGO_CUMPLIMIENTO = "CUMPLIMIENTO";
-
     private const string CODIGO_TOTAL_PUNTOS_DIGITALIZADAS = "TOTAL_PUNTOS_POLIZAS_DIGITALIZADAS";
     private const string CODIGO_POLIZAS_NO_COBRADAS_PUNTOS = "POLIZAS_NO_COBRADAS_PUNTOS_EJECUTIVO";
     private const string CODIGO_PUNTOS_NO_DIGITALIZADOS = "PUNTOS_NO_DIGITALIZADOS_PERIODO";
@@ -51,13 +45,83 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
     private const string CODIGO_INCENTIVOS_ESTANDAR = "INCENTIVOS_ESTANDAR";
     private const string CODIGO_TOTAL_RECIBIR = "TOTAL_A_RECIBIR";
 
+    /// <summary>Líneas de la tabla principal que no deben exponerse en <c>incentivo-mis-ventas/consultar</c> (código estable).</summary>
+    private const string CodigoLineaExcluidaVentasAffinityMes = "VENTAS_COMPLETADAS_AFINITY_MES";
+
+    private const string CodigoLineaExcluidaPuntosCobradosPeriodo = "PUNTOS_COBRADOS_PERIODO";
+    private const string CodigoLineaExcluidaNumeroEjecutivos = "NUMERO_EJECUTIVOS";
+    private const string CodigoLineaExcluidaCumplimiento = "CUMPLIMIENTO";
+
+    /// <summary>Misma semántica que <see cref="CodigoLineaExcluidaVentasAffinityMes"/> por si una versión antigua no envía <c>codigo</c> coherente.</summary>
+    private const string ConceptoUiVentasAffinity = "Ventas completadas con contrato Affinity";
+
+    private const string ConceptoUiPuntosCobrados = "Puntos cobrados";
+    private const string ConceptoUiNumeroEjecutivos = "Número de ejecutivos";
+    private const string ConceptoUiCumplimiento = "Cumplimiento";
+
+    private static readonly HashSet<string> CodigosLineaExcluidasMisVentas =
+        new(StringComparer.Ordinal)
+        {
+            CodigoLineaExcluidaVentasAffinityMes,
+            CodigoLineaExcluidaPuntosCobradosPeriodo,
+            CodigoLineaExcluidaNumeroEjecutivos,
+            CodigoLineaExcluidaCumplimiento
+        };
+
     private const string FORMATO_VALORES_ENTERO = "entero";
     private const string FORMATO_VALORES_DECIMAL = "decimal";
     private const string FORMATO_VALORES_MONEDA = "moneda";
-    private const string FORMATO_VALORES_PORCENTAJE = "porcentaje";
     private const string FORMATO_VALORES_ESTADO_CUMPLE = "estadoCumple";
 
     private static readonly CultureInfo CulturaEtiquetaMes = CultureInfo.GetCultureInfo("es-ES");
+
+    /// <summary>
+    /// Retira de cada sección las filas que no deben enviarse en <c>incentivo-mis-ventas/consultar</c>.
+    /// </summary>
+    private static void QuitarLineasNoExponerEnMisVentas(List<IncentivosMisVentasSeccionTablaDto> secciones)
+    {
+        for (var i = 0; i < secciones.Count; i++)
+        {
+            var s = secciones[i];
+            var lineasOriginales = s.Lineas;
+            if (lineasOriginales == null || lineasOriginales.Count == 0)
+            {
+                continue;
+            }
+
+            var lineasFiltradas = lineasOriginales.Where(l => !EsLineaMetricaExcluidaMisVentas(l)).ToList();
+            if (lineasFiltradas.Count == lineasOriginales.Count)
+            {
+                continue;
+            }
+
+            secciones[i] = new IncentivosMisVentasSeccionTablaDto
+            {
+                Codigo = s.Codigo,
+                Titulo = s.Titulo,
+                Orden = s.Orden,
+                Lineas = lineasFiltradas
+            };
+        }
+    }
+
+    /// <summary>
+    /// Indica si la línea corresponde a métricas que el cliente ya no consume (código estable o etiqueta de UI heredada).
+    /// </summary>
+    private static bool EsLineaMetricaExcluidaMisVentas(IncentivosMisVentasLineaMetricaDto linea)
+    {
+        ArgumentNullException.ThrowIfNull(linea);
+        if (!string.IsNullOrEmpty(linea.Codigo) && CodigosLineaExcluidasMisVentas.Contains(linea.Codigo))
+        {
+            return true;
+        }
+
+        var concepto = linea.ConceptoCalculo?.Trim() ?? string.Empty;
+        return string.Equals(concepto, ConceptoUiVentasAffinity, StringComparison.Ordinal)
+               || string.Equals(concepto, ConceptoUiPuntosCobrados, StringComparison.Ordinal)
+               || string.Equals(concepto, ConceptoUiNumeroEjecutivos, StringComparison.Ordinal)
+               || string.Equals(concepto, ConceptoUiCumplimiento, StringComparison.Ordinal);
+    }
 
     /// <summary>
     /// Construye la respuesta pivotada por meses y secciones de pantalla.
@@ -96,6 +160,8 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
             ConstruirSeccionTotalRecibir(filasMensuales)
         };
 
+        QuitarLineasNoExponerEnMisVentas(secciones);
+
         return new IncentivosMisVentasConsultarRespuestaDto
         {
             Cabecera = ConstruirCabecera(solicitud, ciudad, departamento),
@@ -104,7 +170,7 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
             ColumnasMes = columnas,
             Secciones = secciones,
             ConceptosCalculo = ConstruirConceptosCalculoClaveValor(secciones, columnas),
-            TotalesPeriodo = ConstruirTotalesPeriodo(salida.Filas),
+            TotalesPeriodo = null,
             Paginado = salida.Paginado
         };
     }
@@ -115,6 +181,9 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
     public static void SincronizarConceptosCalculoConSecciones(IncentivosMisVentasConsultarRespuestaDto respuesta)
     {
         ArgumentNullException.ThrowIfNull(respuesta);
+        var secciones = respuesta.Secciones.ToList();
+        QuitarLineasNoExponerEnMisVentas(secciones);
+        respuesta.Secciones = secciones;
         respuesta.ConceptosCalculo = ConstruirConceptosCalculoClaveValor(respuesta.Secciones, respuesta.ColumnasMes);
     }
 
@@ -135,6 +204,11 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
         {
             foreach (var linea in seccion.Lineas)
             {
+                if (EsLineaMetricaExcluidaMisVentas(linea))
+                {
+                    continue;
+                }
+
                 salida.Add(CrearConceptoCalculoClaveValorDesdeLinea(seccion.Codigo, linea, columnasMes));
             }
         }
@@ -171,32 +245,6 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
             PermiteDetalle = linea.PermiteDetalle,
             ValoresPorMes = porMes
         };
-    }
-
-    private static IncentivosMisVentasTotalesPeriodoDto? ConstruirTotalesPeriodo(
-        List<FilaTablaIncentivosPorAgenciaDto>? filas)
-    {
-        if (filas == null || filas.Count == 0)
-        {
-            return null;
-        }
-
-        var directa = filas.FirstOrDefault(f => f.EsFilaTotales);
-        if (directa != null)
-        {
-            return IncentivosMisVentasTotalesPeriodoDto.DesdeFila(directa);
-        }
-
-        var mensuales = filas.Where(f => !f.EsFilaTotales).ToList();
-        if (mensuales.Count == 0)
-        {
-            return null;
-        }
-
-        var copia = new List<FilaTablaIncentivosPorAgenciaDto>(mensuales);
-        IncentivosPorAgenciaTablaTotalesHelper.AgregarOReemplazarFilaTotales(copia);
-        var filaTotales = copia.FirstOrDefault(f => f.EsFilaTotales);
-        return filaTotales != null ? IncentivosMisVentasTotalesPeriodoDto.DesdeFila(filaTotales) : null;
     }
 
     private static IncentivosMisVentasCabeceraDto ConstruirCabecera(
@@ -295,32 +343,6 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
         {
             lineas.Add(lineaTotalPuntosAgencia);
         }
-
-        lineas.AddRange(new[]
-        {
-            CrearLineaDecimal(
-                CODIGO_VENTAS_AFINITY_MES,
-                "Ventas completadas con contrato Affinity",
-                FORMATO_VALORES_ENTERO,
-                filasMensuales,
-                f => f.VentasPeriodo,
-                permiteDetalle: true),
-            CrearLineaDecimal(
-                CODIGO_PUNTOS_COBRADOS,
-                "Puntos cobrados",
-                FORMATO_VALORES_DECIMAL,
-                filasMensuales,
-                f => f.PuntosCobradosPeriodo,
-                permiteDetalle: true),
-            CrearLineaDecimal(
-                CODIGO_EJECUTIVOS,
-                "Número de ejecutivos",
-                FORMATO_VALORES_ENTERO,
-                filasMensuales,
-                f => f.NumeroEjecutivos,
-                permiteDetalle: false),
-            CrearLineaTextoCumplimiento(filasMensuales)
-        });
 
         return new IncentivosMisVentasSeccionTablaDto
         {
@@ -520,26 +542,6 @@ public static class IncentivosMisVentasConsultarRespuestaMapeoHelper
             FormatoValores = formatoValores,
             EsAlerta = esAlerta,
             PermiteDetalle = permiteDetalle,
-            CeldasPorMes = celdas
-        };
-    }
-
-    private static IncentivosMisVentasLineaMetricaDto CrearLineaTextoCumplimiento(
-        List<FilaTablaIncentivosPorAgenciaDto> filasMensuales)
-    {
-        var celdas = new List<IncentivosMisVentasCeldaMesDto>(filasMensuales.Count);
-        foreach (var fila in filasMensuales)
-        {
-            celdas.Add(new IncentivosMisVentasCeldaMesDto { Texto = fila.Cumplimiento });
-        }
-
-        return new IncentivosMisVentasLineaMetricaDto
-        {
-            Codigo = CODIGO_CUMPLIMIENTO,
-            ConceptoCalculo = "Cumplimiento",
-            FormatoValores = FORMATO_VALORES_PORCENTAJE,
-            EsAlerta = false,
-            PermiteDetalle = false,
             CeldasPorMes = celdas
         };
     }

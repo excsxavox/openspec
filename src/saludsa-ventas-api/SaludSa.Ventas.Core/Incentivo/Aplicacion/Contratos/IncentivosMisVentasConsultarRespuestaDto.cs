@@ -5,7 +5,7 @@ namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
 /// Respuesta de <c>POST api/ventas/v1/incentivo-mis-ventas/consultar</c>: cabecera de reporte, reglas de comisión y puntos por producto (referencia),
-/// resumen de totales del periodo, y tabla pivotada por meses (columnas) y conceptos (filas agrupadas en secciones), alineado a la pantalla «Tabla de Incentivos» del ejecutivo.
+/// y tabla pivotada por meses (columnas) y conceptos (filas agrupadas en secciones), alineado a la pantalla «Tabla de Incentivos» del ejecutivo.
 /// </summary>
 public sealed class IncentivosMisVentasConsultarRespuestaDto
 {
@@ -48,23 +48,26 @@ public sealed class IncentivosMisVentasConsultarRespuestaDto
         Array.Empty<IncentivosMisVentasConceptoCalculoClaveValorDto>();
 
     /// <summary>
-    /// Agregado del periodo (fila <c>TOTALES</c>); sustituye al antiguo <c>POST .../consultar-total</c>. <c>null</c> si no hay filas mensuales que permitan calcularlo.
+    /// Agregado del periodo (fila <c>TOTALES</c>). En <c>incentivo-mis-ventas/consultar</c> no se expone: siempre <c>null</c>.
     /// </summary>
     [JsonPropertyName("totalesPeriodo")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IncentivosMisVentasTotalesPeriodoDto? TotalesPeriodo { get; set; }
 
     /// <summary>Metadatos de paginación cuando la solicitud incluye página y tamaño; <c>null</c> si no aplica.</summary>
     [JsonPropertyName("paginado")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public InformacionPaginacion? Paginado { get; set; }
 }
 
 /// <summary>
 /// Totales del periodo para el ejecutivo (misma fila <c>TOTALES</c> que arma el caso de uso de incentivos por agencia).
+/// En JSON solo se exponen las métricas del resumen ejecutivo; el resto permanece en objeto para uso interno y tests.
 /// </summary>
 public sealed class IncentivosMisVentasTotalesPeriodoDto
 {
     /// <summary>Etiqueta de la fila; normalmente <c>TOTALES</c>.</summary>
-    [JsonPropertyName("mes")]
+    [JsonIgnore]
     public string Mes { get; set; } = "TOTALES";
 
     /// <summary>Suma de ejecutivos según la fila de totales.</summary>
@@ -72,11 +75,11 @@ public sealed class IncentivosMisVentasTotalesPeriodoDto
     public int NumeroEjecutivos { get; set; }
 
     /// <summary>Meta del periodo agregada.</summary>
-    [JsonPropertyName("metaPeriodo")]
+    [JsonIgnore]
     public decimal MetaPeriodo { get; set; }
 
     /// <summary>Si la meta está expresada en puntos (afecta cómo interpretar cumplimiento frente a la tabla).</summary>
-    [JsonPropertyName("metaPeriodoEsMetaEnPuntos")]
+    [JsonIgnore]
     public bool MetaPeriodoEsMetaEnPuntos { get; set; }
 
     /// <summary>Total de ventas Affinity del periodo en el universo filtrado.</summary>
@@ -88,11 +91,11 @@ public sealed class IncentivosMisVentasTotalesPeriodoDto
     public decimal PuntosCobradosPeriodo { get; set; }
 
     /// <summary>Suma de puntos de pólizas digitalizadas cobradas en el periodo.</summary>
-    [JsonPropertyName("puntosDigitalizadosPeriodo")]
+    [JsonIgnore]
     public decimal PuntosDigitalizadosPeriodo { get; set; }
 
     /// <summary>Suma de puntos no digitalizados en el periodo.</summary>
-    [JsonPropertyName("puntosNoDigitalizadosPeriodo")]
+    [JsonIgnore]
     public decimal PuntosNoDigitalizadosPeriodo { get; set; }
 
     /// <summary>Cumplimiento formateado (p. ej. <c>87.78%</c>).</summary>
