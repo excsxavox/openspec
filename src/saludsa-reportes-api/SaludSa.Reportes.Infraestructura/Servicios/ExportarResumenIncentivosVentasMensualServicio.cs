@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using Grpc.Core;
 using Microsoft.AspNetCore.Http;
+using SaludSa.Compartido.Aplicacion.Incentivos;
 using SaludSa.Compartido.Grpc.Clientes;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
@@ -84,6 +85,9 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
         if (!TieneIdCompaniaEnFiltros(request.Filtros))
             throw new ArgumentException(MensajeIdCompaniaRequerido, nameof(request));
 
+        var perfilesEfectivos = ExportarReportePerfilesIncentivosResolver.ObtenerPerfilesEfectivos(request);
+        IncentivosExportacionPerfilesValidador.AsegurarValidosOThrow(perfilesEfectivos);
+
         var solicitudJson = request.Filtros.GetRawText();
         var metadata = CrearMetadataAuthorizationOpcional();
         var sponsorIdCabecera = ObtenerSponsorIdParaCabecera(request);
@@ -97,7 +101,11 @@ public sealed class ExportarResumenIncentivosVentasMensualServicio : IExportarRe
         try
         {
             respuesta = await _ventasGrpc
-                .ConsultarResumenIncentivosVentasMensualParaExportacionAsync(solicitudJson, metadata, cancellationToken)
+                .ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
+                    solicitudJson,
+                    perfilesEfectivos!,
+                    metadata,
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             RegistrarDiagnosticoRespuesta(respuesta);

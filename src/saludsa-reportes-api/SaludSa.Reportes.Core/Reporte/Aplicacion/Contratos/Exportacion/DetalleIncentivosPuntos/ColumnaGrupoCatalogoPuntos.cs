@@ -1,7 +1,7 @@
 namespace Reportes.Aplicacion.Contratos;
 
 /// <summary>
-/// Definición de una columna de producto o grupo según el arreglo de referencias de catálogo en el JSON de detalle por persona (<c>referenciasCatalogo</c> o <c>referenciasCatalogoInternacional</c> en payload Ventas).
+/// Definición de una columna de producto o grupo según el arreglo de referencias de catálogo en el JSON de detalle listado (<c>referenciasCatalogo</c> o <c>referenciasCatalogoInternacional</c> en payload Ventas).
 /// </summary>
 public sealed class ColumnaGrupoCatalogoPuntos
 {
@@ -14,7 +14,7 @@ public sealed class ColumnaGrupoCatalogoPuntos
     /// Título de sección opcional en la primera fila del encabezado (p. ej. ventas propias del gerente frente a ventas de agencia).
     /// </param>
     /// <param name="esDetalleVentasLugaresGerencia">
-    /// Si es <c>true</c>, las métricas se leen de <c>detallePorPlanVentasLugaresGerencia</c> en lugar de <c>detallePorPlan</c>.
+    /// Si es <c>true</c>, las métricas se leen de <c>detallePorAgencia</c> en lugar de <c>detallePorPlan</c>.
     /// </param>
     /// <param name="multiplicadorPuntosParaEtiqueta">
     /// Factor mostrado en la subcolumna de puntos (p. ej. 2 para «Puntos (x2 pt)»), alineado con la parametrización del incentivo.

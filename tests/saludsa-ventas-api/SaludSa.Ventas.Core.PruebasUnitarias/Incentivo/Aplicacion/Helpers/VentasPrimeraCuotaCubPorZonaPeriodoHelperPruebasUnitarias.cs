@@ -16,6 +16,7 @@ public class VentasPrimeraCuotaCubPorZonaPeriodoHelperPruebasUnitarias
             1L,
             new DateTime(2026, 1, 10),
             1,
+            0,
             Guid.NewGuid(),
             "estado",
             null,

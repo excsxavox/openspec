@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using SaludSa.Ventas.Core.ZonificacionVenta.Entidades;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -34,9 +35,12 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
     {
         try
         {
-            var query = _context.ZonificacionesVenta
-                .AsNoTracking()
-                .Where(z => z.Activo);
+            var query = _context.ZonificacionesVenta.AsNoTracking();
+            if (filtros.IdCompania.HasValue)
+            {
+                var idComp = filtros.IdCompania.Value;
+                query = query.Where(z => z.IdCompania == idComp);
+            }
 
             query = AplicarFiltros(query, filtros);
 
@@ -69,9 +73,12 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
     {
         try
         {
-            var query = _context.ZonificacionesVenta
-                .AsNoTracking()
-                .Where(z => z.Activo);
+            var query = _context.ZonificacionesVenta.AsNoTracking();
+            if (filtros.IdCompania.HasValue)
+            {
+                var idComp = filtros.IdCompania.Value;
+                query = query.Where(z => z.IdCompania == idComp);
+            }
 
             query = AplicarFiltros(query, filtros);
 
@@ -278,7 +285,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         {
             return await _context.ZonificacionesVenta
                 .AsNoTracking()
-                .Where(z => z.IdUsuario == idUsuario && z.IdCompania == idCompania && z.Activo)
+                .Where(z => z.IdUsuario == idUsuario && z.IdCompania == idCompania)
                 .OrderByDescending(z => z.FechaCreacion)
                 .ToListAsync(cancellationToken);
         }
@@ -304,7 +311,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         {
             return await _context.ZonificacionesVenta
                 .AsNoTracking()
-                .Where(z => z.IdLugar == idLugar && z.IdCompania == idCompania && z.Activo)
+                .Where(z => z.IdLugar == idLugar && z.IdCompania == idCompania)
                 .OrderByDescending(z => z.FechaCreacion)
                 .ToListAsync(cancellationToken);
         }
@@ -387,7 +394,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
 
             return await _context.ZonificacionesVenta
                 .AsNoTracking()
-                .Where(z => z.Activo && z.IdCompania == idCompania)
+                .Where(z => z.IdCompania == idCompania)
                 .Where(z => z.IdUsuario != Guid.Empty)
                 .Where(z => idsSet.Contains(z.IdLugar))
                 .Where(z =>
@@ -439,6 +446,27 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
 
         if (filtros.FechaCreacionHasta.HasValue)
             query = query.Where(z => z.FechaCreacion <= filtros.FechaCreacionHasta.Value);
+
+        if (filtros.IdsPerfilIncluidos is { Count: > 0 })
+        {
+            var idsPerfil = filtros.IdsPerfilIncluidos
+                .Where(id => id != Guid.Empty)
+                .Distinct()
+                .ToList();
+            if (idsPerfil.Count > 0)
+            {
+                var codGerente = IncentivosVentasZonificacionHelper.CodigoPerfilGerente;
+                var codComisiona = IncentivosVentasZonificacionHelper.CodigoPerfilComisiona;
+                var codVendedor = IncentivosVentasZonificacionHelper.CodigoPerfilVendedor;
+                query = query.Where(z =>
+                    (z.IdPerfil != null && idsPerfil.Contains(z.IdPerfil.Value))
+                    || (z.IdPerfil == null
+                        && z.CodigoPerfil != null
+                        && (z.CodigoPerfil.Contains(codGerente)
+                            || z.CodigoPerfil.Contains(codComisiona)
+                            || z.CodigoPerfil.Contains(codVendedor))));
+            }
+        }
 
         return query;
     }

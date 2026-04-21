@@ -41,21 +41,29 @@ public static class IncentivosPorAgenciaTablaMetaCmpNumeroMetasHelper
     /// </summary>
     public static async Task<Guid?> ResolverIdPerfilAsesorPorNombreAsync(
         IEnumerable<Guid> idsPerfilDistintos,
-        IObtenerNombrePerfilPorId obtenerNombrePerfilPorId,
+        IObtenerNombresPerfilesPorIds obtenerNombresPerfilesPorIds,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(obtenerNombrePerfilPorId);
-        foreach (var idPerfil in idsPerfilDistintos.Distinct())
+        ArgumentNullException.ThrowIfNull(obtenerNombresPerfilesPorIds);
+        var ids = idsPerfilDistintos.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (ids.Count == 0)
         {
-            if (idPerfil == Guid.Empty)
+            return null;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var mapa = await obtenerNombresPerfilesPorIds
+            .ObtenerNombresPerfilesAsync(ids, cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var idPerfil in ids)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!mapa.TryGetValue(idPerfil, out var nombre))
             {
                 continue;
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
-            var nombre = await obtenerNombrePerfilPorId
-                .ObtenerNombrePerfilAsync(idPerfil, cancellationToken)
-                .ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(nombre)
                 && nombre.Contains(SubcadenaNombrePerfilAsesor, StringComparison.OrdinalIgnoreCase))
             {

@@ -115,6 +115,56 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
     }
 
     /// <summary>
+    /// Obtiene los nombres de varios perfiles por identificador en una sola operación.
+    /// </summary>
+    /// <param name="request">Lista de GUID de perfil en texto.</param>
+    /// <param name="context">Contexto de la llamada gRPC.</param>
+    /// <returns>Entradas id–nombre para los perfiles encontrados; omite IDs inválidos o inexistentes.</returns>
+    public override async Task<ObtenerNombresPerfilesPorIdsRespuesta> ObtenerNombresPorIds(
+        ObtenerNombresPerfilesPorIdsSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var ids = new List<Guid>();
+            foreach (var textoId in request.IdsPerfil)
+            {
+                if (Guid.TryParse(textoId, out var idPerfil) && idPerfil != Guid.Empty)
+                {
+                    ids.Add(idPerfil);
+                }
+            }
+
+            var distintos = ids.Distinct().ToList();
+            if (distintos.Count == 0)
+            {
+                return new ObtenerNombresPerfilesPorIdsRespuesta();
+            }
+
+            var filas = await _repositorioPerfil
+                .ObtenerNombresPorIdsAsync(distintos, context.CancellationToken)
+                .ConfigureAwait(false);
+
+            var respuesta = new ObtenerNombresPerfilesPorIdsRespuesta();
+            foreach (var (idPerfil, nombrePerfil) in filas)
+            {
+                respuesta.Entradas.Add(new EntradaNombrePerfilGrpc
+                {
+                    IdPerfil = idPerfil.ToString(),
+                    NombrePerfil = nombrePerfil ?? string.Empty
+                });
+            }
+
+            return respuesta;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Error gRPC al obtener nombres de perfil por IDs.", ex);
+            throw new RpcException(new Status(StatusCode.Internal, $"Error interno: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
     /// Verifica si un perfil existe y está activo
     /// </summary>
     /// <param name="request">Solicitud con el ID del perfil</param>

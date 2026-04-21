@@ -48,6 +48,7 @@ public class IncentivosPuntosReferenciasCatalogoMultiplicadorHelperPruebasUnitar
             new()
             {
                 Tipo = IncentivosPuntosParametrizacionConstantes.TipoParametroIncentivoPunto,
+                Parametro = IncentivosPuntosParametrizacionConstantes.ParametroFilaTipoPuntoCantidad,
                 TipoParametro = IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntosUpgrade,
                 RelacionId = "71",
                 Valor = "9"
@@ -76,6 +77,7 @@ public class IncentivosPuntosReferenciasCatalogoMultiplicadorHelperPruebasUnitar
         new()
         {
             Tipo = IncentivosPuntosParametrizacionConstantes.TipoParametroIncentivoPunto,
+            Parametro = IncentivosPuntosParametrizacionConstantes.ParametroFilaTipoPuntoCantidad,
             TipoParametro = IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntos,
             RelacionId = relacionId,
             Valor = valor

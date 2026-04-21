@@ -35,6 +35,9 @@ service PerfilGrpc {
   
   // Obtiene los IDs de ComponentesUI asignados al perfil activo de un usuario (para validación de permisos)
   rpc ObtenerComponentesUIUsuario (ObtenerComponentesUIUsuarioSolicitud) returns (ObtenerComponentesUIUsuarioRespuesta);
+
+  // Obtiene los nombres de varios perfiles por ID (lookup en una sola llamada; omite IDs inexistentes o inválidos)
+  rpc ObtenerNombresPorIds (ObtenerNombresPerfilesPorIdsSolicitud) returns (ObtenerNombresPerfilesPorIdsRespuesta);
 }
 
 // Solicitud para obtener perfil por ID
@@ -165,4 +168,18 @@ message ObtenerComponentesUIUsuarioRespuesta {
   repeated string id_componentes_ui = 1;  // Lista de IDs de ComponentesUI (GUIDs)
   string id_perfil = 2;                    // ID del perfil activo del usuario
   bool tiene_perfil = 3;                   // Indica si el usuario tiene perfil activo
+}
+
+// Solicitud batch de nombres de perfil (GUIDs en formato estándar)
+message ObtenerNombresPerfilesPorIdsSolicitud {
+  repeated string ids_perfil = 1;
+}
+
+message EntradaNombrePerfilGrpc {
+  string id_perfil = 1;
+  string nombre_perfil = 2;
+}
+
+message ObtenerNombresPerfilesPorIdsRespuesta {
+  repeated EntradaNombrePerfilGrpc entradas = 1;
 }

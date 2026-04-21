@@ -1,5 +1,6 @@
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Incentivos;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
@@ -16,7 +17,7 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
 {
     private readonly IObtenerAgregacionResumenIncentivosVentasMensualPort _agregacionPort;
     private readonly IServicioUsuarios _servicioUsuarios;
-    private readonly IObtenerNombrePerfilPorId _obtenerNombrePerfilPorId;
+    private readonly IObtenerNombresPerfilesPorIds _obtenerNombresPerfilesPorIds;
     private readonly IParametrizacionIncentivoRepositorio _parametrizacionIncentivoRepositorio;
     private readonly ICalcularIncentivoReglaCliente _calcularIncentivoReglaCliente;
 
@@ -26,13 +27,14 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
     public ConsultarResumenIncentivosVentasMensualCasoDeUso(
         IObtenerAgregacionResumenIncentivosVentasMensualPort agregacionPort,
         IServicioUsuarios servicioUsuarios,
-        IObtenerNombrePerfilPorId obtenerNombrePerfilPorId,
+        IObtenerNombresPerfilesPorIds obtenerNombresPerfilesPorIds,
         IParametrizacionIncentivoRepositorio parametrizacionIncentivoRepositorio,
         ICalcularIncentivoReglaCliente calcularIncentivoReglaCliente)
     {
         _agregacionPort = agregacionPort ?? throw new ArgumentNullException(nameof(agregacionPort));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
-        _obtenerNombrePerfilPorId = obtenerNombrePerfilPorId ?? throw new ArgumentNullException(nameof(obtenerNombrePerfilPorId));
+        _obtenerNombresPerfilesPorIds = obtenerNombresPerfilesPorIds
+            ?? throw new ArgumentNullException(nameof(obtenerNombresPerfilesPorIds));
         _parametrizacionIncentivoRepositorio = parametrizacionIncentivoRepositorio
             ?? throw new ArgumentNullException(nameof(parametrizacionIncentivoRepositorio));
         _calcularIncentivoReglaCliente = calcularIncentivoReglaCliente
@@ -54,13 +56,23 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
         if (!Guid.TryParse(solicitud.IdCompania, out var idCompania) || idCompania == Guid.Empty)
             throw new ValidacionDominioException("El identificador de compañía debe ser un GUID válido.");
 
+        IncentivosExportacionPerfilesValidador.AsegurarValidosOThrow(solicitud.Perfiles);
+        var perfilesValidados = solicitud.Perfiles!;
+        var mensajeFlujo = IncentivosVentasPerfilesZonificacionHelper.ObtenerMensajeErrorSiNingunPerfilParaFlujosActivos(
+            perfilesValidados,
+            solicitud.CodigoPerfil.Trim());
+        if (mensajeFlujo is not null)
+            throw new ValidacionDominioException(mensajeFlujo);
+
         var fechaFinExclusiva = solicitud.FechaFin.Date.AddDays(1);
         IReadOnlyList<Guid>? lugaresExpandidos = null;
         if (solicitud.Lugar is { Count: > 0 })
         {
             lugaresExpandidos = await ResolverLugaresExpandidosAsync(solicitud, idCompania, cancellationToken).ConfigureAwait(false);
             if (lugaresExpandidos == null || lugaresExpandidos.Count == 0)
+            {
                 return RespuestaSinDatos(solicitud);
+            }
         }
 
         var codigoIncentivo = string.IsNullOrWhiteSpace(solicitud.CodigoIncentivoParametros)
@@ -112,7 +124,8 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
             IdsGerentes = solicitud.Gerentes,
             IdsLugaresExpandidos = lugaresExpandidos,
             IdPlanTitularSolo = idPlanTitularSolo,
-            IdPlanTitularFamilia = idPlanTitularFamilia
+            IdPlanTitularFamilia = idPlanTitularFamilia,
+            Perfiles = perfilesValidados
         };
 
         var agregadas = await _agregacionPort
@@ -362,19 +375,22 @@ public class ConsultarResumenIncentivosVentasMensualCasoDeUso : IConsultarResume
         List<ResumenIncentivosVentasMensualFilaAgregadaDto> filasOrdenadas,
         CancellationToken cancellationToken)
     {
-        var nombresPerfil = new Dictionary<Guid, string?>();
-        foreach (var idPerfil in filasOrdenadas
-                     .Select(a => a.IdPerfilNexsa)
-                     .Where(x => x.HasValue && x.Value != Guid.Empty)
-                     .Select(x => x!.Value)
-                     .Distinct())
+        var ids = filasOrdenadas
+            .Select(a => a.IdPerfilNexsa)
+            .Where(x => x.HasValue && x.Value != Guid.Empty)
+            .Select(x => x!.Value)
+            .Distinct()
+            .ToList();
+        if (ids.Count == 0)
         {
-            nombresPerfil[idPerfil] = await _obtenerNombrePerfilPorId
-                .ObtenerNombrePerfilAsync(idPerfil, cancellationToken)
-                .ConfigureAwait(false);
+            return new Dictionary<Guid, string?>();
         }
 
-        return nombresPerfil;
+        var mapa = await _obtenerNombresPerfilesPorIds
+            .ObtenerNombresPerfilesAsync(ids, cancellationToken)
+            .ConfigureAwait(false);
+
+        return mapa.ToDictionary(kv => kv.Key, kv => kv.Value);
     }
 
     private static List<ResumenIncentivosVentasMensualFilaDto> ConstruirFilasDtoResultado(

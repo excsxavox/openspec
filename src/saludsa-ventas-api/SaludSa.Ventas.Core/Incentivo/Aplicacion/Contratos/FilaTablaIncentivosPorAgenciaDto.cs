@@ -44,8 +44,8 @@ public class FilaTablaIncentivosPorAgenciaDto
     public bool MetaPeriodoEsMetaEnPuntos { get; set; }
 
     /// <summary>
-    /// Suma de puntos cobrados en el período (mes) según <c>IncentivoParametros</c> y catálogo de planes por <c>IdPlan</c>,
-    /// misma regla que <c>VentaRealizadaPuntosCalculadora</c> (rubros cobrados en el mes y cobrados en el mes por ventas anteriores); no es el conteo de filas CUB.
+    /// Suma de <c>PuntosCobrados + PuntosCobradosMesesAnteriores</c> del calculador por cada venta del merge CUB del mes
+    /// (<strong>una sola vez por <c>IdVentas</c></strong>), con mapas de <c>IncentivoParametros</c>; no es el conteo de ventas ni la suma por líneas de agrupación duplicadas.
     /// </summary>
     public decimal PuntosCobradosPeriodo { get; set; }
 

@@ -713,7 +713,8 @@ public class ReporteCuotasCobradasItemDto
     [property: ExcelColumn(Name = "CUOTAS COBRADAS", Order = 3)]
     public long? CuotasCobradas { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA DESDE", Order = 4)]
+    /// <summary>Oculta en Excel: la columna visible &quot;FECHA DESDE&quot; usa <see cref="FechaPrimerPago"/>.</summary>
+    [property: ExcelColumn(Hidden = true)]
     public string? FechaCoberturaDesde { get; set; }
 
     [property: ExcelColumn(Name = "FECHA REAL ÚLTIMO PAGO", Order = 5)]
@@ -734,7 +735,8 @@ public class ReporteCuotasCobradasItemDto
     [property: ExcelColumn(Hidden = true)]
     public string? FechaCoberturaHasta { get; set; }
 
-    [property: ExcelColumn(Hidden = true)]
+    /// <summary>En Excel se exporta con el encabezado FECHA DESDE (misma columna que antes mostraba cobertura desde).</summary>
+    [property: ExcelColumn(Name = "FECHA DESDE", Order = 4)]
     public string? FechaPrimerPago { get; set; }
 
     [property: ExcelColumn(Hidden = true)]

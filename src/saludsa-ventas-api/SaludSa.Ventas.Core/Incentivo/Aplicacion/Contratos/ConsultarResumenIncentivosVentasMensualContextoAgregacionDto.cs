@@ -1,3 +1,5 @@
+using SaludSa.Compartido.Aplicacion.Contratos;
+
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
@@ -31,4 +33,12 @@ public class ConsultarResumenIncentivosVentasMensualContextoAgregacionDto
 
     /// <summary>Id numérico de plan titular + familia.</summary>
     public int IdPlanTitularFamilia { get; set; }
+
+    /// <summary>Perfiles Nexsa del contrato de la solicitud.</summary>
+    public IReadOnlyList<PerfilIncentivoExportacionEntrada>? Perfiles { get; set; }
+
+    /// <summary>
+    /// Ids de perfil permitidos para filas de <c>ZonificacionVenta</c> en esta pasada; null sin filtro por id de perfil.
+    /// </summary>
+    public IReadOnlySet<Guid>? IdsPerfilZonificacionPermitidos { get; set; }
 }

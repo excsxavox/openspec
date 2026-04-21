@@ -11,9 +11,17 @@ service VentasIncentivosPuntos {
   rpc ConsultarDetallePorPersonaParaExportacion (IncentivosPuntosExportacionSolicitud) returns (IncentivosPuntosExportacionRespuesta);
 }
 
+message PerfilIncentivoExportacion {
+  // GUID del perfil Nexsa (formato estándar).
+  string id_perfil = 1;
+  // VENDEDOR o GERENTE solos, o con sufijo |COMISIONA (misma convención que HTTP).
+  string codigo_perfil = 2;
+}
+
 message IncentivosPuntosExportacionSolicitud {
   // Objeto JSON alineado con ConsultarIncentivosPuntosSolicitudDto (sin paginación para exportación).
   string solicitud_json = 1;
+  repeated PerfilIncentivoExportacion perfiles = 2;
 }
 
 message IncentivosPuntosExportacionRespuesta {

@@ -58,6 +58,7 @@ public class VentasPeriodoServicio : IVentasPeriodoServicio
         DateTime fechaVentaDesde,
         DateTime fechaVentaHastaInclusive,
         bool completarMesesVaciosEnRango = true,
+        Guid? idVendedor = null,
         CancellationToken cancellationToken = default)
     {
         var porMes = await _ventaRepositorio
@@ -66,6 +67,7 @@ public class VentasPeriodoServicio : IVentasPeriodoServicio
                 idsLugar,
                 fechaVentaDesde,
                 fechaVentaHastaInclusive,
+                idVendedor,
                 cancellationToken)
             .ConfigureAwait(false);
 

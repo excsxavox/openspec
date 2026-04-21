@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using SaludSa.Compartido.Aplicacion.Contratos;
+
 namespace SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 
 /// <summary>
@@ -51,4 +54,10 @@ public class ConsultarIncentivosPuntosSolicitudDto
     /// <c>detalle/consultar</c> lo activa.
     /// </summary>
     public bool AgruparDetalleListadoPorVendedor { get; set; }
+
+    /// <summary>
+    /// Colección de perfiles Nexsa y código de rol base (contrato incentivos); obligatoria en las consultas alineadas con exportación v2.
+    /// </summary>
+    [JsonPropertyName("perfiles")]
+    public List<PerfilIncentivoExportacionEntrada>? Perfiles { get; set; }
 }

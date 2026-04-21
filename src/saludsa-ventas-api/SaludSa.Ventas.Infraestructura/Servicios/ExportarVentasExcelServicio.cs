@@ -30,6 +30,9 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
     private const string FormatoFecha = "dd/MM/yyyy";
     private const string FormatoDecimal = "#,##0.00";
     private const string TituloReportePorDefecto = "Reporte de Ventas";
+    private const string SubtituloSponsorPorDefecto = "General";
+    private const string FiltroFechaVentaDesde = "Fecha venta desde";
+    private const string FiltroFechaVentaHasta = "Fecha venta hasta";
 
     /// <summary>Fila donde empieza la cabecera (título).</summary>
     private const int FilaCabeceraInicio = 2;
@@ -39,6 +42,9 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
 
     /// <summary>Color azul cabecera para títulos (igual que reportes).</summary>
     private static readonly XLColor ColorCabeceraReporte = XLColor.FromHtml("#00338D");
+
+    /// <summary>Color celeste para fechas en la línea de período (etiqueta "Periodo:" usa <see cref="ColorCabeceraReporte"/>).</summary>
+    private static readonly XLColor ColorPeriodoReporte = XLColor.FromHtml("#4472C4");
 
     /// <summary>Color blanco para texto en encabezados.</summary>
     private static readonly XLColor ColorBlanco = XLColor.White;
@@ -65,6 +71,7 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         IEnumerable<VentaConClienteDto> ventas,
         IReadOnlyDictionary<string, string>? filtrosAplicados = null,
         string? tituloReporte = null,
+        string? subtituloReporte = null,
         CancellationToken cancellationToken = default)
     {
         var ventasList = ventas.ToList();
@@ -77,7 +84,11 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         var ultimaColumna = ExcelEstilosReportesHelper.ColumnaInicioContenido + encabezados.Length - 1;
         var titulo = string.IsNullOrWhiteSpace(tituloReporte) ? TituloReportePorDefecto : tituloReporte.Trim();
 
-        var filaActual = EscribirCabeceraReporte(worksheet, ultimaColumna, titulo);
+        var subtitulo = string.IsNullOrWhiteSpace(subtituloReporte)
+            ? SubtituloSponsorPorDefecto
+            : subtituloReporte.Trim();
+        var periodoPartes = ConstruirPartesTextoPeriodo(filtrosAplicados);
+        var filaActual = EscribirCabeceraReporte(worksheet, ultimaColumna, titulo, subtitulo, periodoPartes);
 
         var (filaCabeceraFin, filaDespuesCabecera) = AplicarSeccionFiltros(worksheet, filaActual, filtrosAplicados, ultimaColumna);
         filaActual = filaDespuesCabecera;
@@ -122,8 +133,8 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         {
             return (new[]
             {
-                "Sucursal", "Producto", "Plan", "Fecha", "ID Vendedor", "Nombre Vendedor",
-                "ID Asegurado", "Nombre Asegurado", "Estado", "Tipo de Venta", "Monto Pago"
+                "Grupo de producto","Producto", "Plan", "Fecha", "Sucursal", "ID Vendedor", "Nombre Vendedor",
+                "ID Cliente", "Nombre Cliente", "Tipo de Venta","Tipo de Cuenta", "Estado", "Monto Pago"
             }, true);
         }
 
@@ -137,7 +148,12 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
     /// <summary>
     /// Escribe título y logo; devuelve la fila actual tras la fila del logo.
     /// </summary>
-    private int EscribirCabeceraReporte(IXLWorksheet worksheet, int ultimaColumna, string titulo)
+    private int EscribirCabeceraReporte(
+        IXLWorksheet worksheet,
+        int ultimaColumna,
+        string titulo,
+        string subtitulo,
+        (string Etiqueta, string Fechas)? periodoPartes)
     {
         var filaActual = FilaCabeceraInicio;
 
@@ -156,11 +172,75 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         rangoTitulo.Merge();
 
         filaActual++;
+        var subtituloCell = worksheet.Cell(filaActual, ExcelEstilosReportesHelper.ColumnaInicioContenido);
+        subtituloCell.Value = subtitulo;
+        subtituloCell.Style.Font.FontName = FuenteRoboto;
+        subtituloCell.Style.Font.FontSize = 12;
+        subtituloCell.Style.Font.Bold = true;
+        subtituloCell.Style.Font.FontColor = ColorCabeceraReporte;
+        subtituloCell.Style.Fill.BackgroundColor = ColorBlanco;
+        subtituloCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        subtituloCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        worksheet.Row(filaActual).Height = 20;
+        var rangoSubtitulo = worksheet.Range(filaActual, ExcelEstilosReportesHelper.ColumnaInicioContenido, filaActual, ultimaColumna);
+        rangoSubtitulo.Merge();
+        var filaSponsor = filaActual;
+
+        filaActual++;
+        if (periodoPartes.HasValue)
+        {
+            var periodoCell = worksheet.Cell(filaActual, ExcelEstilosReportesHelper.ColumnaInicioContenido);
+            var (etiquetaPeriodo, fechasPeriodo) = periodoPartes.Value;
+            periodoCell.GetRichText()
+                .AddText(etiquetaPeriodo).SetFontColor(ColorCabeceraReporte).SetBold().SetFontSize(11).SetFontName(FuenteCalibri)
+                .AddText(fechasPeriodo).SetFontColor(ColorPeriodoReporte).SetBold().SetFontSize(11).SetFontName(FuenteCalibri);
+            periodoCell.Style.Fill.BackgroundColor = ColorBlanco;
+            periodoCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            periodoCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            worksheet.Row(filaActual).Height = 18;
+            var rangoPeriodo = worksheet.Range(filaActual, ExcelEstilosReportesHelper.ColumnaInicioContenido, filaActual, ultimaColumna);
+            rangoPeriodo.Merge();
+            filaActual++;
+        }
+
         const double alturaFilaLogoSegunReporte = 48.6;
         worksheet.Row(filaActual).Height = alturaFilaLogoSegunReporte;
-        AgregarLogoEnCelda(worksheet, filaActual);
+        AgregarLogoEnCelda(worksheet, filaSponsor);
         filaActual++;
         return filaActual;
+    }
+
+    /// <summary>
+    /// Devuelve etiqueta "Periodo: " (mismo color que el título) y el texto de fechas (color celeste) para formato enriquecido en Excel.
+    /// </summary>
+    private static (string Etiqueta, string Fechas)? ConstruirPartesTextoPeriodo(IReadOnlyDictionary<string, string>? filtrosAplicados)
+    {
+        if (filtrosAplicados == null || filtrosAplicados.Count == 0)
+        {
+            return null;
+        }
+
+        filtrosAplicados.TryGetValue(FiltroFechaVentaDesde, out var fechaDesde);
+        filtrosAplicados.TryGetValue(FiltroFechaVentaHasta, out var fechaHasta);
+
+        if (string.IsNullOrWhiteSpace(fechaDesde) && string.IsNullOrWhiteSpace(fechaHasta))
+        {
+            return null;
+        }
+
+        const string etiqueta = "Periodo: ";
+
+        if (!string.IsNullOrWhiteSpace(fechaDesde) && !string.IsNullOrWhiteSpace(fechaHasta))
+        {
+            return (etiqueta, $"{fechaDesde} - {fechaHasta}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(fechaDesde))
+        {
+            return (etiqueta, $"Desde {fechaDesde}");
+        }
+
+        return (etiqueta, $"Hasta {fechaHasta}");
     }
 
     /// <summary>
@@ -173,13 +253,29 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         int ultimaColumna)
     {
         var filaCabeceraFin = filaActual - 1;
-        if (filtrosAplicados != null && filtrosAplicados.Count > 0)
+        var filtrosParaSeccion = ExcluirFiltrosDePeriodo(filtrosAplicados);
+        if (filtrosParaSeccion != null && filtrosParaSeccion.Count > 0)
         {
-            filaCabeceraFin = ExcelEstilosReportesHelper.AgregarFiltrosAplicados(worksheet, filaActual, filtrosAplicados, ultimaColumna);
+            filaCabeceraFin = ExcelEstilosReportesHelper.AgregarFiltrosAplicados(worksheet, filaActual, filtrosParaSeccion, ultimaColumna);
             filaActual = filaCabeceraFin + 2;
         }
 
         return (filaCabeceraFin, filaActual);
+    }
+
+    private static Dictionary<string, string>? ExcluirFiltrosDePeriodo(IReadOnlyDictionary<string, string>? filtrosAplicados)
+    {
+        if (filtrosAplicados == null || filtrosAplicados.Count == 0)
+        {
+            return null;
+        }
+
+        var filtros = filtrosAplicados
+            .Where(x => !string.Equals(x.Key, FiltroFechaVentaDesde, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(x.Key, FiltroFechaVentaHasta, StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(x => x.Key, x => x.Value, StringComparer.OrdinalIgnoreCase);
+
+        return filtros.Count > 0 ? filtros : null;
     }
 
     /// <summary>
@@ -282,19 +378,20 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         var sucursal = !string.IsNullOrWhiteSpace(venta.Sucursal)
             ? venta.Sucursal
             : venta.NombreLugar ?? string.Empty;
-
-        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido).Value = sucursal;
+        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido).Value = venta.NombreGrupoProducto ?? string.Empty;
         worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 1).Value = venta.NombreProducto ?? string.Empty;
         worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 2).Value = venta.NombrePlan ?? string.Empty;
         var fechaParaColumna = venta.FechaVenta ?? venta.FechaCreacion;
         EscribirFecha(worksheet, fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 3, fechaParaColumna);
-        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 4).Value = venta.Vendedor?.NumeroIdentificacion ?? string.Empty;
-        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 5).Value = venta.NombreVendedor ?? string.Empty;
-        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 6).Value = venta.Cliente?.NumeroIdentificacion ?? string.Empty;
-        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 7).Value = venta.NombreCliente ?? string.Empty;
-        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 8).Value = venta.Estado ?? string.Empty;
+        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 4).Value = sucursal;
+        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 5).Value = venta.Vendedor?.NumeroIdentificacion ?? string.Empty;
+        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 6).Value = venta.NombreVendedor ?? string.Empty;
+        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 7).Value = venta.Cliente?.NumeroIdentificacion ?? string.Empty;
+        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 8).Value = venta.NombreCliente ?? string.Empty;
         worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 9).Value = venta.TipoDeVenta ?? string.Empty;
-        EscribirMonto(worksheet, fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 10, venta.MontoPago);
+        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido +10).Value = venta.TipoDeCuenta?? string.Empty;
+        worksheet.Cell(fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 11).Value = venta.Estado ?? string.Empty;
+        EscribirMonto(worksheet, fila, ExcelEstilosReportesHelper.ColumnaInicioContenido + 12, venta.MontoPago);
     }
 
     /// <summary>

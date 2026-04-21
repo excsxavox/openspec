@@ -44,7 +44,7 @@ public sealed class IncentivosPuntosAgrupacionCatalogoPruebasUnitarias
     }
 
     [Fact]
-    public void PermiteVenta_GrupoRelacionIdContieneIdPlan_True()
+    public void PermiteVenta_GrupoRelacionIdContieneIdGrupoProducto_True()
     {
         var parametros = new List<ParametroIncentivoDto>
         {
@@ -67,7 +67,7 @@ public sealed class IncentivosPuntosAgrupacionCatalogoPruebasUnitarias
             IdCompania,
             new DateOnly(2025, 1, 1),
             new DateOnly(2025, 1, 31));
-        var v = new Venta { IdProducto = 1, IdPlan = 99, IdGrupoProducto = 1 };
+        var v = new Venta { IdProducto = 1, IdPlan = 1, IdGrupoProducto = 99 };
 
         Assert.True(cat.PermiteVenta(v));
     }

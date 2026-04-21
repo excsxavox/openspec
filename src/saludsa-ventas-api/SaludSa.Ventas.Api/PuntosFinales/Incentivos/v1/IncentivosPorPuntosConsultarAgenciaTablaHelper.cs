@@ -1,7 +1,10 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using SaludSa.Compartido.Aplicacion.Contratos;
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Helpers;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
@@ -30,18 +33,25 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
             Periodo = string.Empty,
             TipoPeriodo = TipoPeriodoDefectoDesdeReporte,
             IdLugar = origen.IdLugar?.ToList(),
+            Region = origen.Region?.ToList(),
+            Zona = origen.Zona?.ToList(),
+            Agencia = origen.Agencia?.ToList(),
+            SeleccionadoTodos = origen.SeleccionadoTodos?.ToList(),
             FechaInicio = origen.FechaInicio,
             FechaFin = origen.FechaFin,
             IdCompania = origen.IdCompania,
             CompaniaId = origen.CompaniaId ?? string.Empty,
             Pagina = null,
             TamanoPagina = null,
-            FiltrosDinamicos = null
+            FiltrosDinamicos = origen.FiltrosDinamicos == null
+                ? null
+                : new Dictionary<string, JsonElement>(origen.FiltrosDinamicos)
         };
     }
 
     /// <summary>
-    /// Clona la plantilla ya preparada para puntos, opcionalmente fijando un único lugar y anulando filtros geográficos alternativos.
+    /// Clona la plantilla ya preparada para puntos, opcionalmente fijando un único <c>IdLugar</c> para la invocación al caso de uso.
+    /// Mantiene <c>Region</c>, <c>Zona</c>, <c>Agencia</c> y <c>SeleccionadoTodos</c> de la plantilla (no se anulan al iterar por lugar).
     /// </summary>
     public static ConsultarIncentivosPorAgenciaRequest ClonarPlantillaParaLugarOpcional(
         ConsultarIncentivosPorAgenciaRequest plantilla,
@@ -56,10 +66,10 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
             Periodo = plantilla.Periodo,
             TipoPeriodo = plantilla.TipoPeriodo,
             IdLugar = filtrarSoloLugar ? new List<string> { idLugarUnico! } : plantilla.IdLugar?.ToList(),
-            Region = filtrarSoloLugar ? null : plantilla.Region?.ToList(),
-            Zona = filtrarSoloLugar ? null : plantilla.Zona?.ToList(),
-            Agencia = filtrarSoloLugar ? null : plantilla.Agencia?.ToList(),
-            SeleccionadoTodos = filtrarSoloLugar ? null : plantilla.SeleccionadoTodos?.ToList(),
+            Region = plantilla.Region?.ToList(),
+            Zona = plantilla.Zona?.ToList(),
+            Agencia = plantilla.Agencia?.ToList(),
+            SeleccionadoTodos = plantilla.SeleccionadoTodos?.ToList(),
             FechaInicio = plantilla.FechaInicio,
             FechaFin = plantilla.FechaFin,
             IdCompania = plantilla.IdCompania,
@@ -73,6 +83,52 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
             IncluirDesgloseVentasRealizadasPorEjecutivo = plantilla.IncluirDesgloseVentasRealizadasPorEjecutivo,
             ExcluirCubEnPrecargaIncentivosPorAgencia = plantilla.ExcluirCubEnPrecargaIncentivosPorAgencia
         };
+    }
+
+    /// <summary>
+    /// Filtra el desglose de ventas realizadas al <c>IdLugar</c> de la fila de agencia; si <paramref name="idLugarFila"/> está vacío, devuelve una copia de la lista completa (fila consolidada).
+    /// </summary>
+    public static List<IncentivoVentaRealizadaEjecutivoDto> FiltrarVentasRealizadasPorIdLugarFila(
+        List<IncentivoVentaRealizadaEjecutivoDto>? origen,
+        string idLugarFila)
+    {
+        if (origen == null || origen.Count == 0)
+        {
+            return new List<IncentivoVentaRealizadaEjecutivoDto>();
+        }
+
+        if (string.IsNullOrWhiteSpace(idLugarFila)
+            || !Guid.TryParse(idLugarFila.Trim(), out var idLugar)
+            || idLugar == Guid.Empty)
+        {
+            return origen.ToList();
+        }
+
+        return origen.Where(x => x.IdLugar == idLugar).ToList();
+    }
+
+    /// <summary>
+    /// Recolecta <c>IdLugar</c> distintos de las filas CUB por mes. Orden estable (GUID ascendente).
+    /// Permite armar una fila por agencia cuando el cliente no envía <c>idLugar</c> y la tabla debe verse como «Ventas realizadas» por sucursal.
+    /// </summary>
+    /// <remarks>
+    /// Agencias sin ventas CUB en el rango no aparecen aquí (no hay fila de venta que aporte <c>IdLugar</c>).
+    /// </remarks>
+    public static List<Guid> ObtenerIdsLugarOrdenadosDesdeVentasCubPorPeriodo(
+        List<VentasPrimeraCuotaCubMesRespuestaDto>? mesesCub)
+    {
+        if (mesesCub == null || mesesCub.Count == 0)
+        {
+            return new List<Guid>();
+        }
+
+        return mesesCub
+            .SelectMany(mes => mes.Filas)
+            .Select(fila => fila.IdLugar)
+            .Where(idLugar => idLugar != Guid.Empty)
+            .Distinct()
+            .OrderBy(idLugar => idLugar)
+            .ToList();
     }
 
     /// <summary>
@@ -267,6 +323,20 @@ internal static partial class IncentivosPorPuntosConsultarAgenciaTablaHelper
         var totalPaginas = total <= 0 ? 0 : (int)Math.Ceiling(total / (double)tamano);
         var paginado = new InformacionPaginacion(total, pagina.Value, tamano, totalPaginas);
         return (slice, paginado);
+    }
+
+    /// <summary>
+    /// Construye metadatos de paginación cuando el cliente no envía <c>pagina</c>/<c>tamanoPagina</c>: una sola página con todas las filas de agencia.
+    /// </summary>
+    /// <param name="totalFilasAgencia">Cantidad de filas de agencia en la respuesta.</param>
+    public static InformacionPaginacion CrearPaginadoUnaSolaPaginaTodasLasFilas(int totalFilasAgencia)
+    {
+        if (totalFilasAgencia <= 0)
+        {
+            return new InformacionPaginacion(0, 1, 1, 0);
+        }
+
+        return new InformacionPaginacion(totalFilasAgencia, 1, totalFilasAgencia, 1);
     }
 
     /// <summary>

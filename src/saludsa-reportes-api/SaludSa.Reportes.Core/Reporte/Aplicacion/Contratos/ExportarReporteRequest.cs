@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SaludSa.Compartido.Aplicacion.Contratos;
 
 namespace Reportes.Aplicacion.Contratos;
 
@@ -43,6 +44,13 @@ public record ExportarReporteRequest(
     /// Si se proporciona, se fusionará con el mapeo automático, dando prioridad a este
     /// </summary>
     [property: JsonPropertyName("columnMappings")]
-    Dictionary<string, string>? ColumnMappings = null
+    Dictionary<string, string>? ColumnMappings = null,
+
+    /// <summary>
+    /// Perfiles Nexsa y códigos de rol para exportaciones de incentivos (Internacional / Hunter); obligatorio en esos flujos.
+    /// Si se omite o viene vacío, los servicios de exportación pueden tomar <c>perfiles</c> desde <see cref="Filtros"/> (misma forma que Ventas en el JSON de consulta).
+    /// </summary>
+    [property: JsonPropertyName("perfiles")]
+    IReadOnlyList<PerfilIncentivoExportacionEntrada>? Perfiles = null
 );
 

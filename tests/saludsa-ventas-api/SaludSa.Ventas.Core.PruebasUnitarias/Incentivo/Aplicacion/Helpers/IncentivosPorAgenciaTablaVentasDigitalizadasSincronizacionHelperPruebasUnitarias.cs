@@ -17,6 +17,7 @@ public class IncentivosPorAgenciaTablaVentasDigitalizadasSincronizacionHelperPru
             1L,
             fechaVenta,
             1,
+            0,
             Guid.NewGuid(),
             "estado",
             null,

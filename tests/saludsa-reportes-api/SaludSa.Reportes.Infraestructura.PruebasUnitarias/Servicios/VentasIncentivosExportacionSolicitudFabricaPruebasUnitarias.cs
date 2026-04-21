@@ -70,20 +70,33 @@ public class VentasIncentivosExportacionSolicitudFabricaPruebasUnitarias
     }
 
     [Fact]
-    public void DebeUsarGerentesParaDetallePorPersona_ConGerentesSinVendedores_DeberiaSerVerdadero()
+    public void DebeUsarGerentesParaDetallePorPersona_ConCodigoPerfilQueIncluyeGerente_DeberiaSerVerdadero()
     {
-        var s = new IncentivosPuntosExportacionCabeceraSolicitud();
-        s.Gerentes.Add("g");
+        var s = new IncentivosPuntosExportacionCabeceraSolicitud { CodigoPerfil = "GERENTE, COMISIONA" };
 
         Assert.True(VentasIncentivosExportacionSolicitudFabrica.DebeUsarGerentesParaDetallePorPersona(s));
     }
 
     [Fact]
-    public void DebeUsarGerentesParaDetallePorPersona_ConVendedores_DeberiaSerFalso()
+    public void DebeUsarGerentesParaDetallePorPersona_ConCodigoPerfilGerenteMinusculas_DeberiaSerVerdadero()
+    {
+        var s = new IncentivosPuntosExportacionCabeceraSolicitud { CodigoPerfil = "gerente regional" };
+
+        Assert.True(VentasIncentivosExportacionSolicitudFabrica.DebeUsarGerentesParaDetallePorPersona(s));
+    }
+
+    [Fact]
+    public void DebeUsarGerentesParaDetallePorPersona_ConCodigoPerfilVendedor_DeberiaSerFalso()
+    {
+        var s = new IncentivosPuntosExportacionCabeceraSolicitud { CodigoPerfil = "VENDEDOR" };
+
+        Assert.False(VentasIncentivosExportacionSolicitudFabrica.DebeUsarGerentesParaDetallePorPersona(s));
+    }
+
+    [Fact]
+    public void DebeUsarGerentesParaDetallePorPersona_ConCodigoPerfilVacio_DeberiaSerFalso()
     {
         var s = new IncentivosPuntosExportacionCabeceraSolicitud();
-        s.Gerentes.Add("g");
-        s.Vendedores.Add("v");
 
         Assert.False(VentasIncentivosExportacionSolicitudFabrica.DebeUsarGerentesParaDetallePorPersona(s));
     }

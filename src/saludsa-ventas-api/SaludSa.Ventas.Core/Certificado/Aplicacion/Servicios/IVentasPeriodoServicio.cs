@@ -30,6 +30,7 @@ public interface IVentasPeriodoServicio
     /// <summary>
     /// Ventas completadas con <c>IdContratoAffinity</c> en el rango de fecha de venta, agrupadas por mes (sin CUB).
     /// Opcionalmente completa meses sin datos en el rango como en <see cref="ObtenerVentasPrimeraCuotaCubAgrupadasPorMesAsync"/>.
+    /// Si <paramref name="idVendedor"/> está informado y no es <see cref="Guid.Empty"/>, restringe a ese vendedor.
     /// </summary>
     Task<List<VentasPrimeraCuotaCubPorMesLectura>> ObtenerVentasCompletadasConContratoAffinityAgrupadasPorMesAsync(
         Guid idCompania,
@@ -37,5 +38,6 @@ public interface IVentasPeriodoServicio
         DateTime fechaVentaDesde,
         DateTime fechaVentaHastaInclusive,
         bool completarMesesVaciosEnRango = true,
+        Guid? idVendedor = null,
         CancellationToken cancellationToken = default);
 }

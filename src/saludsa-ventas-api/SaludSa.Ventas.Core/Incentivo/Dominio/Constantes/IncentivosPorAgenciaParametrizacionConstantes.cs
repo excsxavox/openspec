@@ -76,7 +76,7 @@ public static class IncentivosPorAgenciaParametrizacionConstantes
     public const string TipoParametroAgrupacionPorGrupoProducto = "AGRUPACION_POR_GRUPO_PRODUCTO";
 
     /// <summary>
-    /// <c>TipoParametro</c>: el campo <c>Parametro</c> es <c>IdPlan</c> (producto) en <c>Ventas</c>.
+    /// <c>TipoParametro</c>: el campo <c>Parametro</c> es <c>IdProducto</c> en <c>Ventas</c>.
     /// </summary>
     public const string TipoParametroAgrupacionPorProducto = "AGRUPACION_POR_PRODUCTO";
 }

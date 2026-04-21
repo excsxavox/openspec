@@ -75,7 +75,8 @@ public sealed class ConsultarResumenIncentivosVentasPorPeriodoCasoDeUso : IConsu
             CodigoPerfil = origen.CodigoPerfil,
             Pagina = null,
             TamanoPagina = null,
-            CodigoIncentivoParametros = origen.CodigoIncentivoParametros
+            CodigoIncentivoParametros = origen.CodigoIncentivoParametros,
+            Perfiles = origen.Perfiles?.ToList()
         };
 
     private static ConsultarResumenIncentivosVentasMensualSolicitudDto ClonarSolicitudPorRango(
@@ -93,7 +94,8 @@ public sealed class ConsultarResumenIncentivosVentasPorPeriodoCasoDeUso : IConsu
             CodigoPerfil = plantilla.CodigoPerfil,
             Pagina = null,
             TamanoPagina = null,
-            CodigoIncentivoParametros = plantilla.CodigoIncentivoParametros
+            CodigoIncentivoParametros = plantilla.CodigoIncentivoParametros,
+            Perfiles = plantilla.Perfiles?.ToList()
         };
 
     private static RespuestaConsultaRepositorio<ResumenIncentivosVentasMensualFilaDto> AplicarPaginacion(

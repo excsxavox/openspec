@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -16,6 +17,9 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// </summary>
 public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepositorio
 {
+    private const string JustificacionSuppressCa1862ComparacionLinqEf =
+        "LINQ traducido por EF Core: string.Equals(..., StringComparison) no es traducible; se usa Trim().ToUpper().";
+
     private readonly VentasDbContext _contexto;
     private readonly ILoggerPort _loggerPort;
 
@@ -373,38 +377,40 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 && (p.VigenciaHasta == null || p.VigenciaHasta >= inicio)
                 && p.Parametro != null);
 
+    [SuppressMessage("Performance", "CA1862", Justification = JustificacionSuppressCa1862ComparacionLinqEf)]
     private static IQueryable<IncentivoParametros> DondeMetaVentasPorEjecutivoTipoPresupuesto(
         IQueryable<IncentivoParametros> baseQuery,
-        ClavesPresupuestoMetaEjecutivo c) =>
-        baseQuery.Where(p =>
-            string.Equals(p.Parametro!.Trim(), c.MetaVentasPorEjecutivo, StringComparison.OrdinalIgnoreCase)
-            && ((p.Tipo != null
-                 && string.Equals(p.Tipo.Trim(), c.TipoPresupuesto, StringComparison.OrdinalIgnoreCase))
-                || (p.TipoParametro != null
-                    && string.Equals(
-                        p.TipoParametro.Trim(),
-                        c.TipoPresupuesto,
-                        StringComparison.OrdinalIgnoreCase))));
+        ClavesPresupuestoMetaEjecutivo c)
+    {
+        var metaEjecutivoUpper = c.MetaVentasPorEjecutivo.Trim().ToUpperInvariant();
+        var tipoPresupuestoUpper = c.TipoPresupuesto.Trim().ToUpperInvariant();
+#pragma warning disable CA1862 // LINQ a EF Core: string.Equals(..., StringComparison) no traducible.
+        return baseQuery.Where(p =>
+            p.Parametro != null
+            && p.Parametro.Trim().ToUpper() == metaEjecutivoUpper
+            && ((p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPresupuestoUpper)
+                || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPresupuestoUpper)));
+#pragma warning restore CA1862
+    }
 
+    [SuppressMessage("Performance", "CA1862", Justification = JustificacionSuppressCa1862ComparacionLinqEf)]
     private static IQueryable<IncentivoParametros> DondeMetaGerenteNivel1PresupuestoOPunto(
         IQueryable<IncentivoParametros> baseQuery,
-        ClavesPresupuestoMetaEjecutivo c) =>
-        baseQuery.Where(p =>
-            string.Equals(p.Parametro!.Trim(), c.MetaPuntosGerenteNivel1, StringComparison.OrdinalIgnoreCase)
-            && ((p.Tipo != null
-                 && string.Equals(p.Tipo.Trim(), c.TipoPresupuesto, StringComparison.OrdinalIgnoreCase))
-                || (p.TipoParametro != null
-                    && string.Equals(
-                        p.TipoParametro.Trim(),
-                        c.TipoPresupuesto,
-                        StringComparison.OrdinalIgnoreCase))
-                || (p.Tipo != null
-                    && string.Equals(p.Tipo.Trim(), c.TipoPunto, StringComparison.OrdinalIgnoreCase))
-                || (p.TipoParametro != null
-                    && string.Equals(
-                        p.TipoParametro.Trim(),
-                        c.TipoPunto,
-                        StringComparison.OrdinalIgnoreCase))));
+        ClavesPresupuestoMetaEjecutivo c)
+    {
+        var metaGerenteN1Upper = c.MetaPuntosGerenteNivel1.Trim().ToUpperInvariant();
+        var tipoPresupuestoUpper = c.TipoPresupuesto.Trim().ToUpperInvariant();
+        var tipoPuntoUpper = c.TipoPunto.Trim().ToUpperInvariant();
+#pragma warning disable CA1862 // LINQ a EF Core: string.Equals(..., StringComparison) no traducible.
+        return baseQuery.Where(p =>
+            p.Parametro != null
+            && p.Parametro.Trim().ToUpper() == metaGerenteN1Upper
+            && ((p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPresupuestoUpper)
+                || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPresupuestoUpper)
+                || (p.Tipo != null && p.Tipo.Trim().ToUpper() == tipoPuntoUpper)
+                || (p.TipoParametro != null && p.TipoParametro.Trim().ToUpper() == tipoPuntoUpper)));
+#pragma warning restore CA1862
+    }
 
     private static IQueryable<IncentivoParametros> UnirPresupuestoMetaVentasYNivel1(
         IQueryable<IncentivoParametros> baseQuery,
@@ -413,15 +419,21 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
             .Union(DondeMetaGerenteNivel1PresupuestoOPunto(baseQuery, c));
 
     /// <inheritdoc />
+    [SuppressMessage("Performance", "CA1862", Justification = JustificacionSuppressCa1862ComparacionLinqEf)]
     public async Task<List<ParametroIncentivoDto>> ObtenerParametrosMetaCmpNumeroMetasVigenciaAbiertaPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        var tipoMeta = IncentivosPorAgenciaParametrizacionConstantes.TipoMetaIncentivoParametro;
-        var parametroCmp = IncentivosPorAgenciaParametrizacionConstantes.ParametroCmpNumeroMetas;
+        var tipoMetaUpper = IncentivosPorAgenciaParametrizacionConstantes.TipoMetaIncentivoParametro
+            .Trim()
+            .ToUpperInvariant();
+        var parametroCmpUpper = IncentivosPorAgenciaParametrizacionConstantes.ParametroCmpNumeroMetas
+            .Trim()
+            .ToUpperInvariant();
 
         try
         {
+#pragma warning disable CA1862 // LINQ a EF Core: string.Equals(..., StringComparison) no traducible.
             var consulta = _contexto.IncentivoParametros.AsNoTracking()
                 .Where(p =>
                     p.IdCompania == idCompania
@@ -430,8 +442,9 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                     && p.VigenciaHasta == null
                     && p.Tipo != null
                     && p.Parametro != null
-                    && string.Equals(p.Tipo.Trim(), tipoMeta, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(p.Parametro.Trim(), parametroCmp, StringComparison.OrdinalIgnoreCase))
+                    && p.Tipo.Trim().ToUpper() == tipoMetaUpper
+                    && p.Parametro.Trim().ToUpper() == parametroCmpUpper)
+#pragma warning restore CA1862
                 .Select(p => new ParametroIncentivoDto
                 {
                     Id = p.IdIncentivoParametros,
@@ -463,4 +476,135 @@ public class ParametrizacionIncentivoRepositorio : IParametrizacionIncentivoRepo
                 ex);
         }
     }
+
+    /// <inheritdoc />
+    public async Task<List<IncentivoParametrosMetaPorPerfilGrupoDto>>
+        ObtenerParametrosMetaValorMonetarioYCantidadVigenciaAbiertaAgrupadosPorIdPerfilAsync(
+            Guid idCompania,
+            CancellationToken cancellationToken = default)
+    {
+        var patronTipoMeta = IncentivosPuntosParametrizacionConstantes.PatronSqlLikeTipoContieneMeta;
+        var tipoMonetario = IncentivosPuntosParametrizacionConstantes.TipoParametroMetaValorMonetario;
+        var tipoCantidad = IncentivosPuntosParametrizacionConstantes.TipoParametroMetaCantidad;
+
+        try
+        {
+            IQueryable<IncentivoParametros> ConsultaBaseVigenciaAbierta() =>
+                _contexto.IncentivoParametros.AsNoTracking()
+                    .Where(p =>
+                        p.Activo
+                        && p.FechaEliminacion == null
+                        && p.VigenciaHasta == null
+                        && p.IdCompania == idCompania);
+
+            IQueryable<IncentivoParametros> DondeMetaYValorMonetario(IQueryable<IncentivoParametros> baseQuery) =>
+                baseQuery.Where(p =>
+                    p.Tipo != null
+                    && EF.Functions.Like(p.Tipo, patronTipoMeta)
+                    && p.TipoParametro != null
+                    && p.TipoParametro.Trim() == tipoMonetario);
+
+            IQueryable<IncentivoParametros> DondeMetaYCantidad(IQueryable<IncentivoParametros> baseQuery) =>
+                baseQuery.Where(p =>
+                    p.Tipo != null
+                    && EF.Functions.Like(p.Tipo, patronTipoMeta)
+                    && p.TipoParametro != null
+                    && p.TipoParametro.Trim() == tipoCantidad);
+
+            var consultaMonetario = DondeMetaYValorMonetario(ConsultaBaseVigenciaAbierta());
+            var consultaCantidad = DondeMetaYCantidad(ConsultaBaseVigenciaAbierta());
+
+            var monetarios = await ProyectarAParametroIncentivoDto(consultaMonetario)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+            var cantidades = await ProyectarAParametroIncentivoDto(consultaCantidad)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            return IncentivoParametrosMetaPorPerfilAgrupacionHelper.AgruparPorIdPerfil(monetarios, cantidades);
+        }
+        catch (Exception ex)
+        {
+            _loggerPort.Error(
+                "Error al obtener parámetros META (VALOR_MONETARIO y CANTIDAD) con vigencia abierta agrupados por IdPerfil",
+                ex);
+            throw new ErrorOperacionException(
+                "Error al obtener parámetros de meta por perfil (valor monetario y cantidad)",
+                ex);
+        }
+    }
+
+    /// <inheritdoc />
+    [SuppressMessage("Performance", "CA1862", Justification = JustificacionSuppressCa1862ComparacionLinqEf)]
+    public async Task<List<ParametroIncentivoDto>>
+        ObtenerParametrosAgrupacionCatalogoYPuntosNumeroPuntosVigenciaAbiertaPorCompaniaAsync(
+            Guid idCompania,
+            CancellationToken cancellationToken = default)
+    {
+        var patronAgrupa = IncentivosPuntosParametrizacionConstantes.PatronSqlLikeTipoContieneAgrupa;
+        var tipoPunto = IncentivosPuntosParametrizacionConstantes.TipoParametroIncentivoPunto;
+        var tipoNumeroPuntos = IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntos;
+        var tipoNumeroPuntosUpgrade = IncentivosPuntosParametrizacionConstantes.TipoParametroNumeroPuntosUpgrade;
+        var parametroPuntoCantidad = IncentivosPuntosParametrizacionConstantes.ParametroFilaTipoPuntoCantidad;
+        var tipoPuntoUpper = tipoPunto.Trim().ToUpperInvariant();
+        var parametroPuntoCantidadUpper = parametroPuntoCantidad.Trim().ToUpperInvariant();
+        var tipoNumeroPuntosUpper = tipoNumeroPuntos.Trim().ToUpperInvariant();
+        var tipoNumeroPuntosUpgradeUpper = tipoNumeroPuntosUpgrade.Trim().ToUpperInvariant();
+
+        try
+        {
+#pragma warning disable CA1862 // LINQ a EF Core: string.Equals(..., StringComparison) no traducible.
+            var consulta = _contexto.IncentivoParametros.AsNoTracking()
+                .Where(p =>
+                    p.Activo
+                    && p.FechaEliminacion == null
+                    && p.VigenciaHasta == null
+                    && p.IdCompania == idCompania
+                    && p.Tipo != null
+                    && (
+                        EF.Functions.Like(p.Tipo, patronAgrupa)
+                        || (p.Tipo.Trim().ToUpper() == tipoPuntoUpper
+                            && p.Parametro != null
+                            && p.Parametro.Trim().ToUpper() == parametroPuntoCantidadUpper
+                            && p.TipoParametro != null
+                            && (
+                                p.TipoParametro.Trim().ToUpper() == tipoNumeroPuntosUpper
+                                || p.TipoParametro.Trim().ToUpper() == tipoNumeroPuntosUpgradeUpper))));
+#pragma warning restore CA1862
+
+            return await ProyectarAParametroIncentivoDto(consulta)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _loggerPort.Error(
+                "Error al obtener parámetros de agrupación (LIKE agrupa) y PUNTO Parametro=CANTIDAD (NUMERO_PUNTOS / NUMERO_PUNTOS_UPGRADE) con vigencia abierta por compañía",
+                ex);
+            throw new ErrorOperacionException(
+                "Error al obtener parámetros de catálogo de productos y puntos por compañía",
+                ex);
+        }
+    }
+
+    private static IQueryable<ParametroIncentivoDto> ProyectarAParametroIncentivoDto(
+        IQueryable<IncentivoParametros> consulta) =>
+        consulta.Select(p => new ParametroIncentivoDto
+        {
+            Id = p.IdIncentivoParametros,
+            Descripcion = p.Descripcion ?? string.Empty,
+            Tipo = p.Tipo,
+            Valor = p.Valor ?? string.Empty,
+            Parametro = p.Parametro,
+            TipoParametro = p.TipoParametro,
+            CalculoExtra = p.CalculoExtra,
+            RelacionId = p.RelacionId,
+            ValorMinimo = p.ValorMinimo,
+            ValorMaximo = p.ValorMaximo,
+            CodigoPerfil = p.CodigoPerfil,
+            IdPerfil = p.IdPerfil,
+            IdCompania = p.IdCompania,
+            VigenciaDesde = p.VigenciaDesde,
+            VigenciaHasta = p.VigenciaHasta
+        });
 }

@@ -42,13 +42,16 @@ public static class IncentivosVentasResumenFiltrosHelper
 
         if (filtro.IdsLugares is { Count: > 0 })
         {
-            return IncentivosVentasZonificacionHelper.ObtenerIdsUsuarioPorLugaresYPerfilInforme(
+            var porZonificacion = IncentivosVentasZonificacionHelper.ObtenerIdsUsuarioPorLugaresYPerfilInforme(
                 zonas,
                 filtro.IdCompania,
                 filtro.FechaInicioReporte,
                 filtro.FechaFinReporteExclusiva,
                 filtro.IdsLugares,
                 filtro.CodigoPerfil);
+            // Si la carga de zonificación no devolvió filas alineadas al contrato (p. ej. IdPerfil en BD distinto al de perfiles),
+            // un HashSet vacío haría que la consulta de ventas no devolviera ninguna fila. null = no restringir por vendedor.
+            return porZonificacion.Count > 0 ? porZonificacion : null;
         }
 
         return null;
@@ -105,7 +108,7 @@ public static class IncentivosVentasResumenFiltrosHelper
     }
 
     /// <summary>
-    /// Gerente y miembros del equipo en el período.
+    /// Gerente y vendedores del equipo en el período (zonificación: mismo lugar que la gerencia, solape de fechas y <c>CodigoPerfil</c> con VENDEDOR).
     /// </summary>
     public static GerenteEquipoIncentivosVentasDto ConstruirFiltroGerenteIncentivosVentasDesdeZonificacion(
         IReadOnlyList<Zv.ZonificacionVenta> zonas,

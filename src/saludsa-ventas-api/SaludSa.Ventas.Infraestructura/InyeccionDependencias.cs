@@ -34,6 +34,7 @@ using SaludSa.Ventas.Core.Incentivo.Dominio.Repositorios;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using Microsoft.EntityFrameworkCore;
+using StackExchange.Redis;
 
 namespace SaludSa.Ventas.Infraestructura;
 
@@ -507,7 +508,7 @@ public static class InyeccionDependencias
                     sp.GetRequiredService<IServicioUsuarios>(),
                     sp.GetRequiredService<IServicioCatalogos>(),
                     sp.GetRequiredService<ICalcularIncentivoReglaCliente>(),
-                    sp.GetRequiredService<SaludSa.Compartido.Aplicacion.Abstracciones.IObtenerNombrePerfilPorId>(),
+                    sp.GetRequiredService<SaludSa.Compartido.Aplicacion.Abstracciones.IObtenerNombresPerfilesPorIds>(),
                     sp.GetRequiredService<IPresupuestoIncentivosConsultaRepositorio>()),
                 sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<IPresupuestoRepositorio, Repositorios.PresupuestoRepositorio>();
@@ -551,6 +552,33 @@ public static class InyeccionDependencias
         // Caso de uso orquestado con interfaz (Puerto)
         services.AddScoped<IConsultarVentasCompletasCasoDeUso, Core.Certificado.Aplicacion.Ventas.CasosDeUso.ConsultarVentasCompletasOrquestadoCasoDeUso>();
 
+        RegistrarCachéIncentivosPuntosRedis(services, configuration);
+
         return services;
+    }
+
+    private static void RegistrarCachéIncentivosPuntosRedis(
+        IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var redisConexion = configuration["Affinity:Redis"]?.Trim()
+            ?? configuration.GetConnectionString("Redis")?.Trim();
+
+        if (string.IsNullOrEmpty(redisConexion))
+        {
+            services.AddSingleton<IIncentivosPuntosRespuestaCachePuerto, IncentivosPuntosRespuestaCacheNula>();
+        }
+        else
+        {
+            services.AddSingleton<IConnectionMultiplexer>(_ =>
+            {
+                var opcionesRedis = ConfigurationOptions.Parse(redisConexion);
+                opcionesRedis.AbortOnConnectFail = false;
+                opcionesRedis.ConnectTimeout = 10_000;
+                opcionesRedis.SyncTimeout = 5_000;
+                return ConnectionMultiplexer.Connect(opcionesRedis);
+            });
+            services.AddSingleton<IIncentivosPuntosRespuestaCachePuerto, ServicioRedisIncentivosPuntosRespuestaCache>();
+        }
     }
 }

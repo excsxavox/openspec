@@ -38,7 +38,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ICalcularIncentivoReglaCliente _calcularIncentivoReglaCliente;
-    private readonly IObtenerNombrePerfilPorId _obtenerNombrePerfilPorId;
+    private readonly IObtenerNombresPerfilesPorIds _obtenerNombresPerfilesPorIds;
     private readonly IPresupuestoIncentivosConsultaRepositorio _presupuestoIncentivosConsulta;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -74,10 +74,10 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
                 $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.CalcularIncentivoReglaCliente)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
-        _obtenerNombrePerfilPorId = dependencias.ObtenerNombrePerfilPorId
+        _obtenerNombresPerfilesPorIds = dependencias.ObtenerNombresPerfilesPorIds
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
-                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ObtenerNombrePerfilPorId)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
+                $"{nameof(IncentivosPuntosConsultaRepositorioDependencias.ObtenerNombresPerfilesPorIds)}{SUFIJO_PROPIEDAD_DEPENDENCIA_NULA}");
         _presupuestoIncentivosConsulta = dependencias.PresupuestoIncentivosConsulta
             ?? throw new ArgumentNullException(
                 nameof(dependencias),
@@ -103,6 +103,37 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 return new List<IncentivosPuntosResumenMesFilaDto>();
             }
 
+            var (inicioMesInforme, finMesInformeExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
+            var idsPerfilFiltro = IncentivosVentasPerfilesZonificacionHelper.ObtenerIdsPerfilZonificacionDesdePerfilesYPorRaiz(
+                solicitud.Perfiles,
+                solicitud.CodigoPerfil);
+            var debeAgregarEquipoGerente = IncentivosPuntosGerenteAgregacionHelper.DebeAgregarVentasEquipoBajoAgregadoGerente(
+                null,
+                solicitud.CodigoPerfil);
+            var (paresUsuarioLugarZonaEnMes, zonificacionesAgregadoGerente) =
+                await ResolverParesZonaYZonificacionesGerenteResumenMesAsync(
+                        new ParametrosResolverZonificacionResumenMes(
+                            idCompania,
+                            solicitud,
+                            idsLugar,
+                            inicioMesInforme,
+                            finMesInformeExcl,
+                            idsPerfilFiltro,
+                            debeAgregarEquipoGerente),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+            var idsGerentesExplicitos = ParsearGuidsDesdeCadenas(solicitud.Gerentes);
+            var idsGerentesAlcanceInforme = debeAgregarEquipoGerente && zonificacionesAgregadoGerente is { Count: > 0 }
+                ? IncentivosPuntosGerenteAgregacionHelper.ResolverIdsGerentesAlcanceIncentivosPuntos(
+                    idsGerentesExplicitos,
+                    zonificacionesAgregadoGerente,
+                    idCompania,
+                    idsLugar,
+                    inicioMesInforme,
+                    finMesInformeExcl)
+                : new List<Guid>();
+
             var contexto = await CargarContextoParametrosAsync(idCompania, solicitud, cancellationToken)
                 .ConfigureAwait(false);
             var filtroVendedores = ConstruirFiltroVendedores(solicitud);
@@ -112,10 +143,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     solicitud,
                     contexto,
                     filtroVendedores,
+                    paresUsuarioLugarZonaEnMes,
                     cancellationToken)
                 .ConfigureAwait(false);
-
-            var (inicioMesInforme, finMesInformeExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
             var primerDiaReglaMotor = DateOnly.FromDateTime(inicioMesInforme);
             var ultimoDiaReglaMotor = DateOnly.FromDateTime(finMesInformeExcl.AddDays(-1));
             var mapasReglaMotor = IncentivosPuntosReglaTotalPuntosHelper.ConstruirMapasPuntosPorProducto(
@@ -124,62 +154,34 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 primerDiaReglaMotor,
                 ultimoDiaReglaMotor);
 
-            var acum = new Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>();
-            foreach (var item in procesadas)
-            {
-                var mes = item.PrimerDiaMes;
-                var clave = (mes.Year, mes.Month, item.Venta.IdVendedor);
-                var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
-                acum.TryGetValue(clave, out var prev);
-                var ganados = prev.Ganados + cobrado;
-                var dig = prev.Dig;
-                var reglaMotor = prev.ReglaMotor;
-                if (item.Digitalizada && cobrado > 0m)
-                {
-                    dig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
-                        item.Venta,
-                        contexto.PuntosPorPlan,
-                        contexto.PuntosUpgradePorPlan,
-                        contexto.MetaPuntosNivel1,
-                        contexto.PuntosVentaNuevaPorGrupoProducto,
-                        contexto.PuntosUpgradePorGrupoProducto);
-                    reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
-                        item.Venta,
-                        mapasReglaMotor.PuntosPorIdProducto,
-                        mapasReglaMotor.PuntosUpgradePorIdProducto);
-                }
+            var mapasCalculoUnitario =
+                VentaRealizadaPuntosMapasCalculoUnitario.DesdeContextoIncentivosPuntos(contexto);
+            var acum = AcumularTotalesResumenMesDesdeVentasProcesadas(
+                procesadas,
+                debeAgregarEquipoGerente,
+                zonificacionesAgregadoGerente,
+                idsGerentesAlcanceInforme,
+                idCompania,
+                mapasCalculoUnitario,
+                mapasReglaMotor);
 
-                acum[clave] = (ganados, dig, reglaMotor);
-            }
+            var lista = ConstruirListaOrdenadaResumenMesDesdeAcumulacion(acum);
 
-            var lista = acum
-                .Select(kvp => new IncentivosPuntosResumenMesFilaDto
-                {
-                    Anio = kvp.Key.Anio,
-                    Mes = kvp.Key.Mes,
-                    EtiquetaMes = FormatearEtiquetaMes(kvp.Key.Anio, kvp.Key.Mes),
-                    IdVendedor = kvp.Key.IdVendedor,
-                    TotalPuntosGanados = kvp.Value.Ganados,
-                    TotalPuntosDigitalizados = kvp.Value.Dig,
-                    TotalPuntosReglaMotor = kvp.Value.ReglaMotor,
-                    NumeroVendedores = 0
-                })
-                .OrderBy(x => x.Anio)
-                .ThenBy(x => x.Mes)
-                .ThenBy(x => x.IdVendedor)
-                .ToList();
-
-            await PoblarPerfilYLugaresResumenMesAsync(lista, procesadas, idCompania, cancellationToken)
-                .ConfigureAwait(false);
-
-            await AsignarComisionVendedorMotorResumenMesAsync(
-                    lista,
-                    idCompania,
-                    contexto,
+            await PostProcesarListaResumenMesAsync(
+                    new PostProcesarListaResumenMesParametros(
+                        new PostProcesarListaResumenMesContexto(
+                            lista,
+                            procesadas,
+                            idCompania,
+                            solicitud,
+                            contexto,
+                            inicioMesInforme),
+                        new PostProcesarListaResumenMesFiltrosGerente(
+                            debeAgregarEquipoGerente,
+                            idsGerentesAlcanceInforme,
+                            zonificacionesAgregadoGerente,
+                            idsPerfilFiltro)),
                     cancellationToken)
-                .ConfigureAwait(false);
-
-            await EnriquecerFilasResumenMesConPersonaPerfilYLugaresAsync(lista, idCompania, cancellationToken)
                 .ConfigureAwait(false);
 
             return lista;
@@ -189,6 +191,276 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             _loggerEventGrid.Error(MensajeErrorConsulta, ex);
             throw new ErrorOperacionException(MensajeErrorConsulta, ex);
         }
+    }
+
+    /// <summary>
+    /// Resuelve pares usuario-lugar de zonificación y, si aplica, las zonas usadas para agregación por gerente en resumen mensual.
+    /// </summary>
+    private async Task<(
+        HashSet<(Guid IdUsuario, Guid IdLugar)>? ParesUsuarioLugarZonaEnMes,
+        IReadOnlyList<ZonificacionVentaEntidad>? ZonificacionesAgregadoGerente)> ResolverParesZonaYZonificacionesGerenteResumenMesAsync(
+        ParametrosResolverZonificacionResumenMes parametros,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(parametros);
+        var idCompania = parametros.IdCompania;
+        var solicitud = parametros.Solicitud;
+        var idsLugar = parametros.IdsLugar;
+        var inicioMesInforme = parametros.InicioMesInforme;
+        var finMesInformeExcl = parametros.FinMesInformeExcl;
+        var idsPerfilFiltro = parametros.IdsPerfilFiltro;
+        var debeAgregarEquipoGerente = parametros.DebeAgregarEquipoGerente;
+
+        HashSet<(Guid IdUsuario, Guid IdLugar)>? paresUsuarioLugarZonaEnMes = null;
+        IReadOnlyList<ZonificacionVentaEntidad>? zonificacionesAgregadoGerente = null;
+        if (idsPerfilFiltro is { Count: > 0 })
+        {
+            List<ZonificacionVentaEntidad> zonasParaFiltroVentas;
+            if (debeAgregarEquipoGerente)
+            {
+                zonasParaFiltroVentas = await _zonificacionVentaRepositorio
+                    .ConsultarTodosAsync(new ConsultarZonificacionVentaFiltros(IdCompania: idCompania), cancellationToken)
+                    .ConfigureAwait(false);
+                zonasParaFiltroVentas = zonasParaFiltroVentas
+                    .Where(z => IncentivosVentasZonificacionHelper.IntervaloReporteSolapaFila(
+                        inicioMesInforme,
+                        finMesInformeExcl,
+                        z))
+                    .Where(z => idsLugar.Contains(z.IdLugar))
+                    .Where(z => IncentivosVentasZonificacionHelper.FilaZonificacionCuentaParaResolucionVendedoresPorPerfil(
+                        z,
+                        solicitud.CodigoPerfil))
+                    .ToList();
+                zonificacionesAgregadoGerente = zonasParaFiltroVentas;
+            }
+            else
+            {
+                zonasParaFiltroVentas = await CargarZonificacionesFiltradasAsync(
+                        idCompania,
+                        codigoPerfilFiltroIgualdad: null,
+                        solicitudParaFiltroIdPerfil: solicitud,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            paresUsuarioLugarZonaEnMes = ConstruirParesUsuarioLugarZonificacionSolapanMes(
+                zonasParaFiltroVentas,
+                idCompania,
+                inicioMesInforme,
+                finMesInformeExcl,
+                zonificacionesPreFiltradasParaPares: debeAgregarEquipoGerente);
+        }
+        else if (debeAgregarEquipoGerente)
+        {
+            var zonasAg = await _zonificacionVentaRepositorio
+                .ConsultarTodosAsync(new ConsultarZonificacionVentaFiltros(IdCompania: idCompania), cancellationToken)
+                .ConfigureAwait(false);
+            zonificacionesAgregadoGerente = zonasAg
+                .Where(z => IncentivosVentasZonificacionHelper.IntervaloReporteSolapaFila(
+                    inicioMesInforme,
+                    finMesInformeExcl,
+                    z))
+                .Where(z => idsLugar.Contains(z.IdLugar))
+                .Where(z => IncentivosVentasZonificacionHelper.FilaZonificacionCuentaParaResolucionVendedoresPorPerfil(
+                    z,
+                    solicitud.CodigoPerfil))
+                .ToList();
+        }
+
+        return (paresUsuarioLugarZonaEnMes, zonificacionesAgregadoGerente);
+    }
+
+    /// <summary>
+    /// Agrega puntos ganados, digitalizados y de regla motor por vendedor (o clave agregada por gerente) a partir de ventas procesadas.
+    /// </summary>
+    private static Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>
+        AcumularTotalesResumenMesDesdeVentasProcesadas(
+            List<IncentivosPuntosVentaProcesada> procesadas,
+            bool debeAgregarEquipoGerente,
+            IReadOnlyList<ZonificacionVentaEntidad>? zonificacionesAgregadoGerente,
+            List<Guid> idsGerentesAlcanceInforme,
+            Guid idCompania,
+            VentaRealizadaPuntosMapasCalculoUnitario mapasCalculoUnitario,
+            (Dictionary<int, decimal> PuntosPorIdProducto, Dictionary<int, decimal> PuntosUpgradePorIdProducto) mapasReglaMotor)
+    {
+        var acum = new Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>();
+        foreach (var item in procesadas)
+        {
+            var mes = item.PrimerDiaMes;
+            var idClaveVendedor = item.Venta.IdVendedor;
+            if (debeAgregarEquipoGerente
+                && zonificacionesAgregadoGerente is { Count: > 0 }
+                && idsGerentesAlcanceInforme.Count > 0)
+            {
+                var fechaVenta = item.Venta.FechaVenta ?? mes;
+                idClaveVendedor = IncentivosPuntosGerenteAgregacionHelper.ResolverIdVendedorAgregadoGerenteIncentivosPuntos(
+                    zonificacionesAgregadoGerente,
+                    idCompania,
+                    item.Venta.IdVendedor,
+                    item.Venta.IdLugar,
+                    fechaVenta,
+                    idsGerentesAlcanceInforme);
+            }
+
+            var clave = (mes.Year, mes.Month, idClaveVendedor);
+            var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
+            acum.TryGetValue(clave, out var prev);
+            var ganados = prev.Ganados + cobrado;
+            var dig = prev.Dig;
+            var reglaMotor = prev.ReglaMotor;
+            if (item.Digitalizada && cobrado > 0m)
+            {
+                dig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
+                    item.Venta,
+                    mapasCalculoUnitario);
+                reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
+                    item.Venta,
+                    mapasReglaMotor.PuntosPorIdProducto,
+                    mapasReglaMotor.PuntosUpgradePorIdProducto);
+            }
+
+            acum[clave] = (ganados, dig, reglaMotor);
+        }
+
+        return acum;
+    }
+
+    /// <summary>
+    /// Construye la lista ordenada de filas de resumen mensual a partir del diccionario acumulado.
+    /// </summary>
+    private static List<IncentivosPuntosResumenMesFilaDto> ConstruirListaOrdenadaResumenMesDesdeAcumulacion(
+        Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)> acum)
+    {
+        return acum
+            .Select(kvp => new IncentivosPuntosResumenMesFilaDto
+            {
+                Anio = kvp.Key.Anio,
+                Mes = kvp.Key.Mes,
+                EtiquetaMes = FormatearEtiquetaMes(kvp.Key.Anio, kvp.Key.Mes),
+                IdVendedor = kvp.Key.IdVendedor,
+                TotalPuntosGanados = kvp.Value.Ganados,
+                TotalPuntosDigitalizados = kvp.Value.Dig,
+                TotalPuntosReglaMotor = kvp.Value.ReglaMotor,
+                NumeroVendedores = 0
+            })
+            .OrderBy(x => x.Anio)
+            .ThenBy(x => x.Mes)
+            .ThenBy(x => x.IdVendedor)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Ordena filas de resumen por año, mes e id de vendedor (orden estable equivalente a OrderBy/ThenBy).
+    /// </summary>
+    private static void OrdenarFilasResumenMes(List<IncentivosPuntosResumenMesFilaDto> lista) =>
+        lista.Sort(static (a, b) =>
+        {
+            var c = a.Anio.CompareTo(b.Anio);
+            if (c != 0)
+            {
+                return c;
+            }
+
+            c = a.Mes.CompareTo(b.Mes);
+            return c != 0 ? c : a.IdVendedor.CompareTo(b.IdVendedor);
+        });
+
+    /// <summary>
+    /// Construye el selector de id vendedor para claves de lugares cuando el informe agrega bajo gerente.
+    /// </summary>
+    private static Func<IncentivosPuntosVentaProcesada, Guid>? CrearIdVendedorParaClaveLugaresResumenMesSiAplica(
+        bool debeAgregarEquipoGerente,
+        IReadOnlyList<ZonificacionVentaEntidad>? zonificacionesAgregadoGerente,
+        List<Guid> idsGerentesAlcanceInforme,
+        Guid idCompania)
+    {
+        if (!debeAgregarEquipoGerente
+            || zonificacionesAgregadoGerente is not { Count: > 0 }
+            || idsGerentesAlcanceInforme.Count == 0)
+        {
+            return null;
+        }
+
+        return item =>
+        {
+            var fechaVenta = item.Venta.FechaVenta ?? item.PrimerDiaMes;
+            return IncentivosPuntosGerenteAgregacionHelper.ResolverIdVendedorAgregadoGerenteIncentivosPuntos(
+                zonificacionesAgregadoGerente,
+                idCompania,
+                item.Venta.IdVendedor,
+                item.Venta.IdLugar,
+                fechaVenta,
+                idsGerentesAlcanceInforme);
+        };
+    }
+
+    /// <summary>
+    /// Completa perfil, lugares, filtros de alcance, comisión motor y datos de persona en el resumen mensual.
+    /// </summary>
+    private async Task PostProcesarListaResumenMesAsync(
+        PostProcesarListaResumenMesParametros parametros,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(parametros);
+        var lista = parametros.ContextoLista.Lista;
+        var procesadas = parametros.ContextoLista.Procesadas;
+        var idCompania = parametros.ContextoLista.IdCompania;
+        var solicitud = parametros.ContextoLista.Solicitud;
+        var contexto = parametros.ContextoLista.Contexto;
+        var inicioMesInforme = parametros.ContextoLista.InicioMesInforme;
+        var debeAgregarEquipoGerente = parametros.FiltrosGerente.DebeAgregarEquipoGerente;
+        var idsGerentesAlcanceInforme = parametros.FiltrosGerente.IdsGerentesAlcanceInforme;
+        var zonificacionesAgregadoGerente = parametros.FiltrosGerente.ZonificacionesAgregadoGerente;
+        var idsPerfilFiltro = parametros.FiltrosGerente.IdsPerfilFiltro;
+
+        if (debeAgregarEquipoGerente && idsGerentesAlcanceInforme.Count > 0)
+        {
+            AsegurarFilasResumenMesPorGerenteSinVentasProcesadas(
+                lista,
+                idsGerentesAlcanceInforme,
+                inicioMesInforme.Year,
+                inicioMesInforme.Month);
+            OrdenarFilasResumenMes(lista);
+        }
+
+        var idVendedorParaClaveLugares = CrearIdVendedorParaClaveLugaresResumenMesSiAplica(
+            debeAgregarEquipoGerente,
+            zonificacionesAgregadoGerente,
+            idsGerentesAlcanceInforme,
+            idCompania);
+
+        await PoblarPerfilYLugaresResumenMesAsync(
+                lista,
+                procesadas,
+                idCompania,
+                solicitud,
+                cancellationToken,
+                idVendedorParaClaveLugares)
+            .ConfigureAwait(false);
+
+        if (debeAgregarEquipoGerente && idsGerentesAlcanceInforme.Count > 0)
+        {
+            var setGerentesAlcance = idsGerentesAlcanceInforme.ToHashSet();
+            lista.RemoveAll(f => !setGerentesAlcance.Contains(f.IdVendedor));
+        }
+
+        if (idsPerfilFiltro is { Count: > 0 })
+        {
+            lista.RemoveAll(f =>
+                f.IdPerfil is { } idP && !idsPerfilFiltro.Contains(idP));
+        }
+
+        await AsignarComisionVendedorMotorResumenMesAsync(
+                lista,
+                idCompania,
+                solicitud,
+                contexto,
+                debeAgregarEquipoGerente,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        await EnriquecerFilasResumenMesConPersonaPerfilYLugaresAsync(lista, idCompania, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -211,11 +483,62 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
             var contexto = await CargarContextoParametrosAsync(idCompania, solicitud, cancellationToken)
                 .ConfigureAwait(false);
-            var zonificacionesParaFilas = await CargarZonificacionesFiltradasAsync(
+            var (inicioMesDetalle, finMesDetalleExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
+            var idsPerfilDetalle = IncentivosVentasPerfilesZonificacionHelper.ObtenerIdsPerfilZonificacionDesdePerfilesYPorRaiz(
+                solicitud.Perfiles,
+                solicitud.CodigoPerfil);
+            var debeAgregarEquipoGerenteDetalle = IncentivosPuntosGerenteAgregacionHelper.DebeAgregarVentasEquipoBajoAgregadoGerente(
+                null,
+                solicitud.CodigoPerfil);
+
+            List<ZonificacionVentaEntidad> zonificacionesParaFilas;
+            if (debeAgregarEquipoGerenteDetalle)
+            {
+                zonificacionesParaFilas = await _zonificacionVentaRepositorio
+                    .ConsultarTodosAsync(new ConsultarZonificacionVentaFiltros(IdCompania: idCompania), cancellationToken)
+                    .ConfigureAwait(false);
+                zonificacionesParaFilas = zonificacionesParaFilas
+                    .Where(z => IncentivosVentasZonificacionHelper.IntervaloReporteSolapaFila(
+                        inicioMesDetalle,
+                        finMesDetalleExcl,
+                        z))
+                    .Where(z => idsLugar.Contains(z.IdLugar))
+                    .Where(z => IncentivosVentasZonificacionHelper.FilaZonificacionCuentaParaResolucionVendedoresPorPerfil(
+                        z,
+                        solicitud.CodigoPerfil))
+                    .ToList();
+            }
+            else
+            {
+                zonificacionesParaFilas = await CargarZonificacionesFiltradasAsync(
+                        idCompania,
+                        codigoPerfilFiltroIgualdad: null,
+                        solicitudParaFiltroIdPerfil: solicitud,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            HashSet<(Guid IdUsuario, Guid IdLugar)>? paresUsuarioLugarDetalle = null;
+            if (idsPerfilDetalle is { Count: > 0 } || debeAgregarEquipoGerenteDetalle)
+            {
+                paresUsuarioLugarDetalle = ConstruirParesUsuarioLugarZonificacionSolapanMes(
+                    zonificacionesParaFilas,
                     idCompania,
-                    codigoPerfil: null,
-                    cancellationToken)
-                .ConfigureAwait(false);
+                    inicioMesDetalle,
+                    finMesDetalleExcl,
+                    zonificacionesPreFiltradasParaPares: debeAgregarEquipoGerenteDetalle);
+            }
+
+            var idsGerentesAlcanceDetalle = debeAgregarEquipoGerenteDetalle && zonificacionesParaFilas.Count > 0
+                ? IncentivosPuntosGerenteAgregacionHelper.ResolverIdsGerentesAlcanceIncentivosPuntos(
+                    ParsearGuidsDesdeCadenas(solicitud.Gerentes),
+                    zonificacionesParaFilas,
+                    idCompania,
+                    idsLugar,
+                    inicioMesDetalle,
+                    finMesDetalleExcl)
+                : new List<Guid>();
+
             var filtroVendedores = ConstruirFiltroVendedores(solicitud);
             var procesadas = await RecolectarVentasProcesadasAsync(
                     idCompania,
@@ -223,10 +546,55 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     solicitud,
                     contexto,
                     filtroVendedores,
+                    paresUsuarioLugarDetalle,
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            var filas = ConstruirFilasListadoDesdeVentasProcesadas(procesadas, contexto, zonificacionesParaFilas, idCompania);
+            Func<IncentivosPuntosVentaProcesada, Guid>? idVendedorParaAgrupacion = null;
+            if (debeAgregarEquipoGerenteDetalle
+                && zonificacionesParaFilas.Count > 0
+                && idsGerentesAlcanceDetalle.Count > 0)
+            {
+                idVendedorParaAgrupacion = item =>
+                {
+                    var fechaVenta = item.Venta.FechaVenta ?? item.PrimerDiaMes;
+                    return IncentivosPuntosGerenteAgregacionHelper.ResolverIdVendedorAgregadoGerenteIncentivosPuntos(
+                        zonificacionesParaFilas,
+                        idCompania,
+                        item.Venta.IdVendedor,
+                        item.Venta.IdLugar,
+                        fechaVenta,
+                        idsGerentesAlcanceDetalle);
+                };
+            }
+
+            var construirSlicesInformeGerente = debeAgregarEquipoGerenteDetalle
+                && zonificacionesParaFilas.Count > 0
+                && idsGerentesAlcanceDetalle.Count > 0;
+            var filas = ConstruirFilasListadoDesdeVentasProcesadas(
+                procesadas,
+                contexto,
+                zonificacionesParaFilas,
+                idCompania,
+                idVendedorParaAgrupacion,
+                construirSlicesInformeGerente);
+            if (debeAgregarEquipoGerenteDetalle && idsGerentesAlcanceDetalle.Count > 0)
+            {
+                AsegurarFilasDetalleListadoGerentesSinVentasProcesadas(filas, idsGerentesAlcanceDetalle, contexto);
+                var setGerentesDetalle = idsGerentesAlcanceDetalle.ToHashSet();
+                filas.RemoveAll(f => !setGerentesDetalle.Contains(f.IdVendedor));
+            }
+
+            if (debeAgregarEquipoGerenteDetalle && zonificacionesParaFilas.Count > 0)
+            {
+                CompletarLugaresYPerfilDetalleGerenteSinVentasDesdeZonificacion(
+                    filas,
+                    zonificacionesParaFilas,
+                    idCompania,
+                    inicioMesDetalle,
+                    finMesDetalleExcl);
+            }
+
             await EnriquecerFilasDetalleListadoConPersonasYLugaresAsync(filas, idCompania, cancellationToken)
                 .ConfigureAwait(false);
             await AsignarComisionVendedorMotorDetalleListadoAsync(
@@ -234,6 +602,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                     idCompania,
                     solicitud,
                     contexto,
+                    debeAgregarEquipoGerenteDetalle,
                     cancellationToken)
                 .ConfigureAwait(false);
             return filas;
@@ -256,6 +625,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             {
                 IdVendedor = f.IdVendedor,
                 DetallePorPlan = f.DetallePorPlan.ToList(),
+                DetallePorAgencia = f.DetallePorAgencia.ToList(),
                 ReferenciasCatalogo = f.ReferenciasCatalogo.ToList(),
                 TotalPuntosGanados = f.TotalPuntosGanados,
                 TotalPuntosDigitalizados = f.TotalPuntosDigitalizados,
@@ -303,7 +673,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             }
         }
 
-        var (puntosPorPlan, puntosUpgradePorPlan, puntosPorGrupoNueva, puntosPorGrupoUpgrade) =
+        var (puntosPorPlan, puntosUpgradePorPlan, puntosPorGrupoNueva, puntosPorGrupoUpgrade, puntosPorProductoNueva, puntosPorProductoUpgrade) =
             IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(
                 parametrosLista,
                 planesCatalogo);
@@ -318,6 +688,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             puntosUpgradePorPlan,
             puntosPorGrupoNueva,
             puntosPorGrupoUpgrade,
+            puntosPorProductoNueva,
+            puntosPorProductoUpgrade,
             hayMeta ? metaNivel1 : (decimal?)null,
             planesCatalogo,
             parametrosLista,
@@ -458,28 +830,120 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         ConsultarIncentivosPuntosSolicitudDto solicitud,
         CancellationToken cancellationToken)
     {
-        // Si el cliente envía IdLugar explícito, usar solo esos.
         var solicitados = ParsearGuidsDesdeCadenas(solicitud.IdLugar);
+        var (inicioMes, finExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
+        var idsPerfilZona = IncentivosVentasPerfilesZonificacionHelper.ObtenerIdsPerfilZonificacionDesdePerfilesYPorRaiz(
+            solicitud.Perfiles,
+            solicitud.CodigoPerfil);
+
+        if (idsPerfilZona is { Count: > 0 })
+        {
+            var debeAmpliarZonaGerenteSolo = IncentivosPuntosGerenteAgregacionHelper.DebeAgregarVentasEquipoBajoAgregadoGerente(
+                null,
+                solicitud.CodigoPerfil);
+
+            List<ZonificacionVentaEntidad> zonas;
+            if (debeAmpliarZonaGerenteSolo)
+            {
+                zonas = await _zonificacionVentaRepositorio
+                    .ConsultarTodosAsync(new ConsultarZonificacionVentaFiltros(IdCompania: idCompania), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                var filtroZona = new ConsultarZonificacionVentaFiltros(
+                    IdCompania: idCompania,
+                    IdsPerfilIncluidos: idsPerfilZona.ToList());
+                zonas = await _zonificacionVentaRepositorio
+                    .ConsultarTodosAsync(filtroZona, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            IEnumerable<ZonificacionVentaEntidad> zonasEnMes = zonas
+                .Where(z => IncentivosVentasZonificacionHelper.IntervaloReporteSolapaFila(inicioMes, finExcl, z));
+            if (debeAmpliarZonaGerenteSolo)
+            {
+                zonasEnMes = zonasEnMes.Where(z =>
+                    IncentivosVentasZonificacionHelper.FilaZonificacionCuentaParaResolucionVendedoresPorPerfil(
+                        z,
+                        solicitud.CodigoPerfil));
+            }
+
+            var lugaresPermitidosEnMes = zonasEnMes
+                .Select(z => z.IdLugar)
+                .Where(id => id != Guid.Empty)
+                .Distinct()
+                .ToList();
+            if (solicitados.Count == 0)
+            {
+                return lugaresPermitidosEnMes;
+            }
+
+            var permitidos = lugaresPermitidosEnMes.ToHashSet();
+            return solicitados.Where(id => permitidos.Contains(id)).Distinct().ToList();
+        }
+
         if (solicitados.Count > 0)
         {
             return solicitados;
         }
 
-        // Sin IdLugar en request: derivar de zonificación vigente en el mes consultado.
-        var (inicioMes, finExcl) = ObtenerInicioMesYFinExcluido(solicitud.FechaInicio!.Value);
-
-        var todas = await _zonificacionVentaRepositorio
-            .ConsultarTodosAsync(
-                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania, Activo: true),
-                cancellationToken)
+        var todasSinFiltroPerfil = await _zonificacionVentaRepositorio
+            .ConsultarTodosAsync(new ConsultarZonificacionVentaFiltros(IdCompania: idCompania), cancellationToken)
             .ConfigureAwait(false);
 
-        return todas
+        return todasSinFiltroPerfil
             .Where(z => IncentivosVentasZonificacionHelper.IntervaloReporteSolapaFila(inicioMes, finExcl, z))
             .Select(z => z.IdLugar)
             .Where(id => id != Guid.Empty)
             .Distinct()
             .ToList();
+    }
+
+    /// <summary>
+    /// Pares (usuario, lugar) con fila de zonificación que solapa el mes.
+    /// Si <paramref name="zonificacionesPreFiltradasParaPares"/> es verdadero, la lista ya restringe roles y lugares;
+    /// si es falso, se exige <c>IdPerfil</c> o código de perfil de incentivos (alineado al repositorio de zonificación).
+    /// </summary>
+    private static HashSet<(Guid IdUsuario, Guid IdLugar)> ConstruirParesUsuarioLugarZonificacionSolapanMes(
+        IReadOnlyList<ZonificacionVentaEntidad> zonificaciones,
+        Guid idCompania,
+        DateTime inicioMes,
+        DateTime finExcl,
+        bool zonificacionesPreFiltradasParaPares)
+    {
+        var set = new HashSet<(Guid IdUsuario, Guid IdLugar)>();
+        foreach (var z in zonificaciones)
+        {
+            if (z.IdCompania != idCompania)
+            {
+                continue;
+            }
+
+            if (z.IdUsuario == Guid.Empty || z.IdLugar == Guid.Empty)
+            {
+                continue;
+            }
+
+            if (!zonificacionesPreFiltradasParaPares)
+            {
+                var tieneIdPerfil = z.IdPerfil.HasValue && z.IdPerfil.Value != Guid.Empty;
+                if (!tieneIdPerfil
+                    && !IncentivosVentasZonificacionHelper.CodigoPerfilIndicaRolIncentivoVentas(z.CodigoPerfil))
+                {
+                    continue;
+                }
+            }
+
+            if (!IncentivosVentasZonificacionHelper.IntervaloReporteSolapaFila(inicioMes, finExcl, z))
+            {
+                continue;
+            }
+
+            set.Add((z.IdUsuario, z.IdLugar));
+        }
+
+        return set;
     }
 
     private static List<Guid> ParsearGuidsDesdeCadenas(List<string>? valores)
@@ -517,26 +981,80 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
     private async Task<List<ZonificacionVentaEntidad>> CargarZonificacionesFiltradasAsync(
         Guid idCompania,
-        string? codigoPerfil,
+        string? codigoPerfilFiltroIgualdad,
+        ConsultarIncentivosPuntosSolicitudDto? solicitudParaFiltroIdPerfil,
         CancellationToken cancellationToken)
     {
+        var idsPermitidos = IncentivosVentasPerfilesZonificacionHelper.ObtenerIdsPerfilZonificacionDesdePerfilesYPorRaiz(
+            solicitudParaFiltroIdPerfil?.Perfiles,
+            solicitudParaFiltroIdPerfil?.CodigoPerfil);
+
+        if (idsPermitidos is { Count: > 0 })
+        {
+            return await _zonificacionVentaRepositorio
+                .ConsultarTodosAsync(
+                    new ConsultarZonificacionVentaFiltros(
+                        IdCompania: idCompania,
+                        IdsPerfilIncluidos: idsPermitidos.ToList()),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         var todas = await _zonificacionVentaRepositorio
             .ConsultarTodosAsync(
-                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania, Activo: true),
+                new ConsultarZonificacionVentaFiltros(IdCompania: idCompania),
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (string.IsNullOrWhiteSpace(codigoPerfil))
+        if (string.IsNullOrWhiteSpace(codigoPerfilFiltroIgualdad))
         {
             return todas;
         }
 
-        var codigo = codigoPerfil.Trim();
+        var codigo = codigoPerfilFiltroIgualdad.Trim();
         return todas
             .Where(z =>
                 z.CodigoPerfil != null
                 && string.Equals(z.CodigoPerfil.Trim(), codigo, StringComparison.OrdinalIgnoreCase))
             .ToList();
+    }
+
+    /// <summary>
+    /// Acumula por (año, mes, vendedor) los puntos cobrados, digitalizados y de regla motor a partir de ventas ya calculadas.
+    /// </summary>
+    private static Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>
+        AcumularTotalesResumenMesDesdeProcesadas(
+            IReadOnlyList<IncentivosPuntosVentaProcesada> procesadas,
+            IncentivosPuntosContextoParametros contexto,
+            (Dictionary<int, decimal> PuntosPorIdProducto, Dictionary<int, decimal> PuntosUpgradePorIdProducto) mapasReglaMotor)
+    {
+        var mapasCalculoUnitario =
+            VentaRealizadaPuntosMapasCalculoUnitario.DesdeContextoIncentivosPuntos(contexto);
+        var acum = new Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>();
+        foreach (var item in procesadas)
+        {
+            var mes = item.PrimerDiaMes;
+            var clave = (mes.Year, mes.Month, item.Venta.IdVendedor);
+            var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
+            acum.TryGetValue(clave, out var prev);
+            var ganados = prev.Ganados + cobrado;
+            var dig = prev.Dig;
+            var reglaMotor = prev.ReglaMotor;
+            if (item.Digitalizada && cobrado > 0m)
+            {
+                dig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
+                    item.Venta,
+                    mapasCalculoUnitario);
+                reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
+                    item.Venta,
+                    mapasReglaMotor.PuntosPorIdProducto,
+                    mapasReglaMotor.PuntosUpgradePorIdProducto);
+            }
+
+            acum[clave] = (ganados, dig, reglaMotor);
+        }
+
+        return acum;
     }
 
     private async Task<List<IncentivosPuntosVentaProcesada>> RecolectarVentasProcesadasAsync(
@@ -545,6 +1063,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         ConsultarIncentivosPuntosSolicitudDto solicitud,
         IncentivosPuntosContextoParametros contexto,
         HashSet<Guid>? filtroVendedores,
+        HashSet<(Guid IdUsuario, Guid IdLugar)>? paresUsuarioLugarZonificacionPermitidosEnMes,
         CancellationToken cancellationToken)
     {
         var salidaVacia = new List<IncentivosPuntosVentaProcesada>();
@@ -584,6 +1103,19 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         ventas = AplicarFiltroVendedoresYCatalogoAgrupacion(ventas, filtroVendedores, catalogoAgrupacion);
         if (ventas.Count == 0)
             return salidaVacia;
+
+        if (paresUsuarioLugarZonificacionPermitidosEnMes is { Count: > 0 })
+        {
+            ventas = ventas
+                .Where(v =>
+                    v.IdLugar != Guid.Empty
+                    && paresUsuarioLugarZonificacionPermitidosEnMes.Contains((v.IdVendedor, v.IdLugar)))
+                .ToList();
+            if (ventas.Count == 0)
+            {
+                return salidaVacia;
+            }
+        }
 
         // PASO 4: Ventas digitalizadas en el mes.
         var idsVentasLista = ventas.Select(v => v.IdVentas).ToList();
@@ -644,14 +1176,16 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             var dto = VentaRealizadaPuntosCalculadora.Calcular(
                 venta,
                 new VentaRealizadaPuntosCalculoParametros(
-                    new PeriodoVentasRealizadas(inicioMes, finExcl),
-                    contexto.PuntosPorPlan,
-                    contexto.PuntosUpgradePorPlan,
-                    contexto.MetaPuntosNivel1,
-                    cub,
+                new PeriodoVentasRealizadas(inicioMes, finExcl),
+                contexto.PuntosPorPlan,
+                contexto.PuntosUpgradePorPlan,
+                contexto.MetaPuntosNivel1,
+                cub,
                     esDigitalizada,
                     contexto.PuntosVentaNuevaPorGrupoProducto,
-                    contexto.PuntosUpgradePorGrupoProducto));
+                    contexto.PuntosUpgradePorGrupoProducto,
+                    contexto.PuntosVentaNuevaPorProducto,
+                    contexto.PuntosUpgradePorProducto));
 
             salida.Add(new IncentivosPuntosVentaProcesada(venta, dto, esDigitalizada, inicioMes));
         }
@@ -663,7 +1197,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         List<IncentivosPuntosVentaProcesada> procesadas,
         IncentivosPuntosContextoParametros contexto,
         List<ZonificacionVentaEntidad> zonificaciones,
-        Guid idCompania)
+        Guid idCompania,
+        Func<IncentivosPuntosVentaProcesada, Guid>? idVendedorParaAgrupacion = null,
+        bool construirSlicesInformeGerente = false)
     {
         var referenciasCatalogo = ConstruirReferenciasCatalogo(contexto.ParametrosLista);
         if (procesadas.Count == 0)
@@ -685,7 +1221,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             primerDiaMesInforme,
             ultimoDiaMesInforme);
 
-        var zonasPorUsuarioLugar = ConstruirZonasPorUsuarioLugarMasReciente(zonificaciones);
+        var zonasPorUsuarioLugar = ConstruirZonasPorUsuarioLugarMasReciente(zonificaciones, idCompania);
 
         var parametrosFila = new ParametrosConstruccionFilaDetalleListado(
             referenciasCatalogo,
@@ -695,9 +1231,14 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             zonasPorUsuarioLugar,
             zonificaciones,
             idCompania);
-        var porVendedor = procesadas.GroupBy(p => p.Venta.IdVendedor);
+        var porVendedor = idVendedorParaAgrupacion is null
+            ? procesadas.GroupBy(p => p.Venta.IdVendedor)
+            : procesadas.GroupBy(idVendedorParaAgrupacion);
         var filas = porVendedor
-            .Select(grupo => ConstruirFilaDetalleListadoParaGrupoVendedor(grupo, parametrosFila))
+            .Select(grupo => ConstruirFilaDetalleListadoParaGrupoVendedor(
+                grupo,
+                parametrosFila,
+                construirSlicesInformeGerente))
             .OrderBy(f => f.IdVendedor)
             .ToList();
 
@@ -705,11 +1246,68 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     }
 
     /// <summary>
+    /// Desglose por agrupación para informe gerente: ámbito agencias (lugares donde es gerente). Propias del gerente en
+    /// <c>detallePorPlan</c> se construyen aparte.
+    /// </summary>
+    private static List<IncentivosPuntosDetallePlanDto> ConstruirDetalleAgenciaInformeGerenteSiAplica(
+        IGrouping<Guid, IncentivosPuntosVentaProcesada> grupo,
+        ParametrosConstruccionFilaDetalleListado p,
+        bool construirSlicesInformeGerente)
+    {
+        if (!construirSlicesInformeGerente)
+        {
+            return [];
+        }
+
+        var idCompania = p.IdCompania;
+        var idGerente = grupo.Key;
+        var zonas = p.Zonificaciones;
+        var primerDiaMesGrupo = grupo.First().PrimerDiaMes;
+        var finMesExclGrupo = primerDiaMesGrupo.AddMonths(1);
+
+        var lugaresGerente = IncentivosVentasZonificacionHelper.ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
+            zonas, idCompania, idGerente, primerDiaMesGrupo, finMesExclGrupo);
+
+        return ConstruirDetallePlanDesdeSubconjunto(
+            grupo.Where(x => lugaresGerente.Contains(x.Venta.IdLugar)),
+            p);
+    }
+
+    private static List<IncentivosPuntosDetallePlanDto> ConstruirDetallePlanDesdeSubconjunto(
+        IEnumerable<IncentivosPuntosVentaProcesada> items,
+        ParametrosConstruccionFilaDetalleListado p)
+    {
+        var catalogoAgrupacion = p.CatalogoAgrupacion;
+        var contexto = p.Contexto;
+        var mapasCalculoUnitario =
+            VentaRealizadaPuntosMapasCalculoUnitario.DesdeContextoIncentivosPuntos(contexto);
+        var buckets = new Dictionary<Guid, IncentivosPuntosBucketAgrupacionAcumulado>();
+        foreach (var item in items)
+        {
+            AcumularEnBucketAgrupacion(
+                catalogoAgrupacion,
+                buckets,
+                item.Venta,
+                item.Dto,
+                item.Digitalizada,
+                item.PrimerDiaMes,
+                mapasCalculoUnitario);
+        }
+
+        return buckets.Values
+            .Select(b => b.ToDto())
+            .OrderBy(d => d.NombreProductoParametrizado ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(d => d.IdParametroAgrupacion)
+            .ToList();
+    }
+
+    /// <summary>
     /// Agrega totales y buckets de agrupación para un vendedor y arma la fila de detalle listado.
     /// </summary>
     private static IncentivosPuntosDetalleListadoFilaDto ConstruirFilaDetalleListadoParaGrupoVendedor(
         IGrouping<Guid, IncentivosPuntosVentaProcesada> grupo,
-        ParametrosConstruccionFilaDetalleListado p)
+        ParametrosConstruccionFilaDetalleListado p,
+        bool construirSlicesInformeGerente)
     {
         var referenciasCatalogo = p.ReferenciasCatalogo;
         var contexto = p.Contexto;
@@ -718,6 +1316,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         var zonasPorUsuarioLugar = p.ZonasPorUsuarioLugar;
         var zonificaciones = p.Zonificaciones;
         var idCompania = p.IdCompania;
+        var mapasCalculoUnitario =
+            VentaRealizadaPuntosMapasCalculoUnitario.DesdeContextoIncentivosPuntos(contexto);
         var idVendedor = grupo.Key;
         var buckets = new Dictionary<Guid, IncentivosPuntosBucketAgrupacionAcumulado>();
         var lugaresVenta = new HashSet<Guid>();
@@ -725,42 +1325,45 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         decimal totalDig = 0;
         decimal totalReglaMotor = 0;
 
-            foreach (var item in grupo)
+        foreach (var item in grupo)
+        {
+            var v = item.Venta;
+            lugaresVenta.Add(v.IdLugar);
+            var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
+            totalGanados += cobrado;
+            if (item.Digitalizada && cobrado > 0m)
             {
-                var v = item.Venta;
-                lugaresVenta.Add(v.IdLugar);
-                var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
-                totalGanados += cobrado;
-                if (item.Digitalizada && cobrado > 0m)
-                {
-                    totalDig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
-                        v,
-                        contexto.PuntosPorPlan,
-                        contexto.PuntosUpgradePorPlan,
-                        contexto.MetaPuntosNivel1,
-                        contexto.PuntosVentaNuevaPorGrupoProducto,
-                        contexto.PuntosUpgradePorGrupoProducto);
-                    totalReglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
-                        v,
-                        mapasReglaMotor.PuntosPorIdProducto,
-                        mapasReglaMotor.PuntosUpgradePorIdProducto);
-                }
+                totalDig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
+                    v,
+                    mapasCalculoUnitario);
+                totalReglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
+                    v,
+                    mapasReglaMotor.PuntosPorIdProducto,
+                    mapasReglaMotor.PuntosUpgradePorIdProducto);
+            }
 
-            AcumularEnBucketAgrupacion(
-                catalogoAgrupacion,
-                buckets,
-                v,
-                item.Dto,
-                item.Digitalizada,
-                item.PrimerDiaMes,
-                contexto);
+            if (!construirSlicesInformeGerente)
+            {
+                AcumularEnBucketAgrupacion(
+                    catalogoAgrupacion,
+                    buckets,
+                    v,
+                    item.Dto,
+                    item.Digitalizada,
+                    item.PrimerDiaMes,
+                    mapasCalculoUnitario);
+            }
         }
 
-        var detallePorPlan = buckets.Values
-            .Select(b => b.ToDto())
-            .OrderBy(d => d.NombreProductoParametrizado ?? string.Empty, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(d => d.IdParametroAgrupacion)
-            .ToList();
+        var detallePorPlan = construirSlicesInformeGerente
+            ? ConstruirDetallePlanDesdeSubconjunto(
+                grupo.Where(x => x.Venta.IdVendedor == idVendedor),
+                p)
+            : buckets.Values
+                .Select(b => b.ToDto())
+                .OrderBy(d => d.NombreProductoParametrizado ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(d => d.IdParametroAgrupacion)
+                .ToList();
 
         var idLugaresOrdenados = lugaresVenta.OrderBy(x => x).ToList();
         var idLugaresConcatenados = string.Join(",", idLugaresOrdenados.Select(x => x.ToString()));
@@ -784,7 +1387,10 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             idCompania,
             primerDiaMesGrupo,
             finMesExclGrupo,
-            zonificaciones);
+            ZonificacionesMismaCompania(zonificaciones, idCompania));
+
+        var detallePorAgencia =
+            ConstruirDetalleAgenciaInformeGerenteSiAplica(grupo, p, construirSlicesInformeGerente);
 
         return new IncentivosPuntosDetalleListadoFilaDto
         {
@@ -793,6 +1399,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             IdLugaresConcatenados = idLugaresConcatenados,
             LugaresConVigenciaZonificacion = lugaresVigencia,
             DetallePorPlan = detallePorPlan,
+            DetallePorAgencia = detallePorAgencia,
             ReferenciasCatalogo = referenciasCatalogo.ToList(),
             TotalPuntosGanados = totalGanados,
             TotalPuntosDigitalizados = totalDig,
@@ -809,7 +1416,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         List<IncentivosPuntosResumenMesFilaDto> filas,
         IReadOnlyList<IncentivosPuntosVentaProcesada> procesadas,
         Guid idCompania,
-        CancellationToken cancellationToken)
+        ConsultarIncentivosPuntosSolicitudDto solicitud,
+        CancellationToken cancellationToken,
+        Func<IncentivosPuntosVentaProcesada, Guid>? idVendedorParaClaveLugares = null)
     {
         if (filas.Count == 0)
         {
@@ -820,7 +1429,8 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         foreach (var item in procesadas)
         {
             var mes = item.PrimerDiaMes;
-            var clave = (mes.Year, mes.Month, item.Venta.IdVendedor);
+            var idClave = idVendedorParaClaveLugares?.Invoke(item) ?? item.Venta.IdVendedor;
+            var clave = (mes.Year, mes.Month, idClave);
             if (!lugaresPorClave.TryGetValue(clave, out var set))
             {
                 set = new HashSet<Guid>();
@@ -836,11 +1446,13 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
         var zonificaciones = await CargarZonificacionesFiltradasAsync(
                 idCompania,
-                codigoPerfil: null,
+                codigoPerfilFiltroIgualdad: null,
+                solicitudParaFiltroIdPerfil: solicitud,
                 cancellationToken)
             .ConfigureAwait(false);
 
-        var zonasPorUsuarioLugar = ConstruirZonasPorUsuarioLugarMasReciente(zonificaciones);
+        var zonasPorUsuarioLugar = ConstruirZonasPorUsuarioLugarMasReciente(zonificaciones, idCompania);
+        var zonificacionesCompania = ZonificacionesMismaCompania(zonificaciones, idCompania);
 
         foreach (var fila in filas)
         {
@@ -858,7 +1470,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 idCompania,
                 inicioMes,
                 finExcl,
-                zonificaciones);
+                zonificacionesCompania);
 
             var claveFila = (fila.Anio, fila.Mes, fila.IdVendedor);
             if (lugaresPorClave.TryGetValue(claveFila, out var lugares) && lugares.Count > 0)
@@ -880,18 +1492,202 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             }
             else
             {
-                fila.LugaresConVigenciaZonificacion = new List<IncentivoPuntosLugarVigenciaDto>();
+                var lugaresGerentePeriodo = IncentivosVentasZonificacionHelper.ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
+                    zonificacionesCompania,
+                    idCompania,
+                    fila.IdVendedor,
+                    inicioMes,
+                    finExcl);
+                var idLugaresGerenteOrdenados = lugaresGerentePeriodo
+                    .Where(id => id != Guid.Empty)
+                    .OrderBy(x => x)
+                    .ToList();
+                if (idLugaresGerenteOrdenados.Count > 0)
+                {
+                    fila.IdLugaresConcatenados = string.Join(",", idLugaresGerenteOrdenados);
+                    fila.LugaresConVigenciaZonificacion = idLugaresGerenteOrdenados
+                        .Select(idL =>
+                        {
+                            zonasPorUsuarioLugar.TryGetValue((fila.IdVendedor, idL), out var z);
+                            return new IncentivoPuntosLugarVigenciaDto
+                            {
+                                IdLugar = idL,
+                                FechaInicioCambio = z?.FechaInicioCambio,
+                                FechaFinCambio = z?.FechaFinCambio
+                            };
+                        })
+                        .ToList();
+                }
+                else
+                {
+                    fila.LugaresConVigenciaZonificacion = new List<IncentivoPuntosLugarVigenciaDto>();
+                }
             }
         }
     }
 
     /// <summary>
-    /// Por cada par (usuario, lugar), la fila de zonificación activa con <see cref="ZonificacionVentaEntidad.FechaInicioCambio"/> más reciente.
+    /// Garantiza una fila por gerente en alcance para el mes, con totales en cero, cuando no hubo ventas procesadas.
+    /// </summary>
+    private static void AsegurarFilasResumenMesPorGerenteSinVentasProcesadas(
+        List<IncentivosPuntosResumenMesFilaDto> lista,
+        List<Guid> idsGerentesEnAlcance,
+        int anio,
+        int mes)
+    {
+        if (idsGerentesEnAlcance.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var idGerente in idsGerentesEnAlcance)
+        {
+            if (idGerente == Guid.Empty)
+            {
+                continue;
+            }
+
+            if (lista.Exists(f => f.Anio == anio && f.Mes == mes && f.IdVendedor == idGerente))
+            {
+                continue;
+            }
+
+            lista.Add(new IncentivosPuntosResumenMesFilaDto
+            {
+                Anio = anio,
+                Mes = mes,
+                EtiquetaMes = FormatearEtiquetaMes(anio, mes),
+                IdVendedor = idGerente,
+                TotalPuntosGanados = 0m,
+                TotalPuntosDigitalizados = 0m,
+                TotalPuntosReglaMotor = 0m,
+                NumeroVendedores = 0
+            });
+        }
+    }
+
+    /// <summary>
+    /// Garantiza una fila de detalle por gerente en alcance con totales en cero cuando no hubo ventas procesadas o falta el gerente.
+    /// </summary>
+    private static void AsegurarFilasDetalleListadoGerentesSinVentasProcesadas(
+        List<IncentivosPuntosDetalleListadoFilaDto> filas,
+        List<Guid> idsGerentesEnAlcance,
+        IncentivosPuntosContextoParametros contexto)
+    {
+        if (idsGerentesEnAlcance.Count == 0)
+        {
+            return;
+        }
+
+        var referenciasCatalogo = ConstruirReferenciasCatalogo(contexto.ParametrosLista);
+        foreach (var idGerente in idsGerentesEnAlcance)
+        {
+            if (idGerente == Guid.Empty)
+            {
+                continue;
+            }
+
+            if (filas.Exists(f => f.IdVendedor == idGerente))
+            {
+                continue;
+            }
+
+            filas.Add(new IncentivosPuntosDetalleListadoFilaDto
+            {
+                IdVendedor = idGerente,
+                IdPerfil = null,
+                IdLugaresConcatenados = string.Empty,
+                LugaresConVigenciaZonificacion = new List<IncentivoPuntosLugarVigenciaDto>(),
+                DetallePorPlan = new List<IncentivosPuntosDetallePlanDto>(),
+                ReferenciasCatalogo = referenciasCatalogo.ToList(),
+                TotalPuntosGanados = 0m,
+                TotalPuntosDigitalizados = 0m,
+                TotalPuntosReglaMotor = 0m,
+                NumeroVendedores = 0,
+                Comision = 0m
+            });
+        }
+    }
+
+    /// <summary>
+    /// Completa perfil y lugares del detalle para filas gerente sin ventas en el mes, usando la zonificación ya cargada.
+    /// </summary>
+    private static void CompletarLugaresYPerfilDetalleGerenteSinVentasDesdeZonificacion(
+        List<IncentivosPuntosDetalleListadoFilaDto> filas,
+        IReadOnlyList<ZonificacionVentaEntidad> zonificaciones,
+        Guid idCompania,
+        DateTime inicioMes,
+        DateTime finExcl)
+    {
+        if (filas.Count == 0)
+        {
+            return;
+        }
+
+        var zComp = ZonificacionesMismaCompania(zonificaciones, idCompania);
+        var zonasPorUsuarioLugar = ConstruirZonasPorUsuarioLugarMasReciente(zonificaciones, idCompania);
+        foreach (var fila in filas)
+        {
+            if (!string.IsNullOrWhiteSpace(fila.IdLugaresConcatenados))
+            {
+                continue;
+            }
+
+            if (!fila.IdPerfil.HasValue || fila.IdPerfil.Value == Guid.Empty)
+            {
+                fila.IdPerfil = IncentivosPuntosComisionVendedorMotorHelper.ResolverIdPerfilUsuarioEnPeriodo(
+                    fila.IdVendedor,
+                    idCompania,
+                    inicioMes,
+                    finExcl,
+                    zComp);
+            }
+
+            var idLugaresGerente = IncentivosVentasZonificacionHelper.ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
+                zComp,
+                idCompania,
+                fila.IdVendedor,
+                inicioMes,
+                finExcl);
+            var ordenados = idLugaresGerente.Where(id => id != Guid.Empty).OrderBy(x => x).ToList();
+            if (ordenados.Count == 0)
+            {
+                continue;
+            }
+
+            fila.IdLugaresConcatenados = string.Join(",", ordenados);
+            fila.LugaresConVigenciaZonificacion = ordenados
+                .Select(idL =>
+                {
+                    zonasPorUsuarioLugar.TryGetValue((fila.IdVendedor, idL), out var z);
+                    return new IncentivoPuntosLugarVigenciaDto
+                    {
+                        IdLugar = idL,
+                        FechaInicioCambio = z?.FechaInicioCambio,
+                        FechaFinCambio = z?.FechaFinCambio
+                    };
+                })
+                .ToList();
+        }
+    }
+
+    /// <summary>
+    /// Filtra por compañía y devuelve solo filas de <see cref="ZonificacionVentaEntidad"/> con ese <c>IdCompania</c>.
+    /// </summary>
+    private static List<ZonificacionVentaEntidad> ZonificacionesMismaCompania(
+        IReadOnlyList<ZonificacionVentaEntidad> zonificaciones,
+        Guid idCompania) =>
+        zonificaciones.Where(z => z.IdCompania == idCompania).ToList();
+
+    /// <summary>
+    /// Por cada par (usuario, lugar), la fila de zonificación con <see cref="ZonificacionVentaEntidad.FechaInicioCambio"/> más reciente
+    /// (solo filas de la compañía indicada).
     /// </summary>
     private static Dictionary<(Guid IdUsuario, Guid IdLugar), ZonificacionVentaEntidad> ConstruirZonasPorUsuarioLugarMasReciente(
-        IReadOnlyList<ZonificacionVentaEntidad> zonificaciones) =>
+        IReadOnlyList<ZonificacionVentaEntidad> zonificaciones,
+        Guid idCompania) =>
         zonificaciones
-            .Where(z => z.Activo)
+            .Where(z => z.IdCompania == idCompania)
             .GroupBy(z => (z.IdUsuario, z.IdLugar))
             .ToDictionary(
                 g => g.Key,
@@ -965,18 +1761,13 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             ? _servicioUsuarios.ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken)
             : Task.FromResult(new Dictionary<Guid, string>());
 
-        var tareasPerfil = idsPerfiles
-            .Select(async id =>
-            {
-                var nombre = await _obtenerNombrePerfilPorId
-                    .ObtenerNombrePerfilAsync(id, cancellationToken)
-                    .ConfigureAwait(false);
-                return (id, nombre);
-            });
-        var resultadosPerfil = await Task.WhenAll(tareasPerfil).ConfigureAwait(false);
-        var nombresPerfilPorId = resultadosPerfil.ToDictionary(x => x.id, x => x.nombre);
+        var perfilesTask = idsPerfiles.Count > 0
+            ? _obtenerNombresPerfilesPorIds.ObtenerNombresPerfilesAsync(idsPerfiles.ToList(), cancellationToken)
+            : Task.FromResult<IReadOnlyDictionary<Guid, string?>>(new Dictionary<Guid, string?>());
 
-        await Task.WhenAll(usuariosTask, lugaresTask).ConfigureAwait(false);
+        await Task.WhenAll(usuariosTask, lugaresTask, perfilesTask).ConfigureAwait(false);
+        var nombresPerfilPorId = (await perfilesTask.ConfigureAwait(false))
+            .ToDictionary(kv => kv.Key, kv => kv.Value);
         var usuarios = await usuariosTask.ConfigureAwait(false);
         var lugares = await lugaresTask.ConfigureAwait(false);
         return (usuarios, lugares, nombresPerfilPorId);
@@ -1144,6 +1935,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         List<IncentivosPuntosResumenMesFilaDto> todasLasFilas,
         IReadOnlyList<ZonificacionVentaEntidad> zonificacionesMotor,
         ComisionMotorPeriodoCalculo periodo,
+        bool informeAgregaVentasEquipoEnFilaGerente,
         CancellationToken cancellationToken)
     {
         var esGerente = IncentivosVentasZonificacionHelper.UsuarioEsGerenteEnPeriodoSegunZonificacion(
@@ -1156,6 +1948,30 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         if (!esGerente)
         {
             return (fila.TotalPuntosReglaMotor, 0);
+        }
+
+        if (informeAgregaVentasEquipoEnFilaGerente)
+        {
+            var lugaresGerenteInforme = IncentivosVentasZonificacionHelper.ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
+                zonificacionesMotor,
+                periodo.IdCompania,
+                fila.IdVendedor,
+                periodo.InicioMes,
+                periodo.FinExcl);
+            var idLugarPresupuestoInforme = lugaresGerenteInforme.Where(g => g != Guid.Empty).OrderBy(g => g).FirstOrDefault();
+            if (idLugarPresupuestoInforme == Guid.Empty)
+            {
+                return (fila.TotalPuntosReglaMotor, 0);
+            }
+
+            var numVInforme = await _presupuestoIncentivosConsulta
+                .ObtenerNumeroVendedoresAsync(periodo.IdCompania, idLugarPresupuestoInforme, periodo.PrimerDia, cancellationToken)
+                .ConfigureAwait(false);
+            var numeroVendedoresInforme = numVInforme ?? 0;
+            var totalPuntosParaMotorInforme = numVInforme is > 0
+                ? fila.TotalPuntosReglaMotor / numVInforme.Value
+                : 0m;
+            return (totalPuntosParaMotorInforme, numeroVendedoresInforme);
         }
 
         var lugaresGerente = IncentivosVentasZonificacionHelper.ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
@@ -1190,6 +2006,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         List<IncentivosPuntosDetalleListadoFilaDto> todasLasFilas,
         IReadOnlyList<ZonificacionVentaEntidad> zonificacionesMotor,
         ComisionMotorPeriodoCalculo periodo,
+        bool informeAgregaVentasEquipoEnFilaGerente,
         CancellationToken cancellationToken)
     {
         var esGerente = IncentivosVentasZonificacionHelper.UsuarioEsGerenteEnPeriodoSegunZonificacion(
@@ -1202,6 +2019,30 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         if (!esGerente)
         {
             return (fila.TotalPuntosReglaMotor, 0);
+        }
+
+        if (informeAgregaVentasEquipoEnFilaGerente)
+        {
+            var lugaresGerenteInforme = IncentivosVentasZonificacionHelper.ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
+                zonificacionesMotor,
+                periodo.IdCompania,
+                fila.IdVendedor,
+                periodo.InicioMes,
+                periodo.FinExcl);
+            var idLugarPresupuestoInforme = lugaresGerenteInforme.Where(g => g != Guid.Empty).OrderBy(g => g).FirstOrDefault();
+            if (idLugarPresupuestoInforme == Guid.Empty)
+            {
+                return (fila.TotalPuntosReglaMotor, 0);
+            }
+
+            var numVInforme = await _presupuestoIncentivosConsulta
+                .ObtenerNumeroVendedoresAsync(periodo.IdCompania, idLugarPresupuestoInforme, periodo.PrimerDia, cancellationToken)
+                .ConfigureAwait(false);
+            var numeroVendedoresInforme = numVInforme ?? 0;
+            var totalPuntosParaMotorInforme = numVInforme is > 0
+                ? fila.TotalPuntosReglaMotor / numVInforme.Value
+                : 0m;
+            return (totalPuntosParaMotorInforme, numeroVendedoresInforme);
         }
 
         var lugaresGerente = IncentivosVentasZonificacionHelper.ObtenerIdLugaresDondeUsuarioEsGerenteEnPeriodo(
@@ -1232,6 +2073,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         List<IncentivosPuntosResumenMesFilaDto> filas,
         Guid idCompania,
         IncentivosPuntosContextoParametros contexto,
+        bool informeAgregaVentasEquipoEnFilaGerente,
         CancellationToken cancellationToken)
     {
         if (filas.Count == 0)
@@ -1246,9 +2088,11 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
         var zonificacionesMotor = await CargarZonificacionesFiltradasAsync(
                 idCompania,
-                codigoPerfil: null,
+                codigoPerfilFiltroIgualdad: null,
+                solicitudParaFiltroIdPerfil: solicitud,
                 cancellationToken)
             .ConfigureAwait(false);
+        var zonificacionesMotorCompania = ZonificacionesMismaCompania(zonificacionesMotor, idCompania);
 
         foreach (var fila in filas)
         {
@@ -1261,8 +2105,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             var (totalPuntosParaMotor, numeroVendedores) = await CalcularTotalPuntosMotorYNumeroVendedoresResumenMesFilaAsync(
                     fila,
                     filas,
-                    zonificacionesMotor,
+                    zonificacionesMotorCompania,
                     periodo,
+                    informeAgregaVentasEquipoEnFilaGerente,
                     cancellationToken)
                 .ConfigureAwait(false);
             fila.NumeroVendedores = numeroVendedores;
@@ -1278,7 +2123,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
                 idCompania,
                 inicioMes,
                 finExcl,
-                zonificacionesMotor);
+                zonificacionesMotorCompania);
             if (!idPerfil.HasValue)
             {
                 continue;
@@ -1301,6 +2146,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         Guid idCompania,
         ConsultarIncentivosPuntosSolicitudDto solicitud,
         IncentivosPuntosContextoParametros contexto,
+        bool informeAgregaVentasEquipoEnFilaGerente,
         CancellationToken cancellationToken)
     {
         if (filas.Count == 0)
@@ -1319,9 +2165,11 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
 
         var zonificacionesMotor = await CargarZonificacionesFiltradasAsync(
                 idCompania,
-                codigoPerfil: null,
+                codigoPerfilFiltroIgualdad: null,
+                solicitudParaFiltroIdPerfil: solicitud,
                 cancellationToken)
             .ConfigureAwait(false);
+        var zonificacionesMotorCompania = ZonificacionesMismaCompania(zonificacionesMotor, idCompania);
 
         var periodo = new ComisionMotorPeriodoCalculo(idCompania, inicioMes, finExcl, primerDia);
         foreach (var fila in filas)
@@ -1329,8 +2177,9 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             var (totalPuntosParaMotor, numeroVendedores) = await CalcularTotalPuntosMotorYNumeroVendedoresDetalleListadoFilaAsync(
                     fila,
                     filas,
-                    zonificacionesMotor,
+                    zonificacionesMotorCompania,
                     periodo,
+                    informeAgregaVentasEquipoEnFilaGerente,
                     cancellationToken)
                 .ConfigureAwait(false);
             fila.NumeroVendedores = numeroVendedores;
@@ -1458,7 +2307,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         VentaRealizadaPuntosDto dto,
         bool digitalizada,
         DateTime primerDiaMes,
-        IncentivosPuntosContextoParametros contexto)
+        VentaRealizadaPuntosMapasCalculoUnitario mapasCalculoUnitario)
     {
         var filaAgrup = catalogoAgrupacion.ResolverAgrupacionParaVenta(venta);
         if (filaAgrup == null)
@@ -1487,7 +2336,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         else
             AcumularCobradoVentaNuevaEnBucket(b, cobrado, dto, digitalizada);
 
-        SumarDigitalizadosPlanAlBucketSiAplica(b, venta, digitalizada, cobrado, contexto);
+        SumarDigitalizadosPlanAlBucketSiAplica(b, venta, digitalizada, cobrado, mapasCalculoUnitario);
     }
 
     private static void ActualizarIdGrupoProductoDesdeVentaSiAplica(
@@ -1512,24 +2361,24 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         bool ventaEnMes,
         VentaRealizadaPuntosDto dto,
         bool digitalizada)
-    {
-        b.PuntosGanadosUpgrades += cobrado;
-        if (ventaEnMes)
-            b.UpgradesMesActualCobradas++;
-        else if (dto.PuntosCobradosMesesAnteriores > 0m)
-            b.UpgradesMesesAnterioresCobradas++;
-        if (digitalizada)
-            b.UpgradesCobradasDigitalizadas++;
-    }
+        {
+            b.PuntosGanadosUpgrades += cobrado;
+            if (ventaEnMes)
+                b.UpgradesMesActualCobradas++;
+            else if (dto.PuntosCobradosMesesAnteriores > 0m)
+                b.UpgradesMesesAnterioresCobradas++;
+            if (digitalizada)
+                b.UpgradesCobradasDigitalizadas++;
+            }
 
     private static void AcumularCobradoVentaNuevaEnBucket(
         IncentivosPuntosBucketAgrupacionAcumulado b,
         decimal cobrado,
         VentaRealizadaPuntosDto dto,
         bool digitalizada)
-    {
-        b.PuntosGanadosVentas += cobrado;
-        b.VentasNuevasCobradas++;
+        {
+            b.PuntosGanadosVentas += cobrado;
+            b.VentasNuevasCobradas++;
         if (dto.PuntosCobradosMesesAnteriores > 0m)
             b.VentasNuevasMesesAnterioresCobradas++;
         if (digitalizada)
@@ -1541,66 +2390,27 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         Venta venta,
         bool digitalizada,
         decimal cobrado,
-        IncentivosPuntosContextoParametros contexto)
+        VentaRealizadaPuntosMapasCalculoUnitario mapasCalculoUnitario)
     {
         if (!digitalizada || cobrado <= 0m)
             return;
-        b.TotalPuntosDigitalizadosPlan += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
-            venta,
-            contexto.PuntosPorPlan,
-            contexto.PuntosUpgradePorPlan,
-            contexto.MetaPuntosNivel1,
-                contexto.PuntosVentaNuevaPorGrupoProducto,
-                contexto.PuntosUpgradePorGrupoProducto);
+            b.TotalPuntosDigitalizadosPlan += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
+                venta,
+                mapasCalculoUnitario);
     }
 
     /// <summary>
     /// Catálogo de referencias para detalle por puntos: solo filas <c>Tipo=AGRUPACION</c>;
     /// <see cref="ReferenciasCatalogoPuntosDto.Id"/> = <c>Parametro</c>, <see cref="ReferenciasCatalogoPuntosDto.Nombre"/> = <c>Valor</c>,
     /// <see cref="ReferenciasCatalogoPuntosDto.TipoParametro"/> = columna <c>TipoParametro</c> (si viene vacía, <c>Tipo</c>);
-    /// <see cref="ReferenciasCatalogoPuntosDto.Multiplicador"/> = primer <c>Valor</c> de fila <c>Tipo=PUNTO</c> y <c>TipoParametro=NUMERO_PUNTOS</c>
-    /// cuyo <c>RelacionId</c> coincide con un token del CSV en <c>RelacionId</c> de la agrupación (orden del CSV).
+    /// <see cref="ReferenciasCatalogoPuntosDto.Multiplicador"/> = primer <c>Valor</c> resoluble: tokens del CSV de la agrupación en orden;
+    /// por cada token, primero fila <c>PUNTO</c> con <c>Parametro=CANTIDAD</c>, <c>NUMERO_PUNTOS</c> y <c>RelacionId</c> igual al token; si no hay, misma regla con <c>NUMERO_PUNTOS_UPGRADE</c>.
     /// </summary>
     private static List<ReferenciasCatalogoPuntosDto> ConstruirReferenciasCatalogo(
-        IReadOnlyList<ParametroIncentivoDto> parametros)
-    {
-        var lista = new List<ReferenciasCatalogoPuntosDto>();
-        foreach (var p in parametros)
-        {
-            if (!string.Equals(
-                    p.Tipo,
-                    IncentivosPuntosParametrizacionConstantes.TipoParametroIncentivoAgrupacion,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (string.IsNullOrWhiteSpace(p.Parametro) && string.IsNullOrWhiteSpace(p.Valor))
-            {
-                continue;
-            }
-
-            var idParametro = (p.Parametro ?? string.Empty).Trim();
-            var nombreValor = (p.Valor ?? string.Empty).Trim();
-            var tipoParametro = string.IsNullOrWhiteSpace(p.TipoParametro)
-                ? (p.Tipo ?? string.Empty).Trim()
-                : p.TipoParametro.Trim();
-
-            var multiplicador = IncentivosPuntosReferenciasCatalogoMultiplicadorHelper.ResolverMultiplicadorDesdeRelacionIdsPuntos(
-                p.RelacionId,
-                parametros);
-
-            lista.Add(new ReferenciasCatalogoPuntosDto
-            {
-                Id = string.IsNullOrEmpty(idParametro) ? p.Id.ToString() : idParametro,
-                Nombre = nombreValor,
-                TipoParametro = tipoParametro,
-                Multiplicador = multiplicador
-            });
-        }
-
-        return lista;
-    }
+        IReadOnlyList<ParametroIncentivoDto> parametros) =>
+        IncentivosReferenciasCatalogoPuntosDesdeParametrosHelper.ConstruirLista(
+            parametros,
+            FiltroTipoFilaCatalogoAgrupacionPuntos.TipoCoincideAgrupacion);
 
     private static string FormatearEtiquetaMes(int anio, int mes)
     {

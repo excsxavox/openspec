@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Incentivos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Dominio.Excepciones;
@@ -16,6 +17,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Incentivos.v1;
 [ApiController]
 [ValidarPaginacion]
 [Route("api/ventas/v1/resumen-incentivos-ventas")]
+[Route("api/ventas/v1/incentivos-ventas/resumen-por-mes")]
 [Produces("application/json")]
 [Tags("Incentivos")]
 public class ResumenIncentivosVentasMensualControlador : VentasControladorBase
@@ -51,6 +53,10 @@ public class ResumenIncentivosVentasMensualControlador : VentasControladorBase
         if (request.Pagina.HasValue != request.TamanoPagina.HasValue)
             return BadRequest("Si se proporciona paginación, ambos 'pagina' y 'tamanoPagina' son requeridos.");
 
+        var errorPerfiles = IncentivosExportacionPerfilesValidador.ObtenerMensajeErrorSiInvalido(request.Perfiles);
+        if (errorPerfiles is not null)
+            return BadRequest(errorPerfiles);
+
         var solicitud = new ConsultarResumenIncentivosVentasMensualSolicitudDto
         {
             IdCompania = request.IdCompania,
@@ -62,7 +68,8 @@ public class ResumenIncentivosVentasMensualControlador : VentasControladorBase
             CodigoPerfil = request.CodigoPerfil,
             Pagina = request.Pagina,
             TamanoPagina = request.TamanoPagina,
-            CodigoIncentivoParametros = request.CodigoIncentivoParametros
+            CodigoIncentivoParametros = request.CodigoIncentivoParametros,
+            Perfiles = request.Perfiles?.ToList()
         };
 
         try

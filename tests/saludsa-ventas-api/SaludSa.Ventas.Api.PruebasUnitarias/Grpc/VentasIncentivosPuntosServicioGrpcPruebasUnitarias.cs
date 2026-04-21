@@ -3,6 +3,7 @@ using Grpc.Core;
 using Moq;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Grpc.Incentivos;
 using SaludSa.Compartido.Grpc.VentasIncentivosPuntos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.Grpc;
@@ -16,6 +17,16 @@ namespace SaludSa.Ventas.Api.PruebasUnitarias.Grpc;
 /// </summary>
 public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
 {
+    private static readonly IReadOnlyList<PerfilIncentivoExportacionEntrada> PerfilesPruebaGrpc =
+        new List<PerfilIncentivoExportacionEntrada>
+        {
+            new()
+            {
+                IdPerfil = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+                CodigoPerfil = "VENDEDOR"
+            }
+        };
+
     private static readonly DateTime InicioMes = new(2024, 5, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime FinMes = new(2024, 5, 31, 0, 0, 0, DateTimeKind.Utc);
 
@@ -30,6 +41,13 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         });
+    }
+
+    private static IncentivosPuntosExportacionSolicitud CrearSolicitudExportacionConPerfiles(string solicitudJson)
+    {
+        var solicitud = new IncentivosPuntosExportacionSolicitud { SolicitudJson = solicitudJson };
+        IncentivosExportacionPerfilesGrpcMapeador.AsignarAPuntos(PerfilesPruebaGrpc, solicitud);
+        return solicitud;
     }
 
     [Fact]
@@ -105,7 +123,7 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
             Pagina = 3,
             TamanoPagina = 20
         };
-        var request = new IncentivosPuntosExportacionSolicitud { SolicitudJson = SerializarSolicitud(dto) };
+        var request = CrearSolicitudExportacionConPerfiles(SerializarSolicitud(dto));
 
         var respuesta = await servicio.ConsultarResumenPorMesParaExportacion(request, CrearServerCallContext());
 
@@ -139,7 +157,7 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
-        var request = new IncentivosPuntosExportacionSolicitud { SolicitudJson = SerializarSolicitud(dto) };
+        var request = CrearSolicitudExportacionConPerfiles(SerializarSolicitud(dto));
 
         await servicio.ConsultarResumenPorMesParaExportacion(request, CrearServerCallContext());
 
@@ -163,12 +181,15 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
-        var request = new IncentivosPuntosExportacionSolicitud { SolicitudJson = SerializarSolicitud(dto) };
+        var request = CrearSolicitudExportacionConPerfiles(SerializarSolicitud(dto));
 
         await servicio.ConsultarDetalleListadoParaExportacion(request, CrearServerCallContext());
 
         mockCaso.Verify(x => x.ConsultarDetalleListadoAsync(
-            It.Is<ConsultarIncentivosPuntosSolicitudDto>(s => s.Pagina == null && s.TamanoPagina == null),
+            It.Is<ConsultarIncentivosPuntosSolicitudDto>(s =>
+                s.Pagina == null
+                && s.TamanoPagina == null
+                && s.AgruparDetalleListadoPorVendedor),
             It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -188,7 +209,7 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
             FechaFin = FinMes,
             Vendedores = new List<string> { Guid.NewGuid().ToString() }
         };
-        var request = new IncentivosPuntosExportacionSolicitud { SolicitudJson = SerializarSolicitud(dto) };
+        var request = CrearSolicitudExportacionConPerfiles(SerializarSolicitud(dto));
 
         await servicio.ConsultarDetallePorPersonaParaExportacion(request, CrearServerCallContext());
 
@@ -213,7 +234,7 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
-        var request = new IncentivosPuntosExportacionSolicitud { SolicitudJson = SerializarSolicitud(dto) };
+        var request = CrearSolicitudExportacionConPerfiles(SerializarSolicitud(dto));
 
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             servicio.ConsultarResumenPorMesParaExportacion(request, CrearServerCallContext()));
@@ -237,7 +258,7 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
-        var request = new IncentivosPuntosExportacionSolicitud { SolicitudJson = SerializarSolicitud(dto) };
+        var request = CrearSolicitudExportacionConPerfiles(SerializarSolicitud(dto));
 
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             servicio.ConsultarDetalleListadoParaExportacion(request, CrearServerCallContext()));
@@ -260,7 +281,7 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
-        var request = new IncentivosPuntosExportacionSolicitud { SolicitudJson = SerializarSolicitud(dto) };
+        var request = CrearSolicitudExportacionConPerfiles(SerializarSolicitud(dto));
 
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             servicio.ConsultarDetallePorPersonaParaExportacion(request, CrearServerCallContext()));
@@ -283,7 +304,7 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
-        var request = new IncentivosPuntosExportacionSolicitud { SolicitudJson = SerializarSolicitud(dto) };
+        var request = CrearSolicitudExportacionConPerfiles(SerializarSolicitud(dto));
 
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             servicio.ConsultarResumenPorMesParaExportacion(request, CrearServerCallContext()));
@@ -306,7 +327,7 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
-        var request = new IncentivosPuntosExportacionSolicitud { SolicitudJson = SerializarSolicitud(dto) };
+        var request = CrearSolicitudExportacionConPerfiles(SerializarSolicitud(dto));
 
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             servicio.ConsultarResumenPorMesParaExportacion(request, CrearServerCallContext()));
@@ -335,7 +356,7 @@ public class VentasIncentivosPuntosServicioGrpcPruebasUnitarias
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
-        var request = new IncentivosPuntosExportacionSolicitud { SolicitudJson = SerializarSolicitud(dto) };
+        var request = CrearSolicitudExportacionConPerfiles(SerializarSolicitud(dto));
 
         await servicio.ConsultarResumenPorMesParaExportacion(request, CrearServerCallContext());
 

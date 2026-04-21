@@ -1,6 +1,7 @@
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
 using Moq;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Exportacion.Excel;
@@ -18,6 +19,16 @@ namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
 /// </summary>
 public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
 {
+    private static readonly IReadOnlyList<PerfilIncentivoExportacionEntrada> PerfilesPruebaExportacion =
+        new List<PerfilIncentivoExportacionEntrada>
+        {
+            new()
+            {
+                IdPerfil = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+                CodigoPerfil = "GERENTE"
+            }
+        };
+
     private static ExportarResumenIncentivosVentasMensualServicio CrearServicio(
         IVentasIncentivosReporteGrpcClient? grpc = null,
         IUsuariosGrpcClient? usuariosGrpc = null,
@@ -50,7 +61,14 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
             ["fechaFin"] = "2024-03-31",
             ["codigoPerfil"] = "EJEMPLO"
         });
-        return new ExportarReporteRequest(ExportType.Excel, "Resumen ventas", "rpt.xlsx", filtros);
+        return new ExportarReporteRequest(
+            ExportType.Excel,
+            "Resumen ventas",
+            "rpt.xlsx",
+            filtros,
+            null,
+            null,
+            PerfilesPruebaExportacion);
     }
 
     [Fact]
@@ -108,6 +126,7 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
         mockGrpc
             .Setup(g => g.ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
                 It.IsAny<string>(),
+                It.IsAny<IReadOnlyList<PerfilIncentivoExportacionEntrada>>(),
                 It.IsAny<Metadata?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ConsultarResumenIncentivosVentasMensualExportacionRespuesta
@@ -143,6 +162,7 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
         mockGrpc
             .Setup(g => g.ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
                 It.IsAny<string>(),
+                It.IsAny<IReadOnlyList<PerfilIncentivoExportacionEntrada>>(),
                 It.IsAny<Metadata?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ConsultarResumenIncentivosVentasMensualExportacionRespuesta
@@ -177,6 +197,7 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
         mockGrpc
             .Setup(g => g.ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
                 It.IsAny<string>(),
+                It.IsAny<IReadOnlyList<PerfilIncentivoExportacionEntrada>>(),
                 It.IsAny<Metadata?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ConsultarResumenIncentivosVentasMensualExportacionRespuesta
@@ -200,7 +221,14 @@ public class ExportarResumenIncentivosVentasMensualServicioPruebasUnitarias
             ["fechaFin"] = "2024-03-31",
             ["codigoPerfil"] = "GERENTE"
         });
-        var request = new ExportarReporteRequest(ExportType.Excel, "Resumen ventas", "rpt.xlsx", filtros);
+        var request = new ExportarReporteRequest(
+            ExportType.Excel,
+            "Resumen ventas",
+            "rpt.xlsx",
+            filtros,
+            null,
+            null,
+            PerfilesPruebaExportacion);
 
         var (bytes, total) = await servicio.ExportarAsync(request, CancellationToken.None);
 
