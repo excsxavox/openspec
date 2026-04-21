@@ -176,6 +176,16 @@ public interface IRepositorioPerfil
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene el identificador y nombre de los perfiles indicados en una sola consulta (sin relaciones).
+    /// </summary>
+    /// <param name="idsPerfil">Identificadores de perfil (se ignoran vacíos; se deduplican en consulta).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de pares id–nombre solo para filas existentes en base de datos.</returns>
+    Task<List<(Guid IdPerfil, string NombrePerfil)>> ObtenerNombresPorIdsAsync(
+        IReadOnlyList<Guid> idsPerfil,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Guarda solo el perfil (sin relaciones). Desvincula los componentes antes de guardar.
     /// </summary>
     /// <param name="perfil">Perfil a guardar</param>

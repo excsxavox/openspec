@@ -909,6 +909,47 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <inheritdoc />
+    public async Task<List<(Guid IdPerfil, string NombrePerfil)>> ObtenerNombresPorIdsAsync(
+        IReadOnlyList<Guid> idsPerfil,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(idsPerfil);
+        if (idsPerfil.Count == 0)
+        {
+            return [];
+        }
+
+        var distintos = idsPerfil.Where(x => x != Guid.Empty).Distinct().ToList();
+        if (distintos.Count == 0)
+        {
+            return [];
+        }
+
+        try
+        {
+            var filas = await _contexto.Perfiles.AsNoTracking()
+                .Where(p => distintos.Contains(p.IdPerfil))
+                .Select(p => new { p.IdPerfil, p.NombrePerfil })
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            return filas.ConvertAll(f => (f.IdPerfil, f.NombrePerfil ?? string.Empty));
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener nombres de perfil por IDs",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al obtener nombres de perfil por IDs", ex);
+        }
+    }
+
     /// <summary>
     /// Guarda solo el perfil (sin relaciones). Desvincula los componentes antes de guardar.
     /// </summary>

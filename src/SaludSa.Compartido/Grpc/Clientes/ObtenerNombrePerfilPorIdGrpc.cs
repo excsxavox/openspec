@@ -1,76 +1,36 @@
-using Grpc.Core;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
-using SaludSa.Compartido.Grpc.Perfil;
-using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Compartido.Grpc.Clientes;
 
 /// <summary>
-/// Obtiene el nombre de un perfil por su ID vía gRPC (rpc ObtenerPorId).
+/// Obtiene el nombre de un perfil por su ID delegando en <see cref="IObtenerNombresPerfilesPorIds"/> (una llamada batch con un solo id).
 /// </summary>
-public class ObtenerNombrePerfilPorIdGrpc : IObtenerNombrePerfilPorId
+public sealed class ObtenerNombrePerfilPorIdGrpc : IObtenerNombrePerfilPorId
 {
-    private const string ClaveIdPerfil = "IdPerfil";
-
-    private readonly PerfilGrpc.PerfilGrpcClient _client;
-    private readonly ILoggerPort _loggerEventGrid;
+    private readonly IObtenerNombresPerfilesPorIds _obtenerNombresPerfilesPorIds;
 
     /// <summary>
-    /// Inicializa el cliente que resuelve el nombre del perfil por ID.
+    /// Inicializa el adaptador de un solo id sobre el cliente batch.
     /// </summary>
-    /// <param name="client">Cliente gRPC de Perfil</param>
-    /// <param name="loggerEventGrid">Logger estructurado</param>
-    public ObtenerNombrePerfilPorIdGrpc(
-        PerfilGrpc.PerfilGrpcClient client,
-        ILoggerPort loggerEventGrid)
+    /// <param name="obtenerNombresPerfilesPorIds">Cliente batch de nombres de perfil.</param>
+    public ObtenerNombrePerfilPorIdGrpc(IObtenerNombresPerfilesPorIds obtenerNombresPerfilesPorIds)
     {
-        _client = client ?? throw new ArgumentNullException(nameof(client));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _obtenerNombresPerfilesPorIds = obtenerNombresPerfilesPorIds
+            ?? throw new ArgumentNullException(nameof(obtenerNombresPerfilesPorIds));
     }
 
     /// <inheritdoc />
     public async Task<string?> ObtenerNombrePerfilAsync(Guid idPerfil, CancellationToken cancellationToken = default)
     {
-        try
+        if (idPerfil == Guid.Empty)
         {
-            var request = new ObtenerPerfilPorIdSolicitud
-            {
-                IdPerfil = idPerfil.ToString()
-            };
+            return null;
+        }
 
-            var respuesta = await _client.ObtenerPorIdAsync(
-                request,
-                cancellationToken: cancellationToken);
+        var mapa = await _obtenerNombresPerfilesPorIds
+            .ObtenerNombresPerfilesAsync(new[] { idPerfil }, cancellationToken)
+            .ConfigureAwait(false);
 
-            return respuesta?.NombrePerfil;
-        }
-        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
-        {
-            _loggerEventGrid.Debug("No se encontró perfil por ID", new Dictionary<string, string> { { ClaveIdPerfil, idPerfil.ToString() } });
-            return null;
-        }
-        catch (RpcException ex) when (ex.StatusCode == StatusCode.DeadlineExceeded || ex.StatusCode == StatusCode.Cancelled)
-        {
-            _loggerEventGrid.Debug("Timeout o cancelación al obtener perfil por ID", new Dictionary<string, string>
-            {
-                { ClaveIdPerfil, idPerfil.ToString() },
-                { "StatusCode", ex.StatusCode.ToString() }
-            });
-            return null;
-        }
-        catch (OperationCanceledException)
-        {
-            _loggerEventGrid.Debug("Operación cancelada al obtener perfil por ID", new Dictionary<string, string> { { ClaveIdPerfil, idPerfil.ToString() } });
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al obtener nombre de perfil por ID vía gRPC.", ex, new Dictionary<string, string>
-            {
-                { ClaveIdPerfil, idPerfil.ToString() },
-                { "TipoExcepcion", ex.GetType().Name }
-            });
-            return null;
-        }
+        return mapa.TryGetValue(idPerfil, out var nombre) ? nombre : null;
     }
 }

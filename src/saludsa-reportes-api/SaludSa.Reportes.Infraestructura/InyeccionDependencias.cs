@@ -89,11 +89,18 @@ public static class InyeccionDependencias
         services.AddScoped<ExcelReporteBuilder>();
         services.AddScoped<IReporteBuilder>(sp => sp.GetRequiredService<ExcelReporteBuilder>());
         services.AddScoped<ExportarIncentivosPorAgenciaFlujoEjecutivoDesdeVentasServicio>();
+        services.AddScoped<ExportarIncentivoMisVentasDesdeVentasServicio>();
+        services.AddScoped<ExportarIncentivosPorPuntosConsultaYTotalDesdeVentasServicio>();
+        services.AddScoped<ExportarIncentivosPorVentasConsultaYTotalDesdeVentasServicio>();
 
         services.AddScoped<IExportarFacturacionDetalleLiquidacionServicio, ExportarFacturacionDetalleLiquidacionServicio>();
         services.AddScoped<IExportarResumenIncentivosPuntosServicio, ExportarResumenIncentivosPuntosServicio>();
         services.AddScoped<IExportarResumenIncentivosVentasMensualServicio, ExportarResumenIncentivosVentasMensualServicio>();
         services.AddScoped<IExportarDetalleIncentivosPuntosServicio, ExportarDetalleIncentivosPuntosServicio>();
+        services.AddScoped<IResolverTextoPerfilFiltrosCabeceraIncentivosServicio>(sp =>
+            new ResolverTextoPerfilFiltrosCabeceraIncentivosServicio(
+                sp.GetService<IObtenerNombresPerfilesPorIds>(),
+                sp.GetService<IObtenerNombrePerfilPorId>()));
 
         // Registrar orquestador de exportación (se resuelve después de ConfigurarLoggingEventGrid)
         services.AddScoped<IRegistradorAuditoriaExportacion>(sp =>

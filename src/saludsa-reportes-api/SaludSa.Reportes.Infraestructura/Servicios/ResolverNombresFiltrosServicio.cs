@@ -58,7 +58,7 @@ public class ResolverNombresFiltrosServicio : IResolverNombresFiltrosServicio
                 continue;
             }
 
-            var nombresResueltos = await ResolverNombresParaClaveAsync(idStr, cancellationToken);
+            var nombresResueltos = await ResolverNombresParaClaveAsync(clave, idStr, cancellationToken);
             resultado[clave] = nombresResueltos ?? idStr;
         }
 
@@ -67,11 +67,14 @@ public class ResolverNombresFiltrosServicio : IResolverNombresFiltrosServicio
 
     /// <summary>
     /// Resuelve los nombres para una clave de zonificación que puede contener múltiples IDs separados por coma.
+    /// <c>region</c>, <c>región</c>, <c>zona</c> y <c>provincia</c> usan <see cref="IUsuariosGrpcClient.ObtenerNombreZonaPorIdAffinityAsync"/> (jerarquía de zonas en Usuarios);
+    /// el resto de claves de <see cref="ClavesZonificacion"/> usan <see cref="IUsuariosGrpcClient.ObtenerNombreLugarPorIdAffinityAsync"/> (lugares).
     /// </summary>
-    private async Task<string?> ResolverNombresParaClaveAsync(string idStr, CancellationToken cancellationToken)
+    private async Task<string?> ResolverNombresParaClaveAsync(string clave, string idStr, CancellationToken cancellationToken)
     {
         var ids = idStr.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var nombres = new List<string>();
+        var usarZonaJerarquia = EsClaveJerarquiaZona(clave);
 
         foreach (var idPart in ids)
         {
@@ -84,11 +87,40 @@ public class ResolverNombresFiltrosServicio : IResolverNombresFiltrosServicio
                 continue;
             }
 
-            var nombre = await ResolverNombreLugarPorIdAffinityAsync(idAffinity, cancellationToken);
+            var nombre = usarZonaJerarquia
+                ? await ResolverNombreZonaPorIdAffinityAsync(idAffinity, cancellationToken)
+                : await ResolverNombreLugarPorIdAffinityAsync(idAffinity, cancellationToken);
             nombres.Add(!string.IsNullOrWhiteSpace(nombre) ? nombre : idPart);
         }
 
         return nombres.Count > 0 ? string.Join(", ", nombres) : null;
+    }
+
+    /// <summary>
+    /// Indica si la clave corresponde a nodos de <c>JerarquiaZonas</c> (IdAffinity de zona), no de <c>Lugares</c>.
+    /// </summary>
+    private static bool EsClaveJerarquiaZona(string clave)
+    {
+        if (string.IsNullOrWhiteSpace(clave))
+        {
+            return false;
+        }
+
+        var n = NormalizarClaveSinTildes(clave);
+        return n is "region" or "zona" or "provincia";
+    }
+
+    private static string NormalizarClaveSinTildes(string clave)
+    {
+        var s = clave.Trim().ToLowerInvariant();
+        return s
+            .Replace("á", "a", StringComparison.Ordinal)
+            .Replace("é", "e", StringComparison.Ordinal)
+            .Replace("í", "i", StringComparison.Ordinal)
+            .Replace("ó", "o", StringComparison.Ordinal)
+            .Replace("ú", "u", StringComparison.Ordinal)
+            .Replace("ü", "u", StringComparison.Ordinal)
+            .Replace("ñ", "n", StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -108,6 +140,24 @@ public class ResolverNombresFiltrosServicio : IResolverNombresFiltrosServicio
         catch (Exception ex)
         {
             _loggerEventGrid.Error($"Error inesperado al resolver nombre de lugar por IdAffinity {idAffinity} vía gRPC", ex);
+            return null;
+        }
+    }
+
+    private async Task<string?> ResolverNombreZonaPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _usuariosGrpcClient.ObtenerNombreZonaPorIdAffinityAsync(idAffinity, cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error($"Error al resolver nombre de zona por IdAffinity {idAffinity} vía gRPC", ex);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error($"Error inesperado al resolver nombre de zona por IdAffinity {idAffinity} vía gRPC", ex);
             return null;
         }
     }

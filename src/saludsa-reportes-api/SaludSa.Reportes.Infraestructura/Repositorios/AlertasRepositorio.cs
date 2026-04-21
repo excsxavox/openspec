@@ -25,6 +25,12 @@ public class AlertasRepositorio : IAlertasRepositorio
     private const string MensajeRequestCamposRequeridos = "El request debe tener los campos requeridos especificados";
 
     /// <summary>
+    /// Timeout de comando SQL (segundos) para consultas de cancelaciones cuota 0-1 contra Fabric (COUNT, página y exportación).
+    /// El plan del motor puede ser mucho más lento con ciertos rangos de fechas que con otros aunque el volumen sea menor.
+    /// </summary>
+    private const int CommandTimeoutSegundosCancelacionesCuota01 = 120;
+
+    /// <summary>
     /// Tamaño de lote para exportación en paralelo (reventas, cancelaciones cuota 0-1, vendedor, devoluciones).
     /// </summary>
     private const int TamanoPaginaExportacionAlertas = 2000;
@@ -620,41 +626,51 @@ public class AlertasRepositorio : IAlertasRepositorio
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            var timeoutComandoAnterior = context.Database.GetCommandTimeout();
+            context.Database.SetCommandTimeout(CommandTimeoutSegundosCancelacionesCuota01);
+            try
+            {
+                var queryBase = ConstruirQueryCancelacionesCuota01(context, request, fechaDesde, fechaHasta)
+                    .TagWith("Reportes:Alertas:CancelacionesCuota01:paginado");
 
-            var queryBase = ConstruirQueryCancelacionesCuota01(context, request, fechaDesde, fechaHasta);
-            
-            var totalRegistros = await queryBase.CountAsync(cancellationToken);
-            
-            // Obtener datos con DescripcionJson para procesar zonificación
-            var datosConJson = await queryBase
-                .OrderByDescending(x => x.FechaCancelacion)
-                .Skip((pagina - 1) * tamanoPagina)
-                .Take(tamanoPagina)
-                .Select(x => new { 
-                    Dto = new ReporteAlertasCancelacionesCuota01ItemDto
+                var totalRegistros = await queryBase.CountOptimizadoAsync(cancellationToken);
+
+                // Obtener datos con DescripcionJson para procesar zonificación
+                var datosConJson = await queryBase
+                    .OrderByDescending(x => x.FechaCancelacion)
+                    .Skip((pagina - 1) * tamanoPagina)
+                    .Take(tamanoPagina)
+                    .Select(x => new
                     {
-                        GrupoProducto = x.GrupoProducto,
-                        Producto = x.Producto,
-                        Plan = x.Plan,
-                        IdentificacionTitular = x.IdentificacionTitular,
-                        NombreTitular = x.NombreTitular,
-                        DireccionInmueble = x.DireccionInmueble,
-                        FechaVenta = x.FechaVenta.HasValue ? Formato.DateTimeToString(x.FechaVenta.Value) : null,
-                        FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
-                        CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
-                        IdentificacionVendedor = x.IdentificacionVendedor,
-                        NombreVendedor = x.NombreVendedor,
-                        Sucursal = x.Sucursal,
-                        Estado = x.Estado
-                    },
-                    DescripcionJson = x.DescripcionJson
-                })
-                .ToListAsync(cancellationToken);
-            
-            var datos = ProcesarCancelacionesCuota01ConZonificacion(
-                datosConJson.Select(x => (x.Dto, x.DescripcionJson)).ToList());
+                        Dto = new ReporteAlertasCancelacionesCuota01ItemDto
+                        {
+                            GrupoProducto = x.GrupoProducto,
+                            Producto = x.Producto,
+                            Plan = x.Plan,
+                            IdentificacionTitular = x.IdentificacionTitular,
+                            NombreTitular = x.NombreTitular,
+                            DireccionInmueble = x.DireccionInmueble,
+                            FechaVenta = x.FechaVenta.HasValue ? Formato.DateTimeToString(x.FechaVenta.Value) : null,
+                            FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
+                            CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
+                            IdentificacionVendedor = x.IdentificacionVendedor,
+                            NombreVendedor = x.NombreVendedor,
+                            Sucursal = x.Sucursal,
+                            Estado = x.Estado
+                        },
+                        DescripcionJson = x.DescripcionJson
+                    })
+                    .ToListAsync(cancellationToken);
 
-            return (datos, totalRegistros);
+                var datos = ProcesarCancelacionesCuota01ConZonificacion(
+                    datosConJson.Select(x => (x.Dto, x.DescripcionJson)).ToList());
+
+                return (datos, totalRegistros);
+            }
+            finally
+            {
+                context.Database.SetCommandTimeout(timeoutComandoAnterior);
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException && ex is not ArgumentException)
         {
@@ -697,17 +713,27 @@ public class AlertasRepositorio : IAlertasRepositorio
             List<(ReporteAlertasCancelacionesCuota01ItemDto Dto, string? DescripcionJson)> datosConJson;
             await using (var contextExport = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
             {
-                var queryBase = ConstruirQueryCancelacionesCuota01(contextExport, consultaRequest, fechaDesde, fechaHasta);
-                var totalRegistros = await queryBase.CountOptimizadoAsync(cancellationToken);
-                if (totalRegistros == 0)
-                    return new List<ReporteAlertasCancelacionesCuota01ItemDto>();
+                var timeoutExportAnterior = contextExport.Database.GetCommandTimeout();
+                contextExport.Database.SetCommandTimeout(CommandTimeoutSegundosCancelacionesCuota01);
+                try
+                {
+                    var queryBase = ConstruirQueryCancelacionesCuota01(contextExport, consultaRequest, fechaDesde, fechaHasta)
+                        .TagWith("Reportes:Alertas:CancelacionesCuota01:exportacion:count");
+                    var totalRegistros = await queryBase.CountOptimizadoAsync(cancellationToken);
+                    if (totalRegistros == 0)
+                        return new List<ReporteAlertasCancelacionesCuota01ItemDto>();
 
-                datosConJson = await ExportarCancelacionesCuota01PorLotesParaleloAsync(
-                    consultaRequest,
-                    fechaDesde,
-                    fechaHasta,
-                    totalRegistros,
-                    cancellationToken);
+                    datosConJson = await ExportarCancelacionesCuota01PorLotesParaleloAsync(
+                        consultaRequest,
+                        fechaDesde,
+                        fechaHasta,
+                        totalRegistros,
+                        cancellationToken);
+                }
+                finally
+                {
+                    contextExport.Database.SetCommandTimeout(timeoutExportAnterior);
+                }
             }
 
             return ProcesarCancelacionesCuota01ConZonificacion(datosConJson);
@@ -752,35 +778,45 @@ public class AlertasRepositorio : IAlertasRepositorio
                 var cantidad = Math.Min(TamanoPaginaExportacionAlertas, totalRegistros - inicio);
 
                 await using var contextPagina = await _dbContextFactory.CreateDbContextAsync(ct);
-                var queryPorVentana = ConstruirQueryCancelacionesCuota01(contextPagina, consultaRequest, fechaDesde, fechaHasta)
-                    .OrderByDescending(x => x.FechaCancelacion)
-                    .Skip(inicio)
-                    .Take(cantidad);
+                var timeoutPaginaAnterior = contextPagina.Database.GetCommandTimeout();
+                contextPagina.Database.SetCommandTimeout(CommandTimeoutSegundosCancelacionesCuota01);
+                try
+                {
+                    var queryPorVentana = ConstruirQueryCancelacionesCuota01(contextPagina, consultaRequest, fechaDesde, fechaHasta)
+                        .TagWith("Reportes:Alertas:CancelacionesCuota01:exportacion:lote")
+                        .OrderByDescending(x => x.FechaCancelacion)
+                        .Skip(inicio)
+                        .Take(cantidad);
 
-                var filaVentana = await queryPorVentana
-                    .Select(x => new
-                    {
-                        Dto = new ReporteAlertasCancelacionesCuota01ItemDto
+                    var filaVentana = await queryPorVentana
+                        .Select(x => new
                         {
-                            GrupoProducto = x.GrupoProducto,
-                            Producto = x.Producto,
-                            Plan = x.Plan,
-                            IdentificacionTitular = x.IdentificacionTitular,
-                            NombreTitular = x.NombreTitular,
-                            DireccionInmueble = x.DireccionInmueble,
-                            FechaVenta = x.FechaVenta.HasValue ? Formato.DateTimeToString(x.FechaVenta.Value) : null,
-                            FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
-                            CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
-                            IdentificacionVendedor = x.IdentificacionVendedor,
-                            NombreVendedor = x.NombreVendedor,
-                            Sucursal = x.Sucursal,
-                            Estado = x.Estado
-                        },
-                        DescripcionJson = x.DescripcionJson
-                    })
-                    .ToListAsync(ct);
+                            Dto = new ReporteAlertasCancelacionesCuota01ItemDto
+                            {
+                                GrupoProducto = x.GrupoProducto,
+                                Producto = x.Producto,
+                                Plan = x.Plan,
+                                IdentificacionTitular = x.IdentificacionTitular,
+                                NombreTitular = x.NombreTitular,
+                                DireccionInmueble = x.DireccionInmueble,
+                                FechaVenta = x.FechaVenta.HasValue ? Formato.DateTimeToString(x.FechaVenta.Value) : null,
+                                FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
+                                CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
+                                IdentificacionVendedor = x.IdentificacionVendedor,
+                                NombreVendedor = x.NombreVendedor,
+                                Sucursal = x.Sucursal,
+                                Estado = x.Estado
+                            },
+                            DescripcionJson = x.DescripcionJson
+                        })
+                        .ToListAsync(ct);
 
-                resultadosPorPagina[indicePagina] = filaVentana.Select(f => (f.Dto, f.DescripcionJson)).ToList();
+                    resultadosPorPagina[indicePagina] = filaVentana.Select(f => (f.Dto, f.DescripcionJson)).ToList();
+                }
+                finally
+                {
+                    contextPagina.Database.SetCommandTimeout(timeoutPaginaAnterior);
+                }
             });
 
         return resultadosPorPagina.SelectMany(static pagina => pagina).ToList();

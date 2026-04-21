@@ -1,4 +1,5 @@
 using Grpc.Core;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.VentasIncentivosReporte;
 
@@ -20,6 +21,28 @@ public sealed class VentasIncentivosReporteGrpcClientStub : IVentasIncentivosRep
 
     /// <inheritdoc />
     public Task<ConsultarResumenIncentivosVentasMensualExportacionRespuesta> ConsultarResumenIncentivosVentasMensualParaExportacionAsync(
+        string solicitudConsultaJson,
+        IReadOnlyList<PerfilIncentivoExportacionEntrada> perfiles,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException(Mensaje);
+
+    /// <inheritdoc />
+    public Task<ConsultarIncentivoMisVentasParaExportacionRespuesta> ConsultarIncentivoMisVentasParaExportacionAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException(Mensaje);
+
+    /// <inheritdoc />
+    public Task<ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalRespuesta> ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalAsync(
+        string solicitudConsultaJson,
+        Metadata? encabezadosOpcionales,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException(Mensaje);
+
+    /// <inheritdoc />
+    public Task<ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalRespuesta> ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalAsync(
         string solicitudConsultaJson,
         Metadata? encabezadosOpcionales,
         CancellationToken cancellationToken = default) =>

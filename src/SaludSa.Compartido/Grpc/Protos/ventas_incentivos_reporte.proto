@@ -8,6 +8,12 @@ service VentasIncentivosReporte {
   rpc ObtenerDatosExportacionIncentivosPorAgenciaFlujoEjecutivo (ObtenerDatosExportacionIncentivosPorAgenciaSolicitud) returns (ObtenerDatosExportacionIncentivosPorAgenciaRespuesta);
   // Cuerpo JSON equivalente a POST api/ventas/v1/resumen-incentivos-ventas/consultar (sin paginación para exportación).
   rpc ConsultarResumenIncentivosVentasMensualParaExportacion (ConsultarResumenIncentivosVentasMensualExportacionSolicitud) returns (ConsultarResumenIncentivosVentasMensualExportacionRespuesta);
+  // Cuerpo JSON equivalente a POST api/ventas/v1/incentivo-mis-ventas/consultar (sin paginación ni detalleCobrosAgrupacion para exportación).
+  rpc ConsultarIncentivoMisVentasParaExportacion (ConsultarIncentivoMisVentasParaExportacionSolicitud) returns (ConsultarIncentivoMisVentasParaExportacionRespuesta);
+  // Mismo cuerpo que POST api/ventas/v1/incentivos-por-puntos/consultar: devuelve datos de consultar + consultar-total (sin paginación en consultar).
+  rpc ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotal (ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalSolicitud) returns (ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalRespuesta);
+  // Mismo cuerpo que POST api/ventas/v1/incentivos-por-ventas/consultar: devuelve datos de consultar + consultar-total (sin paginación en consultar).
+  rpc ObtenerDatosExportacionIncentivosPorVentasConsultaYTotal (ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalSolicitud) returns (ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalRespuesta);
 }
 
 // Cuerpo JSON equivalente a POST api/ventas/v1/incentivos-por-agencia/consultar (incl. filtros dinámicos).
@@ -23,8 +29,14 @@ message ObtenerDatosExportacionIncentivosPorAgenciaRespuesta {
   string sponsor_id = 5;
 }
 
+message PerfilIncentivoExportacion {
+  string id_perfil = 1;
+  string codigo_perfil = 2;
+}
+
 message ConsultarResumenIncentivosVentasMensualExportacionSolicitud {
   string solicitud_consulta_json = 1;
+  repeated PerfilIncentivoExportacion perfiles = 2;
 }
 
 message ConsultarResumenIncentivosVentasMensualExportacionRespuesta {
@@ -33,4 +45,42 @@ message ConsultarResumenIncentivosVentasMensualExportacionRespuesta {
   string fecha_desde_iso = 3;
   string fecha_hasta_iso = 4;
   string sponsor_id = 5;
+}
+
+message ConsultarIncentivoMisVentasParaExportacionSolicitud {
+  string solicitud_consulta_json = 1;
+}
+
+message ConsultarIncentivoMisVentasParaExportacionRespuesta {
+  string datos_json = 1;
+  string filtros_json = 2;
+  string fecha_desde_iso = 3;
+  string fecha_hasta_iso = 4;
+  string sponsor_id = 5;
+}
+
+message ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalSolicitud {
+  string solicitud_consulta_json = 1;
+}
+
+message ObtenerDatosExportacionIncentivosPorPuntosConsultaYTotalRespuesta {
+  string datos_consultar_json = 1;
+  string datos_total_json = 2;
+  string filtros_json = 3;
+  string fecha_desde_iso = 4;
+  string fecha_hasta_iso = 5;
+  string sponsor_id = 6;
+}
+
+message ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalSolicitud {
+  string solicitud_consulta_json = 1;
+}
+
+message ObtenerDatosExportacionIncentivosPorVentasConsultaYTotalRespuesta {
+  string datos_consultar_json = 1;
+  string datos_total_json = 2;
+  string filtros_json = 3;
+  string fecha_desde_iso = 4;
+  string fecha_hasta_iso = 5;
+  string sponsor_id = 6;
 }

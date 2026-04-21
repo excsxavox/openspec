@@ -8,8 +8,13 @@ public class IncentivosPuntosDetallePorPersonaDto
     /// <summary>Identificador del vendedor o gerente de la fila.</summary>
     public Guid IdVendedor { get; set; }
 
-    /// <summary>Detalle por plan o grupo.</summary>
+    /// <summary>
+    /// Detalle por plan o grupo; en informe gerente agregado, solo ventas propias del titular de la fila.
+    /// </summary>
     public List<IncentivosPuntosDetallePlanDto> DetallePorPlan { get; set; } = new();
+
+    /// <summary>Ámbito agencias (lugares donde es gerente); misma forma que <see cref="DetallePorPlan"/>.</summary>
+    public List<IncentivosPuntosDetallePlanDto> DetallePorAgencia { get; set; } = new();
 
     /// <summary>Referencias de catálogo.</summary>
     public List<ReferenciasCatalogoPuntosDto> ReferenciasCatalogo { get; set; } = new();

@@ -131,8 +131,19 @@ public record CambioEsquemaZonificacionVentaParametros(
     string UsuarioModificacion);
 
 /// <summary>
-/// Filtros para consultar zonificaciones de venta
+/// Filtros para consultar zonificaciones de venta.
 /// </summary>
+/// <param name="IdCompania">Filtra por compañía (tenant de negocio).</param>
+/// <param name="IdZonificacionVenta">Filtra por identificador de fila de zonificación.</param>
+/// <param name="IdUsuario">Filtra por usuario asignado.</param>
+/// <param name="IdLugar">Filtra por lugar.</param>
+/// <param name="Activo">Filtra por bandera activo.</param>
+/// <param name="FechaCreacionDesde">Fecha de creación mínima inclusive.</param>
+/// <param name="FechaCreacionHasta">Fecha de creación máxima inclusive.</param>
+/// <param name="IdsPerfilIncluidos">
+/// Si la lista tiene al menos un GUID distinto de vacío, solo se devuelven filas cuyo <c>IdPerfil</c> no es nulo y está en el conjunto (útil para informes de incentivos con <c>perfiles</c>).
+/// Si es <c>null</c> o vacía tras normalizar, no se aplica este criterio.
+/// </param>
 public record ConsultarZonificacionVentaFiltros(
     Guid? IdCompania = null,
     Guid? IdZonificacionVenta = null,
@@ -140,4 +151,5 @@ public record ConsultarZonificacionVentaFiltros(
     Guid? IdLugar = null,
     bool? Activo = null,
     DateTime? FechaCreacionDesde = null,
-    DateTime? FechaCreacionHasta = null);
+    DateTime? FechaCreacionHasta = null,
+    IReadOnlyList<Guid>? IdsPerfilIncluidos = null);

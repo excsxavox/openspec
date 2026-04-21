@@ -116,4 +116,11 @@ public class ConsultarIncentivosPorAgenciaSolicitudDto
     /// </summary>
     [JsonIgnore]
     public bool ExcluirCubEnPrecargaIncentivosPorAgencia { get; set; }
+
+    /// <summary>
+    /// Si tiene valor distinto de <see cref="Guid.Empty"/>, las precargas de ventas (CUB y métricas Affinity sin CUB) y el desglose de ventas realizadas
+    /// se restringen a ese <c>Venta.IdVendedor</c>. La API <c>incentivo-mis-ventas</c> solo lo rellena si el cliente envía el GUID en <c>filtrosDinamicos</c>; no se expone como propiedad JSON propia.
+    /// </summary>
+    [JsonIgnore]
+    public Guid? IdUsuarioVendedorConsulta { get; set; }
 }

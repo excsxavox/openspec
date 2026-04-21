@@ -54,6 +54,16 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene ventas activas por lista de <c>IdVentas</c> sin tracking (consultas por lotes). Omite inexistentes o inactivas.
+    /// </summary>
+    /// <param name="idsVentas">Identificadores de venta.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de entidades encontradas (sin orden garantizado respecto al envío).</returns>
+    Task<List<Venta>> ObtenerActivasPorIdsSinTrackingAsync(
+        IReadOnlyList<Guid> idsVentas,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene una venta por IdContratoAffinity (sin tracking, para consultas).
     /// Aprovecha el índice IX_Ventas_IdContratoAffinity.
     /// </summary>
@@ -296,6 +306,7 @@ public interface IVentaRepositorio
     /// <param name="idsLugar">Si tiene elementos, restringe <c>IdLugar</c>; si es null o vacío no filtra por lugar.</param>
     /// <param name="fechaVentaDesde">Inicio inclusivo del rango (parte fecha).</param>
     /// <param name="fechaVentaHastaInclusive">Fin inclusivo del rango (parte fecha).</param>
+    /// <param name="idVendedor">Si tiene valor distinto de <see cref="Guid.Empty"/>, solo ventas de ese vendedor.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Meses con al menos una venta (orden cronológico); no completa meses vacíos del rango.</returns>
     Task<List<VentasPrimeraCuotaCubPorMesLectura>> AgruparVentasCompletadasConContratoAffinityPorRangoFechaVentaAsync(
@@ -303,6 +314,7 @@ public interface IVentaRepositorio
         IReadOnlyCollection<Guid>? idsLugar,
         DateTime fechaVentaDesde,
         DateTime fechaVentaHastaInclusive,
+        Guid? idVendedor = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -391,7 +403,8 @@ public record PrimeraCuotaPorContratoAffinityLectura(
 /// <param name="IdLugar">Lugar (agencia) de la venta.</param>
 /// <param name="IdContratoAffinity">Contrato en Affinity; coincide con <c>ID_CLIENTE_PLAN_PRODUCTO</c> en CUB.</param>
 /// <param name="FechaVenta">Fecha de venta usada en el filtro de rango.</param>
-/// <param name="IdPlan">Plan de la venta.</param>
+/// <param name="IdPlan">Plan de la venta (Affinity).</param>
+/// <param name="IdProducto"><c>Ventas.IdProducto</c>; usado con parametrización <c>AGRUPACION_POR_PRODUCTO</c>.</param>
 /// <param name="IdVendedor">Vendedor de la venta.</param>
 /// <param name="IdCatEstado">Estado catálogo de la venta (completado, alineado al filtro de la consulta).</param>
 /// <param name="IdVentasPadre">Venta origen si aplica upgrade; null si es venta nueva.</param>
@@ -406,6 +419,7 @@ public record VentaConPrimeraCuotaCubPorRangoLectura(
     long IdContratoAffinity,
     DateTime? FechaVenta,
     int IdPlan,
+    int IdProducto,
     Guid IdVendedor,
     string IdCatEstado,
     Guid? IdVentasPadre,

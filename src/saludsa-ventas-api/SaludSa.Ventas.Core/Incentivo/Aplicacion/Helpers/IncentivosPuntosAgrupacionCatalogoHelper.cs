@@ -75,7 +75,7 @@ public sealed class IncentivosPuntosAgrupacionCatalogo
     public int CantidadReglasPorGrupo => _porGrupo.Count;
 
     /// <summary>
-    /// La venta entra al cómputo si coincide el <c>Parametro</c> o algún id en <c>RelacionId</c> con producto/plan/grupo según la fila.
+    /// La venta entra al cómputo si coincide el <c>Parametro</c> o algún id en <c>RelacionId</c> con <c>IdProducto</c> (por producto) o <c>IdGrupoProducto</c> (por grupo).
     /// </summary>
     public bool PermiteVenta(Venta venta)
     {
@@ -113,33 +113,45 @@ public sealed class IncentivosPuntosAgrupacionCatalogo
     private static bool CoincideFilaAgrupacionProducto(ParametroIncentivoDto p, Venta venta)
     {
         var paramId = IntentarParsearId(p.Parametro);
-        if (paramId == venta.IdProducto || paramId == venta.IdPlan)
+        if (paramId.HasValue && paramId.Value == venta.IdProducto && venta.IdProducto > 0)
         {
             return true;
         }
 
-        return CoincideRelacionIdConProductoYPlan(p.RelacionId, venta.IdProducto, venta.IdPlan);
+        return CoincideRelacionIdConIdProducto(p.RelacionId, venta.IdProducto);
     }
 
     private static bool CoincideFilaAgrupacionGrupo(ParametroIncentivoDto p, Venta venta)
     {
-        if (IntentarParsearId(p.Parametro) == venta.IdGrupoProducto)
+        var paramId = IntentarParsearId(p.Parametro);
+        if (paramId.HasValue && paramId.Value == venta.IdGrupoProducto && venta.IdGrupoProducto > 0)
         {
             return true;
         }
 
-        return CoincideRelacionIdConProductoYPlan(p.RelacionId, venta.IdProducto, venta.IdPlan);
+        return CoincideRelacionIdConIdGrupoProducto(p.RelacionId, venta.IdGrupoProducto);
     }
 
-    private static bool CoincideRelacionIdConProductoYPlan(string? relacionId, int idProducto, int idPlan)
+    private static bool CoincideRelacionIdConIdProducto(string? relacionId, int idProducto)
     {
-        var rel = IncentivoParametrosRelacionIdParser.ObtenerIdsNumericosRelacionId(relacionId);
-        if (rel.Count == 0)
+        if (idProducto <= 0)
         {
             return false;
         }
 
-        return (idProducto > 0 && rel.Contains(idProducto)) || (idPlan > 0 && rel.Contains(idPlan));
+        var rel = IncentivoParametrosRelacionIdParser.ObtenerIdsNumericosRelacionId(relacionId);
+        return rel.Count > 0 && rel.Contains(idProducto);
+    }
+
+    private static bool CoincideRelacionIdConIdGrupoProducto(string? relacionId, int idGrupoProducto)
+    {
+        if (idGrupoProducto <= 0)
+        {
+            return false;
+        }
+
+        var rel = IncentivoParametrosRelacionIdParser.ObtenerIdsNumericosRelacionId(relacionId);
+        return rel.Count > 0 && rel.Contains(idGrupoProducto);
     }
 
     private static int? IntentarParsearId(string? parametro)

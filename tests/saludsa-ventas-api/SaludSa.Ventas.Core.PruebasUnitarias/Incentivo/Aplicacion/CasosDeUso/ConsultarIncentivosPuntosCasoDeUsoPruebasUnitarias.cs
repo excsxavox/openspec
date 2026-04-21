@@ -1,10 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Configuracion;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Incentivo.Aplicacion.Puertos;
+using SaludSa.Ventas.Infraestructura.Incentivos;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Incentivo.Aplicacion.CasosDeUso;
 
@@ -16,6 +20,22 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
     private static readonly DateTime InicioMes = new(2024, 6, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime FinMes = new(2024, 6, 30, 0, 0, 0, DateTimeKind.Utc);
 
+    /// <summary>Incluye VENDEDOR y GERENTE para cubrir cualquier <c>CodigoPerfil</c> de raíz en pruebas.</summary>
+    private static List<PerfilIncentivoExportacionEntrada> PerfilesPruebaFlexibles() =>
+        new()
+        {
+            new()
+            {
+                IdPerfil = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+                CodigoPerfil = "VENDEDOR"
+            },
+            new()
+            {
+                IdPerfil = Guid.Parse("4fa85f64-5717-4562-b3fc-2c963f66afa7"),
+                CodigoPerfil = "GERENTE"
+            }
+        };
+
     private static ConsultarIncentivosPuntosCasoDeUso CrearCasoDeUso(IIncentivosPuntosConsultaRepositorio repositorio)
     {
         var services = new ServiceCollection();
@@ -23,14 +43,29 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var provider = services.BuildServiceProvider();
         return new ConsultarIncentivosPuntosCasoDeUso(
             repositorio,
-            provider.GetRequiredService<IServiceScopeFactory>());
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            new IncentivosPuntosRespuestaCacheNula(),
+            CrearOpcionesCacheDeshabilitado(),
+            Mock.Of<ILoggerPort>());
+    }
+
+    private static IOptionsSnapshot<IncentivosPuntosCacheOpciones> CrearOpcionesCacheDeshabilitado()
+    {
+        var mock = new Mock<IOptionsSnapshot<IncentivosPuntosCacheOpciones>>();
+        mock.Setup(o => o.Value).Returns(new IncentivosPuntosCacheOpciones { Habilitado = false });
+        return mock.Object;
     }
 
     [Fact]
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarIncentivosPuntosCasoDeUso(null!, Mock.Of<IServiceScopeFactory>()));
+            new ConsultarIncentivosPuntosCasoDeUso(
+                null!,
+                Mock.Of<IServiceScopeFactory>(),
+                Mock.Of<IIncentivosPuntosRespuestaCachePuerto>(),
+                CrearOpcionesCacheDeshabilitado(),
+                Mock.Of<ILoggerPort>()));
         Assert.Equal("incentivosPuntosConsultaRepositorio", ex.ParamName);
     }
 
@@ -38,8 +73,52 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
     public void Constructor_ConServiceScopeFactoryNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarIncentivosPuntosCasoDeUso(Mock.Of<IIncentivosPuntosConsultaRepositorio>(), null!));
+            new ConsultarIncentivosPuntosCasoDeUso(
+                Mock.Of<IIncentivosPuntosConsultaRepositorio>(),
+                null!,
+                Mock.Of<IIncentivosPuntosRespuestaCachePuerto>(),
+                CrearOpcionesCacheDeshabilitado(),
+                Mock.Of<ILoggerPort>()));
         Assert.Equal("serviceScopeFactory", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConRespuestaCachePuertoNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarIncentivosPuntosCasoDeUso(
+                Mock.Of<IIncentivosPuntosConsultaRepositorio>(),
+                Mock.Of<IServiceScopeFactory>(),
+                null!,
+                CrearOpcionesCacheDeshabilitado(),
+                Mock.Of<ILoggerPort>()));
+        Assert.Equal("incentivosPuntosRespuestaCachePuerto", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConOpcionesCacheNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarIncentivosPuntosCasoDeUso(
+                Mock.Of<IIncentivosPuntosConsultaRepositorio>(),
+                Mock.Of<IServiceScopeFactory>(),
+                Mock.Of<IIncentivosPuntosRespuestaCachePuerto>(),
+                null!,
+                Mock.Of<ILoggerPort>()));
+        Assert.Equal("opcionesCacheIncentivosPuntos", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarIncentivosPuntosCasoDeUso(
+                Mock.Of<IIncentivosPuntosConsultaRepositorio>(),
+                Mock.Of<IServiceScopeFactory>(),
+                Mock.Of<IIncentivosPuntosRespuestaCachePuerto>(),
+                CrearOpcionesCacheDeshabilitado(),
+                null!));
+        Assert.Equal("logger", ex.ParamName);
     }
 
     [Fact]
@@ -100,6 +179,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = companiaId,
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = new DateTime(2024, 6, 1, 0, 0, 0, DateTimeKind.Utc),
             FechaFin = new DateTime(2024, 7, 1, 0, 0, 0, DateTimeKind.Utc)
         };
@@ -139,6 +219,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
@@ -168,6 +249,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
@@ -201,6 +283,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Pagina = 2,
@@ -234,6 +317,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Pagina = 0,
@@ -266,6 +350,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Pagina = 1,
@@ -303,6 +388,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Pagina = 2,
@@ -337,6 +423,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Pagina = 1,
@@ -380,6 +467,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
@@ -420,6 +508,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = companiaId,
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = new DateTime(2024, 6, 1, 0, 0, 0, DateTimeKind.Utc),
             FechaFin = new DateTime(2024, 7, 1, 0, 0, 0, DateTimeKind.Utc)
         };
@@ -459,6 +548,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = InicioMes.AddMonths(1),
             Vendedores = new List<string> { Guid.NewGuid().ToString(), Guid.NewGuid().ToString() }
@@ -480,6 +570,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Vendedores = new List<string> { Guid.NewGuid().ToString(), Guid.NewGuid().ToString() }
@@ -502,6 +593,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Vendedores = new List<string> { Guid.NewGuid().ToString() },
@@ -528,6 +620,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Gerentes = new List<string> { Guid.NewGuid().ToString() }
@@ -560,6 +653,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Vendedores = new List<string> { "  ", "" },
@@ -588,6 +682,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Vendedores = new List<string> { Guid.NewGuid().ToString() },
@@ -609,6 +704,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes
         };
@@ -635,6 +731,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Pagina = 2,
@@ -679,6 +776,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             AgruparDetalleListadoPorVendedor = true
@@ -702,6 +800,7 @@ public class ConsultarIncentivosPuntosCasoDeUsoPruebasUnitarias
         var solicitud = new ConsultarIncentivosPuntosSolicitudDto
         {
             CompaniaId = Guid.NewGuid().ToString(),
+            Perfiles = PerfilesPruebaFlexibles(),
             FechaInicio = InicioMes,
             FechaFin = FinMes,
             Vendedores = new List<string> { Guid.NewGuid().ToString() }

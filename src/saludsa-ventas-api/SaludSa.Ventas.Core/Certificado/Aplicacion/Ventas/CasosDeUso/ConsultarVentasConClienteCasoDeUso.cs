@@ -1306,7 +1306,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 cub,
                 contexto.IdsVentasDigitalizadas.Contains(venta.IdVentas),
                 paramComp.PuntosVentaNuevaPorGrupoProducto,
-                paramComp.PuntosUpgradePorGrupoProducto));
+                paramComp.PuntosUpgradePorGrupoProducto,
+                paramComp.PuntosVentaNuevaPorProducto,
+                paramComp.PuntosUpgradePorProducto));
     }
 
     /// <summary>
@@ -1450,14 +1452,14 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         IReadOnlyList<ParametroIncentivoDto> parametros,
         IReadOnlyDictionary<int, PlanCompletoInfo>? planesPorIdPlan)
     {
-        var (vn, up, vnGrupo, upGrupo) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(
+        var (vn, up, vnGrupo, upGrupo, vnProducto, upProducto) = IncentivoParametrosPlanDesdeListaHelper.ConstruirMapasPuntosPorPlanDesdeParametros(
             parametros,
             planesPorIdPlan);
         var hayMeta = IncentivoParametrosPlanDesdeListaHelper.IntentarObtenerDecimalParametroPresupuesto(
             parametros,
             IncentivosPorAgenciaParametrizacionConstantes.ParametroMetaPuntosGerenteNivel1,
             out var meta);
-        return new ParametrosPuntosVentaRealizada(vn, up, vnGrupo, upGrupo, hayMeta ? meta : null);
+        return new ParametrosPuntosVentaRealizada(vn, up, vnGrupo, upGrupo, vnProducto, upProducto, hayMeta ? meta : null);
     }
 
     /// <summary>

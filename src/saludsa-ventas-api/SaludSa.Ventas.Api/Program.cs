@@ -15,6 +15,8 @@ using SaludSa.Compartido.Utilities.JsonConverters;
 using SaludSa.Ventas.Infraestructura;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Core;
+using SaludSa.Ventas.Core.Incentivo.Aplicacion.Configuracion;
+using SaludSa.Ventas.Api.Servicios.Incentivos;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +36,12 @@ static void ConfigurarKeyVault(WebApplicationBuilder builder)
     });
 
     builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+}
+
+static void ConfigurarOpcionesIncentivosPuntosCache(WebApplicationBuilder builder)
+{
+    builder.Services.Configure<IncentivosPuntosCacheOpciones>(
+        builder.Configuration.GetSection(IncentivosPuntosCacheOpciones.NombreSeccion));
 }
 
 static void ConfigurarDbContext(WebApplicationBuilder builder)
@@ -146,6 +154,7 @@ builder.Configuration.AddKeyVaultIfConfigured();
 // REGISTRAR SERVICIO DE KEY VAULT
 // ============================================
 ConfigurarKeyVault(builder);
+ConfigurarOpcionesIncentivosPuntosCache(builder);
 
 // Configurar servicios (IHttpContextAccessor para adaptadores que obtienen usuario/token en casos de uso)
 builder.Services.AddHttpContextAccessor();
@@ -210,6 +219,8 @@ ConfigurarDbContext(builder);
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoVentas();
 builder.Services.AgregarInfraestructuraVentas(builder.Configuration);
+builder.Services.AddScoped<IConsultarIncentivoMisVentasRespuestaOrquestadorServicio, ConsultarIncentivoMisVentasRespuestaOrquestadorServicio>();
+builder.Services.AddScoped<IIncentivosPorPuntosConsultaAgenciaTablaServicio, IncentivosPorPuntosConsultaAgenciaTablaServicio>();
 
 // Logging y Auditoría con Event Grid
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Ventas.Api";
