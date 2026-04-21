@@ -1019,44 +1019,6 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
             .ToList();
     }
 
-    /// <summary>
-    /// Acumula por (año, mes, vendedor) los puntos cobrados, digitalizados y de regla motor a partir de ventas ya calculadas.
-    /// </summary>
-    private static Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>
-        AcumularTotalesResumenMesDesdeProcesadas(
-            IReadOnlyList<IncentivosPuntosVentaProcesada> procesadas,
-            IncentivosPuntosContextoParametros contexto,
-            (Dictionary<int, decimal> PuntosPorIdProducto, Dictionary<int, decimal> PuntosUpgradePorIdProducto) mapasReglaMotor)
-    {
-        var mapasCalculoUnitario =
-            VentaRealizadaPuntosMapasCalculoUnitario.DesdeContextoIncentivosPuntos(contexto);
-        var acum = new Dictionary<(int Anio, int Mes, Guid IdVendedor), (decimal Ganados, decimal Dig, decimal ReglaMotor)>();
-        foreach (var item in procesadas)
-        {
-            var mes = item.PrimerDiaMes;
-            var clave = (mes.Year, mes.Month, item.Venta.IdVendedor);
-            var cobrado = item.Dto.PuntosCobrados + item.Dto.PuntosCobradosMesesAnteriores;
-            acum.TryGetValue(clave, out var prev);
-            var ganados = prev.Ganados + cobrado;
-            var dig = prev.Dig;
-            var reglaMotor = prev.ReglaMotor;
-            if (item.Digitalizada && cobrado > 0m)
-            {
-                dig += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
-                    item.Venta,
-                    mapasCalculoUnitario);
-                reglaMotor += IncentivosPuntosReglaTotalPuntosHelper.ObtenerPuntosVentaParaReglaMotor(
-                    item.Venta,
-                    mapasReglaMotor.PuntosPorIdProducto,
-                    mapasReglaMotor.PuntosUpgradePorIdProducto);
-            }
-
-            acum[clave] = (ganados, dig, reglaMotor);
-        }
-
-        return acum;
-    }
-
     private async Task<List<IncentivosPuntosVentaProcesada>> RecolectarVentasProcesadasAsync(
         Guid idCompania,
         List<Guid> idsLugar,
@@ -2072,6 +2034,7 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
     private async Task AsignarComisionVendedorMotorResumenMesAsync(
         List<IncentivosPuntosResumenMesFilaDto> filas,
         Guid idCompania,
+        ConsultarIncentivosPuntosSolicitudDto solicitud,
         IncentivosPuntosContextoParametros contexto,
         bool informeAgregaVentasEquipoEnFilaGerente,
         CancellationToken cancellationToken)
@@ -2361,28 +2324,40 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         bool ventaEnMes,
         VentaRealizadaPuntosDto dto,
         bool digitalizada)
+    {
+        b.PuntosGanadosUpgrades += cobrado;
+        if (ventaEnMes)
         {
-            b.PuntosGanadosUpgrades += cobrado;
-            if (ventaEnMes)
-                b.UpgradesMesActualCobradas++;
-            else if (dto.PuntosCobradosMesesAnteriores > 0m)
-                b.UpgradesMesesAnterioresCobradas++;
-            if (digitalizada)
-                b.UpgradesCobradasDigitalizadas++;
-            }
+            b.UpgradesMesActualCobradas++;
+        }
+        else if (dto.PuntosCobradosMesesAnteriores > 0m)
+        {
+            b.UpgradesMesesAnterioresCobradas++;
+        }
+
+        if (digitalizada)
+        {
+            b.UpgradesCobradasDigitalizadas++;
+        }
+    }
 
     private static void AcumularCobradoVentaNuevaEnBucket(
         IncentivosPuntosBucketAgrupacionAcumulado b,
         decimal cobrado,
         VentaRealizadaPuntosDto dto,
         bool digitalizada)
-        {
-            b.PuntosGanadosVentas += cobrado;
-            b.VentasNuevasCobradas++;
+    {
+        b.PuntosGanadosVentas += cobrado;
+        b.VentasNuevasCobradas++;
         if (dto.PuntosCobradosMesesAnteriores > 0m)
+        {
             b.VentasNuevasMesesAnterioresCobradas++;
+        }
+
         if (digitalizada)
+        {
             b.VentasNuevasCobradasDigitalizadas++;
+        }
     }
 
     private static void SumarDigitalizadosPlanAlBucketSiAplica(
@@ -2393,10 +2368,13 @@ public sealed class IncentivosPuntosConsultaRepositorio : IIncentivosPuntosConsu
         VentaRealizadaPuntosMapasCalculoUnitario mapasCalculoUnitario)
     {
         if (!digitalizada || cobrado <= 0m)
+        {
             return;
-            b.TotalPuntosDigitalizadosPlan += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
-                venta,
-                mapasCalculoUnitario);
+        }
+
+        b.TotalPuntosDigitalizadosPlan += VentaRealizadaPuntosCalculadora.ObtenerPuntosUnitariosPlan(
+            venta,
+            mapasCalculoUnitario);
     }
 
     /// <summary>
